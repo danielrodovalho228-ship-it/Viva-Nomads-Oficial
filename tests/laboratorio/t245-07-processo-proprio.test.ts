@@ -20,9 +20,17 @@ const passo = yml.slice(yml.indexOf("- name: Rodar os fluxos críticos"), yml.in
 const resumo = yml.slice(yml.indexOf("- name: Resultado (cole no corpo do PR)"), yml.indexOf("- name: Guardar relatório"));
 const linhas = passo.split("\n").filter((l) => /npx playwright test /.test(l));
 
-test("a etiqueta está só na t245, uma vez, no describe de fora: a t245 INTEIRA corre no processo próprio", () => {
+test("a etiqueta está só na t245 (uma vez, no describe de fora) e na t2399: as duas INTEIRAS correm no processo próprio", () => {
   const com = readdirSync(SPECS).filter((f) => f.endsWith(".spec.ts") && readFileSync(`${SPECS}/${f}`, "utf8").includes(ETIQUETA));
-  assert.deepEqual(com, ["t245-visual-regressao.spec.ts"]);
+  // ASSERÇÃO ALTERADA (Pista 3, ordem 2391, #4565): a t2399 (varredura visual) é da mesma classe da ORDEM-DUET-1961 — lista
+  // anúncios reais e a t2157 publica/regrava um a meio dela (o cartão dele caiu como "cartão sem foto" no lab-critico da
+  // 400601616 e da 1bd8b30 e no ensaio 48877472310). Mesmo remédio: a t2399 inteira no processo próprio.
+  assert.deepEqual(com, ["t2399-varredura-visual.spec.ts", "t245-visual-regressao.spec.ts"].sort());
+  const varredura = readFileSync(`${SPECS}/t2399-varredura-visual.spec.ts`, "utf8");
+  const describes = [...varredura.matchAll(/^\s*test\.describe\(/gm)].length;
+  assert.ok(describes >= 1);
+  assert.equal([...varredura.matchAll(/test\.describe\(`T2399 — [^`]*`, \{ tag: \["@processo-proprio"\] \}, \(\) => \{/g)].length, describes, "todo describe da t2399 com a etiqueta");
+  assert.equal([...varredura.matchAll(/^test\(/gm)].length, 0, "nenhum teste da t2399 fora do describe etiquetado");
   const fonte = readFileSync(`${SPECS}/t245-visual-regressao.spec.ts`, "utf8");
   assert.equal(fonte.split(ETIQUETA).length - 1, 1);
   // ORDEM-DUET-1961: no portão do #4390 a Etapa 2 da t2157 publicou um anúncio pela tela a meio da t245. Caíram primeiro

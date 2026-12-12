@@ -18,6 +18,9 @@ import type { EstadoIaFotos, FalhaIaFotos } from "./tipos";
 import { AVISO_NAO_IMOVEL, ROTULO_MOTIVO, conteudoPendente, podeSerPrincipal, type ConteudoFoto, type EstadoPassoFotos } from "@/lib/fotos/conteudo";
 import { avisoDaContagem } from "@/lib/fotos/contagem-passo";
 import { hrefDaPorta } from "@/lib/parceiros/portas-servicos";
+import { AvisoCoerencia } from "@/components/fotos/aviso-coerencia";
+import { conferirCoerenciaFotos, confirmarFotosDoMesmoImovel } from "@/lib/data/coerencia-actions";
+import type { ResultadoCoerencia } from "@/lib/fotos/coerencia-fluxo";
 
 /** Mockup cadastro-imovel-02: a dica embaixo da galeria. */
 export const DICA_FOTOS = "Dica: use fotos com boa iluminação e ambiente organizado.";
@@ -115,6 +118,39 @@ export function EtapaFotos({
   // E133: a foto que o dono confirmou "é do imóvel" diz isso aqui também (o aviso vermelho já saiu de junto da grelha).
   const confirmada = (x: PhotoItem) => !!(x.conteudo?.naoImovel && x.conteudo.confirmadaEm);
   const comAviso = photos.filter((x) => (x.avisos?.length ?? 0) > 0 || (x.melhorada && envio.temOriginal(x.id)) || confirmada(x));
+  // E1436: a coerência do conjunto. Com o envio terminado e o mínimo de fotos, o servidor julga se as fotos parecem do
+  // mesmo imóvel; o resultado só vale para o conjunto julgado (outra foto, outra ordem: espera a nova conferência).
+  const chaveFotos = photos.map((x) => x.url).join("\n");
+  const prontasParaCoerencia = !!imovelId && !envio.enviando && iaFotosLiberada(photos.length);
+  const [coerencia, setCoerencia] = useState<{ chave: string; r: ResultadoCoerencia } | null>(null);
+  const [erroCoerencia, setErroCoerencia] = useState<string | null>(null);
+  useEffect(() => {
+    if (!prontasParaCoerencia || !imovelId) return;
+    let viva = true;
+    const t = setTimeout(() => {
+      conferirCoerenciaFotos(imovelId, chaveFotos.split("\n")).then(
+        (r) => viva && setCoerencia({ chave: chaveFotos, r }),
+        () => undefined,
+      );
+    }, 1500);
+    return () => {
+      viva = false;
+      clearTimeout(t);
+    };
+  }, [imovelId, chaveFotos, prontasParaCoerencia]);
+  const coerenciaAtual = coerencia?.chave === chaveFotos && coerencia.r.estado === "feita" ? coerencia.r : null;
+  async function confirmarCoerencia() {
+    if (!imovelId) return;
+    let r: Awaited<ReturnType<typeof confirmarFotosDoMesmoImovel>>;
+    try {
+      r = await confirmarFotosDoMesmoImovel(imovelId, chaveFotos.split("\n"));
+    } catch {
+      return setErroCoerencia("Sem conexão: a confirmação não foi registrada. Tente novamente.");
+    }
+    if (!r.ok) return setErroCoerencia(r.erro);
+    setErroCoerencia(null);
+    setCoerencia((c) => (c && c.chave === chaveFotos && c.r.estado === "feita" ? { chave: c.chave, r: { ...c.r, confirmadoEm: new Date().toISOString() } } : c));
+  }
   return (
     <div data-testid="etapa-fotos">
       <FotosVista
@@ -181,6 +217,8 @@ export function EtapaFotos({
           </div>
         </div>
       ))}
+      {/* E1436 — obrigatório para publicar, junto da grelha: o conjunto que parece de mais de um imóvel. */}
+      <AvisoCoerencia veredito={coerenciaAtual?.veredito} confirmadoEm={coerenciaAtual?.confirmadoEm} onConfirmar={confirmarCoerencia} erro={erroCoerencia} />
       {aviso.mensagem && aviso.trava !== "faltam" && (
         <p className={cn("mt-3 text-sm font-semibold", aviso.trava === "enviando" ? "text-ink" : "text-red-700")} role={aviso.trava === "enviando" ? "status" : undefined} data-testid="fotos-trava" data-trava={aviso.trava ?? undefined}>
           {aviso.mensagem}

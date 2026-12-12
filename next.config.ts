@@ -42,9 +42,13 @@ export function recusasDoBuild(env: Record<string, string | undefined>): string[
   if (simulada && site && DOMINIOS_PRODUCAO.includes(site)) erros.push("a simulação ligada com o NEXT_PUBLIC_SITE_URL no domínio de produção."); // V9
   if (siteDeTestes && env.CADASTRO_FECHADO !== "on") erros.push("o site de testes sem CADASTRO_FECHADO=on."); // V10
   if (siteDeTestes && !simulada) erros.push("o site de testes sem INTEGRACOES_SIMULADAS=on."); // V10
-  // P3.6: Google e Apple ficam desligados no site de testes até haver clientes OAuth próprios.
-  if (siteDeTestes && env.NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO === "on") erros.push("o site de testes com o login do Google ligado (sem cliente OAuth próprio)."); // O1
-  if (siteDeTestes && env.NEXT_PUBLIC_LOGIN_APPLE_ATIVO === "on") erros.push("o site de testes com o login da Apple ligado (sem cliente OAuth próprio)."); // O1
+  // P3.6 + E1420 (ORDEM-DUET-2388): no site de testes, o Google abre por LISTA DE PERMISSÃO — só quando o Supabase da
+  // construção é exactamente o projeto de testes (o cliente OAuth dos testes vive nesse projeto). "Não ser produção" não
+  // chega: qualquer outro projeto, conhecido ou não, continua recusado. A recusa diz o que a guarda confere (o endereço
+  // e o projeto), não um cliente que o código nunca vê. A Apple fica desligada no site de testes.
+  if (siteDeTestes && env.NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO === "on" && supabase !== SUPABASE_TESTE_HOST)
+    erros.push("o site de testes com o login do Google ligado num projeto Supabase que não é o de testes (no site de testes, o Google só abre com o projeto de testes)."); // O1
+  if (siteDeTestes && env.NEXT_PUBLIC_LOGIN_APPLE_ATIVO === "on") erros.push("o site de testes com o login da Apple ligado (no site de testes, a Apple fica desligada)."); // O1
   return erros;
 }
 

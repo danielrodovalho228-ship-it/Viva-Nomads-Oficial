@@ -32,7 +32,8 @@ test("a entrada usa a lista pura e o botão da Apple; o clique continua travado 
   const bloco = ler("components/auth/bloco-social.tsx");
   assert.match(bloco, /<BotaoApple key=\{p\} disabled=\{ocupado\} onClick=\{\(\) => aoEscolher\("apple"\)\} \/>/);
   assert.match(pagina, /ocupado=\{loading\}\s+aoEscolher=\{\(p\) => handleSocial\(p\)\}/);
-  assert.match(pagina, /if \(provedor === "google" \? !LOGIN_GOOGLE_ATIVO : !LOGIN_APPLE_ATIVO\) return;/);
+  // ASSERÇÃO ALTERADA (E1429): a trava da flag passou para provedorLigado (a mesma regra, pura e testada no E1429).
+  assert.match(pagina, /if \(!provedorLigado\(provedor, \{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO \}\)\) return;/);
   assert.ok(!/Continuar com Apple/.test(pagina), "o texto antigo (sem o artigo) saiu");
   // E1311: o botão do Google leva o "G" oficial em vez do globo; o texto não mudou.
   assert.match(bloco, /<LogoGoogle \/> \{ROTULO_GOOGLE\}/);
