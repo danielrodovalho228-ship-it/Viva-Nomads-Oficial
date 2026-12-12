@@ -81,6 +81,9 @@ export function EtapaOndeFica(p: {
   /** E429: aviso (não bloqueia) — bairro digitado diverge do CEP e tem nome de estado/sigla/país/cidade. */
   avisoBairro?: string | null;
   setBairroDoCep: (v: string | null) => void;
+  /** E1432: o bairro do NÚMERO, quando o campo tem outra coisa — a página pergunta qual vale (null = nada a perguntar). */
+  bairroDoNumero?: string | null;
+  onBairroDoNumero?: (usar: boolean) => void;
   city: string;
   setCity: (v: string) => void;
   uf: string;
@@ -288,6 +291,22 @@ export function EtapaOndeFica(p: {
               {!p.bairroDoCep && p.avisoBairro && (
                 <span className="mt-2 block text-sm text-amber-800" role="status" data-testid="aviso-bairro">
                   {p.avisoBairro}
+                </span>
+              )}
+              {p.bairroDoNumero && p.bairroDoNumero !== p.neighborhood.trim() && (
+                <span className="mt-2 block rounded-lg bg-amber-50 px-2 py-2 text-sm text-amber-900" role="status" data-testid="bairro-do-numero-pergunta">
+                  Pelo número, o bairro é <strong>{p.bairroDoNumero}</strong>.{" "}
+                  <button type="button" className="font-semibold underline" onClick={() => p.onBairroDoNumero?.(true)} data-testid="bairro-do-numero-usar">
+                    Usar {p.bairroDoNumero}
+                  </button>
+                  {p.neighborhood.trim() ? (
+                    <>
+                      {" "}·{" "}
+                      <button type="button" className="font-semibold underline" onClick={() => p.onBairroDoNumero?.(false)} data-testid="bairro-do-numero-manter">
+                        Manter {p.neighborhood.trim()}
+                      </button>
+                    </>
+                  ) : null}
                 </span>
               )}
               {p.bairroDoCep && (
