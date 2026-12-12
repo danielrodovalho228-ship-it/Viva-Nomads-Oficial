@@ -5,6 +5,7 @@ import { adminsPorAviso } from "./push-admins";
 import { TAMANHO_CODIGO } from "@/lib/seguranca/codigo-acesso";
 import { chaveAlertaOcupacao } from "@/lib/busca/ocupacao-busca";
 import { hojeEmBrasilia } from "@/lib/datas-brasilia";
+import { origemDaCopia, tituloDaCopiaFalhada } from "@/lib/central/alertas-central";
 
 /*
   Prompt 44 (item 3) — alertas operacionais da equipe por push (e e-mail, quando o evento tem), SÓ para admins com
@@ -87,9 +88,13 @@ export async function alertarEquipe(
 
 /** Cron das 7h: a última cópia noturna falhou? Um alerta por execução. */
 export async function verificarCopiaNoturna(admin: Admin): Promise<number> {
-  const { data } = await admin.from("backups_execucoes").select("id, ok").eq("tipo", "copia").order("inicio", { ascending: false }).limit(1).maybeSingle();
-  const ultima = data as { id: string; ok: boolean } | null;
+  const { data } = await admin.from("backups_execucoes").select("id, ok, inicio, motivo").eq("tipo", "copia").order("inicio", { ascending: false }).limit(1).maybeSingle();
+  const ultima = data as { id: string; ok: boolean; inicio: string; motivo: string | null } | null;
   if (!ultima || ultima.ok) return 0;
+  // Central, fatia 4a: a falha abre um alerta na Saúde e no Início (um por execução), que só sai fechado com a
+  // resolução escrita. Best-effort: sem ele, o aviso sai na mesma.
+  const { error: eAlerta } = await admin.rpc("abrir_alerta_central", { p_origem: origemDaCopia(ultima.id), p_tipo: "backup_copia", p_titulo: tituloDaCopiaFalhada(ultima.inicio), p_detalhe: ultima.motivo });
+  if (eAlerta) console.error("[verificarCopiaNoturna] alerta da Central", eAlerta.code, eAlerta.message);
   return alertarEquipe("alerta_backup_falhou", `alerta_backup:${ultima.id}`, admin);
 }
 

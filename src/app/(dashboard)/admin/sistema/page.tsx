@@ -17,6 +17,10 @@ import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
 import { PortaQaPainel } from "@/components/admin/porta-qa";
 import { createClient } from "@/lib/supabase/server";
 import { ehObservadorQa, MSG_OBSERVADOR } from "@/lib/qa/observador";
+import { TEXTO_SAUDE_CONTEXTO } from "@/lib/central/alertas-central";
+import { lerAlertasAbertos, type AlertaAberto } from "@/lib/central/alertas-servidor";
+import { esperaHa } from "@/lib/central/revisao-anuncio";
+import { AlertasCentral } from "./alertas-central";
 
 export const metadata = { title: tituloDoAdmin("/admin/sistema"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -50,10 +54,28 @@ export default async function AdminSistemaPage() {
   // QA-LOGIN-B v2: o admin observador da QA vê o estado das chaves, mas sem os botões, e não vê o cartão de backup.
   const supabase = await createClient();
   const observador = await ehObservadorQa(supabase ? (await supabase.auth.getUser()).data.user?.id : null);
+  // Central, fatia 4a: os alertas abertos (0403). Sem a leitura, a secção diz que não deu para ler (não "nenhum alerta").
+  const alertas: AlertaAberto[] | null = admin ? await lerAlertasAbertos(admin).catch(() => null) : [];
+  const agora = new Date();
 
   return (
     <div data-testid="admin-sistema">
       <PageTitle title={rotuloDoAdmin("/admin/sistema")} subtitle="Chaves da plataforma, chaves de ambiente e a saúde das integrações." />
+
+      {/* Central da equipe, fatia 4a (mockup, tela 8 "Saúde e alertas"): os alertas abertos ficam aqui até fechar. */}
+      <section id="alertas" className="mb-8 scroll-mt-24" data-testid="saude-alertas" aria-labelledby="saude-alertas-titulo">
+        <h2 id="saude-alertas-titulo" className="font-title text-lg font-semibold text-ink">
+          Saúde e alertas
+        </h2>
+        <p data-testid="saude-contexto" className="mb-3 text-sm text-muted">
+          {TEXTO_SAUDE_CONTEXTO}
+        </p>
+        {alertas ? (
+          <AlertasCentral alertas={alertas.map((a) => ({ id: a.id, titulo: a.titulo, detalhe: a.detalhe, abertoHa: esperaHa(a.aberto_em, agora) }))} podeFechar={!observador} />
+        ) : (
+          <p data-testid="saude-alertas-sem-leitura" className="text-sm text-ink">Não foi possível ler os alertas agora. Recarregue a página daqui a pouco.</p>
+        )}
+      </section>
 
       <section id="chaves" className="scroll-mt-24" aria-labelledby="sistema-chaves-titulo">
         <h2 id="sistema-chaves-titulo" className="mb-3 font-title text-lg font-semibold text-ink">

@@ -13,6 +13,7 @@ import { idadeHoras } from "@/lib/admin/central-pendencias";
 import { ButtonLink } from "@/components/ui/button";
 import { ResumoBackup } from "@/components/admin/resumo-backup";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
+import { contarAlertasAbertos } from "@/lib/central/alertas-servidor";
 import { ENTRADAS_CENTRAL, RESUMO_DO_DIA, TEXTO_DIA, diaDeHoje, esperaDaFila, notaForaDoNumero, rotuloDoResumo, textoDoAlerta } from "@/lib/central/inicio-central";
 import { contagensDoDia, contasForaDoNumero, type ContagensDoDia } from "@/lib/central/inicio-servidor";
 
@@ -51,6 +52,8 @@ export default async function AdminPage() {
   const atencao = decisoes ? comBackup(primeirosSemDuplicata(decisoes.linhas, (l) => l.href), decisoes.linhas) : [];
   // Saúde: os alertas de sistema da MESMA leitura das filas (hoje, o backup), o mesmo número da linha "alertas de backup".
   const alertas = decisoes?.linhas.find((l) => l.chave === "backup")?.n ?? 0;
+  // Central, fatia 4a: o Início diz os alertas abertos da Central (0403), até alguém os fechar com a resolução escrita.
+  const abertos = admin ? await contarAlertasAbertos(admin).catch(() => 0) : 0;
 
   return (
     <div data-testid="admin-inicial">
@@ -79,10 +82,10 @@ export default async function AdminPage() {
             );
           })}
         </ul>
-        {textoDoAlerta(alertas) && (
+        {textoDoAlerta(abertos) && (
           <p className="mt-3 rounded-lg border border-line bg-white p-3 text-sm text-ink" role="status" data-testid="central-alerta">
-            <span className="font-semibold">Alerta aberto:</span> {textoDoAlerta(alertas)}{" "}
-            <Link href="/admin/sistema#backup" className="font-semibold text-forest underline">
+            <span className="font-semibold">Alerta aberto:</span> {textoDoAlerta(abertos)}{" "}
+            <Link href="/admin/sistema#alertas" className="font-semibold text-forest underline">
               Ver em Saúde e alertas
             </Link>
           </p>
