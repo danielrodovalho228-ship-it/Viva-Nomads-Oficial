@@ -3,16 +3,16 @@
    - pedido compatível: a linha de pedido_avisos (canal 'resumo', sem enviado_em) ficava "na fila" para sempre; passa a
      canal 'nenhum' com o motivo do descarte (descartado_desligado / descartado_indisponivel) e sai das contas do admin;
    - busca salva: o par de alertas_busca_envios ficava pendente e o envio diário tornava a enfileirá-lo; passa a ter
-     descartado_em (coluna nova, 0395) junto com enviado_em, e sai das contas de enviados e de cortados.
+     descartado_em (coluna nova, 0408) junto com enviado_em, e sai das contas de enviados e de cortados.
   Corre o DESPACHO REAL (despacharProativos) pelo harness e1307 sobre o banco falso da casa.
    V1 desligado (sem e-mail): o aviso de pedido descartado fecha a linha dele (só dele: outro dono, outro pedido e a
       linha já enviada ficam como estão);
    V2 indisponível (pedido encerrado): a linha fecha com o motivo do descarte;
    V3 busca salva desligada: o par da busca do aviso fecha com descartado_em + enviado_em (outro par, de outra busca ou
       de outro imóvel, e o par já enviado ficam como estão);
-   V4 antes da 0395 aplicada (coluna em falta): o par fecha só com enviado_em, como o corte do E1316;
+   V4 antes da 0408 aplicada (coluna em falta): o par fecha só com enviado_em, como o corte do E1316;
    V5 o estado do admin: par descartado não conta como enviado nem como cortado; aviso descartado é "sem envio";
-   V6 a migração 0395 e o seu aplicar/rollback.
+   V6 a migração 0408 e o seu aplicar/rollback.
   Roda: node --test src/lib/notifications/v3-origem-descartada.test.ts
 */
 import { register } from "node:module";
@@ -50,7 +50,7 @@ const fila = (id: string, usuario: string, evento: string, ref: string, extra: R
 });
 const aviso = (pedido: string, dono: string, extra: Record<string, unknown> = {}) => ({ id: `${pedido}-${dono}`, pedido_id: pedido, dono_id: dono, imovel_id: IMOVEL, canal: "resumo", enviado_em: null, motivo_nao_envio: "resumo_diario", ...extra });
 const par = (busca: string, imovel: string, extra: Record<string, unknown> = {}) => ({ busca_id: busca, imovel_id: imovel, criado_em: "2026-12-04T09:00:00Z", enviado_em: null, cortado_em: null, descartado_em: null, ...extra });
-/** O banco antes da 0395: a escrita com descartado_em responde como o PostgREST sem a coluna (PGRST204). */
+/** O banco antes da 0408: a escrita com descartado_em responde como o PostgREST sem a coluna (PGRST204). */
 function semDescartadoEm(admin: ReturnType<typeof criarBanco>["admin"]) {
   const erro = () => {
     const r = { data: null, error: { code: "PGRST204", message: "Could not find the 'descartado_em' column" } };
@@ -150,7 +150,7 @@ test("V3b o par da busca já enviado não se reescreve como descartado", async (
   assert.deepEqual([p.enviado_em, p.descartado_em], [ENVIADO, null]);
 });
 
-test("V4 antes da 0395 aplicada: o par fecha só com enviado_em (a marca do descarte não derruba o fecho)", async () => {
+test("V4 antes da 0408 aplicada: o par fecha só com enviado_em (a marca do descarte não derruba o fecho)", async () => {
   const b = criarBanco({
     emails_proativos: [fila("L1", DONO, "saved_search_match", IMOVEL, { busca_id: BUSCA })],
     profiles: [perfil(DONO, null)],
@@ -166,20 +166,23 @@ test("V4 antes da 0395 aplicada: o par fecha só com enviado_em (a marca do desc
 test("V5 o estado do admin: o par descartado fica fora de enviados e cortados", () => {
   assert.equal(estadoDoAlertaBusca({ enviado_em: ENVIADO, cortado_em: null, descartado_em: ENVIADO } as never), "descartado");
   assert.deepEqual(contarAlertasBusca([{ enviado_em: ENVIADO, cortado_em: null, descartado_em: ENVIADO }, { enviado_em: ENVIADO, cortado_em: null, descartado_em: null }] as never), { enviados: 1, cortados: 0 });
-  assert.equal(estadoDoAlertaBusca({ enviado_em: ENVIADO, cortado_em: null } as never), "enviado", "linha lida antes da 0395 (sem a coluna)");
+  assert.equal(estadoDoAlertaBusca({ enviado_em: ENVIADO, cortado_em: null } as never), "enviado", "linha lida antes da 0408 (sem a coluna)");
   const metricas = readFileSync("src/lib/data/pedidos-compat.ts", "utf8");
   assert.match(metricas, /lerAlertas\("enviado_em, cortado_em, descartado_em"\)\.catch\(\(\) => lerAlertas\("enviado_em, cortado_em"\)\)/);
 });
 
-test("V6 a migração 0395 acrescenta descartado_em, com aplicar idempotente e rollback", () => {
-  const mig = "supabase/migrations/0395_alerta_busca_descartado_v3.sql";
+test("V6 a migração 0408 acrescenta descartado_em, com aplicar idempotente e rollback", () => {
+  const mig = "supabase/migrations/0408_alerta_busca_descartado_v3.sql";
   assert.ok(existsSync(mig), mig);
   assert.match(readFileSync(mig, "utf8"), /alter table public\.alertas_busca_envios add column if not exists descartado_em timestamptz;/);
-  const aplicar = readFileSync("supabase/producao/aplicar-0395.sql", "utf8");
+  const aplicar = readFileSync("supabase/producao/aplicar-0408.sql", "utf8");
   assert.match(aplicar, /^begin;$/m);
   assert.match(aplicar, /^commit;$/m);
   assert.match(aplicar, /add column if not exists descartado_em timestamptz/);
-  assert.match(aplicar, /'0395_alerta_busca_descartado_v3'/);
-  assert.match(aplicar, /where not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000395'\)/);
-  assert.match(readFileSync("supabase/producao/rollback/0395_rollback.sql", "utf8"), /drop column if exists descartado_em/);
+  assert.match(aplicar, /'0408_alerta_busca_descartado_v3'/);
+  assert.match(aplicar, /where not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000408'\)/);
+  assert.match(readFileSync("supabase/producao/rollback/0408_rollback.sql", "utf8"), /drop column if exists descartado_em/);
+  // Renumerada de 0395 para 0408 (ordem do Gerente: a 0395 fica com o #4591; a 0396 está no #4610). Nada da 0395 fica.
+  for (const velho of ["supabase/migrations/0395_alerta_busca_descartado_v3.sql", "supabase/producao/aplicar-0395.sql", "supabase/producao/rollback/0395_rollback.sql"])
+    assert.ok(!existsSync(velho), velho);
 });

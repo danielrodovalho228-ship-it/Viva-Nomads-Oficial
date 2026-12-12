@@ -1,6 +1,6 @@
 /*
   V3 — no envio diário, o par cujo aviso foi descartado na fila (o fecho V1 do #4614) fecha como DESCARTADO: grava
-  descartado_em (0395) junto com enviado_em; antes da 0395 aplicada, só enviado_em. Corre o código REAL pelo harness do
+  descartado_em (0408) junto com enviado_em; antes da 0408 aplicada, só enviado_em. Corre o código REAL pelo harness do
   E1450 sobre o banco falso da casa.
   Roda: node --test src/lib/notifications/v3-envio-diario-descartado.test.ts
 */
@@ -43,7 +43,7 @@ test("E1 o par do aviso descartado fecha com descartado_em e enviado_em no mesmo
   assert.equal(b.banco.emails_proativos.length, 1, "nada novo na fila");
 });
 
-test("E2 antes da 0395 aplicada: fecha só com enviado_em", async () => {
+test("E2 antes da 0408 aplicada: fecha só com enviado_em", async () => {
   const b = cenario({});
   const admin = {
     ...b.admin,

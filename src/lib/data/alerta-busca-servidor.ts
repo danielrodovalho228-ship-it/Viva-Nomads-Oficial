@@ -109,7 +109,7 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
       // é só do interruptor, E1316). Antes ficava pendente e cada dia entrava um aviso novo com o ciclo do dia, descartado
       // outra vez, para sempre.
       if (await avisoDaBuscaDescartado(admin, b.usuario_id, l.imovel_id, l.criado_em)) {
-        // V3: fecha como descartado (descartado_em, 0395) junto com enviado_em; antes da 0395 aplicada, só enviado_em.
+        // V3: fecha como descartado (descartado_em, 0408) junto com enviado_em; antes da 0408 aplicada, só enviado_em.
         const quando = new Date().toISOString();
         const fechar = (marca: Record<string, string>) => admin.from("alertas_busca_envios").update(marca).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
         let { error: erroFecho } = await fechar({ enviado_em: quando, descartado_em: quando });

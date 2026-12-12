@@ -39,7 +39,7 @@ test("D3 metricasPedidos lê os alertas da mesma janela, página a página, e so
   const f = ler("src/lib/data/pedidos-compat.ts");
   const i = f.indexOf("export async function metricasPedidos(");
   const m = f.slice(i, f.indexOf("\n}\n", i));
-  // ASSERÇÃO ALTERADA (V3): a leitura passou a uma função lerAlertas(colunas) — com descartado_em (0395) e, antes da 0395
+  // ASSERÇÃO ALTERADA (V3): a leitura passou a uma função lerAlertas(colunas) — com descartado_em (0408) e, antes da 0408
   // aplicada, sem ela. A janela, a paginação exigida e o "—" em erro são os mesmos.
   assert.match(m, /\.from\("alertas_busca_envios"\)\.select\(colunas\)\.gte\("criado_em", desde\)/);
   assert.match(m, /lerAlertas\("enviado_em, cortado_em, descartado_em"\)\.catch\(\(\) => lerAlertas\("enviado_em, cortado_em"\)\)/);

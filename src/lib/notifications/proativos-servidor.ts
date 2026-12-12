@@ -58,8 +58,8 @@ async function descartar(admin: Admin, usuarioId: string, linhas: Linha[], motiv
  * V3 — a origem do aviso descartado:
  *  - pedido compatível: a linha de pedido_avisos ainda sem enviado_em passa a canal 'nenhum' com o motivo
  *    "descartado_<motivo>" (o estado do admin lê-a como "sem envio"; o disparo diário só pega canal 'resumo');
- *  - busca salva: o par de alertas_busca_envios da busca do aviso grava enviado_em e descartado_em (0395) no mesmo
- *    instante, como o corte do E1316 (não volta ao envio diário e fica fora das contas). Antes da 0395 aplicada (coluna
+ *  - busca salva: o par de alertas_busca_envios da busca do aviso grava enviado_em e descartado_em (0408) no mesmo
+ *    instante, como o corte do E1316 (não volta ao envio diário e fica fora das contas). Antes da 0408 aplicada (coluna
  *    em falta), só enviado_em. Uma escrita que falha deixa diagnóstico, sem ids nem dados pessoais; nunca lança.
  */
 async function fecharOrigemDescartada(admin: Admin, usuarioId: string, linhas: Linha[], motivo: string, quando: string): Promise<void> {
