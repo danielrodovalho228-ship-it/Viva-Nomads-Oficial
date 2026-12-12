@@ -7,7 +7,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ORDEM_CATEGORIAS, ROTULO_CATEGORIA, TIPOS_LUGAR, consultaOverpass, escolherProximidades, categoriaDoTipo, RAIO_METROS } from "./osm.ts";
-import { CATEGORIAS_MAPBOX } from "./mapbox.ts";
+import { readFileSync } from "node:fs";
+import { CATEGORIAS_MAPBOX, lugaresDoMapbox, raioDoTipo, urlCategoriaMapbox } from "./mapbox.ts";
 import { ORDEM_CATEGORIAS_PAGINA, proximidadesVisiveis, tipoServico, categoriasPresentes } from "../anuncio/proximidades.ts";
 
 const ORIGEM = { lat: -18.9, lng: -48.25 };
@@ -87,6 +88,52 @@ test("o Mapbox do editor conhece todos os tipos (menos empresa, que vem das ânc
   const tipos = TIPOS_LUGAR.map((t) => t.tipo).filter((t) => t !== "empresa");
   assert.deepEqual(Object.keys(CATEGORIAS_MAPBOX).sort(), [...tipos].sort());
   for (const t of tipos) assert.ok(CATEGORIAS_MAPBOX[t as keyof typeof CATEGORIAS_MAPBOX].length > 0, t);
+});
+
+// Pista 3 (#4591, M2): os ids de categoria do Mapbox dos tipos novos, um a um (trocar um id deixaria a categoria vazia).
+test("M2: os ids do Mapbox dos tipos novos do E1434, exatamente", () => {
+  const novos = Object.fromEntries((["padaria", "restaurante", "cafe", "salao", "banco", "terminal", "parque", "cinema", "academia"] as const).map((t) => [t, [...CATEGORIAS_MAPBOX[t]]]));
+  assert.deepEqual(novos, {
+    padaria: ["bakery"],
+    restaurante: ["restaurant"],
+    cafe: ["cafe"],
+    salao: ["hair_salon", "beauty_salon"],
+    banco: ["bank"],
+    terminal: ["bus_station"],
+    parque: ["park"],
+    cinema: ["cinema"],
+    academia: ["fitness_center", "gym"],
+  });
+  // A URL leva o id tal e qual, por tipo.
+  assert.match(urlCategoriaMapbox(CATEGORIAS_MAPBOX.salao[1], { lat: ORIGEM.lat, lng: ORIGEM.lng }, "tk"), /\/category\/beauty_salon\?/);
+});
+
+// Pista 3 (#4591, M1): o raio de 1,5 km dos tipos densos também no caminho do Mapbox (busca e escolha).
+test("M1: no Mapbox, os tipos densos buscam e ficam até 1,5 km; os outros até 2 km; a parada até 600 m", () => {
+  assert.equal(raioDoTipo("restaurante"), 1500);
+  assert.equal(raioDoTipo("cafe"), 1500);
+  assert.equal(raioDoTipo("salao"), 1500);
+  assert.equal(raioDoTipo("padaria"), 1500);
+  assert.equal(raioDoTipo("hospital"), RAIO_METROS);
+  assert.equal(raioDoTipo("terminal"), RAIO_METROS);
+  assert.equal(raioDoTipo("onibus"), 600);
+  // A caixa da busca do restaurante tem 1,5 km de raio (meia altura em graus de latitude).
+  const bbox = (u: string) => new URL(u).searchParams.get("bbox")!.split(",").map(Number);
+  const [, sul, , norteLat] = bbox(urlCategoriaMapbox("restaurant", { lat: ORIGEM.lat, lng: ORIGEM.lng }, "tk", raioDoTipo("restaurante")));
+  assert.ok(Math.abs((norteLat - sul) / 2 - 1500 / 111_320) < 2e-6, "caixa de 1,5 km");
+  // A escolha das respostas do Mapbox: restaurante a 1,8 km fica de fora, a 1,2 km entra; hospital a 1,8 km entra.
+  const feat = (nome: string, m: number) => ({ type: "Feature", geometry: { coordinates: [ORIGEM.lng, ORIGEM.lat + m / 111_195] }, properties: { name: nome } });
+  const lugares = lugaresDoMapbox(
+    [
+      { tipo: "restaurante", json: { features: [feat("Restaurante Longe", 1800), feat("Restaurante Perto", 1200)] } },
+      { tipo: "hospital", json: { features: [feat("Hospital Longe", 1800)] } },
+    ],
+    ORIGEM,
+  );
+  assert.deepEqual(lugares.map((l) => l.nome).sort(), ["Hospital Longe", "Restaurante Perto"]);
+  // E o servidor busca cada tipo com o raio dele (não o de 2 km de todos).
+  const servidor = readFileSync(new URL("./mapbox-servidor.ts", import.meta.url), "utf8");
+  assert.match(servidor, /urlCategoriaMapbox\(categoria, ponto, token, raioDoTipo\(tipo\)\)/);
 });
 
 test("os chips de serviço não confundem: terminal não é 'ponto de ônibus', padaria não é 'mercado'", () => {

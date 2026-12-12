@@ -1,7 +1,7 @@
 /*
   E1434: os tipos novos do "O que há perto" (padaria, restaurante, café, salão, banco, terminal, parque, cinema) têm de
   caber na restrição property_proximities_tipo_chk (0238). Sem a 0395, gravar um restaurante achado no cadastro dá
-  23514 no banco: o lab-crítico do #4591 apanhou-o na t2440.
+  23514 no banco: o lab-crítico do #4591 apanhou-o na t2440, hoje t2442 (renumerada para não colidir com a t2440 do #4602).
   A lista da restrição é a de TIPOS_LUGAR (osm.ts), nem mais nem menos; o aplicar leva a migração tal e qual; o rollback
   repõe a lista da 0238.
   Roda: node --test tests/migracoes/proximidades-tipos-0395.test.ts
@@ -44,4 +44,23 @@ test("o rollback repõe a lista da 0238", () => {
   const da0238 = listaDaRestricao(readFileSync("supabase/migrations/0238_proximidades_curadoria.sql", "utf8"));
   assert.deepEqual(listaDaRestricao(rb), da0238);
   assert.match(rb, /delete from supabase_migrations\.schema_migrations where version = '20261212000395'/);
+});
+
+// Pista 3 (#4591, G5): o rollback inteiro, linha a linha. Sem o passo que tira o tipo dos lugares gravados com um tipo
+// novo, repor a lista da 0238 falha (23514) e o rollback não corre; o passo tem de vir antes da restrição.
+test("G5: o rollback inteiro — limpa os tipos novos ANTES de repor a lista da 0238, e nada mais", () => {
+  const rb = semComentarios(ler(ROLLBACK));
+  const L0238 = listaDaRestricao(readFileSync("supabase/migrations/0238_proximidades_curadoria.sql", "utf8")).map((t) => `'${t}'`).join(", ");
+  const esperado = [
+    "begin;",
+    "set local lock_timeout = '5s';",
+    "update public.property_proximities set tipo = null",
+    `  where tipo is not null and tipo not in (${L0238});`,
+    "alter table public.property_proximities drop constraint if exists property_proximities_tipo_chk;",
+    "alter table public.property_proximities add constraint property_proximities_tipo_chk",
+    `  check (tipo is null or tipo in (${L0238}));`,
+    "delete from supabase_migrations.schema_migrations where version = '20261212000395';",
+    "commit;",
+  ].join("\n");
+  assert.equal(rb, esperado);
 });

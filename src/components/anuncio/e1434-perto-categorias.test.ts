@@ -13,6 +13,8 @@ register("./e1434-harness/loader.mjs", import.meta.url);
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { createElement } = await import("react");
 const { ProximidadesAutomaticas } = await import("./blocos-cadastro.tsx");
+// A lista dos lugares adicionados pelo dono é dublê dentro do bloco (harness do E145): aqui, o componente REAL.
+const { ManualProximities } = await import("../property/manual-proximities.tsx");
 
 const L = (tipo: string, categoria: string, nome: string, distanciaM: number) => ({ tipo, categoria, nome, distanciaM });
 // Os lugares das Telas 1 e 2 do mockup (Lazer sem nada achado).
@@ -98,4 +100,29 @@ test("Tela 3 (página do imóvel): a nota, os filtros por categoria e a frase da
   assert.match(src, /categoriasPresentes\(/);
   assert.ok(src.includes("Distâncias medidas a partir do endereço do imóvel, conferidas pelo proprietário."));
   assert.match(src, /ROTULO_CATEGORIA\[/, "o rótulo da categoria vem da fonte única");
+});
+
+// Pista 3 (#4591, MP1): a marca "· indicado por você" aparece em cada lugar que o dono adicionou e só nele.
+test("MP1: '· indicado por você' só nos lugares adicionados pelo dono, um por lugar; nunca nos achados", () => {
+  const manuais = [
+    { category: "comer_beber", name: "Pastelaria da Dona Ana", origem: "manual", distanciaM: 300, endereco: "Rua Tapajós, 100" },
+    { category: "lazer", name: "Parque do Sabiá", origem: "manual", distanciaM: 1700, endereco: "Rua Haia, 10" },
+  ];
+  const lista = renderToStaticMarkup(createElement(ManualProximities, { value: manuais, onChange() {}, medir: async () => null } as never));
+  assert.equal((lista.match(/data-testid="proximidade-indicado"/g) ?? []).length, 2);
+  assert.equal((lista.match(/data-testid="proximidade-manual-item"/g) ?? []).length, 2);
+  const tl = texto(lista);
+  assert.match(tl, /Pastelaria da Dona Ana · a 300 m · indicado por você/);
+  assert.match(tl, /Parque do Sabiá · a 1,7 km · indicado por você/);
+  // Lista vazia: nenhuma marca.
+  assert.equal((renderToStaticMarkup(createElement(ManualProximities, { value: [], onChange() {}, medir: async () => null } as never)).match(/indicado por você/g) ?? []).length, 0);
+  // Os achados pelo endereço nunca levam a marca.
+  const html = render({ manuais });
+  const t = texto(html);
+  for (const it of ITENS) {
+    const i = t.indexOf(it.nome);
+    assert.ok(i >= 0, it.nome);
+    assert.ok(!t.slice(i, i + it.nome.length + 40).includes("indicado por você"), `${it.nome} não é indicado pelo dono`);
+  }
+  assert.equal((html.match(/data-testid="proximidade-indicado"/g) ?? []).length, 0, "nenhum achado com a marca");
 });
