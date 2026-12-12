@@ -1,10 +1,13 @@
-import { permanentRedirect } from "next/navigation";
+import type { Metadata } from "next";
+import { ImpostosClient } from "./impostos-client";
+
+export const metadata: Metadata = { title: "Impostos: pessoa física ou empresa", robots: { index: false, follow: false } };
 
 /**
- * E292-bis ("a Viva só conecta", diretriz do Daniel de 31/10, validada pelo coordenador): a Viva não calcula imposto com
- * regra própria. O simulador PF × PJ saiu do painel, do menu e do hub; o endereço antigo leva para Ferramentas.
- * (A memória de cálculo interna dos sócios, /tributario, fica atrás do acesso de sócios e não é tela do dono.)
+ * E1471, fatia 2 (ordem do Gerente de 12/12/2026, mockups aprovados pelo Daniel): a cara nova da ferramenta que já
+ * existe — a conta PF × PJ de lib/tax.ts —, em tabela e barras, marcada como ESTIMATIVA e com o aviso do contador.
+ * A camada IBS/CBS não entra (E1268 estacionado). Antes (E292-bis) o endereço levava para Ferramentas.
  */
 export default function TributacaoPage() {
-  permanentRedirect("/dashboard/ferramentas");
+  return <ImpostosClient />;
 }

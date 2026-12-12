@@ -8,14 +8,16 @@ import { authFile } from "../fixtures/auth";
   real do painel (sem 404 e dentro da casca). Desktop 1440 e mobile 390.
   Asserções alteradas (E1471 F1, mockups aprovados em 12/12): dois grupos da fonte única — Para decidir (2) e Para o dia a
   dia (3, com os Ganhos) — e o resto do painel em "Também no seu painel" (8 cartões, 1 em estruturação).
+  Asserções alteradas (E1471 F2): Para decidir passa a 4 (entram o Retorno da mobília e os Impostos PF ou PJ).
 */
 test.use({ storageState: authFile("proprietario") });
 
-// E1471 F1: Para decidir (Simulador, Análise da carteira) e Para o dia a dia (Ganhos, Agenda, Recibos e notas).
-const CARDS_POR_GRUPO = [2, 3];
+// E1471 F2: Para decidir (Simulador, Retorno da mobília, Impostos PF ou PJ, Análise da carteira) e Para o dia a dia
+// (Ganhos, Agenda, Recibos e notas).
+const CARDS_POR_GRUPO = [4, 3];
 
 for (const largura of [1440, 390]) {
-  test(`Ferramentas: 2 grupos (2+3) cards uniformes com foto — ${largura}px`, async ({ page }) => {
+  test(`Ferramentas: 2 grupos (4+3) cards uniformes com foto — ${largura}px`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: largura > 500 ? 900 : 844 });
     await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
     const grupos = page.getByTestId("ferramentas-grupo");
@@ -45,8 +47,8 @@ for (const largura of [1440, 390]) {
 test("Ferramentas: cada card com link abre uma tela do painel", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
-  // E1471 F1: 5 do conjunto + 8 de "Também no seu painel" (1 em estruturação, sem link).
-  await expect(page.getByTestId("ferramenta-card")).toHaveCount(13, { timeout: 20_000 });
+  // E1471 F2: 7 do conjunto + 8 de "Também no seu painel" (1 em estruturação, sem link).
+  await expect(page.getByTestId("ferramenta-card")).toHaveCount(15, { timeout: 20_000 });
   const hrefs = await page.locator('a[data-testid="ferramenta-card"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
   expect(hrefs.length).toBe(12);
   for (const href of hrefs) {

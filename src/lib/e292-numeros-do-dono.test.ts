@@ -22,8 +22,13 @@ function arquivos(dir: string): string[] {
   });
 }
 
-test("E292-bis: /dashboard/tributacao e /tributario redirecionam (permanente) para /dashboard/ferramentas", () => {
-  for (const f of ["src/app/(dashboard)/dashboard/tributacao/page.tsx", "src/app/tributario/page.tsx"]) {
+// ASSERÇÃO ALTERADA (E1471 F2, ordem do Gerente de 12/12/2026): /dashboard/tributacao deixa de redirecionar — é a cara
+// nova da ferramenta PF × PJ que já existe (Impostos PF ou PJ, estimativa com o aviso do contador). /tributario segue.
+test("E292-bis: /tributario redireciona (permanente) para /dashboard/ferramentas; /dashboard/tributacao é a ferramenta (E1471 F2)", () => {
+  const tela = ler("src/app/(dashboard)/dashboard/tributacao/page.tsx");
+  assert.doesNotMatch(tela, /permanentRedirect|TaxSimulator/);
+  assert.match(tela, /<ImpostosClient \/>/);
+  for (const f of ["src/app/tributario/page.tsx"]) {
     const t = ler(f);
     assert.match(t, /permanentRedirect\("\/dashboard\/ferramentas"\)/, f);
     assert.doesNotMatch(t, /TaxSimulator|simulateTax|lib\/tax|tributario"/, f);
@@ -32,9 +37,11 @@ test("E292-bis: /dashboard/tributacao e /tributario redirecionam (permanente) pa
   assert.equal(existsSync(join(RAIZ, "src/lib/tributario.ts")), false);
 });
 
-test("E292-bis: nenhum código do app importa src/lib/tax.ts", () => {
+// ASSERÇÃO ALTERADA (E1471 F2): só a camada das ferramentas de decidir (lib/ferramentas/decidir.ts) importa a conta
+// PF × PJ — a tela lê dali, já com a marca de estimativa e o aviso do contador.
+test("E292-bis → E1471 F2: só lib/ferramentas/decidir.ts importa src/lib/tax.ts", () => {
   const importam = arquivos(join(RAIZ, "src")).filter((f) => /from ["'](@\/lib\/tax|\.\/tax\.ts|\.\.\/tax\.ts|\.\/tax)["']/.test(readFileSync(f, "utf8")));
-  assert.deepEqual(importam.map((f) => f.slice(RAIZ.length)), []);
+  assert.deepEqual(importam.map((f) => f.slice(RAIZ.length)), ["src/lib/ferramentas/decidir.ts"]);
 });
 
 test("E292-bis: menu, hub de Ferramentas e páginas internas sem a tributação", () => {

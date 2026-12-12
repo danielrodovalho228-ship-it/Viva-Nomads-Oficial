@@ -18,6 +18,8 @@ import {
   Wallet,
   LayoutGrid,
   ReceiptText,
+  Sofa,
+  Landmark,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
@@ -46,6 +48,8 @@ interface Ferramenta {
 
 const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: string }>> = {
   simulador: TrendingUp,
+  mobilia: Sofa,
+  impostos: Landmark,
   carteira: LayoutGrid,
   ganhos: Wallet,
   agenda: CalendarDays,

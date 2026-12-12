@@ -8,7 +8,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
  *     por prazo) vira a faixa de alerta e o bloco "Próximo passo", ambos levando a /dashboard/propostas/<id>;
  *  2. proprietário novo (sem imóvel): Início "Anuncie seu primeiro imóvel" e um único primário, "Anunciar meu imóvel";
  *  3. Conta sem capa de foto (título em texto);
- *  4. Ferramentas não tem mais o simulador PF × PJ (E292-bis: /dashboard/tributacao leva a Ferramentas);
+ *  4. Ferramentas tem os Impostos PF ou PJ uma vez (E1471 F2: a cara nova da conta PF × PJ, em /dashboard/tributacao);
  *  5. navegar por 5 telas do painel NÃO dispara nenhuma server action (POST com next-action) — os números do menu vêm
  *     de GET /api/painel/contadores.
  */
@@ -169,13 +169,15 @@ test.describe("T266 — Painel do Prompt 42", () => {
 
       await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
       await expect(page.locator('[data-testid="painel-capa"]')).toHaveCount(0);
-      // E292-bis: o simulador PF × PJ saiu do hub (a Viva não calcula imposto com regra própria).
+      // Asserção alterada (E1471 F2): os Impostos PF ou PJ voltam ao hub uma vez, pela fonte única (estimativa com o aviso
+      // do contador).
       await expect(page.locator('main a[href="/dashboard/simulador"]').first()).toBeVisible({ timeout: 25_000 });
-      await expect(page.locator('main a[href="/dashboard/tributacao"]')).toHaveCount(0);
+      await expect(page.locator('main a[href="/dashboard/tributacao"]')).toHaveCount(1);
       // Asserção alterada (E1471 F1): os dois grupos da fonte única — Para decidir (2) e Para o dia a dia (3; o último
       // cartão estica na linha inteira, sem buraco).
       const porGrupo = await page.getByTestId("ferramentas-grupo").evaluateAll((gs) => gs.map((g) => g.querySelectorAll('[data-testid="ferramenta-card"]').length));
-      expect(porGrupo).toEqual([2, 3]);
+      // Asserção alterada (E1471 F2): Para decidir passa a 4 (Retorno da mobília e Impostos PF ou PJ).
+      expect(porGrupo).toEqual([4, 3]);
       await semRolagemLateral(page);
       await page.context().close();
     });

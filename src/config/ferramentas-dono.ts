@@ -15,7 +15,7 @@ export const GRUPOS_FERRAMENTAS: readonly { id: GrupoFerramenta; titulo: string;
 ];
 
 export interface FerramentaDoDono {
-  id: "simulador" | "carteira" | "ganhos" | "agenda" | "recibos";
+  id: "simulador" | "mobilia" | "impostos" | "carteira" | "ganhos" | "agenda" | "recibos";
   rotulo: string;
   /** A linha curta (cartão do Início). */
   texto: string;
@@ -34,6 +34,24 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     texto: "Rentabilidade e retorno com os seus números",
     descricao: "Com os seus números: quanto o imóvel rende por mês, a comparação com o contrato tradicional, o payback e o ROI da mobília.",
     href: "/dashboard/simulador",
+    grupo: "decidir",
+    soComCasa: false,
+  },
+  {
+    id: "mobilia",
+    rotulo: "Retorno da mobília",
+    texto: "Em que mês a mobília se paga",
+    descricao: "Com os seus números: a curva do dinheiro posto na mobília, mês a mês, até o mês em que se paga.",
+    href: "/dashboard/mobilia",
+    grupo: "decidir",
+    soComCasa: false,
+  },
+  {
+    id: "impostos",
+    rotulo: "Impostos PF ou PJ",
+    texto: "Pessoa física ou empresa, em estimativa",
+    descricao: "Uma estimativa do imposto no ano recebendo como pessoa física ou por uma empresa, em tabela e barras. Confirme com o seu contador.",
+    href: "/dashboard/tributacao",
     grupo: "decidir",
     soComCasa: false,
   },

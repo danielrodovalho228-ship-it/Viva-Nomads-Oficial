@@ -47,16 +47,20 @@ test("Conta: sem repetições — cada assunto numa tela só; nada de página lo
   assert.doesNotMatch(CONTA, /<PageTitle|<ConfiancaLista|<ChangePassword/);
 });
 
-test("E292-bis: simulador tributário aposentado — fora da Conta, do cadastro, do hub; /dashboard/tributacao leva a Ferramentas", () => {
+// ASSERÇÃO ALTERADA (E1471 F2, ordem do Gerente de 12/12/2026): /dashboard/tributacao volta a ser a ferramenta — a cara
+// nova da conta PF × PJ que já existe (lib/tax.ts), em estimativa e com o aviso do contador. Continua fora da Conta e do
+// cadastro; o hub de Ferramentas lê a fonte única (config/ferramentas-dono.ts) e não escreve o endereço à mão.
+test("E292-bis: simulador tributário fora da Conta e do cadastro; /dashboard/tributacao é a ferramenta Impostos PF ou PJ (E1471 F2)", () => {
   assert.doesNotMatch(ler("src/components/account/conta-secoes.tsx"), /TaxSimulator/);
   assert.doesNotMatch(ler("src/app/auth/page.tsx"), /TaxSimulator/);
   const tela = ler("src/app/(dashboard)/dashboard/tributacao/page.tsx");
-  assert.match(tela, /permanentRedirect\("\/dashboard\/ferramentas"\)/);
-  assert.doesNotMatch(tela, /TaxSimulator/);
+  assert.doesNotMatch(tela, /permanentRedirect|TaxSimulator/);
+  assert.match(tela, /<ImpostosClient \/>/);
   // O cadastro e Ferramentas não mandam o público para a página interna (/tributario fica atrás do acesso de sócios).
   assert.doesNotMatch(ler("src/app/auth/page.tsx"), /href="\/tributario"/);
   const hub = ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx");
   assert.doesNotMatch(hub, /\/dashboard\/tributacao|conta#tributacao|PF × PJ/);
+  assert.match(ler("src/config/ferramentas-dono.ts"), /href: "\/dashboard\/tributacao"/);
 });
 
 test("menu: 'Verificação' abre direto a tela de Verificação (E76: /dashboard/verificacao, não a Privacidade)", () => {

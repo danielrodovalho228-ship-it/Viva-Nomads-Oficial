@@ -18,6 +18,7 @@ export const AREA_PROPRIETARIO = [
   "/dashboard/assinatura",
   "/dashboard/pedidos-cidade",
   "/dashboard/simulador",
+  "/dashboard/mobilia",
   "/dashboard/roi-imovel",
   "/dashboard/tributacao",
   "/dashboard/garantias",

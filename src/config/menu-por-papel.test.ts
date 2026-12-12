@@ -85,10 +85,14 @@ test("condições: Locações, Solicitações/Serviços, Agenda, Orçamentos e A
   assert.ok(ids({ ...base, temImovel: true, imoveisAtivos: 3 }).includes("carteira"));
 });
 
-test("E292-bis: o simulador PF × PJ saiu do menu (a Viva não calcula imposto com regra própria)", () => {
+// ASSERÇÃO ALTERADA (E1471 F2): a conta PF × PJ volta como "Impostos PF ou PJ" (estimativa com o aviso do contador),
+// pela fonte única — uma entrada só, nas de decidir, sem o id antigo "tributacao" nem o rótulo "PF × PJ".
+test("E292-bis → E1471 F2: os Impostos PF ou PJ entram no menu uma vez, pela fonte única", () => {
   for (const ctx of [base, tudo]) {
     const itens = folhas(menuDoPainel(ctx));
-    assert.ok(!itens.some((i) => i.id === "tributacao" || i.href === "/dashboard/tributacao" || /PF × PJ/.test(i.rotulo)));
+    assert.ok(!itens.some((i) => i.id === "tributacao" || /PF × PJ/.test(i.rotulo)));
+    assert.equal(itens.filter((i) => i.href === "/dashboard/tributacao").length, 1);
+    assert.equal(itens.find((i) => i.href === "/dashboard/tributacao")?.id, "impostos");
   }
 });
 

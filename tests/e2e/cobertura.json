@@ -2119,6 +2119,15 @@
         "t1450-varredura-bloco516"
       ]
     },
+    "/dashboard/mobilia": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
     "/dashboard/notificacoes": {
       "personas": [
         "inquilino",

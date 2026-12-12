@@ -29,6 +29,8 @@ import { BarraValor, CobrancaToggle, ComoCalculamos, GraficoColunas, NumInput, R
 import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "@/lib/campos-valor";
 import { buttonClasses } from "@/components/ui/button";
 import { IndicesReferencia } from "@/components/simulador/indices-referencia";
+import { EscadaDaTaxa, GraficoAnoMesAMes } from "@/components/ferramentas/graficos";
+import { anoMesAMes, escadaDaTaxa } from "@/lib/ferramentas/decidir";
 import type { Indice } from "@/lib/indices/bcb";
 
 const PRAZOS = [2, 3, 4, 6];
@@ -531,6 +533,12 @@ export default function SimuladorPage() {
             </>
           )}
         </div>
+      </div>
+
+      {/* E1471, F2 (mockups aprovados em 12/12): o ano mês a mês, com os meses vazios à vista, e a escada da taxa dita. */}
+      <div className="mt-6 grid gap-4 lg:grid-cols-2" data-testid="sim-ano-e-escada">
+        <GraficoAnoMesAMes meses={anoMesAMes(e, faixa.taxa)} />
+        <EscadaDaTaxa escada={escadaDaTaxa(imoveisAtivos)} />
       </div>
 
       {calc.pronto && (
