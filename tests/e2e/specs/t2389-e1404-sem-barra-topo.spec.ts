@@ -60,12 +60,15 @@ test.describe("T2389 — E1404 sem a barra do topo no celular", () => {
       { nome: "INQUILINA", email: process.env.TESTES_VARREDURA_INQUILINA_EMAIL, senha: process.env.TESTES_VARREDURA_INQUILINA_SENHA, curtos: ["Chat"] },
     ];
     for (const c of CONTAS) {
-      test(`${c.nome} a 390: sem topo no painel, aba Conta; a Conta tem Ajuda e Notificações`, async ({ page }) => {
+      test(`${c.nome} a 390: o topo no painel (E1467), aba Conta; a Conta tem Ajuda e Notificações`, async ({ page }) => {
         test.skip(!c.email || !c.senha, "conta da massa ausente");
         await page.setViewportSize({ width: 390, height: 844 });
         await entrarNaPagina(page, c.email!, c.senha!);
         await page.goto("/dashboard");
-        await expect(page.getByTestId("topo-celular")).toBeHidden();
+        // Asserção alterada (E1467 / E1461, 12/12): o cabeçalho com logótipo, sino e foto voltou às telas com sessão.
+        const topo = page.getByTestId("topo-celular");
+        await expect(topo).toBeVisible();
+        await expect(topo.locator("[data-testid^='sino-'][data-testid$='-celular']").first()).toBeVisible();
         for (const r of c.curtos) await expect(barra(page).getByText(r, { exact: true })).toBeVisible();
         const conta = barra(page).getByRole("link", { name: /Conta$/ });
         await expect(conta).toHaveAttribute("href", "/dashboard/conta");

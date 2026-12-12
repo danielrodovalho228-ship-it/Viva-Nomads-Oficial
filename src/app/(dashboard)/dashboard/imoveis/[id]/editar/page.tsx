@@ -10,6 +10,7 @@ import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { lerRascunhoDoDonoComRepeticao } from "@/lib/anuncio/rascunho-do-dono";
 import { chavesDeRespostaDoRascunho } from "@/lib/anuncio/nada-nasce-decidido";
+import { acoesDoAnuncio } from "@/lib/painel/imoveis-e-interessados";
 import { EditarImovelClient } from "./editar-client";
 
 /**
@@ -100,6 +101,21 @@ export default async function EditarImovelPage({
           <span className="text-muted">Estado do anúncio:</span>
           <EstadoDoAnuncio id={id} status={property.status} motivo={pausaMotivo} />
         </div>
+      )}
+      {/* E1467, fatia 2 (painéis, 12/12): as ações que saíram do cartão de Meus imóveis vivem aqui, dentro do anúncio. */}
+      {!demo && property.status !== "draft" && (
+        <nav aria-label="Neste anúncio" className="mb-4 rounded-xl border border-sage-200 bg-white p-3" data-testid="neste-anuncio">
+          <p className="text-xs font-medium text-muted">Neste anúncio</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {acoesDoAnuncio({ id, status: property.status }).map((a) => (
+              <li key={a.id}>
+                <Link href={a.href} className="inline-flex min-h-9 items-center rounded-lg border border-sage-200 px-3 text-sm font-medium text-forest hover:bg-sage-100" data-testid={a.testid}>
+                  {a.rotulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
       {/* P0 (30/10): rascunho que caiu aqui por um link antigo volta ao passo a passo (fotos no Passo 2). */}
       {!demo && emCadastro(property.status) && (
