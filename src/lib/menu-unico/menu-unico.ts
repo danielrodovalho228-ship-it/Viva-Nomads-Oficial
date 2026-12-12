@@ -242,7 +242,12 @@ export function linhaDosPapeis(c: ContaDoMenu): string {
  * O nome da tela na faixa: o da aba (E1421, "aba = cabeçalho = título"). O Início do painel chama-se "Início" na barra e
  * no menu, por isso também na faixa (o cabeçalho antigo do app dizia "Painel"). O resto, o título que a casca já calcula.
  */
-export function tituloDaFaixa(pathname: string, tituloDaCasca: string): string {
+export function tituloDaFaixa(pathname: string, tituloDaCasca: string, ancora?: string | null): string {
   const p = pathname.replace(/\/+$/, "") || "/";
-  return p === aba(ABAS_MORADOR, "inicio").href ? aba(ABAS_MORADOR, "inicio").rotulo : tituloDaCasca;
+  if (p === aba(ABAS_MORADOR, "inicio").href) return aba(ABAS_MORADOR, "inicio").rotulo;
+  // O painel do parceiro é uma página só com seções-âncora (Início · Pedidos · Agenda · Ganhos): a faixa diz o nome da
+  // aba acesa na barra, como no mockup aprovado (avaliador: "Início" ao abrir) — nunca o "Viva Nomads" genérico.
+  const daPagina = ABAS_PARCEIRO.filter((a) => a.href.split("#")[0] === p);
+  if (daPagina.length) return (daPagina.find((a) => a.href.split("#")[1] === ancora) ?? daPagina[0]).rotulo;
+  return tituloDaCasca;
 }

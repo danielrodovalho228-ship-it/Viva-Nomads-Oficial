@@ -58,7 +58,7 @@ for (const altura of [844, 667]) {
         const alto = Math.max(0, Math.round(aviso?.bottom ?? 0));
         expect(Math.round(topo!.top), `y=${y}: o topo preso no alto (abaixo do aviso, se houver)`).toBe(alto);
         const faixa = await caixa(page, '[data-testid="busca-topo-fixo"]');
-        if (faixa && faixa.top < topo!.bottom + 1) expect(Math.round(faixa.top), `y=${y}: a faixa presa logo abaixo do topo`).toBe(Math.round(topo!.bottom));
+        if (faixa && faixa.top < topo!.bottom + 1) expect(Math.round(faixa.top), `y=${y}: a faixa presa logo abaixo do topo`).toBe(Math.round(topo!.top) + 72); // top-18 (72 px), por cima do fio de 1 px do topo, como antes do E1404
       }
       // Depois de o primeiro cartão passar, a porta do mapa está à vista (a pílula não some de vez).
       const c = (await page.locator(CARTAO).first().boundingBox())!;

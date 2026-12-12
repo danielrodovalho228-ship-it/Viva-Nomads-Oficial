@@ -5,6 +5,10 @@ import { usePathname } from "next/navigation";
 import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
 import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
 import { FAIXA, menuUnico, linhaDosPapeis, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
+import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
+import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
+
+const ANCORAS_PARCEIRO = ancorasDasAbas(ABAS_PARCEIRO);
 
 /**
  * E1427 — o menu único na casca REAL (painel e páginas públicas com sessão): a faixa curta em cima (sino com o contador ·
@@ -34,6 +38,8 @@ export function MenuUnicoDaCasca({
   className?: string;
 }) {
   const pathname = usePathname();
+  // A seção visível do painel do parceiro (a mesma régua da barra de baixo): dá o nome da tela à faixa.
+  const secao = useSecaoAncora(ANCORAS_PARCEIRO?.rota ?? "", ANCORAS_PARCEIRO?.ids ?? [], pathname);
   const [aberto, setAberto] = useState(false);
   const [grupo, setGrupo] = useState<string | null>(null);
   const abrir = useRef<HTMLButtonElement>(null);
@@ -86,7 +92,7 @@ export function MenuUnicoDaCasca({
     <>
       <FaixaMenuUnico
         pessoa={pessoa}
-        titulo={tituloDaFaixa(pathname, titulo)}
+        titulo={tituloDaFaixa(pathname, titulo, ancoraAtiva(ABAS_PARCEIRO, pathname, secao))}
         avisos={avisos}
         sino={<SinoAvisos px="faixa" naFaixa />}
         perfil={FAIXA.foto}

@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ENTRAR_VISITANTE, FAIXA, FORA_DO_MENU, MENU_VISITANTE, destinosDoMenu, menuUnico, type ContaDoMenu } from "./menu-unico.ts";
+import { ENTRAR_VISITANTE, FAIXA, FORA_DO_MENU, MENU_VISITANTE, destinosDoMenu, menuUnico, tituloDaFaixa, type ContaDoMenu } from "./menu-unico.ts";
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
 import { SECOES_CONTA } from "../conta/secoes.ts";
 import { portaParaServicoEscondido } from "../parceiros/portas-servicos.ts";
@@ -232,4 +232,13 @@ test("construção: no app a barra de baixo é a grelha do menu único (o CSS do
   const css = ler("src/app/globals.css");
   assert.match(css, /html\[data-app\] \.vn-tabbar \{\s*display: grid !important;\s*\}/);
   assert.doesNotMatch(css, /html\[data-app\] \.vn-tabbar \{\s*display: block/);
+});
+
+test("faixa: o painel do parceiro tem o nome da aba acesa (Início ao abrir, como no mockup do avaliador), nunca 'Viva Nomads'", () => {
+  assert.equal(tituloDaFaixa("/dashboard/parceiro", "Viva Nomads", null), "Início");
+  assert.equal(tituloDaFaixa("/dashboard/parceiro", "Viva Nomads", "inicio"), "Início");
+  assert.equal(tituloDaFaixa("/dashboard/parceiro", "Viva Nomads", "pedidos"), "Pedidos");
+  assert.equal(tituloDaFaixa("/dashboard/parceiro/", "Viva Nomads", "ganhos"), "Ganhos");
+  assert.equal(tituloDaFaixa("/dashboard", "Viva Nomads"), "Início");
+  assert.equal(tituloDaFaixa("/dashboard/imoveis", "Anúncios"), "Anúncios");
 });
