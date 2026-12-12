@@ -55,7 +55,9 @@ test("rodapé do fluxo: barra do passo, Voltar (passos 2–10) e um só primári
   assert.match(prim, /pos < ULTIMA_ETAPA \? \(\s*<Button[\s\S]*?onClick=\{avancarEtapa\}[\s\S]*?data-pendente=\{faltaNoPasso\.length > 0 \? "1" : undefined\}[\s\S]*?data-testid="cadastro-continuar"/);
   // E133: no Passo 2 o "Continuar" fica desabilitado de verdade só com foto sinalizada.
   assert.match(prim, /disabled=\{step === ETAPA\.fotos && fotosBloqueiamAvanco\(passoFotos\)\}/);
-  assert.match(prim, /editingId \? "Salvar alterações" : "Publicar anúncio"/);
+  // Asserção alterada (etapa 10: um só botão de guardar, "Salvar e sair"; o principal continua "Publicar anúncio", 11/12).
+  assert.match(prim, /\{publishing \? "Salvando\.\.\." : "Publicar anúncio"\}/);
+  assert.doesNotMatch(prim, /Salvar alterações/);
   assert.match(prim, /data-testid="publicar-anuncio"/);
   assert.equal((pagina.match(/data-testid="cadastro-continuar"/g) ?? []).length, 1, "um Continuar só, o do rodapé");
   assert.match(rodapeV2, /role="progressbar" aria-label="Progresso do cadastro"/);
@@ -79,5 +81,6 @@ test("sem botão 'Salvar' no cadastro novo: o rascunho salva sozinho ('Guardado 
   assert.equal((pagina.match(/data-testid="publicar-anuncio"/g) ?? []).length, 1);
   assert.doesNotMatch(revisar, /publicar-anuncio|telaLarga/);
   assert.doesNotMatch(pagina, /telaLarga/);
-  assert.match(revisar, /\{p\.editingId && \(\s*<Button variant="outline" onClick=\{\(\) => p\.publish\(true\)\}/);
+  // Asserção alterada (etapa 10: os dois botões de guardar passam a um só, "Salvar e sair", no rascunho e na edição, 11/12).
+  assert.match(revisar, /<Button variant="outline" onClick=\{\(\) => p\.publish\(true\)\}[^>]*data-testid="revisao-salvar-e-sair">\s*\{SALVAR_E_SAIR\}/);
 });

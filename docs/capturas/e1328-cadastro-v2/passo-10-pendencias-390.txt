@@ -24,7 +24,7 @@ Sair
 10
 . Revisão
 Revise e publique
-Faltam 7 itens para publicar
+Para publicar, falta: 7
 
 2. Fotos
 
@@ -100,7 +100,6 @@ Revisei as informações. Sei que a inteligência artificial pode errar e que so
 Resolva os 7 itens acima para publicar.
 
 Verificar a identidade
-Para melhorar
 Foto de perfil
 Ver prévia
 Voltar

@@ -35,7 +35,7 @@ Usar a sugestão
 Condomínio (R$)
 Água, luz e gás, estimativa (R$)
 
-Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal
+Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal; paga no início de cada bloco do contrato, até o teto.
 
 O que vai para o seu bolso
 
@@ -48,6 +48,8 @@ R$ 3.270/mês (valor mensal R$ 2.900 + condomínio R$ 220 + contas R$ 150) × 4,
 Taxa de serviço da Viva
 R$ 1.392
 12% sobre o valor mensal × meses (R$ 2.900 × 4 = R$ 11.600). Condomínio e contas não entram na taxa
+
+A taxa da Viva é calculada sobre o aluguel vezes os meses do contrato, sem condomínio, contas nem limpeza.
 
 A taxa só é cobrada com contrato fechado. Anúncio grátis. O morador paga direto a você.
 
