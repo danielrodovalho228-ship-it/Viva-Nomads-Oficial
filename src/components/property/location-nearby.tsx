@@ -9,7 +9,6 @@ import { proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proxim
 import { PertoCategorias } from "@/components/property/perto-categorias";
 import { MotivoDoPerto } from "@/components/property/motivo-do-perto";
 import { useMotivosEstadia } from "@/components/property/use-motivos-estadia";
-import { ordenarPertoPorMotivos } from "@/lib/anuncio/perto-motivo";
 import { ServicosPorPerto } from "@/components/property/servicos-por-perto";
 import { TempoAte } from "@/components/property/tempo-ate";
 import { mapaSemBase } from "@/lib/mapa-base";
@@ -33,11 +32,9 @@ export function LocationNearby({ property }: { property: Property }) {
   const MAX_POIS_PUBLICOS = 4;
   // PERTO-B: FONTE ÚNICA — a lista visível (texto calculado, até 3 por categoria); os chips leem a mesma.
   const todosProximities = proximidadesVisiveis(proximidadesDoImovel(property));
-  // E1454 fatia 3: o motivo da estadia ordena ANTES do teto, para os lugares do motivo não ficarem de fora.
+  const proximities = todosProximities.slice(0, MAX_POIS_PUBLICOS);
+  // Pista 3 (D1): o teto vale para todos; o motivo só reordena DENTRO dos 4 públicos (no PertoCategorias).
   const motivo = useMotivosEstadia();
-  const porMotivo = ordenarPertoPorMotivos(todosProximities, motivo.motivos);
-  const ordenados = porMotivo ? [...porMotivo.doMotivo, ...porMotivo.tambem] : todosProximities;
-  const proximities = ordenados.slice(0, MAX_POIS_PUBLICOS);
   const ocultos = todosProximities.length - proximities.length;
   const hasProximities = proximities.length > 0;
   // Mapa em tela cheia (ordem d943f893): mesma área aproximada, maior; Esc ou × fecha.
