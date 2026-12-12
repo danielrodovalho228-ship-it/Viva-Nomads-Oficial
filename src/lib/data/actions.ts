@@ -16,6 +16,7 @@ import { rascunhoCarimbado, rascunhoComHoraConhecida } from "@/lib/anuncio/salvo
 import { verificarLinkVideo } from "@/lib/data/video-link";
 import { gravarProximidades, proximidadesParaGravar, type EnderecoDoAnuncio } from "@/lib/data/proximidades-gravar";
 import { MSG_DISPONIVEL_ATE_ANTES, erroJanelaDisponivel, periodoDisponivelValido } from "@/lib/anuncio/periodo-disponivel";
+import { erroPrazoDoAnuncio } from "@/lib/anuncio/prazo-anuncio";
 import { gravarMarca } from "@/lib/marcas/servidor";
 import { perfilDonoCompleto, MSG_PERFIL_DONO_INCOMPLETO, MSG_PERFIL_SEM_LEITURA } from "@/lib/anuncio/perfil-dono";
 import { atualizarRascunhoDoDono, rascunhoVazioRecente } from "@/lib/data/rascunho-dono";
@@ -119,6 +120,7 @@ import { validarGarantia, type GarantiaContrato } from "@/lib/guarantees";
 import { PROPOSTA_FORA_DO_FECHAMENTO, marcarPropostaEmContrato, preAceiteExpiradoDoLead, propostaDoFechamentoDoLead } from "@/lib/data/propostas-servidor";
 import { contratoDoFechamentoDoLead } from "@/lib/data/fechamento-servidor";
 import { MSG_PRE_ACEITE_EXPIRADO } from "@/lib/data/pre-aceite-fechamento";
+import { aluguelSemProposta } from "@/lib/contrato/valores-do-aceite-servidor";
 import { MSG_VALORES_SEM_CONFERIR, taxaDoLeadDoDono } from "@/lib/data/taxa-dono-servidor";
 import { conflitoNoImovel } from "@/lib/data/periodo-servidor";
 import { ERRO_SOBREPOSICAO_PG } from "@/lib/contrato-periodo";
@@ -814,6 +816,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
   const input = aplicarPontoChacara(entrada);
   // E429: o nome do bairro não é recusado no servidor ("Minas Gerais" é bairro oficial de Uberlândia).
   // E137: janela de datas menor que a duração mínima = imóvel impossível de alugar.
+  // E2408: a estadia do anúncio fica nos 30 a 180 dias da plataforma (a máxima vazia = sem limite escrito).
+  const erroPrazo = erroPrazoDoAnuncio(input.minPeriodDays, input.maxPeriodDays);
+  if (erroPrazo) return { ok: false, error: erroPrazo };
   const janelaCurta = erroJanelaDisponivel(input.availableFrom, input.availableUntil, input.minPeriodDays);
   if (janelaCurta) return { ok: false, error: janelaCurta };
   // E263-A: as condições de pets (todas opcionais) são validadas aqui; a tela só repete os limites.
@@ -1124,6 +1129,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   }
   // E429: o nome do bairro não é recusado no servidor ("Minas Gerais" é bairro oficial de Uberlândia).
   // E137: janela de datas menor que a duração mínima = imóvel impossível de alugar.
+  // E2408: a estadia do anúncio fica nos 30 a 180 dias da plataforma (a máxima vazia = sem limite escrito).
+  const erroPrazo = erroPrazoDoAnuncio(input.minPeriodDays, input.maxPeriodDays);
+  if (erroPrazo) return { ok: false, error: erroPrazo };
   const janelaCurta = erroJanelaDisponivel(input.availableFrom, input.availableUntil, input.minPeriodDays);
   if (janelaCurta) return { ok: false, error: janelaCurta };
   // E263-A: as condições de pets (todas opcionais) são validadas aqui; a tela só repete os limites.
@@ -1577,7 +1585,14 @@ export async function registrarContrato(
     .select("monthly_price, owner_id")
     .eq("id", lead.property_id)
     .maybeSingle();
-  const aluguel = acordada ? acordada.valorMensal : Number(imovel?.monthly_price);
+  // ORDEM-2403, adendo: sem proposta, o aluguel é o da cópia guardada no aceite da candidatura (0390); sem cópia
+  // (candidatura aceite antes da regra), o do anúncio, como antes. Sem conseguir ler a cópia, nada se grava.
+  let aluguel: number;
+  try {
+    aluguel = acordada ? acordada.valorMensal : await aluguelSemProposta(admin, lead.id as string, Number(imovel?.monthly_price));
+  } catch {
+    return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
+  }
   if (!imovel || imovel.owner_id !== user.id || !(aluguel > 0)) {
     return { ok: false, error: "Imóvel sem valor de aluguel." };
   }

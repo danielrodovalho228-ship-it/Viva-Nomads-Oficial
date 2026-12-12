@@ -4,8 +4,10 @@
 pontos legíveis: a chave `NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO` existe no alvo de produção da Vercel e o fornecedor Google
 está ligado no Supabase de produção (definições públicas do Auth, `external.google = true`).
 
-- **Site de testes:** o botão fica desligado de propósito. A guarda E1271 (`recusasDoBuild` em `next.config.ts`)
-  recusa o build do site de testes com `NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO=on`.
+- **Site de testes (E1420, ORDEM-DUET-2388):** a guarda E1271 (`recusasDoBuild` em `next.config.ts`) só deixa
+  `NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO=on` no site de testes quando o Supabase da construção é **exactamente** o projeto de
+  testes (lista de permissão). Com qualquer outro projeto, o build é recusado. O cliente OAuth dos testes vive no
+  painel do Supabase de testes; o segredo nunca entra no código. A Apple continua desligada no site de testes.
 - **Os passos abaixo** ficam como referência para refazer a configuração (cliente OAuth novo, troca de segredo,
   projeto novo). Não é preciso corrê-los para ligar o que já está ligado.
 

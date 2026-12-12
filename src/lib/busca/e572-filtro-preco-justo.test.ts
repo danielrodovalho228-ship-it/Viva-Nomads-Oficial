@@ -49,7 +49,10 @@ test("busca: a URL ?precojusto=1 vale (E580: sem chave); Limpar zera; a lista e 
   assert.match(busca, /put\("precojusto", precoJustoOnly, "1"\);/);
   assert.match(busca, /negociaOnly,\n\s+precoJustoOnly,/);
   assert.match(busca, /setPrecoJustoOnly\(f\.precoJustoOnly \?\? false\);/);
-  assert.ok((busca.match(/setPrecoJustoOnly\(false\)/g) ?? []).length >= 2, "os dois 'Limpar' zeram o filtro");
+  // Asserção alterada (E1408, 11/12): o "Limpar filtros" do estado vazio zera a folha pela MESMA fonte do "Limpar tudo"
+  // (definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS)); o "Ampliar a busca" segue a zerar à mão.
+  assert.ok((busca.match(/setPrecoJustoOnly\(false\)/g) ?? []).length >= 1, "o ampliar zera o filtro");
+  assert.match(busca.slice(busca.indexOf("function clearFilters()")), /^function clearFilters\(\) \{[^}]*definirFiltrosDoPainel\(FILTROS_PAINEL_VAZIOS\)/, "o Limpar filtros zera a folha toda");
   // A lista da /buscar já traz o selo calculado no servidor (motor E399-C com a chave).
   assert.match(ler("src/lib/data/properties.ts"), /p\.precoJusto = decidirSelo\(entrada, agora\)\.selo;/);
 });
