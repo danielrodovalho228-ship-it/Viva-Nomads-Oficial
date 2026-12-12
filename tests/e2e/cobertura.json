@@ -3179,6 +3179,14 @@
       "specs": [
         "t2464-e1418-f3-os-lados"
       ]
+    },
+    "/dashboard/pedidos-cidade/[id]": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2466-menu-pedidos-do-proprietario"
+      ]
     }
   },
   "rotas": {
