@@ -8,6 +8,7 @@ import type { NivelOuAdequacao } from "@/config/niveis";
 import { diasDaCandidaturaParaContrato } from "@/lib/contrato-prazo-dias";
 import { cepValido } from "@/lib/proximidades/osm";
 import { camposDaCandidatura, MSG_CANDIDATURA_JA_RESPONDIDA, MSG_CANDIDATURA_NAO_ATUALIZOU } from "@/lib/candidatura/campos";
+import { diasDoPeriodo, erroLimitesDoContrato, erroPrazoDoPedido } from "@/lib/estadia/prazo-do-pedido";
 import { AVISO_OFENSA, termoOfensivo } from "@/lib/messages/ofensas";
 import { registrarOfensa } from "@/lib/messages/ofensas-servidor";
 import { moradorNoEmail } from "@/lib/notifications/morador-email-servidor";
@@ -1582,7 +1583,7 @@ export async function registrarContrato(
 
   const { data: imovel } = await admin
     .from("properties")
-    .select("monthly_price, owner_id")
+    .select("monthly_price, owner_id, min_period_days, max_period_days")
     .eq("id", lead.property_id)
     .maybeSingle();
   // ORDEM-2403, adendo: sem proposta, o aluguel é o da cópia guardada no aceite da candidatura (0390); sem cópia
@@ -1629,6 +1630,9 @@ export async function registrarContrato(
   const tamanho = Math.min(3, Math.max(1, Math.round(Number(input.tamanhoBlocoMeses ?? MESES_POR_BLOCO_PADRAO))));
   // E562: pela proposta, blocos de até 90 dias contados em dias (valor, caução e taxa proporcionais aos dias).
   const resumo = diasExatos != null ? resumoContratoEmDias(diasExatos, aluguel, rate, tamanho) : resumoContrato(prazo, aluguel, rate, tamanho);
+  // E1453: o contrato também respeita a estadia mínima e a máxima PRÓPRIAS do imóvel (os 30 ao teto já se conferiram acima).
+  const foraDoImovel = erroLimitesDoContrato(resumo.prazoTotalDias, imovel.min_period_days, imovel.max_period_days);
+  if (foraDoImovel) return { ok: false, error: foraDoImovel };
   // Garantia única: o servidor confere a escolha (fiança só ligada e na faixa de prazo).
   const garantia: GarantiaContrato = input.garantia === "seguro_fianca" ? "seguro_fianca" : "caucao";
   const okGarantia = validarGarantia(garantia, resumo.prazoTotalDias);
@@ -1802,13 +1806,17 @@ export async function requestLead(
   let ownerName: string | null = null;
   let propertyTitle = "seu imóvel";
   let capacidadeImovel: number | null = null;
+  let minimoImovel: unknown = null;
+  let maximoImovel: unknown = null;
   {
     const { data: prop } = await supabase
       .from("properties")
-      .select("owner_id, title, max_guests")
+      .select("owner_id, title, max_guests, min_period_days, max_period_days")
       .eq("id", propertyId)
       .maybeSingle();
     ownerId = (prop?.owner_id as string | undefined) ?? null;
+    minimoImovel = prop?.min_period_days ?? null;
+    maximoImovel = prop?.max_period_days ?? null;
     capacidadeImovel = (prop?.max_guests as number | null | undefined) ?? null;
     propertyTitle = ((prop?.title as string | undefined) ?? "").trim() || propertyTitle;
     if (ownerId) {
@@ -1913,6 +1921,12 @@ export async function requestLead(
       motivo: motivoLead,
       ocupantes: ocupantes.valor ?? null,
     });
+    // E1453: o período que se GRAVA (entrada e saída válidas) fica nos 30 ao teto e no mínimo e no máximo do imóvel — a regra da
+    // tela, aqui no servidor, antes de qualquer escrita (lead, conversa, marca, aviso). Sem saída: a combinar, como antes.
+    if (campos.inicio_desejado && campos.fim_desejado) {
+      const erroPrazo = erroPrazoDoPedido({ dias: diasDoPeriodo(campos.inicio_desejado, campos.fim_desejado), minPeriodDays: minimoImovel, maxPeriodDays: maximoImovel });
+      if (erroPrazo) return { ok: false, error: erroPrazo };
+    }
     const camposDoInsert = Object.fromEntries(Object.entries(campos).filter(([, v]) => v != null));
 
     const conversationId = idConversa(user.id, ownerId, propertyId);

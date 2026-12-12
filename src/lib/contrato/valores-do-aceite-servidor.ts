@@ -8,6 +8,7 @@ import "server-only";
      anterior à regra: candidatura aceite antes da 0390), os do anúncio, como antes.
    - aluguelSemProposta: o aluguel do contrato sem proposta — o da cópia do aceite; sem cópia, o do anúncio.
    - contarAceitesPorAssinar: as aceites do imóvel ainda sem nenhuma assinatura (o aviso do editor).
+   - lerPreparacaoDosAceites: a limpeza de preparo guardada no aceite (ponto 7c, 0394), para o contrato sem proposta.
   Leitura que falha lança ValoresDoAceiteIlegiveis: nada se congela nem se grava de outra fonte.
 */
 import { copiaDoAnuncio, valoresDaCopia, valoresDaVersao, type ExtrasDoAceite } from "@/lib/contrato/valores-do-aceite";
@@ -19,6 +20,11 @@ export class ValoresDoAceiteIlegiveis extends Error {}
 
 /** A tabela ainda não existe (banco antes da 0390): o Postgres (42P01) ou o PostgREST (PGRST205). */
 const tabelaAusente = (e: { code?: string } | null | undefined) => e?.code === "42P01" || e?.code === "PGRST205";
+/** A coluna ainda não existe (banco antes da 0394): o Postgres (42703) ou o PostgREST (PGRST204). */
+const colunaAusente = (e: { code?: string } | null | undefined) => e?.code === "42703" || e?.code === "PGRST204";
+
+/** A limpeza de preparo do anúncio, como se guarda na cópia: o valor, ou 0 quando o anúncio não a tem. */
+const preparoDoAnuncio = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : 0);
 
 export type FonteDosExtras = "proposta" | "aceite" | "anuncio";
 
@@ -26,15 +32,20 @@ export type FonteDosExtras = "proposta" | "aceite" | "anuncio";
 export async function guardarCopiaDoAceite(db: Db, leadId: string, propertyId: string): Promise<boolean> {
   const { data: p, error } = await db
     .from("properties")
-    .select("monthly_price, condo_fee, utilities_mode, utilities_estimate, limpeza_estadia")
+    .select("monthly_price, condo_fee, utilities_mode, utilities_estimate, limpeza_estadia, prep_fee")
     .eq("id", propertyId)
     .maybeSingle();
   if (error || !p) return false;
   const copia = copiaDoAnuncio(p);
   if (!copia) return false;
   // Só insere: a tabela não dá UPDATE a ninguém (0390). Repetir o aceite não troca a cópia.
-  const { error: erroGrava } = await db.from("valores_do_aceite").upsert({ lead_id: leadId, ...copia }, { onConflict: "lead_id", ignoreDuplicates: true });
-  return !erroGrava;
+  const gravar = (linha: Record<string, unknown>) => db.from("valores_do_aceite").upsert(linha, { onConflict: "lead_id", ignoreDuplicates: true });
+  const { error: erroGrava } = await gravar({ lead_id: leadId, ...copia, limpeza_preparo: preparoDoAnuncio(p.prep_fee) });
+  if (!erroGrava) return true;
+  // Código novo num banco ainda sem a 0394: a cópia grava-se como antes, sem a limpeza de preparo (vale a do anúncio).
+  if (!colunaAusente(erroGrava)) return false;
+  const { error: erroSem } = await gravar({ lead_id: leadId, ...copia });
+  return !erroSem;
 }
 
 /** A cópia do aceite da candidatura (null = sem cópia: candidatura aceite antes da 0390, ou banco sem a 0390). */
@@ -109,4 +120,25 @@ export async function contarAceitesPorAssinar(db: Db, propertyId: string): Promi
     porCandidatura = ((copias ?? []) as { lead_id: string }[]).filter((x) => !cs.some((c) => c.lead_id === x.lead_id && !c.proposta_id && assinado(c))).length;
   }
   return porProposta + porCandidatura;
+}
+
+/**
+ * Ponto 7c (0394): a limpeza de preparo guardada no aceite de cada candidatura — lead_id → valor. Fica de fora a cópia
+ * anterior à 0394 (null) e a candidatura sem cópia: nelas vale a do anúncio, como antes. Tabela ou coluna ausentes
+ * (banco antes da 0390/0394): vazio. Outra falha lança ValoresDoAceiteIlegiveis.
+ */
+export async function lerPreparacaoDosAceites(db: Db, leadIds: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (leadIds.length === 0) return out;
+  const { data, error } = await db.from("valores_do_aceite").select("lead_id, limpeza_preparo").in("lead_id", leadIds);
+  if (error) {
+    if (tabelaAusente(error) || colunaAusente(error)) return out;
+    throw new ValoresDoAceiteIlegiveis(`valores_do_aceite (limpeza de preparo): ${error.message}`);
+  }
+  for (const l of (data ?? []) as { lead_id: string; limpeza_preparo: number | string | null }[]) {
+    if (l.limpeza_preparo == null) continue;
+    const v = Number(l.limpeza_preparo);
+    if (Number.isFinite(v) && v >= 0) out.set(l.lead_id, v);
+  }
+  return out;
 }
