@@ -24,7 +24,7 @@ export default async function RegistoDeAcoesPage({ searchParams }: { searchParam
   return (
     <div data-testid="central-registo" className="max-w-3xl">
       <PageTitle title={rotuloDoAdmin("/admin/registo")} />
-      <p data-testid="registo-contexto" className="-mt-4 mb-5 text-sm text-muted sm:-mt-6 sm:text-base">
+      <p data-testid="registo-contexto" className="-mt-4 mb-6 text-sm text-muted sm:-mt-6 sm:text-base">
         Cada decisão da equipe fica escrita, com quem a fez e quando. O registo não se edita nem se apaga.
       </p>
       {!pagina ? (
@@ -50,9 +50,9 @@ export default async function RegistoDeAcoesPage({ searchParams }: { searchParam
                     <details className="group">
                       <summary data-testid="registo-detalhe" className="cursor-pointer list-none text-sm leading-snug text-muted [&::-webkit-details-marker]:hidden">
                         {t.detalhe.replace(/motivo registado$/, "")}
-                        <span className="font-medium text-teal-700 underline underline-offset-2">motivo registado</span>
+                        <span className="font-semibold text-forest underline underline-offset-2">motivo registado</span>
                       </summary>
-                      <p data-testid="registo-motivo" className="mt-1.5 rounded-lg bg-sage-100 px-3 py-2 text-sm text-ink">{t.motivo}</p>
+                      <p data-testid="registo-motivo" className="mt-2 rounded-lg bg-sage-100 px-3 py-2 text-sm text-ink">{t.motivo}</p>
                     </details>
                   ) : (
                     <span data-testid="registo-detalhe" className="block text-sm leading-snug text-muted">{t.detalhe}</span>
@@ -65,8 +65,8 @@ export default async function RegistoDeAcoesPage({ searchParams }: { searchParam
       )}
       {pagina && (pagina.haMais || antes) ? (
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          {antes ? <Link href="/admin/registo" className="font-medium text-teal-700 underline underline-offset-2">Voltar às mais recentes</Link> : null}
-          {pagina.haMais && ultima ? <Link href={`/admin/registo?antes=${ultima}`} data-testid="registo-mais-antigas" className="font-medium text-teal-700 underline underline-offset-2">Ver acções mais antigas</Link> : null}
+          {antes ? <Link href="/admin/registo" className="font-semibold text-forest underline underline-offset-2">Voltar às mais recentes</Link> : null}
+          {pagina.haMais && ultima ? <Link href={`/admin/registo?antes=${ultima}`} data-testid="registo-mais-antigas" className="font-semibold text-forest underline underline-offset-2">Ver acções mais antigas</Link> : null}
         </div>
       ) : null}
       <p data-testid="registo-nota" className="mt-4 text-[13px] leading-relaxed text-muted">
