@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T905 — E496 (guarda, sessão real): vindo de /dashboard/notificacoes#avisos, o PRIMEIRO toque em "Início" leva ao
@@ -23,7 +23,7 @@ test.describe("T905 — E496: Início navega no primeiro clique vindo dos avisos
   });
 
   for (const w of [1280, 390] as const) {
-    test(`a ${w} px: um clique em Início basta (direto e pelo sino)`, async ({ browser }) => {
+    test(`a ${w} px: um clique em Início basta (direto, pelo sino e, no celular, pela aba Conta)`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390, hasTouch: w === 390 });
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
 
@@ -48,6 +48,26 @@ test.describe("T905 — E496: Início navega no primeiro clique vindo dos avisos
       await p.locator('[data-testid$="-ver-todas"]').locator("visible=true").first().click();
       await expect(p).toHaveURL(/\/dashboard\/notificacoes#avisos$/, { timeout: 30_000 });
       await umCliqueNoInicio("sino");
+
+      // (c) Barra decidida (E1404, 11/12; Pista 3, triagem da ordem 664): no celular os avisos também moram na aba Conta da
+      // barra de baixo, com a contagem do sino, e na linha Notificações da tela Conta. O mesmo primeiro clique em Início
+      // vale por esse caminho. (O sino do topo, caminho (b), voltou ao celular com o E1461.)
+      if (w === 390) {
+        const { error } = await adm().from("avisos").insert({ usuario_id: ids[0], evento: "dica", prioridade: "normal", titulo: "Aviso t905", url: "/dashboard" });
+        if (error) throw error;
+        await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+        const barra = p.locator('nav[aria-label="Navegação principal"]');
+        const abaConta = barra.getByRole("link", { name: /Conta$/ });
+        await expect(abaConta).toHaveAttribute("href", "/dashboard/conta");
+        await expect(barra.getByTestId("aba-conta-contagem")).toHaveText("1", { timeout: 30_000 });
+        await abaConta.tap();
+        await expect(p).toHaveURL(/\/dashboard\/conta$/, { timeout: 30_000 });
+        const conta = p.getByTestId("conta-menu");
+        await expect(conta.getByTestId("conta-notificacoes-contagem")).toHaveText("1", { timeout: 30_000 });
+        await conta.locator('a[href="/dashboard/notificacoes"]').tap();
+        await expect(p).toHaveURL(/\/dashboard\/notificacoes/, { timeout: 30_000 });
+        await umCliqueNoInicio("aba Conta");
+      }
       await p.screenshot({ path: `tests/laboratorio/saida/t905-inicio-${w}.png` });
       await ctx.close();
     });

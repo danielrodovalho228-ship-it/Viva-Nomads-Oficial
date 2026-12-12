@@ -125,10 +125,17 @@ test.describe("T355 — CONTA-A Perfil: topo, foto, espelho", () => {
     await expect(p.getByTestId("perfil-falta")).not.toContainText("Foto de perfil", { timeout: 15_000 });
     const caminho = (await adm().from("profiles").select("avatar_url").eq("id", ids.dono).single()).data?.avatar_url as string;
     expect(caminho).toBe(`${ids.dono}/avatar.webp`);
-    // Fora da Conta, o cabeçalho mostra a foto nova.
+    // Fora da Conta, o cabeçalho mostra a foto nova: o avatar do topo do celular (voltou com o E1461, 12/12).
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(p.locator('[data-testid^="conta-"]:visible img').first()).toBeAttached({ timeout: 20_000 });
-    await p.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
+    await expect(p.getByTestId("topo-celular").locator('[data-testid^="conta-"] img').first()).toBeAttached({ timeout: 20_000 });
+    // Barra decidida (E1404, 11/12; Pista 3, triagem da ordem 664): o caminho da foto no celular é também a aba Conta da
+    // barra de baixo → a tela Conta → Perfil, onde o avatar mostra a foto nova.
+    const abaConta = p.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: /Conta$/ });
+    await expect(abaConta).toHaveAttribute("href", "/dashboard/conta");
+    await abaConta.click();
+    await expect(p).toHaveURL(/\/dashboard\/conta$/, { timeout: 30_000 });
+    await p.getByTestId("conta-menu").locator('a[href="/dashboard/conta/perfil"]').click();
+    await expect(p).toHaveURL(/\/dashboard\/conta\/perfil$/, { timeout: 30_000 });
     await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(p.getByTestId("topo-conta").locator("img")).toHaveCount(1);
     // Perfil público do proprietário (tem anúncio): a foto aparece.
