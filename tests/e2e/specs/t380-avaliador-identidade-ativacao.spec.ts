@@ -21,6 +21,8 @@ test.describe("T380 — E35-B: identidade na ativação do avaliador", () => {
   const ids: Record<string, string> = {};
 
   const cred = async () => (await adm().from("avaliadores_credenciamento").select("id, numero_credenciado, status, parceiro_id").eq("id", ids.cred).single()).data as { id: string; numero_credenciado: string; status: string; parceiro_id: string | null };
+  const registoDoCredenciamento = async () =>
+    ((await adm().from("registo_acoes_equipe").select("acao, alvo_tipo, motivo").eq("alvo_id", ids.cred!).order("id")).data ?? []) as { acao: string; alvo_tipo: string; motivo: string | null }[];
   async function admin(browser: Browser): Promise<Page> {
     const ctx = await browser.newContext({ storageState: authFile("admin"), viewport: { width: 1280, height: 900 } });
     const p = await ctx.newPage();
@@ -80,6 +82,9 @@ test.describe("T380 — E35-B: identidade na ativação do avaliador", () => {
     const c = await cred();
     const { data: parc } = await adm().from("parceiros").select("status").eq("id", c.parceiro_id!).single();
     expect(parc!.status).toBe("rascunho");
+    // Central, fatia 2c (mockup, tela 10): a frase da decisão, e a aprovação no registo de acções, com quem a fez.
+    await expect(a.getByTestId("credenciamento-central-nota")).toHaveText("Aprovar liga o avaliador às vistorias da cidade dele. Recusar diz o motivo, como nas outras filas.");
+    expect(await registoDoCredenciamento()).toEqual([{ acao: "credenciamento_aprovado", alvo_tipo: "credenciamento", motivo: null }]);
     await a.context().close();
   });
 
@@ -104,6 +109,11 @@ test.describe("T380 — E35-B: identidade na ativação do avaliador", () => {
     await expect(item.getByTestId("decidir-ativo-bloqueado")).toHaveCount(0);
     await item.getByTestId("decidir-ativo").getByRole("button", { name: "Aprovar o teste (ativar)" }).click();
     await expect.poll(async () => (await cred()).status, { timeout: 20_000 }).toBe("ativo");
+    // Central, fatia 2c: a ativação é a segunda aprovação no registo; ativado_em fica marcado, como antes.
+    expect((await registoDoCredenciamento()).map((r) => r.acao)).toEqual(["credenciamento_aprovado", "credenciamento_aprovado"]);
+    const { data: ativ } = await adm().from("avaliadores_credenciamento").select("ativado_em, decidido_por").eq("id", ids.cred).single();
+    expect(ativ!.ativado_em).not.toBeNull();
+    expect(ativ!.decidido_por).not.toBeNull();
     await a.context().close();
   });
 });
