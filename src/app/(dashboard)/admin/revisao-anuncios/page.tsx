@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
 import { ROTULO_NIVEL } from "@/config/niveis";
-import { documentoNaRevisao, enviadoQuando, esperaHa, linhaDaFila } from "@/lib/central/revisao-anuncio";
+import { documentoNaRevisao, enviadoQuando, esperaHa, fraseDoFeito, linhaDaFila } from "@/lib/central/revisao-anuncio";
 import { filaDeRevisao, type ItemDaFila } from "@/lib/central/revisao-servidor";
 import { DecisaoRevisao } from "./decisao-revisao";
 
@@ -23,7 +23,9 @@ const ondeFica = (i: ItemDaFila) => [i.bairro, i.cidade].filter(Boolean).join(",
  * na mesma transação (0397). A página só abre para o admin (layout); lê a fila pelo servidor.
  */
 export default async function RevisaoDeAnunciosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const pedido = (await searchParams).id;
+  const params = await searchParams;
+  const pedido = params.id;
+  const feito = fraseDoFeito(params.feito);
   const servico = createAdminClient();
   const fila = servico ? await filaDeRevisao(servico).catch(() => null) : null;
   const agora = new Date();
@@ -35,6 +37,11 @@ export default async function RevisaoDeAnunciosPage({ searchParams }: { searchPa
       <p data-testid="revisao-contexto" className="-mt-4 mb-6 text-sm text-muted sm:-mt-6 sm:text-base">
         Quem enviou para revisão espera aqui. Aprovar põe o anúncio no ar. Devolver diz o motivo, e o dono corrige e reenvia.
       </p>
+      {feito && (
+        <p role="status" data-testid="revisao-feito" className="mb-4 rounded-lg bg-sage-100 px-3 py-2 text-sm text-forest">
+          {feito}
+        </p>
+      )}
       {!fila ? (
         <Panel data-testid="revisao-sem-leitura">
           <p className="text-sm text-ink">Não foi possível ler a fila agora. Recarregue a página daqui a pouco.</p>
