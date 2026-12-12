@@ -8,7 +8,7 @@ import { lerPreparacaoDosAceites } from "@/lib/contrato/valores-do-aceite-servid
   servidor. Sem "use server": função interna, recebe o cliente de serviço de quem já provou que o contrato é dele.
   Fonte: a proposta acordada quando o contrato nasceu de uma (o Total do contrato que as partes aceitaram); sem
   proposta, as parcelas do mês congeladas no contrato na 1ª assinatura e a limpeza de preparação guardada no aceite da
-  candidatura (ponto 7c, 0395); só sem ela (cópia anterior à 0395, ou contrato sem candidatura) a do anúncio, como antes.
+  candidatura (ponto 7c, 0394); só sem ela (cópia anterior à 0394, ou contrato sem candidatura) a do anúncio, como antes.
 */
 export interface BlocoDoContrato {
   numero: number;

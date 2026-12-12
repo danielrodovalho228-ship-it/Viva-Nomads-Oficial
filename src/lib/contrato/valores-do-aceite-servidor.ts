@@ -8,7 +8,7 @@ import "server-only";
      anterior à regra: candidatura aceite antes da 0390), os do anúncio, como antes.
    - aluguelSemProposta: o aluguel do contrato sem proposta — o da cópia do aceite; sem cópia, o do anúncio.
    - contarAceitesPorAssinar: as aceites do imóvel ainda sem nenhuma assinatura (o aviso do editor).
-   - lerPreparacaoDosAceites: a limpeza de preparo guardada no aceite (ponto 7c, 0395), para o contrato sem proposta.
+   - lerPreparacaoDosAceites: a limpeza de preparo guardada no aceite (ponto 7c, 0394), para o contrato sem proposta.
   Leitura que falha lança ValoresDoAceiteIlegiveis: nada se congela nem se grava de outra fonte.
 */
 import { copiaDoAnuncio, valoresDaCopia, valoresDaVersao, type ExtrasDoAceite } from "@/lib/contrato/valores-do-aceite";
@@ -20,7 +20,7 @@ export class ValoresDoAceiteIlegiveis extends Error {}
 
 /** A tabela ainda não existe (banco antes da 0390): o Postgres (42P01) ou o PostgREST (PGRST205). */
 const tabelaAusente = (e: { code?: string } | null | undefined) => e?.code === "42P01" || e?.code === "PGRST205";
-/** A coluna ainda não existe (banco antes da 0395): o Postgres (42703) ou o PostgREST (PGRST204). */
+/** A coluna ainda não existe (banco antes da 0394): o Postgres (42703) ou o PostgREST (PGRST204). */
 const colunaAusente = (e: { code?: string } | null | undefined) => e?.code === "42703" || e?.code === "PGRST204";
 
 /** A limpeza de preparo do anúncio, como se guarda na cópia: o valor, ou 0 quando o anúncio não a tem. */
@@ -42,7 +42,7 @@ export async function guardarCopiaDoAceite(db: Db, leadId: string, propertyId: s
   const gravar = (linha: Record<string, unknown>) => db.from("valores_do_aceite").upsert(linha, { onConflict: "lead_id", ignoreDuplicates: true });
   const { error: erroGrava } = await gravar({ lead_id: leadId, ...copia, limpeza_preparo: preparoDoAnuncio(p.prep_fee) });
   if (!erroGrava) return true;
-  // Código novo num banco ainda sem a 0395: a cópia grava-se como antes, sem a limpeza de preparo (vale a do anúncio).
+  // Código novo num banco ainda sem a 0394: a cópia grava-se como antes, sem a limpeza de preparo (vale a do anúncio).
   if (!colunaAusente(erroGrava)) return false;
   const { error: erroSem } = await gravar({ lead_id: leadId, ...copia });
   return !erroSem;
@@ -123,9 +123,9 @@ export async function contarAceitesPorAssinar(db: Db, propertyId: string): Promi
 }
 
 /**
- * Ponto 7c (0395): a limpeza de preparo guardada no aceite de cada candidatura — lead_id → valor. Fica de fora a cópia
- * anterior à 0395 (null) e a candidatura sem cópia: nelas vale a do anúncio, como antes. Tabela ou coluna ausentes
- * (banco antes da 0390/0395): vazio. Outra falha lança ValoresDoAceiteIlegiveis.
+ * Ponto 7c (0394): a limpeza de preparo guardada no aceite de cada candidatura — lead_id → valor. Fica de fora a cópia
+ * anterior à 0394 (null) e a candidatura sem cópia: nelas vale a do anúncio, como antes. Tabela ou coluna ausentes
+ * (banco antes da 0390/0394): vazio. Outra falha lança ValoresDoAceiteIlegiveis.
  */
 export async function lerPreparacaoDosAceites(db: Db, leadIds: string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();

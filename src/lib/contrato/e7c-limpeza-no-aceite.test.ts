@@ -2,12 +2,12 @@
   Ponto 7c do coordenador (ordem do Gerente) — a limpeza de preparo congela-se no ACEITE, como os outros valores do
   anúncio (0390), sem tocar na 0390. Até aqui, o contrato sem proposta lia a limpeza de preparo do anúncio DO DIA
   (properties.prep_fee): o dono que a subisse depois do aceite mudava o que o contrato cobra no 1.º bloco.
-    L1  a migração nova (0395) junta a coluna limpeza_preparo a valores_do_aceite: anulável (null = cópia de antes da
-        0395), não negativa; a 0390 fica como está; aplicar idempotente, registado; rollback que a tira;
+    L1  a migração nova (0394) junta a coluna limpeza_preparo a valores_do_aceite: anulável (null = cópia de antes da
+        0394), não negativa; a 0390 fica como está; aplicar idempotente, registado; rollback que a tira;
     L2  o aceite da candidatura guarda a limpeza de preparo do anúncio desse momento (sem ela no anúncio: 0);
-    L3  banco ainda sem a coluna (código novo antes da 0395): a cópia grava-se como antes, sem a limpeza;
+    L3  banco ainda sem a coluna (código novo antes da 0394): a cópia grava-se como antes, sem a limpeza;
     L4  o contrato sem proposta cobra a limpeza da cópia, mesmo depois de o dono editar o anúncio;
-    L5  cópia de antes da 0395 (limpeza_preparo null) ou sem cópia: a do anúncio, como antes;
+    L5  cópia de antes da 0394 (limpeza_preparo null) ou sem cópia: a do anúncio, como antes;
     L6  com proposta: vale a da versão aceite, a cópia nem conta;
     L7  leitura da cópia que falha: lança (nada se cobra de outra fonte); tabela ou coluna ausentes: como antes.
   Roda: node --test src/lib/contrato/e7c-limpeza-no-aceite.test.ts
@@ -80,28 +80,28 @@ function comErro(db: ReturnType<typeof criarBanco>, tabela: string, op: "select"
 }
 
 const ler = (f: string) => readFileSync(f, "utf8");
-const MIG = readdirSync("supabase/migrations").find((f) => /^0395_.*\.sql$/.test(f));
+const MIG = readdirSync("supabase/migrations").find((f) => /^0394_.*\.sql$/.test(f));
 
-test("L1 a migração 0395 junta limpeza_preparo a valores_do_aceite; a 0390 fica como está", () => {
-  assert.ok(MIG, "supabase/migrations/0395_*.sql");
+test("L1 a migração 0394 junta limpeza_preparo a valores_do_aceite; a 0390 fica como está", () => {
+  assert.ok(MIG, "supabase/migrations/0394_*.sql");
   const m = ler(`supabase/migrations/${MIG}`);
   assert.match(m, /alter table public\.valores_do_aceite\s+add column if not exists limpeza_preparo numeric\(12,\s*2\)/);
-  assert.doesNotMatch(m, /limpeza_preparo numeric\(12,\s*2\)\s+not null/, "anulável: null = cópia de antes da 0395");
+  assert.doesNotMatch(m, /limpeza_preparo numeric\(12,\s*2\)\s+not null/, "anulável: null = cópia de antes da 0394");
   assert.match(m, /limpeza_preparo is null or limpeza_preparo >= 0/);
   assert.doesNotMatch(m, /grant\s+update/i, "ninguém altera a cópia");
   const m390 = ler(readdirSync("supabase/migrations").map((f) => `supabase/migrations/${f}`).find((f) => /\/0390_/.test(f))!);
   assert.doesNotMatch(m390, /limpeza_preparo|prep_fee/, "a 0390 não se toca");
-  const ap = ler("supabase/producao/aplicar-0395.sql");
+  const ap = ler("supabase/producao/aplicar-0394.sql");
   assert.match(ap, /^(--.*\n)*begin;/m);
   assert.match(ap, /commit;\s*$/);
   assert.match(ap, /add column if not exists limpeza_preparo/);
   assert.match(ap, /if not exists \(select 1 from pg_constraint where conname = 'valores_do_aceite_limpeza_preparo_check'\)/);
-  assert.match(ap, /select '20261212000395', '0395_limpeza_preparo_no_aceite'\s+where not exists/);
+  assert.match(ap, /select '20261212000394', '0394_limpeza_preparo_no_aceite'\s+where not exists/);
   assert.doesNotMatch(ap, /created_by|email/i);
-  assert.ok(existsSync("supabase/producao/rollback/0395_rollback.sql"));
-  const rb = ler("supabase/producao/rollback/0395_rollback.sql");
+  assert.ok(existsSync("supabase/producao/rollback/0394_rollback.sql"));
+  const rb = ler("supabase/producao/rollback/0394_rollback.sql");
   assert.match(rb, /drop column if exists limpeza_preparo/);
-  assert.match(rb, /delete from supabase_migrations\.schema_migrations where version = '20261212000395'/);
+  assert.match(rb, /delete from supabase_migrations\.schema_migrations where version = '20261212000394'/);
 });
 
 test("L2 o aceite da candidatura guarda a limpeza de preparo do anúncio desse momento", async () => {
@@ -144,7 +144,7 @@ test("L4 sem proposta: o contrato cobra a limpeza da cópia, mesmo com o anúnci
   assert.equal(await limpezaDoContrato(zero), 0, "aceite sem limpeza de preparo: o anúncio que a ganhe depois não a cobra");
 });
 
-test("L5 cópia de antes da 0395 ou sem cópia: a limpeza do anúncio, como antes", async () => {
+test("L5 cópia de antes da 0394 ou sem cópia: a limpeza do anúncio, como antes", async () => {
   const velha = banco({ copia: { limpeza_preparo: null } });
   velha.banco.properties[0].prep_fee = 900;
   assert.equal(await limpezaDoContrato(velha), 900);
