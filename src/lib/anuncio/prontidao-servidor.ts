@@ -2,6 +2,7 @@ import { itensFaltantes } from "@/lib/conforto/regras";
 import { tipoEntradaBloqueia } from "@/lib/anuncio/chegada-e-pedido";
 import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacara";
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
+import { bloqueiaPorMobilia } from "@/lib/anuncio/mobiliado-publicar";
 import { rotuloItem } from "@/config/niveis";
 import { provaAntigaNoPrazo, type OrigemFoto } from "@/lib/niveis/prova-camera";
 import { statusPorImovel } from "@/lib/documento/vigente";
@@ -100,6 +101,9 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
   let caucaoPendente = false;
   if (CAUCAO_PRAZOS_ATIVA) caucaoPendente = await donoComCaucaoPendente(cliente, ownerId);
   const tipoEntradaPor = entrada.error ? null : new Map(((entrada.data ?? []) as { id: string; tipo_entrada: string | null }[]).map((e) => [e.id, e.tipo_entrada]));
+  // Mobiliado (coordenador, 11/12): "Ainda não, vou mobiliar" (furnished false) barra quem ainda vai publicar.
+  const mobiliaLida = await cliente.from("properties").select("id, furnished").in("id", idsLista);
+  const mobiliaPor = mobiliaLida.error ? null : new Map(((mobiliaLida.data ?? []) as { id: string; furnished: boolean | null }[]).map((e) => [e.id, e.furnished]));
   const internetPor = entrada.error ? null : new Map(((entrada.data ?? []) as { id: string; internet_mbps: number | null }[]).map((e) => [e.id, Number(e.internet_mbps) || 0]));
   const declPor = new Map<string, { chave: string; confirmado: boolean; versao_lista?: number | null }[]>();
   const confortoLido = !conforto.error;
@@ -123,6 +127,8 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
     if (chacaraPor?.has(p.id) && p.status !== "active") f.chacaraFaltam = chacaraPor.get(p.id);
     // E102-B: sem internet no imóvel, não passa a publicado; o motivo é a falta de internet, não os Mbps em branco.
     if (semInternetPor.has(p.id) && p.status !== "active") f.semInternet = true;
+    // Mobiliado (coordenador, 11/12): "Ainda não, vou mobiliar" não passa a publicado; o publicado segue no ar.
+    if (mobiliaPor && bloqueiaPorMobilia(mobiliaPor.get(p.id), p.status)) f.semMobilia = true;
     if (provasPor.has(p.id)) f.provasParaRefazer = provasPor.get(p.id);
     // E640 (b): a trava vale para quem ainda vai publicar; a matrícula conferida a resolve.
     if (p.status !== "active" && repetidaPor.has(p.id) && !matriculaOkPor.has(p.id)) f.fotoRepetidaAberta = true;

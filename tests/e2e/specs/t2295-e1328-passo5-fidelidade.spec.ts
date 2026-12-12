@@ -100,8 +100,9 @@ test.describe("t2295 — E1328 etapa D: o Passo 5 do assistente real igual às c
     ids.rascunho = await prepararRascunho(ids.dono, `Passo 5 t2295 ${sufixo}`, {
       propertyType: "apartamento",
       bedrooms: "2",
-      // E603: "Mobiliado completo" (Conforto do imóvel) é o interruptor de mobiliado; o "meio" do ensaio não o conta nos extras.
-      furnished: false,
+      // Asserção alterada (mobiliado bloqueia a publicação, 11/12): "Mobiliado completo" saiu das extras (é a pergunta
+      // obrigatória da 5.2); o "meio" do protótipo responde "Sim", e o rascunho também.
+      furnished: true,
       amenityKeys: { mesa_trabalho: true },
       fichaDentro,
       // 5.2 do "meio": a internet e a privacidade por responder (W-1: contam em "Para publicar, falta").

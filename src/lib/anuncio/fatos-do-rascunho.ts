@@ -47,6 +47,8 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
     if (typeof d.tipoEntrada === "string") out.tipoEntradaOk = tipoEntradaValido(d.tipoEntrada);
     // E1328 (decisão de 06/12): o aceite do termo da IA, pela mesma regra do assistente (versão e texto do aceite).
     if ("aceiteIa" in d) out.aceiteIaOk = aceiteRestaurado(d.aceiteIa, out.titulo, out.descricao).marcado;
+    // Mobiliado (coordenador, 11/12): "Ainda não, vou mobiliar" no rascunho barra; "Sim" solta (o rascunho é mais novo).
+    if ("furnished" in d) out.semMobilia = d.furnished === false || undefined;
     if ("internetMbps" in d && f.internetOk !== undefined) out.internetOk = (mbpsValido(d.internetMbps) ?? 0) > 0;
     // E660 + E1328 (decisão do #4425): a ficha obrigatória entra na lista do que falta, lida do rascunho (o assistente
     // grava fichaDentro no draft_data). Sem a chave (rascunho antigo) ou ficha ilegível: fica o que veio (E556).

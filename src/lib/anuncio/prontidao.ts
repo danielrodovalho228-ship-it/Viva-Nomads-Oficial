@@ -25,6 +25,7 @@ import { ROTULO_FALTA_TIPO_ENTRADA } from "./chegada-e-pedido.ts";
 
 import { ROTULO_FALTA_CHACARA } from "./chacara.ts";
 import { MOTIVO_SEM_INTERNET } from "./internet-imovel.ts";
+import { MOTIVO_SEM_MOBILIA } from "./mobiliado-publicar.ts";
 import { textoRefazerFoto } from "../niveis/prova-camera.ts";
 export const MIN_FOTOS = 8;
 export const MIN_DESCRICAO = 60;
@@ -94,6 +95,8 @@ export interface FatosAnuncio {
    * mínimo, com o motivo da falta de internet — e a velocidade em branco não vira um segundo motivo. Ausente = tem.
    */
   semInternet?: boolean;
+  /** Mobiliado (coordenador, 11/12): "Ainda não, vou mobiliar" não publica; o anúncio fica em rascunho. */
+  semMobilia?: boolean;
   /**
    * FOTO-NA-HORA-B: provas de nível anteriores à regra, ainda no prazo (rótulo do item e a data limite). Cada uma vira
    * um item pendente "Refaça a foto de [item] pela câmera até [data]". Ausente = não se aplica.
@@ -282,6 +285,10 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     obrigatorios.push({ key: "sem_internet", label: MOTIVO_SEM_INTERNET, ok: false, etapa: ETAPA.detalhes });
   } else if (f.internetOk === false) {
     obrigatorios.push({ key: "internet", label: ROTULO_FALTA_INTERNET, ok: false, etapa: ETAPA.comodidades, detalhe: "em Mbps, ao lado do padrão mínimo" });
+  }
+  // Mobiliado (coordenador, 11/12): com "Ainda não, vou mobiliar", não publica (fica em rascunho). A pergunta mora no Passo 5.
+  if (f.semMobilia) {
+    obrigatorios.push({ key: "mobiliado", label: MOTIVO_SEM_MOBILIA, ok: false, etapa: ETAPA.comodidades });
   }
   if (f.fichaFaltam !== undefined && f.fichaFaltam > 0) {
     const n = f.fichaFaltam;
