@@ -31,7 +31,8 @@ test("ordem da barra (instantâneo): Visão geral, Pendências e os sete grupos"
     "Estadias: Contratos · Candidaturas · Solicitações de manutenção · Serviços do morador · Atendimento",
     "Rede: Parceiros · Avaliadores",
     "Cidades e marketing: Cidades · Destinos · Marketing",
-    "Números: Financeiro · Funil e indicadores · Eventos · Qualidade",
+    // ASSERÇÃO ALTERADA (Central 4d): "Dinheiro e documentos" entra no grupo Números. Antes: Financeiro · Funil e indicadores · Eventos · Qualidade.
+    "Números: Financeiro · Dinheiro e documentos · Funil e indicadores · Eventos · Qualidade",
     // ASSERÇÃO ALTERADA (Central 3b): "Pessoas da equipe" entra no grupo Equipe. Antes: Central de Agentes · Registo de acções · Caixa dos Sócios.
     "Equipe: Central de Agentes · Pessoas da equipe · Registo de acções · Caixa dos Sócios",
     "Sistema: Sistema e integrações · Dados e retenção · Dados de teste",
@@ -89,9 +90,11 @@ test("E216: o admin observador da QA não vê 'Caixa dos Sócios' na barra; o ad
   assert.equal(barraAdminPara({ observadorQa: false }), BARRA_ADMIN);
   const obs = folhas(barraAdminPara({ observadorQa: true }));
   assert.ok(!obs.includes("/admin/socios"));
-  assert.deepEqual(FORA_DA_BARRA_OBSERVADOR, ["/admin/socios"]);
-  // Só a Caixa sai; E591: no lugar dela, "Premissas (leitura)". O resto da barra é igual.
-  assert.deepEqual(obs, folhas(BARRA_ADMIN).map((h) => (h === "/admin/socios" ? "/admin/premissas" : h)));
+  // ASSERÇÃO ALTERADA (Central 4d): "Dinheiro e documentos" também sai da barra do observador. Antes: só ["/admin/socios"].
+  assert.deepEqual(FORA_DA_BARRA_OBSERVADOR, ["/admin/socios", "/admin/dinheiro"]);
+  assert.ok(!obs.includes("/admin/dinheiro"));
+  // A Caixa e o Dinheiro saem; E591: no lugar da Caixa, "Premissas (leitura)". O resto da barra é igual.
+  assert.deepEqual(obs, folhas(BARRA_ADMIN).filter((h) => h !== "/admin/dinheiro").map((h) => (h === "/admin/socios" ? "/admin/premissas" : h)));
   const equipe = barraAdminPara({ observadorQa: true }).find((g) => g.id === "admin-equipe");
   // ASSERÇÃO ALTERADA (Central 3b): "Pessoas da equipe" (/admin/equipe, só leitura) entra no grupo. Antes: agentes, registo, premissas.
   assert.deepEqual(equipe?.filhos?.map((f) => f.href), ["/admin/agentes", "/admin/equipe", "/admin/registo", "/admin/premissas"]);
