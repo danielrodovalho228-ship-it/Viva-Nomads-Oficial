@@ -88,5 +88,8 @@ test("E1106: na página do imóvel, um selo só pela fonte — o dono conferido 
   const regra = readFileSync("src/lib/anuncio/dono-verificado.ts", "utf8");
   assert.doesNotMatch(regra.slice(regra.indexOf("export function seloDoDono")), /verified/, "a regra do selo não lê is_verified");
   const perfil = readFileSync("src/lib/data/perfil-proprietario.ts", "utf8");
-  assert.match(perfil, /identidadeConfirmada: textoDoSeloDeIdentidade\(await estadoIdentidade\(admin, donoId\)\.catch\(\(\) => null\)\)/);
+  // Asserção alterada (E1455 fatia 5, 12/12): a leitura da fonte única é UMA (const identidade) e serve o selo e a CAF
+  // do botão "Fazer uma pergunta"; antes era lida dentro do próprio campo.
+  assert.match(perfil, /const identidade = await estadoIdentidade\(admin, donoId\)\.catch\(\(\) => null\);/);
+  assert.match(perfil, /identidadeConfirmada: textoDoSeloDeIdentidade\(identidade\)/);
 });

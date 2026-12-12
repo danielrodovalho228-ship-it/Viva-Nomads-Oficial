@@ -6469,6 +6469,14 @@
       ],
       "specs": []
     },
+    "src/lib/data/pergunta-selo-actions.ts#meuSeloDaPergunta": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2404-e1455-fazer-pergunta"
+      ]
+    },
     "src/lib/data/pets-candidatura.ts#fichaPetsDaCandidatura": {
       "personas": [
         "proprietario"
