@@ -151,7 +151,10 @@ test("E1372 pedido: requisitos em lista com marcas, nota do pedido único, dados
   // Nota: quem ainda não é parceiro lê "Um só pedido" (no computador já está no topo); quem já é, a sua frase.
   assert.match(form, /\{parc \? \(\s*<p className=\{EST\.nota\}>\{NOTA_JA_PARCEIRO\}<\/p>\s*\) : \(\s*<p className=\{`\$\{EST\.nota\} lg:hidden`\}>\s*<b>\{NOTA_PEDIDO_UNICO\.forte\}<\/b>\s*\{NOTA_PEDIDO_UNICO\.resto\}/);
   // Dados de parceiro: título do cartão, rótulo e campo do mockup, a nota do CNPJ como linha com o "i" (os testids ficam).
-  assert.match(form, /<fieldset className=\{EST\.dadosParceiro\} data-testid="credenciamento-dados-parceiro">\s*<legend className=\{EST\.cartaoTitulo\}>Seus dados de parceiro<\/legend>/);
+  // Asserção alterada (E1372 D5): o título é um h2, como no mockup (antes, uma legend); o grupo continua a ter nome
+  // para o leitor de ecrã, pelo aria-labelledby.
+  assert.match(form, /<fieldset className=\{EST\.dadosParceiro\} data-testid="credenciamento-dados-parceiro" aria-labelledby="credenciamento-dados-parceiro-titulo">\s*<h2 id="credenciamento-dados-parceiro-titulo" className=\{EST\.cartaoTitulo\}>Seus dados de parceiro<\/h2>/);
+  assert.doesNotMatch(form, /<legend/);
   assert.match(form, /<label className=\{EST\.rotulo\}>\s*Nome público \(o seu ou o da empresa\)\s*<input name="nome" required className=\{EST\.campo\} \/>/);
   assert.match(form, /<div className=\{EST\.linhaInfo\} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">\s*<DesenhoInfo \/>\s*<p className=\{EST\.linhaInfoTexto\}>\{MSG_SO_CNPJ\}<\/p>/);
   // Os outros campos do pedido seguem com o rótulo e o campo do mockup.
