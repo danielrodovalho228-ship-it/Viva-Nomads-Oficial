@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { APOIO_PASSO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO } from "./telas-exibicao.ts";
 import { EST } from "./credenciamento-estilo.ts";
+import { painelMostraVoltar } from "../navegacao/voltar-painel.ts";
 
 const ler = (rel: string) => fonteSemComentarios(readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8"));
 const PAGINA = ler("app/(dashboard)/dashboard/parceiro/avaliacao/page.tsx");
@@ -172,4 +173,22 @@ test("E1372 passos: desenho, medalhão com o número, frase de apoio; o passo 1 
   // O cartão dos passos é o do mockup, nos dois ramos (pedido e credenciado).
   const passos = PAGINA.slice(PAGINA.indexOf("function PassosCredenciamento("), PAGINA.indexOf("function ItemPedido("));
   assert.match(passos, /<section className=\{`\$\{EST\.cartao\} \$\{className \?\? ""\}`\}>\s*<h2 className=\{EST\.cartaoTitulo\}>Os passos do credenciamento<\/h2>/);
+});
+
+test("E1372 D6: o \"← Voltar\" do credenciamento é o do mockup, dentro do conteúdo, e o da casca não duplica", () => {
+  // O da casca (E720) sai desta rota, e só desta: as filhas (/avaliacao/pedido/…) já tinham o voltar próprio.
+  assert.equal(painelMostraVoltar("/dashboard/parceiro/avaliacao"), false);
+  assert.equal(painelMostraVoltar("/dashboard/parceiro/avaliacao/"), false);
+  assert.equal(painelMostraVoltar("/dashboard/parceiro"), true);
+  // .back do mockup: verde-azulado #0f766e, 16 px, 700, 14 px abaixo (o alvo de toque de 44 px fica, sem mexer no texto).
+  for (const c of ["text-[16px]", "font-bold", "text-[#0f766e]", "min-h-11", "-mt-2.5", "mb-1"]) assert.ok(EST.voltar.split(" ").includes(c), c);
+  // No pedido (o estado do mockup), o Voltar vem antes do título; no painel do credenciado, o de sempre (o visual da casca).
+  assert.match(PEDIDO, /return \(\s*<>\s*<VoltarDoCredenciamento className=\{EST\.voltar\} \/>\s*<h1 className=\{EST\.titulo\}>/);
+  const painel = PAGINA.slice(PAGINA.indexOf("const linhaCredenciado"));
+  assert.match(painel, /return \(\s*<div className="space-y-6">\s*<VoltarDoCredenciamento className=\{VOLTAR_DA_CASCA\} \/>/);
+  const voltar = ler("components/avaliadores/voltar-do-credenciamento.tsx");
+  // Volta como o da casca: para onde a pessoa estava, ou para o início do painel; o mesmo testid.
+  for (const s of ["href={DESTINO_VOLTAR_PAINEL}", "{ROTULO_VOLTAR_PAINEL}", "veioDeDentroDoSite(document.referrer, window.location.origin, window.history.length)", "router.back();", 'data-testid="voltar-credenciamento"']) {
+    assert.ok(voltar.includes(s), s);
+  }
 });
