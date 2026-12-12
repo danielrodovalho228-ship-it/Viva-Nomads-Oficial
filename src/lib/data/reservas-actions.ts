@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { guardContactInfo } from "@/lib/messages/contact-guard";
 import { conversationId as idConversa } from "@/lib/messages/conversation-id";
+import { diasDoPeriodo, erroPrazoDoPedido } from "@/lib/estadia/prazo-do-pedido";
 
 type ActionResult = { ok: boolean; demo?: boolean; error?: string };
 
@@ -37,13 +38,16 @@ export async function solicitarReserva(
 
   const { data: imovel } = await supabase
     .from("properties")
-    .select("owner_id")
+    .select("owner_id, min_period_days")
     .eq("id", propertyId)
     .maybeSingle();
   const ownerId = imovel?.owner_id as string | undefined;
   if (!ownerId) return { ok: false, error: "Imóvel não encontrado." };
   if (ownerId === user.id)
     return { ok: false, error: "Este imóvel é seu — você não pode reservá-lo. Gerencie-o em Meus imóveis." };
+  // E1453: a duração e o mínimo do imóvel conferidos aqui, antes de gravar a mensagem (a tela só repete a regra).
+  const erroPrazo = erroPrazoDoPedido({ dias: diasDoPeriodo(checkIn, checkOut), minPeriodDays: imovel?.min_period_days });
+  if (erroPrazo) return { ok: false, error: erroPrazo };
 
   const conversationId = idConversa(user.id, ownerId, propertyId);
   const body = guardContactInfo(
