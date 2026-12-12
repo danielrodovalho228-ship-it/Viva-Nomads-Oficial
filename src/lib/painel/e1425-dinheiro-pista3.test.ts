@@ -11,7 +11,9 @@ const base = (blocos: ContratoParaDinheiro["blocos"]): ContratoParaDinheiro => (
   blocos,
   proposta: null,
   congeladas: { outrosCustosMes: 200, limpezaEstadia: { valorMes: 100 } },
-  taxasCobradas: [],
+  encerradoEm: null,
+  parcelasTaxa: [],
+  taxaFechamento: null,
 });
 
 test("P3-1 — um bloco de 3 meses: aluguel + 3 × (outros custos + limpeza do mês)", () => {

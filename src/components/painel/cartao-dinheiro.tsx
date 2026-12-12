@@ -5,6 +5,9 @@ import { ROTULOS_DINHEIRO, type CartaoDoDinheiro } from "@/lib/painel/dinheiro-d
 
 const SEM_VALOR = "—";
 const contratosTexto = (n: number) => `${n} ${n === 1 ? "contrato" : "contratos"}`;
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** "dezembro de 2026" a partir de "2026-12". */
+export const mesPorExtenso = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1] ?? mes} de ${mes.slice(0, 4)}`;
 
 /**
  * E1425, fatia 1 — o cartão do dinheiro no Início do dono (Painel do proprietário). Três linhas: "Total contratado",
@@ -20,7 +23,7 @@ export function CartaoDinheiro({ cartao }: { cartao: CartaoDoDinheiro }) {
       <div className="flex items-center gap-2">
         <Wallet className="h-5 w-5 text-forest" aria-hidden />
         <h2 id="cartao-dinheiro-titulo" className="font-title text-lg font-semibold text-ink">
-          Seus contratos em reais
+          {pronto ? `Seu mês em reais · ${mesPorExtenso(pronto.mes)}` : "Seu mês em reais"}
         </h2>
       </div>
       <dl className="mt-4 divide-y divide-line">
@@ -44,12 +47,12 @@ export function CartaoDinheiro({ cartao }: { cartao: CartaoDoDinheiro }) {
       )}
       {pronto && pronto.semCobranca > 0 && (
         <p className="mt-3 text-sm text-muted" data-testid="dinheiro-sem-cobranca">
-          A taxa da Viva ainda não foi lançada em {pronto.semCobranca} de {contratosTexto(pronto.contratos)}. O valor que fica para você aparece quando todas estiverem lançadas.
+          A taxa da Viva de {pronto.semCobranca} de {contratosTexto(pronto.contratos)} ainda não tem o valor da cobrança gravado. O valor que fica para você aparece quando todas tiverem.
         </p>
       )}
       {pronto && (
         <p className="mt-3 text-xs text-muted" data-testid="dinheiro-nota">
-          {contratosTexto(pronto.contratos)} em vigor ou a começar, pelos valores assinados. O aluguel vai direto do morador para você; a Viva não toca nesse dinheiro.
+          {contratosTexto(pronto.contratos)} com noites neste mês, pelos valores combinados (contrato ou renovação aceite), contados pelas noites do mês. A limpeza de preparo, cobrada uma vez, fica fora. O aluguel vai direto do morador para você; a Viva não toca nesse dinheiro.
         </p>
       )}
       <Link href="/dashboard/contratos" className="area-de-toque-44 mt-2 inline-flex items-center gap-1 text-sm font-medium text-forest hover:underline">
