@@ -7,7 +7,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACOES_REGISTO, ALVOS_REGISTO, linhaDoRegisto, quandoNoRegisto, validarAcaoEquipe } from "./registo-acoes.ts";
+import { ACOES_REGISTO, ALVOS_REGISTO, cursorDoRegisto, linhaDoRegisto, quandoNoRegisto, validarAcaoEquipe } from "./registo-acoes.ts";
 
 // 12/12/2026 10h00 em Brasília (13h00 UTC).
 const AGORA = new Date("2026-12-12T13:00:00Z");
@@ -71,4 +71,9 @@ test("a linha da tela: acção, alvo, quem e quando; motivo registado; acesso ao
   );
   // Acção que o código ainda não conhece (gravada por uma versão mais nova) aparece pelo código, nunca some.
   assert.equal(linhaDoRegisto({ acao: "acao_futura", alvo_rotulo: "X", autor_nome: "D", motivo: null, criado_em: "2026-12-12T12:02:00Z" }, AGORA).titulo, "acao_futura");
+});
+
+test("o cursor da página: só um inteiro positivo da URL", () => {
+  assert.equal(cursorDoRegisto("120"), 120);
+  for (const v of [undefined, "", "0", "-3", "1.5", "abc", "12abc", ["5"], "1".repeat(17)]) assert.equal(cursorDoRegisto(v as string | undefined), null, String(v));
 });
