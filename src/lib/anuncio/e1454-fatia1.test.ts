@@ -18,6 +18,8 @@ import { linhasBomSaber, CAUCAO_PAGAMENTO_DETALHE, CAUCAO_PAGAMENTO_RESUMO } fro
 import { linhaRespostaJuntoAoPreco, primeiroNome } from "./resposta-junto-preco.ts";
 import { fraseDisponivelAPartirDe } from "./disponivel-a-partir.ts";
 import { outrosImoveis } from "./outros-imoveis.ts";
+import { linhaLimpezaEstadia } from "./limpeza-estadia.ts";
+import { linhaChacara } from "./chacara.ts";
 
 const base = SAMPLE_PROPERTIES.find((p) => p.id === "ube-003")!;
 const com = (o: Partial<Property>): Property => ({ ...base, ...o }) as Property;
@@ -128,4 +130,62 @@ test("B6: 'Outros imóveis em {cidade}' só com os da cidade; sem nenhum, o tít
   const so = outrosImoveis([a, lista[2]], a);
   assert.equal(so.titulo, "Imóveis parecidos");
   assert.deepEqual(so.imoveis, [lista[2]]);
+});
+
+/*
+  Cura da Pista 3 (continuação, 12/12) — mutantes vivos B5, B6, B7, D3, E3 (e B8): as travas de fonte só conferiam que o
+  texto EXISTE em regras-estadia.ts, não que a linha SAI. Estas conferem o comportamento.
+*/
+
+test("B2 (Pista 3, B5): o fumo estruturado vence o sim/não antigo — exatamente uma linha Fumo, com o texto estruturado", () => {
+  const r = regrasDaEstadia(com({ regrasCasa: { fumo: "area_externa" }, smokingAllowed: true } as Partial<Property>));
+  const fumo = r.filter((x) => x.chave === "fumo");
+  assert.equal(fumo.length, 1, "uma linha Fumo só");
+  assert.doesNotMatch(fumo[0].valor, /^Permitido fumar$/, "não é o texto do sim/não antigo");
+  assert.match(fumo[0].valor, /extern/i, "é o texto estruturado (só na área externa)");
+  // Sem o estruturado, o antigo aparece.
+  const so = regrasDaEstadia(com({ regrasCasa: undefined, smokingAllowed: true } as Partial<Property>)).filter((x) => x.chave === "fumo");
+  assert.deepEqual(so.map((x) => x.valor), ["Permitido fumar"]);
+});
+
+test("B2 (Pista 3, B6): a janela de entrada e saída vence os horários antigos; sem janela, os dois aparecem", () => {
+  const comJanela = regrasDaEstadia(
+    com({ detalhesAnuncio: { janela: { entradaDe: "14:00", entradaAte: "20:00", saidaAte: "11:00" } }, checkinAfter: "15:00", checkoutBefore: "10:00" } as Partial<Property>),
+  );
+  assert.ok(comJanela.some((x) => x.chave === "janela"), "a linha da janela está no bloco");
+  assert.ok(!comJanela.some((x) => x.chave === "entrada" || x.chave === "saida"), "sem as linhas antigas de entrada e saída");
+  const semJanela = regrasDaEstadia(com({ detalhesAnuncio: undefined, checkinAfter: "15:00", checkoutBefore: "10:00" } as Partial<Property>));
+  assert.deepEqual(
+    semJanela.filter((x) => x.chave === "entrada" || x.chave === "saida").map((x) => [x.rotulo, x.valor]),
+    [["Entrada", "A partir das 15:00"], ["Saída", "Até as 10:00"]],
+  );
+});
+
+test("B2 (Pista 3, B7): a limpeza durante a estadia sai no bloco quando existe, e só então", () => {
+  const limpeza = { porMes: 2, inclui: "cozinha e banheiros", valorMes: 300 };
+  const r = regrasDaEstadia(com({ limpezaEstadia: limpeza } as Partial<Property>));
+  assert.deepEqual(r.filter((x) => x.chave === "limpeza"), [{ chave: "limpeza", rotulo: "Limpeza", valor: linhaLimpezaEstadia(limpeza) }]);
+  assert.ok(!regrasDaEstadia(com({ limpezaEstadia: undefined } as Partial<Property>)).some((x) => x.chave === "limpeza"));
+});
+
+test("B2 (Pista 3, B8): os detalhes do anúncio (a chácara) saem no bloco", () => {
+  const chacara = { acesso: "terra", internet: "radio" } as const;
+  const r = regrasDaEstadia(com({ propertyType: "chacara", city: "Uberlândia", detalhesAnuncio: { chacara } } as Partial<Property>));
+  const linha = r.find((x) => x.chave === "chacara");
+  assert.ok(linha, "a linha da chácara está no bloco");
+  assert.equal(linha!.valor, linhaChacara(chacara, "Uberlândia"));
+  assert.match(linha!.valor, /^Acesso: estrada de terra · internet: rádio/);
+});
+
+test("B5 (Pista 3, D3): no próprio dia da data, 'Disponível agora.'", () => {
+  assert.equal(fraseDisponivelAPartirDe("2026-12-12", "2026-12-12"), "Disponível agora.");
+  assert.equal(fraseDisponivelAPartirDe("2026-12-13", "2026-12-12"), "Disponível a partir de 13 de dezembro.");
+});
+
+test("B6 (Pista 3, E3): a cidade compara sem caixa nem espaços — 'uberlândia ' é Uberlândia", () => {
+  const a = { id: "a", city: "Uberlândia" };
+  const b = { id: "b", city: "uberlândia " };
+  const r = outrosImoveis([a, b, { id: "c", city: "Goiânia" }], a);
+  assert.equal(r.titulo, "Outros imóveis em Uberlândia");
+  assert.deepEqual(r.imoveis, [b]);
 });
