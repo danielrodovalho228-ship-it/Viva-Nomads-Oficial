@@ -1,4 +1,4 @@
--- Viva Nomads — rollback da 0394 (ponto 7a). ATENÇÃO: apaga os valores registados das cobranças (os recuperados do
+-- Viva Nomads — rollback da 0393 (ponto 7a). ATENÇÃO: apaga os valores registados das cobranças (os recuperados do
 -- Asaas podem ler-se de novo; os da criação só voltam pela recuperação). Nunca roda sozinho: o rollback do código vem
 -- junto.
 begin;
@@ -10,5 +10,5 @@ alter table public.cobrancas_fechamento drop constraint if exists cobrancas_fech
 alter table public.cobrancas_fechamento drop constraint if exists cobrancas_fechamento_valor_check;
 alter table public.cobrancas_fechamento drop column if exists valor_origem;
 alter table public.cobrancas_fechamento drop column if exists valor;
-delete from supabase_migrations.schema_migrations where version = '20261212000394';
+delete from supabase_migrations.schema_migrations where version = '20261212000393';
 commit;

@@ -1,8 +1,13 @@
--- Viva Nomads — aplicar 0394 (ponto 7a: o valor de cada cobrança da taxa, registado à criação; o valor gravado não
--- muda). Idempotente. Aplicada pela Action quando o PR é mesclado.
--- Rollback: supabase/producao/rollback/0394_rollback.sql.
-begin;
-set local lock_timeout = '5s';
+-- 0393 — ponto 7a do coordenador (ordem do Gerente): o valor de cada cobrança da taxa regista-se à CRIAÇÃO.
+-- Antes, cobrancas_fechamento guardava só o id da cobrança no Asaas: o valor cobrado não ficava em lado nenhum cá
+-- dentro, e a linha da taxa no cartão do dinheiro do proprietário não tinha fonte.
+--   • valor (numeric, não negativo) e valor_origem: 'criacao' (gravado quando a cobrança nasce) ou 'fornecedor'
+--     (recuperado depois, só de leitura, junto do Asaas — scripts/cobrancas/recuperar-valores.ts);
+--   • os dois andam juntos (os dois nulos, ou os dois preenchidos);
+--   • o valor registado nunca muda: o gatilho recusa trocar um valor ou a origem já gravados (preencher o que falta,
+--     sim).
+-- Aditiva: as linhas que já existem ficam com o valor nulo até à recuperação. Sem dado pessoal.
+-- Rollback: supabase/producao/rollback/0393_rollback.sql.
 alter table public.cobrancas_fechamento add column if not exists valor numeric(12,2);
 alter table public.cobrancas_fechamento add column if not exists valor_origem text;
 alter table public.cobrancas_fechamento drop constraint if exists cobrancas_fechamento_valor_check;
@@ -36,8 +41,3 @@ drop trigger if exists cobranca_valor_imutavel on public.cobrancas_fechamento;
 create trigger cobranca_valor_imutavel
   before update of valor, valor_origem on public.cobrancas_fechamento
   for each row execute function public.cobranca_valor_imutavel();
-
-insert into supabase_migrations.schema_migrations (version, name)
-select '20261212000394', '0394_valor_da_cobranca_e7a'
-where not exists (select 1 from supabase_migrations.schema_migrations where version = '20261212000394');
-commit;

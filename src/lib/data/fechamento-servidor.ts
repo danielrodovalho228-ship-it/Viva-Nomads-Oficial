@@ -180,7 +180,7 @@ export async function reservarFechamento(leadId: string, tipo: "comissao" | "con
   return !error;
 }
 
-/** Ponto 7a (0394): a cobrança da taxa grava também o VALOR cobrado (origem "criacao"); o contrato não leva valor. */
+/** Ponto 7a (0393): a cobrança da taxa grava também o VALOR cobrado (origem "criacao"); o contrato não leva valor. */
 export async function concluirFechamento(leadId: string, tipo: "comissao" | "contrato", propostaId: string | null, externoId: string | null, valor?: number | null) {
   const admin = createAdminClient();
   if (!admin) return;

@@ -1,4 +1,4 @@
-// Ponto 7a (0394): recupera os valores ANTIGOS das cobranças da taxa, só de leitura junto do Asaas (GET).
+// Ponto 7a (0393): recupera os valores ANTIGOS das cobranças da taxa, só de leitura junto do Asaas (GET).
 // Sem --gravar, só conta. Com --gravar, preenche só o valor que falta (nunca troca um registado).
 // Imprime só contagens: nenhum id, valor ou pessoa. Segredos só no ambiente, nunca no repositório:
 //   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... ASAAS_API_KEY=... ASAAS_ENV=production \
