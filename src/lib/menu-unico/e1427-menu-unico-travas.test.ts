@@ -85,10 +85,13 @@ test("construção: um menu só nas telas com sessão — painel (fora do /admin
   assert.ok(existsSync(join(RAIZ, "src/app/(public)/buscar")));
 });
 
-test("construção: a barra de baixo só com os botões de trabalho — sem aba Conta nem aba Menu, a mesma no site e no app", () => {
+// Asserção alterada (E1461, Daniel 12/12 — mais recente): o visitante do site segue com Chat e Entrar (abasDaBarraWeb
+// com logado=false). Com sessão, nunca a aba Conta.
+test("construção: a barra de baixo só com os botões de trabalho — sem aba Conta nem aba Menu (com sessão, no site e no app)", () => {
   const barra = fonteSemComentarios(ler(BARRA_REAL));
   assert.match(barra, /<BarraMenuUnico\b/);
-  assert.doesNotMatch(barra, /abaDaConta|abasDaBarraWeb|"Conta"|"Menu"/);
+  assert.doesNotMatch(barra, /abaDaConta|"Conta"|"Menu"/);
+  assert.match(barra, /user \? tabs : abasDaBarraWeb\(papel, \{ comContrato: contrato \}, false\)/);
   assert.deepEqual(ABAS_MORADOR.map((a) => a.rotulo), ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]);
 });
 

@@ -84,11 +84,18 @@ test("E1427: o painel tem a faixa do menu único fora do /admin (o topo da equip
   assert.doesNotMatch(casca, /semTopoNoCelular/);
 });
 
-test("E1427: a barra de baixo é só de trabalho — sem aba Entrar/Conta, a mesma no site e no app", () => {
+// Asserção alterada (E1461, Daniel 12/12 — mais recente que o E1427): sem sessão, a barra do site no celular fica como
+// estava, "com Chat e Entrar" (as abas do papel + Entrar, nomes curtos). Com sessão, o E1427: só os botões de trabalho,
+// sem aba Conta. No app, as abas do papel (sem Entrar).
+test("E1427 + E1461: com sessão a barra é só de trabalho (sem Conta); sem sessão, no site, segue com Chat e Entrar", () => {
   const barra = ler("./mobile-tab-bar.tsx");
-  assert.doesNotMatch(barra, /abasDaBarraWeb|abaDaConta|useAvisos/);
-  assert.match(barra, /barra\(papel, tabs, cn\("web-only"/);
+  assert.doesNotMatch(barra, /abaDaConta|useAvisos/);
+  assert.match(barra, /const tabsWeb = user \? tabs : abasDaBarraWeb\(papel, \{ comContrato: contrato \}, false\);/);
+  assert.match(barra, /rotulo: rotuloDaAba\(tab, lista\.length\)/);
+  assert.match(barra, /barra\(papel, tabsWeb, cn\("web-only"/);
   assert.match(barra, /barra\(papel, tabs, "vn-tabbar hidden"/);
+  // Com sessão (logado=true) a função juntaria a Conta — a barra nunca a chama com sessão.
+  assert.doesNotMatch(barra, /abasDaBarraWeb\([^)]*, (true|!!user)\)/);
 });
 
 test("a tela Conta: os atalhos do avatar e o selo na linha Notificações", () => {
