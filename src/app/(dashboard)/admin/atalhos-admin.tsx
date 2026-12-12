@@ -43,6 +43,7 @@ const OUTRAS_AREAS = [
   { href: "/admin/agentes", label: "Agentes", icon: Bot },
   { href: "/admin/equipe", label: "Pessoas da equipe", icon: Bot },
   { href: "/admin/registo", label: "Registo de acções", icon: FileSignature },
+  { href: "/admin/rasto", label: "Investigações e rasto", icon: FileSignature },
   { href: "/admin/sistema", label: "Sistema e integrações", icon: ShieldCheck },
   { href: "/admin/retencao", label: "Dados e retenção", icon: ShieldCheck },
 ];

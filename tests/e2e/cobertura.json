@@ -548,6 +548,14 @@
         "t2449-central-f3b-equipe"
       ]
     },
+    "/admin/rasto": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2454-central-f4e-rasto"
+      ]
+    },
     "/admin/registo": {
       "personas": [
         "admin"
@@ -3256,6 +3264,14 @@
       ],
       "specs": [
         "t207-cep-matricula-identidade"
+      ]
+    },
+    "/api/admin/rasto/[id]/exportar": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2454-central-f4e-rasto"
       ]
     },
     "/api/admin/pioneiras-e287": {
