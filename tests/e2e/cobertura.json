@@ -3628,6 +3628,15 @@
       ],
       "specs": []
     },
+    "/api/endereco/bairro": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2403-e1432-endereco-identificacao",
+        "t808-e429-bairro-nome-de-estado"
+      ]
+    },
     "/api/evento": {
       "personas": [
         "publico"
