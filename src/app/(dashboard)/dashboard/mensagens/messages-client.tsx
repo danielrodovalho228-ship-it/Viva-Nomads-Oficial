@@ -41,6 +41,8 @@ import { TEXTO_CONVERSA_NAO_ENCONTRADA, TEXTO_CONVERSA_NOVA, conversaInicial } f
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { horaDaBolha } from "@/lib/mensagens/hora-da-bolha";
 import { EVENTO_CONTADORES } from "@/lib/painel/contadores";
+import { CartaoPropostaConversa, FichaSobreConversa, PedidoFixoCartao, useCartoesDaConversa } from "@/components/mensagens/cartoes-conversa";
+import { montarCartaoProposta, montarFicha, montarPedidoFixo } from "@/lib/mensagens/cartoes-conversa";
 
 /**
  * Modo demonstração (admin): troca a fonte pelo seed e REMONTA o inner via
@@ -326,6 +328,16 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   // E445: a última mensagem minha que o destinatário já leu (o "Visto" aparece só nela).
   const ultimaMinhaVista = active ? [...active.messages].reverse().find((m) => m.from === "me" && m.visto)?.id : undefined;
 
+  // Mensagens, fatia 1 (mockups aprovados, 12/12): os cartões da conversa entre o dono e a moradora — o pedido fixo no
+  // topo, a proposta (com a contraproposta dentro) na última mensagem dessa proposta e a ficha "Sobre esta conversa".
+  const cartoes = useCartoesDaConversa(active?.propertyId, active?.otherId, !demo && !!active && (active.papel === "proprietario" || active.papel === "inquilino"));
+  const pedidoFixo = cartoes?.pedido ? montarPedidoFixo(cartoes.pedido, cartoes.lado) : null;
+  const cartaoProposta = cartoes?.proposta && active ? montarCartaoProposta(cartoes.proposta, cartoes.lado, active.name) : null;
+  const ultimaDaProposta = cartaoProposta && active ? [...active.messages].reverse().find((m) => m.propostaId === cartaoProposta.id)?.id : undefined;
+  // A ficha aberta é a desta conversa (trocar de conversa volta ao fio).
+  const [fichaDe, setFichaDe] = useState<string | null>(null);
+  const ficha = cartoes && active && fichaDe === active.id ? montarFicha(cartoes, { nomeOutro: active.name, contratoFechado: !!active.contratoFechado }) : null;
+
   if (conversations.length === 0) {
     return (
       <>
@@ -568,8 +580,23 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                   </p>
                 )}
               </div>
+              {/* Fatia 1, tela 13: a ficha "Sobre esta conversa" (a mesma para os dois lados). Fica aqui, e não no
+                  cabeçalho, para o nome da outra pessoa não ser esmagado a 390. */}
+              {cartoes && (
+                <button
+                  type="button"
+                  data-testid="conversa-sobre"
+                  aria-pressed={!!ficha}
+                  onClick={() => setFichaDe(ficha ? null : active.id)}
+                  className="ml-auto inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline"
+                >
+                  Sobre esta conversa
+                </button>
+              )}
             </div>
           )}
+          {/* Fatia 1, tela 5: o pedido fixo no topo da conversa. */}
+          {pedidoFixo && !ficha && <PedidoFixoCartao pedido={pedidoFixo} />}
           {/* E664: no dia da entrada, o morador aciona um aviso urgente ao proprietário (a Viva intermedia; sem contato). */}
           {!demo && active.emergenciaChegadaContratoId && <EmergenciaChegada key={`emerg-${active.id}`} contratoId={active.emergenciaChegadaContratoId} />}
           {!demo && active.propertyId && active.otherId && (
@@ -587,6 +614,9 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
               className="border-b border-line bg-white px-4 py-3"
             />
           )}
+          {ficha ? (
+            <FichaSobreConversa ficha={ficha} onVoltar={() => setFichaDe(null)} />
+          ) : (
           <div className="flex-1 space-y-3 overflow-y-auto bg-surface-2 p-4">
             {active.messages.length === 0 && (
               <p className="py-6 text-center text-sm text-muted" data-testid="conversa-nova-vazia">
@@ -604,7 +634,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                   )}
                 >
                   {m.anexo ? <AnexoNaMensagem anexo={m.anexo} minha={m.from === "me"} /> : m.text}
-                  {m.propostaId && (
+                  {m.propostaId && !(cartaoProposta && m.id === ultimaDaProposta) && (
                     <Link
                       href={`/dashboard/propostas/${m.propostaId}`}
                       className={cn("mt-2 block rounded-lg px-3 py-2 text-center text-xs font-semibold", m.from === "me" ? "bg-white/15 text-white" : "bg-sage-100 text-forest")}
@@ -614,6 +644,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                     </Link>
                   )}
                 </span>
+                {/* Fatia 1, telas 6 e 12: o cartão da proposta (com a contraproposta dentro), na última mensagem dela. */}
+                {cartaoProposta && m.id === ultimaDaProposta && <CartaoPropostaConversa cartao={cartaoProposta} />}
                 {/* E484: a hora de envio de cada mensagem (fuso de Brasília). */}
                 {horaDaBolha(m.enviadaEm) && (
                   <span className="text-[11px] text-muted" data-testid="mensagem-hora" suppressHydrationWarning>
@@ -635,6 +667,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
               </div>
             ))}
           </div>
+          )}
           {ofensaPendente && (
             <div role="alert" data-testid="aviso-ofensa" className="flex flex-wrap items-center gap-2 border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
               <span className="flex-1">{ofensaPendente.aviso}</span>
@@ -739,7 +772,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
             </p>
           )}
           {anexo && <PreviaAnexo arquivo={anexo.arquivo} previaUrl={anexo.previaUrl} enviando={enviandoAnexo} onEnviar={() => void enviarAnexo()} onCancelar={limparAnexo} />}
-          <form onSubmit={submit} className="flex items-center gap-2 border-t border-sage-200 p-3">
+          <form onSubmit={submit} className={cn("flex items-center gap-2 border-t border-sage-200 p-3", ficha && "hidden")}>
             {podeAnexar(active, demo) && <BotaoAnexar onEscolher={(f) => void escolherAnexo(f)} desligado={enviandoAnexo} />}
             <input
               value={draft}
