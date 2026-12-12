@@ -25,6 +25,8 @@ import {
 import { CONFIRMACAO_MORADOR_H, estadoSolucao, moradorPodeResponder, type OrdemSolucao } from "@/lib/manutencao-solucao";
 import { cn } from "@/lib/utils";
 import { MSG_CONTATO_NO_CHAMADO, numeroDoChamado } from "@/lib/chamados-estadia/regras";
+import { TEXTO_AJUDA_PEDIDA, TEXTO_PRAZO_PASSADO, prazoPassado } from "@/lib/chamados-estadia/prazos";
+import { pedirAjudaDaViva } from "@/lib/data/chamados-estadia-actions";
 
 /** Prazo do proprietário (critério 2): "Responder até <data/hora de Brasília>" + situação. */
 export function PrazoOrdem({ o }: { o: ServiceOrder }) {
@@ -36,7 +38,12 @@ export function PrazoOrdem({ o }: { o: ServiceOrder }) {
         {p.texto} · prazo de {PRAZO_MANUTENCAO_H[o.priority]} h
       </span>
       {p.estado === "respondida" && <span className="rounded-full bg-emerald-50 px-2 py-1 font-medium text-emerald-700">Respondida</span>}
-      {p.estado === "vencido" && <span className="rounded-full bg-red-50 px-2 py-1 font-medium text-red-700">Prazo vencido</span>}
+      {/* E1470 F2: sem resposta no prazo, o chamado marca o prazo passado. */}
+      {p.estado === "vencido" && (
+        <span className="rounded-full bg-red-50 px-2 py-1 font-medium text-red-700" data-testid="ordem-prazo-passado">
+          Prazo passado
+        </span>
+      )}
     </p>
   );
 }
@@ -283,6 +290,7 @@ export function CartaoOrdem({
               </div>
             )}
             {!demo && <AcoesSolucao o={o} papel={papel} ocupado={ocupado} rodar={rodarSolucao} />}
+            {!demo && <PedirAjuda o={o} papel={papel} onPedida={(lados) => onAtualizada({ ...o, ajudaPedidaPor: lados })} />}
           </section>
 
           <section>
@@ -398,6 +406,45 @@ function AcoesSolucao({
       {sol.estado === "vencido" && !resolvida && o.avisadoVencidoEm && (
         <p className="text-xs text-muted" data-testid="ordem-dono-avisado">
           O proprietário foi avisado em {dataHoraBrasilia(new Date(o.avisadoVencidoEm))} (horário de Brasília).
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * E1470 F2: com o prazo da primeira resposta passado, os dois lados podem pedir ajuda à Viva (uma vez cada). O servidor
+ * confere tudo outra vez; aqui só se mostra a porta.
+ */
+function PedirAjuda({ o, papel, onPedida }: { o: ServiceOrder; papel: PapelOrdem; onPedida: (lados: ("inquilino" | "proprietario")[]) => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const jaPediram = o.ajudaPedidaPor ?? [];
+  if (!prazoPassado(o, new Date())) return null;
+  if (jaPediram.includes(papel)) {
+    return (
+      <p className="mt-3 text-sm text-ink" role="status" data-testid="ordem-ajuda-pedida">
+        {TEXTO_AJUDA_PEDIDA}
+      </p>
+    );
+  }
+  async function pedir() {
+    setErro(null);
+    setOcupado(true);
+    const r = await pedirAjudaDaViva(o.id).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo." }));
+    setOcupado(false);
+    if (!r.ok) return setErro(r.error);
+    onPedida([...jaPediram, papel]);
+  }
+  return (
+    <div className="mt-3 space-y-2" data-testid="ordem-pedir-ajuda">
+      <p className="text-sm text-ink">{TEXTO_PRAZO_PASSADO}</p>
+      <Button size="sm" variant="secondary" disabled={ocupado} onClick={() => void pedir()} data-testid="ordem-pedir-ajuda-botao">
+        Pedir ajuda à Viva
+      </Button>
+      {erro && (
+        <p role="alert" className="text-sm text-red-600">
+          {erro}
         </p>
       )}
     </div>

@@ -152,7 +152,7 @@ export function prazoDaOrdem(o: Pick<ServiceOrder, "priority" | "openedAt" | "fi
 
 /** Uma linha do histórico da ordem (service_order_eventos). */
 export interface EventoOrdem {
-  tipo: "aberto" | "status";
+  tipo: "aberto" | "status" | "ajuda";
   papel: PapelOrdem | "sistema";
   statusPara: string | null;
   criadoEm: string;
@@ -163,6 +163,7 @@ const QUEM: Record<EventoOrdem["papel"], string> = { inquilino: "Inquilino", pro
 /** O que aconteceu, sem a data: "Proprietário mudou para Em atendimento". */
 export function descricaoEvento(e: EventoOrdem): string {
   if (e.tipo === "aberto") return `${QUEM[e.papel]} abriu a ordem`;
+  if (e.tipo === "ajuda") return `${QUEM[e.papel]} pediu ajuda à Viva`; // E1470 F2
   const rotulo = SO_STATUS_META[(e.statusPara ?? "aberto") as SOStatus]?.label ?? "Atualizada";
   return `${QUEM[e.papel]} mudou para ${rotulo}`;
 }

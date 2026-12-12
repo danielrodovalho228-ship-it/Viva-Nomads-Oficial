@@ -12,6 +12,8 @@ import { corteRetencaoPushEnvios } from "@/lib/notifications/diagnostico-push";
 import { prioridadeSubida } from "@/lib/atendimento/acolhimento";
 import { chamadosEsperandoEquipe } from "@/lib/atendimento/escalonamento";
 import { PRAZO_MANUTENCAO_H, type UrgenciaManutencao } from "@/config/atendimento";
+import { TEXTO_PRAZO_PASSADO_MORADORA, prazoPassado } from "@/lib/chamados-estadia/prazos";
+import { HREF_CHAMADOS } from "@/lib/chamados-estadia/regras";
 
 /**
  * Alertas de prazo do atendimento. Chamado a cada 15 min pelo PRÓPRIO banco
@@ -94,17 +96,17 @@ export async function GET(request: Request) {
   let atrasadas = 0;
   const { data: ordens } = await admin
     .from("chamados")
-    .select("id, service_order_id, service_orders(id, owner_id, property_id, priority, category, opened_at, first_response_at, status, properties(title, address, city))")
+    .select("id, service_order_id, service_orders(id, owner_id, tenant_id, contrato_id, property_id, priority, category, opened_at, first_response_at, status, properties(title, address, city))")
     .eq("simulacao", false)
     .eq("tipo", "manutencao")
     .not("service_order_id", "is", null)
     .not("status", "in", "(resolvido,encerrado)")
     .limit(200);
   for (const ch of ordens ?? []) {
-    const so = ch.service_orders as unknown as { id: string; owner_id: string; property_id?: string | null; priority: UrgenciaManutencao; category?: string | null; opened_at: string; first_response_at: string | null; status: string; properties?: { title?: string | null; address?: string | null; city?: string | null } | null } | null;
-    if (!so || so.first_response_at || so.status === "resolvido") continue;
-    const venceu = new Date(so.opened_at).getTime() + (PRAZO_MANUTENCAO_H[so.priority] ?? 24) * 3600_000 < Date.now();
-    if (!venceu) continue;
+    const so = ch.service_orders as unknown as { id: string; owner_id: string; tenant_id?: string | null; contrato_id?: string | null; property_id?: string | null; priority: UrgenciaManutencao; category?: string | null; opened_at: string; first_response_at: string | null; status: string; properties?: { title?: string | null; address?: string | null; city?: string | null } | null } | null;
+    // E1470 F2: a regra única do prazo passado (sem resposta, chamado nem resolvido nem encerrado).
+    if (!so || !prazoPassado({ priority: so.priority, openedAt: so.opened_at, status: so.status, firstResponseAt: so.first_response_at }, new Date())) continue;
+    const linkChamado = so.contrato_id ? HREF_CHAMADOS(so.contrato_id) : "/dashboard/solicitacoes";
     const { data: ja, error: erroJa } = await admin.from("chamado_eventos").select("id").eq("chamado_id", ch.id).eq("acao", "manutencao_atrasada").limit(1);
     // Achado 126: idem — sem conferir, o dono receberia o mesmo aviso de manutenção atrasada a cada rodada.
     if (erroJa || (ja && ja.length)) continue;
@@ -118,7 +120,7 @@ export async function GET(request: Request) {
         email: (dono.email as string | null) ?? undefined,
         name: (dono.full_name as string) ?? undefined,
         userId: so.owner_id,
-        pushUrl: "/dashboard/solicitacoes",
+        pushUrl: linkChamado,
         decisao: { imovel: so.properties?.title ?? null, destinatarioEhParte: true },
         // E267: o e-mail nomeia o imóvel, a manutenção (categoria e abertura) e o prazo que venceu.
         ...paraNotify(
@@ -129,6 +131,20 @@ export async function GET(request: Request) {
             prazoHoras: PRAZO_MANUTENCAO_H[so.priority] ?? 24,
           })
         ),
+      }).catch(() => null);
+    }
+    // E1470 F2: a moradora também fica a saber que o prazo passou e que pode pedir ajuda à Viva (sino, push e e-mail).
+    const { data: mora } = so.tenant_id ? await admin.from("profiles").select("email, full_name").eq("id", so.tenant_id).maybeSingle() : { data: null };
+    if (mora && so.tenant_id) {
+      await notify({
+        event: "manutencao_prazo",
+        email: (mora.email as string | null) ?? undefined,
+        name: (mora.full_name as string) ?? undefined,
+        userId: so.tenant_id,
+        pushUrl: linkChamado,
+        refId: so.id,
+        body: (n) => `Olá${n ? " " + n : ""}, ${TEXTO_PRAZO_PASSADO_MORADORA}`,
+        ctaLabel: "Ver o chamado",
       }).catch(() => null);
     }
   }

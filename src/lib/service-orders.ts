@@ -43,6 +43,8 @@ export interface ServiceOrder {
   numero?: string;
   /** E1470: as fotos do chamado (os ids; abrem pela rota do servidor, /api/chamados/foto/<id>). */
   fotoIds?: string[];
+  /** E1470 F2: quem já pediu ajuda à Viva neste chamado (um pedido por lado). */
+  ajudaPedidaPor?: ("inquilino" | "proprietario")[];
 }
 
 // E1470: os nomes do mockup dos chamados da estadia (os mesmos em toda a tela e no e-mail). "Estrutura" só nos antigos.

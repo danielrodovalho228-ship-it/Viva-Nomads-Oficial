@@ -186,7 +186,7 @@ export async function detalheSolicitacao(id: string): Promise<{ ok: true; detalh
     s.supabase.from("service_order_messages").select("id, sender_id, body, created_at").eq("service_order_id", id).order("created_at").limit(200),
   ]);
   const eventos: EventoOrdem[] = (evs ?? []).map((e) => ({
-    tipo: e.tipo === "aberto" ? "aberto" : "status",
+    tipo: e.tipo === "aberto" ? "aberto" : e.tipo === "ajuda_pedida" ? "ajuda" : "status",
     papel: (["inquilino", "proprietario"].includes(e.papel as string) ? e.papel : "sistema") as EventoOrdem["papel"],
     statusPara: (e.status_para as string | null) ?? null,
     criadoEm: e.criado_em as string,
@@ -309,7 +309,7 @@ export async function avisosRecentes(): Promise<{ abertas: number; avisos: Aviso
       ordemId: e.service_order_id as string,
       imovel: titulo.get(e.service_order_id as string) ?? "Imóvel",
       texto: descricaoEvento({
-        tipo: e.tipo === "aberto" ? "aberto" : "status",
+        tipo: e.tipo === "aberto" ? "aberto" : e.tipo === "ajuda_pedida" ? "ajuda" : "status",
         papel: (["inquilino", "proprietario"].includes(e.papel as string) ? e.papel : "sistema") as EventoOrdem["papel"],
         statusPara: (e.status_para as string | null) ?? null,
         criadoEm: e.criado_em as string,

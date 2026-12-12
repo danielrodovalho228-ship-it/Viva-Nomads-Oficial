@@ -11,7 +11,13 @@ import { topoDaEstadia } from "@/lib/estadia/estadia";
 import { abrirChamado } from "@/lib/data/atendimento-actions";
 import { linhaParaOrdem, type LinhaOrdem } from "@/lib/manutencao-solicitacoes";
 import type { ServiceOrder } from "@/lib/service-orders";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { avisarEquipe, type ChamadoResumo } from "@/lib/atendimento/servidor";
+import { prioridadeAcima } from "@/lib/atendimento/autonomo";
+import { podePedirAjuda, type Lado } from "@/lib/chamados-estadia/prazos";
 import {
+  HREF_CHAMADOS,
   ordenarFilaDoProprietario,
   portaDosChamados,
   validarChamado,
@@ -39,16 +45,22 @@ export async function chamadosDaEstadia(contratoId: string): Promise<{ ok: true;
   if (error) return { ok: false, error: "Não foi possível ler os chamados agora. Tente de novo." };
   const linhas = (data ?? []) as unknown as LinhaOrdem[];
   const ids = linhas.map((l) => l.id);
-  const [{ data: nums }, { data: fotos }] = ids.length
+  const [{ data: nums }, { data: fotos }, { data: ajudas }] = ids.length
     ? await Promise.all([
         admin.from("chamados").select("service_order_id, numero_publico").in("service_order_id", ids),
         admin.from("service_order_fotos").select("id, service_order_id").in("service_order_id", ids).order("criada_em"),
+        // E1470 F2: quem já pediu ajuda à Viva em cada chamado (um pedido por lado).
+        admin.from("service_order_eventos").select("service_order_id, papel").in("service_order_id", ids).eq("tipo", "ajuda_pedida"),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
   const numero = new Map(((nums ?? []) as { service_order_id: string; numero_publico: string | null }[]).map((n) => [n.service_order_id, n.numero_publico ?? undefined]));
   const fotosDa = new Map<string, string[]>();
   for (const f of (fotos ?? []) as { id: string; service_order_id: string }[]) fotosDa.set(f.service_order_id, [...(fotosDa.get(f.service_order_id) ?? []), f.id]);
-  const ordens = linhas.map((l) => ({ ...linhaParaOrdem(l), numero: numero.get(l.id), fotoIds: fotosDa.get(l.id) ?? [] }));
+  const ajudaDe = new Map<string, Lado[]>();
+  for (const a of (ajudas ?? []) as { service_order_id: string; papel: string }[]) {
+    if (a.papel === "inquilino" || a.papel === "proprietario") ajudaDe.set(a.service_order_id, [...(ajudaDe.get(a.service_order_id) ?? []), a.papel]);
+  }
+  const ordens = linhas.map((l) => ({ ...linhaParaOrdem(l), numero: numero.get(l.id), fotoIds: fotosDa.get(l.id) ?? [], ajudaPedidaPor: ajudaDe.get(l.id) ?? [] }));
   return {
     ok: true,
     dados: {
@@ -99,4 +111,71 @@ export async function abrirChamadoDaEstadia(input: AbrirChamadoDaEstadiaInput): 
   const ordemId = (ch as { service_order_id: string | null } | null)?.service_order_id ?? null;
   revalidatePath(`/dashboard/estadia/${c.id}/chamados`);
   return { ok: true, ordemId, numero: r.numero, aviso: r.aviso, emergencia: r.emergencia };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MSG_JA_PEDIU = "Você já pediu ajuda neste chamado: a equipe da Viva acompanha.";
+
+/**
+ * E1470 F2: com o prazo da primeira resposta passado, cada lado pede ajuda à Viva uma vez. Fica no histórico do chamado
+ * e o chamado da Central sobe para a equipe (um nível acima, atendimento humano), que é avisada. A equipa entrar na
+ * conversa do chamado é a F3.
+ */
+export async function pedirAjudaDaViva(ordemId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID_RE.test(String(ordemId))) return { ok: false, error: "Chamado não encontrado." };
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return { ok: false, error: "Serviço indisponível." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Entre para continuar." };
+  const { data } = await admin
+    .from("service_orders")
+    .select("id, tenant_id, owner_id, priority, opened_at, first_response_at, status, contrato_id")
+    .eq("id", ordemId)
+    .maybeSingle();
+  const o = data as {
+    id: string;
+    tenant_id: string;
+    owner_id: string;
+    priority: "baixa" | "media" | "urgente";
+    opened_at: string;
+    first_response_at: string | null;
+    status: string;
+    contrato_id: string | null;
+  } | null;
+  const papel: Lado | null = o?.tenant_id === user.id ? "inquilino" : o?.owner_id === user.id ? "proprietario" : null;
+  // Quem não é parte não descobre que o chamado existe.
+  if (!o || !papel) return { ok: false, error: "Chamado não encontrado." };
+  const { data: evs } = await admin.from("service_order_eventos").select("papel").eq("service_order_id", o.id).eq("tipo", "ajuda_pedida");
+  const jaPediram = ((evs ?? []) as { papel: string }[]).map((e) => e.papel as Lado);
+  const ordem = { priority: o.priority, openedAt: o.opened_at, status: o.status, firstResponseAt: o.first_response_at };
+  if (!podePedirAjuda({ ordem, agora: new Date(), papel, jaPediram })) {
+    return { ok: false, error: jaPediram.includes(papel) ? MSG_JA_PEDIU : "O pedido de ajuda abre quando o prazo da primeira resposta passa sem resposta." };
+  }
+  const { error } = await admin.from("service_order_eventos").insert({ service_order_id: o.id, ator_id: user.id, papel, tipo: "ajuda_pedida" });
+  if (error) return { ok: false, error: error.code === "23505" ? MSG_JA_PEDIU : "Não foi possível pedir ajuda agora. Tente de novo." };
+  const { data: ch } = await admin
+    .from("chamados")
+    .select("id, numero_publico, assunto, prioridade, usuario_id, visitante_email, visitante_nome")
+    .eq("service_order_id", o.id)
+    .maybeSingle();
+  const c = ch as (ChamadoResumo & { prioridade: "p1" | "p2" | "p3" | "p4" }) | null;
+  if (c) {
+    const nova = prioridadeAcima(c.prioridade);
+    await admin.from("chamados").update({ prioridade: nova, responsavel_tipo: "humano" }).eq("id", c.id);
+    await admin.from("chamado_eventos").insert({
+      chamado_id: c.id,
+      ator_tipo: "usuario",
+      ator_id: user.id,
+      acao: "ajuda_pedida",
+      de: c.prioridade,
+      para: nova,
+      detalhe: `${papel === "inquilino" ? "Morador" : "Proprietário"} pediu ajuda: chamado da estadia sem resposta no prazo`,
+    });
+    await avisarEquipe({ ...c, prioridade: nova }, "chamado da estadia sem resposta no prazo: pedido de ajuda");
+  }
+  if (o.contrato_id) revalidatePath(HREF_CHAMADOS(o.contrato_id));
+  return { ok: true };
 }
