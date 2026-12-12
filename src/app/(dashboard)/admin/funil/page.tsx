@@ -11,6 +11,7 @@ import { getVisaoGeral, cidadesComAnuncio } from "@/lib/data/admin-visao-geral";
 import { baseDoFunil } from "@/lib/admin/contagens";
 import { rotuloForaDaContagem } from "@/lib/eventos/trafego";
 import { VisaoGeralClient } from "../visao-geral-client";
+import { TEXTO_NUMEROS_CONTEXTO, TEXTO_NUMEROS_FORA } from "@/lib/central/numeros-central";
 
 export const metadata = { title: tituloDoAdmin("/admin/funil"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -72,10 +73,14 @@ export default async function AdminFunilPage({ searchParams }: { searchParams: P
 
   return (
     <div data-testid="admin-funil">
-      <PageTitle title={rotuloDoAdmin("/admin/funil")} subtitle="Contas de teste fora. Cada seção diz a janela dos próprios números." />
+      <PageTitle title={rotuloDoAdmin("/admin/funil")} subtitle="Cada seção diz a janela dos próprios números." />
+      {/* Central da equipe, fatia 4b (mockup, tela 14): só números reais (cerca 3). */}
+      <p data-testid="numeros-contexto" className="-mt-4 mb-4 text-sm text-ink sm:-mt-6">
+        {TEXTO_NUMEROS_CONTEXTO}
+      </p>
       {foraRotulo && (
         <p className="-mt-2 mb-4 text-xs text-muted" data-testid="funil-fora-da-contagem" data-fora={f.eventosFora}>
-          {foraRotulo} (suíte automática e contas de teste).
+          {foraRotulo} {TEXTO_NUMEROS_FORA}.
         </p>
       )}
       <section aria-labelledby="funil-semana-titulo" data-testid="funil-semana">
