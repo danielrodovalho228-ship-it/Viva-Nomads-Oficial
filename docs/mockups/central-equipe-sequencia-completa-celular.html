@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central da equipe — sequência completa (celular) · Viva Nomads</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#e8efec;color:#22312a;padding:26px 14px 40px}
+h1.page{font-size:21px;color:#0b5136;text-align:center}
+p.sub{text-align:center;color:#5c7268;font-size:13.5px;margin:6px auto 24px;max-width:760px;line-height:1.5}
+.cols{display:flex;flex-wrap:wrap;gap:30px 22px;justify-content:center;align-items:flex-start}
+.col{width:390px}
+.stepnum{display:flex;align-items:center;gap:9px;margin:0 2px 10px}
+.stepnum .n{background:#0b5136;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 11px}
+.stepnum b{font-size:15px;color:#0b5136}
+.stepnum .who{margin-left:auto;font-size:11.5px;font-weight:700;color:#0e7c86;background:#e2f1f2;border-radius:999px;padding:3px 9px}
+.stepnum .who.v{color:#7a5b12;background:#fdf3d8}
+.ph{background:#f7f5f0;border-radius:34px;overflow:hidden;box-shadow:0 10px 30px rgba(11,81,54,.16);display:flex;flex-direction:column;min-height:720px}
+.st{display:flex;justify-content:space-between;padding:12px 20px 2px;font-size:12px;color:#33523f;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid #e7e9e2}
+.logo{font-size:18px;font-weight:800}.logo .viva{color:#0e7c86}.logo .nom{color:#0b5136}
+.tagadm{margin-left:auto;font-size:11px;font-weight:800;color:#7a5b12;background:#fdf3d8;border-radius:999px;padding:3px 9px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#0b5136;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.main{padding:14px 16px 18px;flex:1}
+.back{color:#0e7c86;font-weight:700;font-size:14px;margin-bottom:8px}
+.ttl{font-size:22px;font-weight:800;color:#14231b;line-height:1.2}
+.ctx{color:#5c7268;font-size:13.5px;margin-top:4px;line-height:1.45}
+.pill{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:#0b5136;border:1.6px dashed #7ba78f;border-radius:999px;padding:4px 11px;background:#fbfaf7}
+.card{background:#fff;border:1px solid #e3e8e1;border-radius:16px;padding:14px;margin-top:14px}
+.card .sec{font-weight:800;font-size:15px;color:#14231b;margin-bottom:6px}
+.card .txt{font-size:14px;color:#40534a;line-height:1.5}
+.card .no{font-size:12.5px;color:#84958b;margin-top:8px;line-height:1.45}
+.cta{display:block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:15.5px;border-radius:14px;padding:14px;margin-top:14px;text-decoration:none}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.cta.red{background:#fff;color:#b3372f;border:1.6px solid #d8a49f}
+.note{font-size:12.5px;color:#84958b;margin-top:10px;line-height:1.5}
+.guard{background:#fdf3d8;border:1px solid #ecd9a0;border-radius:14px;padding:12px 13px;font-size:13px;color:#6b5510;line-height:1.5;margin-top:14px}
+.ok{background:#eef7f1;border:1px solid #cfe6d6;border-radius:14px;padding:12px 13px;font-size:13.5px;color:#14532d;line-height:1.5;margin-top:14px}
+.alert{background:#fbeeee;border:1px solid #efc5c0;border-radius:14px;padding:12px 13px;font-size:13.5px;color:#7c231c;line-height:1.5;margin-top:14px}
+.row2{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid #edf1ee}
+.row2:last-child{border-bottom:none}
+.row2 .tx{flex:1}
+.row2 b{font-size:14.5px;color:#14231b;display:block}
+.row2 span{font-size:12.5px;color:#84958b;line-height:1.4;display:block}
+.row2 .st2{font-size:12px;font-weight:800;color:#177245}
+.row2 .st2.no{color:#b3372f}
+.row2 .cnt{font-size:13px;font-weight:800;color:#0b5136;background:#eef7f1;border-radius:999px;padding:2px 9px}
+.row2 .cnt.hot{color:#b3372f;background:#fbeeee}
+.row2 .chev{color:#84958b;font-size:17px}
+.vals .row{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #edf1ee;color:#40534a}
+.vals .row:last-child{border-bottom:none}
+.vals .row b{color:#14231b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.grid .g{background:#fff;border:1px solid #e3e8e1;border-radius:14px;padding:13px}
+.grid .g b{font-size:21px;color:#0b5136;display:block}
+.grid .g span{font-size:12.5px;color:#5c7268}
+.msg{max-width:82%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;margin-top:9px}
+.msg.them{background:#fff;border:1px solid #e3e8e1;border-bottom-left-radius:5px;color:#22312a}
+.msg.us{background:#0b5136;color:#fff;border-bottom-right-radius:5px;margin-left:auto}
+.foot{max-width:820px;margin:26px auto 0;color:#5c7268;font-size:13px;line-height:1.6;text-align:center}
+</style></head>
+<body>
+<h1 class="page">Central da equipe — a sequência completa do admin</h1>
+<p class="sub">Quinze telas no celular, no padrão aprovado. A Central é onde a equipe revê, decide e atende. Cada decisão fica registada com quem a fez, e nada se apaga do registo.</p>
+<div class="cols">
+
+<div class="col"><div class="stepnum"><span class="n">1</span><b>Início da Central</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="ttl">O dia, de relance</p><p class="ctx">Sexta, 12 de dezembro. As filas e os alertas, por urgência.</p>
+<div class="grid">
+<div class="g"><b>3</b><span>anúncios por rever</span></div>
+<div class="g"><b>2</b><span>documentos por rever</span></div>
+<div class="g"><b>5</b><span>mensagens do Fale com a Viva</span></div>
+<div class="g"><b>1</b><span>contestação à espera</span></div>
+</div>
+<div class="alert"><b>Alerta aberto:</b> a cópia de segurança de ontem falhou na limpeza antiga. A cópia de hoje corre ao fim da tarde. Ver em Saúde e alertas.</div>
+<div class="card">
+<div class="row2"><div class="tx"><b>Revisão de anúncios</b><span>O mais antigo espera há 4 horas</span></div><span class="cnt">3</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Documentos</b><span>Matrículas e documentos de anúncio</span></div><span class="cnt">2</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Fale com a Viva</b><span>Atendimento a moradores e proprietários</span></div><span class="cnt hot">5</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Contestações</b><span>Divergências de vistoria por decidir</span></div><span class="cnt">1</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Contas e pessoas</b><span>Procurar e ver o estado de uma conta</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Credenciamento</b><span>Avaliadores que se candidataram</span></div><span class="cnt">2</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Dinheiro e documentos</b><span>Pagamentos, cauções e notas em falta</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Pessoas da equipe e permissões</b><span>Quem entra na Central e o que pode fazer</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Os números da Viva</b><span>Funil, tempos, volume e dinheiro</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Investigações e rasto</b><span>A linha do tempo completa de um caso</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Registo de acções</b><span>Quem fez o quê, e quando</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Saúde e alertas</b><span>Cópias, sonda de saúde e erros</span></div><span class="chev">›</span></div>
+</div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">2</span><b>Revisão de anúncios</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Revisão de anúncios</p><p class="ctx">Quem enviou para revisão espera aqui. Aprovar põe o anúncio no ar. Devolver diz o motivo, e o dono corrige e reenvia.</p>
+<div class="card"><p class="sec">Casa 3 quartos, Tibery</p>
+<div class="vals">
+<p class="row"><span>De</span><b>Paulo Mendes, proprietário</b></p>
+<p class="row"><span>Enviado</span><b>hoje às 5h40 · há 4 horas</b></p>
+<p class="row"><span>Nível</span><b>Essencial completo</b></p>
+<p class="row"><span>Documento</span><b>matrícula aprovada</b></p>
+<p class="row"><span>Fotos</span><b>14, pela câmera do app</b></p>
+</div>
+<a class="cta o">Ver o anúncio como o morador vê</a>
+<a class="cta">Aprovar e pôr no ar</a>
+<a class="cta red">Devolver com o motivo</a>
+<p class="no">A decisão fica no registo de acções, com o seu nome e a hora. Devolver sem motivo não é possível.</p></div>
+<div class="card">
+<div class="row2"><div class="tx"><b>Apartamento 2 quartos, Centro</b><span>há 2 horas · documento por rever</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Studio, Santa Mônica</b><span>há 40 minutos</span></div><span class="chev">›</span></div>
+</div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">3</span><b>Documentos por rever</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Documentos</p><p class="ctx">Enquanto o documento está "em análise", o anúncio fica "Enviado para revisão" e não entra na busca. Sem documento, não se envia a proposta.</p>
+<div class="card"><p class="sec">Matrícula do imóvel</p>
+<div class="vals">
+<p class="row"><span>Anúncio</span><b>Apartamento 2 quartos, Centro</b></p>
+<p class="row"><span>Enviado por</span><b>Paulo Mendes</span></p>
+<p class="row"><span>Estado</span><b>Enviado, em análise</b></p>
+</div>
+<a class="cta o">Abrir o documento</a>
+<a class="cta">Aprovar o documento</a>
+<a class="cta red">Recusar com o motivo</a>
+<p class="no">Aprovar liberta o anúncio para a revisão final. Recusar diz ao dono o que corrigir, na tela do anúncio dele.</p></div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">4</span><b>Fale com a Viva</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Fale com a Viva</p><p class="ctx">O atendimento. A conversa é a mesma que a pessoa vê no lado dela.</p>
+<div class="msg them">A minha identidade foi recusada duas vezes. A foto sai escura, o que faço?</div>
+<div class="msg us">Olá, Marina. Acontece com a luz contra a janela. Tente de dia, de frente para a luz, e o documento numa mesa escura. Se recusar outra vez, tratamos do seu caso à mão, sem pressa.</div>
+<div class="msg them">Vou tentar agora, obrigada.</div>
+<div class="card"><p class="sec">Sobre esta conversa</p>
+<div class="vals">
+<p class="row"><span>Quem</span><b>Marina Costa, moradora</b></p>
+<p class="row"><span>Assunto</span><b>Identidade recusada</b></p>
+<p class="row"><span>Estado</span><b>à espera da Marina</b></p>
+</div></div>
+<a class="cta o">Marcar como resolvida</a>
+<p class="note">As conversas de atendimento são a única caixa que a equipe lê aqui. As conversas entre moradores e proprietários são deles, protegidas.</p>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">5</span><b>Contestações</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Contestações</p><p class="ctx">Quando morador e proprietário divergem numa vistoria, uma pessoa da Viva decide o que fica registado. Quem decide o registo nunca decide quem paga: isso é do acerto, com as provas dos dois lados.</p>
+<div class="card"><p class="sec">Parede da sala, risco novo?</p>
+<div class="vals">
+<p class="row"><span>Estadia</span><b>VN-2611-0087 · Casa 3 quartos, Tibery</b></p>
+<p class="row"><span>Na entrada</span><b>sem risco registado, foto 12</b></p>
+<p class="row"><span>Na saída</span><b>risco assinalado, foto 9</b></p>
+<p class="row"><span>O morador diz</span><b>já lá estava, a foto da entrada não apanhou o canto</b></p>
+<p class="row"><span>O proprietário diz</span><b>apareceu durante a estadia</b></p>
+</div>
+<a class="cta">Registar: o risco fica assinalado</a>
+<a class="cta o">Registar: sem prova suficiente</a>
+<p class="no">A decisão escreve-se no registo da vistoria e os dois lados a veem, com o motivo. O valor, se houver, decide-se no acerto de saída.</p></div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">6</span><b>Contas e pessoas</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Contas e pessoas</p><p class="ctx">Procurar por nome, e-mail ou telefone. A ficha mostra o estado, não a vida da pessoa.</p>
+<div class="card"><p class="sec">Marina Costa</p>
+<div class="vals">
+<p class="row"><span>Conta</span><b>moradora · desde 2026</b></p>
+<p class="row"><span>Identidade</span><b>confirmada · até nov. de 2027</b></p>
+<p class="row"><span>E-mail e telefone</span><b>verificados</b></p>
+<p class="row"><span>Estadias</span><b>1 concluída · 1 a decorrer</b></p>
+<p class="row"><span>Anúncios</span><b>nenhum</b></p>
+<p class="row"><span>Conta de teste</span><b>não</b></p>
+</div>
+<a class="cta o">Ver a atividade da conta</a>
+<p class="no">As conversas dela com proprietários não se abrem aqui. O atendimento lê só as conversas do Fale com a Viva.</p></div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">7</span><b>Registo de acções da equipe</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Registo de acções</p><p class="ctx">Cada decisão da equipe fica escrita, com quem a fez e quando. O registo não se edita nem se apaga.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Anúncio aprovado</b><span>Casa 3 quartos, Tibery · por Daniel · hoje, 9h02</span></div></div>
+<div class="row2"><div class="tx"><b>Documento recusado</b><span>Matrícula ilegível · por Allinne · hoje, 8h47 · motivo registado</span></div></div>
+<div class="row2"><div class="tx"><b>Contestação decidida</b><span>VN-2611-0087 · risco assinalado · por Daniel · ontem, 17h20</span></div></div>
+<div class="row2"><div class="tx"><b>Conta marcada como teste</b><span>qa-muse-1 · por Daniel · ontem, 11h15</span></div></div>
+<div class="row2"><div class="tx"><b>Acesso ao admin</b><span>Allinne entrou · hoje, 8h30</span></div></div>
+</div>
+<p class="note">Este registo tem de existir antes de o piloto mexer em dinheiro. É a prova de quem mexeu no quê.</p>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">8</span><b>Saúde e alertas</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Saúde e alertas</p><p class="ctx">O estado da casa, sem ser preciso ir procurar.</p>
+<div class="alert"><b>Cópia de segurança:</b> a de ontem falhou na etapa da limpeza antiga. A cópia em si completou. A de hoje é a primeira com o código corrigido.</div>
+<div class="card">
+<div class="row2"><div class="tx"><b>Busca pública</b><span>Exemplos a aparecer, nenhum anúncio de teste</span></div><span class="st2">Certo</span></div>
+<div class="row2"><div class="tx"><b>Sonda de saúde</b><span>Última leitura há 6 minutos</span></div><span class="st2">Certo</span></div>
+<div class="row2"><div class="tx"><b>Erros nas últimas 24 horas</b><span>3, nenhum em pagamentos</span></div><span class="st2">Certo</span></div>
+<div class="row2"><div class="tx"><b>Porta de testes</b><span>A porta de QA responde</span></div><span class="st2">Certo</span></div>
+</div>
+<p class="note">Quando um alerta abre, ele fica aqui e no Início da Central até alguém o fechar com a resolução escrita.</p>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">9</span><b>Pessoas da equipe e permissões</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">A equipe e as permissões</p><p class="ctx">Quem entra na Central, e o que cada pessoa pode fazer nela. Ninguém tem tudo por defeito.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Daniel</b><span>Tudo, incluindo permissões e dinheiro</span></div><span class="st2">Admin</span></div>
+<div class="row2"><div class="tx"><b>Allinne</b><span>Revisões, documentos, contestações e atendimento</span></div><span class="st2">Equipe</span></div>
+<div class="row2"><div class="tx"><b>Atendimento</b><span>Só o Fale com a Viva e as contas, em leitura</span></div><span class="st2">Atendimento</span></div>
+<div class="row2"><div class="tx"><b>Observador</b><span>Vê as filas e a saúde. Não decide nada.</span></div><span class="st2">Só leitura</span></div>
+</div>
+<a class="cta o">Convidar uma pessoa</a>
+<div class="card"><p class="sec">As regras</p><p class="txt">Mudar uma permissão fica no registo de acções, com quem a mudou. Tirar uma pessoa fecha as sessões dela na hora. Ver dinheiro é uma permissão à parte, e decidir contestações é outra.</p></div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">10</span><b>Credenciamento de avaliadores</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Credenciamento</p><p class="ctx">Quem se candidatou a avaliador espera aqui. É por esta porta que os avaliadores entram.</p>
+<div class="card"><p class="sec">Rogério Silva, Uberlândia</p>
+<div class="vals">
+<p class="row"><span>Candidatura</span><b>completa, com documentos</b></p>
+<p class="row"><span>Identidade</span><b>confirmada</b></p>
+<p class="row"><span>Formação</span><b>feita, com o roteiro aprovado</b></p>
+<p class="row"><span>Estado</span><b>à espera de decisão</b></p>
+</div>
+<a class="cta">Aprovar o credenciamento</a>
+<a class="cta red">Recusar com o motivo</a>
+<p class="no">Aprovar liga o avaliador às vistorias da cidade dele. Recusar diz o motivo, como nas outras filas.</p></div>
+<div class="card">
+<div class="row2"><div class="tx"><b>Outra candidatura, Uberlândia</b><span>há 1 dia · documentos por rever</span></div><span class="chev">›</span></div>
+</div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">11</span><b>Dinheiro e documentos</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Dinheiro e documentos</p><p class="ctx">A visão da equipe sobre o dinheiro. Quem não tem a permissão de dinheiro não vê esta tela.</p>
+<div class="card"><p class="sec">As cauções guardadas</p>
+<div class="vals">
+<p class="row"><span>Guardadas agora</span><b>1 · R$ 4.100</b></p>
+<p class="row"><span>Devolução mais próxima</span><b>10 de abril · VN-2611-0087</b></p>
+</div>
+<p class="no">A caução fica guardada na Viva durante a estadia e devolve-se no check-out, depois da conferência de saída.</p></div>
+<div class="card"><p class="sec">Notas fiscais em falta</p>
+<div class="row2"><div class="tx"><b>Paulo Mendes, pagamento de novembro</b><span>Nota por anexar há 6 dias</span></div><span class="cnt hot">1</span><span class="chev">›</span></div>
+<p class="no">A cada pagamento confirmado, quem recebe emite o documento: recibo se for CPF, nota fiscal se for CNPJ. A pendência aparece aqui e no painel de quem deve, até ser anexada.</p></div>
+<div class="card">
+<div class="row2"><div class="tx"><b>Pagamentos de hoje</b><span>1 confirmado · taxa e partes certas</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Devoluções por fazer</b><span>Nenhuma atrasada</span></div><span class="st2">Certo</span></div>
+</div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">12</span><b>Suporte por assunto</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Suporte por assunto</p><p class="ctx">O Fale com a Viva, organizado. Cada assunto tem a sua fila e o seu prazo.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Ajuda a cadastrar o imóvel</b><span>O pedido chega com o rascunho do anúncio junto</span></div><span class="cnt">2</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Estadia a decorrer</b><span>Passa à frente de tudo</span></div><span class="cnt hot">1</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Pagamentos</b><span>Pix, caução e documentos</span></div><span class="cnt">1</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Identidade</b><span>Recusas e renovações</span></div><span class="cnt">1</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Conta e acesso</b><span>E-mail perdido e aparelhos</span></div><span class="cnt">0</span><span class="chev">›</span></div>
+</div>
+<div class="card"><p class="sec">Ajuda a cadastrar, como funciona</p><p class="txt">A pessoa pede ajuda de dentro do cadastro. A equipe abre o rascunho dela, vê onde travou e responde na conversa, ou continua com ela. O anúncio nunca se mexe sem a pessoa saber.</p></div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">13</span><b>Prazos e prioridades</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Prazos e prioridades</p><p class="ctx">Cada fila tem uma meta. A Central mede os tempos e avisa antes de vencer.</p>
+<div class="card"><p class="sec">As metas e o dia de hoje</p>
+<div class="vals">
+<p class="row"><span>Atendimento</span><b>meta 4 horas · hoje 1h50</b></p>
+<p class="row"><span>Revisão de anúncio</span><b>meta 8 horas · hoje 3h10</b></p>
+<p class="row"><span>Documentos</span><b>meta 1 dia · hoje 5 horas</b></p>
+<p class="row"><span>Contestações</span><b>meta 2 dias · hoje 1 dia</b></p>
+</div></div>
+<div class="guard"><b>Aviso de vencimento:</b> o anúncio mais antigo da fila vence a meta em 50 minutos. Ele sobe ao Início da Central e a fila muda de cor, antes de vencer, não depois.</div>
+<div class="card"><p class="sec">As prioridades</p><p class="txt">Estadia a decorrer e dinheiro passam à frente de tudo. O resto segue por antiguidade. Marcar um item urgente pede o motivo e fica no registo.</p></div>
+</div>
+</div></div>
+<div class="col"><div class="stepnum"><span class="n">14</span><b>Os números da Viva</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Os números da Viva</p><p class="ctx">Só números reais: sem contas de teste e sem a actividade da equipe, como nos relatórios.</p>
+<div class="card"><p class="sec">O funil da jornada, 30 dias</p>
+<div class="vals">
+<p class="row"><span>Procuras</span><b>1.240</b></p>
+<p class="row"><span>Pedidos</span><b>86</b></p>
+<p class="row"><span>Propostas</span><b>41</b></p>
+<p class="row"><span>Contratos</span><b>17</b></p>
+<p class="row"><span>Estadias a decorrer</span><b>9</b></p>
+</div>
+<p class="no">Onde o funil aperta diz onde agir: pedidos sem proposta são os proprietários; procura sem pedido é a oferta.</p></div>
+<div class="card"><p class="sec">Tempos de atendimento, 7 dias</p>
+<div style="display:flex;align-items:flex-end;gap:7px;height:86px;margin-top:10px"><div style="flex:1;background:#0e7c86;border-radius:5px 5px 0 0;height:38%"></div><div style="flex:1;background:#0e7c86;border-radius:5px 5px 0 0;height:45%"></div><div style="flex:1;background:#0e7c86;border-radius:5px 5px 0 0;height:52%"></div><div style="flex:1;background:#0e7c86;border-radius:5px 5px 0 0;height:44%"></div><div style="flex:1;background:#0e7c86;border-radius:5px 5px 0 0;height:60%"></div><div style="flex:1;background:#0e7c86;border-radius:5px 5px 0 0;height:55%"></div><div style="flex:1;background:#0e7c86;border-radius:5px 5px 0 0;height:48%"></div></div>
+<p class="no">Horas até à primeira resposta, por dia. A linha de cada fila vê-se no computador. A meta do atendimento é 4 horas.</p></div>
+<div class="card"><p class="sec">Volume por semana</p>
+<div style="display:flex;align-items:flex-end;gap:7px;height:86px;margin-top:10px"><div style="flex:1;background:#0b5136;border-radius:5px 5px 0 0;height:30%"></div><div style="flex:1;background:#0b5136;border-radius:5px 5px 0 0;height:42%"></div><div style="flex:1;background:#0b5136;border-radius:5px 5px 0 0;height:38%"></div><div style="flex:1;background:#0b5136;border-radius:5px 5px 0 0;height:55%"></div><div style="flex:1;background:#0b5136;border-radius:5px 5px 0 0;height:64%"></div><div style="flex:1;background:#0b5136;border-radius:5px 5px 0 0;height:72%"></div></div>
+<p class="no">Anúncios novos e pedidos novos por semana, e os avisos de compatibilidade que saíram. No piloto, é o primeiro sinal de a cidade a mexer.</p></div>
+<div class="card"><p class="sec">O dinheiro por semana</p>
+<div style="display:flex;align-items:flex-end;gap:7px;height:86px;margin-top:10px"><div style="flex:1;background:#7ba78f;border-radius:5px 5px 0 0;height:22%"></div><div style="flex:1;background:#7ba78f;border-radius:5px 5px 0 0;height:35%"></div><div style="flex:1;background:#7ba78f;border-radius:5px 5px 0 0;height:30%"></div><div style="flex:1;background:#7ba78f;border-radius:5px 5px 0 0;height:48%"></div><div style="flex:1;background:#7ba78f;border-radius:5px 5px 0 0;height:58%"></div><div style="flex:1;background:#7ba78f;border-radius:5px 5px 0 0;height:66%"></div></div>
+<div class="vals" style="margin-top:8px">
+<p class="row"><span>Taxa da Viva no mês</span><b>R$ 3.280</b></p>
+<p class="row"><span>Cauções guardadas</span><b>R$ 36.900</b></p>
+<p class="row"><span>Devoluções por fazer</span><b>nenhuma atrasada</b></p>
+</div></div>
+<p class="note">Os gráficos desenham-se dos mesmos registos das filas e do dinheiro. Número que não bate com a fila não entra aqui.</p>
+</div>
+</div></div>
+<div class="col"><div class="stepnum"><span class="n">15</span><b>Investigações e rasto</b><span class="who">Equipe</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="tagadm">Central da equipe</span><span class="avatar">EQ</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Investigações e rasto</p><p class="ctx">Procurar por uma conta, um contrato ou uma estadia e ver o caso inteiro, por ordem, numa linha só.</p>
+<div class="card"><p class="sec">Estadia VN-2611-0087, a linha do tempo</p>
+<div class="row2"><div class="tx"><b>Pedido publicado</b><span>Marina · 3 de novembro, 9h12</span></div></div>
+<div class="row2"><div class="tx"><b>Proposta e aceite</b><span>Os dois lados · 5 de novembro</span></div></div>
+<div class="row2"><div class="tx"><b>Contrato assinado</b><span>Os dois lados · 6 de novembro</span></div></div>
+<div class="row2"><div class="tx"><b>Pagamento confirmado</b><span>R$ 8.450 · Pix dentro da Viva · 6 de novembro, 14h03</span></div></div>
+<div class="row2"><div class="tx"><b>Ficha da conta aberta pela equipe</b><span>Allinne viu a conta da Marina · 6 de novembro, 14h20</span></div></div>
+<div class="row2"><div class="tx"><b>Contestação decidida</b><span>Risco assinalado · por Daniel · 11 de dezembro</span></div></div>
+</div>
+<a class="cta o">Exportar o caso</a>
+<div class="card"><p class="sec">As regras do rasto</p><p class="txt">Entra tudo: entradas na conta, documentos e decisões, atendimento, pagamentos, vistorias e contestações. E entra também quem da equipe abriu os dados de uma pessoa, porque ver também é um acto. Nada se edita nem se apaga, e o rasto fica guardado pelos prazos que a lei pede.</p></div>
+<p class="note">Exportar junta a linha inteira num ficheiro, pronta a entregar a um advogado ou a uma autoridade, com as datas e os nomes como estão no registo. Ver esta tela também fica registado.</p>
+</div>
+</div></div>
+</div>
+<p class="foot">Dados de exemplo. Regras que estas telas seguem: devolver e recusar exigem sempre o motivo; a decisão da contestação regista o facto, nunca quem paga; a equipe lê o atendimento, nunca as conversas privadas entre morador e proprietário; e cada acção fica no registo com o nome de quem a fez. O registo de acções tem de existir antes de o piloto mexer em dinheiro.</p>
+</body></html>

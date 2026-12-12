@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido de moradia — sequência completa (celular) · Viva Nomads</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#e8efec;color:#22312a;padding:26px 14px 40px}
+h1.page{font-size:21px;color:#0b5136;text-align:center}
+p.sub{text-align:center;color:#5c7268;font-size:13.5px;margin:6px auto 24px;max-width:760px;line-height:1.5}
+.cols{display:flex;flex-wrap:wrap;gap:30px 22px;justify-content:center;align-items:flex-start}
+.col{width:390px}
+.stepnum{display:flex;align-items:center;gap:9px;margin:0 2px 10px}
+.stepnum .n{background:#0b5136;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 11px}
+.stepnum b{font-size:15px;color:#0b5136}
+.stepnum .who{margin-left:auto;font-size:11.5px;font-weight:700;color:#0e7c86;background:#e2f1f2;border-radius:999px;padding:3px 9px}
+.stepnum .who.v{color:#7a5b12;background:#fdf3d8}
+.ph{background:#f7f5f0;border-radius:34px;overflow:hidden;box-shadow:0 10px 30px rgba(11,81,54,.16);display:flex;flex-direction:column;min-height:720px}
+.st{display:flex;justify-content:space-between;padding:12px 20px 2px;font-size:12px;color:#33523f;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid #e7e9e2}
+.logo{font-size:18px;font-weight:800}.logo .viva{color:#0e7c86}.logo .nom{color:#0b5136}
+.bell{margin-left:auto;position:relative;color:#33523f}
+.bell .n{position:absolute;top:-6px;right:-8px;background:#d64545;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 5px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#0e7c86;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.main{padding:14px 16px 18px;flex:1}
+.back{color:#0e7c86;font-weight:700;font-size:14px;margin-bottom:8px}
+.ttl{font-size:22px;font-weight:800;color:#14231b;line-height:1.2}
+.ctx{color:#5c7268;font-size:13.5px;margin-top:4px;line-height:1.45}
+.pill{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:#0b5136;border:1.6px dashed #7ba78f;border-radius:999px;padding:4px 11px;background:#fbfaf7}
+.card{background:#fff;border:1px solid #e3e8e1;border-radius:16px;padding:14px;margin-top:14px}
+.card .sec{font-weight:800;font-size:15px;color:#14231b;margin-bottom:6px}
+.card .txt{font-size:14px;color:#40534a;line-height:1.5}
+.card .no{font-size:12.5px;color:#84958b;margin-top:8px;line-height:1.45}
+.cta{display:block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:15.5px;border-radius:14px;padding:14px;margin-top:14px;text-decoration:none}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.cta.red{background:#fff;color:#b3372f;border:1.6px solid #d8a49f}
+.note{font-size:12.5px;color:#84958b;margin-top:10px;line-height:1.5}
+.guard{background:#fdf3d8;border:1px solid #ecd9a0;border-radius:14px;padding:12px 13px;font-size:13px;color:#6b5510;line-height:1.5;margin-top:14px}
+.ok{background:#eef7f1;border:1px solid #cfe6d6;border-radius:14px;padding:12px 13px;font-size:13.5px;color:#14532d;line-height:1.5;margin-top:14px}
+.field{border:1px solid #cfd9d3;border-radius:12px;padding:11px 13px;background:#fff;margin-top:9px}
+.field .fl{font-size:11.5px;font-weight:700;color:#84958b;text-transform:uppercase;letter-spacing:.4px}
+.field .fv{font-size:15.5px;font-weight:700;color:#14231b;margin-top:2px}
+.field .fv.ph2{color:#8aa094;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1.6px solid #cfd9d3;border-radius:999px;padding:8px 13px;font-size:13.5px;font-weight:700;color:#40534a;background:#fff}
+.chip.on{border-color:#0b5136;background:#eef7f1;color:#0b5136}
+.tog{display:flex;align-items:center;gap:10px;margin-top:12px}
+.tog .tk{width:46px;height:27px;border-radius:999px;background:#cfd9d3;position:relative;flex:none}
+.tog .tk::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff}
+.tog .tk.on{background:#0b5136}
+.tog .tk.on::after{left:22px}
+.tog p{font-size:13.5px;color:#40534a;line-height:1.4}
+.vals .row{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #edf1ee;color:#40534a}
+.vals .row:last-child{border-bottom:none}
+.vals .row b{color:#14231b}
+.step3{display:flex;gap:10px;margin-top:12px}
+.step3 div{flex:1;background:#fff;border:1px solid #e3e8e1;border-radius:14px;padding:11px}
+.step3 b{font-size:13.5px;color:#0b5136;display:block;margin-bottom:3px}
+.step3 span{font-size:12.5px;color:#5c7268;line-height:1.4;display:block}
+.tabs{display:flex;border-top:1px solid #e7e9e2;background:#fff;padding:8px 4px 14px}
+.tabs div{flex:1;text-align:center;font-size:10.5px;color:#84958b;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs div.on{color:#0b5136;font-weight:800}
+.foot{max-width:820px;margin:26px auto 0;color:#5c7268;font-size:13px;line-height:1.6;text-align:center}
+</style></head>
+<body>
+<h1 class="page">Pedido de moradia — a sequência completa, do preencher ao publicado</h1>
+<p class="sub">Doze telas no celular, no padrão aprovado. A moradora diz o que procura, os proprietários com casas que combinam são avisados, e nenhum contacto aparece antes da hora.</p>
+<div class="cols">
+
+<div class="col"><div class="stepnum"><span class="n">1</span><b>O começo</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Pedir uma moradia</p><p class="ctx">Diga o que procura. Os proprietários com casas que combinam recebem o seu pedido.</p>
+<div class="step3">
+<div><b>1 · Diga</b><span>Cidade, datas e até quanto pode pagar.</span></div>
+<div><b>2 · Publique</b><span>O pedido entra no mural dos proprietários.</span></div>
+<div><b>3 · Receba</b><span>As respostas chegam em Pedidos e Mensagens.</span></div>
+</div>
+<div class="card"><p class="sec">Quem vê o seu pedido</p><p class="txt">Os proprietários de Uberlândia com casas que combinam com o que pediu. Eles veem a cidade, as datas, o orçamento e quem vai. Não veem o seu telefone nem o seu e-mail.</p></div>
+<a class="cta">Começar o pedido</a>
+<p class="note">Leva dois minutos. Pode editar, pausar ou encerrar quando quiser, sem custo.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">2</span><b>Cidade e período</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Onde e quando</p><p class="ctx">Passo 1 de 3. A cidade, a entrada e a saída são obrigatórias.</p>
+<div class="field"><p class="fl">Cidade</p><p class="fv">Uberlândia · MG</p></div>
+<p class="note">Se houver duas cidades com o mesmo nome, a Viva mostra a lista para escolher. Nunca adivinha o estado.</p>
+<div class="field"><p class="fl">Entrada</p><p class="fv">10 de dezembro de 2026</p></div>
+<div class="field"><p class="fl">Saída</p><p class="fv">10 de abril de 2027 · 4 meses</p></div>
+<div class="tog"><span class="tk on"></span><p><b>As datas são flexíveis.</b> Aceito começar até 7 dias antes ou depois.</p></div>
+<a class="cta">Continuar</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">3</span><b>Orçamento e quem vai</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Quanto e quem vai</p><p class="ctx">Passo 2 de 3.</p>
+<div class="field"><p class="fl">Até quanto por mês, tudo incluído</p><p class="fv">R$ 4.100</p></div>
+<p class="note">É o total do mês: aluguel, condomínio e contas fixas. Os proprietários só veem o total.</p>
+<div class="field"><p class="fl">Quem vai morar</p><p class="fv">2 adultos · 0 crianças</p></div>
+<div class="field"><p class="fl">Quartos</p><p class="fv">3 ou mais</p></div>
+<div class="field"><p class="fl">Os pets que vão</p><p class="fv">Thor · cachorro pequeno · vacinação em dia</p></div>
+<p class="note">O pet vem da sua conta, com a ficha e a vacinação. Não tem o pet registado? Registe em Minha conta, em Os meus pets, e ele passa a viajar com os pedidos.</p>
+<a class="cta">Continuar</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">4</span><b>O motivo</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Os motivos da mudança</p><p class="ctx">Passo 3 de 3. Escolha até 3, pela ordem de importância. É opcional e ajuda o proprietário a preparar a casa e a mostrar o que há perto de si.</p>
+<div class="chips"><span class="chip on">Relocação corporativa · 1</span><span class="chip on">Trabalho remoto · 2</span><span class="chip on">Mudança familiar · 3</span><span class="chip">Tratamento médico</span><span class="chip">Intercâmbio / Pós</span><span class="chip">Reforma / Transição</span><span class="chip">Aposentadoria / Lifestyle</span><span class="chip">Viagem longa</span><span class="chip">Outro motivo</span><span class="chip">Prefiro não dizer</span></div>
+<p class="note">Já tem 3. Para trocar, tire um primeiro. O "Prefiro não dizer" conta como a sua resposta e não se mistura com os outros.</p>
+<div class="tog"><span class="tk"></span><p><b>Partilhar os motivos com os proprietários.</b> Vem desligado. Se deixar desligado, eles não veem motivo nenhum.</p></div>
+<p class="note">Motivos de saúde pedem uma confirmação extra antes de serem partilhados, e só com a sua autorização expressa.</p>
+<a class="cta">Rever o pedido</a>
+<a class="cta o">Saltar este passo</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">5</span><b>Rever e publicar</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Rever o pedido</p><p class="ctx">É isto que os proprietários vão ver.</p>
+<div class="card"><div class="vals">
+<p class="row"><span>Cidade</span><b>Uberlândia · MG</b></p>
+<p class="row"><span>Período</span><b>10/12 a 10/04 · 4 meses</b></p>
+<p class="row"><span>Datas flexíveis</span><b>Sim, até 7 dias</b></p>
+<p class="row"><span>Até quanto</span><b>R$ 4.100 por mês</b></p>
+<p class="row"><span>Quem vai</span><b>2 adultos · Thor, cachorro pequeno</b></p>
+<p class="row"><span>Quartos</span><b>3 ou mais</b></p>
+<p class="row"><span>Motivos</span><b>3 escolhidos · não partilhados</b></p>
+</div></div>
+<div class="guard"><b>Um aviso, sem travar:</b> em Uberlândia, casas de 3 quartos costumam pedir acima de R$ 4.100. O pedido publica na mesma. Se ninguém responder, subir o orçamento costuma ajudar.</div>
+<a class="cta">Publicar o pedido</a>
+<p class="note">Ao publicar, os proprietários com casas que combinam são avisados no sino e no e-mail das 9h. Pode ter até 2 pedidos ativos.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">6</span><b>Pedido publicado</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Pedido no ar</p><p class="ctx">Uberlândia · 10/12 a 10/04 · até R$ 4.100.</p><span class="pill">Ativo · no mural dos proprietários</span>
+<div class="ok">Os proprietários com casas que combinam foram avisados no sino. O e-mail com o seu pedido entra no resumo das 9h. Quem quase combina vê o pedido no mural, sem aviso.</div>
+<div class="card"><p class="sec">O que acontece agora</p><p class="txt">Um proprietário interessado abre conversa consigo ou envia uma proposta. Tudo chega a Pedidos e a Mensagens, e a Viva avisa por notificação.</p></div>
+<a class="cta">Ver o meu pedido</a>
+<a class="cta o">Procurar casas enquanto espera</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">7</span><b>O meu pedido</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">O meu pedido</p><p class="ctx">Publicado hoje.</p><span class="pill">Ativo</span>
+<div class="card"><div class="vals">
+<p class="row"><span>Cidade</span><b>Uberlândia · MG</b></p>
+<p class="row"><span>Período</span><b>10/12 a 10/04 · 4 meses</b></p>
+<p class="row"><span>Até quanto</span><b>R$ 4.100 por mês</b></p>
+<p class="row"><span>Quem vai</span><b>2 adultos · Thor, cachorro pequeno</b></p>
+</div></div>
+<div class="card"><p class="sec">Respostas</p><p class="txt">2 proprietários abriram conversa. As conversas estão em Mensagens, ligadas a este pedido.</p><a class="cta o">Ver as respostas</a></div>
+<a class="cta o">Editar o pedido</a>
+<a class="cta o">Pausar o pedido</a>
+<a class="cta red">Encerrar o pedido</a>
+<p class="note">Editar o orçamento ou as datas avisa outra vez só os proprietários que combinam com a edição. Ninguém é avisado duas vezes do mesmo pedido no mesmo dia.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">8</span><b>A cidade sem anúncios</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Goiânia · GO</p><p class="ctx">A Viva ainda não chegou a Goiânia.</p>
+<div class="card"><p class="sec">Entre na lista de interessados</p><p class="txt">Quando a primeira casa de Goiânia entrar, avisamos por e-mail. É só para isto: o seu e-mail não é usado para mais nada, e pode sair da lista quando quiser, com um toque no próprio e-mail.</p></div>
+<div class="field"><p class="fl">O seu e-mail</p><p class="fv ph2">voce@exemplo.com</p></div>
+<a class="cta">Entrar na lista</a>
+<div class="card"><p class="sec">Enquanto isso</p><p class="txt">Pode publicar o pedido na mesma. Ele fica guardado e, quando a cidade abrir, os primeiros proprietários veem os pedidos que já existem.</p><a class="cta o">Publicar o pedido mesmo assim</a></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">9</span><b>O que os proprietários veem</b><span class="who v">Proprietário</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">1</span></span><span class="avatar" style="background:#33523f">PM</span></div>
+<div class="main"><p class="back">← Voltar ao mural</p><p class="ttl">Pedido que combina consigo</p><p class="ctx">Combina com a sua Casa 3 quartos · Tibery.</p><span class="pill">Combina com o seu imóvel</span>
+<div class="card"><div class="vals">
+<p class="row"><span>Quem pede</span><b>Marina C. · identidade confirmada</b></p>
+<p class="row"><span>Cidade</span><b>Uberlândia · MG</b></p>
+<p class="row"><span>Período</span><b>10/12 a 10/04 · 4 meses</b></p>
+<p class="row"><span>Até quanto</span><b>R$ 4.100 por mês</b></p>
+<p class="row"><span>Quem vai</span><b>2 adultos · Thor, cachorro pequeno</b></p>
+<p class="row"><span>Motivos</span><b>Não partilhados</b></p>
+</div>
+<p class="no">Sem telefone, sem e-mail e sem redes sociais. A conversa abre dentro da Viva, protegida para os dois lados.</p></div>
+<a class="cta">Responder à Marina</a>
+<a class="cta o">Enviar uma proposta</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">10</span><b>Os meus pedidos</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Os meus pedidos</p><p class="ctx">Pode ter até 2 pedidos ativos ao mesmo tempo.</p>
+<div class="card"><p class="sec">Uberlândia · MG</p><p class="txt">10/12 a 10/04 · até R$ 4.100 · 2 adultos e o Thor</p><span class="pill">Ativo · 2 respostas</span><a class="cta o">Abrir este pedido</a></div>
+<div class="card"><p class="sec">Uberlândia · MG</p><p class="txt">05/01 a 05/03 · até R$ 3.200 · 1 adulto</p><span class="pill">Pausado por si</span><a class="cta o">Abrir este pedido</a></div>
+<div class="guard"><b>Já tem 2 pedidos.</b> Para publicar outro, encerre ou conclua um deles. Pedidos pausados não contam para o limite enquanto estiverem pausados há mais de 7 dias.</div>
+<a class="cta o">Novo pedido</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">11</span><b>O pedido sem resposta</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Ainda sem respostas</p><p class="ctx">Uberlândia · publicado há 7 dias.</p><span class="pill">Ativo · 0 respostas</span>
+<div class="card"><p class="sec">O que costuma travar</p><p class="txt">Em Uberlândia, casas de 3 quartos pedem em média acima do seu orçamento, e as suas datas batem com um período muito procurado. Não é um erro seu: é o mercado desta procura.</p></div>
+<div class="card"><p class="sec">O que pode fazer</p><p class="txt">Subir o orçamento ou alargar as datas costuma destravar respostas em poucos dias. Editar avisa outra vez só quem combina com a edição.</p>
+<a class="cta">Editar o pedido</a>
+<a class="cta o">Ver as casas que existem</a>
+<a class="cta red">Encerrar o pedido</a></div>
+<p class="note">O pedido continua ativo enquanto não o encerrar. A Viva volta a avisar se uma casa nova que combina entrar.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">12</span><b>O pedido expirado</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Este pedido expirou</p><p class="ctx">Uberlândia · a entrada era a 10/12 e a data passou.</p><span class="pill">Fechado pela Viva</span>
+<div class="card"><p class="sec">O que aconteceu</p><p class="txt">Quando a data de entrada passa, o pedido fecha sozinho e sai do mural. As conversas que ele abriu ficam guardadas em Mensagens.</p></div>
+<div class="card"><div class="vals">
+<p class="row"><span>Cidade</span><b>Uberlândia · MG</b></p>
+<p class="row"><span>Período</span><b>10/12 a 10/04 · 4 meses</b></p>
+<p class="row"><span>Até quanto</span><b>R$ 4.100 por mês</b></p>
+<p class="row"><span>Quem vai</span><b>2 adultos · Thor · vacinação em dia</b></p>
+</div></div>
+<a class="cta">Pedir de novo com os mesmos dados</a>
+<a class="cta o">Ajustar as datas primeiro</a>
+<p class="note">Pedir de novo abre um pedido novo, com os mesmos dados. Só muda as datas se quiser.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+</div>
+<p class="foot">Dados de exemplo, com a Marina como moradora e o Paulo como proprietário. Regras que estas telas seguem: cidade, período e orçamento são obrigatórios; a cidade mostra-se sempre com o estado e nunca se adivinha entre homónimas; o motivo só aparece ao proprietário quando a moradora escolhe partilhar, desligado por omissão, e motivos de saúde pedem autorização expressa; os avisos antes de publicar avisam sem travar; e a lista de interessados das cidades novas usa o e-mail só para aquele aviso, com saída a um toque.</p>
+</body></html>

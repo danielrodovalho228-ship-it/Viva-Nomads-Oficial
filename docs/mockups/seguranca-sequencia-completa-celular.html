@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segurança — sequência completa (celular) · Viva Nomads</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#e8efec;color:#22312a;padding:26px 14px 40px}
+h1.page{font-size:21px;color:#0b5136;text-align:center}
+p.sub{text-align:center;color:#5c7268;font-size:13.5px;margin:6px auto 24px;max-width:760px;line-height:1.5}
+.cols{display:flex;flex-wrap:wrap;gap:30px 22px;justify-content:center;align-items:flex-start}
+.col{width:390px}
+.stepnum{display:flex;align-items:center;gap:9px;margin:0 2px 10px}
+.stepnum .n{background:#0b5136;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 11px}
+.stepnum b{font-size:15px;color:#0b5136}
+.stepnum .who{margin-left:auto;font-size:11.5px;font-weight:700;color:#0e7c86;background:#e2f1f2;border-radius:999px;padding:3px 9px}
+.stepnum .who.v{color:#7a5b12;background:#fdf3d8}
+.ph{background:#f7f5f0;border-radius:34px;overflow:hidden;box-shadow:0 10px 30px rgba(11,81,54,.16);display:flex;flex-direction:column;min-height:720px}
+.st{display:flex;justify-content:space-between;padding:12px 20px 2px;font-size:12px;color:#33523f;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid #e7e9e2}
+.logo{font-size:18px;font-weight:800}.logo .viva{color:#0e7c86}.logo .nom{color:#0b5136}
+.bell{margin-left:auto;position:relative;color:#33523f}
+.bell .n{position:absolute;top:-6px;right:-8px;background:#d64545;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 5px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#0e7c86;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.main{padding:14px 16px 18px;flex:1}
+.back{color:#0e7c86;font-weight:700;font-size:14px;margin-bottom:8px}
+.ttl{font-size:22px;font-weight:800;color:#14231b;line-height:1.2}
+.ctx{color:#5c7268;font-size:13.5px;margin-top:4px;line-height:1.45}
+.pill{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:#0b5136;border:1.6px dashed #7ba78f;border-radius:999px;padding:4px 11px;background:#fbfaf7}
+.card{background:#fff;border:1px solid #e3e8e1;border-radius:16px;padding:14px;margin-top:14px}
+.card .sec{font-weight:800;font-size:15px;color:#14231b;margin-bottom:6px}
+.card .txt{font-size:14px;color:#40534a;line-height:1.5}
+.card .no{font-size:12.5px;color:#84958b;margin-top:8px;line-height:1.45}
+.cta{display:block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:15.5px;border-radius:14px;padding:14px;margin-top:14px;text-decoration:none}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.cta.red{background:#fff;color:#b3372f;border:1.6px solid #d8a49f}
+.note{font-size:12.5px;color:#84958b;margin-top:10px;line-height:1.5}
+.guard{background:#fdf3d8;border:1px solid #ecd9a0;border-radius:14px;padding:12px 13px;font-size:13px;color:#6b5510;line-height:1.5;margin-top:14px}
+.ok{background:#eef7f1;border:1px solid #cfe6d6;border-radius:14px;padding:12px 13px;font-size:13.5px;color:#14532d;line-height:1.5;margin-top:14px}
+.field{border:1px solid #cfd9d3;border-radius:12px;padding:11px 13px;background:#fff;margin-top:9px}
+.field .fl{font-size:11.5px;font-weight:700;color:#84958b;text-transform:uppercase;letter-spacing:.4px}
+.field .fv{font-size:15.5px;font-weight:700;color:#14231b;margin-top:2px}
+.code{display:flex;gap:8px;margin-top:12px}
+.code span{flex:1;text-align:center;font-size:22px;font-weight:800;color:#14231b;border:1.6px solid #cfd9d3;border-radius:12px;padding:11px 0;background:#fff}
+.row2{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid #edf1ee}
+.row2:last-child{border-bottom:none}
+.row2 .tx{flex:1}
+.row2 b{font-size:14.5px;color:#14231b;display:block}
+.row2 span{font-size:12.5px;color:#84958b;line-height:1.4;display:block}
+.row2 .st2{font-size:12px;font-weight:800;color:#177245}
+.row2 .st2.no{color:#b3372f}
+.row2 .chev{color:#84958b;font-size:17px}
+.vals .row{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #edf1ee;color:#40534a}
+.vals .row:last-child{border-bottom:none}
+.vals .row b{color:#14231b}
+.tabs{display:flex;border-top:1px solid #e7e9e2;background:#fff;padding:8px 4px 14px}
+.tabs div{flex:1;text-align:center;font-size:10.5px;color:#84958b;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs div.on{color:#0b5136;font-weight:800}
+.foot{max-width:820px;margin:26px auto 0;color:#5c7268;font-size:13px;line-height:1.6;text-align:center}
+</style></head>
+<body>
+<h1 class="page">Segurança — a sequência completa, sem assustar e sem facilitar</h1>
+<p class="sub">Dez telas no celular, no padrão aprovado. Entrar é fácil: código por e-mail, Google ou Apple, e a sessão não cai por inactividade. A força está onde há dinheiro: pagar e mudar dados de recebimento pedem uma confirmação extra.</p>
+<div class="cols">
+
+<div class="col"><div class="stepnum"><span class="n">1</span><b>Acesso e segurança</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Acesso e segurança</p><p class="ctx">O estado da sua conta, de relance.</p><span class="pill">Tudo certo · nenhum aviso aberto</span>
+<div class="card">
+<div class="row2"><div class="tx"><b>Formas de entrar</b><span>Google ligado · código por e-mail sempre disponível</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Sessões e aparelhos</b><span>2 sessões abertas · este celular e um computador</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Confirmação extra no dinheiro</b><span>Ligada para pagamentos e dados de recebimento</span></div><span class="st2">Ligada</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Alertas de segurança</b><span>Aparelho novo e mudanças na conta avisam o seu e-mail</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Recuperar o acesso</b><span>Perdeu o e-mail? A identidade devolve a conta</span></div><span class="chev">›</span></div>
+</div>
+<div class="card"><p class="sec">Como a Viva protege a entrada</p><p class="txt">Entrar é simples, sem código extra a cada vez, e a sessão não fecha por ficar parada. A confirmação extra aparece só onde interessa: quando há dinheiro a mexer.</p></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">2</span><b>Sessões e aparelhos</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Sessões e aparelhos</p><p class="ctx">Onde a sua conta está aberta agora.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Este celular</b><span>iPhone · Uberlândia · agora</span></div><span class="st2">Esta sessão</span></div>
+<div class="row2"><div class="tx"><b>Computador</b><span>Chrome · Uberlândia · hoje às 8h12</span></div><span class="chev">›</span></div>
+</div>
+<a class="cta o">Fechar as outras sessões</a>
+<div class="card"><p class="sec">A sessão não cai sozinha</p><p class="txt">Ficar sem mexer não fecha a sua conta. Ela fecha quando você sai, quando fecha as sessões aqui, ou quando a Viva fecha tudo por segurança, e nesse caso avisa.</p></div>
+<div class="guard"><b>Não reconhece um aparelho?</b> Feche as outras sessões e use o "Não fui eu" nos alertas. A Viva trata do resto consigo.</div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">3</span><b>A confirmação extra no dinheiro</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="ttl">Confirme que é você</p><p class="ctx">Está a pagar a entrada da estadia. Por ser dinheiro, a Viva pede uma confirmação extra.</p>
+<div class="card"><div class="vals">
+<p class="row"><span>O pagamento</span><b>Entrada · Casa 3 quartos, Tibery</b></p>
+<p class="row"><span>Valor</span><b>R$ 8.450 por Pix, dentro da Viva</b></p>
+</div></div>
+<p class="txt" style="font-size:14px;color:#40534a;margin-top:14px">Enviamos um código para o seu e-mail e para o seu telefone. Escreva o código para continuar.</p>
+<div class="code"><span>4</span><span>9</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
+<a class="cta">Confirmar e continuar</a>
+<p class="note">A mesma confirmação aparece ao mudar os dados de recebimento e os dados fiscais. Sem o código, o pagamento não anda. Não chegou? Pode pedir outro código passado um minuto.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">4</span><b>O alerta de aparelho novo</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="ttl">Um aparelho novo entrou na sua conta</p><p class="ctx">Este aviso chega por e-mail e por push, e fica no sino.</p>
+<div class="card"><div class="vals">
+<p class="row"><span>Aparelho</span><b>Computador · Chrome</b></p>
+<p class="row"><span>Onde</span><b>Uberlândia, MG</b></p>
+<p class="row"><span>Quando</span><b>Hoje, às 8h12</b></p>
+<p class="row"><span>Como entrou</span><b>Código por e-mail</b></p>
+</div></div>
+<a class="cta">Fui eu</a>
+<a class="cta red">Não fui eu</a>
+<p class="note">Os mesmos alertas chegam quando o e-mail ou o telefone da conta muda, e quando uma forma de entrar é ligada ou desligada.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">5</span><b>Não fui eu</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="ttl">Conta protegida</p><p class="ctx">Disseste que não foste tu. A Viva já agiu.</p>
+<div class="ok">Todas as sessões foram fechadas, esta incluída dentro de instantes. Os pagamentos e as mudanças de dados de recebimento ficam parados até a identidade ser confirmada outra vez.</div>
+<div class="card"><p class="sec">O que acontece agora</p><p class="txt">Uma pessoa da equipe da Viva pega no caso e fala contigo pelos contactos que já estavam na conta. Para voltar a entrar, a confirmação de identidade faz-se outra vez, pelo mesmo passo seguro de sempre.</p></div>
+<a class="cta">Falar com a Viva agora</a>
+<p class="note">Nada do que já foi pago ou assinado se perde. Os contratos e os documentos ficam guardados como estavam.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">6</span><b>Recuperar o acesso</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span></div>
+<div class="main"><p class="ttl">Perdeu o acesso ao e-mail?</p><p class="ctx">A conta não se perde com o e-mail. A identidade prova quem é, e a Viva devolve o acesso.</p>
+<div class="card"><p class="sec">Como funciona</p><p class="txt">1. Confirme a identidade pelo passo seguro do parceiro, documento e selfie. 2. Indique o novo e-mail. 3. A Viva confirma o novo e-mail por código e a conta passa a entrar por ele.</p></div>
+<div class="guard"><b>Sem identidade confirmada?</b> Fale com a Viva. Uma pessoa trata do caso com outras provas, e pode demorar mais. Nada se decide por telefone sem prova.</div>
+<a class="cta">Começar pela identidade</a>
+<a class="cta o">Falar com a Viva</a>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">7</span><b>A Viva nunca pede o seu código</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Os códigos são só seus</p><p class="ctx">A regra simples que evita quase todos os golpes.</p>
+<div class="card"><p class="sec">Nunca partilhe</p><p class="txt">A Viva nunca pede o seu código por telefone, por WhatsApp, por e-mail ou nas conversas. Quem pedir, não é a Viva, mesmo que use o nosso nome e a nossa foto.</p></div>
+<div class="card"><p class="sec">Pagamentos só dentro da Viva</p><p class="txt">A Viva nunca pede Pix para uma conta de fora, nem por mensagem. O pagamento da estadia faz-se dentro da Viva, com a caução guardada pela Viva e devolvida no check-out.</p></div>
+<div class="card"><p class="sec">Recebeu um pedido estranho?</p><p class="txt">Não responda a quem pediu. Abra a Viva e fale connosco por aqui.</p><a class="cta o">Falar com a Viva</a></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">8</span><b>O código que não chega</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span></div>
+<div class="main"><p class="ttl">Escreva o código</p><p class="ctx">Enviamos um código para marina@exemplo.com. Ele vale 10 minutos.</p>
+<div class="code"><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
+<a class="cta">Entrar</a>
+<div class="card"><p class="sec">Não chegou?</p><p class="txt">Veja a pasta de spam e confirme o e-mail. Pode pedir outro código passado um minuto. Se o código chegou tarde e venceu, peça um novo, só o último vale.</p></div>
+<div class="card"><p class="sec">Outras portas</p>
+<div class="row2"><div class="tx"><b>Entrar com o Google</b><span>A mesma conta, sem código.</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Entrar com a Apple</b><span>A mesma conta, sem código.</span></div><span class="chev">›</span></div>
+</div>
+<div class="guard"><b>Errou vezes demais?</b> Para proteger a conta, os códigos param por 30 minutos. O tempo aparece aqui, e passado ele pode tentar outra vez. Se não foi você a tentar, fale com a Viva.</div>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">9</span><b>A sua atividade recente</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">A sua atividade recente</p><p class="ctx">O que aconteceu na sua conta, por ordem. Se alguma linha não foi você, aja a partir dela.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Entrada pelo Google</b><span>Hoje, 8h12 · este celular · Uberlândia</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Pagamento confirmado</b><span>Ontem, 19h40 · entrada da estadia · R$ 8.450</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Telefone verificado outra vez</b><span>Ontem, 19h38 · antes do pagamento</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Sessão fechada</b><span>Segunda, 10h02 · computador antigo</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Identidade renovada</b><span>Novembro · vale até novembro de 2027</span></div><span class="chev">›</span></div>
+</div>
+<p class="note">A lista guarda os últimos 12 meses. Tocar numa linha mostra o detalhe e, nas entradas, o caminho "Não fui eu".</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">10</span><b>Perdi o celular</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span></div>
+<div class="main"><p class="ttl">Perdeu o celular?</p><p class="ctx">Respire. A conta protege-se em dois passos, de qualquer aparelho.</p>
+<div class="card"><p class="sec">1. Feche a sessão do celular</p><p class="txt">Entre por um computador ou pelo celular de alguém, com o Google, a Apple ou o código para o seu e-mail, e feche a sessão do aparelho perdido em Sessões e aparelhos.</p></div>
+<div class="card"><p class="sec">2. Se não conseguir entrar</p><p class="txt">A identidade devolve o acesso: confirme quem é pelo passo seguro do parceiro e indique um e-mail que consiga abrir. Os pagamentos ficam parados até a identidade ser confirmada.</p></div>
+<a class="cta">Começar a recuperação</a>
+<a class="cta o">Falar com a Viva</a>
+<p class="note">Achou o celular depois? Entre outra vez normalmente. A sessão antiga ficou fechada, as novas abrem com a sua confirmação.</p>
+</div>
+</div></div>
+</div>
+<p class="foot">Dados de exemplo. Decisões que estas telas seguem: entrar é simples, sem código extra a cada entrada e sem saída por inactividade; a confirmação extra vive nas acções de dinheiro, pagar e mudar dados de recebimento e fiscais; os alertas de aparelho novo e de mudanças na conta chegam por e-mail e push, com o caminho "Não fui eu"; a recuperação de acesso prova-se pela identidade. O registo das acções da equipe vive na Central da equipe, do lado do admin, e não nestas telas.</p>
+</body></html>

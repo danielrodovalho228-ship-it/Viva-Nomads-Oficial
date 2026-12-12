@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viva Nomads - Mensagens: a sequência completa (mockup)</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#dfe5e1;color:#1c2b26;padding:26px 14px 50px}
+h1{font-size:20px;text-align:center;color:#14342a}
+.sub{max-width:880px;margin:8px auto 22px;text-align:center;color:#40534b;font-size:13.5px;line-height:1.55}
+.cols{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;align-items:flex-start}
+.col{width:390px}
+.stepnum{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.stepnum .n{width:34px;height:34px;border-radius:50%;background:#0b5136;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none}
+.stepnum b{font-size:16px;color:#14342a}
+.stepnum .who{margin-left:auto;font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;background:#e2f2e6;color:#177245;white-space:nowrap}
+.stepnum .who.p{background:#e8eef7;color:#1b5fc1}
+.stepnum .who.v{background:#fdf3e0;color:#8a6410}
+.ph{background:#f6f7f6;border-radius:26px;overflow:hidden;box-shadow:0 12px 32px rgba(10,40,30,.20);display:flex;flex-direction:column}
+.st{display:flex;justify-content:space-between;padding:10px 18px 2px;font-size:12px;font-weight:700}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 16px 12px;border-bottom:1px solid #e4eae6;background:#fff}
+.logo{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:800}
+.logo .viva{color:#1b5fc1}.logo .nom{color:#3d8b37}
+.bell{margin-left:auto;position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.bell .n{position:absolute;top:0;right:0;background:#c0392b;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#5b6b8c;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.main{padding:16px 16px 20px;flex:1}
+.back{color:#177245;font-weight:700;font-size:14.5px;margin-bottom:10px}
+.ttl{font-size:22px;font-weight:800;line-height:1.2}
+.ctx{font-size:14px;color:#40534b;margin-top:5px;line-height:1.45}
+.pill{display:inline-block;border:1.6px dashed #9db3a8;color:#33523f;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 12px;margin-top:10px}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(20,50,40,.06);padding:16px;margin-top:14px}
+.sec{font-size:16.5px;font-weight:800;margin-bottom:8px}
+.txt{font-size:14px;line-height:1.55;color:#33523f}
+.no{font-size:12.5px;color:#6b7d74;line-height:1.5;margin-top:6px}
+.cta{display:block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:16.5px;border-radius:14px;padding:15px;margin-top:14px}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.note{text-align:center;font-size:12.5px;color:#6b7d74;margin-top:10px;line-height:1.5}
+.tabs{display:flex;background:#fff;border-top:1px solid #e4eae6;padding:8px 4px 12px}
+.tabs div{flex:1;text-align:center;font-size:11px;color:#6b7d74;font-weight:600}
+.tabs div.on{color:#0b5136}
+.tabs svg{display:block;margin:0 auto 3px}
+.chips{display:flex;gap:8px;margin-top:12px}
+.chips span{font-size:13px;font-weight:700;border:1.6px solid #cfd9d3;border-radius:999px;padding:7px 13px;color:#33523f;background:#fff}
+.chips span.on{background:#1c2b26;color:#fff;border-color:#1c2b26}
+.conv{display:flex;gap:12px;background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(20,50,40,.06);padding:13px 14px;margin-top:12px;align-items:flex-start}
+.thumb{width:52px;height:52px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center}
+.conv .who2{flex:1;min-width:0}
+.conv .nm{display:flex;align-items:baseline;gap:8px}
+.conv .nm b{font-size:15px}
+.conv .tm{margin-left:auto;font-size:11.5px;color:#6b7d74;white-space:nowrap}
+.conv .hs{font-size:12.5px;color:#6b7d74;margin-top:1px}
+.conv .lm{font-size:13.5px;color:#33523f;margin-top:3px;line-height:1.4}
+.conv .lm.un{color:#122019;font-weight:700}
+.bdg{flex:none;background:#c0392b;color:#fff;font-size:11px;font-weight:800;border-radius:999px;min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0 6px;margin-top:2px}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;vertical-align:2px;margin-left:6px}
+.tag.q{background:#fdf3e0;color:#8a6410}.tag.pd{background:#e8eef7;color:#1b5fc1}.tag.es{background:#e2f2e6;color:#177245}
+.thread{padding:6px 16px 4px;flex:1}
+.sys{text-align:center;margin:14px 0 4px}
+.sys span{display:inline-block;background:#e8edea;color:#5c6f66;font-size:11.5px;font-weight:700;border-radius:999px;padding:5px 12px;line-height:1.45}
+.bub{max-width:78%;border-radius:16px;padding:10px 13px;font-size:14px;line-height:1.5;margin-top:10px}
+.bub.them{background:#fff;border:1px solid #e4eae6;border-bottom-left-radius:6px}
+.bub.me{background:#0b5136;color:#fff;margin-left:auto;border-bottom-right-radius:6px}
+.bub .bt{display:block;font-size:10.5px;margin-top:5px;opacity:.65;text-align:right}
+.pin{background:#fff;border:1.6px solid #0b5136;border-radius:16px;padding:14px 16px;margin-top:14px}
+.pin .lab{font-size:12px;font-weight:800;color:#0b5136;text-transform:uppercase;letter-spacing:.5px}
+.pin b{font-size:15.5px;display:block;margin-top:4px}
+.pin p{font-size:13.5px;color:#40534b;line-height:1.5;margin-top:3px}
+.pin .cta{margin-top:12px;padding:12px;font-size:15px}
+.seal{background:#eef6f1;border:1px solid #cfe3d6;border-radius:16px;padding:14px 16px;margin-top:14px}
+.seal .lab{font-size:12px;font-weight:800;color:#177245;text-transform:uppercase;letter-spacing:.5px}
+.seal .row{display:flex;gap:9px;align-items:center;font-size:13.5px;color:#33523f;margin-top:8px;line-height:1.4}
+.seal .row svg{flex:none}
+.guard{background:#fdf3e0;border:1px solid #ecd9ac;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:13px;color:#6d5510;line-height:1.5}
+.guard b{color:#8a6410}
+.composer{display:flex;gap:9px;align-items:center;background:#fff;border-top:1px solid #e4eae6;padding:10px 12px 14px}
+.composer .box{flex:1;border:1px solid #cfd9d3;border-radius:999px;padding:11px 15px;font-size:14px;color:#8aa094;background:#f6f7f6}
+.composer .box.typ{color:#122019}
+.composer .snd{width:42px;height:42px;border-radius:50%;background:#0b5136;display:flex;align-items:center;justify-content:center;flex:none}
+.composer .snd.off{background:#b9c6bf}
+.warnbar{background:#fdecea;border-top:1px solid #f3c1bb;padding:11px 16px;font-size:13px;color:#8c2f24;line-height:1.5}
+.warnbar b{color:#c0392b}
+.empty{padding:26px 16px 8px;text-align:center}
+.empty .il{width:190px;height:140px;margin:0 auto;border-radius:16px;background:linear-gradient(150deg,#dcefe2,#bcd9e8);display:flex;align-items:center;justify-content:center}
+.empty b{font-size:17px;display:block;margin-top:16px}
+.empty p{font-size:14px;color:#40534b;line-height:1.55;margin-top:6px}
+.prop{background:#fff;border:1.6px solid #0b5136;border-radius:16px;padding:14px 16px;margin-top:12px}
+.prop .lab{font-size:12px;font-weight:800;color:#0b5136;text-transform:uppercase;letter-spacing:.5px}
+.prop .row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid #edf1ee;color:#33523f}
+.prop .row:last-of-type{border-bottom:none}
+.prop .row b{color:#122019}
+.foot{max-width:880px;margin:26px auto 0;text-align:center;color:#5c6f66;font-size:12.5px;line-height:1.6}
+</style></head><body>
+<h1>Mensagens: a sequência completa, do início ao fim</h1>
+<p class="sub">Tudo acontece dentro da Viva. A conversa nasce de uma pergunta, de um pedido ou de uma estadia, e os contactos ficam protegidos até ao aceite. Nada de telefone nem de e-mail trocados antes da hora: é a regra que protege os dois lados e mantém a conversa onde o contrato nasce.</p>
+<div class="cols">
+<div class="col"><div class="stepnum"><span class="n">1</span><b>A lista de conversas</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="ttl">Mensagens</p>
+<div class="chips"><span class="on">Todas</span><span>Perguntas</span><span>Pedidos</span><span>Estadias</span></div>
+<div class="conv"><span class="thumb" style="background:linear-gradient(140deg,#7ba05b,#4a6741)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><div class="who2"><p class="nm"><b>Paulo Mendes</b><span class="tag q">Pergunta</span><span class="tm">9:12</span></p><p class="hs">Casa 3 quartos · Tibery</p><p class="lm un">Aceita um casal com um cachorro pequeno?</p></div><span class="bdg">1</span></div>
+<div class="conv"><span class="thumb" style="background:linear-gradient(140deg,#5b84a0,#3d5a74)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 21V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v16"/><path d="M2 21h20"/><path d="M9 8h2m2 0h2M9 12h2m2 0h2M9 16h2m2 0h2"/></svg></span><div class="who2"><p class="nm"><b>Ana Paula Ribeiro</b><span class="tag pd">Pedido</span><span class="tm">ontem</span></p><p class="hs">Studio · Centro</p><p class="lm">Perfeito, Ana. Vou pensar hoje e respondo até amanhã.</p></div></div>
+<div class="conv"><span class="thumb" style="background:linear-gradient(140deg,#a08d5b,#74643d)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><div class="who2"><p class="nm"><b>Roberto Alves</b><span class="tag es">Estadia</span><span class="tm">seg</span></p><p class="hs">Casa 2 quartos · Santa Mônica</p><p class="lm">A estadia terminou. Obrigado por tudo, Roberto.</p></div></div>
+<p class="note">Cada conversa nasce ligada a um imóvel, a um pedido ou a uma estadia. Nunca é uma conversa solta.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">2</span><b>Sem conversas ainda</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></span><span class="avatar">MC</span></div>
+<div class="main"><p class="ttl">Mensagens</p>
+<div class="empty"><div class="il"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#0b5136" stroke-width="1.4"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+<b>Ainda não tem conversas</b>
+<p>Quando fizer uma pergunta num anúncio ou enviar um pedido, a conversa aparece aqui. Tudo fica guardado, do primeiro olá ao fim da estadia.</p></div>
+<a class="cta">Buscar um imóvel</a>
+<p class="note">As conversas com a equipe da Viva aparecem nesta mesma lista, com o nome da Viva.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">3</span><b>A pergunta chega ao dono</b><span class="who p">Proprietário</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar" style="background:#7a5b3d">PM</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Marina Costa</p><p class="ctx">Pergunta sobre: Casa 3 quartos · Tibery</p>
+<div class="seal"><p class="lab">Quem pergunta</p>
+<p class="row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>Identidade confirmada</p>
+<p class="row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>E-mail e telefone verificados</p>
+<p class="row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>Checagens regulares em dia</p>
+<p class="no">Só aparece o que a Viva confirmou de verdade.</p></div>
+</div>
+<div class="thread">
+<p class="sys"><span>Hoje, 9:12 · A Marina fez uma pergunta no seu anúncio</span></p>
+<div class="bub them">Bom dia, Paulo. A casa aceita um casal com um cachorro pequeno e bem comportado? E o quintal é fechado?<span class="bt">9:12</span></div>
+<div class="guard"><b>Contactos protegidos.</b> Telefone e e-mail dos dois lados ficam escondidos até existir um aceite. Se alguém tentar passar um contacto, a Viva avisa aqui.</div>
+</div>
+<div class="composer"><span class="box">Responder à Marina…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">4</span><b>Escrever com proteção</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Paulo Mendes</p><p class="ctx">Casa 3 quartos · Tibery</p></div>
+<div class="thread">
+<div class="bub me">Bom dia, Paulo. Aceita um casal com um cachorro pequeno?<span class="bt">9:12</span></div>
+<div class="bub them">Bom dia, Marina. Aceita sim, e o quintal é todo fechado. Pode ficar tranquila.<span class="bt">9:20</span></div>
+<div class="bub me">Ótimo. Vou enviar o pedido hoje ainda.<span class="bt">9:22</span></div>
+</div>
+<div class="warnbar"><b>Envio travado.</b> A mensagem tinha um número de telefone. Antes do aceite, os contactos ficam dentro da Viva, para a segurança dos dois lados. Reescreva sem o número.</div>
+<div class="composer"><span class="box typ">Me liga no 34 999…</span><span class="snd off"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">5</span><b>A conversa do pedido</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Paulo Mendes</p><p class="ctx">Casa 3 quartos · Tibery</p>
+<div class="pin"><p class="lab">O seu pedido</p><b>10 de dezembro a 10 de abril · 4 meses</b><p>Até R$ 4.100 por mês · 2 adultos e 1 cachorro pequeno<br>Motivo partilhado: relocação corporativa</p><a class="cta">Ver o pedido</a></div>
+</div>
+<div class="thread">
+<p class="sys"><span>Hoje, 10:05 · Enviou um pedido para esta casa</span></p>
+<div class="bub me">Paulo, enviei o pedido agora. Chegamos no dia 10 e ficamos até abril. O cachorro é pequeno e fica dentro de casa.<span class="bt">10:05</span></div>
+<div class="bub them">Recebi, Marina. Vou ler com calma e respondo ainda hoje.<span class="bt">10:18</span></div>
+</div>
+<div class="composer"><span class="box">Escrever ao Paulo…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">6</span><b>A proposta na conversa</b><span class="who p">Proprietário</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar" style="background:#7a5b3d">PM</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Marina Costa</p><p class="ctx">Casa 3 quartos · Tibery</p></div>
+<div class="thread">
+<div class="bub them">Pode deixar a proposta pronta, Paulo. Se os valores forem os do anúncio, aceito hoje.<span class="bt">11:02</span></div>
+<p class="sys"><span>Hoje, 11:20 · Enviou uma proposta</span></p>
+<div class="prop"><p class="lab">Proposta · VN-2611-0087</p>
+<p class="row"><span>Período</span><b>10/12 a 10/04</b></p>
+<p class="row"><span>Total por mês</span><b>R$ 4.100</b></p>
+<p class="row"><span>Limpeza de preparo</span><b>R$ 250 · uma vez</b></p>
+<p class="row"><span>Caução</span><b>R$ 4.100</b></p>
+<a class="cta">Ver a proposta</a>
+<p class="note">À espera da resposta da Marina.</p></div>
+</div>
+<div class="composer"><span class="box">Escrever à Marina…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">7</span><b>A conversa da estadia</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Paulo Mendes</p><p class="ctx">Casa 3 quartos · Tibery</p>
+<div class="pin"><p class="lab">Estadia em curso</p><b>Até 10 de abril · Contrato VN-2611-0087</b><p>Para problemas na casa, abra um chamado: ele tem prazo de resposta e fica tudo tratado por escrito.</p><a class="cta o" style="display:block;text-align:center;font-weight:800;font-size:15px;border-radius:14px;padding:12px;margin-top:12px;background:#fff;color:#0b5136;border:1.6px solid #0b5136">Abrir um chamado</a></div>
+</div>
+<div class="thread">
+<div class="bub them">Marina, o rapaz da internet passa aí na quinta, entre as 9h e as 11h. Tudo bem?<span class="bt">ter, 15:40</span></div>
+<div class="bub me">Tudo bem, Paulo. Fico em casa nesse horário.<span class="bt">ter, 16:02</span></div>
+<p class="sys"><span>Ontem · A Marina abriu um chamado: a torneira da cozinha</span></p>
+<div class="bub me">Abri o chamado da torneira por aqui. As fotos já estão lá.<span class="bt">ontem, 18:30</span></div>
+</div>
+<div class="composer"><span class="box">Escrever ao Paulo…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">8</span><b>A lista do proprietário</b><span class="who p">Proprietário</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar" style="background:#7a5b3d">PM</span></div>
+<div class="main"><p class="ttl">Mensagens</p>
+<div class="chips"><span class="on">Todas</span><span>Perguntas</span><span>Pedidos</span><span>Estadias</span></div>
+<div class="conv"><span class="thumb" style="background:linear-gradient(140deg,#7ba05b,#4a6741)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><div class="who2"><p class="nm"><b>Marina Costa</b><span class="tag q">Pergunta</span><span class="tm">9:12</span></p><p class="hs">Casa 3 quartos · Tibery</p><p class="lm un">Aceita um casal com um cachorro pequeno?</p></div><span class="bdg">1</span></div>
+<div class="conv"><span class="thumb" style="background:linear-gradient(140deg,#5b84a0,#3d5a74)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 21V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v16"/><path d="M2 21h20"/><path d="M9 8h2m2 0h2M9 12h2m2 0h2M9 16h2m2 0h2"/></svg></span><div class="who2"><p class="nm"><b>Diego Santos</b><span class="tag pd">Pedido</span><span class="tm">ontem</span></p><p class="hs">Casa 3 quartos · Tibery</p><p class="lm">Obrigado pela proposta, Paulo. Vou assinar hoje.</p></div></div>
+<div class="conv"><span class="thumb" style="background:linear-gradient(140deg,#a08d5b,#74643d)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><div class="who2"><p class="nm"><b>Equipe Viva</b><span class="tag es">Suporte</span><span class="tm">seg</span></p><p class="hs">A sua casa em destaque</p><p class="lm">A vistoria do avaliador ficou marcada para quinta.</p></div></div>
+<p class="note">Quem também mora pela Viva vê as conversas dele de morador na mesma lista. Os filtros separam os papéis.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">9</span><b>A conversa encerrada</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Paulo Mendes</p><p class="ctx">Casa 3 quartos · Tibery</p><span class="pill">Estadia terminada em 10 de abril</span></div>
+<div class="thread">
+<div class="bub them">Foi um prazer, Marina. A casa ficou impecável.<span class="bt">10/04, 11:20</span></div>
+<div class="bub me">Obrigada por tudo, Paulo. Recomendo a casa de olhos fechados.<span class="bt">10/04, 11:35</span></div>
+<p class="sys"><span>A estadia terminou e o acerto foi fechado sem descontos</span></p>
+<div class="card" style="margin:14px 0 4px"><p class="sec">Avalie a sua estadia</p><p class="txt">Conte como foi morar na casa do Paulo. A sua avaliação aparece quando os dois avaliarem, ou em 14 dias.</p><a class="cta">Avaliar agora</a></div>
+</div>
+<div class="composer"><span class="box">Esta conversa foi encerrada</span><span class="snd off"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+<p class="note" style="padding:0 16px 14px">As mensagens ficam guardadas e ligadas aos documentos do contrato.</p>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">10</span><b>Fazer a pergunta</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar ao anúncio</p><p class="ttl">Perguntar ao Paulo</p><p class="ctx">Casa 3 quartos · Tibery · Uberlândia</p>
+<div class="card"><p class="sec">A sua pergunta</p><div style="border:1px solid #cfd9d3;border-radius:12px;padding:12px 13px;color:#8aa094;font-size:14px;min-height:74px;background:#fff">Escreva aqui. Por exemplo: aceita pets? O quintal é fechado?</div>
+<p class="no">Pode fazer até 3 perguntas neste anúncio.</p></div>
+<div class="seal"><p class="lab">O que o Paulo vai ver</p>
+<p class="row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>O seu nome e a pergunta</p>
+<p class="row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>Identidade confirmada</p>
+<p class="row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>E-mail e telefone verificados</p>
+<p class="row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>Checagens regulares em dia</p></div>
+<div class="guard"><b>Para a sua segurança:</b> não partilhe telefone, e-mail nem redes sociais antes do aceite. A Viva trava contactos nas mensagens e a conversa fica toda aqui dentro.</div>
+<a class="cta">Enviar a pergunta</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">11</span><b>O pedido recusado</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Paulo Mendes</p><p class="ctx">Casa 3 quartos · Tibery</p></div>
+<div class="thread">
+<div class="bub them">Marina, agradeço o pedido. Desta vez não vai dar: um familiar vem morar na casa nesse período. Boa sorte na procura.<span class="bt">14:05</span></div>
+<p class="sys"><span>Hoje, 14:05 · O Paulo recusou o pedido</span></p>
+<div class="card" style="margin:14px 0 4px"><p class="sec">Não foi desta vez</p><p class="txt">O seu pedido ficou tratado e guardado. Quer ver casas parecidas em Uberlândia, nas mesmas datas e até R$ 4.100?</p><a class="cta">Ver casas parecidas</a><a class="cta o">Ajustar o pedido</a></div>
+</div>
+<div class="composer"><span class="box">Agradecer ao Paulo…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">12</span><b>A contraproposta</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Paulo Mendes</p><p class="ctx">Casa 3 quartos · Tibery</p></div>
+<div class="thread">
+<p class="sys"><span>Hoje, 11:20 · O Paulo enviou uma proposta</span></p>
+<div class="bub me">Paulo, consigo até R$ 3.900 por mês se fecharmos por 6 meses em vez de 4. Fiz a contraproposta no cartão.<span class="bt">12:40</span></div>
+<p class="sys"><span>Hoje, 12:40 · Fez uma contraproposta</span></p>
+<div class="prop"><p class="lab">Contraproposta · a sua oferta</p>
+<p class="row"><span>Período</span><b>10/12 a 10/06 · 6 meses</b></p>
+<p class="row"><span>Total por mês</span><b>R$ 3.900</b></p>
+<p class="row"><span>Era</span><b>R$ 4.100 por 4 meses</b></p>
+<p class="row"><span>Caução</span><b>recalculada na proposta</b></p>
+<a class="cta o" style="display:block;text-align:center;font-weight:800;font-size:15px;border-radius:14px;padding:12px;margin-top:12px;background:#fff;color:#0b5136;border:1.6px solid #0b5136">Retirar a contraproposta</a>
+<p class="note">À espera da resposta do Paulo. Ele pode aceitar ou contrapor outra vez.</p></div>
+</div>
+<div class="composer"><span class="box">Escrever ao Paulo…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">13</span><b>Sobre esta conversa</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar à conversa</p><p class="ttl">Sobre esta conversa</p><p class="ctx">A mesma ficha para a moradora e para o proprietário.</p>
+<div class="card"><p class="sec">O imóvel</p><p class="txt">Casa 3 quartos · Tibery, Uberlândia<br>Anúncio do Paulo Mendes</p></div>
+<div class="card"><p class="sec">Os passos</p>
+<p class="row" style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #edf1ee"><span>Pergunta</span><b>Respondida</b></p>
+<p class="row" style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #edf1ee"><span>Pedido</span><b>Enviado em 10/12</b></p>
+<p class="row" style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #edf1ee"><span>Proposta</span><b>Em negociação</b></p>
+<p class="row" style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0"><span>Contrato</span><b>Ainda não</b></p></div>
+<div class="card"><p class="sec">O combinado até aqui</p><p class="txt">10 de dezembro a 10 de abril · até R$ 4.100 por mês<br>2 adultos e 1 cachorro pequeno · motivo: relocação corporativa</p><p class="no">Só entra aqui o que passou pelos cartões da conversa. O que foi só escrito continua na conversa.</p></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">14</span><b>A pergunta sem resposta</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Paulo Mendes</p><p class="ctx">Casa 3 quartos · Tibery</p><span class="pill">Pergunta fechada sem resposta</span></div>
+<div class="thread">
+<div class="bub me">Bom dia, Paulo. A casa aceita um casal com um cachorro pequeno?<span class="bt">seg, 9:12</span></div>
+<p class="sys"><span>O prazo de resposta passou e a pergunta foi fechada</span></p>
+<div class="card" style="margin:14px 0 4px"><p class="sec">O Paulo não respondeu</p><p class="txt">Pode acontecer: férias, casa já tratada, ou ele só responde a pedidos completos. Um pedido tem tudo o que ele precisa para decidir e costuma ter resposta mais rápida.</p><a class="cta">Enviar um pedido</a><a class="cta o">Ver casas parecidas</a></div>
+</div>
+<div class="composer"><span class="box">Escrever ao Paulo…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">15</span><b>O anúncio pausado</b><span class="who">Moradora</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main" style="padding-bottom:8px"><p class="back">← Voltar</p><p class="ttl" style="font-size:19px">Ana Paula Ribeiro</p><p class="ctx">Studio · Centro</p><span class="pill">Anúncio pausado pelo proprietário</span></div>
+<div class="thread">
+<div class="bub them">Marina, vou pausar o anúncio por umas semanas enquanto resolvo um assunto da família. Quando voltar, aviso por aqui.<span class="bt">sex, 17:40</span></div>
+<p class="sys"><span>O anúncio foi pausado. A conversa continua aberta</span></p>
+<div class="card" style="margin:14px 0 4px"><p class="sec">O que muda</p><p class="txt">O studio saiu da busca e não recebe pedidos novos. A sua conversa fica, e se o anúncio voltar, ela continua do mesmo ponto. O seu pedido, se existir, fica como estava.</p><a class="cta o">Ver casas parecidas</a></div>
+</div>
+<div class="composer"><span class="box">Escrever à Ana Paula…</span><span class="snd"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg></span></div>
+</div></div>
+</div>
+<p class="foot">Dados de exemplo, com as pessoas da estadia da Marina e do Paulo. Regras que estas telas seguem: a pergunta só existe com sessão e identidade confirmada dos dois lados; os contactos são travados antes do aceite, mesmo disfarçados; o motivo do pedido só aparece quando o morador escolhe partilhar; os chamados vivem na estadia e a conversa só aponta para eles; a negociação vive nos cartões da conversa; e a ficha Sobre esta conversa só regista o que passou pelos cartões.</p>
+</body></html>

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha conta — sequência completa (celular) · Viva Nomads</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#e8efec;color:#22312a;padding:26px 14px 40px}
+h1.page{font-size:21px;color:#0b5136;text-align:center}
+p.sub{text-align:center;color:#5c7268;font-size:13.5px;margin:6px auto 24px;max-width:760px;line-height:1.5}
+.cols{display:flex;flex-wrap:wrap;gap:30px 22px;justify-content:center;align-items:flex-start}
+.col{width:390px}
+.stepnum{display:flex;align-items:center;gap:9px;margin:0 2px 10px}
+.stepnum .n{background:#0b5136;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 11px}
+.stepnum b{font-size:15px;color:#0b5136}
+.stepnum .who{margin-left:auto;font-size:11.5px;font-weight:700;color:#0e7c86;background:#e2f1f2;border-radius:999px;padding:3px 9px}
+.stepnum .who.v{color:#7a5b12;background:#fdf3d8}
+.ph{background:#f7f5f0;border-radius:34px;overflow:hidden;box-shadow:0 10px 30px rgba(11,81,54,.16);display:flex;flex-direction:column;min-height:720px}
+.st{display:flex;justify-content:space-between;padding:12px 20px 2px;font-size:12px;color:#33523f;font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid #e7e9e2}
+.logo{font-size:18px;font-weight:800}.logo .viva{color:#0e7c86}.logo .nom{color:#0b5136}
+.bell{margin-left:auto;position:relative;color:#33523f}
+.bell .n{position:absolute;top:-6px;right:-8px;background:#d64545;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 5px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#0e7c86;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.bigav{width:64px;height:64px;border-radius:50%;background:#0e7c86;color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center}
+.main{padding:14px 16px 18px;flex:1}
+.back{color:#0e7c86;font-weight:700;font-size:14px;margin-bottom:8px}
+.ttl{font-size:22px;font-weight:800;color:#14231b;line-height:1.2}
+.ctx{color:#5c7268;font-size:13.5px;margin-top:4px;line-height:1.45}
+.pill{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:#0b5136;border:1.6px dashed #7ba78f;border-radius:999px;padding:4px 11px;background:#fbfaf7}
+.card{background:#fff;border:1px solid #e3e8e1;border-radius:16px;padding:14px;margin-top:14px}
+.card .sec{font-weight:800;font-size:15px;color:#14231b;margin-bottom:6px}
+.card .txt{font-size:14px;color:#40534a;line-height:1.5}
+.card .no{font-size:12.5px;color:#84958b;margin-top:8px;line-height:1.45}
+.cta{display:block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:15.5px;border-radius:14px;padding:14px;margin-top:14px;text-decoration:none}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.cta.red{background:#fff;color:#b3372f;border:1.6px solid #d8a49f}
+.note{font-size:12.5px;color:#84958b;margin-top:10px;line-height:1.5}
+.guard{background:#fdf3d8;border:1px solid #ecd9a0;border-radius:14px;padding:12px 13px;font-size:13px;color:#6b5510;line-height:1.5;margin-top:14px}
+.ok{background:#eef7f1;border:1px solid #cfe6d6;border-radius:14px;padding:12px 13px;font-size:13.5px;color:#14532d;line-height:1.5;margin-top:14px}
+.field{border:1px solid #cfd9d3;border-radius:12px;padding:11px 13px;background:#fff;margin-top:9px}
+.field .fl{font-size:11.5px;font-weight:700;color:#84958b;text-transform:uppercase;letter-spacing:.4px}
+.field .fv{font-size:15.5px;font-weight:700;color:#14231b;margin-top:2px}
+.row2{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid #edf1ee}
+.row2:last-child{border-bottom:none}
+.row2 .tx{flex:1}
+.row2 b{font-size:14.5px;color:#14231b;display:block}
+.row2 span{font-size:12.5px;color:#84958b;line-height:1.4;display:block}
+.row2 .st2{font-size:12px;font-weight:800;color:#177245}
+.row2 .st2.no{color:#b3372f}
+.row2 .chev{color:#84958b;font-size:17px}
+.tog{width:46px;height:27px;border-radius:999px;background:#cfd9d3;position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff}
+.tog.on{background:#0b5136}
+.tog.on::after{left:22px}
+.vals .row{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #edf1ee;color:#40534a}
+.vals .row:last-child{border-bottom:none}
+.vals .row b{color:#14231b}
+.prof{display:flex;gap:13px;align-items:center;margin-top:6px}
+.prof b{font-size:18px;color:#14231b;display:block}
+.prof span{font-size:13px;color:#5c7268}
+.tabs{display:flex;border-top:1px solid #e7e9e2;background:#fff;padding:8px 4px 14px}
+.tabs div{flex:1;text-align:center;font-size:10.5px;color:#84958b;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs div.on{color:#0b5136;font-weight:800}
+.foot{max-width:820px;margin:26px auto 0;color:#5c7268;font-size:13px;line-height:1.6;text-align:center}
+</style></head>
+<body>
+<h1 class="page">Minha conta — a sequência completa, do perfil à saída</h1>
+<p class="sub">Dezessete telas no celular, no padrão aprovado. A conta mostra quem a pessoa é, o que está confirmado, o que a Viva guarda e como se sai. Nada aqui trava o uso: o que falta aparece como convite, não como muro.</p>
+<div class="cols">
+
+<div class="col"><div class="stepnum"><span class="n">1</span><b>A Minha conta</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="ttl">Minha conta</p>
+<div class="prof"><span class="bigav">MC</span><div><b>Marina Costa</b><span>Na Viva desde 2026</span></div></div>
+<span class="pill">Identidade confirmada · até novembro de 2027</span>
+<div class="card">
+<div style="display:flex;background:#eef4f2;border-radius:12px;padding:4px;margin-bottom:10px"><span style="flex:1;text-align:center;padding:8px;border-radius:9px;font-size:13px;background:#0b5136;color:#fff;font-weight:700">Morador</span><span style="flex:1;text-align:center;padding:8px;border-radius:9px;font-size:13px;color:#5c6f6a">Proprietário</span></div>
+<div class="row2"><div class="tx"><b>O meu perfil</b><span>Nome, foto, e-mail e telefone</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Identidade e confiança</b><span>Identidade, selos e checagens</span></div><span class="st2">Em dia</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Os meus dados fiscais</b><span>Para recibos e notas fiscais</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Notificações</b><span>Push, e-mail e WhatsApp</span></div><span class="chev">›</span></div>
+</div>
+<div class="card">
+<div class="row2"><div class="tx"><b>Os meus imóveis</b><span>Para quem anuncia</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Os meus pets</b><span>A ficha que viaja com os pedidos</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Como os outros me veem</b><span>O perfil que moradores e proprietários abrem</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Privacidade e os meus dados</b><span>Descarregar e saber o que fica</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Sair da Viva</b><span>Apagar a conta e os dados</span></div><span class="chev">›</span></div>
+</div>
+<p class="note">Acesso e segurança têm a sua própria sequência, a última da Viva.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">2</span><b>O meu perfil</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">O meu perfil</p>
+<div class="prof"><span class="bigav">MC</span><div><b>A sua foto</b><span>Quem tem foto recebe mais respostas. É um convite, nunca uma obrigação.</span></div></div>
+<a class="cta o">Adicionar uma foto</a>
+<div class="field"><p class="fl">Nome</p><p class="fv">Marina Costa</p></div>
+<div class="field"><p class="fl">E-mail</p><p class="fv">marina@exemplo.com · verificado</p></div>
+<div class="field"><p class="fl">Telefone</p><p class="fv">(34) 90000-0000 · verificado</p></div>
+<div class="field"><p class="fl">Sobre mim</p><p class="fv" style="font-weight:500;color:#40534a">Engenheira, em relocação para Uberlândia com o marido e um cachorro pequeno.</p></div>
+<p class="note">O nome e a foto aparecem nas conversas e nos pedidos. O e-mail e o telefone nunca aparecem a ninguém.</p>
+<a class="cta">Guardar</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">3</span><b>Identidade e confiança</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Identidade e confiança</p><p class="ctx">Só aparece aos outros o que estiver confirmado. Nada aqui é inventado.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Identidade confirmada</b><span>Documento e selfie, pela CAF. Vale 12 meses, até novembro de 2027.</span></div><span class="st2">Confirmada</span></div>
+<div class="row2"><div class="tx"><b>E-mail verificado</b><span>marina@exemplo.com</span></div><span class="st2">Verificado</span></div>
+<div class="row2"><div class="tx"><b>Telefone verificado</b><span>(34) 90000-0000</span></div><span class="st2">Verificado</span></div>
+<div class="row2"><div class="tx"><b>Checagens regulares</b><span>A Viva volta a conferir dentro da validade.</span></div><span class="st2">Em dia</span></div>
+</div>
+<div class="card"><p class="sec">O que a identidade destrava</p><p class="txt">Fazer perguntas nos anúncios e enviar pedidos completos. Sem ela, pode procurar e ver tudo, e a Viva pede a confirmação só na hora de perguntar ou pedir.</p></div>
+<div class="card"><p class="sec">Selos que pode ligar, se quiser</p>
+<div class="row2"><div class="tx"><b>LinkedIn conectado</b><span>Aparece como selo de confiança no perfil. Opcional, nunca trava nada.</span></div><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Redes sociais</b><span>Instagram, Facebook e TikTok no perfil, se quiser mostrar.</span></div><span class="chev">›</span></div>
+<p class="no">A Viva guarda só o resultado da confirmação de identidade, não as fotos do documento.</p></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">4</span><b>Os meus dados fiscais</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Os meus dados fiscais</p><p class="ctx">Vivem na conta, não no anúncio. Servem para os documentos de cada pagamento.</p>
+<div class="field"><p class="fl">Tipo</p><p class="fv">Pessoa física · CPF</p></div>
+<div class="field"><p class="fl">CPF</p><p class="fv">•••.•••.•••-00</p></div>
+<div class="field"><p class="fl">Nome completo</p><p class="fv">Marina Costa</p></div>
+<div class="field"><p class="fl">Endereço fiscal</p><p class="fv" style="font-weight:500;color:#40534a">Rua de exemplo, 100 · Uberlândia, MG</p></div>
+<div class="card"><p class="sec">Para que servem</p><p class="txt">A cada pagamento confirmado, quem recebe emite o documento: recibo se for CPF, nota fiscal se for CNPJ. Quem anuncia precisa destes dados antes da primeira taxa ser cobrada. Publicar nunca trava por falta deles.</p></div>
+<a class="cta">Guardar</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">5</span><b>Notificações</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Notificações</p><p class="ctx">O sino guarda tudo. Aqui escolhe o que o acorda.</p>
+<div class="card"><p class="sec">Os canais</p>
+<div class="row2"><div class="tx"><b>Push no celular</b><span>Para o que pede atenção na hora.</span></div><span class="tog on"></span></div>
+<div class="row2"><div class="tx"><b>E-mail</b><span>Documentos, contratos e resumos.</span></div><span class="tog on"></span></div>
+<div class="row2"><div class="tx"><b>WhatsApp</b><span>Só dinheiro e urgências. Nada de propaganda.</span></div><span class="tog on"></span></div>
+</div>
+<div class="card"><p class="sec">Os temas</p>
+<div class="row2"><div class="tx"><b>Pedidos que combinam comigo</b><span>No sino na hora e no e-mail das 9h.</span></div><span class="tog on"></span></div>
+<div class="row2"><div class="tx"><b>Mensagens e propostas</b><span>Respostas, propostas e prazos.</span></div><span class="tog on"></span></div>
+<div class="row2"><div class="tx"><b>Novidades da Viva</b><span>Casas novas nas suas cidades e melhorias.</span></div><span class="tog"></span></div>
+</div>
+<div class="card"><p class="sec">Horário de silêncio</p><p class="txt">Das 22h às 7h as notificações esperam. Só urgências de estadia tocam.</p></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">6</span><b>Como os outros me veem</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Como os outros me veem</p><p class="ctx">É esta página que abre quando alguém toca no seu nome.</p>
+<div class="card">
+<div class="prof"><span class="bigav">MC</span><div><b>Marina Costa</b><span>Uberlândia · na Viva desde 2026</span></div></div>
+<div class="vals" style="margin-top:8px">
+<p class="row"><span>Identidade</span><b>Confirmada</b></p>
+<p class="row"><span>Responde em média em</span><b>2 horas</b></p>
+<p class="row"><span>Estadias concluídas</span><b>1</b></p>
+<p class="row"><span>Avaliação</span><b>5,0 · de 1 estadia</b></p>
+</div>
+<p class="no">Aparecem só os selos confirmados: identidade, e-mail e telefone. O LinkedIn e as redes aparecem se os ligar.</p></div>
+<div class="card"><p class="sec">O que nunca aparece</p><p class="txt">O seu e-mail, o seu telefone, os seus documentos e os seus dados fiscais. As conversas são protegidas e os contactos são travados antes do aceite.</p></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">7</span><b>Privacidade e os meus dados</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Privacidade e os meus dados</p><p class="ctx">Os seus dados são seus. Aqui vê o que a Viva guarda e leva uma cópia.</p>
+<div class="card"><p class="sec">Descarregar os meus dados</p><p class="txt">Um ficheiro com o perfil, os pedidos, as conversas, os contratos e os pagamentos. Chega ao seu e-mail em até 24 horas.</p><a class="cta o">Pedir a cópia</a></div>
+<div class="card"><p class="sec">O que a Viva guarda, e porquê</p>
+<div class="vals">
+<p class="row"><span>Perfil e identidade</span><b>enquanto a conta existir</b></p>
+<p class="row"><span>Contratos e pagamentos</span><b>pelo prazo da lei fiscal</b></p>
+<p class="row"><span>Conversas de uma estadia</span><b>ligadas ao contrato</b></p>
+<p class="row"><span>Resultado da identidade</span><b>só o resultado, sem fotos</b></p>
+</div>
+<p class="no">A Viva não vende dados e não os usa para propaganda de terceiros.</p></div>
+<a class="cta o">Falar com a Viva sobre os meus dados</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">8</span><b>Sair da Viva</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Apagar a conta</p><p class="ctx">Sem letras pequenas. Leia o que acontece antes de confirmar.</p>
+<div class="card"><p class="sec">O que é apagado</p><p class="txt">O perfil, a foto, os pedidos ativos, as buscas guardadas e as preferências. Os seus anúncios saem do ar.</p></div>
+<div class="card"><p class="sec">O que fica, e porquê</p><p class="txt">Contratos, pagamentos e documentos fiscais ficam guardados pelo prazo que a lei manda, sem acesso seu nem de outros moradores e proprietários. As avaliações que fez ficam sem o seu nome.</p></div>
+<div class="guard"><b>Antes de apagar:</b> não pode ter estadia a decorrer nem contrato por fechar. Se tiver, a Viva mostra o que falta resolver e a conta só apaga depois disso.</div>
+<a class="cta red">Apagar a minha conta</a>
+<p class="note">A Viva pede a confirmação por e-mail antes de apagar. Mudou de ideias? Basta não confirmar.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">9</span><b>Conta apagada</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span></div>
+<div class="main"><p class="ttl">A sua conta foi apagada</p><p class="ctx">Obrigado por ter estado connosco, Marina.</p>
+<div class="ok">O perfil, os pedidos e os anúncios foram apagados. Um e-mail de confirmação segue para marina@exemplo.com com o resumo do que foi apagado e do que fica guardado por lei, e até quando.</div>
+<div class="card"><p class="sec">Se um dia voltar</p><p class="txt">Pode criar uma conta nova quando quiser, com o mesmo e-mail. O histórico antigo não volta, porque foi apagado a sério.</p></div>
+<a class="cta">Voltar ao início</a>
+</div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">10</span><b>A identidade por confirmar</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Identidade e confiança</p><p class="ctx">O estado de quem está a começar.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Identidade</b><span>Ainda não confirmada.</span></div><span class="st2 no">Por confirmar</span></div>
+<div class="row2"><div class="tx"><b>E-mail verificado</b><span>marina@exemplo.com</span></div><span class="st2">Verificado</span></div>
+<div class="row2"><div class="tx"><b>Telefone verificado</b><span>(34) 90000-0000</span></div><span class="st2">Verificado</span></div>
+</div>
+<div class="card"><p class="sec">O que pode fazer já</p><p class="txt">Procurar, ver anúncios, guardar favoritos e falar com a Viva. Quase tudo.</p></div>
+<div class="card"><p class="sec">O que espera pela confirmação</p><p class="txt">Fazer perguntas nos anúncios e enviar pedidos completos. A confirmação demora dois minutos e vale 12 meses.</p><a class="cta">Confirmar a minha identidade</a></div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">11</span><b>A ida ao passo da CAF</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Confirmar a identidade</p><p class="ctx">A confirmação faz-se no passo seguro do nosso parceiro, a CAF, e volta para aqui.</p>
+<div class="card"><p class="sec">Antes de começar</p><p class="txt">Tenha à mão um documento com foto. Vai fotografar o documento e fazer uma selfie. Demora cerca de dois minutos, num lugar com luz.</p></div>
+<div class="card"><p class="sec">A sua privacidade</p><p class="txt">As fotos vão para a CAF, que confirma se é mesmo você. A Viva recebe só o resultado: confirmada ou não confirmada. Não guarda as fotos do documento.</p></div>
+<a class="cta">Ir para a confirmação</a>
+<div class="guard"><b>Saiu a meio?</b> Nada se perde. A conta fica com "confirmação por concluir" e retoma de onde parou, quando voltar.</div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">12</span><b>Em análise</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Identidade em análise</p><p class="ctx">Enviou tudo. Agora é com o parceiro.</p><span class="pill">Enviado hoje · à espera da resposta</span>
+<div class="ok">A resposta costuma sair em minutos. Quando sair, a Viva avisa no sino e por push, e o selo liga sozinho se for aprovada. Não precisa de ficar nesta tela.</div>
+<div class="card"><p class="sec">Enquanto espera</p><p class="txt">Pode procurar, guardar favoritos e preparar o seu pedido. A pergunta e o pedido completo destravam assim que a identidade for confirmada.</p></div>
+<a class="cta o">Continuar a procurar</a>
+<p class="note">Se a resposta demorar mais de um dia, fale com a Viva a partir daqui e nós tratamos do caso.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">13</span><b>Expirada ou recusada</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Identidade e confiança</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Identidade</b><span>A confirmação venceu no mês passado. A Viva avisou 30 dias e 7 dias antes.</span></div><span class="st2 no">Expirada</span></div>
+<div class="row2"><div class="tx"><b>E-mail e telefone</b><span>Continuam verificados.</span></div><span class="st2">Verificados</span></div>
+</div>
+<div class="card"><p class="sec">Renovar é rápido</p><p class="txt">É o mesmo passo de dois minutos. Enquanto renova, o que já fez fica: pedidos, conversas e contratos não se perdem. A pergunta e o pedido novo esperam pela renovação.</p><a class="cta">Renovar a identidade</a></div>
+<div class="guard"><b>A confirmação foi recusada?</b> Acontece com foto escura ou documento vencido. Tente outra vez com luz e o documento válido. Se recusar duas vezes, fale com a Viva e uma pessoa trata do seu caso.</div>
+<a class="cta o">Falar com a Viva</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">14</span><b>Mudar e-mail e telefone</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Mudar e-mail e telefone</p><p class="ctx">É por estes canais que entram os códigos de acesso e os avisos de dinheiro. A mudança confirma o novo antes de valer.</p>
+<div class="field"><p class="fl">E-mail actual</p><p class="fv">marina@exemplo.com</p></div>
+<div class="field"><p class="fl">Novo e-mail</p><p class="fv" style="color:#8aa094;font-weight:500">o seu novo e-mail</p></div>
+<a class="cta o">Enviar o código ao novo e-mail</a>
+<div class="field"><p class="fl">Telefone actual</p><p class="fv">(34) 90000-0000</p></div>
+<div class="field"><p class="fl">Novo telefone</p><p class="fv" style="color:#8aa094;font-weight:500">o seu novo número</p></div>
+<a class="cta o">Enviar o código ao novo telefone</a>
+<div class="guard"><b>Aviso aos dois lados:</b> quando o e-mail ou o telefone muda, a Viva avisa também o endereço e o número antigos. Se não foi você, o aviso traz a porta para falar com a Viva na hora.</div>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">15</span><b>As formas de entrar ligadas</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Formas de entrar</p><p class="ctx">As maneiras de entrar nesta conta. Pode ter mais do que uma.</p>
+<div class="card">
+<div class="row2"><div class="tx"><b>Google</b><span>Ligado a marina@exemplo.com</span></div><span class="st2">Ligado</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Apple</b><span>Entrar com a conta Apple.</span></div><span class="st2 no">Não ligado</span><span class="chev">›</span></div>
+<div class="row2"><div class="tx"><b>Código por e-mail</b><span>Um código de uso único para o seu e-mail.</span></div><span class="st2">Sempre disponível</span></div>
+</div>
+<div class="card"><p class="sec">Desligar uma forma de entrar</p><p class="txt">Pode desligar o Google ou a Apple quando quiser. A conta nunca fica sem saída: o código por e-mail continua sempre disponível para o e-mail da conta.</p></div>
+<p class="note">Mudanças aqui dentro avisam o seu e-mail, como na tela anterior.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+<div class="col"><div class="stepnum"><span class="n">16</span><b>Os meus pets</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">Os meus pets</p><p class="ctx">A ficha do pet viaja com os seus pedidos. O proprietário vê a ficha antes de decidir, e pets com a vacinação em dia têm mais aceites.</p>
+<div class="card">
+<div class="row2"><span class="avatar" style="width:44px;height:44px;font-size:15px">T</span><div class="tx"><b>Thor</b><span>Cachorro · porte pequeno · 6 kg</span></div><span class="st2">Vacinação em dia</span><span class="chev">›</span></div>
+</div>
+<a class="cta o">Adicionar um pet</a>
+<p class="note">Sem pets? Esta área fica vazia e nada muda para si. Os anúncios dizem nas regras se aceitam pets, o porte e o máximo.</p>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+
+<div class="col"><div class="stepnum"><span class="n">17</span><b>A ficha do pet</b><span class="who v">Os dois lados</span></div><div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><span class="viva">Viva</span><span class="nom">Nomads</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main"><p class="back">← Voltar</p><p class="ttl">A ficha do Thor</p><p class="ctx">É isto que o proprietário vê quando o Thor entra num pedido.</p>
+<div class="field"><p class="fl">Nome e tipo</p><p class="fv">Thor · cachorro</p></div>
+<div class="field"><p class="fl">Raça, porte e peso</p><p class="fv">Shih-tzu · pequeno · 6 kg</p></div>
+<div class="field"><p class="fl">Idade</p><p class="fv">3 anos</p></div>
+<div class="field"><p class="fl">Comportamento</p><p class="fv" style="font-weight:500;color:#40534a">Calmo, fica bem sozinho durante o dia e está habituado a apartamento.</p></div>
+<div class="card"><p class="sec">A carteira de vacinação</p><p class="txt">Foto da carteira, com a vacina da raiva e a múltipla visíveis.</p>
+<div class="vals" style="margin-top:6px">
+<p class="row"><span>Estado</span><b>Vacinação em dia</b></p>
+<p class="row"><span>Válida até</span><b>março de 2027</b></p>
+</div>
+<p class="no">A Viva mostra a foto ao proprietário dentro do pedido. Quando a validade estiver a chegar ao fim, a conta avisa para atualizar a foto.</p>
+<a class="cta o">Atualizar a foto da carteira</a></div>
+<a class="cta">Guardar a ficha</a>
+</div>
+<div class="tabs"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>Buscar</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Pedidos</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div><div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Estadia</div></div>
+</div></div>
+</div>
+<p class="foot">Dados de exemplo, com a Marina como moradora. Regras que estas telas seguem: a foto e os selos são convites, nunca muros; só aparece aos outros o que estiver confirmado; os dados fiscais vivem na conta e servem aos documentos de cada pagamento; apagar a conta apaga a sério o que é da pessoa e guarda só o que a lei manda, dito com prazos; e estadia a decorrer trava o apagar até se resolver.</p>
+</body></html>
