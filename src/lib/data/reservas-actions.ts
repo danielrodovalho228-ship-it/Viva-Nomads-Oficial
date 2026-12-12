@@ -38,15 +38,15 @@ export async function solicitarReserva(
 
   const { data: imovel } = await supabase
     .from("properties")
-    .select("owner_id, min_period_days")
+    .select("owner_id, min_period_days, max_period_days")
     .eq("id", propertyId)
     .maybeSingle();
   const ownerId = imovel?.owner_id as string | undefined;
   if (!ownerId) return { ok: false, error: "Imóvel não encontrado." };
   if (ownerId === user.id)
     return { ok: false, error: "Este imóvel é seu — você não pode reservá-lo. Gerencie-o em Meus imóveis." };
-  // E1453: a duração e o mínimo do imóvel conferidos aqui, antes de gravar a mensagem (a tela só repete a regra).
-  const erroPrazo = erroPrazoDoPedido({ dias: diasDoPeriodo(checkIn, checkOut), minPeriodDays: imovel?.min_period_days });
+  // E1453: a duração, o mínimo e o máximo do imóvel conferidos aqui, antes de gravar a mensagem (a tela só repete a regra).
+  const erroPrazo = erroPrazoDoPedido({ dias: diasDoPeriodo(checkIn, checkOut), minPeriodDays: imovel?.min_period_days, maxPeriodDays: imovel?.max_period_days });
   if (erroPrazo) return { ok: false, error: erroPrazo };
 
   const conversationId = idConversa(user.id, ownerId, propertyId);

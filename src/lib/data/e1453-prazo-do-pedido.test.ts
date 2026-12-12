@@ -1,9 +1,10 @@
 /*
   E1453 (D-2408b) — o prazo da estadia do lado de quem PEDE não era imposto no servidor. A trava dos 30 a 180 dias do
   #4573 cobre só quem anuncia; a tela do anúncio bloqueia, mas o servidor aceitava qualquer período:
-   • "Pedir para morar" (requestLead): gravava o lead com 5 dias, 400 dias ou abaixo do mínimo próprio do imóvel;
+   • "Pedir para morar" (requestLead): gravava o lead com 5 dias, 400 dias ou abaixo do mínimo ou acima do máximo próprios do imóvel;
    • o calendário / Reservar (solicitarReserva): gravava a mensagem de interesse com qualquer período;
-   • a geração do contrato (registrarContrato): verificava os 30 a 180, mas não o mínimo próprio do imóvel.
+   • a geração do contrato (registrarContrato): verificava os 30 a 180, mas não o mínimo nem o máximo próprios do imóvel.
+  Decisão do Gerente (dúvida 1 do PR): o máximo próprio do imóvel (max_period_days) entra nos mesmos três caminhos.
   Corre as acções REAIS com um Supabase falso que regista cada escrita (harness ./e1453-prazo-harness/loader.mjs).
   Roda: node --test src/lib/data/e1453-prazo-do-pedido.test.ts
 */
@@ -98,9 +99,10 @@ for (const [nome, dias, minimo, padrao] of [
   ["5 dias", 5, 30, /entre 30 e 180 dias/],
   ["400 dias", 400, 30, /entre 30 e 180 dias/],
   ["60 dias num imóvel de mínimo 90", 60, 90, /Estadia mínima de 90 dias neste imóvel/],
+  ["120 dias num imóvel de máximo 90", 120, 30, /Estadia máxima de 90 dias neste imóvel/],
 ] as const) {
   test(`R1 Pedir para morar com ${nome}: o servidor recusa e nada se grava, nada se avisa`, async () => {
-    E.imovel = { ...E.imovel, min_period_days: minimo };
+    E.imovel = { ...E.imovel, min_period_days: minimo, max_period_days: /máxima/.test(padrao.source) ? 90 : null };
     const r = await pedir(dias);
     assert.equal(r.ok, false, `recusado: ${JSON.stringify(r)}`);
     assert.match(erro(r), padrao);
@@ -141,9 +143,10 @@ for (const [nome, dias, minimo, padrao] of [
   ["5 dias", 5, 30, /entre 30 e 180 dias/],
   ["400 dias", 400, 30, /entre 30 e 180 dias/],
   ["60 dias num imóvel de mínimo 90", 60, 90, /Estadia mínima de 90 dias neste imóvel/],
+  ["120 dias num imóvel de máximo 90", 120, 30, /Estadia máxima de 90 dias neste imóvel/],
 ] as const) {
   test(`S1 Reservar no calendário com ${nome}: o servidor recusa antes de gravar a mensagem de interesse`, async () => {
-    E.imovel = { ...E.imovel, min_period_days: minimo };
+    E.imovel = { ...E.imovel, min_period_days: minimo, max_period_days: /máxima/.test(padrao.source) ? 90 : null };
     const r = await solicitarReserva(IMOVEL, ENTRADA, saida(dias));
     assert.equal(r.ok, false, `recusado: ${JSON.stringify(r)}`);
     assert.match(erro(r), padrao);
@@ -155,6 +158,12 @@ test("S2 Reservar com datas que não são datas: recusa sem gravar", async () =>
   const r = await solicitarReserva(IMOVEL, "amanhã", "2027-13-40");
   assert.equal(r.ok, false);
   assert.deepEqual(E.escritas, []);
+});
+
+test("R6 controlo: 90 dias num imóvel de máximo 90 grava o lead", async () => {
+  E.imovel = { ...E.imovel, max_period_days: 90 };
+  assert.equal((await pedir(90)).ok, true);
+  assert.ok(E.escritas.includes("leads:insert"));
 });
 
 test("S3 controlo: 90 dias num imóvel de mínimo 90 grava a mensagem como antes", async () => {
@@ -187,6 +196,23 @@ test("C2 contrato pela janela exata da candidatura (60 dias) num imóvel de mín
   const r = await contrato({ prazoTotalMeses: 2, prazoTotalDias: 60 });
   assert.equal(r.ok, false, `recusado: ${JSON.stringify(r)}`);
   assert.match(erro(r), /estadia mínima deste imóvel \(90 dias\)/);
+});
+
+test("C4 contrato de 4 meses (120 dias) num imóvel de máximo 90: recusado pelo máximo do imóvel", async () => {
+  E.usuario = DONO;
+  E.imovel = { ...E.imovel, max_period_days: 90 };
+  const r = await contrato({ prazoTotalMeses: 4 });
+  assert.equal(r.ok, false, `recusado: ${JSON.stringify(r)}`);
+  assert.match(erro(r), /passa da estadia máxima deste imóvel \(90 dias\)/);
+  assert.deepEqual(E.escritas, []);
+});
+
+test("C3b controlo: 3 meses num imóvel de mínimo 90 e máximo 90 passa a conferência inteira", async () => {
+  E.usuario = DONO;
+  E.imovel = { ...E.imovel, min_period_days: 90, max_period_days: 90 };
+  const r = await contrato({ prazoTotalMeses: 3 });
+  assert.equal(r.ok, true, erro(r));
+  assert.equal((r as { conferido?: boolean }).conferido, true);
 });
 
 test("C3 controlo: 3 meses num imóvel de mínimo 90 passa a conferência inteira (soConferir)", async () => {
