@@ -23,7 +23,7 @@ async function simularCep(page: Page) {
   await page.route("https://brasilapi.com.br/api/cep/**", (r) => r.fulfill({ json: { cep: "38402288", state: "MG", city: "Uberlândia", neighborhood: "Minas Gerais", street: RUA } }));
 }
 
-test.describe("t2403 — E1432: o endereço identificado campo a campo, com o aviso de privacidade @E1432", () => {
+test.describe("t2432 — E1432: o endereço identificado campo a campo, com o aviso de privacidade @E1432", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 
@@ -70,7 +70,7 @@ test.describe("t2403 — E1432: o endereço identificado campo a campo, com o av
       await expect(publica).toContainText("Uberlândia, MG");
       await expect(publica).not.toContainText("Alexandrino");
       await expect(publica).not.toContainText("3441");
-      await page.screenshot({ path: `tests/laboratorio/saida/t2403-e1432-${w}.png`, fullPage: true });
+      await page.screenshot({ path: `tests/laboratorio/saida/t2432-e1432-${w}.png`, fullPage: true });
       await page.context().close();
     });
   }

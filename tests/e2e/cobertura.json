@@ -1845,7 +1845,7 @@
         "proprietario"
       ],
       "specs": [
-        "t2403-e1432-endereco-identificacao",
+        "t2432-e1432-endereco-identificacao",
         "t734-e279-fundo-assistente",
         "t651-varredura-bloco61",
         "t30-atendimento-autonomo",
@@ -3635,7 +3635,7 @@
         "proprietario"
       ],
       "specs": [
-        "t2403-e1432-endereco-identificacao",
+        "t2432-e1432-endereco-identificacao",
         "t808-e429-bairro-nome-de-estado"
       ]
     },
