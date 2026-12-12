@@ -48,7 +48,8 @@ test("as entradas da Central, na ordem do mockup, para as telas que existem", ()
     [
       ["revisao", "Revisão de anúncios", null, "/admin/revisao-anuncios"],
       ["documentos", "Documentos", "Matrículas e documentos de anúncio", "/admin/documentos"],
-      ["fale", "Fale com a Viva", "Atendimento a moradores e proprietários", "/admin/atendimento"],
+      // ASSERÇÃO ALTERADA (Central 4f): a entrada leva ao suporte por assunto. Antes: "Atendimento a moradores e proprietários", /admin/atendimento.
+      ["fale", "Fale com a Viva", "Atendimento a moradores e proprietários, por assunto", "/admin/atendimento/assuntos"],
       ["contestacoes", "Contestações", "Divergências por decidir", "/admin/pendencias?filtro=conforto_contestacoes"],
       ["contas", "Contas e pessoas", "Procurar e ver o estado de uma conta", "/admin/usuarios"],
       ["credenciamento", "Credenciamento", "Avaliadores que se candidataram", "/admin/avaliadores#credenciamento"],
