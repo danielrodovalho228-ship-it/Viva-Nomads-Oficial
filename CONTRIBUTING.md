@@ -63,6 +63,8 @@ Toda migração nova `supabase/migrations/NNNN_nome.sql` vem com
    (`insert … where not exists`);
 4. tem o rollback em `supabase/producao/rollback/NNNN_rollback.sql` (nunca roda sozinho).
 
+O número `NNNN` da migração nova é o maior que já existe na `main` mais um, nunca a contagem de arquivos (há números que nunca existiram; o estado está em `docs/e867-documentacao-tecnica.md`, secção 4.1).
+
 Ao mesclar na `main`, a Action **Aplicar migrações em produção**
 (`.github/workflows/aplicar-migracoes.yml` → `scripts/aplicar-migracoes.sh`) aplica, em ordem,
 os `aplicar-NNNN.sql` ainda não registrados e pula os já aplicados. **O merge do Daniel é a
