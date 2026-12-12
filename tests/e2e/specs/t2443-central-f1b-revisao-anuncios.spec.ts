@@ -115,10 +115,13 @@ test.describe("T2443 — Central, fatia 1b: a revisão de anúncios @central-f1b
       property_type: "Studio", address: "Centro", city: "Uberlândia", state: "MG", bedrooms: 1, bathrooms: 1, area_m2: 40,
       max_guests: 2, min_period_days: 30, max_period_days: 180, monthly_price: 3200,
     };
-    for (const extra of [{ status: "paused", pausa_motivo: "dono" }, { status: "paused" }, { status: "active" }]) {
+    for (const extra of [{ status: "paused", pausa_motivo: "dono" }, { status: "paused" }]) {
       const { error: eNovo } = await c.from("properties").insert({ ...base, ...extra });
       expect(eNovo?.message ?? "", JSON.stringify(extra)).toMatch(/aprovação da Central da Viva/);
     }
+    // Já publicado, a porta do documento (0060) recusa antes da trava da Central: vale qualquer das duas.
+    const { error: eAtivo } = await c.from("properties").insert({ ...base, status: "active" });
+    expect(eAtivo?.message ?? "").toMatch(/aprovação da Central da Viva|Documentação do imóvel ainda não aprovada/);
     const { data: contornos } = await adm().from("properties").select("id, status").eq("title", TITULO_CONTORNO);
     expect(contornos ?? [], "nenhum anúncio novo fora do rascunho entrou pela sessão do dono").toEqual([]);
     const { error: eIns } = await c.from("revisoes_anuncio").insert({ property_id: ids.imovel, owner_id: ids.dono });
