@@ -60,6 +60,8 @@ import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
+import { InterruptorModo } from "@/components/painel/interruptor-modo";
+import { TITULO_CARTAO_DECISAO, TITULO_JORNADA, cartaoDaDecisao, estadiasDoModo, jornadaDoMorador, rotuloDoResto } from "@/lib/painel/inicio-morador";
 
 /** Card de pendência "Anúncio em andamento" — o rascunho mais recente, lido no servidor (page.tsx). */
 export type RascunhoPendente = { id: string; pct: number; pronto: boolean; faltam: string[]; checklist: ChecklistAnuncio | null };
@@ -78,6 +80,8 @@ export function VisaoGeral({
   totalConversas = 0,
   totalBuscasSalvas = 0,
   inicioDono = null,
+  candidaturas = null,
+  conversas = null,
 }: {
   imoveisDono: Property[];
   interessados?: { atual: number; anterior: number };
@@ -101,6 +105,10 @@ export function VisaoGeral({
   totalBuscasSalvas?: number | null;
   /** PROP-6: o Início do dono (faixa + bloco principal), montado no servidor; aparece no modo dono. */
   inicioDono?: { alerta: Decisao | null; bloco: BlocoPrincipalDono; hoje?: CartaoHoje[] } | null;
+  /** E1467: as candidaturas (para "N em andamento" na jornada). null = leitura falhou. */
+  candidaturas?: { situacao: { chave: string } }[] | null;
+  /** E1467: as conversas ativas (para "N não lidas" na jornada). null = leitura falhou. */
+  conversas?: { naoLidas?: number }[] | null;
 }) {
   // Identidade de EXIBIÇÃO: nunca cai na persona demo ("Marcos") para conta real
   // com demo desligado (fronteira demo/real). Sem nome → "Olá!".
@@ -136,18 +144,30 @@ export function VisaoGeral({
     const blocosMorador = checklists.filter((c) => c.papel !== "proprietario");
     return (
       <div data-testid="inicio-so-morador">
-        <PageTitle
-          title={tituloDecisoes(doMorador.length)}
-          subtitle={doMorador.length ? "Toque para decidir na tela certa." : "Quando algo pedir sua resposta, aparece aqui."}
-        />
-        {doMorador.length === 0 && blocosMorador.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
-        <ListaDecisoes decisoes={doMorador} />
-        {doMorador.length > 0 && blocosMorador.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
-        <ConviteFotoPerfil className="mb-6" />
-        <CartaoEstadias estadias={estadias} />
+        {/* E1467: sem o título grande do mockup antigo — o h1 da tela (varredura t48) fica para o leitor de ecrã. */}
+        <h1 className="sr-only">{tituloDecisoes(doMorador.length)}</h1>
+        {/* E1467: o Início do morador abre com a decisão (a mais urgente; as outras recolhidas no mesmo cartão). */}
+        <CartaoDecisao decisoes={doMorador} />
+        {/* E1391: a porta "Peça na Viva" logo a seguir, ainda no 1.º ecrã (o cartão da decisão tem uma linha só). */}
+        <div className="mb-6" data-testid="inicio-porta">
+          <PecaNaVivaMorador />
+        </div>
+        {blocosMorador.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
+        {/* E1468: no modo morador, só as estadias em que a pessoa é a moradora (as de dono ficam no modo dono). */}
+        <CartaoEstadias estadias={estadiasDoModo(estadias, "tenant")} />
         <section aria-label="Morador" data-testid="inicio-morador">
-          <TenantDashboard name={firstName} cidade={cidadePerfil} totalCandidaturas={totalCandidaturas} totalConversas={totalConversas} totalBuscasSalvas={totalBuscasSalvas} ehDono={false} />
+          <TenantDashboard
+            name={firstName}
+            cidade={cidadePerfil}
+            totalCandidaturas={totalCandidaturas}
+            totalConversas={totalConversas}
+            totalBuscasSalvas={totalBuscasSalvas}
+            ehDono={false}
+            jornada={{ candidaturas, conversas }}
+          />
         </section>
+        {/* E1467: o perfil numa frase só, no fim (o convite da foto; some com foto ou "Agora não"). */}
+        <ConviteFotoPerfil className="mt-6" />
       </div>
     );
   }
@@ -508,6 +528,31 @@ function ListaDecisoes({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
 }
 
 /**
+ * E1467: "Pede a sua decisão" — o cartão que abre o Início do morador, com a decisão mais urgente à vista e as outras
+ * recolhidas ("Mais N a decidir"). Vive SÓ no Início: nenhuma outra tela repete este cartão.
+ */
+function CartaoDecisao({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] }) {
+  const c = cartaoDaDecisao(decisoes);
+  if (!c) return null;
+  return (
+    <section className="mb-4 rounded-lg border border-line bg-white p-4" aria-labelledby="cartao-decisao-titulo" data-testid="inicio-cartao-decisao">
+      <h2 id="cartao-decisao-titulo" className="mb-3 font-title text-base font-semibold text-ink">
+        {TITULO_CARTAO_DECISAO}
+      </h2>
+      <ListaDecisoes decisoes={[c.primeira]} />
+      {c.resto.length > 0 && (
+        <details className="-mt-3" data-testid="inicio-decisoes-resto">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-forest">{rotuloDoResto(c.resto.length)}</summary>
+          <div className="mt-2">
+            <ListaDecisoes decisoes={c.resto} />
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
+
+/**
  * As estadias em vigor (Prompt 32): o topo de cada uma e a lista "Ações desta estadia" (a mesma da folha do 41). O que
  * a pessoa decide nelas entra na lista de decisões acima (Prompt 42) — aqui não se repete.
  */
@@ -548,6 +593,7 @@ function TenantDashboard({
   totalConversas,
   totalBuscasSalvas,
   ehDono,
+  jornada,
 }: {
   name: string;
   cidade: string | null;
@@ -556,6 +602,8 @@ function TenantDashboard({
   totalBuscasSalvas: number | null;
   /** PROP-3 (E113): "Buscas salvas" é de morador — sai do Início de quem é dono. */
   ehDono: boolean;
+  /** E1467: no Início só do morador, "A sua jornada" (números que dizem alguma coisa) no lugar dos quatro cartões. */
+  jornada?: { candidaturas: { situacao: { chave: string } }[] | null; conversas: { naoLidas?: number }[] | null };
 }) {
   const demo = useDashDemo();
   // Conformidade morador-inicio (matriz, 31/10): os recomendados no MESMO cartão com foto da busca e dos favoritos, em
@@ -573,6 +621,20 @@ function TenantDashboard({
       {/* E1391 (a porta): a "Peça na Viva" do morador é a porta do topo do Início (InicioPorta, no 1º quadro). */}
       {/* KPIs de acesso rápido: 2×2 no mobile, 4 em linha no desktop. Candidaturas
           é o lar do acompanhamento (envio → resposta) — sem novo item no menu. */}
+      {jornada && !demo ? (
+        <Panel title={TITULO_JORNADA} data-testid="inicio-morador-kpis">
+          <ul className="divide-y divide-sage-200" data-testid="inicio-jornada">
+            {jornadaDoMorador({ ...jornada, favoritos: favoritosProntos ? favoritos.length : null, buscas: totalBuscasSalvas }).map((l) => (
+              <li key={l.id}>
+                <Link href={l.href} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm" data-testid={`inicio-jornada-${l.id}`}>
+                  <span className="text-muted">{l.rotulo}</span>
+                  <span className="font-semibold text-ink">{l.valor}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : (
       <div className={cn("grid grid-cols-2 gap-3 sm:gap-4", !ehDono && "sm:grid-cols-4")} data-testid="inicio-morador-kpis">
         <StatCard label="Candidaturas" value={demo ? "2" : valorContador(totalCandidaturas)} icon={FileSignature} href="/dashboard/candidaturas" />
         <StatCard label="Favoritos" value={demo ? "3" : valorContador(favoritosProntos ? favoritos.length : null)} icon={Heart} href="/dashboard/favoritos" />
@@ -580,6 +642,7 @@ function TenantDashboard({
         {/* Dono: as Mensagens já estão no bloco de proprietário (o mesmo número). */}
         {!ehDono && <StatCard label="Mensagens" value={demo ? "1" : valorContador(totalConversas)} icon={MessageSquare} href="/dashboard/mensagens" />}
       </div>
+      )}
 
       {carregandoRecomendados && recommended.length === 0 && (
         <section className="mt-6" aria-label="Imóveis recomendados para você" data-testid="inicio-recomendados-carregando">
@@ -758,9 +821,13 @@ function Activity({ text, time }: { text: string; time: string }) {
 /** O topo do Início: a saudação com o primeiro nome (sem nome, neutra). */
 export function InicioTopo() {
   const nome = primeiroNomeExibicao(useDisplayUser());
+  const { mode } = useViewMode();
+  const demo = useDashDemo();
   return (
     <div className="mb-4" data-testid="inicio-topo">
       <p className="font-title text-lg font-semibold text-ink">{textoDoTopo(nome)}</p>
+      {/* E1467: o interruptor Morador | Proprietário à vista no Início dos dois modos. */}
+      {!demo && <InterruptorModo modo={mode === "owner" ? "owner" : "tenant"} />}
     </div>
   );
 }
@@ -783,10 +850,11 @@ export function MarcadorSecaoInicio() {
 export function InicioPorta() {
   const { mode } = useViewMode();
   const demo = useDashDemo();
-  if (demo) return null;
+  // E1467: no modo morador a porta vive no bloco de dados, logo depois do cartão da decisão (o Início abre com a decisão).
+  if (demo || mode !== "owner") return null;
   return (
     <div className="mb-6" data-testid="inicio-porta">
-      {mode === "owner" ? <InicioDonoPeca /> : <PecaNaVivaMorador />}
+      <InicioDonoPeca />
     </div>
   );
 }
