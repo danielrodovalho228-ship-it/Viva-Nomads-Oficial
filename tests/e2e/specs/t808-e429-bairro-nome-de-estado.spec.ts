@@ -6,7 +6,8 @@ import { abrirNoEndereco, noPasso } from "../fixtures/cadastro";
   T808 — E429 (02/11, achado do Daniel no uso real): no Passo 3, "Minas Gerais" — bairro OFICIAL de Uberlândia (CEP
   38402-288, Av. Comendador Alexandrino Garcia) — era recusado por ter o nome do estado. Consultas de CEP simuladas
   (ViaCEP e BrasilAPI) com o retorno real. A 390 e 1280:
-   1. CEP 38402-288 → bairro "Minas Gerais" no campo, nenhum erro nem aviso, e o Continuar AVANÇA para o Passo 4;
+   1. CEP 38402-288 → E1432 (12/12, rascunho 82eb65d7): o CEP diz "Minas Gerais", mas o bairro do NÚMERO 3441 é Cazeca
+      (Mapbox; no laboratório, o rotas-falso) e vence. Nenhum erro, e o Continuar AVANÇA para o Passo 4;
    2. CEP comum (bairro "Santa Mônica") segue normal e avança;
    3. bairro digitado à mão diferente do CEP e com nome de estado → só um AVISO, e o Continuar AVANÇA.
 */
@@ -22,8 +23,8 @@ async function simularCep(page: Page, cep: string, rua: string, bairro: string) 
 
 async function preencherEAvancar(page: Page, cep: string, numero: string) {
   await page.getByTestId("cadastro-cep").fill(cep.replace("-", ""));
-  // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
-  await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)", { timeout: 15_000 });
+  // E1432 (mockup aprovado; substitui a decisão do #4433 de mostrar "Uberlândia (MG)"): a cidade só com a cidade, a UF no campo Estado.
+  await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia", { timeout: 15_000 });
   await page.getByTestId("cadastro-numero").fill(numero);
 }
 
@@ -40,13 +41,13 @@ test.describe("T808 — E429: bairro com nome de estado não trava o cadastro", 
   });
 
   for (const w of [390, 1280] as const) {
-    test(`1. a ${w} px: CEP 38402-288 (bairro Minas Gerais) avança sem erro`, async ({ browser }) => {
+    test(`1. a ${w} px: CEP 38402-288 (o CEP diz Minas Gerais) fica Cazeca pelo número e avança sem erro`, async ({ browser }) => {
       const page = await entrar(browser, dono.email, senha);
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       await simularCep(page, "38402-288", "Avenida Comendador Alexandrino Garcia", "Minas Gerais");
       await abrirNoEndereco(page);
       await preencherEAvancar(page, "38402-288", "3441");
-      await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Minas Gerais");
+      await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Cazeca", { timeout: 15_000 });
       await expect(page.getByTestId("aviso-bairro")).toHaveCount(0);
       await page.screenshot({ path: `tests/laboratorio/saida/t808-minas-gerais-${w}.png` });
       await page.getByTestId("cadastro-continuar").click();

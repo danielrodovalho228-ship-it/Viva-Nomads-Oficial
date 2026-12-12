@@ -7,7 +7,7 @@
      caixa nem o resumo com etiquetas (a ajuda da etapa já diz o que o aviso dizia).
    • W-1: o que só o real tem fica junto do campo e só quando há o que dizer (a resposta do CEP, as opções da busca, o
      conflito com a matrícula, o bairro do CEP, a cidade fora da área) — dentro do bloco.
-   • "Arraste o pino até a entrada do prédio.": o pino é de verdade — arrastável, gravado no rascunho junto do endereço a
+   • A linha do pino (E1432: "O pino está no lugar certo?…"): o pino é de verdade — arrastável, gravado no rascunho junto do endereço a
      que pertence (muda o endereço, o pino velho deixa de valer) e usado no ponto gravado ao publicar.
   Roda: node --test src/lib/cadastro-v2/e1328-etapa-d-passo3.test.ts
 */
@@ -106,21 +106,13 @@ test("a etiqueta 'veio da matrícula' (prompt 19) segue junto da rua e do comple
 
 // ── Fugitivos C da Pista 3 (#4433). ──
 
-test("C1/C2: o campo da cidade liga a entrada e a saída do foco ao estado de edição; com foco só a cidade, sem foco cidade (UF); o gravado nunca leva a UF", async () => {
-  const { cidadeNoCampo } = await import("./cidade-no-campo.ts");
-  // A ligação: entrar no campo marca a edição, sair desmarca — as duas.
-  assert.match(corpoTela(), /cidade: \{ "data-testid": "cadastro-cidade", [^}]*onFocus: \(\) => setNaCidade\(true\), onBlur: \(\) => setNaCidade\(false\) \}/);
-  assert.equal((corpoTela().match(/setNaCidade\(/g) ?? []).length, 2, "só o foco e a saída mexem na edição");
-  assert.match(corpoTela(), /cidade: cidadeNoCampo\(p\.city, p\.uf, naCidade\),/);
-  // O que o campo mostra.
-  assert.equal(cidadeNoCampo("Uberlândia", "MG", true), "Uberlândia", "com foco, só a cidade");
-  assert.equal(cidadeNoCampo("Uberlândia", "MG", false), "Uberlândia (MG)", "sem foco, cidade e UF entre parênteses");
-  assert.equal(cidadeNoCampo("Uberlândia", "", false), "Uberlândia");
-  assert.equal(cidadeNoCampo("", "MG", false), "");
-  // O gravado: o que a pessoa escreve vai tal qual à cidade, e o que ela vê a escrever não tem a UF.
+// E1432 substitui o "Uberlândia (MG)" no campo da cidade: o Estado é campo próprio, a cidade vai só com a cidade.
+test("C1/C2 → E1432: a cidade só com a cidade e o Estado no seu campo; o gravado da cidade nunca leva a UF", () => {
+  assert.match(corpoTela(), /cidade: p\.city,\n\s*estado: p\.uf,/);
+  assert.doesNotMatch(corpoTela(), /naCidade|cidadeNoCampo/);
   assert.match(corpoTela(), /\} else if \(campo === "cidade"\) \{\s*if \(digitadoPelaPessoa\(ev\.nativeEvent\)\) p\.marcarDigitado\("cidade"\);\s*p\.setCity\(valor\);/);
   assert.doesNotMatch(corpoTela(), /setCity\([^)]*uf/i);
-  assert.doesNotMatch(cidadeNoCampo("Uberlândia", "MG", true) + "x", /\(MG\)/);
+  assert.match(corpoTela(), /campo === "estado"\) p\.setUf\(valor\.replace\(\/\[\^A-Za-z\]\/g, ""\)\.slice\(0, 2\)\.toUpperCase\(\)\)/);
 });
 
 test("C3/C7: o pino arrastado é gravado com a chave do endereço atual; do rascunho só entra pela validação; só duas gravações do pino", () => {

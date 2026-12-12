@@ -28,6 +28,12 @@ export const VER_PREVIA = "Ver prévia";
 export const FRASE_ENDERECO_EXATO = "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.";
 
 /**
+ * E1432 (mockup aprovado): a ajuda do Passo 3 diz o que fazer; a privacidade passou para o aviso que abre a etapa e para
+ * a vista pública (FRASE_ENDERECO_EXATO continua a regra).
+ */
+export const AJUDA_ENDERECO = "Digite o CEP ou o começo do endereço. A Viva preenche o resto para você.";
+
+/**
  * "Guardado há 2 s" (do coordenador). Até um minuto, em segundos; até uma hora, em minutos (PROPOSTA DE TEXTO); depois,
  * a hora do salvamento (PROPOSTA DE TEXTO), porque "há 3 h" já não ajuda quem voltou ao rascunho.
  */

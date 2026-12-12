@@ -209,8 +209,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await p.goto(`/dashboard/imoveis/novo?draft=${imovelId}&etapa=endereco`, { waitUntil: "domcontentloaded" });
     await noPasso(p, "endereco", 30_000);
     await p.getByTestId("cadastro-cep").fill("38400100");
-    // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
-    await expect(p.getByTestId("cadastro-cidade"), "o CEP completa a cidade (mostrada com a UF)").toHaveValue("Uberlândia (MG)", { timeout: 10_000 });
+    // E1432 (mockup aprovado; substitui a decisão do #4433 de mostrar "Uberlândia (MG)"): a cidade só com a cidade, a UF no campo Estado.
+    await expect(p.getByTestId("cadastro-cidade"), "o CEP completa a cidade (E1432: a UF no campo Estado)").toHaveValue("Uberlândia", { timeout: 10_000 });
     await p.getByTestId("cadastro-numero").fill("157");
     await continuar.click();
 

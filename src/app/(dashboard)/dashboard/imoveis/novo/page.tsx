@@ -117,6 +117,7 @@ import { TravasDePublicacao } from "./travas-de-publicacao";
 import { camposDaMatriculaNoInicio, linhaDocumentoDoInicio, resumoDoPreenchimento } from "@/lib/documento/matricula-no-inicio";
 import { buscarCep, formatarCep, type OpcaoEndereco, type ResultadoCep } from "@/lib/cep/buscar";
 import { aplicarResultadoCep, type CampoEndereco } from "@/lib/cep/aplicar";
+import { chaveBairroDoNumero, decidirBairroDoNumero, podeBuscarBairroDoNumero } from "@/lib/cep/bairro-do-numero";
 import { EtapaFotos } from "./etapa-fotos";
 import { EtapaEncontramos } from "./etapa-encontramos";
 import { EtapaPreco } from "./etapa-preco";
@@ -415,6 +416,11 @@ export default function NewPropertyPage() {
   const [cepResultado, setCepResultado] = useState<ResultadoCep | null>(null);
   // Envio de fotos pelo cartão da IA (passo 1) e pela barra do celular — o mesmo envio da galeria do passo 2.
   const [bairroDoCep, setBairroDoCep] = useState<string | null>(null);
+  // E1432: o bairro do NÚMERO (a localização do endereço completo), com a chave do endereço a que pertence. Vence o do CEP.
+  const [bairroDoNumero, setBairroDoNumero] = useState<{ chave: string; bairro: string | null } | null>(null);
+  // E1432: o bairro do número quando o campo tem outra coisa (digitada, de um rascunho reaberto, da matrícula): pergunta.
+  const [perguntaBairroNumero, setPerguntaBairroNumero] = useState<string | null>(null);
+  const bairroNumeroRecusadoRef = useRef<string | null>(null);
   // Prompt 22: campos de endereço que a PESSOA digitou (o autofill do navegador não entra aqui).
   const digitadosRef = useRef(new Set<CampoEndereco>());
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
@@ -1564,6 +1570,51 @@ export default function NewPropertyPage() {
     return () => clearTimeout(t);
   }, [limitesJson, draftServerId, editingId]);
 
+  // E1432 (rascunho 82eb65d7): o CEP não sabe o número — 38402-288 diz "Minas Gerais" para a Av. Comendador Alexandrino
+  // Garcia, 3441, que é no Cazeca. Com rua, número, cidade e UF, o servidor pergunta o bairro DAQUELE número.
+  const enderecoDoNumero = { rua: street, numero, cidade: city, uf, cep };
+  const chaveDoNumero = chaveBairroDoNumero(enderecoDoNumero);
+  const bairroDoNumeroAtual = bairroDoNumero && bairroDoNumero.chave === chaveDoNumero ? bairroDoNumero.bairro : null;
+  const podeBuscarNumero = step === ETAPA.endereco && podeBuscarBairroDoNumero(enderecoDoNumero);
+  useEffect(() => {
+    if (!podeBuscarNumero) return;
+    let vivo = true;
+    const pedido = { rua: street, numero, cidade: city, uf, cep };
+    const chave = chaveBairroDoNumero(pedido);
+    const t = setTimeout(() => {
+      void fetch("/api/endereco/bairro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pedido) })
+        .then((r) => (r.ok ? (r.json() as Promise<{ bairro?: unknown }>) : { bairro: null }))
+        .catch(() => ({ bairro: null }))
+        .then((j) => {
+          if (vivo) setBairroDoNumero({ chave, bairro: typeof j.bairro === "string" && j.bairro.trim() ? j.bairro.trim() : null });
+        });
+    }, 700);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+    // O CEP entra no pedido, mas só rua, número, cidade e UF mudam a resposta (a chave).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [podeBuscarNumero, chaveDoNumero]);
+  // Quando chega, e de novo depois de cada resultado do CEP (que põe o dele, de reserva): troca sozinho o bairro do CEP, o
+  // vazio e o nome do estado; o resto pergunta. O que a pessoa DIGITOU no Bairro nunca é trocado sozinho (prompt 22).
+  useEffect(() => {
+    const d = decidirBairroDoNumero({
+      doNumero: bairroDoNumeroAtual,
+      atual: neighborhood,
+      doCep: cepResultado?.tipo === "rua" ? cepResultado.bairro : null,
+      uf,
+      digitado: digitadosRef.current.has("bairro"),
+    });
+    if (d === "trocar" && bairroDoNumeroAtual) {
+      setNeighborhood(bairroDoNumeroAtual);
+      setPerguntaBairroNumero(null);
+    } else if (d === "perguntar" && bairroNumeroRecusadoRef.current !== `${chaveDoNumero}|${bairroDoNumeroAtual}`) setPerguntaBairroNumero(bairroDoNumeroAtual);
+    else setPerguntaBairroNumero(null);
+    // Decide quando chega uma resposta (do número ou do CEP), não a cada tecla no Bairro.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bairroDoNumeroAtual, cepResultado]);
+
   const unsavedRef = useRef(false);
   useEffect(() => {
     unsavedRef.current = !editId && (saveStatus === "saving" || saveStatus === "error");
@@ -2435,7 +2486,7 @@ export default function NewPropertyPage() {
               <div data-testid="v2-conteudo">
               <EtapaOndeFica
                 cepResultado={cepResultado}
-                avisoBairro={avisoDoBairro(neighborhood, { bairroDoCep: cepResultado?.tipo === "rua" ? cepResultado.bairro : null, cidade: city })}
+                avisoBairro={avisoDoBairro(neighborhood, { bairroDoCep: cepResultado?.tipo === "rua" ? cepResultado.bairro : null, cidade: city, uf, bairroDoNumero: bairroDoNumeroAtual })}
                 onEscolherEndereco={escolherEndereco}
                 cep={cep}
                 setCep={(v) => {
@@ -2462,9 +2513,16 @@ export default function NewPropertyPage() {
                 setNeighborhood={setNeighborhood}
                 bairroDoCep={bairroDoCep}
                 setBairroDoCep={setBairroDoCep}
+                bairroDoNumero={perguntaBairroNumero}
+                onBairroDoNumero={(usar) => {
+                  if (usar && perguntaBairroNumero) setNeighborhood(perguntaBairroNumero);
+                  else bairroNumeroRecusadoRef.current = `${chaveDoNumero}|${perguntaBairroNumero}`;
+                  setPerguntaBairroNumero(null);
+                }}
                 city={city}
                 setCity={setCity}
                 uf={uf}
+                setUf={setUf}
                 daMatricula={daMatricula}
                 enderecoMatricula={enderecoMatricula}
                 onEnderecoMatricula={usarEnderecoMatricula}
