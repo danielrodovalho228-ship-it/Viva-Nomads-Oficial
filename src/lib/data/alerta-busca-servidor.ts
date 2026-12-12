@@ -14,7 +14,7 @@ import { resolverDestino, temposAte } from "@/lib/data/tempos";
 import type { ModoRota } from "@/lib/rotas/tempo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/data/properties";
-import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
+import { despacharProativos, despacharTodosProativos } from "@/lib/notifications/proativos-servidor";
 import { enfileirarAvisoDoAnuncio, podeAvisarDoAnuncio } from "@/lib/notifications/aviso-do-anuncio-servidor";
 import { imovelBateComBusca, type MinutosAte } from "@/lib/busca/alerta-busca";
 
@@ -104,9 +104,10 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
         await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
         continue;
       }
-      // E1450: a guarda dos 30 dias vale também aqui (sem ela, o par pendente juntava um segundo aviso do mesmo anúncio).
-      if (!(await podeAvisarDoAnuncio(admin, b.usuario_id, l.imovel_id))) continue;
-      await enfileirarProativo(admin, { usuarioId: b.usuario_id, evento: "saved_search_match", refId: l.imovel_id, extra: { busca_id: l.busca_id } });
+      // E1450: a MESMA porta do aviso na hora — a guarda dos 30 dias (sem ela, o par pendente juntava um segundo aviso do
+      // mesmo anúncio) e, depois da janela, o ciclo do dia na chave (sem ele, a chave do aviso antigo barrava este em
+      // silêncio e o par ficava pendente para sempre — achado da Pista 3).
+      await enfileirarAvisoDoAnuncio(admin, { usuarioId: b.usuario_id, evento: "saved_search_match", imovelId: l.imovel_id, extra: { busca_id: l.busca_id } });
     }
   }
   const r = await despacharTodosProativos();

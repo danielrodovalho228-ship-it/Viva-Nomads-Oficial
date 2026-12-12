@@ -254,3 +254,23 @@ test("G4 controlo: sem aviso recente, o cron põe o par pendente na fila", async
   assert.equal(fila().length, 1);
   assert.equal(fila()[0].evento, "saved_search_match");
 });
+
+test("G5 (Pista 3) o cron com par pendente e aviso da busca há 40 dias (a chave antiga existe): o aviso entra com o ciclo do dia", async () => {
+  // Ex.: o par de uma segunda busca da mesma pessoa ficou pendente (a fila falhou na hora). A chave sem ciclo já é do
+  // aviso de há 40 dias: sem o ciclo, a inserção batia no índice único e o aviso perdia-se em silêncio, todos os dias.
+  tabelas.buscas_salvas = [buscaSalva(BUSCA2)];
+  tabelas.alertas_busca_envios = [{ busca_id: BUSCA2, imovel_id: IMOVEL, criado_em: ha(1, new Date()), enviado_em: null }];
+  tabelas.emails_proativos = [aviso("saved_search_match", ha(40, new Date()))];
+  await enviarResumosAlertaBusca();
+  assert.equal(fila().length, 2, "uma linha nova na fila");
+  assert.match(String(fila()[1].chave), /^proativo:saved_search_match:.+:\d{4}-\d{2}-\d{2}$/);
+  assert.equal(fila()[1].enviado_em, null);
+});
+
+test("G5b (Pista 3) o cron, no mesmo caso mas com o aviso de há 10 dias: não entra nada", async () => {
+  tabelas.buscas_salvas = [buscaSalva(BUSCA2)];
+  tabelas.alertas_busca_envios = [{ busca_id: BUSCA2, imovel_id: IMOVEL, criado_em: ha(1, new Date()), enviado_em: null }];
+  tabelas.emails_proativos = [aviso("saved_search_match", ha(10, new Date()))];
+  await enviarResumosAlertaBusca();
+  assert.equal(fila().length, 1);
+});
