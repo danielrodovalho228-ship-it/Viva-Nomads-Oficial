@@ -5,7 +5,6 @@ import { descontosDosContratos } from "@/lib/data/descontos-dados";
 import { disputasDosContratos } from "@/lib/data/disputa-dados";
 import { devolucaoNosItensDosContratos } from "@/lib/data/devolucao-itens-dados";
 import { listMyProperties } from "@/lib/data/properties";
-import { PageTitle } from "@/components/dashboard/primitives";
 import { ContratosClient } from "./contratos-client";
 import { ContratosInquilino } from "./contratos-inquilino";
 import { ContratosPorModo } from "./contratos-por-modo";
@@ -38,12 +37,8 @@ export default async function ContratosPage() {
     ? await Promise.all([documentosDosContratos(ids), estadosConferenciaEntradaDaPessoa(ids), pareceresDosContratos(ids), descontosDosContratos(ids, "dono"), disputasDosContratos(ids, "dono"), devolucaoNosItensDosContratos(ids, "dono")])
     : [{}, new Map(), {}, {}, {}, {}];
   const conferenciaPendente = contratoComConferenciaPendente(contratos, conferencias);
-  const inquilino = (
-    <section className="mb-8" data-testid="secao-contratos-inquilino">
-      <PageTitle title="Contratos" subtitle="Seus contratos de locação: assine aqui na plataforma e acompanhe a situação de cada um." />
-      <ContratosInquilino contratos={doInquilino} />
-    </section>
-  );
+  // E1421: o título da lista do morador segue o papel em uso; quem escolhe é o ContratosPorModo (o mesmo que escolhe o lado).
+  const inquilino = <ContratosInquilino contratos={doInquilino} />;
   const dono = temImovel ? (
     <>
       {/* Prompt 39-B1: "Recibos e notas" no celular é um bloco da aba Ganhos (no computador, item do menu). */}
@@ -51,5 +46,5 @@ export default async function ContratosPage() {
       <ContratosClient contratos={contratos} hojeISO={hojeISO} extras={extras} pareceres={pareceres} descontos={descontos} disputas={disputas} devolucoes={devolucoes} conferenciaPendente={conferenciaPendente} />
     </>
   ) : null;
-  return <ContratosPorModo inquilino={inquilino} dono={dono} temInquilino={doInquilino.length > 0} modoInicial={modoInicial} />;
+  return <ContratosPorModo inquilino={inquilino} subtituloInquilino="Seus contratos de locação: assine aqui na plataforma e acompanhe a situação de cada um." dono={dono} temInquilino={doInquilino.length > 0} modoInicial={modoInicial} />;
 }

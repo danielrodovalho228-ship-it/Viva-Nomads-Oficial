@@ -101,7 +101,8 @@ test.describe("T55 — Ordem de manutenção: prazo, dois lados, histórico e r�
     test.setTimeout(90_000);
     const page = await entrar(browser, inquilino.email, senha);
     await page.goto("/dashboard/solicitacoes", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "Minhas solicitações" })).toBeVisible({ timeout: 15_000 });
+    // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Solicitações").
+    await expect(page.getByRole("heading", { level: 1, name: "Solicitações", exact: true })).toBeVisible({ timeout: 15_000 });
     await page.getByRole("button", { name: /Abrir solicitação/ }).click();
     const seletor = page.getByTestId("seletor-prioridade");
     await expect(seletor).toContainText("Urgente · até 4 h");

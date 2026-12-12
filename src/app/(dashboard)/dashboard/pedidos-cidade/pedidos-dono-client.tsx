@@ -58,7 +58,7 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
   return (
     <div>
       <PageTitle
-        title="Pedidos de moradia"
+        title="Pedidos na cidade"
         subtitle="Quem procura casa conta o que precisa. Ofereça um imóvel seu — a conversa acontece pela plataforma."
       />
 

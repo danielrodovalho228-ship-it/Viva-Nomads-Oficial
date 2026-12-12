@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const contrato = await comissaoDoContrato(f.leadId, f.propostaPedida).catch(() => "falhou" as const);
   if (contrato === "falhou") return NextResponse.json({ error: MSG_FECHAMENTO_SEM_LEITURA }, { status: 503 });
   if (!contrato) {
-    return NextResponse.json({ error: "Registre o contrato antes de gerar a cobrança da comissão." }, { status: 409 });
+    return NextResponse.json({ error: "Registre o contrato antes de gerar a cobrança da taxa de serviço." }, { status: 409 });
   }
 
   // E1086: a reserva e a cobrança são da mesma proposta do contrato.

@@ -31,7 +31,7 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageTitle
-        title={dono ? "Visitas nos meus imóveis" : "Visitas"}
+        title="Visitas"
         subtitle={
           dono
             ? `Por vídeo ou presenciais, combinadas aqui na plataforma (${ROTULO_FUSO}). ${NOTA_VISITA_DONO}`

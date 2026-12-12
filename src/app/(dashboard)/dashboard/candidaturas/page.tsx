@@ -15,7 +15,7 @@ import { numeroPublicoPedido, podePedirOrcamento } from "@/lib/pedido-ref";
 import { NotaDiasUteis } from "@/components/ui/nota-dias-uteis";
 
 export const metadata: Metadata = {
-  title: "Minhas candidaturas",
+  title: "Candidaturas",
   robots: { index: false, follow: false },
 };
 
@@ -39,7 +39,7 @@ export default async function CandidaturasPage() {
   return (
     <>
       <PageTitle
-        title="Minhas candidaturas"
+        title="Candidaturas"
         subtitle="Acompanhe suas candidaturas do envio até a resposta. A conversa segue sempre pela plataforma."
       />
       {/* Prompt 52 (chave TRIAGEM_VINCULO_ATIVA): o comprovante de vínculo, no degrau da candidatura aceita. */}

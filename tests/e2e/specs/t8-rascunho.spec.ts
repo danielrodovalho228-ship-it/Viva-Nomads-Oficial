@@ -266,7 +266,8 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     // A1 (ORDEM-DUET-669): a limpeza só decide "não há mais rascunhos" depois de a lista real estar na tela. Lida ainda no
     // esqueleto, o ciclo saía à 1.ª volta e os rascunhos ficavam por apagar (verde que deixava o terreno sujo).
     await esperarSemEsqueleto(page, "Meus imóveis (limpeza)");
-    await expect(page.getByRole("heading", { level: 1, name: "Meus imóveis" }), "a lista dos imóveis abriu").toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Anúncios").
+    await expect(page.getByRole("heading", { level: 1, name: "Anúncios", exact: true }), "a lista dos imóveis abriu").toBeVisible({ timeout: 30_000 });
     for (let i = 0; i < 20; i++) {
       // ORDEM-DUET-2007: só um botão ATIVO — o do rascunho que ainda está a ser apagado fica desativado (excluindo === p.id),
       // e pegar o primeiro da lista fazia o clique esperar por ele até o gancho rebentar.

@@ -23,20 +23,26 @@ export function proximaDisponibilidade(imoveis: readonly ImovelDoLocal[], hoje: 
   return melhor;
 }
 
-/** `imoveisNoLocal`: o que a lista mostraria SEM a data e os filtros da folha (só o lugar digitado). */
-export function situacaoBuscaVazia(e: { local: string; imoveisNoLocal: readonly ImovelDoLocal[]; hoje: string }): SituacaoBuscaVazia {
+/**
+ * `imoveisNoLocal`: o que a lista mostraria SEM a data e os filtros da folha (só o lugar digitado).
+ * E1411 (Pista 3, ordem 2358): a mensagem só diz o que é verdade sobre a busca — fala da data só quando há data de
+ * entrada (`temData`), e de filtros só quando há filtros ligados (`temFiltros`). Antes culpava "essa data" mesmo sem data
+ * escolhida. `local` chega já com o nome oficial (M8).
+ */
+export function situacaoBuscaVazia(e: { local: string; imoveisNoLocal: readonly ImovelDoLocal[]; hoje: string; temData: boolean; temFiltros: boolean }): SituacaoBuscaVazia {
   const n = e.imoveisNoLocal.length;
   if (n === 0) return { tipo: "cidade_sem_imoveis" };
   const local = e.local.trim();
-  const proxima = proximaDisponibilidade(e.imoveisNoLocal, e.hoje);
+  // A próxima disponibilidade só ajuda quando a data é a causa (há data escolhida).
+  const proxima = e.temData ? proximaDisponibilidade(e.imoveisNoLocal, e.hoje) : null;
   const quantos = `${n} ${n === 1 ? "imóvel" : "imóveis"}`;
+  const motivo = e.temData && e.temFiltros ? "para essa data e esses filtros" : e.temData ? "para essa data" : e.temFiltros ? "com esses filtros" : "para essa busca";
+  const acao = e.temData && e.temFiltros ? "Mude a data de entrada ou tire algum filtro para ver." : e.temData ? "Mude a data de entrada para ver." : e.temFiltros ? "Tire algum filtro para ver." : "Mude a busca para ver.";
   return {
     tipo: "sem_disponibilidade",
     quantos: n,
     proxima,
-    titulo: `Há ${quantos}${local ? ` em ${local}` : ""}, mas nenhum para essa data e esses filtros.`,
-    detalhe: proxima
-      ? `O mais próximo fica disponível a partir de ${dataBr(proxima)}. Mude a data de entrada ou tire algum filtro para ver.`
-      : "Mude a data de entrada ou tire algum filtro para ver.",
+    titulo: `Há ${quantos}${local ? ` em ${local}` : ""}, mas nenhum ${motivo}.`,
+    detalhe: proxima ? `O mais próximo fica disponível a partir de ${dataBr(proxima)}. ${acao}` : acao,
   };
 }

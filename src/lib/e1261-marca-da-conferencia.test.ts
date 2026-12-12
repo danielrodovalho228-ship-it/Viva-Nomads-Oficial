@@ -62,6 +62,7 @@ test("a tela da conferência: o texto da entrada, as duas linhas da saída (acim
   assert.match(tela, /tipo === "saida" && dados\.avisoFoto\?\.saida && \(\s*<p[^>]*data-testid="conferencia-aviso-foto-saida"[^>]*>\s*\{TEXTO_FOTO_SAIDA\}/);
   assert.match(tela, /tipo === "saida" && dados\.avisoFoto\?\.saida && i\.parte === "proprietario" && !i\.fotoUrl && \(\s*<p[^>]*data-testid="item-sem-foto"[^>]*>\s*\{TEXTO_ITEM_SEM_FOTO\}/);
   const leitura = ler("./data/conferencia-actions.ts");
-  assert.match(leitura, /\.from\("conferencias"\)\.select\("id, tipo, aviso_foto_em"\)\.eq\("contrato_id", contratoId\)/);
+  // ASSERÇÃO ALTERADA (E1419, ORDEM-DUET-2386): a mesma leitura traz também a data das chaves.
+  assert.match(leitura, /\.from\("conferencias"\)\.select\("id, tipo, aviso_foto_em, chaves_entregues_em"\)\.eq\("contrato_id", contratoId\)/);
   assert.match(leitura, /const avisoFoto = avisoFotoNaConferencia\(\{ chaveLigada: CAUCAO_PRAZOS_ATIVA,/);
 });

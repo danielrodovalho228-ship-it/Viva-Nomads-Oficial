@@ -73,7 +73,8 @@ test("E1373-7: abaixo do lg só a pílula flutuante leva ao mapa — o botão Ma
 
 test("E1373-5: na busca, aparece pela regra e o toque abre a vista do mapa", () => {
   assert.match(busca, /import \{ PilulaMapaFlutuante \} from "@\/components\/busca\/pilula-mapa-flutuante";/);
-  assert.match(busca, /import \{ mostraPilulaMapa \} from "@\/lib\/busca\/pilula-mapa";/);
+  // Asserção alterada (E1405, 11/12): do mesmo módulo vem também faixaEstaPresa (a borda da faixa presa).
+  assert.match(busca, /import \{ faixaEstaPresa, mostraPilulaMapa \} from "@\/lib\/busca\/pilula-mapa";/);
   assert.match(
     busca,
     /\{mostraPilulaMapa\(\{ n: results\.length, mapaNoCelular \}\) && \(\s*<PilulaMapaFlutuante n=\{results\.length\} onAbrir=\{\(\) => setMapaNoCelular\(true\)\} \/>\s*\)\}/

@@ -4,7 +4,8 @@
  *
  * A regra de compatibilidade é a função do banco `compatibilidade_pedidos`
  * (0064), chamada só pelo cliente de serviço. Aqui:
- *  • aviso SÓ para o dono com imóvel compatível, dizendo qual e por quê;
+ *  • aviso SÓ para o dono com imóvel compatível (E1415: a porta de avisosDoPedido — orçamento a 100% pelo total do
+ *    cartão, o dono com os avisos de pedidos desligados fora), LISTANDO todos os imóveis dele que combinam (2374);
  *  • 1 aviso por pedido por dono (único no banco). O sino (a lista de Notificações) é na hora; o e-mail entra na fila
  *    dos proativos (E264-B): cartão do pedido, no máximo 1 e-mail de sugestões por dia e 3 por semana por pessoa, e o
  *    que passar do teto sai agrupado no próximo envio (o resumo); respeita a conta pausada e a categoria desligada
@@ -14,11 +15,13 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { contaPausada } from "@/lib/notifications/preferencias";
 import { notify } from "@/lib/notifications";
+import { avisosDoPedido, textoDoAviso, type AvisoAoDono } from "@/lib/pedidos/aviso-dono";
+import { totalMesDaLinha } from "@/lib/precos";
+import { categoriaDoEvento } from "@/config/matriz-notificacoes";
 import { chegaAosDonos, faltaConfirmar, type ChaveSms, type SituacaoContato } from "@/lib/pedidos/confirmacao";
 import { lerChaveSms } from "@/lib/data/chave-sms";
 import {
   imoveisParaTela,
-  melhorPor,
   sugestaoAjuste,
   type ImovelCompativel,
   type ParCompat,
@@ -114,7 +117,8 @@ async function pedidoChegaAosDonos(admin: Admin, pedido: PedidoResumo, sms: Chav
  * Aviso ao DONO de um imóvel compatível (1 por pedido por dono): o sino na hora e o e-mail no resumo diário (ou
  * nenhum, sem e-mail ou com a conta pausada). Registra em pedido_avisos.
  */
-async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): Promise<"resumo" | "nenhum" | "ja_avisado"> {
+async function avisarDono(admin: Admin, pedido: PedidoResumo, aviso: AvisoAoDono): Promise<"resumo" | "nenhum" | "ja_avisado"> {
+  const par = { dono_id: aviso.dono_id, imovel_id: aviso.imoveis[0].imovel_id, nota: aviso.imoveis[0].nota };
   const { data: perfil, error: erroPerfil } = await admin
     .from("profiles")
     .select("email, full_name, pausada_em")
@@ -152,9 +156,16 @@ async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): P
   if (error) return error.code === "23505" ? "ja_avisado" : "nenhum";
 
   // Sino na hora: push (quando o app está instalado) e a lista de Notificações (lida de pedido_avisos).
-  await notify({ event: "pedido_compativel", userId: par.dono_id, pushUrl: "/dashboard/pedidos-cidade" }).catch(() => null);
+  // E1415 (2374): o sino diz todos os imóveis do dono que combinam (até 3 e "e mais N").
+  const imoveis = aviso.imoveis.map((i) => i.imovel_id);
+  await notify({
+    event: "pedido_compativel",
+    userId: par.dono_id,
+    pushUrl: "/dashboard/pedidos-cidade",
+    textoAviso: textoDoAviso(aviso.imoveis.map((i) => i.titulo)),
+  }).catch(() => null);
   if (canal === "resumo") {
-    await enfileirarProativo(admin, { usuarioId: par.dono_id, evento: "pedido_compativel", refId: pedido.id, extra: { imovel_id: par.imovel_id } });
+    await enfileirarProativo(admin, { usuarioId: par.dono_id, evento: "pedido_compativel", refId: pedido.id, extra: { imovel_id: par.imovel_id, imoveis } });
     await despacharProativos(admin, par.dono_id);
   }
 
@@ -162,8 +173,32 @@ async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): P
 }
 
 /**
- * Pedido acabou de ser publicado: avisa só os donos com imóvel compatível (o
- * melhor imóvel de cada um) e devolve, para a tela do inquilino, quantos
+ * E1415 — a porta do aviso, lida do banco: o total por mês do CARTÃO de cada imóvel (totalMesDaLinha, com a limpeza
+ * durante a estadia) e os donos com a categoria dos avisos de pedidos desligada. Falha fechada: sem o total lido, o
+ * imóvel não avisa; sem o perfil lido, o dono não é avisado agora (sem linha em pedido_avisos, um próximo disparo pode).
+ */
+export async function lerPortaDoAviso(admin: Admin, pares: readonly ParCompat[]): Promise<{ totalDoCartao: Map<string, number>; donosDesligados: Set<string> }> {
+  const imoveis = [...new Set(pares.map((p) => p.imovel_id))];
+  const donos = [...new Set(pares.map((p) => p.dono_id))];
+  const totalDoCartao = new Map<string, number>();
+  const donosDesligados = new Set<string>();
+  if (!imoveis.length) return { totalDoCartao, donosDesligados };
+  const [{ data: linhas, error: e1 }, { data: perfis, error: e2 }] = await Promise.all([
+    admin.from("properties").select("id, monthly_price, condo_fee, utilities_mode, utilities_estimate, limpeza_estadia").in("id", imoveis),
+    admin.from("profiles").select("id, notif_categorias_desligadas").in("id", donos),
+  ]);
+  if (!e1) for (const l of (linhas ?? []) as ({ id: string } & Parameters<typeof totalMesDaLinha>[0])[]) totalDoCartao.set(l.id, totalMesDaLinha(l));
+  const categoria = categoriaDoEvento("pedido_compativel");
+  if (e2) for (const d of donos) donosDesligados.add(d);
+  else
+    for (const p of (perfis ?? []) as { id: string; notif_categorias_desligadas: string[] | null }[])
+      if ((p.notif_categorias_desligadas ?? []).includes(categoria)) donosDesligados.add(p.id);
+  return { totalDoCartao, donosDesligados };
+}
+
+/**
+ * Pedido acabou de ser publicado: avisa só os donos com imóvel compatível (E1415: TODOS os imóveis de cada um que
+ * passam a porta, num aviso só) e devolve, para a tela do inquilino, quantos
  * imóveis combinam agora e — se nenhum — uma sugestão de ajuste.
  */
 export async function avisarCompativeisDoPedido(pedidoId: string): Promise<{
@@ -188,9 +223,10 @@ export async function avisarCompativeisDoPedido(pedidoId: string): Promise<{
   // Sem o que a chave exige (e-mail; com SMS_ATIVO, também o telefone) o pedido fica guardado e NÃO avisa ninguém.
   const situacao = await situacaoDoInquilino(admin, pedido.inquilino_id);
   const confirmado = chegaAosDonos(situacao, sms, pedido.criado_em, new Date());
-  for (const par of confirmado ? melhorPor(compat, "dono_id").values() : []) {
+  const avisos = confirmado ? avisosDoPedido(compat, await lerPortaDoAviso(admin, compat)) : [];
+  for (const aviso of avisos) {
     try {
-      await avisarDono(admin, pedido, par);
+      await avisarDono(admin, pedido, aviso);
     } catch (e) {
       console.error("[avisarCompativeisDoPedido] falha ao avisar dono:", e);
     }
@@ -246,7 +282,13 @@ export async function avisarPedidosDoImovel(imovelId: string): Promise<void> {
       const pedido = await carregarPedido(admin, par.pedido_id);
       if (!pedido) continue;
       if (!(await pedidoChegaAosDonos(admin, pedido, sms))) continue;
-      await avisarDono(admin, pedido, par);
+      // E1415: a mesma porta da publicação do pedido (orçamento a 100% pelo cartão, dono desligado fora). O dono já
+      // avisado deste pedido não recebe outro (pedido_avisos é único por pedido e dono).
+      // A lista é a de TODOS os imóveis do dono que combinam com este pedido (2374), não só o publicado agora.
+      const doDono = (await paresCompat(admin, { pedido: pedido.id, dono: par.dono_id })).filter((p) => p.situacao === "compativel");
+      const [aviso] = avisosDoPedido(doDono, await lerPortaDoAviso(admin, doDono));
+      if (!aviso) continue;
+      await avisarDono(admin, pedido, aviso);
       // E264-B: a fila é por (pessoa, imóvel): o morador com dois pedidos que combinam com o mesmo imóvel recebe UM
       // cartão (antes eram dois e-mails iguais no mesmo minuto, 23/10). O envio respeita o teto e a categoria.
       if (await enfileirarProativo(admin, { usuarioId: pedido.inquilino_id, evento: "pedido_imovel_novo", refId: imovelId, extra: { pedido_id: pedido.id } })) {

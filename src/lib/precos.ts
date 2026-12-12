@@ -14,7 +14,7 @@
 
 import type { Property } from "@/lib/types";
 import { formatBRL } from "./utils.ts";
-import type { LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
+import { normalizarLimpezaEstadia, type LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
 import { comissaoSobreContrato } from "./cobranca/regra.ts";
 import { DIAS_DO_MES, mesesDeReferencia, totalDaEstadia } from "./estadia-em-dias.ts";
 
@@ -150,14 +150,18 @@ export function calcularTotalMensal(property: Property): TotalMensal {
   };
 }
 
-/** Total do mês de uma linha do banco (snake_case) — para respostas, alertas e e-mails que leem a tabela direto. */
-export function totalMesDaLinha(r: { monthly_price?: number | null; condo_fee?: number | null; utilities_mode?: string | null; utilities_estimate?: number | null }): number {
+/**
+ * Total do mês de uma linha do banco (snake_case) — para respostas, alertas e e-mails que leem a tabela direto.
+ * E1415: com `limpeza_estadia` lida, a limpeza durante a estadia entra, como no cartão (calcularTudoIncluido); sem a
+ * coluna na leitura, fica de fora como antes.
+ */
+export function totalMesDaLinha(r: { monthly_price?: number | null; condo_fee?: number | null; utilities_mode?: string | null; utilities_estimate?: number | null; limpeza_estadia?: unknown }): number {
   return calcularTudoIncluido({
     monthlyPrice: Number(r.monthly_price ?? 0),
     condoFee: r.condo_fee == null ? undefined : Number(r.condo_fee),
     utilitiesMode: r.utilities_mode === "fixed" ? "fixed" : undefined,
     utilitiesEstimate: r.utilities_estimate == null ? undefined : Number(r.utilities_estimate),
-    limpezaEstadia: undefined,
+    limpezaEstadia: normalizarLimpezaEstadia(r.limpeza_estadia) ?? undefined,
   } as CamposTotalMes).total;
 }
 

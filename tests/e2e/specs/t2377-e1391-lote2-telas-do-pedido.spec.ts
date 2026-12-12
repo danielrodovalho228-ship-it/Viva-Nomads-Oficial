@@ -163,7 +163,8 @@ test.describe("T2377 — E1391 lote 2: as telas do pedido de moradia", () => {
     const p = paginas.moradorVazio;
     await p.setViewportSize({ width: 390, height: 844 });
     await abrir(p, "/dashboard/pedidos", async (pg) => {
-      await expect(pg.getByRole("heading", { name: "Meus pedidos de moradia" })).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Pedidos de moradia").
+      await expect(pg.getByRole("heading", { level: 1, name: "Pedidos de moradia", exact: true })).toBeVisible({ timeout: 30_000 });
     });
     const portas = p.getByRole("main").locator('a[href*="pedidos/novo"]:visible');
     await expect(portas).toHaveCount(1);

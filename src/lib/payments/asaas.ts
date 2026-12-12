@@ -111,7 +111,7 @@ export async function createCommissionCharge(params: {
       billingType: "PIX",
       value: platformCommission,
       dueDate: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
-      description: `Viva Nomads — comissão de fechamento (${Math.round(params.commissionRate * 100)}% sobre o valor total do contrato)`,
+      description: `Viva Nomads — taxa de serviço (${Math.round(params.commissionRate * 100)}% sobre o valor total do contrato)`,
     }),
   });
 

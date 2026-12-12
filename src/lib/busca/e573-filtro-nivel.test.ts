@@ -74,7 +74,10 @@ test("/buscar: o estado niveis vai à URL, à lista, às contagens e aos dois Li
   assert.match(busca, /niveisNaUrl\(params, niveis\);/);
   assert.match(busca, /entrada: dataEntrada, datasFlexiveis, nivelMin, niveis,/);
   assert.match(busca, /setNiveis\(f\.niveis \?\? \[\]\);/);
-  assert.ok((busca.match(/setNiveis\(\[\]\)/g) ?? []).length >= 2, "os dois 'Limpar' zeram o filtro");
+  // Asserção alterada (E1408, 11/12): o "Limpar filtros" do estado vazio zera a folha pela MESMA fonte do "Limpar tudo"
+  // (definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS)); o "Ampliar a busca" segue a zerar à mão.
+  assert.ok((busca.match(/setNiveis\(\[\]\)/g) ?? []).length >= 1, "o ampliar zera o filtro");
+  assert.match(busca.slice(busca.indexOf("function clearFilters()")), /^function clearFilters\(\) \{[^}]*definirFiltrosDoPainel\(FILTROS_PAINEL_VAZIOS\)/, "o Limpar filtros zera a folha toda");
   // Asserção alterada (E1390, 10/12): o número do ícone de filtros vem de contarFiltrosPainel (tudo o que mora na folha),
   // que conta os níveis exatos; os filtros ativos seguem contando no search-client.
   assert.ok((busca.match(/\(niveis\.length \? 1 : 0\)/g) ?? []).length >= 1, "conta nos filtros ativos");

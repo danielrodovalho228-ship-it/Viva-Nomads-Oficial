@@ -16,6 +16,8 @@ import { passaBloqueios, passaEntrada } from "./datas-flexiveis.ts";
 import { estadiaConferida } from "./ocupacao-busca.ts";
 import { filtroInternetLigado, informadaNaoMedida, passaInternet, rotuloFiltroInternet, velocidadeDesconhecida, type ImovelComInternet } from "./filtro-internet.ts";
 import { calcularTudoIncluido, type CamposTotalMes } from "../precos.ts";
+import { totalDoCartao } from "../cartao-modelo.ts";
+import { cabeNoPrazo } from "../pedidos/prazo.ts";
 import type { LimpezaEstadia } from "../anuncio/limpeza-estadia.ts";
 import { ROTULO_CONTAS_INCLUIDAS, ROTULO_SILENCIOSO, ambienteSilencioso, contasIncluidas, type ImovelSilencio } from "./filtros-pacote1.ts";
 import { ROTULO_ACESSIBILIDADE, passaAcessibilidade } from "./filtro-acessibilidade.ts";
@@ -141,11 +143,62 @@ export const SEGMENTOS_PRECO: { rotulo: string; max?: number; min?: number }[] =
   { rotulo: "5.000", max: 5000 },
   { rotulo: "5.000+", min: PRECO_MINIMO_TOPO },
 ];
-/** O rótulo do preço escolhido, na pílula e no resumo: o teto ("Até R$ 3.500") ou o mínimo ("R$ 5.000+"). */
+/**
+ * O rótulo do preço escolhido, na pílula e no resumo: o teto ("Até R$ 3.500"), o mínimo ("R$ 5.000+") ou, com os dois
+ * (E1406: um intervalo que chegou pelo URL), "R$ 2.500 a R$ 3.500".
+ */
 export function rotuloPrecoEscolhido(f: Pick<FiltrosPainel, "maxPrice" | "minPrice">): string | null {
+  if (f.minPrice && f.maxPrice) return `R$ ${f.minPrice.toLocaleString("pt-BR")} a R$ ${f.maxPrice.toLocaleString("pt-BR")}`;
   if (f.minPrice) return `R$ ${f.minPrice.toLocaleString("pt-BR")}+`;
   if (f.maxPrice) return OPCOES_PRECO.find((o) => o.valor === f.maxPrice)?.rotulo ?? `Até R$ ${f.maxPrice.toLocaleString("pt-BR")}`;
   return null;
+}
+
+/** E1406: o preço vale entre R$ 300 e R$ 50.000 (a mesma faixa de antes para o teto). */
+const precoValido = (v: number) => v >= 300 && v <= 50000;
+
+/**
+ * E1406 (Pista 3, ordem 2358): o preço do URL — `?preco=` (ou `?orcamento=`, o do herói) é o teto, `?precomin=` o mínimo.
+ * Os dois juntos sobrevivem (antes o mínimo caía sempre que havia teto). Mínimo acima do teto é contradição: fica o teto,
+ * como a leitura de antes.
+ */
+export function precoDaUrl(sp: URLSearchParams): { maxPrice: number; minPrice: number } {
+  const num = (k: string) => Number(sp.get(k)) || 0;
+  const teto = num("orcamento") || num("preco");
+  const maxPrice = precoValido(teto) ? teto : 0;
+  const minimo = num("precomin");
+  const minPrice = precoValido(minimo) && !(maxPrice && minimo > maxPrice) ? minimo : 0;
+  return { maxPrice, minPrice };
+}
+
+/**
+ * E1407 (Pista 3): o "Orçamento mensal" da folha Buscar tem as MESMAS opções da barra do Preço da folha Filtros
+ * (SEGMENTOS_PRECO, com o 5.000+) e escreve os DOIS campos do mesmo estado — escolher um teto apaga o mínimo e vice-versa.
+ * Antes ela só conhecia o teto: o 5.000+ escolhido na outra folha aparecia como "Qualquer orçamento" e ficava escondido.
+ */
+export const OPCOES_ORCAMENTO: { valor: string; rotulo: string; maxPrice: number; minPrice: number }[] = SEGMENTOS_PRECO.map((s) => {
+  const maxPrice = s.max ?? 0;
+  const minPrice = s.min ?? 0;
+  return { valor: minPrice ? `min-${minPrice}` : `max-${maxPrice}`, rotulo: rotuloPrecoEscolhido({ maxPrice, minPrice })!, maxPrice, minPrice };
+});
+
+/** O valor do "Orçamento mensal" para o estado: a opção igual, "faixa-<min>-<max>" (um intervalo do URL) ou "" (qualquer). */
+export function valorDoOrcamento(f: Pick<FiltrosPainel, "maxPrice" | "minPrice">): string {
+  const max = f.maxPrice || 0;
+  const min = f.minPrice || 0;
+  if (!max && !min) return "";
+  // Os valores das opções seguem o mesmo formato ("min-5000", "max-2500"): a opção igual sai daqui sem procurar.
+  if (min && max) return `faixa-${min}-${max}`;
+  return min ? `min-${min}` : `max-${max}`;
+}
+
+/** O inverso: o valor escolhido no "Orçamento mensal" vira os dois campos do estado. */
+export function orcamentoDoValor(valor: string): { maxPrice: number; minPrice: number } {
+  const faixa = /^faixa-(\d+)-(\d+)$/.exec(valor);
+  if (faixa) return { minPrice: Number(faixa[1]), maxPrice: Number(faixa[2]) };
+  const um = /^(min|max)-(\d+)$/.exec(valor);
+  if (!um) return { maxPrice: 0, minPrice: 0 };
+  return um[1] === "min" ? { maxPrice: 0, minPrice: Number(um[2]) } : { maxPrice: Number(um[2]), minPrice: 0 };
 }
 
 /** E1390: as barras da folha (FF) — Quartos (Studio, 1+ a 5+) e Banheiros (1+ a 5+). */
@@ -198,12 +251,14 @@ export function tipoCanonico(pt: string): string {
   return m?.value ?? low;
 }
 
-/** A estadia escolhida cabe no anúncio? Mínimo do anúncio ≤ fim da faixa e máximo (se houver) ≥ início da faixa. */
-export function cabeNaEstadia(p: { minPeriodDays?: number; maxPeriodDays?: number | null }, periodo: number): boolean {
+/**
+ * "Quanto tempo você quer ficar?" (M10, ORDEM-DUET-2376): o anúncio aparece se o mínimo dele for ≤ X e o máximo ≥ X —
+ * a MESMA regra do emparelhamento dos pedidos (cabeNoPrazo; r5 de compatibilidade_pedidos). Antes, o máximo tinha uma
+ * folga de 30 dias (um anúncio de até 90 dias aparecia para 3–4 meses).
+ */
+export function cabeNaEstadia(p: { minPeriodDays?: number | null; maxPeriodDays?: number | null }, periodo: number): boolean {
   if (!periodo) return true;
-  if ((p.minPeriodDays ?? 0) > periodo) return false;
-  if (p.maxPeriodDays && p.maxPeriodDays < periodo - 30) return false;
-  return true;
+  return cabeNoPrazo({ minDias: p.minPeriodDays, maxDias: p.maxPeriodDays }, periodo);
 }
 
 type ImovelFiltravel = ImovelComInternet & ImovelSilencio & {
@@ -304,6 +359,16 @@ export function precoDeBusca(p: {
     utilitiesEstimate: p.utilitiesEstimate,
     limpezaEstadia: p.limpezaEstadia ?? undefined,
   } as CamposTotalMes).total;
+}
+
+/**
+ * E1413 (Pista 3): "Menor preço" e "Maior preço" ordenam pelo MESMO número que o cartão mostra — o total do cartão
+ * (totalDoCartao: o total por mês × a duração da busca, ou × a estadia mínima do anúncio quando a busca não tem duração).
+ * Antes ordenavam pelo valor mensal e o cartão mostrava o total da estadia: a lista parecia fora de ordem.
+ * `meses` é o MESMO que a busca passa ao cartão (periodMonths).
+ */
+export function precoDeOrdem(p: Parameters<typeof totalDoCartao>[0], meses: number | undefined): number {
+  return totalDoCartao(p, meses).valor;
 }
 
 /** O imóvel passa nos filtros do painel? `agora` só pesa na validade da medição de internet. */

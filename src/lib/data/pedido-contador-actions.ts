@@ -7,6 +7,8 @@ import { dentroDoLimite, HORA } from "@/lib/limites";
 import { cidadeOficial } from "@/lib/municipios";
 import { chaveCidade } from "@/lib/cidades";
 import { PRAZO_MAX_MESES } from "@/lib/pedidos/pedidos";
+import { totalMesDaLinha } from "@/lib/precos";
+import { lerOcupacao } from "@/lib/data/ocupacao";
 import {
   contarCompativeis,
   saidaDoPedido,
@@ -58,7 +60,7 @@ export async function contarImoveisQueCombinam(r: RascunhoContador): Promise<Res
   const { data, error } = await admin
     .from("properties")
     .select(
-      "id, owner_id, city, state, monthly_price, condo_fee, utilities_mode, utilities_estimate, " +
+      "id, owner_id, city, state, monthly_price, condo_fee, utilities_mode, utilities_estimate, limpeza_estadia, " +
         "min_period_days, max_period_days, max_guests, pets_allowed, children_allowed, faixas_aceitas, " +
         "available_from, available_until"
     )
@@ -73,6 +75,7 @@ export async function contarImoveisQueCombinam(r: RascunhoContador): Promise<Res
     condo_fee: number | null;
     utilities_mode: string | null;
     utilities_estimate: number | null;
+    limpeza_estadia: unknown;
     min_period_days: number | null;
     max_period_days: number | null;
     max_guests: number | null;
@@ -107,36 +110,24 @@ export async function contarImoveisQueCombinam(r: RascunhoContador): Promise<Res
   const elegiveis = daCidade.filter((p) => aprovado.has(p.id));
   if (elegiveis.length === 0) return { combinam: 0, naCidade: 0, dica: null };
 
-  // Contrato ativo ou bloqueio que cruza o período pedido.
+  // E1415: a ocupação é a da função única (E1298, lerOcupacao: bloqueios do dono e importados, contrato ativo pelo
+  // período) — a mesma que o banco espelha em imovel_ocupado_entre (0388). Falha a leitura: sem estimativa (null).
   const entrada = r.dataInicio;
   const saida = saidaDoPedido(r.dataInicio, meses);
   const idsElegiveis = elegiveis.map((p) => p.id);
-  const ocupados = new Set<string>();
-  const { data: bloqueios } = await admin
-    .from("property_blocks")
-    .select("property_id")
-    .in("property_id", idsElegiveis)
-    .lte("inicio", saida)
-    .gte("fim", entrada);
-  for (const b of (bloqueios ?? []) as { property_id: string }[]) ocupados.add(b.property_id);
-  const { data: blocos } = await admin
-    .from("contrato_blocos")
-    .select("status, inicio, fim, contratos!inner(property_id, status)")
-    .in("status", ["ativo", "agendado"])
-    .lte("inicio", saida)
-    .gte("fim", entrada)
-    .eq("contratos.status", "ativo")
-    .in("contratos.property_id", idsElegiveis);
-  for (const b of (blocos ?? []) as unknown as { contratos: { property_id: string } | { property_id: string }[] }[]) {
-    const c = Array.isArray(b.contratos) ? b.contratos[0] : b.contratos;
-    if (c?.property_id) ocupados.add(c.property_id);
+  let ocupacao: Awaited<ReturnType<typeof lerOcupacao>>;
+  try {
+    ocupacao = await lerOcupacao(idsElegiveis, { blocos: admin, contratos: admin }, { desde: entrada });
+  } catch {
+    return null;
   }
+  const ocupados = new Set(
+    [...ocupacao].filter(([, faixas]) => faixas.some((f) => f.inicio <= saida && f.fim >= entrada)).map(([id]) => id)
+  );
 
   const lista: ImovelDaCidade[] = elegiveis.map((p) => ({
-    total:
-      Number(p.monthly_price ?? 0) +
-      Number(p.condo_fee ?? 0) +
-      (p.utilities_mode === "fixed" ? Number(p.utilities_estimate ?? 0) : 0),
+    // E1415: o total por mês do CARTÃO (sem caução nem limpezas avulsas).
+    total: totalMesDaLinha(p),
     minDias: p.min_period_days ?? 30,
     maxDias: p.max_period_days ?? 180,
     maxHospedes: p.max_guests,

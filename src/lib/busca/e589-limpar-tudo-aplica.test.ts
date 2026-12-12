@@ -26,7 +26,8 @@ test("folha: 'Limpar tudo' zera o rascunho E avisa a busca (onLimpar)", () => {
 
 test("busca: o limpar aplica o estado vazio na hora, sem fechar a folha; o aplicar segue fechando", () => {
   const s = ler("app/(public)/buscar/search-client.tsx");
-  assert.match(s, /onLimpar=\{\(\) => definirFiltrosDoPainel\(FILTROS_PAINEL_VAZIOS\)\}/);
+  // Asserção alterada (E1409, 11/12): o "Limpar tudo" zera também o que vive fora da folha (Moradores e afins).
+  assert.match(s, /onLimpar=\{\(\) => \{[^}]*definirFiltrosDoPainel\(FILTROS_PAINEL_VAZIOS\);\s*limparForaDaFolha\(\);/);
   assert.match(s, /function aplicarPainel\(f: FiltrosPainel\) \{\s*definirFiltrosDoPainel\(f\);\s*setPainelAberto\(false\);/);
   const corpo = s.slice(s.indexOf("function definirFiltrosDoPainel("), s.indexOf("function aplicarPainel("));
   assert.doesNotMatch(corpo, /setPainelAberto/);

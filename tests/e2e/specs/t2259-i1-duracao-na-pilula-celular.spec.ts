@@ -21,7 +21,8 @@ test("390 px: a duração escolhe-se na pílula Datas e filtra; a folha não tem
   await page.goto("/buscar", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("card-resultado").first()).toBeVisible({ timeout: 30_000 });
   const datas = await abrirDatas(page);
-  await expect(datas.getByText("Por quanto tempo?")).toBeVisible();
+  // ASSERÇÃO ALTERADA (E1415 / M10, ORDEM-DUET-2376): o rótulo novo do grupo da duração.
+  await expect(datas.getByText("Quanto tempo você quer ficar?")).toBeVisible();
   const habilitada = datas.locator('[data-testid^="pilula-datas-estadia-"]:not([disabled])').first();
   await expect(habilitada).toBeVisible();
   const id = (await habilitada.getAttribute("data-testid"))!;

@@ -35,23 +35,24 @@ test("E317: dentro do teto, sem teto ou com valor inválido não há aviso", () 
   assert.equal(textoAcimaDoTeto(13600, 12000), "R$ 1.600 acima do seu teto", "milhar com ponto");
 });
 
-test("E317: a tolerância de 10% segue no casamento — dentro dela combina (com aviso); acima dela, não", () => {
+// ASSERÇÃO ALTERADA (E1415, ORDEM-DUET-2370/2378, 11/12): o orçamento passa a cortar a 100% para o aviso; de 100% a
+// 110% é "quase" (só o mural, sem aviso). Antes (E317): compatível até 110% e "quase" de 110% a 120%.
+test("E317→E1415: o casamento corta a 100%; de 100% a 110% é 'quase' (mural, sem aviso); acima de 110%, nada", () => {
   const pedido: RascunhoPedido = { dataInicio: "2026-12-15", prazoMeses: 2, ocupantes: 1, orcamento: 3200, pets: false, criancas: false };
   const imovel = (total: number): ImovelDaCidade => ({
     total, minDias: 30, maxDias: 180, maxHospedes: 2, aceitaPets: false, aceitaCriancas: false, faixasAceitas: [],
     disponivelDesde: null, disponivelAte: null, ocupadoNoPeriodo: false,
   });
-  // R$ 3.400 = 6,25% acima: combina e leva o aviso.
-  assert.equal(avaliarImovel(pedido, imovel(3400)).ok.orcamento, true);
+  // R$ 3.200 = 100%: combina. R$ 3.400 (6,25% acima): já não combina — é "quase"; a resposta de um dono pelo mural
+  // continua a levar o aviso "acima do seu teto".
+  assert.equal(avaliarImovel(pedido, imovel(3200)).ok.orcamento, true);
+  assert.equal(avaliarImovel(pedido, imovel(3400)).ok.orcamento, false);
   assert.ok(textoAcimaDoTeto(3400, 3200));
-  // R$ 3.520 = exatamente 10%: ainda combina. R$ 3.600 (12,5%, faixa "quase"): não vira resposta.
-  assert.equal(avaliarImovel(pedido, imovel(3520)).ok.orcamento, true);
-  assert.equal(avaliarImovel(pedido, imovel(3600)).ok.orcamento, false);
   assert.equal(TOLERANCIA_TETO_PCT, 10);
-  // A regra oficial do banco não mudou: compatível até 1,10; "quase" entre 1,10 e 1,20.
-  const sql = ler("supabase/migrations/0184_pedido_moradia_completo.sql");
-  assert.match(sql, /\(im\.total <= ped\.orcamento_mensal \* 1\.10\) as r4/);
-  assert.match(sql, /\(par\.total > par\.orc \* 1\.10 and par\.total <= par\.orc \* 1\.20\) as q4/);
+  // A regra oficial do banco (0388): compatível até 1,00; "quase" acima de 1,00 e até 1,10.
+  const sql = ler("supabase/migrations/0388_avisos_do_pedido_e1415.sql");
+  assert.match(sql, /\(im\.total <= ped\.orcamento_mensal\) as r4/);
+  assert.match(sql, /\(par\.total > par\.orc and par\.total <= par\.orc \* 1\.10\) as q4/);
 });
 
 test("E317: o formulário declara a tolerância; a resposta mostra o aviso com o total por mês e o teto do pedido", () => {

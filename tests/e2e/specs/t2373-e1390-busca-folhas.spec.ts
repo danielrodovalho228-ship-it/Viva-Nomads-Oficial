@@ -72,9 +72,11 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   await page.getByTestId("pilula-quartos").click();
   const folhaQ = page.getByTestId("folha-quartos");
   await expect(folhaQ).toBeVisible();
-  for (const id of ["faceta-studio", "faceta-quartos-1", "faceta-quartos-5", "faceta-banheiros-1", "faceta-banheiros-5", "faceta-exato", "limpar-quartos", "limpar-banheiros", "aplicar-quartos"]) {
+  // Asserção alterada (M9, 11/12): o "exato" só aparece depois de escolher um número (verificado logo abaixo).
+  for (const id of ["faceta-studio", "faceta-quartos-1", "faceta-quartos-5", "faceta-banheiros-1", "faceta-banheiros-5", "limpar-quartos", "limpar-banheiros", "aplicar-quartos"]) {
     await expect(page.getByTestId(id), id).toBeVisible();
   }
+  await expect(page.getByTestId("faceta-exato")).toHaveCount(0);
   // Barras segmentadas de largura cheia: os 6 segmentos de Quartos somam a largura da barra.
   const barra = await caixa(page, "barra-quartos");
   const s1 = await caixa(page, "faceta-studio");
@@ -83,6 +85,7 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2373-2-quartos-390.png` });
   await page.getByTestId("faceta-quartos-1").click();
   await expect(page.getByTestId("faceta-quartos-1")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("rotulo-exato")).toHaveText("Exatamente 1");
   await page.getByTestId("faceta-banheiros-1").click();
   await page.getByTestId("aplicar-quartos").click();
   await expect(folhaQ).toBeHidden();
@@ -121,6 +124,9 @@ test("390 px — mockup: 'Número exato' abaixo de cada barra, independentes; ba
   await page.getByTestId("pilula-quartos").click();
   const folhaQ = page.getByTestId("folha-quartos");
   await expect(folhaQ).toBeVisible();
+  // Asserção alterada (M9, 11/12): os dois "exato" só aparecem com um número escolhido — escolhe-se 1 e 1 para medir.
+  await page.getByTestId("faceta-quartos-1").click();
+  await page.getByTestId("faceta-banheiros-1").click();
   const bq = await caixa(page, "barra-quartos");
   const eq = await caixa(page, "faceta-exato");
   const bb = await caixa(page, "barra-banheiros");
@@ -130,11 +136,11 @@ test("390 px — mockup: 'Número exato' abaixo de cada barra, independentes; ba
   expect(eb.y, "Número exato dos Banheiros abaixo da barra dos Banheiros").toBeGreaterThanOrEqual(bb.y + bb.height - 1);
   const raio = await folhaQ.getByTestId("barra-quartos").getByRole("radiogroup").evaluate((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius));
   expect(raio, "barra segmentada em pílula").toBeGreaterThanOrEqual(20);
-  // O exato dos Banheiros não liga o dos Quartos, e vai à URL como ?exatob=1.
-  await page.getByTestId("faceta-banheiros-1").click();
+  // O exato dos Banheiros não liga o dos Quartos, e vai à URL como ?exatob=1. (Desfaz-se o quarto escolhido para medir.)
+  await page.getByTestId("faceta-quartos-1").click();
+  await expect(page.getByTestId("faceta-exato")).toHaveCount(0);
   await expect(page.getByTestId("faceta-exato-banheiros")).toBeEnabled();
   await page.getByTestId("faceta-exato-banheiros").check();
-  await expect(page.getByTestId("faceta-exato")).not.toBeChecked();
   await expect(page.getByTestId("faceta-banheiros-1")).toHaveText("1");
   await expect(page.getByTestId("faceta-quartos-1")).toHaveText("1+");
   await page.getByTestId("aplicar-quartos").click();
@@ -142,14 +148,16 @@ test("390 px — mockup: 'Número exato' abaixo de cada barra, independentes; ba
   await expect(page).toHaveURL(/[?&]exatob=1/);
   await expect(page).not.toHaveURL(/[?&]exato=1/);
   await expect(page.getByTestId("pilula-quartos")).toHaveAttribute("data-valor", "1 banh.");
-  // Folha Filtros: Limpar por grupo; só o Número exato dos Quartos.
+  // Asserção alterada (E1412/M9, 11/12): na folha Filtros, o mesmo controlo — o exato dos Banheiros escolhido aparece
+  // (marcado), e o dos Quartos não, porque não há número de quartos escolhido.
   await page.getByTestId("pilula-mais").click();
   await page.getByTestId("secao-quartos-abrir").click();
   const corpo = page.getByTestId("secao-quartos-corpo");
   await expect(corpo.getByTestId("limpar-quartos")).toBeVisible();
   await expect(corpo.getByTestId("limpar-banheiros")).toBeVisible();
-  await expect(corpo.getByTestId("faceta-exato")).toBeVisible();
-  await expect(corpo.getByTestId("faceta-exato-banheiros")).toHaveCount(0);
+  await expect(corpo.getByTestId("faceta-exato-banheiros")).toBeChecked();
+  await expect(corpo.getByTestId("rotulo-exato-banheiros")).toHaveText("Exatamente 1");
+  await expect(corpo.getByTestId("faceta-exato")).toHaveCount(0);
 });
 
 test("390 px — Pets: o interruptor liga e desliga o mesmo ?pet=1 da folha", async ({ page }) => {

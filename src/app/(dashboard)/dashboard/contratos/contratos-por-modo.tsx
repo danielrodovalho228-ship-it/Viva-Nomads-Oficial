@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useViewMode } from "@/lib/roles";
-import { AVISO_CONTRATOS_DE_MORADOR, ladoContratos } from "@/lib/contratos/area-dono";
+import { AVISO_CONTRATOS_DE_MORADOR, ladoContratos, tituloDoLadoMorador } from "@/lib/contratos/area-dono";
+import { PageTitle } from "@/components/dashboard/primitives";
 
 /**
  * E167 / MORADOR-NAV: /dashboard/contratos mostra o lado do MODO em uso. No modo morador, só os contratos em que a
@@ -12,11 +13,14 @@ import { AVISO_CONTRATOS_DE_MORADOR, ladoContratos } from "@/lib/contratos/area-
  */
 export function ContratosPorModo({
   inquilino,
+  subtituloInquilino,
   dono,
   temInquilino,
   modoInicial = null,
 }: {
+  /** A lista do morador (sem título: o título segue o papel em uso, aqui). */
   inquilino: ReactNode;
+  subtituloInquilino: string;
   dono: ReactNode | null;
   temInquilino: boolean;
   /** E497: o modo do perfil lido no servidor — o lado pintado no servidor e no 1º render do cliente é o mesmo. */
@@ -28,7 +32,16 @@ export function ContratosPorModo({
   // eslint-disable-next-line react-hooks/set-state-in-effect -- marca a montagem (1º render igual ao do servidor)
   useEffect(() => setMontado(true), []);
   const mode = montado ? modoEmUso : (modoInicial ?? modoEmUso);
-  if (ladoContratos(mode, Boolean(dono)) === "morador") return <div data-testid="contratos-modo-morador">{inquilino}</div>;
+  if (ladoContratos(mode, Boolean(dono)) === "morador")
+    return (
+      <div data-testid="contratos-modo-morador">
+        {/* E1421: o título é o da aba do papel em uso — "Contratos" para o dono sem imóvel, que também cai aqui. */}
+        <section className="mb-8" data-testid="secao-contratos-inquilino">
+          <PageTitle title={tituloDoLadoMorador(mode)} subtitle={subtituloInquilino} />
+          {inquilino}
+        </section>
+      </div>
+    );
   return (
     <div data-testid="contratos-modo-dono">
       {dono}

@@ -8,6 +8,7 @@ import { notify } from "@/lib/notifications";
 import { contaPausada } from "./preferencias";
 import { MOTIVO_EMAIL_CORTADO } from "@/lib/data/avisos-pedido-estado";
 import { montarEmailProativo, type ItemProativo } from "./email-proativo";
+import { textoDoAviso } from "@/lib/pedidos/aviso-dono";
 import { CATEGORIA_PROATIVOS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
 
 /*
@@ -146,7 +147,10 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
     const imovelId = String(l.extra?.imovel_id ?? "");
     const { data: pares, error: e5 } = await admin.rpc("compatibilidade_pedidos", { p_pedido: l.ref_id, p_imovel: null, p_dono: usuarioId });
     if (e5) throw new Error(MSG_PROATIVOS_SEM_LEITURA);
-    const compat = ((pares ?? []) as { imovel_id: string; situacao: string; titulo: string | null }[]).filter((x) => x.situacao === "compativel");
+    // E1415 (2374): o cartão lista TODOS os imóveis do dono que combinam (até 3 e "e mais N"), o de maior nota primeiro.
+    const compat = ((pares ?? []) as { imovel_id: string; situacao: string; titulo: string | null; nota: number | null }[])
+      .filter((x) => x.situacao === "compativel")
+      .sort((a, b) => Number(b.nota ?? 0) - Number(a.nota ?? 0));
     const par = compat.find((x) => x.imovel_id === imovelId) ?? compat[0];
     if (!par) {
       descartes.push(l.id);
@@ -157,7 +161,7 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
       item: {
         tipo: "pedido",
         pedido,
-        contexto: `Combina com “${par.titulo || "o seu imóvel"}”`,
+        contexto: textoDoAviso(compat.map((x) => x.titulo || "Seu imóvel")),
         urlBotao: `${SITE_URL}/dashboard/pedidos-cidade?pedido=${encodeURIComponent(l.ref_id)}&imovel=${encodeURIComponent(par.imovel_id)}`,
       },
     });

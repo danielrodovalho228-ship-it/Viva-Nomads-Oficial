@@ -34,6 +34,8 @@ import {
 import { pendenciasDaConferencia, validarSecaoConforto } from "@/lib/conforto/regras";
 import { adicionaisDaConferencia, recalcularNivel } from "@/lib/niveis/servidor";
 import { avisarPendenciaConforto } from "@/lib/conforto/avisos";
+import { ERRO_SAIDA_NAO_ABERTA, STATUS_DAS_CHAVES, validarDataDasChaves } from "@/lib/estadia/chaves";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 
 /*
   Conferência de entrada e de saída (ordem 404cd213, item 1). Toda escrita passa por aqui,
@@ -86,6 +88,34 @@ async function parteDoContrato(contratoId: string): Promise<{ uid: string; parte
     entrada: janela.datas,
     gravado: janela.gravado,
   };
+}
+
+/**
+ * E1419 (ORDEM-DUET-2386): a data da entrega das chaves na conferência de SAÍDA — opcional, por qualquer das partes,
+ * na conferência de saída já aberta e enquanto ela não fecha. Vazio limpa. Vai para o termo da devolução da caução; não é condição de concluir.
+ */
+export async function registrarEntregaDasChaves(input: { contratoId: string; data: string | null }): Promise<{ ok: true; data: string | null } | { ok: false; error: string }> {
+  const ctx = await parteDoContrato(input.contratoId);
+  if (!ctx) return { ok: false, error: "Você não faz parte deste contrato." };
+  if (!(STATUS_DAS_CHAVES as readonly string[]).includes(ctx.status)) return { ok: false, error: "Este contrato não está em um momento de conferência." };
+  const v = validarDataDasChaves(input.data, hojeEmBrasilia());
+  if (!v.ok) return { ok: false, error: v.erro };
+  if (!(await consumirLimite(`conferencia-chaves:${ctx.uid}`, 30, HORA))) return { ok: false, error: "Muitos registros em pouco tempo. Tente de novo em instantes." };
+  const admin = createAdminClient()!;
+  if (await estaFechada(admin, input.contratoId, "saida")) return { ok: false, error: ERRO_FECHADA };
+  // Não abre a conferência (os quatro pontos de abertura ficam quatro): a data entra na saída já aberta.
+  const { data, error } = await admin
+    .from("conferencias")
+    .update({ chaves_entregues_em: v.data })
+    .eq("contrato_id", input.contratoId)
+    .eq("tipo", "saida")
+    .is("fechada_em", null)
+    .select("id");
+  if (error) return { ok: false, error: "Não foi possível salvar a data agora. Tente de novo." };
+  if (!(data ?? []).length) return { ok: false, error: ERRO_SAIDA_NAO_ABERTA };
+  revalidatePath("/dashboard/locacoes");
+  revalidatePath("/dashboard/contratos");
+  return { ok: true, data: v.data };
 }
 
 /** Registra um item (cômodo + descrição + foto opcional) na conferência; cria a conferência na primeira vez. */
@@ -262,6 +292,8 @@ export interface ConferenciaView {
   fonte: ReturnType<typeof fonteDaConferencia>;
   /** Prompt 59: seção "Padrão mínimo" do morador (só na entrada). Vazia = ainda não respondeu. */
   conforto: { chave: string; confere: boolean; texto: string | null; fotoUrl: string | null; respondidoEm: string }[];
+  /** E1419: a data da entrega das chaves (só na saída; opcional). */
+  chavesEntreguesEm?: string | null;
 }
 
 export interface ConferenciasContrato {
@@ -414,7 +446,7 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
   const janelaSaidaEncerrada = ctx ? janelaEncerrada("saida", ctx.entrada, new Date(), ctx.gravado.saida) : false;
   const adminNivel = createAdminClient();
   const confortoAdicionais = adminNivel ? await adicionaisDaConferencia(adminNivel, ctx?.propertyId ?? null) : [];
-  const { data: confs } = await supabase.from("conferencias").select("id, tipo, aviso_foto_em").eq("contrato_id", contratoId);
+  const { data: confs } = await supabase.from("conferencias").select("id, tipo, aviso_foto_em, chaves_entregues_em").eq("contrato_id", contratoId);
   // E1261 PR 1: a marca da conferência de entrada decide o texto da foto e o regime (a regra pura avisoFotoNaConferencia).
   const entrada = (confs ?? []).find((c) => c.tipo === "entrada") as { aviso_foto_em?: string | null } | undefined;
   const avisoFoto = avisoFotoNaConferencia({ chaveLigada: CAUCAO_PRAZOS_ATIVA, entrada: { existe: !!entrada, marca: entrada?.aviso_foto_em ?? null }, parte: ctx?.parte ?? null });
@@ -445,6 +477,7 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
         respostas: rs.map((r) => ({ parte: r.parte, decisao: r.decisao, motivo: r.motivo, decididoEm: r.decidido_em })),
         laudo: laudo ? { url: await assinar(laudo.path as string), parte: laudo.parte as ParteConferencia, criadoEm: laudo.criado_em as string } : null,
         fonte: fonteDaConferencia(!!laudo),
+        chavesEntreguesEm: c.tipo === "saida" ? (((c as { chaves_entregues_em?: string | null }).chaves_entregues_em as string | null) ?? null) : null,
         conforto: await Promise.all(
           ((conforto ?? []) as { conferencia_id: string; chave: string; confere: boolean; texto: string | null; foto_path: string | null; respondido_em: string }[])
             .filter((r) => r.conferencia_id === c.id)

@@ -87,7 +87,8 @@ test.describe("T57 — Contrato semeado: inquilino e proprietário veem e assina
     await page.goto("/dashboard/locacoes", { waitUntil: "domcontentloaded" });
     // B1 (ORDEM-DUET-669): a ausência só vale com a tela real à vista — sem o esqueleto e com o título "Minhas estadias".
     await esperarSemEsqueleto(page, "Minhas estadias");
-    await expect(page.getByRole("heading", { level: 1, name: "Minhas estadias" }), "a lista de estadias abriu").toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Minha estadia").
+    await expect(page.getByRole("heading", { level: 1, name: "Minha estadia", exact: true }), "a lista de estadias abriu").toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("locacao-titulo")).toHaveCount(0);
     await page.goto("/dashboard/contratos", { waitUntil: "domcontentloaded" });
     await page.getByTestId("contrato-inquilino-assinar").first().click();

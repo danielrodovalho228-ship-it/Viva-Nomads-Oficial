@@ -330,9 +330,11 @@ function linhasSqlDaEtiqueta(pasta: string, nome: RegExp): string[] {
   return out.sort();
 }
 
-test("E6c: as migrações que tocam na etiqueta são exatamente as de hoje (lista fechada, 25 linhas)", () => {
+// ASSERÇÃO ALTERADA (E1415, 11/12): +1 linha — a 0388 refaz compatibilidade_pedidos a partir da 0285 e repete a mesma
+// LEITURA da etiqueta (a necessidade "home office" do pedido); nenhum gatilho, nenhuma escrita na coluna.
+test("E6c: as migrações que tocam na etiqueta são exatamente as de hoje (lista fechada, 26 linhas)", () => {
   const mig = linhasSqlDaEtiqueta("supabase/migrations", /\.sql$/i);
-  assert.equal(mig.length, 25);
+  assert.equal(mig.length, 26);
   assert.deepEqual(mig, [
     "supabase/migrations/0007_round7_badges_operator.sql: add column tag_home_office boolean not null default false,",
     "supabase/migrations/0007_round7_badges_operator.sql: add column tag_home_office boolean not null default false,   -- \"Para trabalhar de casa\"",
@@ -359,12 +361,14 @@ test("E6c: as migrações que tocam na etiqueta são exatamente as de hoje (list
     "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := false;",
     "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := old.tag_home_office;",
     "supabase/migrations/0285_documento_vigente.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0388_avisos_do_pedido_e1415.sql: (coalesce(pr.tag_home_office, false)",
   ].sort());
 });
 
-test("E6c: o caminho de produção (aplicar-NNNN.sql) também só tem as linhas de hoje (lista fechada, 12 linhas)", () => {
+// ASSERÇÃO ALTERADA (E1415, 11/12): +1 linha — o aplicar-0388, a mesma leitura da 0388 (sem gatilho, sem escrita).
+test("E6c: o caminho de produção (aplicar-NNNN.sql) também só tem as linhas de hoje (lista fechada, 13 linhas)", () => {
   const apl = linhasSqlDaEtiqueta("supabase/producao", /^aplicar-.*\.sql$/i);
-  assert.equal(apl.length, 12);
+  assert.equal(apl.length, 13);
   assert.deepEqual(apl, [
     "supabase/producao/aplicar-0120.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
     "supabase/producao/aplicar-0120.sql: new.tag_home_office     := false;",
@@ -378,6 +382,7 @@ test("E6c: o caminho de produção (aplicar-NNNN.sql) também só tem as linhas 
     "supabase/producao/aplicar-0285.sql: new.tag_home_office     := false;",
     "supabase/producao/aplicar-0285.sql: new.tag_home_office     := old.tag_home_office;",
     "supabase/producao/aplicar-0285.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/producao/aplicar-0388.sql: (coalesce(pr.tag_home_office, false)",
   ].sort());
 });
 

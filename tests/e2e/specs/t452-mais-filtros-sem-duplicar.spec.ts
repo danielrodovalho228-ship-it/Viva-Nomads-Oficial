@@ -15,7 +15,8 @@ const SAIDA = "tests/laboratorio/saida";
 // Asserção alterada (E1390, 10/12): Preço, Tipo e Nível agora moram SÓ na folha (saíram da barra; a regra E50 de um lugar
 // só segue — ver o teste 2). Fora da folha fica o que mora na barra: a entrada e a duração da estadia. "Do seu jeito"
 // virou a seção "Só na Viva"; as seções abrem em sanfona.
-const FORA_DA_FOLHA = ["Nível a partir de", "Entrada em", "Entrada a partir de", "Por quanto tempo?"];
+// ASSERÇÃO ALTERADA (E1415 / M10, ORDEM-DUET-2376): a duração chama-se "Quanto tempo você quer ficar?".
+const FORA_DA_FOLHA = ["Nível a partir de", "Entrada em", "Entrada a partir de", "Quanto tempo você quer ficar?"];
 const NA_FOLHA = ["Quartos", "Só na Viva", "Contrato", "Comodidades"];
 // E1193 (ORDEM-DUET-868): a entrada é sempre 30 dias à frente do agora — a data gravada (01/12/2026) deixava de ser
 // futura e o caso "com uma data na URL" deixava de exercer a entrada futura.

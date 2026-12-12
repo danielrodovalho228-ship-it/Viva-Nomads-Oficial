@@ -76,7 +76,7 @@ async function emitir(
   tipo: TipoDocumento,
   origem: Origem,
   partes: Partes,
-  extra: Pick<DadosDocumento, "periodoInicio" | "periodoFim" | "valor" | "encargos" | "dataPagamento" | "forma" | "caucaoTotal" | "confirmadoEm" | "rotuloPagamento" | "confirmacao" | "termoDosItens">
+  extra: Pick<DadosDocumento, "periodoInicio" | "periodoFim" | "valor" | "encargos" | "dataPagamento" | "forma" | "caucaoTotal" | "confirmadoEm" | "rotuloPagamento" | "confirmacao" | "termoDosItens" | "chavesEntreguesEm">
 ): Promise<Resultado> {
   // Idempotente: já emitido para esta origem → devolve o existente.
   const { coluna, id: idDaOrigem } = colunaDaOrigem(origem);
@@ -420,6 +420,16 @@ export async function emitirTermoDevolucaoComRegistro(acertoId: string): Promise
  * E1261 PR 3 (lote 31, D22): o termo final sem devolução nova — a caução fechou no fim da disputa, pelo que já tinha sido
  * devolvido. Um por contrato (idempotente pela origem); só no regime dos itens, com os prazos já devolvida.
  */
+/**
+ * E1419 (ORDEM-DUET-2386): a data da entrega das chaves, registada na conferência de saída (opcional). Uma leitura que
+ * falha não segura o termo: sai sem a linha (o campo não é condição de nada).
+ */
+export async function chavesDaSaida(admin: Admin, contratoId: string): Promise<string | null> {
+  const { data, error } = await admin.from("conferencias").select("chaves_entregues_em").eq("contrato_id", contratoId).eq("tipo", "saida").maybeSingle();
+  if (error) return null;
+  return ((data as { chaves_entregues_em?: string | null } | null)?.chaves_entregues_em as string | null) ?? null;
+}
+
 export async function emitirTermoDoEncerramento(contratoId: string): Promise<Resultado> {
   const admin = createAdminClient();
   if (!admin) return { ok: false, motivo: "sem servidor" };
@@ -442,6 +452,7 @@ export async function emitirTermoDoEncerramento(contratoId: string): Promise<Res
       confirmadoEm: null,
       confirmacao: null,
       termoDosItens: { ...termo, devolvidoAntes: conta.total, encerramento: { nDevolucoes: conta.n, data, linha: linhaDoEncerramento({ como, quem: conta.fimPapel ?? undefined, data }) } },
+      chavesEntreguesEm: await chavesDaSaida(admin, contratoId),
     });
   } catch (e) {
     console.error("[documentos] termo do encerramento:", e instanceof Error ? e.message : e);
@@ -515,6 +526,7 @@ export async function emitirTermoDevolucao(acertoId: string): Promise<Resultado>
       caucaoTotal: Number(a.caucao_total),
       confirmadoEm: (a.confirmado_em as string) ?? null,
       confirmacao: confirmacao,
+      chavesEntreguesEm: await chavesDaSaida(admin, a.contrato_id as string),
     });
   } catch (e) {
     console.error("[documentos] termo:", e instanceof Error ? e.message : e);

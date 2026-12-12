@@ -23,7 +23,8 @@ test("o painel Datas pede a duração, com as opções e o estado do filtro Esta
   // Asserção alterada (E1397, 11/12): a duração mora em "Quando?" da folha "Buscar" (folha-busca.tsx), aberta pela barra.
   const folhaBusca = readFileSync(new URL("../../components/busca/folha-busca.tsx", import.meta.url), "utf8");
   const datas = folhaBusca.slice(folhaBusca.indexOf('data-testid="painel-pilula-datas"'));
-  assert.match(datas, /Por quanto tempo\?/);
+  // ASSERÇÃO ALTERADA (E1415 / M10, ORDEM-DUET-2376): o grupo chama-se "Quanto tempo você quer ficar?".
+  assert.match(datas, /Quanto tempo você quer ficar\?/);
   assert.match(folhaBusca, /OPCOES_ESTADIA\.map\(\(o\) => \(\{ o, fc: facetaUnica\(contar, f, "periodo", o\.valor\) \}\)\)/);
   assert.match(datas, /`pilula-datas-estadia-\$\{o\.valor\}`/);
   assert.match(datas, /periodo: f\.periodo === o\.valor \? 0 : o\.valor/);
