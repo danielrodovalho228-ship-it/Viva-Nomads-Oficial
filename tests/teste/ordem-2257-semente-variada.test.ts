@@ -52,6 +52,8 @@ async function semearECapturar(): Promise<Linha[]> {
         titulos.set(titulo, id);
         return id;
       },
+      // ORDEM-DUET-2387: o documento do imóvel não interessa a esta prova (só os campos gravados do imóvel).
+      garantirDocumentoAprovado: async () => false,
       acharContrato: async () => null,
       criarContrato: async () => `c${n++}`,
       renovarContrato: async () => true,

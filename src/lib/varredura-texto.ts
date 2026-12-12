@@ -46,6 +46,14 @@ const TERMOS_PROIBIDOS: Array<[string, RegExp]> = [
   // Marca (ordem 21708cca, parte D): o termo certo é "imóveis mobiliados".
   ["apartamentos mobiliados", /\bapartamentos?\s+mobiliados?\b/i],
   ["aceito onde o Airbnb não é", /\baceito\s+onde\s+o\s+airbnb\s+n[ãa]o\s+[ée](?![a-zà-ú])/i],
+  // Coordenador (leitura do #4563): o particípio de Portugal — "propostas já aceites" — em pt-BR é "aceitas"/"aceitos".
+  // O substantivo "aceite(s)" é do português do Brasil e fica ("dois aceites", "pré-aceites", "Orçamentos, aceites e
+  // entregas"): a trava pega o particípio, depois de um verbo ou advérbio ("já", "foram", "são"...) ou de um substantivo
+  // que ele qualifica ("propostas aceites").
+  [
+    "aceites",
+    /\b(?:j[áa]|foram|s[ãa]o|sejam|ficam|est[ãa]o|estejam|ser|serem|sido|forem)\s+aceites\b|\b(?:propostas?|candidaturas?|condi[çc][õo]es|valores|termos|pedidos|ofertas?|contrapropostas?)\s+(?:j[áa]\s+)?aceites\b/i,
+  ],
 ];
 
 /** Vocabulário de hospedagem/reserva que não vale nas páginas públicas (ordem 8652162e): somos locação mobiliada. */

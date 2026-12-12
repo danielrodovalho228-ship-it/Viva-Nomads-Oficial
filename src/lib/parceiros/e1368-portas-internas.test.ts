@@ -172,6 +172,27 @@ test("P9 — nenhum pedido automático a parceiros de serviços (limpeza, lavand
   for (const s of [false, true]) assert.deepEqual(tipos({ tipo: "contrato_encerrado" }, vinc, s), ["cancelar_automaticos"]);
 });
 
+test("P10 — ORDEM 2406: o e-mail diário 'Peça um orçamento a um parceiro da cidade' (saida_sem_parceiro) não sai ao dono com a flag desligada; ligada, como hoje", () => {
+  const c: ContratoDoEvento = { id: "ct1", propertyId: "im1", saida: "2026-11-20", checkoutBefore: "11:00" };
+  // O caso que chegava a pessoas reais: o imóvel SEM vínculo ativo de limpeza (nenhum, pendente, recusado ou encerrado).
+  const semVinculo: Vinculo[][] = [[], ...(["pendente", "recusado", "encerrado"] as const).map((status): Vinculo[] => [{ id: "v-l", categoria: "limpeza", parceiroId: "p1", servicoId: "s1", modo: "confirmar", status }])];
+  const tipos = (v: Vinculo[], s?: boolean) => pedidosDoEvento({ tipo: "saida_em_5_dias" }, v, c, s).map((a) => a.tipo);
+  for (const d of DESLIGADA)
+    comFlag(d, () => {
+      for (const v of semVinculo) assert.deepEqual(tipos(v), [], `flag ${String(d)}, vínculos ${JSON.stringify(v.map((x) => x.status))}`);
+    });
+  comFlag("on", () => {
+    for (const v of semVinculo) assert.deepEqual(tipos(v), ["avisar_dono_sem_vinculo"]);
+  });
+  // O parâmetro explícito vence o ambiente (o cron passa a leitura da flag).
+  comFlag("on", () => assert.deepEqual(tipos([], false), []));
+  comFlag(undefined, () => assert.deepEqual(tipos([], true), ["avisar_dono_sem_vinculo"]));
+  // O único remetente do evento é a automação da estadia, pela ação que pedidosDoEvento decide.
+  const auto = ler("src/lib/automacao/servidor.ts");
+  assert.equal((auto.match(/"saida_sem_parceiro"/g) ?? []).length, 2, "avisoUmaVez(..., \"saida_sem_parceiro\", ..., \"saida_sem_parceiro\", ...) só no case avisar_dono_sem_vinculo");
+  assert.match(auto, /case "avisar_dono_sem_vinculo": \{[\s\S]{0,400}?"saida_sem_parceiro"/);
+});
+
 /* ── Estático: as telas grandes (client components com ações de servidor) passam pela regra única ── */
 const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8"));
 const IMPORTA = /from "@\/lib\/parceiros\/portas-servicos"/;

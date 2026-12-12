@@ -33,18 +33,27 @@ for (const g of [
     await page.getByTestId(g.limpar).click();
     await expect(page.getByTestId(g.opcao)).toHaveAttribute("aria-checked", "false");
     await expect(page.getByTestId("aplicar-quartos")).toHaveAttribute("data-total", String(total));
-    // O estado órfão do E1396: a caixa "Número exato" desta secção também sai.
-    await expect(page.getByTestId(g.exato)).not.toBeChecked();
+    // Asserção alterada (M9, 11/12): sem número, a caixa some; o estado órfão do E1396 prova-se ao voltar a escolher o
+    // número — a caixa reaparece DESMARCADA.
+    await expect(page.getByTestId(g.exato)).toHaveCount(0);
     // E nada mais escolhido: o "Limpar" volta a desligado.
     await expect(page.getByTestId(g.limpar)).toBeDisabled();
+    await page.getByTestId(g.opcao).click();
+    await expect(page.getByTestId(g.exato)).not.toBeChecked();
   });
 
-  test(`folha própria — ${g.nome}: só a caixa Número exato marcada liga o Limpar, que a limpa`, async ({ page }) => {
+  // Asserção alterada (M9, 11/12): "só a caixa marcada" deixou de ser possível — sem número a caixa não existe, e
+  // desmarcar o número desliga-a. O que se prova agora: nenhum caminho deixa a caixa ligada às escondidas.
+  test(`folha própria — ${g.nome}: sem número não há caixa; desmarcar o número desliga a caixa`, async ({ page }) => {
     await abrirFolhaQuartos(page);
     await expect(page.getByTestId(g.limpar)).toBeDisabled();
+    await expect(page.getByTestId(g.exato)).toHaveCount(0);
+    await page.getByTestId(g.opcao).click();
     await page.getByTestId(g.exato).check();
-    await expect(page.getByTestId(g.limpar)).toBeEnabled();
-    await page.getByTestId(g.limpar).click();
+    await page.getByTestId(g.opcao).click();
+    await expect(page.getByTestId(g.exato)).toHaveCount(0);
+    await expect(page.getByTestId(g.limpar)).toBeDisabled();
+    await page.getByTestId(g.opcao).click();
     await expect(page.getByTestId(g.exato)).not.toBeChecked();
   });
 }
@@ -58,7 +67,8 @@ test("folha própria — Limpar de Banheiros não mexe na caixa de Quartos", asy
   await page.getByTestId("faceta-banheiros-1").click();
   await page.getByTestId("faceta-exato-banheiros").check();
   await page.getByTestId("limpar-banheiros").click();
-  await expect(page.getByTestId("faceta-exato-banheiros")).not.toBeChecked();
+  // Asserção alterada (M9, 11/12): sem número de banheiros, a caixa dos Banheiros some.
+  await expect(page.getByTestId("faceta-exato-banheiros")).toHaveCount(0);
   await expect(page.getByTestId("faceta-quartos-1")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("faceta-exato")).toBeChecked();
 });
@@ -70,7 +80,8 @@ test("folha própria — Limpar de uma secção não mexe na caixa da outra", as
   await page.getByTestId("faceta-banheiros-1").click();
   await page.getByTestId("faceta-exato-banheiros").check();
   await page.getByTestId("limpar-quartos").click();
-  await expect(page.getByTestId("faceta-exato")).not.toBeChecked();
+  // Asserção alterada (M9, 11/12): sem número de quartos, a caixa dos Quartos some.
+  await expect(page.getByTestId("faceta-exato")).toHaveCount(0);
   await expect(page.getByTestId("faceta-banheiros-1")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("faceta-exato-banheiros")).toBeChecked();
 });
@@ -87,5 +98,8 @@ test("folha Filtros — secção Quartos e banheiros: 1 + Número exato, Limpar 
   await page.getByTestId("limpar-quartos").click();
   await expect(page.getByTestId("faceta-quartos-1")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("aplicar-filtros")).toHaveAttribute("data-total", String(total));
+  // Asserção alterada (M9, 11/12): a caixa some; voltar a escolher o número mostra-a desmarcada.
+  await expect(page.getByTestId("faceta-exato")).toHaveCount(0);
+  await page.getByTestId("faceta-quartos-1").click();
   await expect(page.getByTestId("faceta-exato")).not.toBeChecked();
 });

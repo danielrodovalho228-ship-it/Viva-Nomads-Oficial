@@ -52,7 +52,9 @@ test("E1395-1c: a folha desenha o preço na barra segmentada (como Quartos), sem
 
 test("E1395-1d: o mínimo vai e volta pela URL (?precomin=) e entra nas buscas salvas", () => {
   assert.match(BUSCA, /put\("precomin", minPrice > 0, String\(minPrice\)\)/);
-  assert.match(BUSCA, /num\("precomin"\)/);
+  // Asserção alterada (E1406, 11/12): a leitura do URL mudou-se para precoDaUrl (mínimo e teto voltam juntos).
+  assert.match(BUSCA, /const preco = precoDaUrl\(sp\);/);
+  assert.match(ler("src/lib/busca/painel-filtros.ts"), /num\("precomin"\)/);
   assert.match(ler("src/lib/busca/buscas-salvas.ts"), /"precomin"/);
 });
 
