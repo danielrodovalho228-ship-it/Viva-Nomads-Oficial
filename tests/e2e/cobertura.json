@@ -3180,6 +3180,14 @@
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
       ]
+    },
+    "/dashboard/estadia/[contratoId]/pagar": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
     }
   },
   "rotas": {
@@ -4073,6 +4081,14 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/api/lab/pix": {
+      "personas": [
+        "sistema"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   },
@@ -8249,6 +8265,30 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#estadoDoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#gerarCodigoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#marcarPixCopiado": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   }

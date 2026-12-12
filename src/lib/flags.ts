@@ -233,3 +233,13 @@ export function ondaPainelSessaoServidor(valor: string | undefined = process.env
 export function servicosPublicosLigados(valor: string | undefined = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO): boolean {
   return valor === "on";
 }
+
+/**
+ * E1458 (mockup 56539943, aprovado pelo Daniel) — o Pix do morador PELA VIVA (escolher a forma, o código, a espera,
+ * o confirmado e o expirado). DESLIGADO por omissão: hoje o morador paga o aluguel direto ao proprietário e a Viva não
+ * toca no dinheiro ("ValorDiretoAoProprietario", E641). A cobrança real é do servidor e depende dessa decisão; até lá,
+ * ligada, a tela só anda no laboratório (Pix simulado, integracoesSimuladas()). Só "on" liga.
+ */
+export function pixMoradorAtivo(valor: string | undefined = process.env.PIX_MORADOR_ATIVO): boolean {
+  return valor === "on";
+}
