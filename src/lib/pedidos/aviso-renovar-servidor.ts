@@ -17,7 +17,7 @@ export async function avisarRenovacaoDosPedidos(
   admin: Admin,
   usuarioId: string,
   pedidos: readonly { id: string; expira_em: string | null }[],
-  marcar: (pedidoId: string) => Promise<unknown>,
+  marcar: (pedidoId: string) => PromiseLike<unknown>,
 ): Promise<number> {
   let marcados = 0;
   for (const p of pedidos) {
