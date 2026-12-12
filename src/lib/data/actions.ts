@@ -119,6 +119,7 @@ import { validarGarantia, type GarantiaContrato } from "@/lib/guarantees";
 import { PROPOSTA_FORA_DO_FECHAMENTO, marcarPropostaEmContrato, preAceiteExpiradoDoLead, propostaDoFechamentoDoLead } from "@/lib/data/propostas-servidor";
 import { contratoDoFechamentoDoLead } from "@/lib/data/fechamento-servidor";
 import { MSG_PRE_ACEITE_EXPIRADO } from "@/lib/data/pre-aceite-fechamento";
+import { aluguelSemProposta } from "@/lib/contrato/valores-do-aceite-servidor";
 import { MSG_VALORES_SEM_CONFERIR, taxaDoLeadDoDono } from "@/lib/data/taxa-dono-servidor";
 import { conflitoNoImovel } from "@/lib/data/periodo-servidor";
 import { ERRO_SOBREPOSICAO_PG } from "@/lib/contrato-periodo";
@@ -1568,7 +1569,14 @@ export async function registrarContrato(
     .select("monthly_price, owner_id")
     .eq("id", lead.property_id)
     .maybeSingle();
-  const aluguel = acordada ? acordada.valorMensal : Number(imovel?.monthly_price);
+  // ORDEM-2403, adendo: sem proposta, o aluguel é o da cópia guardada no aceite da candidatura (0390); sem cópia
+  // (candidatura aceite antes da regra), o do anúncio, como antes. Sem conseguir ler a cópia, nada se grava.
+  let aluguel: number;
+  try {
+    aluguel = acordada ? acordada.valorMensal : await aluguelSemProposta(admin, lead.id as string, Number(imovel?.monthly_price));
+  } catch {
+    return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
+  }
   if (!imovel || imovel.owner_id !== user.id || !(aluguel > 0)) {
     return { ok: false, error: "Imóvel sem valor de aluguel." };
   }

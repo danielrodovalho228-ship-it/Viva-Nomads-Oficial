@@ -69,6 +69,7 @@ import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 import { iconeDaComodidade } from "@/lib/anuncio/comodidades-icones";
 import { calcularTudoIncluido } from "@/lib/precos";
 import { normalizarLimpezaEstadia } from "@/lib/anuncio/limpeza-estadia";
+import { TEXTO_AVISO_ACEITES, avisoDosAceites } from "@/lib/contrato/valores-do-aceite";
 import { MedirInternet } from "@/components/anuncio/medir-internet";
 import { SugestoesDasFotos } from "@/components/niveis/sugestoes-fotos";
 import { NivelNoCadastro } from "@/components/niveis/nivel-cadastro";
@@ -109,6 +110,7 @@ export function EditarImovelClient({
   instrucaoSaidaInicial = "",
   rascunhoDasRespostas = null,
   rascunhoIlegivel = false,
+  aceitesPorAssinar = 0,
 }: {
   property: Property;
   demo: boolean;
@@ -122,6 +124,8 @@ export function EditarImovelClient({
   rascunhoDasRespostas?: Record<string, unknown> | null;
   /** ORDEM-DUET-1907: a leitura do rascunho falhou — a prontidão não dá nada por respondido. */
   rascunhoIlegivel?: boolean;
+  /** ORDEM-2403, adendo: propostas/candidaturas aceites ainda sem assinatura (mudar um valor não as alcança). */
+  aceitesPorAssinar?: number;
 }) {
   // ── Estado editável (prefill do imóvel carregado) ──────────────────────────
   const [title, setTitle] = useState(property.title ?? "");
@@ -168,6 +172,15 @@ export function EditarImovelClient({
   const [maxGuests, setMaxGuests] = useState(String(property.maxGuests || ""));
   const [monthlyPrice, setMonthlyPrice] = useState(String(property.monthlyPrice || ""));
   const [condoFee, setCondoFee] = useState(String(property.condoFee || ""));
+  // ORDEM-2403, adendo: os valores aceites não mudam com o anúncio — o editor avisa, na secção do valor que mudou.
+  const valoresGravados = { monthlyPrice: String(property.monthlyPrice || ""), condoFee: String(property.condoFee || ""), limpeza: property.limpezaEstadia };
+  const avisoNoPreco = avisoDosAceites(aceitesPorAssinar, valoresGravados, { ...valoresGravados, monthlyPrice, condoFee });
+  const avisoNaLimpeza = avisoDosAceites(aceitesPorAssinar, valoresGravados, { ...valoresGravados, limpeza });
+  const notaAceites = (
+    <p className="mt-3 rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink" role="status" data-testid="editar-aviso-aceites">
+      {TEXTO_AVISO_ACEITES}
+    </p>
+  );
   // Negociação (prompt 27, item 5): o anúncio publicado abre ESTE editor, que não tinha o bloco do passo 4.
   const [negociacao, setNegociacao] = useState<Negociacao>(property.negociacao ?? NEGOCIACAO_PADRAO);
   const [limites, setLimites] = useState<LimitesPrivados>({ valorMinimo: null, limpezasMax: null });
@@ -773,6 +786,7 @@ export function EditarImovelClient({
           </div>
           <div className="mt-4">
             <LimpezaEstadiaCampos value={limpeza} onChange={setLimpeza} />
+            {avisoNaLimpeza && notaAceites}
           </div>
           {property.privacidade && (
             <div className="mt-4">
@@ -842,6 +856,7 @@ export function EditarImovelClient({
               </strong>
             </p>
           )}
+          {avisoNoPreco && notaAceites}
         </Section>
 
         {/* Negociação: o mesmo bloco do passo 4 do cadastro (Preço e disponibilidade). */}

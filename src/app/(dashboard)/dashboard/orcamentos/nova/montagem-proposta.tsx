@@ -11,7 +11,7 @@ import { CampoData } from "@/components/ui/campo-data";
 import { enviarProposta, type DadosMontagem } from "@/lib/data/propostas-actions";
 import { calcularTotais, diasDosTermos, MOTIVOS_DESCONTO, VALIDADES_DIAS, validarTermos, type TermosProposta } from "@/lib/propostas/regras";
 import { DIAS_MIN_ESTADIA, diasMaxEstadiaVigente, mesesCompletos, mesesDeReferencia } from "@/lib/estadia-em-dias";
-import { formatBRLExato, periodoPorExtenso, precoDaProposta, rotuloTotalDaEstadia } from "@/lib/precos";
+import { AJUDA_CONTAS_FIXAS, formatBRLExato, periodoPorExtenso, precoDaProposta, ROTULO_CONTAS_FIXAS, rotuloTotalDaEstadia } from "@/lib/precos";
 import { diasDaSelecao } from "@/lib/imovel/selecao-estadia";
 import { descontoParaMeses } from "@/lib/anuncio/negociacao";
 import { textoTaxaPainel } from "@/lib/cobranca/regra";
@@ -153,7 +153,7 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
               <Campo rotulo="Condomínio (R$/mês)">
                 <CampoReais semPrefixo centavos value={t.condominio || null} onChange={(v) => set("condominio", v ?? 0)} />
               </Campo>
-              <Campo rotulo="Consumo estimado (R$/mês)">
+              <Campo rotulo={ROTULO_CONTAS_FIXAS} ajuda={AJUDA_CONTAS_FIXAS}>
                 <CampoReais semPrefixo centavos value={t.consumo || null} onChange={(v) => set("consumo", v ?? 0)} />
               </Campo>
               <Campo rotulo="Limpezas por mês">

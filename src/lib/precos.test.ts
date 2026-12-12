@@ -132,7 +132,9 @@ test("PROP-2: a proposta real — 3.200 + consumo 200 = 3.400/mês; 4 × 3.400 +
     assert.equal(r.mensal, mensal);
     assert.equal(r.totalPorMes, mes);
     assert.equal(r.totalContrato, contrato);
-    assert.deepEqual(r.parcelasMes, [{ rotulo: ROTULO_MENSAL, valor: mensal }, { rotulo: "Consumo estimado", valor: 200 }]);
+    // ASSERÇÃO ALTERADA no #4563, item 9 (decisão do coordenador): antes "Consumo estimado"; o rótulo das contas passa a
+    // "Contas (valor fixo por mês)", palavra por palavra. Mesma força: igualdade exata da lista e da linha.
+    assert.deepEqual(r.parcelasMes, [{ rotulo: ROTULO_MENSAL, valor: mensal }, { rotulo: "Contas (valor fixo por mês)", valor: 200 }]);
     // Bate com o cálculo que grava a versão (os totais nunca divergem da proposta).
     const t = calcularTotais({ valorBase: mensal, descontoPct: 0, descontoValor: 0, motivoDesconto: null, descontoEstadiaPct: 0, dataEntrada: "2026-11-01", ...base });
     assert.equal(r.totalPorMes, t.totalMensal);
@@ -160,11 +162,15 @@ test("PROP-2: Fechamento com proposta aceita = preço da proposta; 1º pagamento
   const imovel = { monthlyPrice: 3500, condoFee: 300, utilitiesMode: "fixed", utilitiesEstimate: 280, limpezaEstadia: { valorMes: 180, porMes: 2 }, prepFee: 600 } as unknown as Parameters<typeof precoDoFechamento>[0];
   const acordo = { valorMensal: 3200, meses: 4, termos: { condominio: 0, consumo: 200, limpezasMes: 0, valorLimpeza: 0, taxaPet: 0, limpezaUnica: 450 } };
   const f = precoDoFechamento(imovel, acordo, 6);
-  assert.deepEqual(f.parcelasMes, [{ rotulo: ROTULO_MENSAL_F, valor: 3200 }, { rotulo: "Consumo estimado", valor: 200 }]);
+  // ASSERÇÃO ALTERADA no #4563, item 9 (decisão do coordenador): antes "Consumo estimado"; o rótulo das contas passa a
+  // "Contas (valor fixo por mês)", palavra por palavra. Mesma força: igualdade exata da lista e da linha.
+  assert.deepEqual(f.parcelasMes, [{ rotulo: ROTULO_MENSAL_F, valor: 3200 }, { rotulo: "Contas (valor fixo por mês)", valor: 200 }]);
   assert.equal(f.meses, 4, "os meses da proposta, não o seletor");
   assert.equal(f.totalContrato, 14050);
   assert.equal(primeiroPagamentoDoPreco(f), 3850);
-  assert.equal(parcelaDoMes(f, "Consumo", "Água"), 200);
+  // ASSERÇÃO ALTERADA no #4563, item 9: antes parcelaDoMes(f, "Consumo", "Água"); a tela do Fechamento passa a procurar
+  // também pelo rótulo novo (closing-flow.tsx), e a asserção segue a mesma chamada da tela, com o mesmo valor.
+  assert.equal(parcelaDoMes(f, "Contas (valor fixo por mês)", "Consumo", "Água"), 200);
   // Proposta antiga sem termos: valor acordado com as parcelas do anúncio (nunca some o acordo).
   const semTermos = precoDoFechamento(imovel, { valorMensal: 3200, meses: 4 }, 6);
   assert.equal(semTermos.mensal, 3200);
