@@ -82,7 +82,8 @@ test.describe("T36 — Cadastro completo, do CPF ao fechamento", () => {
     // o anúncio novo pode ir à revisão com o documento em análise (a Central só o põe no ar com o documento aprovado).
     await donoPage.goto(`/dashboard/imoveis/${ids.imovel}/editar`, { waitUntil: "networkidle" });
     await expect(donoPage.getByTestId("documento-em-analise")).toContainText("em análise pela equipe — pode enviar", { timeout: 15_000 });
-    await expect(donoPage.getByRole("button", { name: "Publicar", exact: true })).toBeEnabled();
+    // O Publicar só liga depois do aceite do termo de IA (o passo 4 trata disso); o documento já não está no que falta.
+    await expect(donoPage.locator("main")).not.toContainText(/Falta para publicar:[^\n]*Documento do imóvel/);
     expect(await statusDoImovel(ids.imovel!)).toBe("draft");
     await donoPage.screenshot({ path: "tests/laboratorio/saida/t36-1-documento-em-analise.png", fullPage: true });
 
