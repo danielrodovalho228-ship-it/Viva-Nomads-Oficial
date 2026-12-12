@@ -95,6 +95,7 @@ export const TELAS_ADMIN = [
   "/admin/qualidade",
   "/admin/registo",
   "/admin/equipe",
+  "/admin/dinheiro",
   "/admin/revisao-anuncios",
 ] as const;
 

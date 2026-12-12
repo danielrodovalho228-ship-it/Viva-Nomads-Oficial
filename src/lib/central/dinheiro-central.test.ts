@@ -51,6 +51,9 @@ test("a saída já passada fica por fazer; passado o prazo da devolução, atras
   assert.equal(r.porFazer, 2);
   assert.equal(r.atrasadas, 1);
   assert.equal(r.proxima, null);
+  // Saída 25/11: o parecer venceu a 02/12, mas a devolução só vence depois — por fazer, ainda não atrasada.
+  const p = resumoDasCaucoes([c({ contratoId: "p", saida: "2026-11-25" })], new Set(), "2026-12-12");
+  assert.deepEqual([p.porFazer, p.atrasadas], [1, 0]);
   // A saída de hoje ainda é "a mais próxima", não "por fazer".
   const h = resumoDasCaucoes([c({ contratoId: "h", saida: "2026-12-12" })], new Set(), "2026-12-12");
   assert.deepEqual([h.porFazer, h.proxima?.saida], [0, "2026-12-12"]);
@@ -87,7 +90,8 @@ test("o servidor: cauções confirmadas e não anuladas; devolvida por acerto co
   assert.match(s, /export const ACERTOS_QUE_DEVOLVEM = \["devolvida_integral", "desconto_confirmado"\] as const;/);
   assert.match(s, /\.from\("caucao_acertos"\)\.select\("contrato_id"\)\.in\("contrato_id", ids\)\.in\("status", \[\.\.\.ACERTOS_QUE_DEVOLVEM\]\)/);
   assert.match(s, /\.from\("caucao_prazos"\)\.select\("contrato_id"\)\.in\("contrato_id", ids\)\.not\("devolvida_em", "is", null\)/);
-  assert.match(s, /\.gte\("confirmado_em", `\$\{hoje\}T00:00:00-03:00`\)/);
+  assert.match(s, /const inicio = instanteBRT\(hoje\);/);
+  assert.match(s, /\.gte\("confirmado_em", inicio\.toISOString\(\)\)/);
   assert.match(s, /return !contratoFora\(\[c\?\.tenant_id, c\?\.properties\?\.owner_id\], fora\);/);
   assert.match(s, /if \(acertos\.error \|\| prazos\.error\) throw/);
 });

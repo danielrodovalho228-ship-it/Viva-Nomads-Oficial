@@ -6,6 +6,7 @@ import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { saidaDoContrato } from "@/lib/caucao/prazos";
+import { instanteBRT } from "@/lib/datas-brasilia";
 import { contratoFora, type CaucaoDoContrato } from "./dinheiro-central";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -58,12 +59,14 @@ export async function lerCaucoesRecebidas(admin: Admin): Promise<CaucaoDoContrat
 
 /** Os pagamentos que o morador confirmou hoje (Brasília), não anulados, sem as contas de teste e as da equipe. */
 export async function contarPagamentosDeHoje(admin: Admin, fora: ReadonlySet<string>, hoje: string): Promise<number> {
+  const inicio = instanteBRT(hoje);
+  if (!inicio) throw new Error("Dia inválido.");
   const { data, error } = await admin
     .from("pagamentos_bloco")
     .select("contrato_id")
     .eq("confirmado_pelo_inquilino", true)
     .is("anulado_em", null)
-    .gte("confirmado_em", `${hoje}T00:00:00-03:00`)
+    .gte("confirmado_em", inicio.toISOString())
     .limit(2000);
   if (error) throw new Error("Não foi possível ler os pagamentos de hoje.");
   const linhas = (data ?? []) as { contrato_id: string }[];
