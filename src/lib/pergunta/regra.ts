@@ -12,6 +12,13 @@
   • Limites contra abuso (cerca 4): LIMITE_PERGUNTAS_CONTA por conta e LIMITE_PERGUNTAS_ANUNCIO por conta e anúncio,
     em 24 h, com recusa clara.
   Exceção aos degraus do Prompt 49 (auth/degraus.ts): a identidade só é pedida no pré-aceite — salvo nesta pergunta.
+  Decisões do Gerente sobre as dúvidas da Pista 3 (veredito do #4585), registadas aqui:
+  • O pedido de visita e a candidatura seguem os degraus, como já estava decidido; o texto livre deles passa pelo
+    filtro de sempre e não vira canal da pergunta.
+  • Depois de existir conversa ou candidatura aberta pelos caminhos próprios, o chat é livre: é o querido.
+  • A porta fechada (0393): a política de public.messages já não aceita o "1.º contato sobre anúncio ativo" pela
+    sessão. A pergunta ao proprietário só nasce aqui (requestLead, com a CAF dos dois lados, os tectos e o tapar); o
+    pedido de reserva e o de visita (mensagens fixas) gravam pelo acesso de serviço.
 */
 import type { EstadoIdentidade } from "../identidade/estado.ts";
 import { dataIdentidade } from "../identidade/estado.ts";
