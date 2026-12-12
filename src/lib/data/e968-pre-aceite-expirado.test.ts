@@ -56,6 +56,8 @@ test("E968 (ORDEM-DUET-073): lead no estado terminal 'expired' — ao morador 'N
   assert.equal(situacaoCandidatura("expired").label, "Não seguiu adiante");
   const tela = ler("src/app/(dashboard)/dashboard/leads/leads-client.tsx");
   assert.match(tela, /if \(persisted === "expired"\) return "expired";/);
-  assert.match(tela, /st === "expired" \? \(/);
+  // Asserção alterada (E1467, 12/12): o expirado não tem Aceitar/Recusar, e o estado único do cartão diz "Expirado".
+  assert.match(tela, /\{open \|\| st === "expired" \|\| st === "rejected" \? null :/);
+  assert.match(tela, /estadoDoInteressado\(st\)\.rotulo/);
   assert.match(ler("src/lib/propostas/pre-aceitacao-servidor.ts"), /else await encerrarLead\(admin, l\);/);
 });

@@ -15,7 +15,8 @@ import type { ModoRota } from "@/lib/rotas/tempo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/data/properties";
 import { visivelPublicamente } from "@/lib/anuncio/visibilidade-publica";
-import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
+import { despacharProativos, despacharTodosProativos } from "@/lib/notifications/proativos-servidor";
+import { avisoDaBuscaDescartado, enfileirarAvisoDoAnuncio, podeAvisarDoAnuncio } from "@/lib/notifications/aviso-do-anuncio-servidor";
 import { imovelBateComBusca, type MinutosAte } from "@/lib/busca/alerta-busca";
 
 interface BuscaLinha {
@@ -42,12 +43,10 @@ async function minutosDoImovel(admin: NonNullable<ReturnType<typeof createAdminC
   return (d, modo) => tempos.get(chave(d, modo));
 }
 
-/** A pendência da busca × imóvel que a fila não aceitou fica marcada (enviado_em), como a da busca desligada. */
-async function descartarOrigem(admin: NonNullable<ReturnType<typeof createAdminClient>>, buscaId: string, imovelId: string): Promise<void> {
-  await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", buscaId).eq("imovel_id", imovelId).is("enviado_em", null);
-}
-
-/** Imóvel acabou de ser PUBLICADO: registra e avisa as buscas salvas que ele atende. Best-effort. */
+/**
+ * Imóvel acabou de ser PUBLICADO (ou reactivado, E1450): registra e avisa as buscas salvas que ele atende, com a guarda
+ * dos 30 dias por morador e anúncio. Best-effort.
+ */
 export async function avisarBuscasDoImovel(imovelId: string): Promise<{ combinam: number; enviados: number }> {
   const admin = createAdminClient();
   if (!admin) return { combinam: 0, enviados: 0 };
@@ -63,17 +62,18 @@ export async function avisarBuscasDoImovel(imovelId: string): Promise<{ combinam
   const pessoas = new Set<string>();
   for (const busca of combinam) {
     try {
-      // Chave única (busca, imóvel): reenviar a publicação não duplica o aviso.
-      const { error } = await admin.from("alertas_busca_envios").insert({ busca_id: busca.id, imovel_id: imovelId });
-      if (error) continue;
       // A fila é por (pessoa, imóvel): duas buscas da mesma pessoa que acham este imóvel dão um cartão só.
-      // Reativação: a fila não aceita (o morador já foi avisado deste anúncio nos últimos 30 dias, ou já o tem na fila)?
-      // A origem fica descartada — senão o disparo diário voltava a tentar e o aviso saía depois do prazo.
-      if (!(await enfileirarProativo(admin, { usuarioId: busca.usuario_id, evento: "saved_search_match", refId: imovelId, extra: { busca_id: busca.id } }))) {
-        await descartarOrigem(admin, busca.id, imovelId);
-        continue;
-      }
-      pessoas.add(busca.usuario_id);
+      const nestaRonda = pessoas.has(busca.usuario_id);
+      // E1450: a guarda dos 30 dias (os dois canais): o morador avisado deste anúncio há 30 dias ou menos, pela busca
+      // ou pelo pedido, não é avisado de novo, e o par nem se regista (o disparo diário não o manda depois).
+      if (!nestaRonda && !(await podeAvisarDoAnuncio(admin, busca.usuario_id, imovelId))) continue;
+      // Chave única (busca, imóvel). Par já registado: o anúncio volta (reactivado ou republicado) depois da janela e
+      // a guarda deixou — o aviso sai de novo.
+      const { error } = await admin.from("alertas_busca_envios").insert({ busca_id: busca.id, imovel_id: imovelId });
+      if (error && error.code !== "23505") continue;
+      // A segunda busca da mesma pessoa só regista o par: o cartão desta pessoa já está na fila (a guarda barra-o).
+      if (nestaRonda) continue;
+      if (await enfileirarAvisoDoAnuncio(admin, { usuarioId: busca.usuario_id, evento: "saved_search_match", imovelId, extra: { busca_id: busca.id } })) pessoas.add(busca.usuario_id);
     } catch (e) {
       console.error("[avisarBuscasDoImovel] falha:", e);
     }
@@ -92,8 +92,8 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
   if (!admin) return { buscas: 0, enviados: 0 };
   // Achado 120: leitura que falha não decide nada. Antes, sem as buscas, cada pendência parecia de busca apagada/desligada
   // e era marcada como enviada ("descartada") — os alertas se perdiam. Agora a rodada só segue para o despacho.
-  const { data: linhas, error: erroLinhas } = await admin.from("alertas_busca_envios").select("busca_id, imovel_id").is("enviado_em", null).limit(1000);
-  const pend = erroLinhas ? [] : ((linhas ?? []) as { busca_id: string; imovel_id: string }[]);
+  const { data: linhas, error: erroLinhas } = await admin.from("alertas_busca_envios").select("busca_id, imovel_id, criado_em").is("enviado_em", null).limit(1000);
+  const pend = erroLinhas ? [] : ((linhas ?? []) as { busca_id: string; imovel_id: string; criado_em: string | null }[]);
   const ids = [...new Set(pend.map((l) => l.busca_id))];
   const { data: bs, error: erroBuscas } = ids.length ? await admin.from("buscas_salvas").select("id, usuario_id, alerta_ativo").in("id", ids) : { data: [], error: null };
   if (erroLinhas || erroBuscas) console.error("[alerta-busca] leitura falhou; as pendências ficam para a próxima rodada");
@@ -106,9 +106,19 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
         await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
         continue;
       }
-      if (!(await enfileirarProativo(admin, { usuarioId: b.usuario_id, evento: "saved_search_match", refId: l.imovel_id, extra: { busca_id: l.busca_id } }))) {
-        await descartarOrigem(admin, l.busca_id, l.imovel_id);
+      // V1 (varredura da Code 2): o aviso deste par já foi descartado na fila (avisos desligados ou anúncio indisponível) →
+      // o par fecha-se como o descarte do alerta desligado logo acima (enviado_em preenchido: não volta ao cron; cortado_em
+      // é só do interruptor, E1316). Antes ficava pendente e cada dia entrava um aviso novo com o ciclo do dia, descartado
+      // outra vez, para sempre.
+      if (await avisoDaBuscaDescartado(admin, b.usuario_id, l.imovel_id, l.criado_em)) {
+        const { error: erroFecho } = await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
+        if (erroFecho) console.error("[alerta-busca] fecho do par descartado falhou", { codigo: erroFecho.code });
+        continue;
       }
+      // E1450: a MESMA porta do aviso na hora — a guarda dos 30 dias (sem ela, o par pendente juntava um segundo aviso do
+      // mesmo anúncio) e, depois da janela, o ciclo do dia na chave (sem ele, a chave do aviso antigo barrava este em
+      // silêncio e o par ficava pendente para sempre — achado da Pista 3).
+      await enfileirarAvisoDoAnuncio(admin, { usuarioId: b.usuario_id, evento: "saved_search_match", imovelId: l.imovel_id, extra: { busca_id: l.busca_id } });
     }
   }
   const r = await despacharTodosProativos();
