@@ -80,9 +80,10 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, `/dashboard/orcamentos/nova?interessado=${ids.lead}`);
-    await expect(page.getByRole("button", { name: /enviar proposta/i })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("ver-previa")).toBeVisible({ timeout: 20_000 });
     await expect(page.locator("main")).toContainText("31 dias");
-    await page.getByRole("button", { name: /enviar proposta/i }).click();
+    await page.getByTestId("ver-previa").click(); // fatia 1 (#4603): o envio passa pela prévia
+    await page.getByTestId("enviar-proposta").click();
     await page.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     ids.proposta = page.url().split("/").pop()!;
 
