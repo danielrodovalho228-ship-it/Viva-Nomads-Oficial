@@ -17,6 +17,7 @@ import { DegrausPerfil } from "@/components/account/degraus-perfil";
 import { RedesPrivadas } from "@/components/account/redes-privadas";
 import { SUBTITULO_PAPEIS } from "@/lib/conta/tela-papeis";
 import { ALIAS_SECAO, type SecaoConta } from "@/lib/conta/secoes";
+import { TEXTO_COMO_ME_VEEM } from "@/lib/conta/minha-conta";
 import { getPerfilInicial } from "@/lib/data/perfil-actions";
 import { meuPerfilPublico } from "@/lib/data/papeis-actions";
 import { usuarioDaSessaoServidor } from "@/lib/auth/sessao-servidor";
@@ -33,7 +34,7 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
   if (bruta === "perfil-publico")
     // E898: subtela do Perfil na casca (menu lateral com Perfil ativo; "← Perfil" no topo), não fora dela.
     return (
-      <CascaConta ativo="perfil" subtela titulo="Seu perfil público" subtitulo="O que os outros veem de você.">
+      <CascaConta ativo="perfil" subtela titulo="Como os outros me veem" subtitulo={TEXTO_COMO_ME_VEEM}>
         <SeuPerfilPublico />
       </CascaConta>
     );

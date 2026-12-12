@@ -33,6 +33,9 @@ export interface MeuPerfilPublico {
   ehDono: boolean;
   /** Link da página pública, quando ela existe (quem anuncia). */
   href: string | null;
+  /** Minha conta F1: a identidade está confirmada (fonte única). A leitura que falhou conta como não confirmada aqui:
+   * esta prévia é da própria pessoa, e "Confirmada" só aparece quando é verdade. */
+  identidadeConfirmada: boolean;
 }
 
 export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
@@ -50,6 +53,7 @@ export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
   const dono = temImovel ? await getPerfilProprietario(user.id) : null;
   const papel = papelDoPerfilPublico(temImovel, !!dono);
   if (papel === "falha") throw new Error("Não foi possível ler o seu perfil.");
+  const identidadeConfirmada = admin ? (await estadoIdentidade(admin, user.id).catch(() => null))?.estado === "confirmada" : false;
   if (papel === "dono" && dono) {
     return {
       nome: dono.nome,
@@ -63,6 +67,7 @@ export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
       resposta: dono.resposta,
       ehDono: true,
       href: `/proprietario/${user.id}`,
+      identidadeConfirmada,
     };
   }
   // Morador: o que o dono vê no cartão de quem pede (nome curto, foto, cidade, frase e idiomas).
@@ -82,6 +87,7 @@ export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
     resposta: null,
     ehDono: false,
     href: null,
+    identidadeConfirmada,
   };
 }
 

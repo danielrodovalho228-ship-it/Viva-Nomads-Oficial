@@ -28,6 +28,7 @@ import { useAuthStore } from "@/lib/store";
 import { useViewMode } from "@/lib/roles";
 import { nomeParaAvatar } from "@/lib/display-name";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { linhaContato, TEXTO_FOTO_CONVITE, TEXTO_PERFIL_QUEM_VE } from "@/lib/conta/minha-conta";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 export const SUBTITULO_PERFIL = "Gerencie suas informações pessoais e como os proprietários veem seu perfil.";
@@ -201,6 +202,12 @@ export function PerfilTela({ inicial, previaInicial }: { inicial?: PerfilInicial
               <h2 id="perfil-foto-titulo" className="font-title text-xl font-semibold text-ink max-sm:sr-only">
                 Foto do perfil
               </h2>
+              {/* Minha conta F1 (tela 2): sem foto, um convite — nunca uma obrigação (nada trava por falta dela). */}
+              {!temFoto && (
+                <p className="max-w-xs text-center text-sm text-muted sm:text-left" data-testid="perfil-foto-convite">
+                  {TEXTO_FOTO_CONVITE}
+                </p>
+              )}
               <EnviarFoto temFoto={temFoto} variante="botao" testId="topo-foto" />
               {temFoto && (
                 <button
@@ -248,6 +255,27 @@ export function PerfilTela({ inicial, previaInicial }: { inicial?: PerfilInicial
               Cidade onde você mora
               <input id="perfil-cidade" data-testid="perfil-cidade" className={`${CAMPO} mt-1`} value={cidade} maxLength={60} onChange={(e) => setCidade(e.target.value)} placeholder="Ex.: Uberlândia (MG)" />
             </label>
+            {/* Minha conta F1 (tela 2): o e-mail e o telefone com o estado. Mudam em "Meus dados"; nunca aparecem a ninguém. */}
+            <dl className="grid gap-3 text-sm" data-testid="perfil-contatos">
+              <div>
+                <dt className="text-muted">E-mail</dt>
+                <dd className="break-words font-semibold text-ink" data-testid="perfil-email">
+                  {linhaContato(p.email, p.emailConfirmado)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Telefone</dt>
+                <dd className="break-words font-semibold text-ink" data-testid="perfil-telefone">
+                  {linhaContato(p.telefoneNumero, p.telefoneVerificado)}
+                </dd>
+              </div>
+              <Link href="/dashboard/conta/dados" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-2" data-testid="perfil-contatos-mudar">
+                Mudar o e-mail ou o telefone
+              </Link>
+            </dl>
+            <p className="text-xs text-muted" data-testid="perfil-quem-ve">
+              {TEXTO_PERFIL_QUEM_VE}
+            </p>
           </div>
           <Button type="button" className="mt-6 hidden w-full lg:inline-flex" onClick={salvar} disabled={salvando || !bioCheck.ok} data-testid="perfil-salvar">
             {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar alterações

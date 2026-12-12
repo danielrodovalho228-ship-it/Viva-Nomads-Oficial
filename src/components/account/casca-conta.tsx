@@ -5,6 +5,7 @@ import { VoltarCelular } from "@/components/ui/voltar-celular";
 import { VoltarLista } from "@/components/ui/voltar-lista";
 import { LINHA_FECHAMENTO_CONTA } from "@/lib/conta/secoes";
 import { Bell, CircleHelp, CreditCard, FileText, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
+import { TopoMinhaConta } from "./topo-minha-conta";
 import { SECOES_MENU_CONTA, itemDaSecao, type ItemSecao, type SecaoConta } from "@/lib/conta/secoes";
 import { cn } from "@/lib/utils";
 import { CASCA_SOMBRA_CARTOES, ROTULO_MENU_CONTA, SOMBRA_CARTAO_CONTA, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
@@ -90,6 +91,9 @@ export function CascaConta({
           dele (p-8) — então top-0: o menu nasce na linha do título, como nos mockups, e ao rolar para a 32 px do topo.
           Com top-24 ele nascia 96 px abaixo do título em toda tela longa e "pulava" de altura entre as seções (só
           Avaliações, curta, ficava no lugar). */}
+      {/* Minha conta F1 (tela 1, computador): o cartão de quem é, por cima da lista — fora do <nav> (não é navegação). */}
+      <div className="hidden space-y-3 lg:sticky lg:top-0 lg:block">
+      {!provisoria && <TopoMinhaConta />}
       <nav aria-label="Conta" className={cn("hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block", SOMBRA_CARTAO_CONTA)} data-testid={tid("conta-menu-lateral")}>
         <p className={cn("px-3 pb-2 pt-1", ROTULO_MENU_CONTA)}>Conta</p>
         <ul className="grid gap-1">
@@ -115,6 +119,7 @@ export function CascaConta({
           })}
         </ul>
       </nav>
+      </div>
       <div className="min-w-0">
         {!topoDireita && <div className="mb-6">{cabecalho}</div>}
         {topoDireita && <div className="mb-6 xl:hidden">{cabecalho}</div>}

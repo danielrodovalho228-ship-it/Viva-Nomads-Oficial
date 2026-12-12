@@ -34,5 +34,6 @@ test("E69 + E176: o voltar padrão é a Conta; a subtela (Sair da Viva) tem '←
   // (filha do Perfil, que antes abria fora da casca), com "← Perfil" no topo.
   const secao = ler("app/(dashboard)/dashboard/conta/[secao]/page.tsx");
   assert.doesNotMatch(secao.slice(secao.indexOf("const secao =")), /<CascaConta[^>]*\bsubtela\b/);
-  assert.match(secao.slice(0, secao.indexOf("const secao =")), /<CascaConta ativo="perfil" subtela titulo="Seu perfil público"/);
+  // Asserção alterada (Minha conta F1, mockup f8ec611c tela 6, 12/12/2026): a subtela chama-se "Como os outros me veem".
+  assert.match(secao.slice(0, secao.indexOf("const secao =")), /<CascaConta ativo="perfil" subtela titulo="Como os outros me veem"/);
 });

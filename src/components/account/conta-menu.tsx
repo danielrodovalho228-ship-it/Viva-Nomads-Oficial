@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Bell, ChevronRight, CircleHelp, CreditCard, FileText, Handshake, LayoutDashboard, LogOut, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
+import { ArrowLeftRight, Bell, ChevronRight, CircleHelp, CreditCard, Eye, FileText, Handshake, LayoutDashboard, LogOut, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
 import { atalhosDaConta } from "@/lib/conta/atalhos-da-conta";
 import { useContaDaCasca } from "./conta-da-casca";
 import { useAvisos } from "@/components/painel/sino-avisos";
@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 import { SECOES_MENU_CONTA, type ItemSecao } from "@/lib/conta/secoes";
 import { useSair } from "./use-sair";
 import { FechamentoConta } from "./casca-conta";
+import { TopoMinhaConta } from "./topo-minha-conta";
+import { ITEM_COMO_ME_VEEM } from "@/lib/conta/minha-conta";
 
 const ICONES_SECAO: Record<ItemSecao["icone"], React.ComponentType<{ className?: string }>> = {
   UserRound,
@@ -67,7 +69,11 @@ export function ContaMenu() {
     {
       titulo: "Conta",
       // E493: sem a Ajuda (a porta dela é o "Ajuda" do menu da Conta, no avatar).
-      itens: SECOES_MENU_CONTA.map((s) => ({ href: s.href, label: s.rotuloMenu ?? s.rotulo, descricao: s.descricao, icon: ICONES_SECAO[s.icone], selo: s.id === "notificacoes" })),
+      itens: [
+        ...SECOES_MENU_CONTA.map((s) => ({ href: s.href, label: s.rotuloMenu ?? s.rotulo, descricao: s.descricao, icon: ICONES_SECAO[s.icone], selo: s.id === "notificacoes" })),
+        // Minha conta F1 (tela 1): a porta de "Como os outros me veem" (a prévia do que os outros abrem).
+        { href: ITEM_COMO_ME_VEEM.href, label: ITEM_COMO_ME_VEEM.rotulo, descricao: ITEM_COMO_ME_VEEM.descricao, icon: Eye },
+      ],
     },
     // E1404: o que vivia no menu do avatar (troca de modo, Parceiro, Ajuda, Painel admin), antes do Sair.
     { titulo: null, id: "atalhos", itens: atalhos },
@@ -85,6 +91,8 @@ export function ContaMenu() {
       <h1 className="font-title text-[28px] font-semibold leading-tight text-ink" data-testid="conta-h1">
         Conta
       </h1>
+      {/* Minha conta F1 (tela 1): o cartão de quem é, antes da lista. */}
+      <TopoMinhaConta />
       {grupos
         .filter((g) => g.itens.length > 0)
         .map((g, i) => (

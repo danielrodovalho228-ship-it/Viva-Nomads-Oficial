@@ -385,6 +385,10 @@ export interface MeuPerfilPublico {
   /** CONTA-A: o nome da conta (topo e espelho) e o e-mail confirmado (pílula do espelho). */
   nome: string;
   emailConfirmado: boolean;
+  /** Minha conta F1 (tela 2): o e-mail e o telefone da conta, com o estado — só a própria pessoa os vê, nunca os outros. */
+  email: string;
+  telefoneNumero: string;
+  telefoneVerificado: boolean;
 }
 
 export async function getMeuPerfilPublico(): Promise<MeuPerfilPublico | null> {
@@ -396,7 +400,7 @@ export async function getMeuPerfilPublico(): Promise<MeuPerfilPublico | null> {
   if (!user) return null;
   const adminDoc = createAdminClient();
   const [{ data, error }, { count, error: erroImoveis }, fone, doc] = await Promise.all([
-    supabase.from("profiles").select("bio, idiomas, cidade, avatar_url, professional_category, motivo_estadia, full_name, role").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("bio, idiomas, cidade, avatar_url, professional_category, motivo_estadia, full_name, role, phone").eq("id", user.id).maybeSingle(),
     supabase.from("properties").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
     getTelefoneEstado().catch(() => null),
     // Documento: lido pelo servidor (cliente de serviço); só o "tem/não tem" sai daqui.
@@ -416,6 +420,9 @@ export async function getMeuPerfilPublico(): Promise<MeuPerfilPublico | null> {
     telefone: itemTelefoneNoMedidor(fone),
     nome: ((data?.full_name as string | null) ?? "").trim(),
     emailConfirmado: !!user.email_confirmed_at,
+    email: user.email ?? "",
+    telefoneNumero: ((data?.phone as string | null) ?? "").trim(),
+    telefoneVerificado: fone?.verificado === true,
     cadastro: (() => {
       const d = {
         nome: (data?.full_name as string | null) ?? null,

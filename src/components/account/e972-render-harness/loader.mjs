@@ -13,6 +13,8 @@ const STUBS = {
   "lucide-react": H + ["UserRound", "Star", "Users", "FileText", "Shield", "ShieldCheck", "Bell", "CreditCard", "CircleHelp"].map((n) => `export const ${n} = ${ICONE};`).join("\n"),
   "@/components/ui/voltar-celular": H + `export function VoltarCelular(p) { return h("a", { href: p.padrao, className: p.className }, p.rotulo); }`,
   "@/components/ui/voltar-lista": H + `export function VoltarLista(p) { return h("a", { href: p.href }, p.rotulo); }`,
+  // Minha conta F1: o cartão de quem é lê no servidor (Server Action); no 1º quadro ele não pinta nada (estado vazio).
+  "./topo-minha-conta": `export function TopoMinhaConta() { return null; }`,
 };
 
 export async function resolve(spec, ctx, next) {
