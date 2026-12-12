@@ -92,7 +92,13 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
     if (atual === "comodidades") await naParteComodidades(page, 3);
     // E1436 (fatia 1): as fotos vêm depois do endereço; quem passa por elas sem as 8 do mínimo sobe-as (como fazia o
     // caminho Tipo → Fotos → Endereço), para o anúncio poder publicar no fim do caminho.
-    if (atual === "fotos" && !/^8 de 8/.test((await page.getByTestId("v2-fotos-contador").textContent().catch(() => "")) ?? "")) await subirFotosMinimas(page);
+    if (atual === "fotos" && !/^8 de 8/.test((await page.getByTestId("v2-fotos-contador").textContent().catch(() => "")) ?? "")) {
+      await subirFotosMinimas(page);
+      // A análise das fotos sugere os quartos (só no campo vazio) quando acaba. Sair antes deixava-a chegar depois da
+      // ficha "O que tem dentro" preenchida para menos quartos: os quartos novos ficavam sem ficha e o Publicar travava
+      // (t2157 intermitente no lab-critico do #4587). Espera o fim da análise, como o dono que vê "Pronto".
+      await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", /^(feita|sem_sugestoes|erro)$/, { timeout: 90_000 });
+    }
     atual = passo;
     await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, passo);
