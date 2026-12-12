@@ -279,6 +279,8 @@ export async function InicioDados() {
       totalConversas={conversas ? separarAdiadas(conversas).ativas.length : null}
       totalBuscasSalvas={buscasSalvas ? buscasSalvas.length : null}
       inicioDono={inicioDono}
+      candidaturas={candidaturas}
+      conversas={conversas ? separarAdiadas(conversas).ativas : null}
       />
     </>
   );

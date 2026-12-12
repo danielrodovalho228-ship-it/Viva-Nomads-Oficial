@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consumirLimite, HORA } from "@/lib/limites";
 import { gerarIcs, ocupacoesDaExportacao, segredoCalendario, tokenCalendarioValido } from "@/lib/calendario/ical";
+import { versaoDoLinkCalendario } from "@/lib/calendario/exportacao-servidor";
 
 /**
  * iCal de exportação do imóvel (ordem 7f905568, parte 1). Link secreto (HMAC do imóvel); o Airbnb/Booking
@@ -13,15 +14,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(request: Request, ctx: { params: Promise<{ id: string; token: string }> }) {
   const { id, token } = await ctx.params;
   const limpo = token.replace(/\.ics$/i, "");
-  if (!UUID.test(id) || !tokenCalendarioValido(id, limpo, segredoCalendario())) {
-    return new NextResponse("Não encontrado.", { status: 404 });
-  }
+  if (!UUID.test(id)) return new NextResponse("Não encontrado.", { status: 404 });
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
   if (!(await consumirLimite(`ical:${id}:${ip}`, 120, HORA))) {
     return new NextResponse("Muitas consultas.", { status: 429 });
   }
   const admin = createAdminClient();
   if (!admin) return new NextResponse("Serviço indisponível.", { status: 503 });
+  // E2411: o token vale contra a versão ATUAL do link (o dono pode gerar outro; o antigo deixa de responder).
+  const versao = await versaoDoLinkCalendario(admin, id);
+  if (versao === null) return new NextResponse("Serviço indisponível.", { status: 503 });
+  if (!tokenCalendarioValido(id, limpo, segredoCalendario(), versao)) {
+    return new NextResponse("Não encontrado.", { status: 404 });
+  }
 
   const { data, error } = await admin
     .from("contracts")

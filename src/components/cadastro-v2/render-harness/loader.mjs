@@ -30,6 +30,8 @@ const STUBS = {
   // E1357: o Passo 2 real (etapa-fotos do assistente) desenha o envio do vídeo, que chama o Storage — dublê.
   "@/components/video-uploader": H + `export const VideoUploader = () => h("div", { "data-testid": "dublê-video-uploader" });`,
   "@/components/cadastro-v2/use-envio-fotos": `export const useEnvioFotos = () => ({ capa: () => {}, confirmar: () => {}, enviando: false, enviar: () => {}, erro: null, mover: () => {}, remover: () => {}, temOriginal: () => false, textoBotao: "Adicionar fotos", usarOriginal: () => {} });`,
+  // E1436: a etapa das fotos pede ao servidor a coerência do conjunto — dublê (sem veredito, nada muda na tela).
+  "@/lib/data/coerencia-actions": `export const conferirCoerenciaFotos = async () => ({ estado: "desligada" }); export const confirmarFotosDoMesmoImovel = async () => ({ ok: true });`,
   "@/components/ui/bottom-sheet": H + `export const BottomSheet = ({ open, title, testId, children }) => (open ? h("div", { "data-testid": testId, "data-titulo": title }, children) : null);`,
 };
 

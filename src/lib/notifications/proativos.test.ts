@@ -129,7 +129,10 @@ test("sem repetição: o caso de 23/10 (inquilino1 com dois pedidos que combinam
   assert.match(mig, /chave text not null unique/);
   const srv = ler("src/lib/notifications/proativos-servidor.ts");
   assert.match(srv, /\.update\(\{ envio_id: envioId, enviado_em: agora\.toISOString\(\) \}\)[\s\S]*\.is\("enviado_em", null\)/);
-  assert.match(ler("src/lib/data/pedidos-compat.ts"), /enfileirarProativo\(admin, \{ usuarioId: pedido\.inquilino_id, evento: "pedido_imovel_novo", refId: imovelId/);
+  // ASSERÇÃO ALTERADA (E1450): o aviso do pedido passa pela guarda dos 30 dias (enfileirarAvisoDoAnuncio), que põe na
+  // fila pela MESMA chave por (pessoa, imóvel) — a primeira tentativa sem ciclo.
+  assert.match(ler("src/lib/data/pedidos-compat.ts"), /enfileirarAvisoDoAnuncio\(admin, \{ usuarioId: pedido\.inquilino_id, evento: "pedido_imovel_novo", imovelId/);
+  assert.match(ler("src/lib/notifications/aviso-do-anuncio-servidor.ts"), /const aviso = \{ usuarioId: p\.usuarioId, evento: p\.evento, refId: p\.imovelId, extra: p\.extra \};\n  if \(await enfileirarProativo\(admin, aviso\)\) return true;/);
   assert.doesNotMatch(ler("src/lib/data/pedidos-compat.ts"), /pedido-imovel-novo:/);
 });
 

@@ -76,7 +76,8 @@ test("E1461: o topo público aparece em todas as larguras, o celular incluído",
 // Asserção alterada (E1427, menu único — Daniel 11/12): o E1404 tirava o topo do painel no celular e punha a Conta na 6.ª
 // aba da barra de baixo; o E1461 (12/12) repôs esse topo no celular. O menu único troca-o pela faixa curta (sino · nome ·
 // foto · ≡) em TODAS as telas com sessão e tira a aba Conta: a barra fica só com os botões de trabalho. A Conta mora no ≡
-// (lib/menu-unico/menu-unico.ts). O topo da equipe (topo-celular) fica só no /admin.
+// (lib/menu-unico/menu-unico.ts). O topo da equipe (topo-celular) fica só no /admin. O E1467 (12/12, painéis) repunha o
+// topo-celular com sino e foto no celular: a faixa cumpre o mesmo (sino com contador e foto em todas as telas com sessão).
 test("E1427: o painel tem a faixa do menu único fora do /admin (o topo da equipe fica só no /admin)", () => {
   const casca = ler("./dashboard-shell.tsx");
   assert.match(casca, /\{menuUnico \?\? <AppHeader /);

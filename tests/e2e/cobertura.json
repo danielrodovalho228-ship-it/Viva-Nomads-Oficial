@@ -4813,6 +4813,12 @@
         "t221-contrato-estado-periodo"
       ]
     },
+    "src/lib/data/blocks-actions.ts#gerarOutroLinkCalendario": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/blocks-actions.ts#linkExportacaoCalendario": {
       "personas": [
         "proprietario"
@@ -4999,6 +5005,15 @@
       ],
       "specs": [
         "t235-cartoes-compartilhaveis"
+      ]
+    },
+    "src/lib/data/cartoes-conversa-actions.ts#cartoesDaConversa": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2440-mensagens-f1-cartoes"
       ]
     },
     "src/lib/data/checkin-actions.ts#instrucoesDoContrato": {
@@ -5310,6 +5325,18 @@
       "specs": [
         "t87-denunciar-mensagem"
       ]
+    },
+    "src/lib/data/coerencia-actions.ts#conferirCoerenciaFotos": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/coerencia-actions.ts#confirmarFotosDoMesmoImovel": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
     },
     "src/lib/data/deteccao-actions.ts#analisarFotosDoAnuncio": {
       "personas": [
@@ -6807,6 +6834,15 @@
         "admin"
       ],
       "specs": []
+    },
+    "src/lib/data/retirar-contraproposta-actions.ts#retirarContraproposta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2440-mensagens-f1-cartoes"
+      ]
     },
     "src/lib/data/servicos-morador-actions.ts#atualizarEstadoPedidoServico": {
       "personas": [
