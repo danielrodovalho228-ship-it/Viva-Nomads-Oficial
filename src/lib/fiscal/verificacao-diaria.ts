@@ -22,6 +22,8 @@ export interface ResultadoDaVerificacao {
   encontrados: number;
   emitidos: number;
   semDocumento: number;
+  /** Pista 3: havia mais em falta do que o limite da rodada; o resto fica para o dia seguinte e conta como falha. */
+  foraDaRonda?: boolean;
   erro?: string;
 }
 
@@ -31,16 +33,20 @@ export async function verificarDocumentosDosPagamentos(admin: Admin, agora = new
   const confirmadosAte = new Date(agora.getTime() - JANELA_DO_DOCUMENTO_MS).toISOString();
   let ids: string[];
   try {
-    ids = await pagamentosConfirmadosSemDocumento(admin, LIMITE_DA_VERIFICACAO, { confirmadosAte });
+    // Pista 3: lê um a mais que o limite. Sem isso, com 201 em falta e os 200 da rodada gerados, a verificação passava e
+    // o 201.º ficava sem documento com o cadeado verde.
+    ids = await pagamentosConfirmadosSemDocumento(admin, LIMITE_DA_VERIFICACAO + 1, { confirmadosAte });
   } catch (e) {
     // Leitura que falha nunca passa: sem saber, não se diz que está tudo feito.
     return { ok: false, encontrados: 0, emitidos: 0, semDocumento: 0, erro: e instanceof Error ? e.message : "leitura falhou" };
   }
+  const foraDaRonda = ids.length > LIMITE_DA_VERIFICACAO;
+  ids = ids.slice(0, LIMITE_DA_VERIFICACAO);
   let emitidos = 0;
   for (const id of ids) {
     const r = await emitir(id).catch(() => ({ ok: false }));
     if (r.ok) emitidos++;
   }
   const semDocumento = ids.length - emitidos;
-  return { ok: semDocumento === 0, encontrados: ids.length, emitidos, semDocumento };
+  return { ok: semDocumento === 0 && !foraDaRonda, encontrados: ids.length, emitidos, semDocumento, ...(foraDaRonda ? { foraDaRonda } : {}) };
 }

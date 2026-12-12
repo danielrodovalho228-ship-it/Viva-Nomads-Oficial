@@ -18,6 +18,6 @@ export async function GET(request: Request) {
   const simulada = integracoesSimuladas() ? new URL(request.url).searchParams.get("agora") : null;
   const agora = simulada && Number.isFinite(Date.parse(simulada)) ? new Date(simulada) : new Date();
   const r = await verificarDocumentosDosPagamentos(admin, agora);
-  if (!r.ok) console.error("[documentos] verificação diária: pagamentos confirmados sem documento", { encontrados: r.encontrados, semDocumento: r.semDocumento, leitura: r.erro ? "falhou" : "ok" });
+  if (!r.ok) console.error("[documentos] verificação diária: pagamentos confirmados sem documento", { encontrados: r.encontrados, semDocumento: r.semDocumento, foraDaRonda: r.foraDaRonda === true, leitura: r.erro ? "falhou" : "ok" });
   return NextResponse.json(r, { status: r.ok ? 200 : 500 });
 }
