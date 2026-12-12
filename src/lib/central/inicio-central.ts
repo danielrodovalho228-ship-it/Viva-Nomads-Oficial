@@ -48,7 +48,7 @@ export interface EntradaCentral {
 export const ENTRADAS_CENTRAL: readonly EntradaCentral[] = [
   { chave: "revisao", rotulo: "Revisão de anúncios", sub: null, href: "/admin/revisao-anuncios" },
   { chave: "documentos", rotulo: "Documentos", sub: "Matrículas e documentos de anúncio", href: "/admin/documentos" },
-  { chave: "fale", rotulo: "Fale com a Viva", sub: "Atendimento a moradores e proprietários", href: "/admin/atendimento" },
+  { chave: "fale", rotulo: "Fale com a Viva", sub: "Atendimento a moradores e proprietários, por assunto", href: "/admin/atendimento/assuntos" },
   { chave: "contestacoes", rotulo: "Contestações", sub: "Divergências por decidir", href: "/admin/pendencias?filtro=conforto_contestacoes" },
   { chave: "contas", rotulo: "Contas e pessoas", sub: "Procurar e ver o estado de uma conta", href: "/admin/usuarios" },
   { chave: "credenciamento", rotulo: "Credenciamento", sub: "Avaliadores que se candidataram", href: "/admin/avaliadores#credenciamento" },

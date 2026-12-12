@@ -107,6 +107,7 @@ export const FORA_DA_BARRA_ADMIN: Readonly<Record<string, string>> = {
   "/admin/fotografos": "redireciona para a aba 'Fotógrafos' de Parceiros (ADMIN-2)",
   "/admin/emails-teste": "redireciona para a aba 'E-mails' de Testes (ADMIN-2)",
   "/admin/atendimento/[id]": "subpágina de Atendimento",
+  "/admin/atendimento/assuntos": "subpágina de Atendimento: o suporte por assunto (Central, fatia 4f), pela entrada do Início",
   "/admin/contratos/[id]": "subpágina de Contratos",
   "/admin/contratos/encerramentos": "subpágina de Contratos",
   "/admin/parceiros/pedidos": "subpágina de Parceiros",

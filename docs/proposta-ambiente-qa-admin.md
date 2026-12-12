@@ -78,6 +78,7 @@ Todas as rotas de `src/app/(dashboard)/admin`. Em cada uma: 390 px e 1280 px, se
 | `/admin/premissas` | Conferir as premissas do modelo de custos (observador da QA) | Mesmo modelo do /simulacao em leitura; admin comum vai ao /simulacao (E591) |
 | `/admin/revisao-anuncios` | Rever os anúncios novos (Central, fatia 1b) | Do mais antigo para o mais novo; aprovar põe no ar (com documento aprovado); devolver só com motivo; cada decisão no registo (0397) |
 | `/admin/equipe` | Ver quem é da equipe (Central, fatia 3b) | O nome, o papel (Admin ou Observador) e o que ele pode; sem e-mail nem telefone; sem botão (só leitura) |
+| `/admin/atendimento/assuntos` | Ver o atendimento por assunto (Central, fatia 4f) | Uma linha por fila, com os abertos sem as contas de teste e da equipe, o prazo mais perto e o link para a fila; só lê; nada das mensagens |
 | `/admin/rasto` | Ver o caso de um contrato (Central, fatia 4e) | Procurar por VN-CT-…; a linha do tempo por ordem; abrir e exportar ficam no registo antes de ler; sem registo, o caso não abre; nunca as conversas privadas; o observador vê só o aviso |
 | `/admin/registo` | Ver o registo de acções da equipe (Central, fatia 0) | Da mais nova para a mais antiga, com quem e quando; sem botão de editar nem apagar; o banco recusa update e delete (0396) |
 | `/admin/socios` | Ver a caixa dos sócios | Pedido só some com o aceite de quem pediu; para o observador, aviso com o caminho das premissas (E591) |
