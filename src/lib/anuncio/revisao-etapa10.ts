@@ -140,9 +140,17 @@ export function listasDaRevisao(p: Prontidao, o: { convencaoNaoSei?: boolean; li
 }
 
 /**
- * Item 3: a frase de publicar com pendências que não bloqueiam. Só quando a regra deixa publicar agora E há o que fazer
- * depois; sem isso, nada (a frase sai sem substituto).
+ * Item 3: a frase de publicar com pendências que não bloqueiam. Só quando a regra deixa publicar agora (nenhum motivo de
+ * travado — o mesmo do botão — e nada que impeça) E há o que fazer depois; sem isso, nada (a frase sai sem substituto).
  */
-export function fraseDePublicar(p: { podePublicar: boolean; naoBloqueiam: number }): string | null {
-  return p.podePublicar && p.naoBloqueiam > 0 ? FRASE_PUBLICAR_COM_PENDENCIAS : null;
+export function fraseDePublicar(p: { travado: string | null; impede: number; naoBloqueiam: number }): string | null {
+  return p.travado === null && p.impede === 0 && p.naoBloqueiam > 0 ? FRASE_PUBLICAR_COM_PENDENCIAS : null;
+}
+
+/**
+ * Ao ir para uma etapa, a página sobe ao topo — menos no "Resolver" de um item da própria revisão, estando nela: aí a
+ * página desce até o bloco do item (subir ao topo deixava o dono longe do que tocou).
+ */
+export function sobeAoTopo(destino: number, atual: number): boolean {
+  return !(destino === atual && destino === ETAPA.revisao);
 }

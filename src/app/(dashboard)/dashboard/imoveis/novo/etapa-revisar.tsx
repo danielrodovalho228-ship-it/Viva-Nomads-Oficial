@@ -313,7 +313,7 @@ export function EtapaRevisar(p: {
           ),
         }))}
         depois={depoisVista}
-        frase={fraseDePublicar({ podePublicar: p.motivoTravado === null && impede.length === 0, naoBloqueiam: depois.length })}
+        frase={fraseDePublicar({ travado: p.motivoTravado, impede: impede.length, naoBloqueiam: depois.length })}
         erro={p.publishError}
         grupos={grupos}
         total={impede.length}

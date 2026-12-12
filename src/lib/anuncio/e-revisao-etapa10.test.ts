@@ -145,9 +145,11 @@ test("2: a vista dá um 'Resolver' por item e a secção 'Pode melhorar depois' 
 // ── 3. A frase ──
 
 test("3: a frase partida sai; a nova só quando a regra deixa publicar com pendências que não bloqueiam", () => {
-  assert.equal(R.fraseDePublicar({ podePublicar: true, naoBloqueiam: 2 }), "Você pode publicar agora. O anúncio entra no ar e você conclui o que falta quando puder.");
-  assert.equal(R.fraseDePublicar({ podePublicar: false, naoBloqueiam: 2 }), null);
-  assert.equal(R.fraseDePublicar({ podePublicar: true, naoBloqueiam: 0 }), null);
+  // Asserção alterada (mordida da Pista 3, 12/12): a frase recebe o motivo de travado e a contagem do que impede (antes, um
+  // "podePublicar" calculado fora, onde um mutante que ignorava o motivo sobrevivia).
+  assert.equal(R.fraseDePublicar({ travado: null, impede: 0, naoBloqueiam: 2 }), "Você pode publicar agora. O anúncio entra no ar e você conclui o que falta quando puder.");
+  assert.equal(R.fraseDePublicar({ travado: "motivo", impede: 0, naoBloqueiam: 2 }), null);
+  assert.equal(R.fraseDePublicar({ travado: null, impede: 0, naoBloqueiam: 0 }), null);
   const tudo = [ler(CONVENCAO), ler(REVISAR), ler(VISTA)].join("\n");
   assert.doesNotMatch(tudo, /Publica com pendência/);
   assert.match(ler(REVISAR), /fraseDePublicar\(/);
@@ -225,4 +227,48 @@ test("P2: a revisão em três grupos — o que bloqueia (com o padrão mínimo),
   assert.match(vista, /data-testid="v2-revisao-alcance"/);
   assert.match(vista, /TITULO_ALCANCE_LIMITADO/);
   assert.match(ler(REVISAR), /alcance=\{/);
+});
+
+// ── Mordida da Pista 3 (12/12): três mutantes sobreviventes ──
+
+test("M1: a frase de publicar respeita o motivo de travado (nunca 'pode publicar' com o botão travado)", () => {
+  const F = "Você pode publicar agora. O anúncio entra no ar e você conclui o que falta quando puder.";
+  assert.equal(R.fraseDePublicar({ travado: null, impede: 0, naoBloqueiam: 2 }), F);
+  assert.equal(R.fraseDePublicar({ travado: "Falta aceitar o termo da IA.", impede: 0, naoBloqueiam: 2 }), null, "travado: sem a frase");
+  assert.equal(R.fraseDePublicar({ travado: null, impede: 1, naoBloqueiam: 2 }), null, "com o que impede: sem a frase");
+  assert.equal(R.fraseDePublicar({ travado: null, impede: 0, naoBloqueiam: 0 }), null, "nada para depois: sem a frase");
+  // A revisão passa o motivo REAL do botão (o mesmo do rodapé), a contagem do que impede e a do que fica para depois.
+  assert.match(ler(REVISAR), /fraseDePublicar\(\{ travado: p\.motivoTravado, impede: impede\.length, naoBloqueiam: depois\.length \}\)/);
+});
+
+test("M2: o 'Alterar' de cada dado leva à etapa E à parte certa (camas na 5.1, mobiliado na 5.3)", () => {
+  const l = R.linhasDoImovel({ bairro: "Centro", cidade: "Uberlândia", quartos: "2", camas: 3, banheiros: "1", pessoas: "4", mobiliado: true });
+  assert.deepEqual(
+    l.map((x) => [x.chave, x.etapa, x.parte ?? null]),
+    [
+      ["endereco", ETAPA.endereco, null],
+      ["quartos", ETAPA.detalhes, null],
+      ["camas", ETAPA.comodidades, 1],
+      ["banheiros", ETAPA.detalhes, null],
+      ["pessoas", ETAPA.detalhes, null],
+      ["mobiliado", ETAPA.comodidades, 3],
+    ],
+  );
+  const pagina = ler(PAGINA);
+  // O toque leva a parte até ao irPara, e o irPara entra nas Comodidades por ela.
+  assert.match(pagina, /onAlterar=\{\(l\) => irPara\(l\.etapa, l\.parte\)\}/);
+  const irPara = pagina.slice(pagina.indexOf("function irPara("), pagina.indexOf("const [iaEstado, setIaEstado]"));
+  assert.match(irPara, /if \(i === ETAPA\.comodidades\) setParteComodidades\(parteAoEntrar\(parte\)\);/);
+  assert.match(ler(REVISAR), /onClick=\{\(\) => p\.onAlterar\(l\)\}/);
+});
+
+test("M3: o 'Resolver' de um item do próprio passo 10 não sobe ao topo; ir a outra etapa sobe", () => {
+  assert.equal(R.sobeAoTopo(ETAPA.revisao, ETAPA.revisao), false, "Resolver do passo 10, estando nele: desce ao bloco");
+  assert.equal(R.sobeAoTopo(ETAPA.fotos, ETAPA.revisao), true, "Resolver de outro passo: sobe ao topo da etapa nova");
+  assert.equal(R.sobeAoTopo(ETAPA.revisao, ETAPA.disponibilidade), true, "Continuar até à revisão: começa no topo");
+  assert.equal(R.sobeAoTopo(ETAPA.fotos, ETAPA.fotos), true);
+  const pagina = ler(PAGINA);
+  const irPara = pagina.slice(pagina.indexOf("function irPara("), pagina.indexOf("const [iaEstado, setIaEstado]"));
+  assert.match(irPara, /if \(typeof window !== "undefined" && sobeAoTopo\(i, step\)\) window\.scrollTo\(\{ top: 0, behavior: "smooth" \}\);/);
+  assert.equal((irPara.match(/scrollTo/g) ?? []).length, 1, "um só scrollTo no irPara, guardado pela regra");
 });

@@ -142,7 +142,7 @@ import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { EtapaDetalhes } from "./etapa-detalhes";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
 import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
-import { avisoTipoDasFotos, linhasDoImovel, totalDeCamas } from "@/lib/anuncio/revisao-etapa10";
+import { avisoTipoDasFotos, linhasDoImovel, sobeAoTopo, totalDeCamas } from "@/lib/anuncio/revisao-etapa10";
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
 import { caucaoDoAnuncio, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
@@ -248,7 +248,7 @@ export default function NewPropertyPage() {
     // E1328 (etapa D, Passo 4), W-3: o "Pessoas" vazio já não vira a sugestão ao chegar ao passo (E259 6). O desenho
     // aprovado mostra o vazio como 0, em tinta, e o campo continua não preenchido até o dono escolher.
     // Etapa 10 (coordenador, 11/12): o "Resolver" de um item da própria revisão não sobe ao topo — desce até o bloco dele.
-    if (typeof window !== "undefined" && !(i === step && i === ETAPA.revisao)) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined" && sobeAoTopo(i, step)) window.scrollTo({ top: 0, behavior: "smooth" });
   }
   // IA das fotos (prompt 10): roda sozinha ao terminar o envio; uma vez por rascunho.
   const [iaEstado, setIaEstado] = useState<EstadoIaFotos>("parada");
