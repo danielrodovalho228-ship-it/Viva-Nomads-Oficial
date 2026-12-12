@@ -32,7 +32,7 @@ const EMAIL_DONO = `dono.t663.${sufixo}@lab.vivanomads.test`;
 const N_ATIVOS = 22;
 
 const TELAS: Tela[] = [
-  { conta: "DONO", papel: "proprietário", nome: "Meus imóveis com 22 no ar e um rascunho, sem faixa de limite (E233)", rota: () => "/dashboard/imoveis", marca: "cartao-anuncio-link" },
+  { conta: "DONO", papel: "proprietário", nome: "Meus imóveis com 22 no ar e um rascunho, sem faixa de limite (E233)", rota: () => "/dashboard/imoveis", marca: "meu-anuncio-ver" }, // E1467, fatia 2: a marca do cartão publicado
   { conta: "DONO", papel: "proprietário", nome: "Início com 22 no ar (E233)", rota: () => "/dashboard", marca: "inicio-dono-principal" },
   { conta: "DONO", papel: "proprietário", nome: "Editor de um anúncio no ar (E233)", rota: () => `/dashboard/imoveis/${ids.ativos[0]}/editar`, marca: "prontidao" },
   { conta: "DONO", papel: "proprietário", nome: "Novo anúncio com 22 no ar, sem 'Vaga no seu plano' (E233)", rota: () => "/dashboard/imoveis/novo", marca: "rascunho-aviso" },

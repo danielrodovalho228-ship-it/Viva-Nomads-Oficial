@@ -51,6 +51,7 @@ export function itensDeGanhos(
         contratoNumero: c.id.slice(0, 8),
         selo: c.selo ?? null,
         proximos: [],
+        taxa: c.taxa ?? null,
       };
     });
 }

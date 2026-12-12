@@ -135,6 +135,8 @@ test("h1: a Visão geral tem um título principal para todos os papéis (varredu
   // Prompt 42/43: o h1 são as decisões de hoje de todos os papéis ("Hoje você tem N decisões" / "Nada pede sua decisão hoje").
   assert.match(inicio, /<PageTitle\s+title=\{tituloDecisoes\(decisoes\.length\)\}/);
   // E167: o Início só do morador (modo morador) tem o próprio título; cada ramo desenha UM h1 (só um ramo aparece).
-  assert.match(inicio, /<PageTitle\s+title=\{tituloDecisoes\(doMorador\.length\)\}/);
-  assert.equal((src.match(/<PageTitle\b/g) ?? []).length, 2, "um h1 por ramo da Visão geral");
+  // Asserção alterada (E1467, 12/12): o Início do morador abre com o cartão "Pede a sua decisão" (mockup aprovado); o h1
+  // do ramo continua, com o mesmo texto, só para o leitor de ecrã.
+  assert.match(inicio, /<h1 className="sr-only">\{tituloDecisoes\(doMorador\.length\)\}<\/h1>/);
+  assert.equal((src.match(/<PageTitle\b/g) ?? []).length, 1, "um h1 por ramo da Visão geral");
 });
