@@ -2,23 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { ClipboardCheck } from "lucide-react";
-import { mensagemAbrirVistoria, type FluxoDaVistoria } from "@/lib/vistoria-guiada/ponte-app";
+import { appPiloto, mensagemAbrirVistoria, type AppNaPagina, type FluxoDaVistoria } from "@/lib/vistoria-guiada/ponte-app";
 
-type Casca = { ReactNativeWebView?: { postMessage: (m: string) => void } };
+type Casca = { ReactNativeWebView?: { postMessage: (m: string) => void }; VivaNomadsApp?: AppNaPagina };
 
 /**
  * Vistoria guiada (teste do piloto): pede ao app que abra a vistoria, pela ponte "abrir-vistoria". A página só o desenha
  * com a chave do piloto (a conta na lista do piloto, conferida no servidor); e ele só aparece dentro do
- * app, onde há a casca que escuta a mensagem. No navegador, nada se vê.
+ * app, onde há a casca que escuta a mensagem. No navegador, nada se vê. E só no app PILOTO (a marca do app #78, no
+ * User-Agent ou em window.VivaNomadsApp): o app de produção ignora o pedido, e o botão não abriria nada.
  */
 export function AbrirVistoriaNoApp({ conta }: { conta: string }) {
   const [noApp, setNoApp] = useState(false);
+  const [piloto, setPiloto] = useState(false);
   useEffect(() => {
     const casca = (window as unknown as Casca).ReactNativeWebView;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setNoApp(document.documentElement.getAttribute("data-app") === "1" && typeof casca?.postMessage === "function");
+    setPiloto(appPiloto({ userAgent: navigator.userAgent, app: (window as unknown as Casca).VivaNomadsApp }));
   }, []);
   if (!noApp) return null;
+  if (!piloto) return null;
   return (
     <PedidosDaVistoria
       conta={conta}

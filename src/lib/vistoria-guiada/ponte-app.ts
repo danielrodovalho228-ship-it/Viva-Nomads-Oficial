@@ -30,3 +30,17 @@ export function contaDoPilotoDaVistoria(lista: string | undefined, userId: strin
 export function mensagemAbrirVistoria(fluxo: FluxoDaVistoria, conta: string): string {
   return JSON.stringify({ tipo: "abrir-vistoria", fluxo, conta });
 }
+
+/** O objeto que a casca do app põe na página (window.VivaNomadsApp); o piloto acrescenta `variante: "piloto"`. */
+export type AppNaPagina = { variante?: unknown; [chave: string]: unknown } | null | undefined;
+
+/** A marca exata do app piloto no User-Agent (viva-nomads-app #78): "VivaNomadsApp/<versão> (expo; piloto)". */
+const UA_PILOTO = /(?:^|\s)VivaNomadsApp\/[^\s()]+ \(expo; piloto\)(?:\s|$)/;
+
+/**
+ * O app que abriu a página é o PILOTO? Só ele abre a vistoria; o de produção ignora o pedido "abrir-vistoria", por isso
+ * o site não o mostra lá (achado cruzado da Pista 3, #4575). Basta uma das duas apresentações do app #78.
+ */
+export function appPiloto(e: { userAgent: string | null | undefined; app: AppNaPagina }): boolean {
+  return (typeof e.userAgent === "string" && UA_PILOTO.test(e.userAgent)) || e.app?.variante === "piloto";
+}
