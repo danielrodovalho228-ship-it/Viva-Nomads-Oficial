@@ -18,6 +18,15 @@ interface Registo {
   filtros: [string, string, unknown][];
 }
 
+/** Erro COM linhas: o cliente devolveu dados velhos junto com o erro (o contrato: erro nunca se lê como dados). */
+class ErroComLinhas extends Error {
+  linhas: Linha[];
+  constructor(linhas: Linha[]) {
+    super("erro com linhas");
+    this.linhas = linhas;
+  }
+}
+
 function fake(tabelas: Record<string, Linha[] | Error>, registo: Registo[]): ClienteDeLeitura {
   return {
     from(tabela: string) {
@@ -38,11 +47,11 @@ function fake(tabelas: Record<string, Linha[] | Error>, registo: Registo[]): Cli
         },
         then(ok: (v: { data: Linha[] | null; error: Error | null }) => unknown, ko?: (e: unknown) => unknown) {
           const t = tabelas[tabela];
-          let linhas: Linha[] = t instanceof Error || !t ? [] : t;
+          let linhas: Linha[] = t instanceof ErroComLinhas ? t.linhas : t instanceof Error || !t ? [] : t;
           for (const [op, col, v] of r.filtros) {
             linhas = linhas.filter((l) => (op === "eq" ? l[col] === v : (v as unknown[]).includes(l[col])));
           }
-          const res = t instanceof Error ? { data: null, error: t } : { data: linhas, error: null };
+          const res = t instanceof ErroComLinhas ? { data: linhas, error: t } : t instanceof Error ? { data: null, error: t } : { data: linhas, error: null };
           return Promise.resolve(res).then(ok, ko);
         },
       };
@@ -162,4 +171,17 @@ test("ES-8: o papel que a sessão já resolveu nunca é trocado (só o 'suporte'
   await tudo(cs, []);
   assert.equal(cs[0].papel, "inquilino");
   assert.equal(cs[0].property, "");
+});
+
+test("ES-9 (cadeado do erro): leitura com erro nunca se lê como dados, mesmo que venham linhas junto", async () => {
+  // Pedidos com erro e linhas: o recusado da c1 NÃO pode aparecer (seria o estado de uma leitura falhada).
+  const cs1 = conversas();
+  await tudo(cs1, [], { leads: new ErroComLinhas(LEADS) });
+  assert.equal(cs1[0].estado, undefined);
+  // Imóveis com erro e linhas: a c2 continua "suporte" (sem papel nem título inventados) e sem pausado.
+  const cs2 = conversas();
+  await tudo(cs2, [], { properties: new ErroComLinhas(IMOVEIS) });
+  assert.equal(cs2[1].papel, "suporte");
+  assert.equal(cs2[1].property, "");
+  assert.equal(cs2[1].estado, undefined);
 });
