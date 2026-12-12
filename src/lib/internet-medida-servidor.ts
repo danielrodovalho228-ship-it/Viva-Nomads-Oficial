@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { geocodeForSave } from "@/lib/integrations/geocoding";
 import { notify, type NotificationEvent } from "@/lib/notifications";
+import { algumCanalEntregou } from "@/lib/caucao/prova-de-envio";
 import { corpoInternetAbaixo, corpoInternetRemedir, paraNotify, type CorpoResidual } from "@/lib/notifications/corpo-e267-residual";
 import { INTERNET } from "@/config/internet";
 import {
@@ -114,13 +115,16 @@ export async function ultimaMedidaDoDono(admin: Admin, imovelId: string, agora: 
 // Código morto removido (varredura, rodada 22): medidaPublica e medidasPublicas não tinham chamador. A página do imóvel
 // e a busca leem a view internet_medida_publica direto em src/lib/data/properties.ts.
 
-async function avisarUsuario(admin: Admin, destino: string, ev: NotificationEvent, url: string, corpo?: CorpoResidual, imovelId?: string) {
+/** Avisa e diz se algum canal entregou (V5: o caminho que marca antes de avisar desfaz a marca quando não entregou). */
+async function avisarUsuario(admin: Admin, destino: string, ev: NotificationEvent, url: string, corpo?: CorpoResidual, imovelId?: string): Promise<boolean> {
   try {
     const { data } = await admin.from("profiles").select("email, full_name").eq("id", destino).maybeSingle();
     const d = data as { email: string | null; full_name: string | null } | null;
-    await notify({ event: ev, email: d?.email ?? undefined, name: d?.full_name ?? undefined, userId: destino, pushUrl: url, imovelId, ...(corpo ? paraNotify(corpo) : {}) });
+    const r = await notify({ event: ev, email: d?.email ?? undefined, name: d?.full_name ?? undefined, userId: destino, pushUrl: url, imovelId, ...(corpo ? paraNotify(corpo) : {}) });
+    return algumCanalEntregou(r);
   } catch {
     /* aviso é complemento */
+    return false;
   }
 }
 
@@ -281,11 +285,11 @@ export async function avisosDeRemedicao(admin: Admin, agora: Date, simular = fal
       continue;
     }
     // Marca primeiro (uma vez por medição), depois avisa uma vez por imóvel.
-    const { data: marcada } = await admin.from("internet_medicoes").update({ avisado_remedir_em: agora.toISOString() }).eq("id", l.id).is("avisado_remedir_em", null).select("id");
+    const marca = agora.toISOString();
+    const { data: marcada } = await admin.from("internet_medicoes").update({ avisado_remedir_em: marca }).eq("id", l.id).is("avisado_remedir_em", null).select("id");
     if (!(marcada ?? []).length || vistos.has(l.property_id)) continue;
-    vistos.add(l.property_id);
     // E267: o imóvel e o dia em que a medição vence.
-    await avisarUsuario(
+    const entregue = await avisarUsuario(
       admin,
       l.properties.owner_id,
       "internet_remedir",
@@ -293,6 +297,12 @@ export async function avisosDeRemedicao(admin: Admin, agora: Date, simular = fal
       corpoInternetRemedir({ imovel: { id: l.property_id, titulo: l.properties.title, bairro: l.properties.address, cidade: l.properties.city }, validoAte: l.valido_ate }),
       l.property_id
     );
+    if (!entregue) {
+      // V5: o aviso não saiu — desfaz só a marca que esta corrida pôs, para o cron de amanhã tentar de novo.
+      await admin.from("internet_medicoes").update({ avisado_remedir_em: null }).eq("id", l.id).eq("avisado_remedir_em", marca);
+      continue;
+    }
+    vistos.add(l.property_id);
     avisos += 1;
   }
   return { avisosInternet: avisos };
