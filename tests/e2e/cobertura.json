@@ -5127,6 +5127,14 @@
         "t85-conferencia-entrada-saida"
       ]
     },
+    "src/lib/data/alertas-central-actions.ts#fecharAlertaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2450-central-f4a-alertas"
+      ]
+    },
     "src/lib/data/conforto-actions.ts#agirNaPendencia": {
       "personas": [
         "inquilino",

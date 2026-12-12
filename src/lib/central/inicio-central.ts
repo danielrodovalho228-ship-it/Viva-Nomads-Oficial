@@ -69,8 +69,8 @@ export function notaForaDoNumero(fora: number): string | null {
   return fora > 0 ? `+ ${fora} de teste ou da equipe, fora do número` : null;
 }
 
-/** O alerta aberto (hoje, os do backup: a mesma leitura de "Precisa da sua atenção"). */
+/** Os alertas abertos da Central (0403): ficam no Início até alguém os fechar com a resolução escrita (fatia 4a). */
 export function textoDoAlerta(n: number): string | null {
   if (n <= 0) return null;
-  return n === 1 ? "há 1 alerta de backup por ver." : `há ${n} alertas de backup por ver.`;
+  return n === 1 ? "há 1 alerta por fechar." : `há ${n} alertas por fechar.`;
 }

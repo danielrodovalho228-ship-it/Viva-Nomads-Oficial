@@ -19,6 +19,8 @@ const DUBLES = {
 // Módulos puros que o alertas-operacionais.ts importa pelo apelido "@/": carregam o ficheiro REAL (sem dublê).
 const REAIS = {
   "@/lib/datas-brasilia": new URL("../../datas-brasilia.ts", import.meta.url).href,
+  // Central, fatia 4a: a cópia que falha abre o alerta da Central (a origem e o título vêm daqui).
+  "@/lib/central/alertas-central": new URL("../../central/alertas-central.ts", import.meta.url).href,
 };
 
 export async function resolve(spec, ctx, next) {
