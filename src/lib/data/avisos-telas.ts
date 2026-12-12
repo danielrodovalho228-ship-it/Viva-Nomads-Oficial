@@ -6,7 +6,7 @@
   Sem sessão: null. Falha de leitura dos avisos: LANÇA (a tela nunca mostra "0 avisos" quando não conseguiu ler).
 */
 import { meusAvisos, resumoDoSino } from "@/lib/data/avisos-actions";
-import { contratoDoAviso, ehAvisoDeVisitaDeAvaliacao, resolucoesConferidasAGravar, resolvidosNaPratica, superficieDosAvisos, type AvisoTela } from "@/lib/notifications/sino";
+import { comPapelDoContrato, contratoDoAviso, ehAvisoDeVisitaDeAvaliacao, resolucoesConferidasAGravar, resolvidosNaPratica, superficieDosAvisos, type AvisoTela } from "@/lib/notifications/sino";
 import { gravarResolucaoConferida } from "@/lib/notifications/avisos-servidor";
 import { situacaoDosContratos } from "@/lib/notifications/situacao-contratos";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +40,8 @@ export async function avisosParaAsTelas(limite: number): Promise<AvisosDasTelas 
     const ids = candidatos.filter((a) => a.evento === "contract_status" || a.evento === "estadia_aditivo_proposto").map((a) => contratoDoAviso(a)).filter((x): x is string => !!x);
     const visitas = candidatos.some((a) => a.evento === "visita_pedida");
     const situacao = uid ? await situacaoDosContratos(uid, ids, { visitas, avaliacao: deAvaliacao }).catch(() => null) : null;
-    conferidos = resolvidosNaPratica(avisos, situacao, new Date().toISOString());
+    // E1467 (cura): o aviso de contrato leva o papel da pessoa nele (a faixa só mostra o do modo em uso).
+    conferidos = comPapelDoContrato(resolvidosNaPratica(avisos, situacao, new Date().toISOString()), situacao);
     // E1128 + E1242: o que a conferência deu por resolvido fica gravado — todas as telas concordam.
     const recemVencidos = resolucoesConferidasAGravar(avisos, conferidos);
     if (uid && recemVencidos.length) await gravarResolucaoConferida({ usuarioId: uid, ids: recemVencidos });

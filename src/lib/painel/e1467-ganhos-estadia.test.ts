@@ -69,8 +69,9 @@ test("K3: o checklist sai de uma função só — a página da estadia e o cart�
   assert.match(s, /export function checklistDoContrato\(/);
   assert.equal((s.match(/checklistDoContrato\(c, papel, \{/g) ?? []).length, 2);
   assert.equal((s.match(/checklistAntesDaEntrada\(/g) ?? []).length, 1, "só dentro de checklistDoContrato");
-  // Só do morador, só antes da entrada, e a conferência não lida não vira "Ainda não começou".
-  assert.match(s, /papel === "inquilino" && topo\.fase === "antes" && topo\.dias != null && periodo\.inicio && !lConfs\.error/);
+  // Só antes da entrada, e a conferência não lida não vira "Ainda não começou".
+  // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): o cartão também é do proprietário (o Início dele não o tinha).
+  assert.match(s, /if \(topo\.fase === "antes" && topo\.dias != null && periodo\.inicio && !lConfs\.error\)/);
 });
 
 test("K4: o Início do morador mostra o cartão da estadia a chegar, depois da decisão e da porta", () => {
