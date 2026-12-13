@@ -38,13 +38,14 @@ const BASE = { papel: "inquilino" as const, assinadoPorAmbos: true, status: "ati
 const ANTES = new Date("2026-12-10T12:00:00Z");
 
 test("Ao chegar: o prazo da fonte única (48 horas) e a entrada pela abertura da conferência (tela 2)", () => {
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
   const b = aoChegar(BASE, ANTES);
   assert.ok(b);
   assert.equal(TITULO_AO_CHEGAR, "Ao chegar");
   assert.equal(JANELA_ENTRADA_HORAS, 48);
-  assert.equal(b.texto, "Faça a conferência de entrada em até 48 horas depois da entrada (até 12/12 às 14:00, horário de Brasília). É ela que registra como o imóvel estava quando você entrou.");
+  assert.equal(b.texto, "Faça a vistoria de entrada em até 48 horas depois da entrada (até 12/12 às 14:00, horário de Brasília). É ela que registra como o imóvel estava quando você entrou.");
   assert.equal(b.href, `/dashboard/estadia/${ID}/conferencia/entrada`, "tela 2: pela abertura");
-  assert.equal(ROTULO_IR_CONFERENCIA, "Ir para a conferência de entrada");
+  assert.equal(ROTULO_IR_CONFERENCIA, "Ir para a vistoria de entrada");
 });
 
 test("Ao chegar só aparece a quem chega, com o contrato assinado pelos dois e em andamento, até ao fim do prazo", () => {
@@ -75,7 +76,8 @@ test("desenhado: o bloco Ao chegar com o título, o prazo e a entrada (secundár
   assert.match(html, /data-testid="estadia-ao-chegar"/);
   assert.match(html, />Ao chegar</);
   assert.match(html, /até 12\/12 às 14:00, horário de Brasília/);
-  assert.match(html, /<a [^>]*href="\/dashboard\/estadia\/8b1f0c2e-1d2a-4c3b-9e8f-0a1b2c3d4e5f\/conferencia\/entrada"[^>]*data-testid="estadia-ir-conferencia"[^>]*>Ir para a conferência de entrada<\/a>/);
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
+  assert.match(html, /<a [^>]*href="\/dashboard\/estadia\/8b1f0c2e-1d2a-4c3b-9e8f-0a1b2c3d4e5f\/conferencia\/entrada"[^>]*data-testid="estadia-ir-conferencia"[^>]*>Ir para a vistoria de entrada<\/a>/);
   assert.match(fonteSemComentarios(ler("src/components/estadia/ao-chegar.tsx")), /<ButtonLink href=\{bloco\.href\} variant="secondary" size="md"/);
 });
 
