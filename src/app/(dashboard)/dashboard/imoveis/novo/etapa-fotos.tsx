@@ -19,6 +19,7 @@ import { AVISO_NAO_IMOVEL, ROTULO_MOTIVO, conteudoPendente, podeSerPrincipal, ty
 import { avisoDaContagem } from "@/lib/fotos/contagem-passo";
 import { hrefDaPorta } from "@/lib/parceiros/portas-servicos";
 import { AvisoCoerencia } from "@/components/fotos/aviso-coerencia";
+import { textoAnaliseFotos } from "@/lib/anuncio/cadastro-e1436";
 import { conferirCoerenciaFotos, confirmarFotosDoMesmoImovel } from "@/lib/data/coerencia-actions";
 import type { ResultadoCoerencia } from "@/lib/fotos/coerencia-fluxo";
 
@@ -44,7 +45,8 @@ function linkFotografos(cep: string, imovelId?: string | null): string {
  * Etapa 2 — Fotos. E1328 (etapa D): o passo é o do protótipo (E1325), com a mesma peça (FotosVista) e o envio de verdade
  * por trás (useEnvioFotos: tratamento, conferência "é do imóvel?", a 1ª foto boa na capa). Regra W-1 (coordenador,
  * 06/12): o que é obrigatório para publicar fica junto da grelha — a foto sinalizada a resolver e o que trava o
- * "Continuar"; o resto (o que achamos nas fotos, dicas, fotógrafo, vídeo, a leitura da IA) vai em grupos fechados.
+ * "Continuar". E1436 (fatia central, mockup e1436 Etapa 3): o vídeo (opcional) e a análise das fotos (com o progresso
+ * "N de M lidas") ficam abertos; o resto (o que achamos nas fotos, avisos, dicas, fotógrafo) vai em grupos fechados.
  * Ao terminar o envio, com o mínimo de fotos, a IA analisa SOZINHA (uma vez por rascunho) e as sugestões aparecem nos passos seguintes.
  */
 export function EtapaFotos({
@@ -66,7 +68,10 @@ export function EtapaFotos({
   sugestoes,
   sugestoesAbertas,
   abrirVideo: abrirVideoPedido,
+  iaLidas = 0,
 }: {
+  /** E1436 (fatia central): quantas das fotos atuais a análise já leu (o progresso "N de M lidas"). */
+  iaLidas?: number;
   /** Rascunho já salvo: o pedido ao fotógrafo nasce ligado a este imóvel (Prompt 31b). */
   imovelId?: string | null;
   photos: PhotoItem[];
@@ -95,15 +100,13 @@ export function EtapaFotos({
 }) {
   // E1368 (portas internas): null com a página dos fotógrafos escondida pela flag (o grupo "fotógrafo" sai).
   const fotografos = hrefDaPorta(linkFotografos(cep, imovelId));
-  // 65-B: "Para melhorar: Vídeo do imóvel" chega com #bloco-video: o grupo do vídeo abre e a tela vai até ele.
-  const [abrirVideo, setAbrirVideo] = useState(false);
+  // 65-B: "Para melhorar: Vídeo do imóvel" chega com #bloco-video (ou pelo "Resolver", E1357): a tela vai até o vídeo.
+  // E1436 (fatia central): o vídeo está sempre aberto no passo, como no mockup; resta rolar até ele.
   useEffect(() => {
-    if (window.location.hash !== `#${ANCORA_VIDEO_ASSISTENTE}`) return;
-    // O hash só existe no navegador: abrir o grupo depois de montar evita a diferença entre servidor e cliente.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAbrirVideo(true);
-    setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 50);
-  }, []);
+    if (!abrirVideoPedido && window.location.hash !== `#${ANCORA_VIDEO_ASSISTENTE}`) return;
+    const t = setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 50);
+    return () => clearTimeout(t);
+  }, [abrirVideoPedido]);
   // E259 (3): durante o envio, a contagem soma as fotos já concluídas (antes ficava em 0 até a última terminar).
   const [enviadas, setEnviadas] = useState(0);
   const envio = useEnvioFotos({ fotos: photos, aoMudar: setPhotos, aoProgresso: (x) => setEnviadas(x?.feitas ?? 0) });
@@ -211,12 +214,62 @@ export function EtapaFotos({
                 Remover foto
               </button>
               <ConfirmarNaPagina aviso="Confirmo que esta foto mostra o imóvel anunciado." confirmar="Confirmo, é do imóvel" onConfirmar={() => envio.confirmar(p.id)} size="sm" variant="ghost" testid="foto-nao-imovel-confirmar">
-                É do imóvel
+                É deste imóvel
               </ConfirmarNaPagina>
             </span>
           </div>
         </div>
       ))}
+
+      {/* E1436 (fatia central, mockup e1436 Etapa 3): o vídeo (opcional) aberto no passo, com o porquê. 65-B: nunca
+          bloqueia avançar; E133 (c): o vídeo sinalizado mostra o aviso aqui mesmo. */}
+      <section id={ANCORA_VIDEO_ASSISTENTE} className="mt-6" data-testid="bloco-video">
+        <h2 className="text-base font-semibold text-ink">
+          Vídeo do imóvel <span className="font-normal text-muted">(opcional)</span>
+        </h2>
+        <p className="mt-1 text-sm text-muted">Um vídeo curto, até 1 minuto, a percorrer o imóvel, filmado no imóvel. Aparece no anúncio depois das fotos e ajuda o morador a confiar no que vê.</p>
+        <div className="mt-3">
+          <VideoUploader path={videoArquivo} onChange={setVideoArquivo} videoUrl={videoUrl} onVideoUrlChange={setVideoUrl} conteudo={videoConteudo} onConteudo={setVideoConteudo} />
+        </div>
+      </section>
+
+      {/* E1436 (fatia central): a análise das fotos à vista — mostra o progresso, nunca prende e deixa continuar (E1431). */}
+      <section className="mt-6 space-y-2 text-sm" data-testid="fotos-analise">
+        <p className="font-semibold text-ink">Análise das fotos.</p>
+        <div data-testid="ia-fotos" data-estado={iaEstado}>
+          {!iaFotosLiberada(photos.length) ? (
+            <p className="text-forest" data-testid="ia-faltam-fotos">
+              <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
+              {mensagemFaltamFotosIa(photos.length)}
+            </p>
+          ) : iaEstado === "analisando" ? (
+            <p className="flex items-start gap-2 text-ink" role="status" data-testid="ia-fotos-progresso">
+              <Loader2 className="mt-1 h-4 w-4 shrink-0 motion-safe:animate-spin text-forest" aria-hidden />
+              <span>{textoAnaliseFotos(iaLidas, photos.length)}</span>
+            </p>
+          ) : iaEstado === "feita" ? (
+            <p className="text-forest">
+              <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
+              Pronto: preenchemos o que dá para ver nas fotos. Confira nos próximos passos: tudo é editável.
+            </p>
+          ) : iaEstado === "erro" && iaFalha ? (
+            <FalhaIa falha={iaFalha} onTentarDeNovo={onTentarDeNovo} />
+          ) : iaEstado === "sem_sugestoes" ? (
+            <p className="text-muted">A IA não encontrou o que sugerir nestas fotos. Você preenche nos próximos passos.</p>
+          ) : (
+            <p className="text-muted">Ao terminar o envio, a IA lê as fotos e sugere o cadastro.</p>
+          )}
+          <p className="mt-2 text-xs text-muted">
+            A IA pode errar e só sugere: nada vai ao anúncio sem você confirmar. Mandamos as fotos em tamanho reduzido, sem endereço nem contato.
+          </p>
+        </div>
+        {/* Q7: uma frase só, numa coluna. */}
+        <p className="text-xs text-muted" data-testid="aviso-metadados">
+          <ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-sage" aria-hidden />
+          Removemos os metadados das fotos ao enviar, <strong className="text-ink">inclusive a localização (GPS)</strong>, para o endereço exato nunca sair na imagem.
+        </p>
+      </section>
+
       {/* E1436 — obrigatório para publicar, junto da grelha: o conjunto que parece de mais de um imóvel. */}
       <AvisoCoerencia veredito={coerenciaAtual?.veredito} confirmadoEm={coerenciaAtual?.confirmadoEm} onConfirmar={confirmarCoerencia} erro={erroCoerencia} />
       {aviso.mensagem && aviso.trava !== "faltam" && (
@@ -224,6 +277,9 @@ export function EtapaFotos({
           {aviso.mensagem}
         </p>
       )}
+      <p className="mt-3 text-sm text-muted" data-testid="fotos-arraste">
+        Arraste para ordenar. A primeira foto é a capa do anúncio.
+      </p>
 
       {/* W-1 — opcionais, em grupos fechados (o mesmo desenho dos grupos do Passo 5). */}
       <GruposFechados
@@ -316,58 +372,6 @@ export function EtapaFotos({
                 },
               ]
             : []),
-          {
-            id: "video",
-            titulo: FOTOS.grupos.video,
-            // E133 (c) / W-1: o vídeo sinalizado trava o "Continuar" — o grupo abre sozinho para o aviso ficar à vista.
-            aberto: abrirVideo || !!abrirVideoPedido || conteudoPendente(videoConteudo),
-            conteudo: (
-              // 65-B: o vídeo nunca bloqueia avançar.
-              <section id={ANCORA_VIDEO_ASSISTENTE} className="pb-4" data-testid="bloco-video">
-                <VideoUploader path={videoArquivo} onChange={setVideoArquivo} videoUrl={videoUrl} onVideoUrlChange={setVideoUrl} conteudo={videoConteudo} onConteudo={setVideoConteudo} />
-              </section>
-            ),
-          },
-          {
-            id: "ia",
-            titulo: FOTOS.grupos.ia,
-            aberto: iaEstado === "erro" && !!iaFalha && iaFalha.motivo !== "desligada",
-            conteudo: (
-              <div className="space-y-2 pb-4 text-sm">
-                <div data-testid="ia-fotos" data-estado={iaEstado}>
-                  {!iaFotosLiberada(photos.length) ? (
-                    <p className="text-forest" data-testid="ia-faltam-fotos">
-                      <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
-                      {mensagemFaltamFotosIa(photos.length)}
-                    </p>
-                  ) : iaEstado === "analisando" ? (
-                    <p className="flex items-center gap-2 text-forest">
-                      <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Analisando as fotos para preencher o cadastro…
-                    </p>
-                  ) : iaEstado === "feita" ? (
-                    <p className="text-forest">
-                      <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
-                      Pronto: preenchemos o que dá para ver nas fotos. Confira nos próximos passos: tudo é editável.
-                    </p>
-                  ) : iaEstado === "erro" && iaFalha ? (
-                    <FalhaIa falha={iaFalha} onTentarDeNovo={onTentarDeNovo} />
-                  ) : iaEstado === "sem_sugestoes" ? (
-                    <p className="text-muted">A IA não encontrou o que sugerir nestas fotos. Você preenche nos próximos passos.</p>
-                  ) : (
-                    <p className="text-muted">Ao terminar o envio, a IA lê as fotos e sugere o cadastro.</p>
-                  )}
-                  <p className="mt-2 text-xs text-muted">
-                    A IA pode errar e só sugere: nada vai ao anúncio sem você confirmar. Mandamos as fotos em tamanho reduzido, sem endereço nem contato.
-                  </p>
-                </div>
-                {/* Q7: uma frase só, numa coluna. */}
-                <p className="text-xs text-muted" data-testid="aviso-metadados">
-                  <ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-sage" aria-hidden />
-                  Removemos os metadados das fotos ao enviar, <strong className="text-ink">inclusive a localização (GPS)</strong>, para o endereço exato nunca sair na imagem.
-                </p>
-              </div>
-            ),
-          },
         ]}
       />
     </div>

@@ -124,3 +124,9 @@ export function textoContagemPadrao(confirmadas: number, total: number): string 
   const faltam = Math.max(0, total - confirmadas);
   return `${confirmadas} de ${total} confirmadas.${faltam === 0 ? "" : faltam === 1 ? " Falta 1." : ` Faltam ${faltam}.`}`;
 }
+
+/** Fatia central (E1436, Passo 3): o progresso da análise das fotos, que nunca prende — "7 de 8 lidas. … pode continuar". */
+export function textoAnaliseFotos(lidas: number, total: number): string {
+  const ultima = total - lidas === 1 ? " Estamos a terminar a última." : "";
+  return `${lidas} de ${total} lidas.${ultima} Você pode continuar: a análise segue em segundo plano e avisa aqui quando acabar.`;
+}

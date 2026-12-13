@@ -88,7 +88,8 @@ test("tela (prompt 10): a IA roda sozinha ao terminar o envio das fotos, uma vez
   // src/components/anuncio/marca-sugerido.tsx (a vista do Passo 4 usa-a sem o campos.tsx da página); o campos.tsx re-exporta-a.
   assert.match(readFileSync(join(process.cwd(), "src/components/anuncio/marca-sugerido.tsx"), "utf8"), /MARCA_SUGERIDO/);
   assert.match(readFileSync(join(dir, "campos.tsx"), "utf8"), /export \{ MarcaSugerido \} from "@\/components\/anuncio\/marca-sugerido"/);
-  assert.match(readFileSync(join(dir, "etapa-fotos.tsx"), "utf8"), /Analisando as fotos/);
+  // Asserção alterada (E1436 fatia central, 13/12: no Passo 3 do mockup e1436 o vídeo (opcional) e a análise das fotos ficam abertos): a análise em curso mostra o progresso "N de M lidas" e deixa continuar.
+  assert.match(readFileSync(join(dir, "etapa-fotos.tsx"), "utf8"), /textoAnaliseFotos\(iaLidas, photos\.length\)/);
 });
 
 test("IA das fotos: 7 fotos bloqueia, 8 libera (ordem abc34d72)", async () => {

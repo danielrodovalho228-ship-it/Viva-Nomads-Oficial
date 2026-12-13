@@ -144,3 +144,48 @@ test("B7. o bloco do nível segue o mockup: título, porquê, como chegar numera
   assert.match(nivelCadastro, /href="\/ajuda\/fale-com-a-viva"[^>]*data-testid="nivel-avaliador"/);
   assert.match(nivelCadastro, /resumoDoNivelPasso4\(/);
 });
+
+// ── Bloco C — Passo 3, Fotos (mockup e1436, Etapa 3): a análise mostra o progresso e deixa continuar; o vídeo opcional
+// aberto; a coerência com "É deste imóvel"; "Arraste para ordenar" à vista. As fotos por cômodo ficam bloqueadas
+// (não há cômodo por foto nos dados: decisão nomeada no PR).
+import { textoAnaliseFotos } from "./cadastro-e1436.ts";
+import { avisoCoerenciaPartes } from "../fotos/coerencia.ts";
+
+const etapaFotos = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx");
+const avisoCoerenciaTsx = ler("components/fotos/aviso-coerencia.tsx");
+
+test("C1. a análise das fotos diz quantas já foram lidas e que se pode continuar", () => {
+  assert.equal(textoAnaliseFotos(7, 8), "7 de 8 lidas. Estamos a terminar a última. Você pode continuar: a análise segue em segundo plano e avisa aqui quando acabar.");
+  assert.equal(textoAnaliseFotos(3, 8), "3 de 8 lidas. Você pode continuar: a análise segue em segundo plano e avisa aqui quando acabar.");
+  assert.equal(textoAnaliseFotos(0, 8), "0 de 8 lidas. Você pode continuar: a análise segue em segundo plano e avisa aqui quando acabar.");
+});
+
+test("C2. a coerência nos textos do mockup: título, o que conferir e o botão 'É deste imóvel'", () => {
+  assert.deepEqual(avisoCoerenciaPartes({ misturado: true, suspeitas: [5] }), {
+    titulo: "Uma foto parece de outro imóvel.",
+    texto: "A foto 5 não parece do mesmo imóvel das outras. Confira: se for de outro imóvel, retire. Se for deste, toque em \"É deste imóvel\".",
+    botao: "É deste imóvel",
+  });
+  assert.deepEqual(avisoCoerenciaPartes({ misturado: true, suspeitas: [2, 5] }), {
+    titulo: "Algumas fotos parecem de outro imóvel.",
+    texto: "As fotos 2 e 5 não parecem do mesmo imóvel das outras. Confira: se forem de outro imóvel, retire. Se forem deste, toque em \"São deste imóvel\".",
+    botao: "São deste imóvel",
+  });
+  assert.equal(avisoCoerenciaPartes({ misturado: false, suspeitas: [] }), null);
+  assert.match(avisoCoerenciaTsx, /avisoCoerenciaPartes\(veredito\)/);
+  assert.match(avisoCoerenciaTsx, /\{partes\.botao\}/);
+});
+
+test("C3. o vídeo (opcional) e a análise das fotos ficam abertos no passo, nos textos do mockup", () => {
+  assert.doesNotMatch(etapaFotos, /id: "video"/, "o vídeo já não é grupo fechado");
+  assert.doesNotMatch(etapaFotos, /id: "ia"/, "a análise já não é grupo fechado");
+  assert.match(etapaFotos, /data-testid="bloco-video"[\s\S]{0,300}Vídeo do imóvel[\s\S]{0,200}\(opcional\)/);
+  assert.match(etapaFotos, /Um vídeo curto, até 1 minuto, a percorrer o imóvel, filmado no imóvel\. Aparece no anúncio depois das fotos e ajuda o morador a confiar no que vê\./);
+  assert.match(etapaFotos, /data-testid="fotos-analise"[\s\S]{0,400}Análise das fotos\.[\s\S]{0,900}textoAnaliseFotos\(iaLidas, photos\.length\)/);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx"), /iaLidas=\{photos\.filter\(\(p\) => iaAnalisadas\.includes\(p\.url\)\)\.length\}/);
+});
+
+test("C4. 'Arraste para ordenar' à vista, junto da grelha; a foto sinalizada confirma-se com 'É deste imóvel'", () => {
+  assert.match(etapaFotos, /data-testid="fotos-arraste"[^>]*>\s*Arraste para ordenar\. A primeira foto é a capa do anúncio\./);
+  assert.match(etapaFotos, /testid="foto-nao-imovel-confirmar">\s*É deste imóvel\s*</);
+});

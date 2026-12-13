@@ -77,11 +77,12 @@ test("V2 — o aviso nomeia as fotos suspeitas; o coerente não tem aviso", () =
   assert.equal(nomesDasFotos([3]), "Foto 3");
   assert.equal(nomesDasFotos([3, 7]), "Fotos 3 e 7");
   assert.equal(nomesDasFotos([2, 5, 9]), "Fotos 2, 5 e 9");
+  // Asserção alterada (E1436 fatia central, 13/12: os textos do aviso são os do mockup e1436, Etapa 3).
   assert.equal(
     avisoCoerencia(MISTURADO),
-    "Estas fotos parecem de outro imóvel: Fotos 3 e 7. Remova as que não forem deste imóvel. Se todas forem do mesmo imóvel, confirme para poder publicar.",
+    'Algumas fotos parecem de outro imóvel. As fotos 3 e 7 não parecem do mesmo imóvel das outras. Confira: se forem de outro imóvel, retire. Se forem deste, toque em "São deste imóvel".',
   );
-  assert.match(avisoCoerencia({ misturado: true, suspeitas: [5] }) ?? "", /^Esta foto parece de outro imóvel: Foto 5\./);
+  assert.match(avisoCoerencia({ misturado: true, suspeitas: [5] }) ?? "", /^Uma foto parece de outro imóvel\. A foto 5 /);
   assert.match(avisoCoerencia({ misturado: true, suspeitas: [] }) ?? "", /^As fotos parecem de mais de um imóvel\./);
   assert.equal(avisoCoerencia(COERENTE), null);
   assert.equal(avisoCoerencia(null), null);

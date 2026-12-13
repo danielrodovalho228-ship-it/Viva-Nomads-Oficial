@@ -2333,6 +2333,7 @@ export default function NewPropertyPage() {
                   photos={photos} setPhotos={mudarFotos} cep={cep} videoUrl={videoUrl} setVideoUrl={setVideoUrl} videoArquivo={videoArquivo} setVideoArquivo={setVideoArquivo} videoConteudo={videoConteudo} setVideoConteudo={setVideoConteudo} passoFotos={passoFotos} iaEstado={iaEstado} iaFalha={iaFalha} onTentarDeNovo={tentarIaDeNovo} erroFotos={erros.fotos}
                   imovelId={editingId ?? draftServerId}
                   abrirVideo={abrirVideoNoPasso2}
+                  iaLidas={photos.filter((p) => iaAnalisadas.includes(p.url)).length}
                   sugestoesAbertas={sugeridasFotos.length > 0 || comodidadesDetectadas.length > 0 || sugeridasPorMarcar.length > 0}
                   sugestoes={
                     // E142 / W-1: as sugestões das fotos — no Passo 2, num grupo que abre sozinho com sugestões. W-3 (decisão

@@ -201,7 +201,7 @@ test("65-B: o fato Vídeo vale para arquivo enviado OU link; 'Para melhorar: Ví
   const editor = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx", import.meta.url), "utf8");
   assert.match(editor, /ancora=\{ANCORA_VIDEO_EDITOR\}[\s\S]{0,400}<VideoUploader path=\{videoArquivo\}[^\n]*onVideoUrlChange=\{setVideoUrl\}/);
   const fotos = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx", import.meta.url), "utf8");
-  assert.match(fotos, /id=\{ANCORA_VIDEO_ASSISTENTE\}[\s\S]{0,300}<VideoUploader [^\n]*onVideoUrlChange=\{setVideoUrl\}/);
+  assert.match(fotos, /id=\{ANCORA_VIDEO_ASSISTENTE\}[\s\S]{0,700}<VideoUploader [^\n]*onVideoUrlChange=\{setVideoUrl\}/);
   // No assistente o bloco vem depois do envio de fotos e ANTES da caixa da IA.
   assert.ok(fotos.indexOf("<PhotoUploader") < fotos.indexOf('data-testid="bloco-video"'));
   assert.ok(fotos.indexOf('data-testid="bloco-video"') < fotos.indexOf('data-testid="ia-fotos"'));

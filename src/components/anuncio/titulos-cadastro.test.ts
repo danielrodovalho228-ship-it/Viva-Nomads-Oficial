@@ -16,7 +16,8 @@ test("seções das etapas do cadastro em h2 (sem pular do h1 para o h3)", () => 
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): o vídeo e as dicas são grupos fechados; o título do vídeo é
   // o do grupo (FOTOS.grupos.video), e o guia, dentro do grupo, fica em h3 — vem depois do h2 "De dia e na horizontal"
   // da vista do protótipo, sem pular nível.
-  assert.match(fotos, /titulo: FOTOS\.grupos\.video,/);
+  // Asserção alterada (E1436 fatia central, 13/12: no Passo 3 do mockup e1436 o vídeo (opcional) e a análise das fotos ficam abertos): o título do vídeo é um h2 da secção.
+  assert.match(fotos, /<h2 className="text-base font-semibold text-ink">\s*Vídeo do imóvel/);
   assert.match(fotos, /<GuiaFotos comCta=\{false\} nivelTitulo=\{3\} \/>/);
   assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-encontramos.tsx"), /<h2 className="text-base font-semibold text-ink">Segurança e imóvel<\/h2>/);
   assert.match(ler("src/components/anuncio/regras-casa-campos.tsx"), /<h2 className="text-sm font-semibold text-ink">Convivência<\/h2>/);
