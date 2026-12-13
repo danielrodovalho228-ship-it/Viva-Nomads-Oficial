@@ -472,23 +472,33 @@ export async function emitirTermoDoEncerramentoComRegistro(contratoId: string): 
  * Retroativo (jornada de assinatura, 19/10): pagamentos já CONFIRMADOS pelo inquilino que ficaram sem documento.
  * O admin dispara pelo botão "Emitir os pendentes" da fila; cada um passa pela mesma emissão idempotente.
  */
-export async function pagamentosConfirmadosSemDocumento(admin: Admin, limite = 50): Promise<string[]> {
-  const { data: pgs, error: e1 } = await admin
-    .from("pagamentos_bloco")
-    .select("id")
-    .eq("confirmado_pelo_inquilino", true)
-    .is("anulado_em", null)
-    .order("confirmado_em", { ascending: true })
-    .limit(500);
-  // Achado 96: a falha LANÇA — sem os documentos, todo pagamento pareceria "sem documento" (a fila do admin inflaria).
-  if (e1) throw new Error("Não foi possível ler os pagamentos confirmados.");
-  const ids = ((pgs ?? []) as { id: string }[]).map((p) => p.id);
-  if (!ids.length) return [];
-  const { data: docs, error: e2 } = await admin.from("documentos_fiscais").select("pagamento_id").in("pagamento_id", ids);
-  if (e2) throw new Error("Não foi possível ler os documentos emitidos.");
-  const com = new Set(((docs ?? []) as { pagamento_id: string | null }[]).map((d) => d.pagamento_id));
-  return ids.filter((id) => !com.has(id)).slice(0, limite);
+export async function pagamentosConfirmadosSemDocumento(admin: Admin, limite = 50, opcoes: { confirmadosAte?: string } = {}): Promise<string[]> {
+  // E1460 (fatia 1): lê por páginas de 500, do mais antigo para o mais novo, até juntar o limite. Antes lia só os 500
+  // mais antigos: depois do 500.º pagamento com documento, um pagamento novo sem documento nunca aparecia.
+  const sem: string[] = [];
+  for (let pagina = 0; pagina < PAGINAS_DA_LEITURA && sem.length < limite; pagina++) {
+    let q = admin.from("pagamentos_bloco").select("id").eq("confirmado_pelo_inquilino", true).is("anulado_em", null);
+    if (opcoes.confirmadosAte) q = q.lte("confirmado_em", opcoes.confirmadosAte);
+    const { data: pgs, error: e1 } = await q
+      .order("confirmado_em", { ascending: true })
+      .order("id", { ascending: true })
+      .range(pagina * PAGINA_DA_LEITURA, (pagina + 1) * PAGINA_DA_LEITURA - 1);
+    // Achado 96: a falha LANÇA — sem os documentos, todo pagamento pareceria "sem documento" (a fila do admin inflaria).
+    if (e1) throw new Error("Não foi possível ler os pagamentos confirmados.");
+    const ids = ((pgs ?? []) as { id: string }[]).map((p) => p.id);
+    if (!ids.length) break;
+    const { data: docs, error: e2 } = await admin.from("documentos_fiscais").select("pagamento_id").in("pagamento_id", ids);
+    if (e2) throw new Error("Não foi possível ler os documentos emitidos.");
+    const com = new Set(((docs ?? []) as { pagamento_id: string | null }[]).map((d) => d.pagamento_id));
+    sem.push(...ids.filter((id) => !com.has(id)));
+    if (ids.length < PAGINA_DA_LEITURA) break;
+  }
+  return sem.slice(0, limite);
 }
+
+/** E1460: a leitura dos confirmados sem documento, por páginas (até 40 × 500 = 20 000 pagamentos por rodada). */
+const PAGINA_DA_LEITURA = 500;
+const PAGINAS_DA_LEITURA = 40;
 
 /** Devolução da caução confirmada pelo inquilino → termo de devolução. */
 export async function emitirTermoDevolucao(acertoId: string): Promise<Resultado> {

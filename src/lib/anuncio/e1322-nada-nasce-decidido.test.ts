@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { REGRA_CAUCAO } from "../caucao-regra.ts";
+import { REGRA_CAUCAO, REGRA_CAUCAO_POR_BLOCO } from "../caucao-regra.ts";
 import {
   OPCAO_JA_LIVRE,
   PERGUNTA_DISPONIBILIDADE,
@@ -54,7 +54,8 @@ const BASE: FatosAnuncio = {
 
 // ── Os textos dados ──
 test("textos: caução como informação, sugestão do preço, pergunta da disponibilidade, botão da sugestão", () => {
-  assert.equal(TEXTO_CAUCAO_CADASTRO, `Caução: ${REGRA_CAUCAO}`);
+  // Asserção alterada (revisão: caução lida da constante, com a cláusula por bloco, 11/12)
+  assert.equal(TEXTO_CAUCAO_CADASTRO, `Caução: ${REGRA_CAUCAO}; ${REGRA_CAUCAO_POR_BLOCO}.`);
   assert.equal(textoSugestaoPreco("R$ 3.200"), "Sugestão para imóveis parecidos: R$ 3.200");
   assert.equal(PERGUNTA_DISPONIBILIDADE, "A partir de quando o imóvel está livre?");
   assert.equal(OPCAO_JA_LIVRE, "Já está livre");

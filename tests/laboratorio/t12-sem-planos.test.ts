@@ -11,7 +11,8 @@ import { violacaoDePlano } from "../e2e/fixtures/sem-planos.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
-const FRASE_APROVADA = "12% sobre o valor total do contrato fechado (menor com mais imóveis), cobrado do proprietário. Sem mensalidade.";
+// Alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "(menor com mais imóveis)"; a cura da t12 continua a mesma (só o eixo foi dito).
+const FRASE_APROVADA = "12% sobre o valor total do contrato fechado (menor com mais imóveis ativos), cobrado do proprietário. Sem mensalidade.";
 
 const CORPO_DA_PREVIA = [
   "Simulador do imóvel",

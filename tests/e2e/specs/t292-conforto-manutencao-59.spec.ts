@@ -156,7 +156,9 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
     // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4.
     const linhaConforto = page.getByTestId("v2-revisao-passo-4").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
-    await expect(linhaConforto).toHaveText("Padrão mínimo da Viva confirmado (falta 1 item)", { timeout: 20_000 });
+    // Asserção alterada (Etapa 10 aprovada, coordenador 11/12): a linha tem o texto do item e um "Resolver" ao lado.
+    await expect(linhaConforto.locator("span").first()).toHaveText("Padrão mínimo da Viva confirmado (falta 1 item)", { timeout: 20_000 });
+    await expect(linhaConforto.getByRole("button", { name: "Resolver", exact: true })).toHaveCount(1);
     // E260: a lista de conferência é a única fonte — sem o "Falta confirmar" repetido embaixo dela.
     await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
     await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
@@ -292,7 +294,7 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await expect(ordem.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "vencido", { timeout: 20_000 });
     await ordem.getByTestId("solicitacao-cartao").click();
     await ordem.getByRole("button", { name: "Marcar como resolvida" }).click();
-    await expect(ordem.getByTestId("status-ordem")).toHaveText("Resolvida", { timeout: 20_000 });
+    await expect(ordem.getByTestId("status-ordem")).toHaveText("Resolvido", { timeout: 20_000 });
     await expect(ordem.getByTestId("solucao-estado")).toHaveText("Fora do prazo");
     await donoPg.context().close();
 

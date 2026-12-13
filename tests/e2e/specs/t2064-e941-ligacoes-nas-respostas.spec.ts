@@ -27,7 +27,8 @@ const CATALOGO: Record<string, Referencia[]> = {
     { pergunta: /^Algo quebrou no imóvel/, nomeia: "Entre na sua conta e abra pelo seu contrato", destino: /^\/(auth|dashboard)(\/|\?|$)/ },
   ],
   seguranca: [
-    { pergunta: /^Pediram para eu pagar por fora/, nomeia: "Abra um chamado", destino: /^\/ajuda\/fale-com-a-viva(\/|\?|$)/ },
+    // Asserção alterada (aditamento do Gerente de 12/12/2026, auditoria do Astra): antes /^Pediram para eu pagar por fora/ ("Pix direto" lia-se como golpe).
+    { pergunta: /^Pediram para eu pagar algo fora do contrato/, nomeia: "Abra um chamado", destino: /^\/ajuda\/fale-com-a-viva(\/|\?|$)/ },
     { pergunta: /^Como confiro se um documento/, nomeia: "a página Conferir documento", destino: /^\/conferir(\/|\?|$)/ },
     { pergunta: /^Não recebi o código de acesso/, nomeia: "a tela Entrar", destino: /^\/auth(\/|\?|$)/ },
     { pergunta: /^Não recebi o código de acesso/, nomeia: "abra um chamado", destino: /^\/ajuda\/fale-com-a-viva(\/|\?|$)/ },

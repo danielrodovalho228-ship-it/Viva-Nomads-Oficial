@@ -186,7 +186,8 @@ export const DISPONIBILIDADE = {
 
 /** Passo 10. */
 export const REVISAO = {
-  falta: (n: number) => (n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`),
+  /** Etapa 10 (coordenador, 11/12): uma só lista do que impede publicar, "Para publicar, falta: {n}". */
+  falta: (n: number) => `Para publicar, falta: ${n}`,
   pronto: "Tudo pronto para publicar",
   resolver: "Resolver",
   operacao: "Quem opera o imóvel?",

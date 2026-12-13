@@ -60,7 +60,8 @@ test("telas: cartão, aviso do tipo de entrada, reativar e e-mail do documento u
   assert.doesNotMatch(cartao, /data-testid=\{`pendencia-\$\{o\.key\}`\}/);
   // Rascunho: "Continuar editando" segue no assistente (sempre /novo?draft=), na 1.ª etapa com pendência da função única.
   assert.match(cartao, /const continuar = pend \? hrefContinuarRascunho\(pend, p\.id\) : hrefPassoDoRascunho\(p\.id\);/);
-  assert.match(cartao, /p\.status === "draft"\s*\?\s*\/\/[^\n]*\n\s*continuar/);
+  // Asserção alterada (E1467, 12/12): o cartão tem uma ação só — o rascunho, "Continuar editando" pelo mesmo `continuar`.
+  assert.match(cartao, /p\.status === "draft" \? \(\s*<ButtonLink href=\{continuar\}/);
   // E508 (D-S2-04): o link do tipo de entrada (E418, no cartão) saiu — anúncio publicado não carrega pendência na lista.
   const painel = ler("src/app/(dashboard)/dashboard/imoveis/page.tsx");
   assert.doesNotMatch(cartao, /data-testid="card-tipo-entrada"/);
@@ -90,7 +91,8 @@ test("Passo 10: Editar e Resolver ficam DENTRO do assistente (vão ao passo, nun
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado só tem os passos com pendência, cada um
   // com "Resolver" (leva ao primeiro item que falta nele, pelo resolverItem da página); os passos feitos voltam-se pela
   // barra do topo. Nada sai do assistente.
-  assert.match(revisar, /onClick=\{\(\) => p\.onResolver\(pendente\)\}/);
+  // Asserção alterada (etapa 10: um "Resolver" por item, para a etapa certa, 11/12).
+  assert.match(revisar, /onClick=\{\(\) => p\.onResolver\(i\)\}/);
   assert.doesNotMatch(revisar, /\/editar/);
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no Passo 5 o Resolver diz também a parte do item
