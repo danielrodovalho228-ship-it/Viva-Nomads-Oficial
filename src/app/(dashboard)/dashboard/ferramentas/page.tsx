@@ -30,10 +30,9 @@ import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
 import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
-import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
-import { listMyProperties } from "@/lib/data/properties";
-import { casasParaComparar } from "@/lib/ferramentas/comparar";
+import { temImovelAnunciado } from "@/lib/data/menu-actions";
 
 /*
   E1471 (ferramentas do proprietário). Fatia 5 (aditamento do Gerente de 12/12/2026: os mockups unidos com a página
@@ -137,9 +136,10 @@ function CardFerramenta({ f }: { f: Ferramenta }) {
 }
 
 export default async function FerramentasPage() {
-  // Tela 11 (sem casas): só quando a leitura diz "nenhuma casa publicada" (uma falha não vira "sem casa").
-  const casas = await listMyProperties().catch(() => null);
-  const semCasa = casas !== null && casasParaComparar(casas).length === 0;
+  // Cura da Pista 3 (#4662): a mesma leitura do menu (temImovelAnunciado); sem casa, só as de decidir. Uma falha de
+  // leitura não vira "sem casa": mostra tudo, como antes. Tela 11 (sem casas): as de decidir e o dia a dia por nascer.
+  const temImovel = await temImovelAnunciado({ exigir: true }).catch(() => true);
+  const semCasa = !temImovel;
 
   if (semCasa) {
     return (
@@ -178,7 +178,7 @@ export default async function FerramentasPage() {
         {GRUPOS_FERRAMENTAS.map((g) => {
           const chaveFoto = FOTO_DO_GRUPO[g.id];
           const foto = chaveFoto ? FOTOS_FERRAMENTAS[chaveFoto] : null;
-          const itens = FERRAMENTAS_DONO.filter((f) => f.grupo === g.id).map((f) => daFonte(f));
+          const itens = ferramentasVisiveis({ temImovel }).filter((f) => f.grupo === g.id).map((f) => daFonte(f));
           return (
             <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid="ferramentas-grupo" data-grupo={g.id}>
               <div className="mb-4">

@@ -12,7 +12,7 @@
 */
 import type { Decisao } from "./decisoes.ts";
 import type { ChecklistAtivacao } from "../onboarding/ativacao.ts";
-import { ATALHOS_DO_INICIO, FERRAMENTAS_DONO } from "../../config/ferramentas-dono.ts";
+import { ATALHOS_DO_INICIO, ferramentasVisiveis } from "../../config/ferramentas-dono.ts";
 
 export interface ItemPassoDono {
   rotulo: string;
@@ -166,7 +166,13 @@ export const PECA_NA_VIVA_MORADOR = {
 // (config/ferramentas-dono.ts), com os Ganhos sempre dentro.
 // E1471, F5 (aditamento de 12/12: 20 ferramentas em quatro grupos): o cartão leva os atalhos curtos da fonte, com os
 // Ganhos, e a porta "Todas as ferramentas" (o mesmo caminho do menu e da página).
-export const ATALHOS_INICIO_DONO = ATALHOS_DO_INICIO.map((id) => {
-  const f = FERRAMENTAS_DONO.find((x) => x.id === id)!;
-  return { id, rotulo: f.rotulo, texto: f.texto, href: f.href! };
-});
+// Cura da Pista 3 (#4662): só os atalhos que a regra do contexto deixa ver — sem casa, só as de decidir.
+export function atalhosDoInicio(ctx: { temImovel: boolean }) {
+  const visiveis = ferramentasVisiveis(ctx);
+  return ATALHOS_DO_INICIO.flatMap((id) => {
+    const f = visiveis.find((x) => x.id === id);
+    return f ? [{ id, rotulo: f.rotulo, texto: f.texto, href: f.href! }] : [];
+  });
+}
+/** Os atalhos de um dono com casa (o conjunto curto inteiro). */
+export const ATALHOS_INICIO_DONO = atalhosDoInicio({ temImovel: true });
