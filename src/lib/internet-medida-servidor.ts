@@ -277,6 +277,9 @@ export async function avisosDeRemedicao(admin: Admin, agora: Date, simular = fal
     .limit(500);
   let avisos = 0;
   const vistos = new Set<string>();
+  // V5: as medições do imóvel cuja marca esta corrida desfez (aviso não entregue). Se outra medição do mesmo imóvel
+  // entregar, voltam a ficar marcadas: um aviso por imóvel, também no cron do dia seguinte.
+  const desfeitas = new Map<string, string[]>();
   for (const l of (data ?? []) as unknown as { id: string; property_id: string; medido_em: string; valido_ate: string; properties: { owner_id: string; title?: string | null; address?: string | null; city?: string | null } }[]) {
     if (!horaDeAvisarRemedicao({ medidoEm: l.medido_em, validoAte: l.valido_ate }, agora)) continue;
     if (simular) {
@@ -300,8 +303,11 @@ export async function avisosDeRemedicao(admin: Admin, agora: Date, simular = fal
     if (!entregue) {
       // V5: o aviso não saiu — desfaz só a marca que esta corrida pôs, para o cron de amanhã tentar de novo.
       await admin.from("internet_medicoes").update({ avisado_remedir_em: null }).eq("id", l.id).eq("avisado_remedir_em", marca);
+      desfeitas.set(l.property_id, [...(desfeitas.get(l.property_id) ?? []), l.id]);
       continue;
     }
+    const antes = desfeitas.get(l.property_id) ?? [];
+    if (antes.length) await admin.from("internet_medicoes").update({ avisado_remedir_em: marca }).in("id", antes).is("avisado_remedir_em", null);
     vistos.add(l.property_id);
     avisos += 1;
   }

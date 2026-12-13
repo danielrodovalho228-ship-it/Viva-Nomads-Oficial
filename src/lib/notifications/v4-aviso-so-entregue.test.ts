@@ -151,7 +151,9 @@ test("V5d: falhou no 1.º do imóvel → a 2.ª medição do mesmo imóvel tenta
   const r = await avisosDeRemedicao(b.admin as never, agora);
   assert.equal(r.avisosInternet, 1);
   assert.equal(g.__v4Notify!.length, 2);
-  assert.deepEqual(marcas(b), [null, agora.toISOString()]);
+  // ASSERÇÃO ALTERADA (Pista 3, mordida do #4634): era [null, agora] — a 1.ª medição ficava sem marca e o cron do dia
+  // seguinte avisava o dono outra vez pelo mesmo imóvel. Entregue o aviso do imóvel, as duas ficam marcadas (o título já o dizia).
+  assert.deepEqual(marcas(b), [agora.toISOString(), agora.toISOString()]);
 });
 
 test("V5e: desfaz só a SUA marca — se outra corrida remarcou entretanto, não apaga", async () => {
