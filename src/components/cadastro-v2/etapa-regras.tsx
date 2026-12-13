@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { ENTRADA, REGRAS } from "@/lib/prototipos/cadastro/textos";
 import { ErroCampo, LinhaEscolha } from "./campos";
@@ -25,6 +25,8 @@ export type RegrasVistaProps = {
   erro?: string | null;
   /** Só o real: o que acompanha a entrada escolhida (a senha trocada da fechadura com senha). */
   juntoEntrada?: ReactNode;
+  /** Só o real (E1436, fatia central): o que abre logo abaixo de uma regra ligada (as condições dos pets, no mockup e1436). */
+  junto?: Partial<Record<ChaveRegra, ReactNode>>;
 };
 
 export function RegrasVista(v: RegrasVistaProps) {
@@ -32,13 +34,20 @@ export function RegrasVista(v: RegrasVistaProps) {
     <div data-testid="v2-regras">
       <ul className="divide-y divide-line rounded-lg border border-line bg-white">
         {REGRAS.map((g) => (
-          <li key={g.chave} className="flex min-h-16 items-center justify-between gap-4 px-4 py-3" data-testid={`v2-regra-${g.chave}`}>
-            <div>
-              <p className="text-base font-semibold text-ink">{g.rotulo}</p>
-              <p className="text-sm text-muted">{g.consequencia}</p>
-            </div>
-            <Switch checked={v.valores[g.chave]} onChange={(l) => v.aoMudar(g.chave, l)} label={g.rotulo} testId={`regra-${g.chave}`} />
-          </li>
+          <Fragment key={g.chave}>
+            <li className="flex min-h-16 items-center justify-between gap-4 px-4 py-3" data-testid={`v2-regra-${g.chave}`}>
+              <div>
+                <p className="text-base font-semibold text-ink">{g.rotulo}</p>
+                <p className="text-sm text-muted">{g.consequencia}</p>
+              </div>
+              <Switch checked={v.valores[g.chave]} onChange={(l) => v.aoMudar(g.chave, l)} label={g.rotulo} testId={`regra-${g.chave}`} />
+            </li>
+            {v.junto?.[g.chave] && (
+              <li className="px-4 pb-4" data-testid={`v2-junto-${g.chave}`}>
+                {v.junto[g.chave]}
+              </li>
+            )}
+          </Fragment>
         ))}
       </ul>
       <fieldset className="mt-8" aria-describedby={v.erro ? "entrada-erro" : "entrada-ajuda"} aria-invalid={v.erro ? true : undefined} data-testid="v2-entrada">

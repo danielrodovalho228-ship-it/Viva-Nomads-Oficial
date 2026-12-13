@@ -1,7 +1,7 @@
 "use client";
 
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
-import { RegrasVista, type ChaveRegra, type OpcaoEntrada } from "@/components/cadastro-v2/etapa-regras";
+import { RegrasVista, type ChaveRegra, type OpcaoEntrada, type RegrasVistaProps } from "@/components/cadastro-v2/etapa-regras";
 import { TIPOS_ENTRADA, type TipoEntrada } from "@/lib/anuncio/chegada-e-pedido";
 
 /**
@@ -37,6 +37,8 @@ export type EtapaRegrasProps = {
   senhaTrocada: boolean;
   aoSenhaTrocada: (v: boolean) => void;
   erro?: string | null;
+  /** E1436 (fatia central): o que abre logo abaixo de uma regra ligada (as condições dos pets). */
+  junto?: RegrasVistaProps["junto"];
 };
 
 export function EtapaRegras(p: EtapaRegrasProps) {
@@ -48,6 +50,7 @@ export function EtapaRegras(p: EtapaRegrasProps) {
       entrada={p.tipoEntrada || null}
       aoEntrada={p.aoTipoEntrada}
       erro={p.erro}
+      junto={p.junto}
       juntoEntrada={
         p.tipoEntrada === "fechadura_com_codigo" ? (
           // E259 (2): "A senha é trocada antes de cada nova estadia", só com a fechadura com senha.

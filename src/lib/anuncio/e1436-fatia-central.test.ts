@@ -189,3 +189,35 @@ test("C4. 'Arraste para ordenar' à vista, junto da grelha; a foto sinalizada co
   assert.match(etapaFotos, /data-testid="fotos-arraste"[^>]*>\s*Arraste para ordenar\. A primeira foto é a capa do anúncio\./);
   assert.match(etapaFotos, /testid="foto-nao-imovel-confirmar">\s*É deste imóvel\s*</);
 });
+
+// ── Bloco D — Passo 5, Regras da casa (mockup e1436, Etapa 5): as condições dos pets logo abaixo de "Aceita pets" quando
+// sim; visitas e silêncio à vista; a nota do subaluguel. A limpeza (valores na etapa 6) e o Sim/Não no lugar dos
+// interruptores ficam nomeados no PR.
+const regrasVista = ler("components/cadastro-v2/etapa-regras.tsx");
+const regrasTela = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-regras.tsx");
+const blocoRegras = () => {
+  const p = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
+  const i = p.indexOf("{step === ETAPA.regras && (");
+  return p.slice(i, p.indexOf("{step === ETAPA.descricao && (", i));
+};
+
+test("D1. a nota do subaluguel, à vista no passo, com o texto do mockup", () => {
+  assert.match(blocoRegras(), /data-testid="regras-subalugar"[^>]*>\s*Subalugar o imóvel para outra pessoa é proibido pelo contrato da Viva\. Não é uma escolha do anúncio\.\s*</);
+});
+
+test("D2. as condições dos pets abrem logo abaixo de 'Aceita pets', quando sim — já não num grupo fechado", () => {
+  assert.match(regrasVista, /junto\?: Partial<Record<ChaveRegra, ReactNode>>/);
+  assert.match(regrasVista, /v\.junto\?\.\[g\.chave\] && \(\s*<li[^>]*data-testid=\{`v2-junto-\$\{g\.chave\}`\}/);
+  assert.match(regrasTela, /junto=\{p\.junto\}/);
+  const b = blocoRegras();
+  assert.match(b, /junto=\{petsOk \? \{ pets: <PetsRegrasCampos value=\{petsRegras\} onChange=\{setPetsRegras\} \/> \} : undefined\}/);
+  assert.doesNotMatch(b, /id: "pets"/);
+});
+
+test("D3. visitas e silêncio à vista, depois das regras e antes da nota; os grupos fechados ficam no fim", () => {
+  const b = blocoRegras();
+  assert.doesNotMatch(b, /id: "convivencia"/);
+  const ordem = ["<EtapaRegras", 'data-testid="cadastro-regras-casa"', 'data-testid="regras-subalugar"', "<GruposFechados"].map((t) => b.indexOf(t));
+  assert.ok(ordem.every((n) => n > 0), JSON.stringify(ordem));
+  assert.deepEqual([...ordem].sort((x, y) => x - y), ordem, "a ordem do mockup");
+});

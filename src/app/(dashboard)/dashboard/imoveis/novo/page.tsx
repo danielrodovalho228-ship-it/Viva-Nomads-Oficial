@@ -2516,8 +2516,10 @@ export default function NewPropertyPage() {
             )}
 
             {step === ETAPA.regras && (
-              // E1328 (etapa D, Passo 6): o passo do protótipo aprovado (RegrasVista); o "Mobiliado" mora só no Passo 5
-              // ("Mobiliado completo", E603). W-1: os opcionais do real em grupos fechados, depois do conteúdo.
+              // E1328 (etapa D, Passo 6): o passo do protótipo aprovado (RegrasVista); o "Mobiliado" mora só no Passo 4
+              // ("Mobiliado completo", E603). E1436 (fatia central, mockup e1436 Etapa 5): as condições dos pets abrem
+              // logo abaixo de "Aceita pets" (E263-A: só com ele ligado), visitas e silêncio ficam à vista e a nota do
+              // subaluguel fecha o bloco; o resto ("Para quem vai pedir") segue num grupo fechado (W-1).
               <>
                 <div data-testid="v2-conteudo">
                   <EtapaRegras
@@ -2534,24 +2536,18 @@ export default function NewPropertyPage() {
                     senhaTrocada={!!privacidade.senhaTrocadaEstadia}
                     aoSenhaTrocada={(v) => setPrivacidade((p) => ({ ...p, senhaTrocadaEstadia: v }))}
                     erro={faltaEntradaAoPublicar && !chegada.tipoEntrada ? ERRO_DA_ETAPA[6].mensagem : null}
+                    junto={petsOk ? { pets: <PetsRegrasCampos value={petsRegras} onChange={setPetsRegras} /> } : undefined}
                   />
+                  {/* Silêncio, visitas e "Outras regras"; o fumo e as festas são interruptores do desenho, acima. */}
+                  <div className="mt-8" data-testid="cadastro-regras-casa">
+                    <RegrasCasaCampos value={regrasCasa} onChange={setRegrasCasa} omitir={["fumo", "festas"]} />
+                  </div>
+                  <p className="mt-6 text-sm text-muted" data-testid="regras-subalugar">
+                    Subalugar o imóvel para outra pessoa é proibido pelo contrato da Viva. Não é uma escolha do anúncio.
+                  </p>
                 </div>
                 <GruposFechados
                   grupos={[
-                    // E263-A: as condições do dono só com "Aceita pets" ligado; desligado, nenhuma vai junto.
-                    ...(petsOk
-                      ? [{ id: "pets", titulo: REGRAS_GRUPOS.pets, conteudo: <div className="pb-4"><PetsRegrasCampos value={petsRegras} onChange={setPetsRegras} /></div> }]
-                      : []),
-                    {
-                      id: "convivencia",
-                      titulo: REGRAS_GRUPOS.convivencia,
-                      conteudo: (
-                        // Silêncio, visitas e "Outras regras"; o fumo e as festas são interruptores do desenho, acima.
-                        <div className="pb-4" data-testid="cadastro-regras-casa">
-                          <RegrasCasaCampos value={regrasCasa} onChange={setRegrasCasa} omitir={["fumo", "festas"]} />
-                        </div>
-                      ),
-                    },
                     {
                       id: "pedido",
                       titulo: REGRAS_GRUPOS.pedido,
