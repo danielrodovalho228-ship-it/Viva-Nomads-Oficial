@@ -45,13 +45,14 @@ const BASE = {
 };
 
 test("abertura: título, imóvel, estado verdadeiro, prazo da fonte única e a entrada para a conferência", () => {
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
   const a = aberturaDaConferencia(BASE)!;
-  assert.equal(a.titulo, "Conferência de entrada");
+  assert.equal(a.titulo, "Vistoria de entrada");
   assert.equal(a.subtitulo, "Casa 3 quartos no Tibery · Uberlândia");
   assert.equal(a.estado, "Não aberta", "sem conferência criada");
   assert.equal(a.momento.rotulo, "Entrada");
   assert.equal(a.momento.texto, "Você tem 48 horas depois da entrada para registrar: até 12/12 às 14:00, horário de Brasília.");
-  assert.equal(a.botao.rotulo, "Começar a conferência");
+  assert.equal(a.botao.rotulo, "Começar a vistoria");
   assert.equal(a.botao.href, `/dashboard/estadia/${ID}/contrato#conferencia`, "até a tela 3 (roteiro) chegar, a captura é a de sempre");
   assert.equal(a.antes, TEXTO_ANTES_DE_COMECAR);
   assert.equal(a.regra, TEXTO_REGRA_OPCAO_B);
@@ -88,15 +89,16 @@ test("números só com fonte: quartos da ficha congelada, banheiros do imóvel, 
 });
 
 test("o botão e o estado acompanham a conferência; o prazo encerrado é dito", () => {
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
   const itens = [{ parte: "inquilino" as const }];
-  assert.equal(aberturaDaConferencia({ ...BASE, conferencia: { respostas: [], itens } })!.botao.rotulo, "Continuar a conferência");
-  assert.equal(aberturaDaConferencia({ ...BASE, conferencia: { respostas: [], itens: [{ parte: "proprietario" }] } })!.botao.rotulo, "Começar a conferência", "só os itens de quem lê");
+  assert.equal(aberturaDaConferencia({ ...BASE, conferencia: { respostas: [], itens } })!.botao.rotulo, "Continuar a vistoria");
+  assert.equal(aberturaDaConferencia({ ...BASE, conferencia: { respostas: [], itens: [{ parte: "proprietario" }] } })!.botao.rotulo, "Começar a vistoria", "só os itens de quem lê");
   const fechada = aberturaDaConferencia({
     ...BASE,
     conferencia: { itens, respostas: [{ parte: "inquilino", decisao: "confirmou", motivo: null }, { parte: "proprietario", decisao: "confirmou", motivo: null }] },
   })!;
   assert.equal(fechada.estado, "Confirmada pelas duas partes");
-  assert.equal(fechada.botao.rotulo, "Ver a conferência");
+  assert.equal(fechada.botao.rotulo, "Ver a vistoria");
   const aberta = aberturaDaConferencia({ ...BASE, conferencia: { respostas: [], itens: [] } })!;
   assert.equal(aberta.estado, "Em andamento");
   const enc = aberturaDaConferencia({ ...BASE, janelaEncerrada: true })!;
@@ -145,7 +147,8 @@ test("render: a abertura mostra o que a função diz, com um só primário", asy
   const { AberturaConferencia } = await import("../../components/estadia/abertura-conferencia.tsx");
   const a = aberturaDaConferencia({ ...BASE, conferencia: { respostas: [], itens: [{ parte: "inquilino" }] } })!;
   const html = renderToStaticMarkup(createElement(AberturaConferencia, { abertura: a }));
-  for (const t of ["Conferência de entrada", "Casa 3 quartos no Tibery · Uberlândia", "Em andamento", "Quem faz o quê", "Marina Costa", "Proprietário", "Quartos", "Banheiros", "Antes de começar", "Continuar a conferência"]) {
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
+  for (const t of ["Vistoria de entrada", "Casa 3 quartos no Tibery · Uberlândia", "Em andamento", "Quem faz o quê", "Marina Costa", "Proprietário", "Quartos", "Banheiros", "Antes de começar", "Continuar a vistoria"]) {
     assert.ok(html.includes(t), `falta: ${t}`);
   }
   assert.ok(html.includes(a.momento.texto!.replace(/:/g, ":")), "o prazo");

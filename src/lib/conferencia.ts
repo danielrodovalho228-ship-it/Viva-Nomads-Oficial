@@ -1,5 +1,5 @@
 /*
-  Conferência de entrada e de saída (ordem 404cd213, item 1) — regras puras, sem banco.
+  Vistoria de entrada e de saída (ordem 404cd213, item 1) — regras puras, sem banco.
   As duas partes (proprietário e inquilino) registram cômodos, itens e fotos; cada uma
   confirma ou contesta uma vez. Os itens de cada parte congelam quando ela responde; tudo
   congela quando as duas respondem. Confirmar = responder ao registro da OUTRA parte (Prompt 35B, Opção B):
@@ -114,8 +114,8 @@ export function prazoACongelar(tipo: TipoConferencia, datas: EntradaDoContrato |
 export function textoConferenciaVazia(o: { tipo: TipoConferencia; parte: ParteConferencia | null; travada: boolean }): string {
   const qual = o.tipo === "entrada" ? "de entrada" : "de saída";
   // Travada (as duas partes responderam, ou quem lê já respondeu): não há mais o que registrar desta vez.
-  if (o.travada) return `Nenhum cômodo foi registrado nesta conferência ${qual}.`;
-  if (!o.parte) return `Nenhum cômodo registrado ainda na conferência ${qual}.`;
+  if (o.travada) return `Nenhum cômodo foi registrado nesta vistoria ${qual}.`;
+  if (!o.parte) return `Nenhum cômodo registrado ainda na vistoria ${qual}.`;
   return `Ninguém registrou cômodos ainda. Registre abaixo o estado de cada cômodo, com foto, em "Adicionar item": a outra parte confere e confirma ou contesta.`;
 }
 
@@ -212,7 +212,7 @@ export function decidirResposta(p: {
   /** Entrada com a janela de 48 h fechada: dá para responder mesmo que a outra parte não tenha registrado (e sem itens próprios). */
   janelaEncerrada?: boolean;
 }): Decisao {
-  if (p.respostas.some((r) => r.parte === p.parte)) return { ok: false, erro: "Você já respondeu esta conferência e ela não pode mais ser alterada." };
+  if (p.respostas.some((r) => r.parte === p.parte)) return { ok: false, erro: "Você já respondeu esta vistoria e ela não pode mais ser alterada." };
   // Opção B (Prompt 35B, F1): os itens próprios são opcionais; só a outra parte precisa ter registrado (ou o prazo acabou).
   if (!podeResponder(p)) return { ok: false, erro: ERRO_ANTES_DA_OUTRA_PARTE };
   const motivo = p.motivo.trim();

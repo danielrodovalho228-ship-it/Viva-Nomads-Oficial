@@ -41,7 +41,7 @@ import { TEXTO_FOTO_ENTRADA, TEXTO_FOTO_SAIDA, TEXTO_ITEM_SEM_FOTO } from "@/lib
 import { AJUDA_CHAVES, ROTULO_CHAVES } from "@/lib/estadia/chaves";
 import { CampoData } from "@/components/ui/campo-data";
 
-const ROTULO_TIPO: Record<TipoConferencia, string> = { entrada: "Conferência de entrada", saida: "Conferência de saída" };
+const ROTULO_TIPO: Record<TipoConferencia, string> = { entrada: "Vistoria de entrada", saida: "Vistoria de saída" };
 const ROTULO_PARTE = { proprietario: "Proprietário", inquilino: "Inquilino" } as const;
 
 /** Data e hora sempre no horário de Brasília, qualquer que seja o fuso do navegador. */
@@ -342,7 +342,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
           {podeReparo && (
             <label className="flex items-start gap-2 text-sm text-ink">
               <input type="checkbox" checked={reparo} onChange={(e) => setReparo(e.target.checked)} className="mt-1" data-testid="conferencia-saida-reparo" />
-              <span>Precisa de reparo. Com manutenção fixa no imóvel, o pedido sai quando a conferência fechar.</span>
+              <span>Precisa de reparo. Com manutenção fixa no imóvel, o pedido sai quando a vistoria fechar.</span>
             </label>
           )}
           <Button type="submit" variant="outline" disabled={ocupado || !comodo.trim() || !descricao.trim()}>
@@ -390,7 +390,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
                 Contestar
               </Button>
               <p className="w-full text-xs text-muted" data-testid={`conferencia-${tipo}-ajuda`}>
-                {ajudaConfirmar(parte)} Depois de confirmar ou contestar, a conferência não pode mais ser alterada.
+                {ajudaConfirmar(parte)} Depois de confirmar ou contestar, a vistoria não pode mais ser alterada.
               </p>
             </div>
           )}

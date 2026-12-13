@@ -1,5 +1,5 @@
 /*
-  Check-in, tela 2 (ordem do Gerente de 12/12/2026): a abertura da conferência de entrada no padrão F1 (o protótipo
+  Check-in, tela 2 (ordem do Gerente de 12/12/2026): a abertura da vistoria de entrada no padrão F1 (o protótipo
   aprovado em src/components/vistoria-guiada-prototipo, tela 1), sobre os dados que já existem e no modelo actual,
   Option B: os dois lados registram; cada um confirma ou contesta o registro do outro, uma vez. PURO.
   Fica de fora o que não tem fonte real: o raio do endereço, a contagem de itens do inventário e o tempo estimado.
@@ -72,7 +72,7 @@ export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia |
   numeros.push({ rotulo: "Registrados pela outra parte", valor: String(itens.length - meus) });
 
   return {
-    titulo: "Conferência de entrada",
+    titulo: "Vistoria de entrada",
     subtitulo: p.imovel.cidade ? `${p.imovel.titulo} · ${p.imovel.cidade}` : p.imovel.titulo,
     estado: ROTULO_ESTADO_CONFERENCIA[estado],
     momento: {
@@ -91,7 +91,7 @@ export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia |
     antes: TEXTO_ANTES_DE_COMECAR,
     regra: TEXTO_REGRA_OPCAO_B,
     botao: {
-      rotulo: estado === "confirmada" ? "Ver a conferência" : meus > 0 ? "Continuar a conferência" : "Começar a conferência",
+      rotulo: estado === "confirmada" ? "Ver a vistoria" : meus > 0 ? "Continuar a vistoria" : "Começar a vistoria",
       // Até a tela 3 (o roteiro por cômodo) chegar, a captura é a de sempre, dentro do contrato.
       href: `${HREF_ESTADIA(p.contratoId)}/contrato#conferencia`,
     },

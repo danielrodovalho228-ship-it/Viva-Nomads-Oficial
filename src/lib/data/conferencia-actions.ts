@@ -38,7 +38,7 @@ import { ERRO_SAIDA_NAO_ABERTA, STATUS_DAS_CHAVES, validarDataDasChaves } from "
 import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 
 /*
-  Conferência de entrada e de saída (ordem 404cd213, item 1). Toda escrita passa por aqui,
+  Vistoria de entrada e de saída (ordem 404cd213, item 1). Toda escrita passa por aqui,
   com o cliente de serviço, DEPOIS de conferir no servidor que quem age é o inquilino do
   contrato ou o dono do imóvel. O banco repete a regra de imutabilidade (migração 0110).
 */
@@ -51,7 +51,7 @@ type Resultado = { ok: true; id?: string; item?: ItemTela; resposta?: RespostaTe
 const erro = (error: string): Resultado => ({ ok: false, error });
 
 /** Prompt 56 (D5): depois do fechamento nada muda — o banco recusa; aqui a pessoa recebe o motivo em português. */
-const ERRO_FECHADA = "Esta conferência já foi fechada: nada muda depois do fechamento. Uma correção vira uma versão nova, pela equipe.";
+const ERRO_FECHADA = "Esta vistoria já foi fechada: nada muda depois do fechamento. Uma correção vira uma versão nova, pela equipe.";
 async function estaFechada(admin: NonNullable<ReturnType<typeof createAdminClient>>, contratoId: string, tipo: TipoConferencia): Promise<boolean> {
   const { data } = await admin.from("conferencias").select("fechada_em").eq("contrato_id", contratoId).eq("tipo", tipo).maybeSingle();
   return !!data?.fechada_em;
@@ -97,7 +97,7 @@ async function parteDoContrato(contratoId: string): Promise<{ uid: string; parte
 export async function registrarEntregaDasChaves(input: { contratoId: string; data: string | null }): Promise<{ ok: true; data: string | null } | { ok: false; error: string }> {
   const ctx = await parteDoContrato(input.contratoId);
   if (!ctx) return { ok: false, error: "Você não faz parte deste contrato." };
-  if (!(STATUS_DAS_CHAVES as readonly string[]).includes(ctx.status)) return { ok: false, error: "Este contrato não está em um momento de conferência." };
+  if (!(STATUS_DAS_CHAVES as readonly string[]).includes(ctx.status)) return { ok: false, error: "Este contrato não está em um momento de vistoria." };
   const v = validarDataDasChaves(input.data, hojeEmBrasilia());
   if (!v.ok) return { ok: false, error: v.erro };
   if (!(await consumirLimite(`conferencia-chaves:${ctx.uid}`, 30, HORA))) return { ok: false, error: "Muitos registros em pouco tempo. Tente de novo em instantes." };
@@ -127,15 +127,15 @@ export async function registrarItemConferencia(input: {
   fotoPath?: string | null;
   precisaReparo?: boolean;
 }): Promise<Resultado> {
-  if (input.tipo !== "entrada" && input.tipo !== "saida") return erro("Tipo de conferência inválido.");
+  if (input.tipo !== "entrada" && input.tipo !== "saida") return erro("Tipo de vistoria inválido.");
   const ctx = await parteDoContrato(input.contratoId);
   if (!ctx) return erro("Você não faz parte deste contrato.");
-  if (!(input.tipo === "entrada" ? STATUS_ENTRADA : STATUS_SAIDA).includes(ctx.status)) return erro("Este contrato não está em um momento de conferência.");
+  if (!(input.tipo === "entrada" ? STATUS_ENTRADA : STATUS_SAIDA).includes(ctx.status)) return erro("Este contrato não está em um momento de vistoria.");
   if (input.fotoPath && !input.fotoPath.startsWith(`${ctx.uid}/`)) return erro("Foto inválida.");
   const v = validarItem({ comodo: input.comodo, descricao: input.descricao, fotoPath: input.fotoPath ?? null });
   if (!v.ok) return erro(v.erro);
   if (janelaEncerrada(input.tipo, ctx.entrada, new Date(), ctx.gravado[input.tipo])) {
-    return erro(`O prazo de 48 horas para a conferência de ${input.tipo === "entrada" ? "entrada" : "saída"} já passou.`);
+    return erro(`O prazo de 48 horas para a vistoria de ${input.tipo === "entrada" ? "entrada" : "saída"} já passou.`);
   }
   if (!(await consumirLimite(`conferencia-item:${ctx.uid}`, 200, HORA))) return erro("Muitos registros em pouco tempo. Tente de novo em instantes.");
 
@@ -148,10 +148,10 @@ export async function registrarItemConferencia(input: {
   const confId =
     conf?.id ??
     (await admin.from("conferencias").select("id").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle()).data?.id;
-  if (!confId) return erro("Não foi possível abrir a conferência. Tente de novo.");
+  if (!confId) return erro("Não foi possível abrir a vistoria. Tente de novo.");
 
   const { data: respostas } = await admin.from("conferencia_respostas").select("parte, decisao, motivo").eq("conferencia_id", confId);
-  if (!podeEditarItens((respostas ?? []) as RespostaConferencia[], ctx.parte)) return erro("Você já respondeu esta conferência e ela não pode mais ser alterada.");
+  if (!podeEditarItens((respostas ?? []) as RespostaConferencia[], ctx.parte)) return erro("Você já respondeu esta vistoria e ela não pode mais ser alterada.");
 
   const { data, error } = await admin
     .from("conferencia_itens")
@@ -184,13 +184,13 @@ export async function responderConfortoEntrada(input: { contratoId: string; resp
   const ctx = await parteDoContrato(input.contratoId);
   if (!ctx) return erro("Você não faz parte deste contrato.");
   if (ctx.parte !== "inquilino") return erro("O padrão mínimo é conferido pelo morador.");
-  if (!STATUS_ENTRADA.includes(ctx.status)) return erro("Este contrato não está em um momento de conferência.");
-  if (janelaEncerrada("entrada", ctx.entrada, new Date(), ctx.gravado.entrada)) return erro("O prazo de 48 horas para a conferência de entrada já passou.");
+  if (!STATUS_ENTRADA.includes(ctx.status)) return erro("Este contrato não está em um momento de vistoria.");
+  if (janelaEncerrada("entrada", ctx.entrada, new Date(), ctx.gravado.entrada)) return erro("O prazo de 48 horas para a vistoria de entrada já passou.");
   const admin = createAdminClient()!;
   // Adendo 59.1: a seção confere também os itens do nível atual e o ruído (mesma lista da tela).
   // Achado 89: sem a lista completa (nível e ruído), não valida com a lista menor — pede para tentar de novo.
   const adicionais = await adicionaisDaConferencia(admin, ctx.propertyId).catch(() => null);
-  if (!adicionais) return erro("Não foi possível carregar a lista da conferência agora. Tente de novo.");
+  if (!adicionais) return erro("Não foi possível carregar a lista da vistoria agora. Tente de novo.");
   const v = validarSecaoConforto(input.respostas, adicionais);
   if (!v.ok) return erro(v.erro);
   if (v.respostas.some((r) => r.foto && !r.foto.startsWith(`${ctx.uid}/`))) return erro("Foto inválida.");
@@ -200,11 +200,11 @@ export async function responderConfortoEntrada(input: { contratoId: string; resp
   // E1238 (ORDEM-DUET 1269): a conferência nasce sem prazo; o prazo congela no momento da entrada.
   await abrirConferencia(admin, { contratoId: input.contratoId, tipo: "entrada", abertaPor: ctx.uid });
   const { data: conf } = await admin.from("conferencias").select("id").eq("contrato_id", input.contratoId).eq("tipo", "entrada").maybeSingle();
-  if (!conf) return erro("Não foi possível abrir a conferência. Tente de novo.");
+  if (!conf) return erro("Não foi possível abrir a vistoria. Tente de novo.");
   const { data: respostas, error: erroRespostas } = await admin.from("conferencia_respostas").select("parte, decisao, motivo").eq("conferencia_id", conf.id);
   // Leitura falha não vira "ainda não respondeu": o padrão mínimo depois da resposta abriria tarefas ao dono e mudaria o nível.
   if (erroRespostas) return erro("Não foi possível conferir a sua resposta agora. Tente de novo.");
-  if (!podeEditarItens((respostas ?? []) as RespostaConferencia[], ctx.parte)) return erro("Você já respondeu esta conferência e ela não pode mais ser alterada.");
+  if (!podeEditarItens((respostas ?? []) as RespostaConferencia[], ctx.parte)) return erro("Você já respondeu esta vistoria e ela não pode mais ser alterada.");
   const { count } = await admin.from("conferencia_conforto").select("chave", { count: "exact", head: true }).eq("conferencia_id", conf.id);
   if ((count ?? 0) > 0) return erro("O padrão mínimo desta entrada já foi respondido.");
 
@@ -236,7 +236,7 @@ export async function responderConferencia(input: {
   decisao: "confirmou" | "contestou";
   motivo?: string;
 }): Promise<Resultado> {
-  if (input.tipo !== "entrada" && input.tipo !== "saida") return erro("Tipo de conferência inválido.");
+  if (input.tipo !== "entrada" && input.tipo !== "saida") return erro("Tipo de vistoria inválido.");
   if (input.decisao !== "confirmou" && input.decisao !== "contestou") return erro("Resposta inválida.");
   const ctx = await parteDoContrato(input.contratoId);
   if (!ctx) return erro("Você não faz parte deste contrato.");
@@ -250,7 +250,7 @@ export async function responderConferencia(input: {
     // E1238 (ORDEM-DUET 1269): a conferência nasce sem prazo; o prazo congela no momento da entrada.
     await abrirConferencia(admin, { contratoId: input.contratoId, tipo: input.tipo, abertaPor: ctx.uid });
     ({ data: conf } = await admin.from("conferencias").select("id").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle());
-    if (!conf) return erro("Não foi possível abrir a conferência. Tente de novo.");
+    if (!conf) return erro("Não foi possível abrir a vistoria. Tente de novo.");
   }
 
   const [{ data: respostas }, { data: itens }] = await Promise.all([
@@ -352,7 +352,7 @@ export async function enviarFotoConferencia(formData: FormData): Promise<Resulta
 
 /** E669: o que cada resposta de `trocar_laudo_conferencia` significa para a pessoa. */
 const ERRO_TROCA_LAUDO: Record<string, string> = {
-  sem_laudo: "Não há laudo anexado nesta conferência.",
+  sem_laudo: "Não há laudo anexado nesta vistoria.",
   nao_autor: "Só quem anexou o laudo pode removê-lo ou trocá-lo.",
   fechada: ERRO_FECHADA,
 };
@@ -364,14 +364,14 @@ const ERRO_TROCA_LAUDO: Record<string, string> = {
 export async function retirarLaudoConferencia(entrada: { contratoId: string; tipo: TipoConferencia }): Promise<Resultado> {
   const contratoId = String(entrada?.contratoId ?? "");
   const tipo = entrada?.tipo;
-  if (tipo !== "entrada" && tipo !== "saida") return erro("Tipo de conferência inválido.");
+  if (tipo !== "entrada" && tipo !== "saida") return erro("Tipo de vistoria inválido.");
   const ctx = await parteDoContrato(contratoId);
   if (!ctx) return erro("Você não faz parte deste contrato.");
   if (!(await consumirLimite(`conferencia-arquivo:${ctx.uid}`, 60, HORA))) return erro("Muitos envios em pouco tempo. Tente de novo em instantes.");
   const admin = createAdminClient()!;
   const { data: conf, error: erroConf } = await admin.from("conferencias").select("id").eq("contrato_id", contratoId).eq("tipo", tipo).maybeSingle();
-  if (erroConf) return erro("Não foi possível ler a conferência agora. Tente de novo.");
-  if (!conf) return erro("Não há laudo anexado nesta conferência.");
+  if (erroConf) return erro("Não foi possível ler a vistoria agora. Tente de novo.");
+  if (!conf) return erro("Não há laudo anexado nesta vistoria.");
   const { data: resultado, error } = await admin.rpc("trocar_laudo_conferencia", { p_conferencia: conf.id, p_user: ctx.uid, p_novo_path: null, p_novo_tamanho: null, p_parte: ctx.parte });
   if (error) return erro("Não foi possível remover o laudo agora. Tente de novo.");
   if (resultado !== "ok") return erro(ERRO_TROCA_LAUDO[String(resultado)] ?? "Não foi possível remover o laudo.");
@@ -384,7 +384,7 @@ export async function retirarLaudoConferencia(entrada: { contratoId: string; tip
 export async function anexarLaudoConferencia(formData: FormData): Promise<Resultado> {
   const contratoId = String(formData.get("contratoId") ?? "");
   const tipo = String(formData.get("tipo") ?? "") as TipoConferencia;
-  if (tipo !== "entrada" && tipo !== "saida") return erro("Tipo de conferência inválido.");
+  if (tipo !== "entrada" && tipo !== "saida") return erro("Tipo de vistoria inválido.");
   const ctx = await parteDoContrato(contratoId);
   if (!ctx) return erro("Você não faz parte deste contrato.");
   if (!(await consumirLimite(`conferencia-arquivo:${ctx.uid}`, 60, HORA))) return erro("Muitos envios em pouco tempo. Tente de novo em instantes.");
@@ -394,11 +394,11 @@ export async function anexarLaudoConferencia(formData: FormData): Promise<Result
   // E1238 (ORDEM-DUET 1269): a conferência nasce sem prazo; o prazo congela no momento da entrada.
   await abrirConferencia(admin, { contratoId, tipo, abertaPor: ctx.uid });
   const { data: conf } = await admin.from("conferencias").select("id").eq("contrato_id", contratoId).eq("tipo", tipo).maybeSingle();
-  if (!conf) return erro("Não foi possível abrir a conferência. Tente de novo.");
+  if (!conf) return erro("Não foi possível abrir a vistoria. Tente de novo.");
   const { data: ja } = await admin.from("conferencia_laudos").select("conferencia_id").eq("conferencia_id", conf.id).maybeSingle();
   // E669: com `substituir=1` o AUTOR troca o laudo (enquanto a conferência está aberta); sem a marca, um laudo por conferência.
   const substituir = formData.get("substituir") === "1";
-  if (ja && !substituir) return erro("Esta conferência já tem um laudo independente anexado.");
+  if (ja && !substituir) return erro("Esta vistoria já tem um laudo independente anexado.");
   if (!ja && substituir) return erro("Não há laudo anexado para trocar.");
 
   // O arquivo novo é validado e subido ANTES de mexer no antigo: um arquivo recusado nunca apaga o laudo que já estava lá.
