@@ -101,7 +101,7 @@ export default function HowItWorksPage() {
       {/* E805: a taxa do proprietário, com a escada inteira e a linha das carteiras, pela mesma fonte de /para-proprietarios. */}
       <div className="container-page -mt-6 pb-8">
         <p className="max-w-3xl text-sm text-muted" data-testid="cf-taxa-proprietario">
-          <strong className="text-ink">Taxa de serviço do proprietário:</strong> anunciar é grátis; a Viva cobra só sobre o valor total do contrato fechado. {FRASE_ESCADA_TAXAS}
+          <strong className="text-ink">Taxa de serviço do proprietário:</strong> anunciar é grátis; a Viva cobra do proprietário uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação. {FRASE_ESCADA_TAXAS}
         </p>
       </div>
       {/* Reforço de segurança do proprietário (sem vistoria/dossiê — pós-QA). */}

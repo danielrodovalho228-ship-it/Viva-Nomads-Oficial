@@ -89,7 +89,8 @@ test("K5: Ganhos lê os valores do aceite — o valor mensal do contrato e a tax
   assert.equal(mesDeGanhos("2026-12-12"), "Dezembro");
   // Correcção de texto do Gerente (12/12, veredito da Pista 3 ao #4613): sem o final "da sua parte"; o momento da taxa é o
   // texto público que o código já publica (MOMENTO_DA_TAXA_PUBLICO).
-  assert.equal(linhaDaTaxa({ valor: 1536, percentual: 0.12 }), "Taxa de serviço do contrato: R$ 1.536 (12% sobre o valor mensal × meses), cobrada uma vez, no fechamento do contrato.");
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "…, cobrada uma vez, no fechamento do contrato." (MOMENTO_DA_TAXA_PUBLICO passou a dizer a renovação).
+  assert.equal(linhaDaTaxa({ valor: 1536, percentual: 0.12 }), "Taxa de serviço do contrato: R$ 1.536 (12% sobre o valor mensal × meses), cobrada uma vez no fechamento do contrato e uma vez em cada renovação.");
   assert.doesNotMatch(linhaDaTaxa({ valor: 1536, percentual: 0.12 }) ?? "", /da sua parte/);
   assert.match(fonte("src/lib/painel/ganhos.ts"), /\$\{MOMENTO_DA_TAXA_PUBLICO\}/);
   assert.equal(linhaDaTaxa(null), null);
