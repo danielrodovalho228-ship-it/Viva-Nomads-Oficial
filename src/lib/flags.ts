@@ -233,3 +233,12 @@ export function ondaPainelSessaoServidor(valor: string | undefined = process.env
 export function servicosPublicosLigados(valor: string | undefined = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO): boolean {
   return valor === "on";
 }
+
+/**
+ * E1458 · B — confirmar a identidade nas 4 telas do mockup (porquê, o documento, a selfie, o selo). A captura é o passo
+ * hospedado da CAF, que ainda não está ligado: com a chave ligada, a captura só anda no laboratório (simulada). Até lá,
+ * a verificação de hoje (/dashboard/verificacao) continua a ser a única. Só "on" liga.
+ */
+export function identidadeCafAtiva(valor: string | undefined = process.env.IDENTIDADE_CAF_ATIVO): boolean {
+  return valor === "on";
+}

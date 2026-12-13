@@ -29,6 +29,7 @@ export const TELAS_PAINEL = [
   "/dashboard/garantias",
   "/dashboard/imoveis",
   "/dashboard/imoveis/novo",
+  "/dashboard/identidade", // E1458
   "/dashboard/indicacoes",
   "/dashboard/leads",
   "/dashboard/locacoes",
