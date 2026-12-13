@@ -9,6 +9,7 @@ import { EnderecoVista, VistaPublicaEndereco } from "./etapa-endereco";
 import { DetalhesVista } from "./etapa-detalhes";
 import { GruposFechados } from "./etapa-comodidades";
 import { useRascunhoVivo } from "./rascunho-vivo";
+import { FRASE_ENDERECO_EXATO } from "@/lib/cadastro-v2/moldura";
 
 type Props = { estado: Estado; erro: string | null };
 
@@ -55,6 +56,8 @@ export function EtapaEndereco({ erro }: Props) {
   const e = r.endereco;
   return (
     <>
+    {/* Dúvida 9 do #4699, opção (a) (13/12): como no real (E1436), a frase do endereço exato abre o bloco do endereço. */}
+    <p data-testid="endereco-exato-protegido" className="mb-4 text-sm text-muted">{FRASE_ENDERECO_EXATO}</p>
     <EnderecoVista
       valores={{
         busca: e.cep ? `${e.rua}, ${e.numero}` : "",

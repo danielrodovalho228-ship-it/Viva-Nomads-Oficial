@@ -30,7 +30,7 @@ test("vocabulário da casa: sem hóspede, viajante, reserva, check-in, temporada
   assert.equal(TELAS_ASSISTENTE[1].subtitulo, "Conferimos a cidade logo no começo, para você não perder tempo se a Viva ainda não chegou lá.");
   assert.match(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
   // Asserção alterada (E1436 fatia central, merge da main 13/12): o E1432 pôs a AJUDA_ENDERECO como linha do cabeçalho do
-  // Passo 3; no E1436 o cabeçalho de cada etapa é o porquê do mockup (acima), e a AJUDA_ENDERECO segue no protótipo.
+  // Passo 3; no E1436 o cabeçalho de cada etapa é o porquê do mockup (acima), no real e, desde a Dúvida 9 (a), no protótipo.
   assert.doesNotMatch(TELAS_ASSISTENTE[1].subtitulo, /CEP/);
 });
 
