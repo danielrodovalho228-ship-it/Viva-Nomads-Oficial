@@ -1,61 +1,96 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { NumInput } from "@/components/simulador/ui";
-import { CurvaDaMobilia } from "@/components/ferramentas/graficos";
-import { calcularImovel, entradaVazia, type EntradaImovel } from "@/lib/calculo-imovel";
-import { curvaDaMobilia } from "@/lib/ferramentas/decidir";
-import { faixaPorImoveisAtivos } from "@/lib/cobranca/regra";
+import { BarrasDaMobilia } from "@/components/ferramentas/graficos";
+import { retornoSimplesDaMobilia } from "@/lib/ferramentas/decidir";
+import { NIVEIS, ROTULO_NIVEL, type Nivel } from "@/config/niveis";
 import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "@/lib/campos-valor";
+import { buttonClasses } from "@/components/ui/button";
 import { formatBRL } from "@/lib/utils";
 
-/** E1471, F2: a tela começa vazia — nenhum número aparece que o dono não digitou. */
+/**
+ * Cura da Pista 4 (ronda 7, tela 3): o retorno da mobília na forma do mockup — o nível, o custo e o valor mensal a mais, o
+ * resumo e as barras. Os campos começam vazios: não há no código um custo por nível que se possa pôr ali, e nenhum
+ * número aparece que o dono não digitou.
+ */
 export function MobiliaClient() {
-  const [e, setE] = useState<EntradaImovel>(entradaVazia);
-  const muda = <K extends keyof EntradaImovel>(k: K) => (v: EntradaImovel[K]) => setE((x) => ({ ...x, [k]: v }));
-  const mudaTrad = (v: number) => setE((x) => ({ ...x, tradicional: { ...x.tradicional, valorMensal: v } }));
-  // A taxa de serviço da 1.ª faixa (a do simulador quando o dono não diz quantos imóveis tem ativos).
-  const taxa = faixaPorImoveisAtivos(1).taxa;
-  const calc = useMemo(() => calcularImovel(e, taxa), [e, taxa]);
-  const curva = calc.pronto ? curvaDaMobilia(calc.comparacao, e.investimentoMobilia) : null;
-  const paga = calc.mobiliaSePaga;
+  const [nivel, setNivel] = useState<Nivel>("conforto");
+  const [custo, setCusto] = useState(0);
+  const [aluguelAMais, setAluguelAMais] = useState(0);
+  const r = retornoSimplesDaMobilia({ custo, aluguelAMaisMes: aluguelAMais });
 
   return (
     <>
-      <PageTitle title="Retorno da mobília" subtitle="Quanto custa mobiliar e em que mês o ganho a mais sobre o contrato tradicional devolve o investimento." />
+      <PageTitle title="Retorno da mobília" subtitle="Quanto custa mobiliar e em quantos meses o valor mensal a mais paga a mobília. Refaça a conta quando quiser." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="space-y-3 rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-campos">
-          <NumInput label="Investimento na mobília" value={e.investimentoMobilia} onChange={muda("investimentoMobilia")} step={500} prefix="R$" max={MAX_INVESTIMENTO} vazioQuandoZero testid="mobilia-investimento" />
-          <NumInput label="Valor mensal mobiliado" value={e.valorMensal} onChange={muda("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="mobilia-valor" />
-          <NumInput label="Meses ocupados por ano" value={e.mesesOcupados} onChange={muda("mesesOcupados")} step={1} max={12} vazioQuandoZero testid="mobilia-meses" />
-          <NumInput label="Valor mensal no contrato tradicional (sem mobília)" value={e.tradicional.valorMensal} onChange={mudaTrad} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="mobilia-tradicional" />
-          <NumInput label="Condomínio + IPTU (mês)" value={e.condoIptu} onChange={muda("condoIptu")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="mobilia-condo" />
-          <NumInput label="Reposição e desgaste da mobília (% ao ano)" value={e.reposicaoPct} onChange={muda("reposicaoPct")} step={1} max={100} vazioQuandoZero testid="mobilia-reposicao" />
+        <div className="space-y-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-campos">
+          <fieldset>
+            <legend className="mb-2 font-title font-semibold text-ink">A que nível quer chegar?</legend>
+            <div className="grid grid-cols-3 gap-2" data-testid="mobilia-nivel" role="radiogroup">
+              {NIVEIS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={nivel === n}
+                  onClick={() => setNivel(n)}
+                  data-nivel={n}
+                  className={`min-h-11 rounded-full border px-3 text-sm font-medium ${nivel === n ? "border-forest bg-forest text-white" : "border-sage-200 text-ink hover:border-sage"}`}
+                >
+                  {ROTULO_NIVEL[n]}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">O nível muda o preço que a casa alcança e o que a mobília custa. O Essencial é o mínimo para anunciar.</p>
+          </fieldset>
+          <NumInput label={`Custo estimado da mobília (${ROTULO_NIVEL[nivel]})`} value={custo} onChange={setCusto} step={500} prefix="R$" max={MAX_INVESTIMENTO} vazioQuandoZero testid="mobilia-custo" />
+          <NumInput
+            label={nivel === "essencial" ? "Valor mensal a mais, face a não mobiliar" : "Valor mensal a mais, face ao Essencial"}
+            value={aluguelAMais}
+            onChange={setAluguelAMais}
+            step={50}
+            prefix="R$"
+            max={MAX_ALUGUEL_MENSAL}
+            vazioQuandoZero
+            testid="mobilia-aluguel-a-mais"
+          />
         </div>
         <div className="space-y-4" data-testid="mobilia-resultado">
-          <p className="rounded-xl border border-sage-200 bg-white p-4 text-ink" role="status" data-testid="mobilia-frase">
-            {!calc.pronto || !calc.comparacao ? (
-              <>Digite o investimento, o valor mobiliado, os meses ocupados e o valor do tradicional para ver quando a mobília se paga.</>
-            ) : paga === null ? (
-              <>Com estes números, a mobília não se paga: o mobiliado não rende mais que o tradicional.</>
-            ) : paga.meses === 0 ? (
-              <>Sem investimento na mobília, não há nada a recuperar.</>
-            ) : (
-              <>
-                A mobília se paga no <strong>{paga.meses}º mês</strong> ({paga.mesDoAno}º mês do ano {paga.ano}). Ganho a mais sobre o tradicional:{" "}
-                <strong>{formatBRL(calc.comparacao.ganhoAdicionalAnual)}</strong> por ano.
-              </>
-            )}
-          </p>
-          {curva && <CurvaDaMobilia curva={curva} />}
+          {r ? (
+            <dl className="grid grid-cols-2 gap-4 rounded-xl border border-forest bg-forest p-4 text-white" role="status">
+              <div data-testid="mobilia-paga-em">
+                <dt className="text-sm text-white/80">A mobília paga-se em</dt>
+                <dd className="font-title text-2xl font-semibold tabular-nums">{r.pagaNoMes} {r.pagaNoMes === 1 ? "mês" : "meses"}</dd>
+              </div>
+              <div data-testid="mobilia-tres-anos">
+                <dt className="text-sm text-white/80">Em 3 anos, a mais</dt>
+                <dd className="font-title text-2xl font-semibold tabular-nums">{formatBRL(r.emTresAnos)}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="rounded-xl border border-sage-200 bg-white p-4 text-ink" role="status" data-testid="mobilia-frase">
+              Digite o custo da mobília e o valor mensal a mais para ver em quantos meses ela se paga.
+            </p>
+          )}
+          <p className="text-sm text-muted">Conta simples: o custo dividido pelo valor mensal a mais, sem contar a ocupação maior que o nível costuma trazer.</p>
+          {r && <BarrasDaMobilia r={r} />}
+          <div className="flex flex-wrap gap-3">
+            <Link href="/dashboard/imoveis" className={buttonClasses({ size: "md" })} data-testid="mobilia-usar-anuncio">
+              Usar no meu anúncio
+            </Link>
+            <Link href="/guias/checklist-imovel-mobiliado" className={buttonClasses({ variant: "secondary", size: "md" })} data-testid="mobilia-guia">
+              Ver o guia de mobília
+            </Link>
+          </div>
           <p className="text-sm text-muted">
-            A mesma conta do{" "}
+            A conta completa, com o contrato tradicional, a ocupação e a reposição, está no{" "}
             <Link href="/dashboard/simulador" className="font-medium text-forest underline underline-offset-4">
               Simulador do imóvel
             </Link>
-            , onde entram também o prazo médio, as contas e os cenários.
+            .
           </p>
         </div>
       </div>

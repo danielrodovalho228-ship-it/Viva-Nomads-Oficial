@@ -92,6 +92,32 @@ export function curvaDaMobilia(comparacao: ResultadoROI | null, investimento: nu
   return { pontos, pagaNoMes };
 }
 
+/* ── Retorno da mobília: a conta simples da tela 3 (Pista 4, ronda 7) ── */
+
+export interface RetornoSimplesMobilia {
+  custo: number;
+  /** O mês em que o aluguel a mais acumulado cobre o custo. */
+  pagaNoMes: number;
+  /** O aluguel a mais acumulado em 3 anos (36 meses). */
+  emTresAnos: number;
+  /** O aluguel a mais acumulado, mês a mês (do 1.º até 2 meses depois do retorno, pelo menos um ano). */
+  barras: { mes: number; acumulado: number; paga: boolean }[];
+}
+
+/**
+ * A conta simples que a tela diz: o custo da mobília dividido pelo aluguel a mais de cada mês (sem contar a ocupação
+ * maior que o nível costuma trazer). Os dois números são os que o dono digita; sem eles, nada.
+ */
+export function retornoSimplesDaMobilia(e: { custo: number; aluguelAMaisMes: number }): RetornoSimplesMobilia | null {
+  const custo = num(e.custo);
+  const mais = num(e.aluguelAMaisMes);
+  if (custo === 0 || mais === 0) return null;
+  const pagaNoMes = Math.ceil(custo / mais);
+  const ate = Math.min(MESES_MAX_CURVA, Math.max(12, pagaNoMes + 2));
+  const barras = Array.from({ length: ate }, (_, i) => ({ mes: i + 1, acumulado: Math.round(mais * (i + 1)), paga: i + 1 === pagaNoMes }));
+  return { custo, pagaNoMes, emTresAnos: Math.round(mais * 36), barras };
+}
+
 /* ── Impostos PF ou PJ (a cara nova da ferramenta que já existe; sem a camada IBS/CBS) ── */
 
 export const AVISO_CONTADOR =
@@ -114,6 +140,12 @@ export interface ResultadoImpostos {
   compensa: "pf" | "pj";
   /** Quanto o caminho que compensa poupa no ano. */
   diferencaAnual: number;
+  /** O que sobra no ano em cada caminho: o valor recebido menos o que sai do bolso (tela 4). */
+  sobraNoAno: { pf: number; pj: number };
+  /** O imposto estimado de um mês, em cada caminho. */
+  impostoMes: { pf: number; pj: number };
+  /** O custo da empresa (contador, taxas) num mês, como o dono digitou por ano. */
+  contadorMes: number;
 }
 
 export function impostosPFPJ(e: EntradaImpostos): ResultadoImpostos {
@@ -138,5 +170,8 @@ export function impostosPFPJ(e: EntradaImpostos): ResultadoImpostos {
     barras: { pf: totalPF, pj: totalPJ },
     compensa: r.recommendation,
     diferencaAnual: Math.abs(totalPF - totalPJ),
+    sobraNoAno: { pf: r.annualRevenue - totalPF, pj: r.annualRevenue - totalPJ },
+    impostoMes: { pf: Math.round(r.pfAnnualTax / 12), pj: Math.round(r.pjAnnualTax / 12) },
+    contadorMes: Math.round(r.pjAnnualCost / 12),
   };
 }

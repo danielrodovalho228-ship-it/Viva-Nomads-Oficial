@@ -97,12 +97,22 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await bloco.screenshot({ path: `${SAIDA}/t464-guia-no-bloco-${w}.png` });
       await page.screenshot({ path: `${SAIDA}/t464-inicio-sem-anuncio-${w}.png`, fullPage: true });
       // Cura da Pista 3 (#4662): sem casa, o Início e "Todas as ferramentas" mostram só as de decidir (como o menu).
+      const atalhos = page.getByTestId("inicio-dono-atalhos").locator("li");
+      // Pista 4, ronda 7: a Análise da carteira só com casa (tela 11) — sem casa, as 3 de decidir da tela 11
+      // (Simulador, Retorno da mobília, Impostos).
+      await expect(atalhos).toHaveCount(3);
       await expect(page.getByTestId("inicio-dono-atalho-simulador")).toBeVisible();
       for (const id of ["ganhos", "agenda", "recibos"]) await expect(page.getByTestId(`inicio-dono-atalho-${id}`)).toHaveCount(0);
       await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
-      const decidir = page.locator('[data-testid="ferramentas-grupo"][data-grupo="decidir"]');
-      await expect(decidir.getByTestId("ferramenta-card").first()).toBeVisible({ timeout: 30_000 });
-      await expect(page.locator('[data-testid="ferramentas-grupo"][data-grupo="dia"] [data-testid="ferramenta-card"]')).toHaveCount(0);
+      const grupos = page.getByTestId("ferramentas-grupo");
+      await expect(grupos).toHaveCount(1, { timeout: 30_000 });
+      await expect(grupos.first()).toHaveAttribute("data-grupo", "decidir");
+      await expect(grupos.first().getByTestId("ferramenta-card")).toHaveCount(3);
+      await expect(grupos.first()).toContainText("Veja se vale a pena mobiliar antes de anunciar.");
+      // Pista 4, ronda 7 (tela 11): o dia a dia por nascer, com o convite; nada de "Também no seu painel" nem "Para operar".
+      await expect(page.getByTestId("ferramentas-sem-casa")).toContainText("Anunciar a minha casa");
+      await expect(page.getByTestId("ferramentas-tambem")).toHaveCount(0);
+      await expect(page.getByTestId("ferramentas-operar")).toHaveCount(0);
       await expect(page.locator('a[href="/dashboard/ganhos"][data-testid="ferramenta-card"]')).toHaveCount(0);
       // E1471 F4: no lugar dos cartões do dia a dia, o aviso e o convite a anunciar.
       await expect(page.getByTestId("ferramentas-sem-casa")).toBeVisible();
