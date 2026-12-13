@@ -2,6 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { MSG_FECHAR_FALHOU, MSG_NAO_FUI_EU, type SessaoDaConta } from "@/lib/seguranca/sessoes";
+import { TEXTOS_ALERTA } from "@/lib/seguranca/aparelho-novo";
+import { travarDinheiroDaSessao } from "@/lib/seguranca/trava-dinheiro-servidor";
 
 /*
   Segurança F1b — Sessões e aparelhos. Tudo pela sessão da própria pessoa: as funções da migração 0417 leem e fecham só
@@ -34,5 +36,7 @@ export async function fecharSessao({ id, naoFuiEu }: { id: string; naoFuiEu: boo
   if (!supabase) return { ok: false, erro: MSG_FECHAR_FALHOU };
   const { data, error } = await supabase.rpc("fechar_minha_sessao", { p_id: id });
   if (error || data !== true) return { ok: false, erro: MSG_FECHAR_FALHOU };
-  return { ok: true, aviso: naoFuiEu ? MSG_NAO_FUI_EU : null };
+  // Segurança F2c: o "Não fui eu" da lista segue o mesmo caminho do alerta — trava o dinheiro.
+  if (naoFuiEu) await travarDinheiroDaSessao((await supabase.auth.getUser()).data.user?.id ?? "");
+  return { ok: true, aviso: naoFuiEu ? `${MSG_NAO_FUI_EU} ${TEXTOS_ALERTA.depoisNaoFuiEu}` : null };
 }

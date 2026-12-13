@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
+import { ESCOPO_FECHAR_OUTRAS } from "@/lib/sessao/escopo-saida";
 import { fecharSessao, minhasSessoes } from "@/lib/data/sessoes-actions";
 import { MSG_FECHAR_FALHOU, TEXTOS_SESSOES, linhaDaSessao, ordenarSessoes, type SessaoDaConta } from "@/lib/seguranca/sessoes";
 
@@ -42,7 +44,12 @@ export function SessoesAparelhos() {
       setErro(r.erro);
       return;
     }
-    setLista((l) => (l ? l.filter((x) => x.id !== id) : l));
+    // Segurança F2c: o "Não fui eu" fecha também as outras sessões (este aparelho fica), como o do alerta.
+    if (naoFuiEu) {
+      const sb = createClient();
+      if (sb) await sb.auth.signOut({ scope: ESCOPO_FECHAR_OUTRAS }).catch(() => undefined);
+      setLista((l) => (l ? l.filter((x) => x.atual) : l));
+    } else setLista((l) => (l ? l.filter((x) => x.id !== id) : l));
     setAviso(r.aviso ?? TEXTOS_SESSOES.fechada);
   }
 

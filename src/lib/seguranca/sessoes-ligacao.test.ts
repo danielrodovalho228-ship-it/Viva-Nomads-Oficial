@@ -52,7 +52,8 @@ test("SL-3 as actions: pela sessão (nunca admin), id validado, Não fui eu mand
   assert.match(a, /\.rpc\("minhas_sessoes"\)/);
   assert.match(a, /\.rpc\("fechar_minha_sessao", \{ p_id: id \}\)/);
   assert.match(a, /if \(!UUID\.test\(id\)\) return \{ ok: false, erro: MSG_FECHAR_FALHOU \};/);
-  assert.match(a, /naoFuiEu \? MSG_NAO_FUI_EU : null/);
+  // Asserção alterada (Segurança F2c): o Não fui eu da lista diz também a trava do dinheiro e as outras sessões fechadas.
+  assert.match(a, /naoFuiEu \? `\$\{MSG_NAO_FUI_EU\} \$\{TEXTOS_ALERTA\.depoisNaoFuiEu\}` : null/);
 });
 
 test("SL-4 a tela: lista ordenada, Fechar e Não fui eu só nas outras, link para trocar a senha", () => {

@@ -4789,6 +4789,42 @@
       ],
       "specs": []
     },
+    "src/lib/data/aparelho-novo-actions.ts#meusAlertasDeAparelho": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#minhaTravaDeDinheiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#registrarEntrada": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#responderAlerta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
     "src/lib/data/avatar-actions.ts#setMyAvatarPath": {
       "personas": [
         "inquilino",
