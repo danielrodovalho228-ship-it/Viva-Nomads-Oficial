@@ -16,6 +16,7 @@ import { ordemDeLibertacao } from "../caucao/ordem-libertacao.ts";
 import { parcelasComDivisaoNaOrigem } from "../cobranca-mensal/parcelas-na-origem.ts";
 import { cronogramaMensal } from "../cobranca-mensal/regras.ts";
 import * as flags from "../flags.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { CHAVES_AMBIENTE } from "../../config/chaves-ambiente.ts";
 
 const ler = (p: string) => readFileSync(p, "utf8");
@@ -161,7 +162,7 @@ test("(c) a recusa do cronograma passa igual, e a opção de dias mínimos tamb�
 // ── nada de dinheiro novo ─────────────────────────────────────────────────────────────────
 test("nenhuma das peças chama o Asaas, faz fetch ou escreve no banco", () => {
   for (const f of ["src/lib/caucao/ordem-libertacao.ts", "src/lib/cobranca-mensal/parcelas-na-origem.ts"]) {
-    const s = ler(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    const s = fonteSemComentarios(ler(f));
     assert.doesNotMatch(s, /asaas|fetch\(|supabase|\.insert\(|\.update\(|\.rpc\(|"use server"/i, f);
   }
 });
