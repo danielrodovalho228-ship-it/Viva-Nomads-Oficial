@@ -4,6 +4,8 @@ import { FORMA_PAGAMENTO_DONO_ATIVA } from "@/lib/flags";
 import { FORMA_CAUCAO_DO_FECHAMENTO } from "@/lib/caucao";
 import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import { erroTituloNivel, termoDeNivelDivergente } from "@/lib/anuncio/titulo-nivel";
+import { copiaDoRascunho, erroTituloDaCopia, marcaDaCopia } from "@/lib/anuncio/copiar-anuncio";
+import { confortoDoImovel } from "@/lib/data/conforto-actions";
 import type { NivelOuAdequacao } from "@/config/niveis";
 import { diasDaCandidaturaParaContrato } from "@/lib/contrato-prazo-dias";
 import { cepValido } from "@/lib/proximidades/osm";
@@ -1408,6 +1410,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       rascunhoIlegivel: !!leitura.erro,
     });
     if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
+    // A1: a cópia de um anúncio só publica com um título diferente do original (a marca mora no rascunho já lido).
+    const erroCopia = erroTituloDaCopia(input.title ?? "", copiaDoRascunho(rascunho));
+    if (erroCopia) return { ok: false, id, error: `${erroCopia} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
     // E1436: o conjunto de fotos julgado misturado (fotos_coerencia) só publica com a confirmação do dono de que são do
@@ -2465,6 +2470,40 @@ export async function enderecoGravadoDoImovel(id: string): Promise<{ cep: string
 /** Rascunho mais recente do dono (para "Novo anúncio detecta rascunho" e o card
  * de pendência da Visão geral). Devolve o snapshot completo (`data`) para o
  * cálculo honesto de "% completo". null se não houver. */
+// ── A1: copiar um anúncio existente ─────────────────────────────────────────────────────────────────────────────────
+
+/** A1: a recusa de publicar uma cópia com o título do original (o draft_data, pela RPC do dono, diz de onde veio). */
+/**
+ * A1 (decisão do Daniel, cercas do coordenador): "Copiar como novo anúncio" cria um RASCUNHO novo do dono com a marca
+ * da cópia (o original e o padrão mínimo confirmado lá). O conteúdo entra no editor, que carrega o original pelo mesmo
+ * leitor da edição e tira o que é da casa de lá (lib/anuncio/copiar-anuncio). O original não muda.
+ */
+export async function copiarAnuncio(origemId: string): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, erro: "Copiar não está disponível na demonstração." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, erro: "Entre na sua conta para copiar o anúncio." };
+  if (!UUID_RE.test(origemId)) return { ok: false, erro: "Anúncio inválido." };
+  const { data: origem } = await supabase.from("properties").select("id, title, city").eq("id", origemId).eq("owner_id", user.id).maybeSingle();
+  if (!origem) return { ok: false, erro: "Não encontramos este anúncio na sua conta." };
+  const conf = await confortoDoImovel(origem.id as string).catch(() => null);
+  const padrao = conf ? conf.itens.filter((i) => i.confirmado).map((i) => i.chave) : [];
+  const res = await saveDraftData({
+    id: null,
+    novo: true,
+    title: origem.title as string,
+    city: (origem.city as string) || "",
+    monthlyPrice: 0,
+    data: marcaDaCopia({ id: origem.id, title: origem.title }, padrao),
+  });
+  if (!res.ok || !res.id) return { ok: false, erro: res.error ?? "Não foi possível copiar o anúncio agora. Tente de novo em instantes." };
+  revalidatePath("/dashboard/imoveis");
+  return { ok: true, id: res.id };
+}
+// ── fim A1 ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
 export async function getLatestDraft(): Promise<{
   id: string;
   title: string;
