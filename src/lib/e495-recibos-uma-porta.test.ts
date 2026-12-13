@@ -15,10 +15,11 @@ test("Ferramentas não tem cartão nem atalho próprio de /dashboard/recibos (ve
   assert.doesNotMatch(FERRAMENTAS, /titulo: "Recibos e notas"/);
 });
 
-test("a porta que fica: Contratos › Recibos e notas", () => {
+// ASSERÇÃO ALTERADA (Pista 4, ronda 7: a porta é a mesma, com o nome da tela 7 do mockup, "Recibos e documentos").
+test("a porta que fica: Contratos › Recibos e documentos", () => {
   const sub = ABAS_PROPRIETARIO.find((a) => a.id === "contratos")!.subabas!.filter((s) => s.href === "/dashboard/recibos");
   assert.equal(sub.length, 1);
-  assert.equal(sub[0].rotulo, "Recibos e notas");
+  assert.equal(sub[0].rotulo, "Recibos e documentos");
 });
 
 test("grade par: grupo com número ímpar de cartões estica o último na linha inteira", () => {
