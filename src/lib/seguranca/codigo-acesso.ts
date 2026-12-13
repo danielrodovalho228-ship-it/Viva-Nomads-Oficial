@@ -36,7 +36,39 @@ export const MSG_RECUPERACAO_CODIGO_ENVIADO = `Enviamos um código de recuperaç
 
 /** Código recusado pelo servidor (errado, vencido ou trocado: o Supabase responde igual). */
 export const MSG_CODIGO_INCORRETO = `Código incorreto ou vencido. Confira os ${TAMANHO_CODIGO} dígitos ou peça um novo código.`;
-export const MSG_MUITOS_ENVIOS = "Muitos pedidos de código. Aguarde um pouco e tente de novo.";
+/**
+ * Segurança F3a — o bloqueio temporário dito com o tempo. O tempo vem do limitador que já existe (a janela de
+ * JANELA_ENVIOS_S, deslizante: a espera é de ATÉ uma janela) ou do próprio Supabase ("after N seconds"), sem
+ * limitador novo.
+ */
+export function textoTempoEspera(segundos: number): string {
+  const s = Math.max(1, Math.ceil(segundos));
+  if (s % 3600 === 0) return s === 3600 ? "1 hora" : `${s / 3600} horas`;
+  if (s < 60) return s === 1 ? "1 segundo" : `${s} segundos`;
+  const m = Math.ceil(s / 60);
+  return m === 1 ? "1 minuto" : `${m} minutos`;
+}
+export const PREFIXO_MUITOS_ENVIOS = "Muitos pedidos de código.";
+/** A espera dita com o tempo exato (quando quem barra diz quanto falta). */
+export function msgEsperaEnvios(segundos: number): string {
+  return `${PREFIXO_MUITOS_ENVIOS} Por segurança, novos pedidos ficam parados por ${textoTempoEspera(segundos)}. Depois disso, peça de novo.`;
+}
+/** A espera do limitador da casa: até a janela inteira (5 envios por hora, contados na última hora). */
+export const MSG_MUITOS_ENVIOS = `${PREFIXO_MUITOS_ENVIOS} Por segurança, novos pedidos ficam parados por até ${textoTempoEspera(JANELA_ENVIOS_S)}. Depois disso, peça de novo.`;
+export function ehEsperaDeEnvio(msg: string): boolean {
+  return msg.startsWith(PREFIXO_MUITOS_ENVIOS);
+}
+
+/** Segurança F3a — "O código não chegou?": o que fazer, na tela do código. Puro (a tela desenha). */
+export const TITULO_CODIGO_NAO_CHEGA = "O código não chegou?";
+export function passosCodigoNaoChega(email: string): string[] {
+  return [
+    "Confira a caixa de spam e as abas Promoções e Atualizações.",
+    `Confira se ${email} está certo. Se não estiver, toque em "Usar outro e-mail".`,
+    `Espere ${ESPERA_REENVIO_S} segundos e toque em "Reenviar código". Só vale o último código.`,
+    'Se você já criou uma senha, use "Entrar com senha", logo abaixo.',
+  ];
+}
 
 /** Só dígitos, no máximo 6 (aceita colar "123 456" ou "123-456"). */
 export function normalizarCodigo(bruto: string): string {
@@ -89,6 +121,8 @@ export function tentativasRestantes(erradas: number): number {
 export function mensagemEnvioCodigo(erro: string): string | null {
   const m = erro.toLowerCase();
   if (m.includes("signups not allowed") || m.includes("user not found")) return null;
+  const depois = /after (\d+) seconds?/.exec(m);
+  if (depois) return msgEsperaEnvios(Number(depois[1]));
   if (m.includes("rate limit") || m.includes("too many") || m.includes("seconds")) {
     return MSG_MUITOS_ENVIOS;
   }
