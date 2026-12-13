@@ -27,7 +27,7 @@ test.describe("T129 — Motivo da estadia no perfil", () => {
   });
 
   for (const [nome, largura, altura] of [["390 px", 390, 844], ["1280 px", 1280, 800]] as const) {
-    test(`E64: Meus dados sem o seletor; o motivo do perfil ainda pré-preenche o pedido novo (${nome})`, async ({ page: padrao, browser }) => {
+    test(`E64: Meus dados sem o seletor; o pedido novo vem sem o motivo do perfil (${nome})`, async ({ page: padrao, browser }) => {
       test.skip(!propria.id, "Só no laboratório (a conta própria recebe o motivo pela chave de serviço).");
       const page = await entrar(browser, propria.email, propria.senha);
       await page.setViewportSize({ width: largura, height: altura });
@@ -40,8 +40,9 @@ test.describe("T129 — Motivo da estadia no perfil", () => {
       expect((await adm().from("profiles").update({ motivo_estadia: novo }).eq("id", propria.id)).error).toBeNull();
       await page.goto("/pedidos/novo", { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-      // Prompt 12: o motivo é um select nativo, pré-preenchido com o do perfil.
-      await expect(page.getByTestId("pedido-motivo")).toHaveValue(novo);
+      // Asserção alterada (E1454 fatia 3, 12/12): o pedido novo já não vem com o motivo do perfil; a pessoa escolhe em
+      // cada pedido (adenda: nada de motivo enviado sem a escolha daquele pedido). O select continua lá, vazio.
+      await expect(page.getByTestId("pedido-motivo")).toHaveValue("");
       if (page !== padrao) await page.context().close();
     });
   }

@@ -39,9 +39,10 @@ test("S1-4 a seção em Conta › Segurança: confirma na página, apaga os push
   const corpo = s.slice(s.indexOf("export function FecharOutrasSessoes"));
   assert.ok(s.includes("export function FecharOutrasSessoes()"));
   assert.match(corpo, /<ConfirmarNaPagina[\s\S]*?testid="fechar-outras"/);
-  const iPush = corpo.indexOf("removerPushTokensDosOutros(");
-  const iSair = corpo.indexOf("auth.signOut({ scope: ESCOPO_FECHAR_OUTRAS })");
-  assert.ok(iPush > 0 && iSair > iPush, "push dos outros antes do signOut");
+  // Cura da Pista 3 (#4714): a ordem (push dos outros antes do signOut "others") e o resultado passaram para
+  // fecharOutrasSessoes, provados com dependências falsas em fechar-outras.test.ts (FO-1 a FO-5). Aqui, a ligação.
+  assert.match(corpo, /await fecharOutrasSessoes\(\{/);
+  assert.match(corpo, /removerDosOutros: removerPushTokensDosOutros/);
   // Este aparelho NÃO sai: nada de signOut da store nem de ir para as boas-vindas.
   const fim = corpo.indexOf("\n}\n");
   const fn = corpo.slice(0, fim);

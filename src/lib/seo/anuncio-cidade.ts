@@ -44,7 +44,7 @@ export function perguntasCidade(cidade: string, precosVisivel: boolean = PRECOS_
     {
       pergunta: "Quanto custa anunciar?",
       resposta:
-        `Anunciar não tem mensalidade. A taxa é cobrada só do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos: ${escadaTaxasCurta()}. ` +
+        `Anunciar não tem mensalidade. A taxa é cobrada só do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos: ${escadaTaxasCurta()}. ` +
         (precosVisivel ? "Veja os detalhes em Preços." : "Veja os detalhes em Para proprietários."),
     },
   ];

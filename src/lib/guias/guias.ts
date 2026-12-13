@@ -44,7 +44,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Como a taxa da Viva entra na conta",
         paragrafos: [
-          `Anunciar é grátis. A Viva cobra uma taxa sobre o valor total de cada contrato fechado e de cada renovação (valor mensal × meses), e a taxa cai conforme você tem mais imóveis. ${FRASE_ESCADA_TAXAS}`, // E836: sem remissão a /precos (suspensa); a escada vem da fonte única.
+          `Anunciar é grátis. A Viva cobra do proprietário uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, e a taxa cai conforme você tem mais imóveis. ${FRASE_ESCADA_TAXAS}`, // E836: sem remissão a /precos (suspensa); a escada vem da fonte única.
           "Faça a conta com a taxa da sua faixa antes de definir o valor, para saber o seu resultado depois da taxa.",
         ],
       },
