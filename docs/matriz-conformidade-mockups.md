@@ -967,3 +967,20 @@ Mockup: o ramo `mockups` foi buscado de novo. A cabeça é `139ae1d3`; a última
 - Varredura a 390 e a 1280: sem estouro horizontal, sem imagem partida e sem texto cortado. O único elemento largo é uma aba dentro da barra que rola.
 - Na bancada, o erro de chaves repetidas na captura vem dos dados de exemplo (todas as fotos com o mesmo endereço); não conta.
 - O aviso de horário (#4707) fica dentro do cartão do topo, num quadro âmbar. O texto é técnico ("O horário de entrada do anúncio não aparece na estadia…"). Não há mockup para comparar.
+
+### Check-in e check-out: decisões do Daniel (13/12), critérios para as curas
+
+1. **"Vistoria" em todo o lado.** Todo o texto visível que diz "conferência" passa a dizer "vistoria", sem excepções. Isto inclui os botões "Começar/Continuar/Ver a conferência" das telas 2, 3 e 4.
+2. **O voltar e a barra, como nos mockups aprovados.** O voltar diz "← Voltar" e as telas levam a barra normal do aplicativo. A barra de abas da Estadia (Minha estadia · Contrato · Solicitações) não fica por cima destas telas, e o "← Estadia" sai.
+
+Com isto, as duas notas da secção anterior passam a defeitos:
+
+| # | Cabeça | Tela | Defeito |
+|---|---|---|---|
+| CK-22 | #4701@`47c161b2` (na `main`) · #4702@`dc58de03` · #4703@`6b1c0020` · #4704@`5514c4e6` | 1 a 4 | Diz "conferência" onde deve dizer "vistoria". Exemplos: "Ir para a conferência de entrada" e "Faça a conferência de entrada em até 48 horas" (`src/lib/estadia/chegada.ts`); "Conferência de entrada/saída", "Começar/Continuar/Ver a conferência" (`src/lib/estadia/abertura-conferencia.ts`); "Roteiro da conferência" e "Você já respondeu esta conferência" (roteiro); "← Conferência de entrada" (o voltar do roteiro); o título da aba ("Conferência", "Roteiro da conferência") |
+| CK-23 | #4702@`dc58de03` · #4703@`6b1c0020` · #4704@`5514c4e6` | 2 a 4 | O voltar diz "← Estadia" ou "← Conferência de entrada" em vez de "← Voltar", e a barra de abas da Estadia aparece por cima. O mockup tem só a barra normal do aplicativo e "← Voltar" |
+
+**Como vou julgar as curas:**
+- não pode aparecer "conferência" em nenhum texto visível destas telas, nem no título da aba;
+- o voltar tem de dizer "← Voltar";
+- sem a barra de abas da Estadia por cima, a 390 e a 1280.
