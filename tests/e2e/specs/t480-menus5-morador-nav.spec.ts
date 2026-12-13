@@ -120,7 +120,8 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await abrirMenuUnico(p, p.getByTestId("topo-morador"));
-    await expect(await abrirGrupo(p, "moradia")).toContainText("Estadia");
+    // ASSERÇÃO ALTERADA (E1427): no menu único a folha chama-se "Minha estadia".
+    await expect(await abrirGrupo(p, "moradia")).toContainText("Minha estadia");
     await p.screenshot({ path: `${SAIDA}/t480-sem-contrato-1280.png` });
     await p.keyboard.press("Escape");
     await p.setViewportSize({ width: 390, height: 844 });

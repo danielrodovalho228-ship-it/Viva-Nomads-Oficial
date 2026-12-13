@@ -117,7 +117,8 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     await p.getByTestId("conta-menu").getByRole("button", { name: /Modo morador/ }).click();
     await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
     await p.goto("/buscar", { waitUntil: "networkidle" });
-    await expect(p.getByTestId("topo-publico")).toBeHidden({ timeout: 30_000 });
+    // ASSERÇÃO ALTERADA (E1427): com sessão, a /buscar também tem o cabeçalho com o sino, a foto e o ≡ (também no celular).
+    await expect(p.getByTestId("topo-publico").getByTestId("faixa-sessao")).toBeVisible({ timeout: 30_000 });
     await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
     await barra(p).getByRole("link", { name: "Início" }).click();
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });

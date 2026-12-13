@@ -30,9 +30,15 @@ export async function abrirGrupo(page: Page, id: string): Promise<Locator> {
   return p.getByTestId(`menu-unico-filhos-${id}`);
 }
 
+/** O link de um item pelo nome; o contador ("Propostas 1", "Avisos 9+") pode vir junto. */
+export function linkDoMenu(onde: Locator, nome: string): Locator {
+  const escapado = nome.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return onde.getByRole("link", { name: new RegExp(`^${escapado}\\s*(\\d+|9\\+)?$`) });
+}
+
 /** Vai a um destino pelo menu: abre o ≡, o grupo (se houver) e toca na folha pelo nome. */
 export async function irPeloMenu(page: Page, nome: string, grupo?: string): Promise<void> {
   await abrirMenuUnico(page);
   const onde = grupo ? await abrirGrupo(page, grupo) : painelMenu(page);
-  await onde.getByRole("link", { name: nome, exact: true }).first().click();
+  await linkDoMenu(onde, nome).first().click();
 }

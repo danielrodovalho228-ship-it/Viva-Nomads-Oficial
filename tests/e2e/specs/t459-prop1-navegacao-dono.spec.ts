@@ -75,7 +75,8 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(page.locator("nav[data-papel]").filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });
     await expect(page.getByTestId("topo-dono")).toBeHidden();
-    await expect(page.locator("nav[data-papel]").filter({ visible: true }).locator("a")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
+    // ASSERÇÃO ALTERADA (E1404, já na main): a barra do site no celular tem a 6.ª aba Conta e, com 6 abas, os nomes curtos (Chat, Interesse).
+    await expect(page.locator("nav[data-papel]").filter({ visible: true }).locator("a")).toHaveText(["Início", "Anúncios", "Interesse", "Contratos", "Chat", /Conta/]);
     // MENUS-5: no celular as subabas também aparecem (é o caminho para Caução, Recibos, Propostas…).
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("subabas-dono").filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });

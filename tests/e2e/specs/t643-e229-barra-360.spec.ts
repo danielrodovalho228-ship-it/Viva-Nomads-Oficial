@@ -51,8 +51,9 @@ test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de
   });
 
   for (const quem of [
-    { nome: "dono", email: dono.email, papel: "proprietario", tem: "Interessados" },
-    { nome: "morador", email: morador.email, papel: "inquilino", tem: "Mensagens" },
+    // ASSERÇÃO ALTERADA (E1404, já na main): a barra do site no celular tem a 6.ª aba Conta e, com 6 abas, os nomes curtos (Chat, Interesse).
+    { nome: "dono", email: dono.email, papel: "proprietario", tem: "Interesse" },
+    { nome: "morador", email: morador.email, papel: "inquilino", tem: "Chat" },
   ] as const) {
     for (const largura of [320, 360, 375, 390] as const) {
       test(`${quem.nome} a ${largura} px: rótulos inteiros a 11 px, dentro da coluna, colunas iguais`, async ({ browser }) => {
@@ -62,7 +63,7 @@ test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de
         const { barra, m } = await medir(page);
         console.log(`t643|${quem.papel}|${largura}|${JSON.stringify(m)}`);
         expect(m.map((i) => i.rotulo)).toContain(quem.tem);
-        expect(m.length).toBeLessThanOrEqual(5);
+        expect(m.length).toBeLessThanOrEqual(6); // ASSERÇÃO ALTERADA (E1404, já na main): 5 abas do papel + Conta.
         expect(m.filter((i) => i.cortado).map((i) => i.rotulo), "rótulos cortados").toEqual([]);
         expect(m.filter((i) => i.foraDaColuna).map((i) => i.rotulo), "rótulos fora da coluna").toEqual([]);
         const larguras = m.map((i) => i.largura);

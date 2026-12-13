@@ -17,11 +17,12 @@ const sufixo = novoSufixo();
 const conta = { email: `dupla.t540.${sufixo}@lab.vivanomads.test`, nome: "Duda Dupla", role: "owner" as const };
 const outro = { email: `dono.t540.${sufixo}@lab.vivanomads.test`, nome: "Otto Outro", role: "owner" as const };
 const ids: Record<string, string> = {};
-const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
+// ASSERÇÃO ALTERADA (E1404, já na main): a barra do site no celular tem a 6.ª aba Conta e, com 6 abas, os nomes curtos (Chat, Interesse).
+const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"];
 const DE_DONO = ["Anúncios", "Interessados", "Contratos", "Ganhos", "Agenda", "Ferramentas", "Meus imóveis"];
 
 const barraDeBaixo = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
-const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.trim());
+const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim()); // E1404: a Conta traz o número dos avisos
 
 test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (modelo de abas)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
