@@ -26,6 +26,9 @@ export const dynamic = "force-dynamic";
  * visita), o título da casa leva ao detalhe com as fórmulas, e "Ver em Meus imóveis" fecha a tela em largura total.
  * O que não se leu diz "—" (blocoDesempenho), nunca 0.
  */
+/** As cores do mockup: Boa a verde, Média a âmbar; Baixa a vermelho. */
+const COR_TOM_NOTA = { boa: "text-forest", media: "text-amber-700", baixa: "text-red-700" } as const;
+
 export default async function DesempenhoFerramentaPage() {
   const casas = casasParaComparar(await listMyProperties({ exigir: true }));
   const agora = new Date();
@@ -88,7 +91,7 @@ export default async function DesempenhoFerramentaPage() {
                     {numeros.map((n) => (
                       <div key={n.rotulo} data-testid="desempenho-numero">
                         <dt className="text-xs text-muted">{n.rotulo}</dt>
-                        <dd className="font-title text-lg font-semibold tabular-nums text-ink">
+                        <dd className={`font-title text-lg font-semibold tabular-nums ${n.tom ? COR_TOM_NOTA[n.tom] : "text-ink"}`}>
                           {n.valor}
                         </dd>
                       </div>
