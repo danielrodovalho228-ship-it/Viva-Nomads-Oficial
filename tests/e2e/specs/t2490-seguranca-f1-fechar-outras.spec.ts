@@ -2,13 +2,13 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2472 — Segurança F1 (estado e sessões): "Fechar as outras sessões" (Conta › Segurança, com confirmação na página)
+  T2490 (era t2472, renumerada: a main tem t2472-e1427) — Segurança F1 (estado e sessões): "Fechar as outras sessões" (Conta › Segurança, com confirmação na página)
   encerra a sessão nos OUTROS aparelhos (signOut scope "others") e mantém ESTE aparelho dentro. Unitário:
   src/lib/sessao/seguranca-f1-fechar-outras.test.ts. Precisa de sessão e do laboratório (VERMELHO PENDENTE DE LABORATÓRIO).
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const conta = { email: `outras.t2472.${sufixo}@lab.vivanomads.test`, nome: "Otávio Outras", role: "tenant" as const };
+const conta = { email: `outras.t2490.${sufixo}@lab.vivanomads.test`, nome: "Otávio Outras", role: "tenant" as const };
 const ids: Record<string, string> = {};
 
 async function dentro(p: Page): Promise<boolean> {
@@ -17,7 +17,7 @@ async function dentro(p: Page): Promise<boolean> {
   return new URL(p.url()).pathname.startsWith("/dashboard");
 }
 
-test.describe("T2472 — Segurança F1: fechar as outras sessões, este aparelho fica", () => {
+test.describe("T2490 — Segurança F1: fechar as outras sessões, este aparelho fica", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 
