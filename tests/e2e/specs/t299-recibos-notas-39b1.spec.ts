@@ -150,7 +150,8 @@ test.describe("T299 — Recibos e notas (39-B1)", () => {
     const d = await abrir(browser, dono.email, 1280);
     await d.goto("/dashboard/recibos", { waitUntil: "domcontentloaded" });
     await expect(d.getByTestId("recibos-aviso")).toHaveText("Estes valores vêm dos recibos da Viva. A declaração é sua ou do seu contador.");
-    await expect(d.getByRole("heading", { name: "Recibos e notas" })).toBeVisible();
+    // ASSERÇÃO ALTERADA (Pista 4, ronda 7: a tela 7 do mockup chama-se "Recibos e documentos"; a subaba diz o nome da tela, E1421).
+    await expect(d.getByRole("heading", { name: "Recibos e documentos" })).toBeVisible();
     expect((await d.locator("h1, h2, h3").allInnerTexts()).join(" ")).not.toMatch(/impostos/i);
 
     // Todos os imóveis, mês atual: 2 recibos + a Caução; o resumo soma só os recibos (3.200 + 2.800).

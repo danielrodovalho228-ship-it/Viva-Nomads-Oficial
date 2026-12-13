@@ -13,7 +13,8 @@ test("abas do topo (snapshot): Início · Anúncios · Interessados · Contratos
     [["Início", "/dashboard"], ["Anúncios", "/dashboard/imoveis"], ["Interessados", "/dashboard/leads"], ["Contratos", "/dashboard/contratos"], ["Mensagens", "/dashboard/mensagens"]],
   );
   assert.deepEqual(ABAS_DONO.find((a) => a.id === "interessados")!.subabas!.map((s) => s.rotulo), ["Interessados", "Orçamentos", "Fechamento", "Pedidos na cidade", "Visitas"]);
-  assert.deepEqual(ABAS_DONO.find((a) => a.id === "contratos")!.subabas!.map((s) => s.rotulo), ["Contratos", "Ganhos", "Caução", "Recibos e notas"]);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7: a tela 7 do mockup chama-se "Recibos e documentos", e a subaba diz o nome da tela — E1421).
+  assert.deepEqual(ABAS_DONO.find((a) => a.id === "contratos")!.subabas!.map((s) => s.rotulo), ["Contratos", "Ganhos", "Caução", "Recibos e documentos"]);
   assert.equal(GANHOS_DISPONIVEL, true, "E176: Contratos ganha a subaba Ganhos");
 });
 
