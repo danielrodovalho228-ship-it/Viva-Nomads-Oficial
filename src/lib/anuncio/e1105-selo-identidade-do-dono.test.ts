@@ -58,7 +58,10 @@ test("E1105: a página do imóvel desenha um selo só, pela regra; o servidor l�
   // Asserção alterada (E1106): o "Dono verificado" saiu da página — a tela não lê is_verified.
   assert.doesNotMatch(cartao, /SeloDonoVerificado|donoVerificado/);
   const perfil = readFileSync("src/lib/data/perfil-proprietario.ts", "utf8");
-  assert.match(perfil, /identidadeConfirmada: textoDoSeloDeIdentidade\(await estadoIdentidade\(admin, donoId\)\.catch\(\(\) => null\)\)/);
+  // Asserção alterada (E1455 fatia 5, 12/12): a leitura da fonte única é UMA (const identidade) e serve o selo e a CAF
+  // do botão "Fazer uma pergunta"; antes era lida dentro do próprio campo.
+  assert.match(perfil, /const identidade = await estadoIdentidade\(admin, donoId\)\.catch\(\(\) => null\);/);
+  assert.match(perfil, /identidadeConfirmada: textoDoSeloDeIdentidade\(identidade\)/);
   const selo = readFileSync("src/components/property/selo-identidade-dono.tsx", "utf8");
   assert.doesNotMatch(selo, /Identidade confirmada|Conferida pela equipe/, "o texto vem da fonte, nunca escrito no componente");
   // E899: o cartão de resultados só leva o essencial — nem o selo de identidade, nem a regra.

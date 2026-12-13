@@ -33,6 +33,9 @@ export interface PerfilProprietario {
   selos: string[];
   /** E1105/E1106: o texto da fonte única (estadoIdentidade) quando a identidade do dono está confirmada ou conferida pela equipa; senão null (sem selo). */
   identidadeConfirmada?: string | null;
+  /** E1455 (fatia 5): a identidade do dono confirmada pela CAF (só o estado "confirmada" da fonte única; a conferência da
+   *  equipa não conta). Sem ela, o botão "Fazer uma pergunta" nem aparece. */
+  identidadeCaf?: boolean;
 }
 
 type Linha = {
@@ -80,6 +83,7 @@ export async function getPerfilProprietario(donoId: string | null | undefined): 
       : await contarImoveisPublicosDoDono(donoId);
     // Selo do telefone (0150): sem a função (ainda não aplicada) ou com erro, simplesmente não aparece.
     const telefoneVerificado = !fones.error && ((fones.data ?? []) as { verificado: boolean }[]).some((f) => f.verificado);
+    const identidade = await estadoIdentidade(admin, donoId).catch(() => null);
     const ns = ((notas.data ?? []) as { nota_geral: number }[]).map((r) => Number(r.nota_geral));
     const reputacao: Reputacao = ns.length
       ? { media: Math.round((ns.reduce((a, n) => a + n, 0) / ns.length) * 10) / 10, n: ns.length }
@@ -101,7 +105,8 @@ export async function getPerfilProprietario(donoId: string | null | undefined): 
         vinculoDominio: (await vinculosConfirmados([donoId])).get(donoId) ?? null,
       }),
       // E1105/E1106: leitura que falha = indisponivel → sem selo de identidade (nunca afirmar o que não se conferiu).
-      identidadeConfirmada: textoDoSeloDeIdentidade(await estadoIdentidade(admin, donoId).catch(() => null)),
+      identidadeConfirmada: textoDoSeloDeIdentidade(identidade),
+      identidadeCaf: identidade?.estado === "confirmada",
     };
   } catch {
     return null;

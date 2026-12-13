@@ -62,7 +62,10 @@ test.describe("T173 — perfis do proprietário e do inquilino", () => {
       await expect(card).not.toContainText(/Telefone verificado|Identidade verificada/);
       await expect(card).not.toContainText(dono.email);
       await expect(card).not.toContainText("99999");
-      await expect(card.getByRole("button", { name: "Enviar mensagem" })).toBeVisible();
+      // Asserção alterada (E1455 fatia 5, 12/12): o botão do cartão é "Fazer uma pergunta" e só existe com a identidade
+      // do proprietário confirmada pela CAF (adenda). Este dono não tem a CAF: nem botão nem "Enviar mensagem".
+      await expect(card.getByTestId("dono-fazer-pergunta")).toHaveCount(0);
+      await expect(card.getByRole("button", { name: "Enviar mensagem" })).toHaveCount(0);
       await card.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t173-sobre-proprietario-${largura}.png`, fullPage: false });
 

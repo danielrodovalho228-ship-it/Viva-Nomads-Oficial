@@ -22,7 +22,8 @@ import { seloDoDono } from "@/lib/anuncio/dono-verificado";
 import { useNomeDepoisDoAceite } from "@/components/property/use-nome-depois-do-aceite";
 import { SeloIdentidadeDono } from "@/components/property/selo-identidade-dono";
 import { SeloExemplo } from "@/components/property/selo-exemplo";
-import { buttonClasses } from "@/components/ui/button";
+import { buttonClasses, marcaCta } from "@/components/ui/button";
+import { TEXTOS_PERGUNTA, mostraBotaoPergunta } from "@/lib/anuncio/pergunta-ao-dono";
 import { hojeBR } from "@/lib/utils";
 import { textoDaNota } from "@/lib/imovel/rotulo-avaliacoes";
 import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
@@ -65,12 +66,13 @@ interface Dados {
 export function OwnerCard({
   property,
   proprietario,
-  onMensagem,
+  onPergunta,
   taxaManutencao = null,
 }: {
   property: Property;
   proprietario?: PerfilProprietario | null;
-  onMensagem?: () => void;
+  /** E1455 (fatia 5): abre a tela "Fazer uma pergunta". O botão só aparece com a CAF do proprietário confirmada. */
+  onPergunta?: () => void;
   /** Prompt 59-A: taxa de solução de manutenção no prazo (12 meses); só existe com 3 ou mais chamados resolvidos. */
   taxaManutencao?: { taxa: number; resolvidos: number } | null;
 }) {
@@ -144,7 +146,8 @@ export function OwnerCard({
   }
   if (!d) return null;
 
-  const podeMensagem = !exemplo && !!onMensagem;
+  // E1455 (adenda): sem a identidade do proprietário confirmada pela CAF, o botão nem aparece.
+  const podePerguntar = !!onPergunta && mostraBotaoPergunta(property, proprietario);
   const nomeExibido = nomeAceite ?? d.nome;
 
   return (
@@ -231,23 +234,30 @@ export function OwnerCard({
           )}
           {d.bio && <p className="mt-4 text-sm leading-relaxed text-muted">{d.bio}</p>}
 
-          {(d.perfilHref || podeMensagem) && (
+          {(d.perfilHref || podePerguntar) && (
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {d.perfilHref && (
                 <Link href={d.perfilHref} className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}>
                   Ver perfil completo
                 </Link>
               )}
-              {podeMensagem && (
+              {podePerguntar && (
                 <button
                   type="button"
-                  onClick={onMensagem}
+                  onClick={onPergunta}
+                  data-testid="dono-fazer-pergunta"
+                  data-cta={marcaCta("secondary")}
                   className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}
                 >
-                  <MessageSquare className="h-4 w-4" aria-hidden /> Enviar mensagem
+                  <MessageSquare className="h-4 w-4" aria-hidden /> {TEXTOS_PERGUNTA.titulo}
                 </button>
               )}
             </div>
+          )}
+          {podePerguntar && (
+            <p className="mt-2 text-center text-xs text-muted" data-testid="dono-pergunta-nota">
+              {TEXTOS_PERGUNTA.notaDoBotao}
+            </p>
           )}
           {exemplo && (
             <p role="status" data-testid="mensagem-demo" className="mt-3 rounded-xl bg-sage-100 p-3 text-sm text-ink">

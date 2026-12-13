@@ -93,6 +93,9 @@ import { DenunciarAnuncio } from "@/components/anuncio/denunciar-anuncio";
 import type { PerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { Reviews } from "@/components/property/reviews";
 import { CartaoSuave } from "@/components/property/cartao-suave";
+import { PerguntaAoDono } from "@/components/property/pergunta-ao-dono";
+import { caminhoDaRecusa, type CaminhoRecusa, type SeloPergunta } from "@/lib/anuncio/pergunta-ao-dono";
+import { meuSeloDaPergunta } from "@/lib/data/pergunta-selo-actions";
 import { CHAVE_CARTAO_FECHADO, CHAVE_VISTOS, mostrarCartaoSuave, registrarAnuncioVisto, urlEntrarVoltandoAqui } from "@/lib/anuncio/isca";
 import { CampoData } from "@/components/ui/campo-data";
 import { AvaliacoesExemplo } from "@/components/property/avaliacoes-exemplo";
@@ -289,6 +292,39 @@ export function PropertyDetail({
     } catch {
       /* sem localStorage: fecha só agora */
     }
+  };
+
+  // E1455 (E1454 fatia 5): "Fazer uma pergunta" a partir do cartão do proprietário. A regra (sessão + CAF dos dois lados)
+  // é do servidor; a tela segue o que ele devolve. Sem sessão, o botão leva ao /auth com a volta a este anúncio.
+  const [pergunta, setPergunta] = useState<{ aberta: boolean; texto: string; enviando: boolean; recusa: CaminhoRecusa | null; erro: string | null; selo: SeloPergunta | null }>(
+    { aberta: false, texto: "", enviando: false, recusa: null, erro: null, selo: null },
+  );
+  const abrirPergunta = () => {
+    if (semLogin) {
+      router.push(urlEntrarVoltandoAqui(property.id));
+      return;
+    }
+    setPergunta({ aberta: true, texto: "", enviando: false, recusa: null, erro: null, selo: null });
+    void meuSeloDaPergunta()
+      .then((selo) => setPergunta((p) => ({ ...p, selo })))
+      .catch(() => {});
+  };
+  const enviarPergunta = async () => {
+    setPergunta((p) => ({ ...p, enviando: true, recusa: null, erro: null }));
+    const r = await requestLead(property.id, property.title, "duvida", pergunta.texto).catch(() => null);
+    if (r?.ok) {
+      setPergunta((p) => ({ ...p, aberta: false, enviando: false }));
+      setSent((s) => ({ ...s, duvida: true }));
+      return;
+    }
+    if (r?.selfOwned) setSelfNote(true);
+    const recusa = caminhoDaRecusa(property.id, r);
+    setPergunta((p) => ({
+      ...p,
+      enviando: false,
+      recusa,
+      erro: r?.error ?? (recusa ? null : "Não foi possível enviar agora. Verifique a conexão e tente novamente."),
+    }));
   };
 
   // Marca "Visto" (ordem 8302024d): só logado grava; deslogado/exemplo ignoram em silêncio.
@@ -933,6 +969,21 @@ export function PropertyDetail({
         </p>
       )}
       {composer}
+      {pergunta.aberta && (
+        <PerguntaAoDono
+          property={property}
+          nomeDono={proprietario?.nome ?? property.ownerName ?? "o proprietário"}
+          respostaLinha={resposta}
+          selo={pergunta.selo}
+          texto={pergunta.texto}
+          onTexto={(texto) => setPergunta((p) => ({ ...p, texto }))}
+          enviando={pergunta.enviando}
+          recusa={pergunta.recusa}
+          erro={pergunta.erro}
+          onEnviar={enviarPergunta}
+          onFechar={() => setPergunta((p) => ({ ...p, aberta: false }))}
+        />
+      )}
       {solicitacao}
       <BarraFixaCelular
         key={property.id}
@@ -1130,14 +1181,7 @@ export function PropertyDetail({
               property={property}
               proprietario={proprietario}
               taxaManutencao={exibicao59?.taxaManutencao ?? null}
-              onMensagem={
-                exemplo
-                  ? undefined
-                  : () => {
-                      setComposeText("");
-                      setComposeKind("duvida");
-                    }
-              }
+              onPergunta={exemplo ? undefined : abrirPergunta}
             />
           </div>
           {!exemplo && (

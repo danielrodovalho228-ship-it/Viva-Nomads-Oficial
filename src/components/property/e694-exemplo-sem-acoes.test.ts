@@ -39,7 +39,9 @@ test("barra fixa do celular: no exemplo não há 'Pedir para morar' nem 'Agendar
 });
 
 test("cartão do proprietário: no exemplo, sem botão 'Enviar mensagem'; a explicação fica à vista", () => {
-  assert.match(dono, /const podeMensagem = !exemplo && !!onMensagem;/);
-  assert.doesNotMatch(dono, /onClick=\{exemplo \? \(\) => setAvisoDemo\(true\) : onMensagem\}/);
+  // Asserção alterada (E1455 fatia 5, 12/12): o botão do cartão passa a ser "Fazer uma pergunta" e segue a regra
+  // mostraBotaoPergunta, que nunca o mostra no exemplo (trava P1 de e1455-fatia5).
+  assert.match(dono, /const podePerguntar = !!onPergunta && mostraBotaoPergunta\(property, proprietario\);/);
+  assert.doesNotMatch(dono, /onClick=\{exemplo \? \(\) => setAvisoDemo\(true\) : onPergunta\}/);
   assert.match(dono, /\{exemplo && \(\s*<p role="status" data-testid="mensagem-demo"/);
 });
