@@ -46,7 +46,8 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
     notificacoes: "/dashboard/notificacoes", // 11
     documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12
     dadosFiscais: "/dashboard/conta/dados-fiscais", // 13
-    anunciar: "/dashboard/imoveis/novo", // 14
+    // ASSERÇÃO ALTERADA (#4691, menu tela 14, mockup menu-destinos-celular.html aprovado pelo Daniel): a entrada do Anuncie.
+    anunciar: "/dashboard/anunciar", // 14
     fale: "/dashboard/fale-com-a-viva", // 15
     avalie: "/dashboard/avalie-o-aplicativo", // 16
     configuracoes: "/dashboard/configuracoes", // 17

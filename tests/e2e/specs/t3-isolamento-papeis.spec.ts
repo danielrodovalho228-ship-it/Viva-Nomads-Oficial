@@ -31,7 +31,8 @@ const ORDEM_DO_MENU = [
   "mu-item:/dashboard/favoritos",
   "mu-item:/dashboard/buscas",
   "mu-grupo-conta",
-  "mu-item:/dashboard/imoveis/novo",
+  // ASSERÇÃO ALTERADA (#4691, menu tela 14, mockup menu-destinos-celular.html aprovado pelo Daniel): a entrada do Anuncie.
+  "mu-item:/dashboard/anunciar",
   "mu-item:/dashboard/fale-com-a-viva",
   "mu-item:/dashboard/avalie-o-aplicativo",
   "mu-item:/dashboard/configuracoes",
