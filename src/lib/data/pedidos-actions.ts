@@ -35,7 +35,7 @@ import { abaDoPedido, MENSAGEM_OFERTA_PADRAO, type AbaDono } from "@/lib/pedidos
 import { selosDoPedido, type SeloPedido } from "@/lib/pedidos/confirmacao";
 import { estadosIdentidade } from "@/lib/identidade/estado-servidor";
 import { primeiroNome } from "@/lib/display-name";
-import { TEXTO_LIMITE_CHEIO, faseDoPedido, podePublicarOutro, textoDoTravao, type FaseDoPedido } from "@/lib/pedidos/vida-pedido";
+import { TEXTO_LIMITE_CHEIO, faseDoPedido, medianaDoAluguel, podePublicarOutro, textoDoTravao, type FaseDoPedido } from "@/lib/pedidos/vida-pedido";
 import { lerChaveSms } from "@/lib/data/chave-sms";
 import { signAvatarPath } from "@/lib/data/avatar-url";
 import { COLUNAS_PEDIDO_EMAIL, corpoConfirmacaoPedido, pedidoDaLinha, type AcaoPedido } from "@/lib/pedidos/email-confirmacao";
@@ -1162,12 +1162,10 @@ export async function vidaDoPedido(pedidoId: string): Promise<VidaDoPedido | nul
   if (fase === "sem_resposta") {
     // Os números da cidade (só casas no ar): quantas e a mediana do aluguel. A leitura que falha cai no texto prudente.
     const { data: casas } = await supabase.from("properties").select("monthly_price").eq("status", "active").eq("city", String(pedido.cidade)).limit(500);
-    const precos = ((casas ?? []) as { monthly_price: number | null }[])
-      .map((c) => Number(c.monthly_price))
-      .filter((v) => Number.isFinite(v) && v > 0)
-      .sort((a, b) => a - b);
-    const mediana = precos.length ? precos[Math.floor((precos.length - 1) / 2)] : null;
-    travao = textoDoTravao({ cidade: String(pedido.cidade), casas: precos.length, mediana, orcamento: Number(pedido.orcamento_mensal) || 0 });
+    const mediana = medianaDoAluguel(((casas ?? []) as { monthly_price: number | null }[]).map((c) => Number(c.monthly_price)));
+    // As casas contadas são as com preço válido (as mesmas da mediana).
+    const comPreco = ((casas ?? []) as { monthly_price: number | null }[]).filter((c) => Number(c.monthly_price) > 0).length;
+    travao = textoDoTravao({ cidade: String(pedido.cidade), casas: comPreco, mediana, orcamento: Number(pedido.orcamento_mensal) || 0 });
   }
   return { pedido, respostas, fase, travao };
 }

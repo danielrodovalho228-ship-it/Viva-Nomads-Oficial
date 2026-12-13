@@ -75,3 +75,22 @@ test("VP-5: o que costuma travar — pelos números da cidade, sem culpar a pess
     assert.match(t, /Não é um erro seu/);
   }
 });
+
+// Pista 3 (#4668, A7/V9): a mediana do aluguel, pura; e a fronteira do travão.
+test("VP-mediana: a do meio (a de baixo, com número par), ordenada e só com preços válidos", async () => {
+  const { medianaDoAluguel } = await import("./vida-pedido.ts");
+  assert.equal(medianaDoAluguel([3000, 1000, 2000]), 2000);
+  assert.equal(medianaDoAluguel([4000, 1000, 3000, 2000]), 2000);
+  assert.equal(medianaDoAluguel([0, Number.NaN, -5, 2500]), 2500);
+  assert.equal(medianaDoAluguel([]), null);
+});
+
+test("VP-travao-fronteira: a mediana igual ao orçamento ainda é 'dentro do orçamento'", async () => {
+  const { textoDoTravao } = await import("./vida-pedido.ts");
+  assert.match(textoDoTravao({ cidade: "Uberlândia", casas: 3, mediana: 3000, orcamento: 3000 }), /há casas dentro do seu orçamento/);
+  assert.match(textoDoTravao({ cidade: "Uberlândia", casas: 3, mediana: 3001, orcamento: 3000 }), /acima do seu orçamento/);
+});
+
+test("VP-limite-positivo: o pausado conta nos primeiros 7 dias, dito pela positiva", () => {
+  assert.equal(TEXTO_LIMITE_CHEIO, "Já tem 2 pedidos. Para publicar outro, encerre ou conclua um deles. Um pedido pausado conta nos primeiros 7 dias da pausa.");
+});
