@@ -157,25 +157,43 @@ test.describe("T2464 — E1418 F3: os lados do pedido", () => {
     expect(data).toEqual([{ cidade: "Bom Jesus", uf: "RS" }]);
   });
 
-  test("3. a saída a um toque: link inválido não apaga; o válido apaga", async ({
-    page,
-    request,
-  }) => {
+  // Pista 3 (#4670): a metade "inválido não apaga" não precisa do segredo e corre sempre; só a válida salta sem ele.
+  const idDaLista = async () => {
     const { data } = await adm()
       .from("interessados_cidade")
       .select("id")
       .eq("email", emailLista)
       .eq("uf", "GO")
       .single();
-    const id = (data as { id: string }).id;
+    return (data as { id: string }).id;
+  };
+  const contar = async (id: string) => {
+    const { count } = await adm()
+      .from("interessados_cidade")
+      .select("id", { count: "exact", head: true })
+      .eq("id", id);
+    return count;
+  };
+
+  test("3a. a saída a um toque: link inválido não apaga (página e clique único)", async ({
+    page,
+    request,
+  }) => {
+    const id = await idDaLista();
     await page.goto(`/interessados/sair?i=${id}&t=errado`, {
       waitUntil: "domcontentloaded",
     });
     await expect(page.getByRole("alert")).toContainText("não é válido");
+    await expect(page.getByTestId("interessados-saiu")).toHaveCount(0);
     const r = await request.post(`/api/interessados/sair?i=${id}&t=errado`);
     expect(r.status()).toBe(400);
+    expect(await contar(id)).toBe(1);
+  });
+
+  test("3b. a saída a um toque: o link válido apaga", async ({ page }) => {
     const segredo = process.env.CRON_SECRET;
     test.skip(!segredo, "Sem o segredo do servidor no ambiente do teste.");
+    const id = await idDaLista();
     const t = createHmac("sha256", segredo!)
       .update(`interessados-cidade:${id}`)
       .digest("base64url");
@@ -184,11 +202,7 @@ test.describe("T2464 — E1418 F3: os lados do pedido", () => {
     });
     await page.getByTestId("interessados-sair-confirmar").click();
     await expect(page.getByTestId("interessados-saiu")).toBeVisible();
-    const { count } = await adm()
-      .from("interessados_cidade")
-      .select("id", { count: "exact", head: true })
-      .eq("id", id);
-    expect(count).toBe(0);
+    expect(await contar(id)).toBe(0);
   });
 
   test("4. o que os proprietários veem: cidade com estado, motivos só partilhados, sem contactos", async () => {

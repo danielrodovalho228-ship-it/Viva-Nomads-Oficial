@@ -12,7 +12,16 @@ import {
   interessadosParaAvisar,
 } from "@/lib/pedidos/interessados";
 import { assinarSaidaInteressado } from "@/lib/pedidos/interessados-saida";
+import { todasAsPaginas } from "@/lib/admin/paginas";
 
+interface Inscricao {
+  id: string;
+  email: string;
+  cidade: string;
+  uf: string;
+}
+
+/** Teto de e-mails por rodada (a leitura é da lista inteira). */
 const POR_RODADA = 200;
 
 export async function avisarInteressadosDasCidades(): Promise<{
@@ -22,22 +31,36 @@ export async function avisarInteressadosDasCidades(): Promise<{
   const admin = createAdminClient();
   const segredo = process.env.CRON_SECRET ?? "";
   if (!admin || !segredo) return { avisados: 0, falhas: 0 };
-  const { data: lista, error } = await admin
-    .from("interessados_cidade")
-    .select("id, email, cidade, uf")
-    .order("criado_em")
-    .limit(POR_RODADA);
-  if (error || !lista?.length) return { avisados: 0, falhas: 0 };
-  const ufs = [...new Set((lista as { uf: string }[]).map((x) => x.uf))];
-  const { data: ativos } = await admin
-    .from("properties")
-    .select("city, state")
-    .eq("status", "active")
-    .in("state", [...ufs, ...ufs.map((u) => u.toLowerCase())]);
-  const alvo = interessadosParaAvisar(
-    lista as { id: string; email: string; cidade: string; uf: string }[],
-    (ativos ?? []) as { city: string | null; state: string | null }[],
-  );
+  // Pista 3 (#4670): a lista INTEIRA, página a página, e só depois o filtro das cidades abertas. Antes, as 200
+  // inscrições mais antigas (em cidades ainda fechadas) tapavam as mais novas, de cidades que já abriram. O teto da
+  // rodada é de envios, não de leitura.
+  const lista = await todasAsPaginas<Inscricao>(
+    (de, ate) =>
+      admin
+        .from("interessados_cidade")
+        .select("id, email, cidade, uf")
+        .order("criado_em")
+        .order("id")
+        .range(de, ate),
+    undefined,
+    { exigir: true },
+  ).catch(() => null);
+  if (!lista?.length) return { avisados: 0, falhas: 0 };
+  const ufs = [...new Set(lista.map((x) => x.uf))];
+  const ativos = await todasAsPaginas<{ city: string | null; state: string | null }>(
+    (de, ate) =>
+      admin
+        .from("properties")
+        .select("city, state")
+        .eq("status", "active")
+        .in("state", [...ufs, ...ufs.map((u) => u.toLowerCase())])
+        .order("id")
+        .range(de, ate),
+    undefined,
+    { exigir: true },
+  ).catch(() => null);
+  if (!ativos) return { avisados: 0, falhas: 0 };
+  const alvo = interessadosParaAvisar(lista, ativos).slice(0, POR_RODADA);
   let avisados = 0;
   let falhas = 0;
   for (const x of alvo) {

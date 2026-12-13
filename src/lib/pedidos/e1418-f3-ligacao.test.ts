@@ -91,3 +91,40 @@ test("F3-5 o mural do dono: motivos só partilhados (servidor), cidade com estad
 test("F3-6 o inventário de dados pessoais conhece a lista de interessados", () => {
   assert.match(ler("src/config/retencao.ts"), /"public\.interessados_cidade"/);
 });
+
+// Pista 3 (#4670): a saída provada (A3, A4), o cron (V2, V4, o limite) e o unique da 0409 (G2).
+const corpo = (t: string, ini: string) => {
+  const i = t.indexOf(ini);
+  assert.ok(i >= 0, `falta: ${ini}`);
+  return t.slice(i, t.indexOf("\n}\n", i));
+};
+
+test("F3-7 sair da lista: confere a assinatura, apaga aquela inscrição e só diz 'ok' depois de apagar", () => {
+  const a = ler("src/lib/data/interessados-actions.ts");
+  const sair = corpo(a, "export async function sairDaListaDeInteressados(");
+  assert.ok(sair.indexOf("conferirSaidaInteressado(i, t, process.env.CRON_SECRET") < sair.indexOf(".delete()"));
+  assert.ok(sair.indexOf("conferirSaidaInteressado(") >= 0);
+  assert.match(sair, /\.from\("interessados_cidade"\)\s*\.delete\(\)\s*\.eq\("id", i\);\n\s*return !error;/);
+  const link = corpo(a, "export async function sairDaListaPorLink(");
+  const recusa = link.indexOf('if (!(await sairDaListaDeInteressados(i, t))) redirect("/interessados/sair");');
+  assert.ok(recusa >= 0, "a recusa redireciona sem o ok");
+  assert.ok(link.indexOf('redirect("/interessados/sair?ok=1")') > recusa);
+});
+
+test("F3-8 o cron: lê a lista inteira antes de filtrar, só casas no ar, apaga só depois de um envio sem erro", () => {
+  const s = ler("src/lib/data/interessados-servidor.ts");
+  assert.doesNotMatch(s, /\.limit\(POR_RODADA\)/);
+  assert.match(s, /todasAsPaginas<Inscricao>\(\s*\(de, ate\) =>\s*admin\s*\.from\("interessados_cidade"\)[\s\S]*?\.range\(de, ate\)/);
+  assert.match(s, /\.from\("properties"\)\s*\.select\("city, state"\)\s*\.eq\("status", "active"\)/);
+  assert.match(s, /\)\.slice\(0, POR_RODADA\);/);
+  const laco = s.slice(s.indexOf("for (const x of alvo)"));
+  const falhou = laco.indexOf('if ("error" in r && r.error) {\n      falhas++;\n      continue;\n    }');
+  assert.ok(falhou >= 0, "falhou o envio: conta e segue sem apagar");
+  assert.ok(laco.indexOf('.from("interessados_cidade").delete().eq("id", x.id)') > falhou);
+});
+
+test("F3-9 a 0409 tem o unique que o upsert usa", () => {
+  const m = ler("supabase/migrations/0409_interessados_cidade_e1418.sql");
+  assert.match(m, /unique \(email, uf, cidade\)/);
+  assert.match(ler("src/lib/data/interessados-actions.ts"), /onConflict: "email,uf,cidade"/);
+});
