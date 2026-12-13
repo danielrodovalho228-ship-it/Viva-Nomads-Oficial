@@ -5,6 +5,7 @@
 */
 import type { CategoriaComInterruptor } from "../../config/matriz-notificacoes.ts";
 import { DICA_EMAIL } from "../../config/dica-email-notificacoes.ts";
+import { SILENCIO } from "../notifications/silencio.ts";
 
 export interface CanaisAviso {
   email: boolean;
@@ -42,6 +43,18 @@ export const CANAIS_AVISO: readonly { canal: keyof CanaisAviso; titulo: string; 
   { canal: "push", titulo: "Notificação no celular (push)", texto: "Receba notificações push no seu celular" },
   { canal: "whatsapp", titulo: "WhatsApp", texto: "Receba avisos e lembretes no WhatsApp" },
 ];
+
+/**
+ * Minha conta F3 (mockup minha-conta, tela 5) — o horário de silêncio, lido da regra ÚNICA (src/lib/notifications/silencio.ts).
+ * Diz só o que a regra faz hoje: o push espera as 7h (regra-push.ts) e os e-mails proativos de sugestões não saem
+ * (proativos.ts); segurança e prazo que vence no dia furam (furaOSilencio). O sino (a central) grava na hora.
+ * O "só urgências de estadia" do desenho virou a regra de verdade. Sem interruptor: vale para todas as contas.
+ */
+export const HORARIO_SILENCIO = {
+  titulo: "Horário de silêncio",
+  texto: `Das ${SILENCIO.inicio}h às ${SILENCIO.fim}h (horário de Brasília), as notificações no celular e os e-mails de sugestões esperam até as ${SILENCIO.fim}h. Só avisos de segurança da conta e prazos que vencem no próprio dia chegam nesse horário.`,
+  nota: "O sino do site recebe os avisos na hora, a qualquer hora.",
+} as const;
 
 /** E549: a lista de desligadas (gravada) vira o estado dos interruptores — ligado = fora da lista. */
 export function tiposDeDesligadas(desligadas: readonly string[]): Record<CategoriaComInterruptor, boolean> {

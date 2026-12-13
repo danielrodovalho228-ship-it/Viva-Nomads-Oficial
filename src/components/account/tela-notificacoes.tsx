@@ -10,7 +10,7 @@ import { getCanais, setCanais } from "@/lib/data/canais-actions";
 import { getCategoriasDesligadas, setCategoriasDesligadas } from "@/lib/data/notif-categorias-actions";
 import { getAlertasEquipe, setAlertasEquipe } from "@/lib/data/pedidos-actions";
 import type { CategoriaComInterruptor } from "@/config/matriz-notificacoes";
-import { CANAIS_AVISO, CONVITE_CELULAR_WHATSAPP, TIPOS_AVISO, categoriasDesligadasDe, tiposDeDesligadas, type CanaisAviso, type PreferenciasIniciais } from "@/lib/conta/tela-notificacoes";
+import { CANAIS_AVISO, CONVITE_CELULAR_WHATSAPP, HORARIO_SILENCIO, TIPOS_AVISO, categoriasDesligadasDe, tiposDeDesligadas, type CanaisAviso, type PreferenciasIniciais } from "@/lib/conta/tela-notificacoes";
 
 type Tipos = Record<CategoriaComInterruptor, boolean>;
 
@@ -128,6 +128,15 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
             {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar preferências
           </Button>
         </div>
+      </section>
+
+      {/* Minha conta F3 (mockup minha-conta, tela 5): o horário de silêncio, da regra única — informação, sem interruptor. */}
+      <section className="rounded-xl bg-white px-4 py-4 sm:px-6" aria-labelledby="notif-silencio-titulo" data-testid="notif-silencio">
+        <h2 id="notif-silencio-titulo" className="text-lg font-semibold text-ink">
+          {HORARIO_SILENCIO.titulo}
+        </h2>
+        <p className="mt-1 text-sm text-ink">{HORARIO_SILENCIO.texto}</p>
+        <p className="mt-1 text-sm text-muted">{HORARIO_SILENCIO.nota}</p>
       </section>
 
       {/* E445 item 6: o som de mensagem nova é deste aparelho (grava na hora, fora do "Salvar preferências"). */}

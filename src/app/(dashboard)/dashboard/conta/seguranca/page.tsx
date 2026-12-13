@@ -1,6 +1,7 @@
 import { CascaConta } from "@/components/account/casca-conta";
 import { ChangePassword, SairDeTodosAparelhos } from "@/components/account/conta-secoes";
 import { ConfiancaLista } from "@/components/account/conta-blocos";
+import { FormasDeEntrar } from "@/components/account/formas-de-entrar";
 import { DuasEtapasPanel } from "@/components/seguranca/duas-etapas";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
@@ -18,6 +19,8 @@ export default async function SegurancaPage({ searchParams }: { searchParams: Pr
     <CascaConta ativo="seguranca" subtitulo="Troque a senha, ative a verificação em duas etapas e confira as verificações da conta.">
       <DuasEtapasPanel obrigatorio={obrigatorio === "admin"} destino={safeInternalPath(redirect, "/admin")} />
       <ChangePassword />
+      {/* Minha conta F3 (mockup minha-conta, tela 15): as formas de entrar ligadas à conta (só leitura). */}
+      <FormasDeEntrar />
       <SairDeTodosAparelhos />
       <div className="mt-8">
         <ConfiancaLista />
