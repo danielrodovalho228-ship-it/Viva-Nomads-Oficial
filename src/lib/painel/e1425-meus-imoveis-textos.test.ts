@@ -19,6 +19,7 @@ import { ETAPAS_ASSISTENTE } from "../anuncio/assistente-dez-etapas.ts";
 import type { PendenciasParaPublicar } from "../anuncio/pendencias-para-publicar.ts";
 import { linhasDaEscolha, TEXTO_ESCOLHER_CASA, type CasaDoDono } from "../menu-unico/escolher-casa.ts";
 import { tituloDaTelaApp } from "../nav-mobile.ts";
+import { abasDoPapelPainel } from "../../config/abas-painel.ts";
 import { linhaDaOcupacao } from "./ocupacao-meus-imoveis.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
@@ -84,6 +85,12 @@ test("MI-4 tela 7: o título 'Meus imóveis', o botão 'Anunciar uma casa' e o p
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/editar"), "Editar anúncio");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/editar"), "Editar anúncio");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/novo"), "Anunciar imóvel");
+  // A casca passa as abas do papel (dashboard-shell → MenuUnicoDaCasca): a faixa, o único título à vista no celular,
+  // diz "Meus imóveis" nessa rota, mesmo com a aba do dono ainda "Anúncios" (Dúvidas do PR). As outras abas seguem a E1421.
+  const abasDono = abasDoPapelPainel("proprietario");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis", abasDono), "Meus imóveis");
+  assert.equal(tituloDaTelaApp("/dashboard/leads", abasDono), "Interessados");
+  assert.equal(abasDono.find((a) => a.href === "/dashboard/imoveis")?.rotulo, "Anúncios");
 });
 
 test("MI-5 tela 6: o texto em português do Brasil e o rascunho com o passo que falta", () => {

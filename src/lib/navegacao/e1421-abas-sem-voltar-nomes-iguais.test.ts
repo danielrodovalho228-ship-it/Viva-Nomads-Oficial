@@ -42,7 +42,9 @@ test("E1421: as telas de fluxo e de detalhe guardam o seu voltar", () => {
 });
 
 test("E1421: o cabeçalho do app diz o nome da aba do papel (Contrato para o morador, Contratos para o dono)", () => {
-  for (const { caminho, nome, papel } of telasDeAba()) assert.equal(tituloDaTelaApp(caminho, ABAS[papel]), nome, `${papel} ${caminho}`);
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a tela 7 diz "Meus imóveis" no cabeçalho
+  // (o mockup), e a aba do dono continua "Anúncios" até o Gerente decidir o nome da aba (Dúvidas do PR). Única exceção.
+  for (const { caminho, nome, papel } of telasDeAba()) assert.equal(tituloDaTelaApp(caminho, ABAS[papel]), caminho === "/dashboard/imoveis" ? "Meus imóveis" : nome, `${papel} ${caminho}`);
   assert.equal(tituloDaTelaApp("/dashboard/contratos", ABAS_MORADOR), "Contrato");
   assert.equal(tituloDaTelaApp("/dashboard/contratos", ABAS_PROPRIETARIO), "Contratos");
 });
