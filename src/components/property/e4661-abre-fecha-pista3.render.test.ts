@@ -51,7 +51,9 @@ test("P3-C1 AbreFecha: aberto à partida desenha aberto; o toque alterna; o alvo
 test("P3-K1 calendário: a época lê o 'disponível até' e a estadia máxima; 'Ver mais meses' aparece com mais de dois", () => {
   const src = fonte("./availability-calendar.tsx");
   assert.match(src, /mesesDaEpoca\(anchorStr, \{ ate: property\.availableUntil, maxDias: property\.maxPeriodDays \}\)/);
-  assert.match(src, /\{meses\.length > MESES_A_VISTA && \(/);
+  // Asserção alterada (E1454 fatia 4, a isca): sem sessão o calendário fica atrás de "Entrar para ver as datas", e o
+  // "Ver mais meses" só aparece a quem entrou; com sessão, a regra é a mesma (mais de dois meses).
+  assert.match(src, /\{!isca && meses\.length > MESES_A_VISTA && \(/);
 });
 
 const item = (categoria: string, nome: string, m: number) => ({ categoria, tipo: null, nome, texto: `a ${m} m`, distanciaM: m });
