@@ -20,7 +20,7 @@ begin
   end if;
 end $$;
 
-comment on column public.profiles.motivos_estadia is 'E1454 fatia 3 (0407): até 3 motivos da estadia, por ordem de importância (chaves de MOTIVOS). null = nunca respondeu; {} = Prefiro não dizer.';
-comment on column public.profiles.motivo_saude_consentido_em is 'E1454 fatia 3 (0407): quando a pessoa autorizou guardar o motivo de saúde (LGPD art. 11). null sem saúde na lista.';
+comment on column public.profiles.motivos_estadia is 'E1454 fatia 3 (0412): até 3 motivos da estadia, por ordem de importância (chaves de MOTIVOS). null = nunca respondeu; {} = Prefiro não dizer.';
+comment on column public.profiles.motivo_saude_consentido_em is 'E1454 fatia 3 (0412): quando a pessoa autorizou guardar o motivo de saúde (LGPD art. 11). null sem saúde na lista.';
 
 grant update (motivos_estadia, motivo_saude_consentido_em) on public.profiles to authenticated;
