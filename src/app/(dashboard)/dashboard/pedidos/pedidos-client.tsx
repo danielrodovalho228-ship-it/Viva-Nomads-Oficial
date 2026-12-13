@@ -65,7 +65,7 @@ type Pedido = {
   apresentacao: string | null;
   status: string;
   expira_em: string;
-  /** E1418 F2 (0408): quando foi pausado (o pausado conta para o limite nos primeiros 7 dias). */
+  /** E1418 F2 (0410): quando foi pausado (o pausado conta para o limite nos primeiros 7 dias). */
   pausado_em?: string | null;
   /** Menu tela 4: quantas casas combinavam no último cálculo do banco (ao publicar, ao editar, no recálculo). */
   compativeis_ao_publicar?: number | null;

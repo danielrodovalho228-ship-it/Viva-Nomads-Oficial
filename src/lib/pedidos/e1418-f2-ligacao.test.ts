@@ -1,12 +1,12 @@
 /*
   E1418 F2 — a ligação da vida do pedido: "Pedido no ar" (modelo de avisos E1415), "O meu pedido" pelas fases (ativo, sem
   resposta, pausado, expirado), "Os meus pedidos" com o limite de 2 (o pausado conta 7 dias), o limite único no servidor
-  (publicar, reativar, renovar), o "Pedir de novo" com os mesmos dados e a migração 0408.
+  (publicar, reativar, renovar), o "Pedir de novo" com os mesmos dados e a migração 0410.
   Roda: node --test --experimental-strip-types src/lib/pedidos/e1418-f2-ligacao.test.ts
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 const trecho = (src: string, de: string, ate: string) => {
@@ -78,14 +78,17 @@ test("F2-5: 'Os meus pedidos' — o limite dito, a porta do novo fecha cheia, e 
   assert.match(c, /id=\{`pedido-\$\{p\.id\}`\}/);
 });
 
-test("F2-6: a migração 0408 — pausado_em carimbado pelo banco; aplicar idempotente e registado; rollback", () => {
-  const m = ler("supabase/migrations/0408_pausa_do_pedido_e1418.sql");
+test("F2-6: a migração 0410 — pausado_em carimbado pelo banco; aplicar idempotente e registado; rollback", () => {
+  const m = ler("supabase/migrations/0410_pausa_do_pedido_e1418.sql");
+  // Mapa de colisões (Gerente, 12/12): o 0408 é da V3 da Code 2 (#4633); esta migração passou a 0410.
+  assert.equal(existsSync(new URL("../../../supabase/migrations/0408_pausa_do_pedido_e1418.sql", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../../../supabase/producao/aplicar-0408.sql", import.meta.url)), false);
   assert.match(m, /add column if not exists pausado_em timestamptz;/);
   assert.match(m, /if new\.status = 'pausado' and \(tg_op = 'INSERT' or old\.status is distinct from 'pausado'\) then\n\s+new\.pausado_em := now\(\);\n\s+elsif new\.status is distinct from 'pausado' then\n\s+new\.pausado_em := null;/);
   assert.match(m, /before insert or update of status on public\.pedidos_moradia/);
-  const a = ler("supabase/producao/aplicar-0408.sql");
+  const a = ler("supabase/producao/aplicar-0410.sql");
   assert.match(a, /\nbegin;\n/);
   assert.ok(a.includes(m.slice(m.indexOf("alter table")).trim()));
-  assert.match(a, /select '20261212000408', '0408_pausa_do_pedido_e1418'\nwhere not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000408'\);\ncommit;\n$/);
-  assert.match(ler("supabase/producao/rollback/0408_rollback.sql"), /alter table public\.pedidos_moradia drop column if exists pausado_em;/);
+  assert.match(a, /select '20261212000410', '0410_pausa_do_pedido_e1418'\nwhere not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000410'\);\ncommit;\n$/);
+  assert.match(ler("supabase/producao/rollback/0410_rollback.sql"), /alter table public\.pedidos_moradia drop column if exists pausado_em;/);
 });
