@@ -6530,6 +6530,15 @@
         "t1601-e789-perfil-primeira-pintura"
       ]
     },
+    "src/lib/data/perfil-actions.ts#lerMeusMotivos": {
+      "personas": [
+        "publico",
+        "inquilino"
+      ],
+      "specs": [
+        "t2402-e1454-fatia3-perto-motivo"
+      ]
+    },
     "src/lib/data/perfil-actions.ts#salvarMeuDocumento": {
       "personas": [
         "inquilino",
@@ -6559,6 +6568,15 @@
         "proprietario"
       ],
       "specs": []
+    },
+    "src/lib/data/perfil-actions.ts#salvarMotivosEstadia": {
+      "personas": [
+        "publico",
+        "inquilino"
+      ],
+      "specs": [
+        "t2402-e1454-fatia3-perto-motivo"
+      ]
     },
     "src/lib/data/perfil-actions.ts#setMeuEspacoTrabalho": {
       "personas": [
