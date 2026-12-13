@@ -126,7 +126,7 @@ export function validarMotivosEstadia(input: { motivos: unknown; consentimentoSa
   return { ok: true, valor: { motivos_estadia: motivos, motivo_estadia: motivos[0] ?? null, saude } };
 }
 
-/** O que se lê do perfil: a lista (0407) ou o motivo antigo (0141); saúde sem consentimento guardado não conta. */
+/** O que se lê do perfil: a lista (0412) ou o motivo antigo (0141); saúde sem consentimento guardado não conta. */
 export function motivosGuardados(
   linha: { motivos_estadia: unknown; motivo_saude_consentido_em: unknown; motivo_estadia: unknown } | null | undefined,
 ): MotivoPedido[] | null {

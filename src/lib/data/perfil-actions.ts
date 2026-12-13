@@ -267,7 +267,7 @@ export async function salvarMeusDados(input: {
 
 /**
  * E1454 fatia 3: os motivos da estadia que ordenam o "O que tem por perto" (até 3, por ordem de importância). Sem sessão,
- * `logado: false` (a página guarda a escolha no aparelho). Falha de leitura (ex.: antes da 0407): sem motivo, sem lançar.
+ * `logado: false` (a página guarda a escolha no aparelho). Falha de leitura (ex.: antes da 0412): sem motivo, sem lançar.
  */
 export async function lerMeusMotivos(): Promise<{ logado: boolean; motivos: string[] | null; saudeConsentida: boolean }> {
   const supabase = await createClient();
