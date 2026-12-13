@@ -34,11 +34,11 @@ test("AN-3 os textos: o alerta, o e-mail e o que acontece no Não fui eu", () =>
   assert.equal(TEXTOS_ALERTA.titulo, "Entrada nova na sua conta");
   assert.equal(TEXTOS_ALERTA.fuiEu, "Fui eu");
   assert.equal(TEXTOS_ALERTA.naoFuiEu, "Não fui eu");
-  assert.match(TEXTOS_ALERTA.depoisNaoFuiEu, /fechamos as outras sessões/i);
-  assert.match(TEXTOS_ALERTA.depoisNaoFuiEu, /troque a senha/i);
-  assert.match(TEXTOS_ALERTA.depoisNaoFuiEu, /identidade/);
+  // Cura #4720 (decisão do Daniel, opção a): o aviso do Não fui eu é composto do que se confirmou
+  // (avisoDepoisDoNaoFuiEu, trava-desligada.test.ts) e nenhum texto promete a trava "até a identidade".
+  assert.equal("depoisNaoFuiEu" in TEXTOS_ALERTA, false);
   assert.match(MSG_DINHEIRO_PARADO, /parad/);
-  assert.match(MSG_DINHEIRO_PARADO, /identidade/);
+  assert.doesNotMatch(MSG_DINHEIRO_PARADO, /identidade/);
   const e = emailAparelhoNovo("Safari no iPhone", "12/12/2026 às 10:00");
   assert.equal(e.assunto, "Entrada nova na sua conta da Viva Nomads");
   assert.match(e.texto, /Safari no iPhone/);
@@ -90,10 +90,11 @@ test("AN-6 o Não fui eu: marca o alerta, fecha a sessão do alerta e trava o di
   const corpo = r.slice(0, r.indexOf("\n}\n"));
   assert.match(corpo, /\.eq\("user_id", eu\.id\)/);
   assert.match(corpo, /\.is\("resposta", null\)/);
-  assert.match(corpo, /if \(resposta === "nao_fui_eu"\) \{[\s\S]*?if \(!\(await travarDinheiro\(admin, eu\.id, id\)\)\) return \{ ok: false[\s\S]*?\.rpc\("fechar_minha_sessao", \{ p_id: alerta\.sessao_id \}\)/);
+  // Cura #4720: o resultado da trava ("travado" | "desligada" | "falhou") decide; só "falhou" recusa.
+  assert.match(corpo, /if \(resposta === "nao_fui_eu"\) \{[\s\S]*?const trava = await travarDinheiro\(admin, eu\.id, id\);\s*if \(trava === "falhou"\) return \{ ok: false[\s\S]*?\.rpc\("fechar_minha_sessao", \{ p_id: alerta\.sessao_id \}\)/);
   // A lista de sessões (F1b) usa o mesmo caminho.
   const f1 = ler("src/lib/data/sessoes-actions.ts");
-  assert.match(f1, /if \(naoFuiEu\) await travarDinheiroDaSessao\(/);
+  assert.match(f1, /const trava = naoFuiEu \? await travarDinheiroDaSessao\(uid\) : null;/);
 });
 
 test("AN-7 as ações de dinheiro recusam com a trava ativa, antes do código", () => {
@@ -108,7 +109,9 @@ test("AN-7 as ações de dinheiro recusam com a trava ativa, antes do código", 
     const x = a.slice(a.indexOf(`export async function ${nome}(`));
     const corpo = x.slice(0, x.indexOf("\n}\n"));
     const iT = corpo.indexOf("if (await dinheiroTravado(user.id)) return { ok: false, error: MSG_DINHEIRO_PARADO };");
-    assert.ok(iT > 0 && iT < corpo.indexOf("codigoConfere("), `${nome}: trava antes do código`);
+    // Depois da cura #4719 a guarda do código é exigirCodigoDinheiro(…, codigoConfere).
+    const iC = corpo.indexOf("exigirCodigoDinheiro(");
+    assert.ok(iT > 0 && iC > iT, `${nome}: trava antes do código`);
   }
   // E o código nem é enviado com a trava ativa.
   const e = ler("src/lib/data/confirmacao-dinheiro-actions.ts");
@@ -121,8 +124,9 @@ test("AN-8 as telas: o alerta em Segurança e a entrada registrada no login", ()
   assert.match(c, /responderAlerta\(\{ id, resposta \}\)/);
   assert.match(c, /data-testid=\{`alerta-fui-eu-\$\{a\.id\}`\}/);
   assert.match(c, /data-testid=\{`alerta-nao-fui-eu-\$\{a\.id\}`\}/);
-  // Depois do Não fui eu: as outras sessões fecham neste navegador também (scope others).
-  assert.match(c, /auth\.signOut\(\{ scope: ESCOPO_FECHAR_OUTRAS \}\)/);
+  // Depois do Não fui eu: as outras sessões fecham neste navegador também (scope others), e o resultado é lido.
+  // Asserção alterada (cura #4720): pelo fecharAsOutras (aparelho-novo.ts), que devolve false no erro.
+  assert.match(c, /fecharAsOutras\(\(o\) => sb\.auth\.signOut\(o\)\)/);
   assert.match(c, /data-testid="dinheiro-parado"/);
   const p = ler("src/app/(dashboard)/dashboard/conta/seguranca/page.tsx");
   assert.ok(p.indexOf("<AlertasAparelho />") > 0 && p.indexOf("<AlertasAparelho />") < p.indexOf("<EstadoDeRelance />"));

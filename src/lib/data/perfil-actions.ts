@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { codigoConfere } from "@/lib/seguranca/confirmacao-dinheiro-servidor";
-import { MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
+import { exigirCodigoDinheiro, MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
 import { MSG_DINHEIRO_PARADO } from "@/lib/seguranca/aparelho-novo";
 import { dinheiroTravado } from "@/lib/seguranca/trava-dinheiro-servidor";
 import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
@@ -331,7 +331,7 @@ export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & {
   if (!nota.ok) return { ok: false, error: nota.erro };
   // Segurança F2b: dado fiscal só se grava depois do código da confirmação extra (enviado ao e-mail da sessão).
   if (await dinheiroTravado(user.id)) return { ok: false, error: MSG_DINHEIRO_PARADO };
-  if (!user.email || !(await codigoConfere({ id: user.id, email: user.email.toLowerCase() }, codigo))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
+  if (!(await exigirCodigoDinheiro({ id: user.id, email: user.email ?? null }, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const update =
     tipo === "pf"
       ? { cpf: v.doc.cpf }
@@ -367,7 +367,7 @@ export async function salvarMinhaNotaLocacao(resposta: boolean, codigo: string):
   if (!nota.ok) return { ok: false, error: nota.erro };
   // Segurança F2b: mudar a resposta da nota fiscal pede o código da confirmação extra.
   if (await dinheiroTravado(user.id)) return { ok: false, error: MSG_DINHEIRO_PARADO };
-  if (!user.email || !(await codigoConfere({ id: user.id, email: user.email.toLowerCase() }, codigo))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
+  if (!(await exigirCodigoDinheiro({ id: user.id, email: user.email ?? null }, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const { error } = await admin.from("profiles").update({ emite_nota_locacao: nota.valor }).eq("id", user.id);
   if (error) {
     console.error("[salvarMinhaNotaLocacao]", error.code, error.message);

@@ -4,8 +4,9 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, lerSaida, novaSenha, 
 /*
   T2474 — Segurança F2c (0419): o alerta de aparelho novo e o caminho "Não fui eu".
   A conta entra num computador (primeiro aparelho: sem alerta) e depois num iPhone (aparelho novo): chega o e-mail e o
-  alerta aparece em Conta › Segurança. "Não fui eu": as outras sessões fecham, o aviso da trava aparece e a chave Pix
-  não pode ser mudada (o código nem sai). Unitários: src/lib/seguranca/aparelho-novo.test.ts. VERMELHO PENDENTE DE
+  alerta aparece em Conta › Segurança. "Não fui eu": as outras sessões fecham e o aviso diz só isso. Cura #4720 (decisão
+  do Daniel, opção a): enquanto a verificação de identidade não estiver ativa, o "Não fui eu" NÃO trava o dinheiro —
+  nada de "dinheiro parado" e a chave Pix segue mudável com o código. Unitários: src/lib/seguranca/aparelho-novo.test.ts. VERMELHO PENDENTE DE
   LABORATÓRIO.
 */
 const senha = novaSenha();
@@ -28,7 +29,7 @@ test.describe("T2474 — Segurança F2c: aparelho novo, Fui eu / Não fui eu", (
     await apagarContas([ids.conta]);
   });
 
-  test("primeiro aparelho sem alerta; o iPhone alerta; Não fui eu trava o dinheiro", async ({ browser }) => {
+  test("primeiro aparelho sem alerta; o iPhone alerta; Não fui eu fecha as outras e não trava o dinheiro", async ({ browser }) => {
     const pc = await entrar(browser, conta.email, senha);
     await pc.goto("/dashboard/conta/seguranca", { waitUntil: "domcontentloaded" });
     await expect(pc.getByTestId("estado-relance")).toBeVisible({ timeout: 20_000 });
@@ -54,16 +55,19 @@ test.describe("T2474 — Segurança F2c: aparelho novo, Fui eu / Não fui eu", (
     const painel = pc.getByTestId("alertas-aparelho");
     await expect(painel).toContainText("Safari no iPhone", { timeout: 20_000 });
     await painel.getByRole("button", { name: "Não fui eu" }).click();
-    await expect(pc.getByTestId("alerta-aviso")).toContainText("Fechamos as outras sessões", { timeout: 20_000 });
-    await expect(pc.getByTestId("dinheiro-parado")).toBeVisible();
+    const aviso = pc.getByTestId("alerta-aviso");
+    await expect(aviso).toContainText("Fechamos as outras sessões", { timeout: 20_000 });
+    await expect(aviso).not.toContainText(/paramos as mudanças de dinheiro|paradas|identidade/i);
+    await expect(pc.getByTestId("dinheiro-parado")).toHaveCount(0);
 
-    // O iPhone ficou sem sessão para renovar; a chave Pix não pode ser mudada (o código nem sai).
+    // Trava desligada: a chave Pix segue mudável — o pedido vai ao passo do código (o código sai), sem "estão paradas".
     await pc.goto("/dashboard/conta/pagamentos", { waitUntil: "domcontentloaded" });
     const bloco = pc.getByTestId("conta-pix");
     await bloco.getByTestId("conta-pix-tipo").selectOption("cpf");
     await bloco.getByTestId("conta-pix-chave").fill("529.982.247-25");
     await bloco.getByTestId("conta-pix-salvar").click();
-    await expect(bloco.getByTestId("conta-pix-erro")).toContainText("estão paradas", { timeout: 20_000 });
+    await expect(bloco.getByTestId("conta-pix-confirmacao")).toBeVisible({ timeout: 20_000 });
+    await expect(bloco.getByTestId("conta-pix-erro")).toHaveCount(0);
     await ctxIphone.close();
     await pc.context().close();
   });
