@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
-import { LISTAS, PRAZOS } from "@/lib/conta/apagar-conta";
+import { LISTAS, PRAZOS, TEXTO_ANTES_DE_APAGAR } from "@/lib/conta/apagar-conta";
 import { ContaApagadaAviso } from "@/components/account/apagar-conta";
 
 export const metadata: Metadata = {
@@ -35,10 +35,7 @@ export default async function ApagarContaPublicaPage({ searchParams }: { searchP
           Você pode apagar sua conta a qualquer momento, no site ou no app, em <strong>Conta › Privacidade › Apagar minha conta</strong>. Para
           confirmar, escreva APAGAR e o código novo que enviamos para seu e-mail.
         </p>
-        <p>
-          Se houver alguma coisa em andamento (um contrato ativo, uma caução em aberto, um pagamento pendente, um pedido de encerramento ou um
-          chamado aberto), a tela mostra o que falta fechar primeiro.
-        </p>
+        <p>{TEXTO_ANTES_DE_APAGAR}</p>
         <section className="grid gap-2">
           <h2 className="text-lg font-semibold">O que apagamos já</h2>
           <ul className="list-disc space-y-1 pl-4">

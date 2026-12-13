@@ -159,6 +159,8 @@ test.describe("T2285 — apagar a conta: a jornada inteira @E1349", () => {
     await adm().from("contratos").update({ status: "concluido" }).eq("id", ids.contratoMorador);
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("apagar-lista-apaga")).toBeVisible({ timeout: 20_000 });
+    // Minha conta F5 (mockup tela 8): as travas ditas antes de apagar.
+    await expect(page.getByTestId("apagar-antes")).toContainText("Antes de apagar");
     await expect(page.getByTestId("apagar-lista-fica")).toBeVisible();
     await expect(page.getByTestId("apagar-lista-guardado")).toBeVisible();
     await page.screenshot({ path: `${SAIDA}/t2285-listas-390.png`, fullPage: true });
@@ -174,6 +176,8 @@ test.describe("T2285 — apagar a conta: a jornada inteira @E1349", () => {
     await expect(page.getByTestId("apagar-feito")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("apagar-feito")).toContainText("Sua conta foi apagada.");
     await expect(page.getByTestId("apagar-feito")).toContainText("Enviamos um último e-mail com o que ficou guardado e por quanto tempo.");
+    // Minha conta F5 (mockup tela 9): pode voltar com o mesmo e-mail.
+    await expect(page.getByTestId("apagar-pode-voltar")).toHaveText("Se quiser voltar, pode criar uma conta nova com este e-mail. Ela começa vazia.");
     // ORDEM-DUET-1992 (decisão 2): a sessão deste navegador acabou no sucesso (sem cookie da sessão).
     expect((await page.context().cookies()).filter((c) => /^sb-.+-auth-token/.test(c.name)).map((c) => c.name)).toEqual([]);
     await page.screenshot({ path: `${SAIDA}/t2285-feito-390.png`, fullPage: true });

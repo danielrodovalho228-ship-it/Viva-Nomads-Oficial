@@ -51,6 +51,10 @@ test.describe("T374 — CONTA-A A5: Privacidade (perfil-05)", () => {
       await expect(p.getByTestId("privacidade-excluir")).toHaveAttribute("href", "/dashboard/conta/apagar");
       await expect(p.getByTestId("privacidade-sair-da-viva")).toHaveAttribute("href", "/dashboard/conta/excluir");
       await expect(p.getByTestId("privacidade-rodape")).toHaveText("Você pode alterar essas permissões a qualquer momento nas configurações.");
+      // Minha conta F5 (mockup tela 7): o que a Viva guarda, e por quê; e o caminho para falar sobre os dados.
+      await expect(p.getByTestId("privacidade-guarda")).toContainText("O que a Viva guarda, e por quê");
+      await expect(p.getByTestId("privacidade-guarda").locator("li")).toHaveCount(4);
+      await expect(p.getByTestId("privacidade-falar-dados")).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await p.screenshot({ path: `${SAIDA}/t374-privacidade-${w}.png`, fullPage: true });
       await p.context().close();
