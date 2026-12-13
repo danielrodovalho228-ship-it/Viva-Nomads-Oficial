@@ -3,7 +3,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signAvatarPath } from "@/lib/data/avatar-url";
-import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
+import { estadoIdentidade, situacaoIdentidadeDoServidor } from "@/lib/identidade/estado-servidor";
+import { getTelefoneEstado } from "@/lib/data/telefone-actions";
+import { meuLinkedin, type MeuLinkedin } from "@/lib/linkedin/actions";
+import type { EstadoIdentidade } from "@/lib/identidade/estado";
+import type { SituacaoIdentidade } from "@/lib/identidade/situacao";
 import { linhaIdentidadeDoTopo, naVivaDesde, type LinhaIdentidade } from "@/lib/conta/minha-conta";
 
 export interface TopoDaMinhaConta {
@@ -36,5 +40,46 @@ export async function topoDaMinhaConta(): Promise<TopoDaMinhaConta | null> {
     fotoUrl: await signAvatarPath(p.avatar_url ?? null, user.id).catch(() => null),
     desde: naVivaDesde(p.created_at ?? user.created_at ?? null),
     identidade: linhaIdentidadeDoTopo(identidade),
+  };
+}
+
+export interface IdentidadeEConfianca {
+  estado: EstadoIdentidade | null;
+  situacao: SituacaoIdentidade | null;
+  email: string;
+  emailVerificado: boolean;
+  telefone: string;
+  /** null = a leitura do celular falhou (não se afirma nada). */
+  telefoneVerificado: boolean | null;
+  linkedin: MeuLinkedin | null;
+}
+
+/**
+ * Minha conta F2 (telas 3 e 10 a 13): as duas fontes únicas da identidade (o estado e a situação do envio), os
+ * contactos e o LinkedIn. Cada leitura que falha fica null: a tela diz que não leu, nunca inventa um estado.
+ */
+export async function identidadeEConfianca(): Promise<IdentidadeEConfianca | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const admin = createAdminClient();
+  const [estado, situacao, telefone, perfil, linkedin] = await Promise.all([
+    admin ? estadoIdentidade(admin, user.id).catch(() => null) : Promise.resolve(null),
+    admin ? situacaoIdentidadeDoServidor(admin, user.id).catch(() => null) : Promise.resolve(null),
+    getTelefoneEstado().catch(() => null),
+    supabase.from("profiles").select("phone").eq("id", user.id).maybeSingle(),
+    meuLinkedin().catch(() => null),
+  ]);
+  return {
+    estado,
+    situacao,
+    email: user.email ?? "",
+    emailVerificado: Boolean(user.email_confirmed_at),
+    telefone: ((perfil.data as { phone?: string | null } | null)?.phone ?? "").trim(),
+    telefoneVerificado: telefone ? telefone.verificado : null,
+    linkedin,
   };
 }

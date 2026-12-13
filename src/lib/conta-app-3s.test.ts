@@ -26,8 +26,10 @@ test("cada item do menu tem ícone, título e descrição curta", () => {
   // Antes: 2 itens e /descricao: (?:"|s\.descricao)/.
   // Asserção alterada (Minha conta F1, mockup f8ec611c tela 1, 12/12/2026): mais um molde de item, a porta "Como os outros
   // me veem", com a descrição da fonte única (ITEM_COMO_ME_VEEM.descricao, em lib/conta/minha-conta.ts). Antes: 4.
-  assert.equal(itens.length, 5, `esperava as seções, a porta "Como os outros me veem", os atalhos (ação e link) e o Sair, achei ${itens.length}`);
-  for (const it of itens) assert.match(it, /descricao: (?:"|s\.descricao|a\.descricao|ITEM_COMO_ME_VEEM\.descricao)/, `item sem descrição: ${it}`);
+  // Asserção alterada (Minha conta F2, telas 3 e 10 a 13, 12/12/2026): mais um molde, a porta "Identidade e confiança"
+  // (ITEM_IDENTIDADE.descricao, na mesma fonte). Antes: 5.
+  assert.equal(itens.length, 6, `esperava as seções, as portas "Como os outros me veem" e "Identidade e confiança", os atalhos (ação e link) e o Sair, achei ${itens.length}`);
+  for (const it of itens) assert.match(it, /descricao: (?:"|s\.descricao|a\.descricao|ITEM_COMO_ME_VEEM\.descricao|ITEM_IDENTIDADE\.descricao)/, `item sem descrição: ${it}`);
   for (const d of menu.match(/"[a-z-]+": \{ icon: \w+, descricao: "[^"]+" \}/g) ?? []) assert.match(d, /descricao: "/, d);
   for (const d of readFileSync(new URL("./conta/secoes.ts", import.meta.url), "utf8").match(/\{ id: "[^}]*\}/g) ?? []) assert.match(d, /descricao: "/, d);
   assert.match(menu, /\{it\.descricao &&/);
