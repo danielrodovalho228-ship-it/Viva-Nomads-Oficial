@@ -13,5 +13,7 @@ test("t95 acompanha o redirect condicional de /dashboard/assinatura", () => {
 test("t95 não exige menu lateral do dono", () => {
   const spec = readFileSync("tests/e2e/specs/t95-assinatura-redireciona.spec.ts", "utf8");
   assert.doesNotMatch(spec, /menu-cascata|Abrir menu/);
-  assert.match(readFileSync("src/components/layout/dashboard-shell.tsx", "utf8"), /\{!papelTopo && \(\s*<button[\s\S]{0,200}aria-label="Abrir menu"/);
+  // Asserção alterada (E1427, menu único): o ☰ da gaveta fica dentro do topo da equipe, que só existe no /admin
+  // ({!papelTopo && (<div … data-testid="topo-celular">). Fora do /admin, o ≡ é o do menu único.
+  assert.match(readFileSync("src/components/layout/dashboard-shell.tsx", "utf8"), /\{!papelTopo && \(\s*<div [^>]*data-testid="topo-celular">[\s\S]{0,900}aria-label="Abrir menu"/);
 });

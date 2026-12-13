@@ -49,8 +49,10 @@ test("t3: /pedidos/novo é página pública (fora da casca), como /buscar", () =
   const menu = ler("src/config/menu-por-papel.ts");
   assert.match(menu, /href: "\/pedidos\/novo"/);
   const spec = ler("tests/e2e/specs/t3-isolamento-papeis.spec.ts");
-  assert.match(spec, /filter\(\(h\) => !PUBLICAS_FORA_DA_CASCA\.includes\(h\)\)/);
-  assert.match(spec, /PUBLICAS_FORA_DA_CASCA = \[[^\]]*"\/pedidos\/novo"/);
+  // Asserção alterada (E1427, menu único): a lista passou a chamar-se FORA_DA_CASCA (a busca, o pedido e o cadastro do
+  // imóvel não mostram a faixa) e compara o caminho sem ?query nem #âncora.
+  assert.match(spec, /filter\(\(h\) => !FORA_DA_CASCA\.includes\(h\.split\(\/\[\?#\]\/\)\[0\]\)\)/);
+  assert.match(spec, /FORA_DA_CASCA = \[[^\]]*"\/pedidos\/novo"/);
 });
 
 test("t209 compara o assunto sem o sufixo '· Viva Nomads' que o envio acrescenta", () => {
