@@ -12,7 +12,9 @@ test("E176: as telas de detalhe logadas usam o MESMO voltar '← <lista>' no top
     // Asserção alterada (E1421, ordem 2397): o voltar diz o nome da subaba, "Minha estadia" (era "Minhas estadias").
     ["src/app/(dashboard)/dashboard/estadia/[contratoId]/page.tsx", /<VoltarLista href="\/dashboard\/contratos" rotulo="Contratos" \/> : <VoltarLista href="\/dashboard\/locacoes" rotulo="Minha estadia" \/>/],
     ["src/components/contrato/contrato-detalhe.tsx", /<VoltarLista href=\{voltarHref\} rotulo=\{voltarRotulo\} \/>/],
-    ["src/app/(dashboard)/dashboard/fechamento/closing-flow.tsx", /<VoltarLista href="\/dashboard\/leads" rotulo="Interessados" \/>/],
+    // Asserção alterada (E1475): o voltar do Fechamento vem de `voltar` (por omissão, "← Interessados"); dentro de
+    // Ferramentas é null, porque o "← Voltar" das ferramentas já está no topo (um voltar só).
+    ["src/app/(dashboard)/dashboard/fechamento/closing-flow.tsx", /voltar = \{ href: "\/dashboard\/leads", rotulo: "Interessados" \}[\s\S]*\{voltar && <VoltarLista href=\{voltar\.href\} rotulo=\{voltar\.rotulo\} \/>\}/],
     ["src/app/(dashboard)/dashboard/visitas/[id]/page.tsx", /<VoltarLista href=/],
   ];
   for (const [arq, re] of telas) {

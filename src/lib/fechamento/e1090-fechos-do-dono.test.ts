@@ -220,7 +220,9 @@ test("R5/R11/caso 12: a lista só aparece com dois ou mais fechos (ou com o avis
   const cliente = ler("src/app/(dashboard)/dashboard/fechamento/closing-client.tsx");
   // ASSERÇÃO ALTERADA (E1472, ponto 7): lista OU detalhe, nunca empilhados — a regra pura decide (lib/fechamento/vista.ts):
   // um fecho só abre o detalhe; dois ou mais (ou o aviso de "não encontramos"), a lista; o `?c=` pedido, o detalhe.
-  assert.match(cliente, /const vista = vistaDoFechamento\(\{ pedido, linhas, naoEncontrado: fechos\?\.naoEncontrado \?\? false, temContexto: Boolean\(realCtx\) \}\);/);
+  // ASSERÇÃO ALTERADA (E1475, tela 15): dentro de Ferramentas a lista abre mesmo com um fecho só (listaPrimeiro, pelo
+  // caminho); fora de Ferramentas, a regra de sempre.
+  assert.match(cliente, /const vista = vistaDoFechamento\(\{ pedido, linhas, naoEncontrado: fechos\?\.naoEncontrado \?\? false, temContexto: Boolean\(realCtx\), listaPrimeiro: pathname\.startsWith\("\/dashboard\/ferramentas\/"\) \}\);/);
   assert.match(cliente, /if \(demo\) return <ClosingFlow ctx=\{SAMPLE_CTX\} demo \/>;/, "a demonstração não muda");
   assert.match(cliente, /if \(fechos\?\.temAceitas\)/, "há aceitas, nenhuma por fechar → texto próprio, não 'nenhuma aceita'");
 });

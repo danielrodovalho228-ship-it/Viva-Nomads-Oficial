@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
+import { NOTA_CAUCAO, REGRAS_CAUCAO_VISIVEIS, SEGURO_FIANCA } from "@/lib/ferramentas/garantia-tela";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import type { DemoContract } from "@/lib/demo/seed";
@@ -34,6 +35,24 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
   return (
     <>
       <PageTitle title="Caução" subtitle="A caução de cada bloco dos seus contratos: valor, forma, status e devolução." action={demoOn ? <DemoBadge /> : undefined} />
+
+      {/* E1476 (tela 17): as regras da caução à vista e o seguro-fiança, por cima da lista. */}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <Panel title="Caução" data-testid="garantia-regras-caucao">
+          <dl className="divide-y divide-divisor text-sm">
+            {REGRAS_CAUCAO_VISIVEIS.map((r) => (
+              <div key={r.rotulo} className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="text-muted">{r.rotulo}</dt>
+                <dd className="text-right font-semibold text-ink">{r.valor}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-muted">{NOTA_CAUCAO}</p>
+        </Panel>
+        <Panel title={SEGURO_FIANCA.titulo} data-testid="garantia-seguro-fianca">
+          <p className="text-sm text-muted">{SEGURO_FIANCA.texto}</p>
+        </Panel>
+      </div>
 
       {linhas.length === 0 ? (
         <EmptyState
