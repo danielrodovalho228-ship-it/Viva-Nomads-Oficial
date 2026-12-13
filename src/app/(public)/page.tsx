@@ -230,7 +230,7 @@ export default async function HomePage() {
                   <CompareRow label="Mobiliado e pronto para morar" a="yes" b="yes" c="no" />
                   <CompareRow label="Contrato de locação com assinatura digital" a="yes" b="no" c="partial" />
                   <CompareRow label="Dinheiro direto na conta do proprietário" a="yes" b="no" c="no" />
-                  <CompareRow label="Custo ao dono: taxa única por contrato" a="yes" b="no" c="no" />
+                  <CompareRow label="Custo ao dono: taxa única por contrato e por renovação" a="yes" b="no" c="no" />
                   <CompareRow label="Morador paga R$ 0 de taxa de plataforma" a="yes" b="no" c="yes" />
                 </tbody>
               </table>
@@ -282,7 +282,7 @@ export default async function HomePage() {
                 <p className="mt-4 max-w-md text-white/65">
                   Um morador por uma estadia inteira traz previsibilidade: agenda estável,
                   custos de consumo organizados no contrato e tudo registrado na plataforma. Você
-                  anuncia de graça. A taxa de serviço da Viva é do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos. {FRASE_ESCADA_TAXAS} Sem mensalidade.
+                  anuncia de graça. A taxa de serviço da Viva é do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos. {FRASE_ESCADA_TAXAS} Sem mensalidade.
                 </p>
               </div>
               <div className="flex flex-col gap-3 md:items-end">

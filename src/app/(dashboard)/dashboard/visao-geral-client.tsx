@@ -134,6 +134,8 @@ export function VisaoGeral({
     return (
       <>
         <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} dinheiro={inicioDono.dinheiro} proximos={inicioDono.proximos} />
+        {/* E1467 (cura da ronda de produção, 12/12): a estadia a chegar também no Início do dono (só as dele). */}
+        <CartaoEstadiaAChegar estadias={estadiasDoModo(estadias, "owner")} className="mt-6" />
         <ConviteFotoPerfil className="mt-6" />
       </>
     );
@@ -564,13 +566,13 @@ function CartaoDecisao({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
  * E1467, fatia 3 (painéis, 12/12): o cartão da estadia a chegar no Início do morador. Tudo vem do checklist do contrato
  * (a mesma fonte da página da estadia); a caução diz o que o contrato diz (paga direto ao proprietário).
  */
-function CartaoEstadiaAChegar({ estadias: doServidor }: { estadias: EstadiaNaHome[] }) {
+function CartaoEstadiaAChegar({ estadias: doServidor, className }: { estadias: EstadiaNaHome[]; className?: string }) {
   const contaDoNavegador = useAuthStore((s) => contaConfirmada(s));
   const e = soDaConta(doServidor, contaDoNavegador).find((x) => x.aChegar);
   const c = e?.aChegar;
   if (!e || !c) return null;
   return (
-    <section className="mb-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="inicio-estadia-a-chegar" data-contrato={e.contratoId}>
+    <section className={cn("mb-6 rounded-xl border border-sage-200 bg-white p-4", className)} data-testid="inicio-estadia-a-chegar" data-contrato={e.contratoId}>
       <h2 className="font-title text-lg font-semibold text-ink" data-testid="a-chegar-titulo">{c.titulo}</h2>
       <p className="mt-1 text-sm text-ink">
         <span className="font-medium">{e.imovel}</span> · {c.quando}
