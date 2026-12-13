@@ -28,6 +28,7 @@ import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
+import { destinoNivel } from "@/lib/niveis/destino-nivel";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
 
 /** E511: a barra da lista (abas, busca, ordem) aparece a partir desta quantidade de imóveis. */
@@ -465,12 +466,11 @@ export function MyPropertiesClient({
                         )}
                         {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu — no lançamento não há
                             parceiros de serviços por imóvel, e a página ficava vazia. Volta com os convites (com a chave de ligar). */}
-                        {/* Qualificação é POR IMÓVEL: cada rascunho qualifica o seu. E196: "Qualificação" abre as MESMAS 5 telas
-                            do assistente (no rascunho) e é o único caminho — os requisitos e o documento ficam no "Antes de
-                            publicar" da Revisão (Passo 10); a antiga página longa (/qualificar) foi absorvida. */}
+                        {/* E1436 (fatia central): a qualificação separada morreu — o nível vive no Passo 4 (Detalhes e
+                            comodidades). O rascunho leva direto ao bloco do nível (destinoNivel, o mesmo de todo o site). */}
                         {p.status === "draft" && (
-                          <ButtonLink href={`/dashboard/imoveis/novo?draft=${p.id}&qualificacao=1`} variant="outline" size="sm" data-testid="rascunho-qualificacao">
-                            Qualificação
+                          <ButtonLink href={destinoNivel(p.id, "draft")} variant="outline" size="sm" data-testid="rascunho-nivel">
+                            Nível do anúncio
                           </ButtonLink>
                         )}
                         {/* Excluir rascunho (item 1 do reteste — limpa órfãos). */}

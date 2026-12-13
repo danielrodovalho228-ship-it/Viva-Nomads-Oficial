@@ -38,8 +38,6 @@ import { fatosDoRascunho } from "@/lib/anuncio/fatos-do-rascunho";
 import { ERRO_CAMPO_ENDERECO, TESTID_CAMPO_ENDERECO, type EnderecoDoc } from "@/lib/documento/endereco-documento";
 import { itensFaltantes } from "@/lib/conforto/regras";
 import { NivelNoCadastro } from "@/components/niveis/nivel-cadastro";
-import { entradaNivelDoCadastro } from "@/lib/data/nivel-cadastro-actions";
-import type { ProvasDoRascunho } from "@/lib/anuncio/qualificacao-nivel";
 import { EstruturaAcessibilidade } from "@/components/anuncio/estrutura-acessibilidade";
 import { SugestoesDasFotos } from "@/components/niveis/sugestoes-fotos";
 import { listarSugestoesFotos } from "@/lib/data/deteccao-actions";
@@ -50,8 +48,7 @@ import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, descricaoFicaDaIa, texto
 import { ITENS_CONFORTO, VERSAO_CONFORTO } from "@/config/conforto-minimo";
 import { useConfortoSalvo } from "@/components/conforto/use-conforto-salvo";
 import { confirmarConforto } from "@/lib/data/conforto-actions";
-import { COMODIDADES_DA_QUALIFICACAO, aplicarRespostas, estadoDoRascunho, type EstadoQualificacao, type Respostas } from "@/lib/anuncio/qualificacao-conforto";
-import { Qualificacao } from "./qualificacao";
+import { estadoDoRascunho, type EstadoQualificacao } from "@/lib/anuncio/qualificacao-conforto";
 import { HREF_SAIR_ASSISTENTE } from "@/components/layout/moldura-assistente";
 import { linhaEnderecoExato } from "@/lib/visitas/endereco-visita";
 import { UBERLANDIA_CENTER, geocodeForSave } from "@/lib/integrations/geocoding";
@@ -148,7 +145,7 @@ import { avisoTipoDasFotos, linhasDoImovel, sobeAoTopo, totalDeCamas } from "@/l
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
 import { caucaoDoAnuncio, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
-import { ETAPAS_E1436, GUARDADO_AUTOMATICAMENTE, SALVAR_E_SAIR, textoEtapaTopo, textoPilula } from "@/lib/anuncio/cadastro-e1436";
+import { ETAPAS_E1436, GUARDADO_AUTOMATICAMENTE, SALVAR_E_SAIR, etapaPedida, textoEtapaTopo, textoPilula } from "@/lib/anuncio/cadastro-e1436";
 import { cn } from "@/lib/utils";
 
 /** E1328: o bloco do Passo 10 que resolve cada seção (o "Resolver" e o motivo descem até ele). */
@@ -242,7 +239,7 @@ export default function NewPropertyPage() {
   // layout de até 0,78 (e o Passo 1 aparecia por um instante). Edição (`?id=`) segue abrindo no Passo 1, como antes.
   const paramsIniciais = useSearchParams();
   const [step, setStep] = useState<number>(() => {
-    const e = etapaDaUrl(paramsIniciais.get("etapa"));
+    const e = etapaPedida(paramsIniciais.get("etapa"), paramsIniciais.get("qualificacao"));
     return e !== null && !paramsIniciais.get("id") ? e : ORDEM_ETAPAS[0];
   });
   const pos = step;
@@ -255,7 +252,8 @@ export default function NewPropertyPage() {
   // 5.3: o link do nível no rascunho (destinoNivel: …&etapa=comodidades#nivel-cadastro) abre os opcionais com o nível.
   const [abrirNivel, setAbrirNivel] = useState(false);
   useEffect(() => {
-    if (window.location.hash !== `#${ANCORA_NIVEL_CADASTRO}`) return;
+    // E1436 (fatia central): o link antigo da qualificação (?qualificacao=1) abre o nível, como o link do nível.
+    if (!(paramsIniciais.get("qualificacao") === "1" || window.location.hash === `#${ANCORA_NIVEL_CADASTRO}`)) return;
     // O hash só existe no navegador: abrir a 5.3 e o nível depois de montar evita a diferença entre servidor e cliente.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setParteComodidades(3);
@@ -371,8 +369,6 @@ export default function NewPropertyPage() {
   const [internetMbps, setInternetMbps] = useState("");
   // E132-A: a Qualificação (5 telas do essencial) antes do Passo 1 do cadastro NOVO; o estado vai no rascunho.
   const [qualConf, setQualConf] = useState<EstadoQualificacao>({ status: "pendente", respostas: {} });
-  const [telaQual, setTelaQual] = useState(0);
-  const [abrindoCadastro, setAbrindoCadastro] = useState(false);
   // Proximidades: as do OSM (todas marcadas; o dono desmarca) + as manuais ("Adicionar outro").
   // E952: o "O que tem por perto" num estado só (src/lib/proximidades/estado-perto.ts): número da busca, endereço alvo,
   // lista e situação. Mudou o endereço → a lista some na hora; resposta velha ou de outro endereço é descartada; a
@@ -489,9 +485,8 @@ export default function NewPropertyPage() {
   // primeiro autosave criar o rascunho. Só depois de carregar o que já estava salvo (nunca desmarca por omissão).
   const conf = useConfortoSalvo(editId ?? draftParam ?? draftServerId);
   const conforto = conf.marcados;
-  const etapaParam = etapaDaUrl(searchParams.get("etapa"));
-  // E196: "Qualificação" do cartão do rascunho (Meus imóveis) reabre as 5 telas DAQUELE rascunho (?qualificacao=1).
-  const [qualDoRascunho, setQualDoRascunho] = useState(() => searchParams.get("qualificacao") === "1");
+  // E1436 (fatia central): a qualificação separada morreu; o link antigo ?qualificacao=1 abre o Passo 4, onde o nível vive.
+  const etapaParam = etapaPedida(searchParams.get("etapa"), searchParams.get("qualificacao"));
   const [editingId, setEditingId] = useState<string | null>(null);
   const router = useRouter();
 
@@ -1803,7 +1798,6 @@ export default function NewPropertyPage() {
     setDraftBannerDismissed(true);
     setQualConf({ status: "pendente", respostas: {} });
     setDeclaracoes(DECLARACOES_VAZIAS);
-    setTelaQual(0);
     try {
       localStorage.removeItem(DRAFT_KEY_LEGADO);
       if (userId) localStorage.removeItem(draftKey(userId));
@@ -1961,93 +1955,15 @@ export default function NewPropertyPage() {
     };
   }, []);
 
-  // E132-A — a Qualificação: só no cadastro NOVO (nunca na edição nem num rascunho já aberto), antes do Passo 1. Um
-  // link que já diz o passo (?etapa=, ex.: "Resolver" de uma pendência) vai direto a ele.
-  // E180 (decisão do Daniel: qualificação primeiro): "Novo anúncio" abre nela MESMO com outro anúncio em andamento — o
-  // aviso de retomar fica dentro da Qualificação, em vez de pular para o Passo 1 e esconder a Qualificação.
-  const mostrarQualificacao =
-    (approved === true && !editId && !draftParam && !draftServerId && etapaParam === null && qualConf.status === "pendente") ||
-    (approved === true && !editId && qualDoRascunho && !!draftParam && draftServerId === draftParam);
   // E615: a URL acompanha o passo — `?etapa=` ficava no valor com que a página abriu (etapa=4 nos Passos 5 a 10), e
   // atualizar ou abrir o link devolvia ao passo errado. Regrava a cada troca de passo (e quando o rascunho ganha id,
   // que reescreve a URL com `?draft=`). Fora da Qualificação (senão o recarregar pularia a Qualificação) e da edição
   // (`?id=` abre sempre no Passo 1).
   useEffect(() => {
-    if (approved !== true || editId || mostrarQualificacao) return;
+    if (approved !== true || editId) return;
     const busca = urlComEtapa(window.location.search, step);
     if (busca !== window.location.search) window.history.replaceState(window.history.state, "", `${window.location.pathname}${busca}`);
-  }, [step, approved, editId, mostrarQualificacao, draftServerId]);
-  // E415: com rascunho salvo, o resultado da Qualificação credita as provas já feitas (foto na hora, internet medida,
-  // ruído) — antes calculava só pelas respostas e o item fotografado seguia como "falta".
-  const [provasQual, setProvasQual] = useState<{ id: string; provas: ProvasDoRascunho | null } | null>(null);
-  const idProvasQual = mostrarQualificacao ? imovelId : null;
-  useEffect(() => {
-    if (!idProvasQual) return;
-    let vivo = true;
-    entradaNivelDoCadastro(idProvasQual)
-      .then((e) => vivo && setProvasQual({ id: idProvasQual, provas: e }))
-      .catch(() => vivo && setProvasQual({ id: idProvasQual, provas: null }));
-    return () => {
-      vivo = false;
-    };
-  }, [idProvasQual, telaQual]);
-  const provasDaQualificacao = provasQual && provasQual.id === idProvasQual ? provasQual.provas : null;
-
-  /** Responder: as MESMAS confirmações de conforto e comodidades do Passo 5 (fonte única), e a velocidade da internet. */
-  function responderQualificacao(id: string, valor: string | boolean) {
-    const respostas: Respostas = { ...qualConf.respostas, [id]: valor };
-    setQualConf((q) => ({ ...q, respostas }));
-    const r = aplicarRespostas(respostas);
-    conf.alterar(r.conforto);
-    setAmenityKeys((atual) => {
-      const novo = { ...atual };
-      for (const k of COMODIDADES_DA_QUALIFICACAO) delete novo[k];
-      for (const k of r.comodidades) novo[k] = true;
-      return novo;
-    });
-    if (id === "internet") setInternetMbps(r.internetMbps ?? "");
-  }
-
-  /**
-   * Decisão do Muse (25/10): "Salvar e sair" / "Começar o cadastro" antes de existir rascunho criam o rascunho NA HORA,
-   * só com as respostas (Meus imóveis mostra "Rascunho de anúncio"). Nada se perde.
-   */
-  async function rascunhoDaQualificacao(status: EstadoQualificacao["status"]): Promise<string | null> {
-    const estado: EstadoQualificacao = { status, respostas: qualConf.respostas };
-    setQualConf(estado);
-    const { conforto } = aplicarRespostas(qualConf.respostas);
-    // O rascunho pode já existir (o autosave o criou durante as respostas): as confirmações vão para ele do mesmo jeito.
-    if (draftIdRef.current) {
-      if (conforto.length) await confirmarConforto(draftIdRef.current, conforto).catch(() => {});
-      return draftIdRef.current;
-    }
-    const dados = { ...JSON.parse(draftJson), qualificacaoConforto: estado };
-    try {
-      const res = await saveDraftData({ id: null, novo: comecouOutroRef.current, title, city, monthlyPrice: 0, neighborhood, bathrooms: 0, areaM2: 0, description, data: dados });
-      if (!res.ok || !res.id) return null;
-      draftIdRef.current = res.id;
-      comecouOutroRef.current = false;
-      // As confirmações gravam ANTES de a tela sair da Qualificação: quem abre o Passo 5 em seguida já as encontra.
-      if (conforto.length) await confirmarConforto(res.id, conforto).catch(() => {});
-      setDraftServerId(res.id);
-      window.history.replaceState(null, "", `/dashboard/imoveis/novo?draft=${res.id}`);
-      return res.id;
-    } catch {
-      return null;
-    }
-  }
-
-  async function comecarCadastro(etapa: number) {
-    setAbrindoCadastro(true);
-    await rascunhoDaQualificacao("respondida");
-    setAbrindoCadastro(false);
-    if (etapa === ETAPA.comodidades) setParteComodidades(2);
-    setStep(etapa);
-    setEtapaMax((m) => Math.max(m, etapa));
-    if (etapa === ETAPA.comodidades) setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 300);
-    else window.scrollTo({ top: 0 });
-  }
-
+  }, [step, approved, editId, draftServerId]);
   // Bug 12 (L2) + E180: o aviso "anúncio em andamento" — dentro da Qualificação de um anúncio novo e no Passo 1.
   const retomavel = existingDraft ?? (rascunhoLocal ? { id: null, pct: 0 } : null);
   /** "Continuar de onde parei": o rascunho do servidor pela URL; a cópia local, aplicada aqui (retomada explícita). */
@@ -2076,7 +1992,7 @@ export default function NewPropertyPage() {
               {retomavel.pct > 0 ? ` (${retomavel.pct}% completo)` : ""}
             </p>
             <p className="text-xs text-muted">
-              {mostrarQualificacao ? "Este é um anúncio novo e começa pela qualificação." : "Retome de onde parou — seus dados foram salvos automaticamente."}
+              Retome de onde parou — seus dados foram salvos automaticamente.
             </p>
           </div>
         </div>
@@ -2113,57 +2029,6 @@ export default function NewPropertyPage() {
   }
 
   if (approved === null) return null;
-
-  if (mostrarQualificacao) {
-    return (
-      <Qualificacao
-        aviso={avisoRascunho}
-        travas={<TravasDePublicacao documento={docEstado} />}
-        tela={telaQual}
-        respostas={qualConf.respostas}
-        provas={provasDaQualificacao}
-        confirmados={conf.marcados}
-        progressoRascunho={prontidao.pct}
-        onResponder={responderQualificacao}
-        onTela={(t) => {
-          setTelaQual(t);
-          window.scrollTo({ top: 0 });
-        }}
-        onResponderDepois={() => {
-          // "Responder depois" leva direto ao Passo 1; as respostas dadas ficam (e vão com o rascunho).
-          // E208: a escolha "Começar outro × Continuar de onde parei" mora só na entrada; dentro do anúncio novo, só o estado dele.
-          setDraftBannerDismissed(true);
-          setQualDoRascunho(false);
-          setQualConf((q) => ({ ...q, status: "pulada" }));
-          setStep(ETAPA.tipo);
-          window.scrollTo({ top: 0 });
-        }}
-        onComecar={() => {
-          setDraftBannerDismissed(true);
-          setQualDoRascunho(false);
-          void comecarCadastro(ETAPA.tipo);
-        }}
-        onVerNoCadastro={() => {
-          setDraftBannerDismissed(true);
-          setQualDoRascunho(false);
-          void comecarCadastro(ETAPA.comodidades);
-        }}
-        onSalvarESair={async () => {
-          // E180: UMA saída só — sempre para Meus imóveis. Guardar as respostas é tentado, mas nunca segura a pessoa na
-          // tela (antes, uma gravação lenta ou recusada deixava só o ?draft= na barra e a tela parada).
-          try {
-            if (Object.keys(qualConf.respostas).length)
-              await Promise.race([rascunhoDaQualificacao("pendente"), new Promise((r) => setTimeout(r, LIMITE_SALVAR_AO_SAIR_MS))]);
-          } catch {
-            /* a saída acontece de qualquer jeito */
-          } finally {
-            router.push(HREF_SAIR_ASSISTENTE);
-          }
-        }}
-        ocupado={abrindoCadastro}
-      />
-    );
-  }
 
   // Campos do imóvel, repartidos pelos passos 2, 4 e 5 (Prompt 43).
   const camposImovel = {

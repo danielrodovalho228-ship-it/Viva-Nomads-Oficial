@@ -39,5 +39,7 @@ test("a tela usa o rótulo coerente e as confirmações do rascunho", () => {
   assert.match(q, /confortoDoResultado\(/);
   assert.doesNotMatch(q, /Qualificação pronta · a seguir/);
   const pg = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx", "utf8");
-  assert.match(pg, /confirmados=\{conf\.marcados\}/);
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): as confirmações vivem no padrão mínimo do Passo 4 (a mesma fonte, conf.marcados).
+  assert.doesNotMatch(pg, /confirmados=\{conf\.marcados\}/);
+  assert.match(pg, /const conforto = conf\.marcados;/);
 });

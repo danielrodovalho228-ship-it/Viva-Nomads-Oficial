@@ -58,12 +58,13 @@ test("qualificação do rascunho: lida das declarações gravadas no draft_data,
 // E1328 (Cadastro v2, etapa C), mudança declarada: na moldura nova a barra do rodapé é o PASSO (N de 10, como nas
 // capturas aprovadas) e o "N% pronto" sai do assistente; as pendências de publicar ficam marcadas a âmbar na barra do
 // topo e ditas em "Para publicar, falta:". O pct da prontidão segue no Início, em Meus imóveis e na Qualificação.
-test("E1328: a barra do assistente é o passo (N de 10); o pct da prontidão segue na Qualificação", () => {
+// Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4).
+test("E1328: a barra do assistente é o passo (N de 10); o pct da prontidão segue no Início e em Meus imóveis", () => {
   const p = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   const rodape = ler("src/components/cadastro-v2/rodape-cadastro.tsx");
   assert.match(rodape, /LARGURA_PROGRESSO\[p\.n\]/);
   assert.match(p, /<RodapeCadastro\s+n=\{pos \+ 1\}/);
-  assert.match(p, /progressoRascunho=\{prontidao\.pct\}/);
+  assert.doesNotMatch(p, /progressoRascunho=/);
 });
 
 test("Início e Meus imóveis contam a qualificação do rascunho (mesmos itens do assistente)", () => {

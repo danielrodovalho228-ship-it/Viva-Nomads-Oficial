@@ -13,8 +13,9 @@ import { ETAPA } from "./anuncio/etapas-ids.ts";
 
 const src = readFileSync(new URL("../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
 
+// Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): o link antigo ?qualificacao=1 também diz o passo (o 4), por etapaPedida.
 test("o passo inicial vem da URL (menos na edição)", () => {
-  assert.match(src, /const paramsIniciais = useSearchParams\(\);\n\s*const \[step, setStep\] = useState<number>\(\(\) => \{\n\s*const e = etapaDaUrl\(paramsIniciais\.get\("etapa"\)\);\n\s*return e !== null && !paramsIniciais\.get\("id"\) \? e : ORDEM_ETAPAS\[0\];/);
+  assert.match(src, /const paramsIniciais = useSearchParams\(\);\n\s*const \[step, setStep\] = useState<number>\(\(\) => \{\n\s*const e = etapaPedida\(paramsIniciais\.get\("etapa"\), paramsIniciais\.get\("qualificacao"\)\);\n\s*return e !== null && !paramsIniciais\.get\("id"\) \? e : ORDEM_ETAPAS\[0\];/);
 });
 
 test("com outro rascunho no servidor (sem ?draft=), volta ao Passo 1 como antes", () => {

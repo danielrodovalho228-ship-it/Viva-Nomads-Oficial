@@ -8,6 +8,9 @@
   Roda: node --test src/lib/anuncio/e1436-fatia1-ordem.test.ts
 */
 
+import { etapaDaUrl } from "../etapas-anuncio.ts";
+import { ETAPA } from "./etapas-ids.ts";
+
 export interface EtapaE1436 {
   /** O nome do passo na URL (`?etapa=`), o mesmo de `ETAPAS` (etapas-anuncio.ts). */
   id: "tipo" | "endereco" | "fotos" | "detalhes" | "regras" | "preco" | "disponibilidade" | "descricao" | "documentos" | "revisao";
@@ -105,3 +108,13 @@ export const SALVAR_E_SAIR = "Salvar e sair";
 
 /** A faixa acima do rodapé, sempre visível. O visto do mockup é o ícone, ao lado (Prompt 47: nenhum emoji na interface). */
 export const GUARDADO_AUTOMATICAMENTE = "Guardado automaticamente";
+
+/**
+ * Fatia central (E1436): a qualificação separada morreu — o nível vive no Passo 4. O passo que a URL pede: `?etapa=`
+ * manda; sem ele, o link antigo `?qualificacao=1` (cartão de Meus imóveis, e-mails, favoritos) abre o Passo 4.
+ */
+export function etapaPedida(etapa: string | null, qualificacao: string | null): number | null {
+  const daUrl = etapaDaUrl(etapa);
+  if (daUrl !== null) return daUrl;
+  return qualificacao === "1" ? ETAPA.detalhes : null;
+}

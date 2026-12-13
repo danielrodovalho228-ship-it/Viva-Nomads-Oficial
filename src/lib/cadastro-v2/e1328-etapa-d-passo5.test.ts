@@ -132,7 +132,8 @@ test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protó
   assert.match(passo, /id: "perto",[\s\S]{0,200}<EtapaEncontramos parte="comodidades" \{\.\.\.camposImovel\} comodidadesDetectadas=\{comodidadesDetectadas\} soPerto \/>/);
   assert.match(passo, /id: "acessibilidade",[\s\S]{0,300}<EstruturaAcessibilidade propertyId=\{imovelId\} \/>/);
   assert.doesNotMatch(passo, /<ProntoParaTrabalhar|<LegendaObrigatorio/, "a internet e a legenda moram na vista da 5.2");
-  assert.match(s, /if \(window\.location\.hash !== `#\$\{ANCORA_NIVEL_CADASTRO\}`\) return;\s*setParteComodidades\(3\);\s*setAbrirNivel\(true\);/);
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): o link antigo ?qualificacao=1 abre o nível como o #nivel-cadastro.
+  assert.match(s, /if \(!\(paramsIniciais\.get\("qualificacao"\) === "1" \|\| window\.location\.hash === `#\$\{ANCORA_NIVEL_CADASTRO\}`\)\) return;[\s\S]{0,250}setParteComodidades\(3\);\s*setAbrirNivel\(true\);/);
   // O Continuar e o Voltar do rodapé passam pelas partes.
   for (const acao of ["continuar", "voltar"]) {
     assert.match(
