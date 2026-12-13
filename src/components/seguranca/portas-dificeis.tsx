@@ -4,7 +4,7 @@ import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { PERDI_CELULAR, RECUPERAR_ACESSO, TITULO_PORTAS_DIFICEIS } from "@/lib/seguranca/portas-dificeis";
 
 /**
- * Segurança F3b — Conta › Segurança: "Se algo der errado", com Perdi o celular e Recuperar o acesso pela identidade.
+ * Segurança F3b — Conta › Segurança: "Se algo der errado", com Perdi o celular e Recuperar o acesso.
  * Os mesmos passos da Central de ajuda (fonte única). Só texto e caminhos que já existem.
  */
 export function PortasDificeis() {

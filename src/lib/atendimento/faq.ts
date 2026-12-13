@@ -156,7 +156,7 @@ export const FAQ: Pergunta[] = [
     id: RECUPERAR_ACESSO.id,
     pergunta: RECUPERAR_ACESSO.pergunta,
     resposta: respostaDosPassos(RECUPERAR_ACESSO),
-    termos: ["recuperar", "perdi o email", "sem acesso", "trocar email", "identidade", "acesso"],
+    termos: ["recuperar", "perdi o email", "sem acesso", "trocar email", "acesso"],
     links: [{ rotulo: "Fale com a Viva", href: "/ajuda/fale-com-a-viva?novo=1" }],
   },
   {
