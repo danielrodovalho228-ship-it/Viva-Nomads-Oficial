@@ -90,7 +90,7 @@ export function ItensDoComodo({ captura: c }: { captura: CapturaComodo }) {
 
 /** Check-in, tela 4: o que se registrou neste cômodo na conferência de entrada (para comparar com a saída). */
 export function ItensNaEntrada({ captura: c }: { captura: CapturaComodo }) {
-  return <ListaItens itens={c.naEntrada} vazio="Nada foi registrado neste cômodo na conferência de entrada." testid="comodo-na-entrada" />;
+  return <ListaItens itens={c.naEntrada} vazio="Nada foi registrado neste cômodo na vistoria de entrada." testid="comodo-na-entrada" />;
 }
 
 function ListaItens({ itens, vazio, testid }: { itens: CapturaComodo["itens"]; vazio: string; testid: string }) {

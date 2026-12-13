@@ -124,3 +124,23 @@ test("CK-23 (tela 3): o voltar do roteiro e o da captura dizem '← Voltar', par
   assert.match(f, /<VoltarLista href=\{captura\.voltar\} rotulo="Voltar" \/>/);
   assert.equal((f.match(/<VoltarLista /g) ?? []).length, (f.match(/rotulo="Voltar"/g) ?? []).length, "todo voltar diz Voltar");
 });
+
+// ---- Tela 4 (a saída) ----
+test("CK-22 (tela 4): a abertura da saída diz Vistoria de saída e Começar a vistoria", () => {
+  const saida = aberturaDaConferencia({
+    tipo: "saida",
+    papel: "inquilino",
+    status: "ativo",
+    assinadoPorAmbos: true,
+    contratoId: "c1",
+    imovel: { titulo: "Casa", cidade: null },
+    morador: "Marina",
+    ficha: null,
+    banheiros: null,
+    conferencia: null,
+    prazoEm: null,
+    janelaEncerrada: false,
+  });
+  assert.equal(saida?.titulo, "Vistoria de saída");
+  assert.equal(saida?.botao.rotulo, "Começar a vistoria");
+});

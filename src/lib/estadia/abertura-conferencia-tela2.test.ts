@@ -111,7 +111,7 @@ test("só abre com as duas assinaturas e o contrato ativo; a entrada nunca depoi
   assert.equal(aberturaDaConferencia({ ...BASE, assinadoPorAmbos: false }), null);
   assert.equal(aberturaDaConferencia({ ...BASE, status: "aguardando_assinatura" }), null);
   assert.equal(aberturaDaConferencia({ ...BASE, status: "concluido" }), null, "a entrada só aparece no contrato ativo, como na conferência de sempre");
-  assert.equal(aberturaDaConferencia({ ...BASE, tipo: "saida" })!.titulo, "Conferência de saída", "Asserção alterada (tela 4): a saída abre");
+  assert.equal(aberturaDaConferencia({ ...BASE, tipo: "saida" })!.titulo, "Vistoria de saída", "Asserção alterada (tela 4): a saída abre; e (CK-22) diz vistoria");
 });
 
 test("a tela 1 passa a apontar para esta abertura", () => {

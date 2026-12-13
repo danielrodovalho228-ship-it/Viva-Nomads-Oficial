@@ -36,7 +36,8 @@ const ABERTURA = {
 
 test("abertura da saída: título, momento, prazo de 48 horas depois da saída e o roteiro da saída", () => {
   const a = aberturaDaConferencia(ABERTURA)!;
-  assert.equal(a.titulo, "Conferência de saída");
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
+  assert.equal(a.titulo, "Vistoria de saída");
   assert.equal(a.momento.rotulo, "Saída");
   assert.equal(a.momento.texto, "Você tem 48 horas depois da saída para registrar: até 12/04 às 14:00, horário de Brasília.");
   assert.equal(aberturaDaConferencia({ ...ABERTURA, janelaEncerrada: true })!.momento.texto, "O prazo de 48 horas para registrar já terminou.");
@@ -51,7 +52,8 @@ test("a saída abre nos mesmos estados em que o servidor aceita itens; a entrada
   assert.deepEqual(STATUS_ABERTURA_ENTRADA, ["ativo"]);
   assert.deepEqual(STATUS_ABERTURA_SAIDA, ["ativo", "concluido", "encerrado_sem_renovacao"]);
   for (const status of ["concluido", "encerrado_sem_renovacao"]) {
-    assert.equal(aberturaDaConferencia({ ...ABERTURA, status })!.titulo, "Conferência de saída", status);
+    // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
+    assert.equal(aberturaDaConferencia({ ...ABERTURA, status })!.titulo, "Vistoria de saída", status);
     assert.equal(aberturaDaConferencia({ ...ABERTURA, tipo: "entrada", status }), null, `entrada com ${status}`);
   }
   assert.equal(aberturaDaConferencia({ ...ABERTURA, status: "encerrado_em_acerto" }), null);
