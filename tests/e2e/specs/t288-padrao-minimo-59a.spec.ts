@@ -198,7 +198,10 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       // E1328 (etapa D — Passo 10): a lista nova (`v2-revisao-falta`) tem um grupo por passo com pendência, um item por
       // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
       const linhaConforto = page.getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
-      await expect(linhaConforto).toHaveText("Padrão mínimo da Viva confirmado (faltam 2 itens)", { timeout: 20_000 });
+      // Asserção alterada (Etapa 10 aprovada, coordenador 11/12): cada item tem o texto e, ao lado, o "Resolver" que leva
+      // à etapa dele (etapa-revisar.tsx); o texto e o botão, cada um conferido.
+      await expect(linhaConforto.locator("span").first()).toHaveText("Padrão mínimo da Viva confirmado (faltam 2 itens)", { timeout: 20_000 });
+      await expect(linhaConforto.getByRole("button", { name: "Resolver", exact: true })).toHaveCount(1);
       await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
       await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
       await semRolagemLateral(page);
