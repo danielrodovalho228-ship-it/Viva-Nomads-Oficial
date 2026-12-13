@@ -13,6 +13,7 @@ import { TEXTO_REGRA_UNICA, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca 
 const EXEMPLO = exemploCobranca();
 import { DOSSIE_EM_PDF } from "../caucao/prazos.ts";
 import { ESPERA_REENVIO_S, TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO } from "../seguranca/codigo-acesso.ts";
+import { PERDI_CELULAR, RECUPERAR_ACESSO, respostaDosPassos } from "../seguranca/portas-dificeis.ts";
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import {
   CONTRATAR_FOTOGRAFO,
@@ -143,6 +144,20 @@ export const FAQ: Pergunta[] = [
     resposta:
       "Você não precisa de senha: em Entrar, digite o seu e-mail e use o código de 6 dígitos que enviamos. Se você criou uma senha e a esqueceu, em Entrar escolha \"Entrar com senha\" e toque em \"Esqueci minha senha\": enviamos um link para criar uma nova. Nunca pedimos a sua senha — nem por chamado, nem por e-mail.",
     termos: ["senha", "esqueci", "redefinir", "acesso"],
+  },
+  // Segurança F3b: as portas difíceis, pelos passos da fonte única (lib/seguranca/portas-dificeis.ts).
+  {
+    id: PERDI_CELULAR.id,
+    pergunta: PERDI_CELULAR.pergunta,
+    resposta: respostaDosPassos(PERDI_CELULAR),
+    termos: ["celular", "perdi", "roubado", "roubaram", "furtado", "aparelho", "sessao"],
+  },
+  {
+    id: RECUPERAR_ACESSO.id,
+    pergunta: RECUPERAR_ACESSO.pergunta,
+    resposta: respostaDosPassos(RECUPERAR_ACESSO),
+    termos: ["recuperar", "perdi o email", "sem acesso", "trocar email", "identidade", "acesso"],
+    links: [{ rotulo: "Fale com a Viva", href: "/ajuda/fale-com-a-viva?novo=1" }],
   },
   {
     id: "contato",
