@@ -85,3 +85,20 @@ const instante = (s: SessaoDaConta) => Date.parse(s.ultimaAtividade ?? s.criadaE
 export function ordenarSessoes(l: readonly SessaoDaConta[]): SessaoDaConta[] {
   return [...l].sort((a, b) => Number(b.atual) - Number(a.atual) || instante(b) - instante(a));
 }
+
+/** Pista 3 (#4716): o fecho só vale quando o banco respondeu true, sem erro (false = não apagou nada). */
+export function fechoConfirmado(r: { data: unknown; error: unknown }): boolean {
+  return !r.error && r.data === true;
+}
+
+/** Pista 3 (#4716): a resposta de minhas_sessoes só vale como array; "este aparelho" só com true. */
+export function sessoesDaResposta(data: unknown): SessaoDaConta[] | null {
+  if (!Array.isArray(data)) return null;
+  return (data as { id: unknown; criada_em: unknown; ultima_atividade: unknown; user_agent: unknown; atual: unknown }[]).map((l) => ({
+    id: String(l.id),
+    criadaEm: String(l.criada_em),
+    ultimaAtividade: l.ultima_atividade ? String(l.ultima_atividade) : null,
+    userAgent: typeof l.user_agent === "string" ? l.user_agent : null,
+    atual: l.atual === true,
+  }));
+}
