@@ -5,6 +5,8 @@ import { cadastroCompleto, faltaNoCadastro, itensCadastro, type ItemCadastro } f
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { codigoConfere } from "@/lib/seguranca/confirmacao-dinheiro-servidor";
+import { MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
 import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
 import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fiscal/nota-locacao";
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
@@ -308,7 +310,7 @@ export async function getMeuDocumento(): Promise<MeuDocumento | null> {
  * de um contrato). O tipo (PF/PJ) é o escolhido no cadastro. Grava pelo
  * servidor: o usuário não edita esses campos direto (0090).
  */
-export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & { emiteNotaLocacao?: boolean | null }): Promise<Result & { documento?: MeuDocumento }> {
+export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & { emiteNotaLocacao?: boolean | null }, codigo: string): Promise<Result & { documento?: MeuDocumento }> {
   const supabase = await createClient();
   const admin = createAdminClient();
   if (!supabase || !admin) return { ok: false, error: "Indisponível no momento." };
@@ -325,6 +327,8 @@ export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & {
   // E574: o PJ só conclui o documento respondendo se emite nota fiscal da locação (o PF grava sempre null).
   const nota = emiteNotaLocacaoParaGravar(tipo, input.emiteNotaLocacao);
   if (!nota.ok) return { ok: false, error: nota.erro };
+  // Segurança F2b: dado fiscal só se grava depois do código da confirmação extra (enviado ao e-mail da sessão).
+  if (!user.email || !(await codigoConfere({ id: user.id, email: user.email.toLowerCase() }, codigo))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const update =
     tipo === "pf"
       ? { cpf: v.doc.cpf }
@@ -345,7 +349,7 @@ export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & {
  * pergunta como pendência na Conta, sem bloquear nada. PF não tem a pergunta (nota de locação de PF não existe:
  * a plataforma gera o Recibo de Locação).
  */
-export async function salvarMinhaNotaLocacao(resposta: boolean): Promise<Result & { documento?: MeuDocumento }> {
+export async function salvarMinhaNotaLocacao(resposta: boolean, codigo: string): Promise<Result & { documento?: MeuDocumento }> {
   const supabase = await createClient();
   const admin = createAdminClient();
   if (!supabase || !admin) return { ok: false, error: "Indisponível no momento." };
@@ -358,6 +362,8 @@ export async function salvarMinhaNotaLocacao(resposta: boolean): Promise<Result 
   if (atual.person_type !== "pj") return { ok: false, error: "A pergunta da nota fiscal é só para empresa ou MEI." };
   const nota = emiteNotaLocacaoParaGravar("pj", resposta);
   if (!nota.ok) return { ok: false, error: nota.erro };
+  // Segurança F2b: mudar a resposta da nota fiscal pede o código da confirmação extra.
+  if (!user.email || !(await codigoConfere({ id: user.id, email: user.email.toLowerCase() }, codigo))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const { error } = await admin.from("profiles").update({ emite_nota_locacao: nota.valor }).eq("id", user.id);
   if (error) {
     console.error("[salvarMinhaNotaLocacao]", error.code, error.message);

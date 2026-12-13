@@ -23,6 +23,10 @@ import { getNascimento, salvarNascimento } from "@/lib/data/nascimento-actions";
 import { AVISO_NASCIMENTO_FALHOU, mascararNascimento, validarNascimento } from "@/lib/conta/nascimento";
 import { PILULA_EMAIL } from "@/lib/perfil/espelho";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
+import { ConfirmarComCodigo } from "@/components/seguranca/confirmar-com-codigo";
+import { enviarCodigoDeDinheiro } from "@/lib/data/confirmacao-dinheiro-actions";
+import { validarDocumento } from "@/lib/documento-pessoa";
+import { emiteNotaLocacaoParaGravar } from "@/lib/fiscal/nota-locacao";
 import { removerPushTokensDosOutros, removerTodosPushTokens } from "@/lib/data/push-actions";
 import { ESCOPO_FECHAR_OUTRAS, ESCOPO_SAIR_DE_TODOS, TEXTO_FECHAR_OUTRAS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
 
@@ -268,6 +272,9 @@ export function DocumentoPessoa() {
   const [cpfRep, setCpfRep] = useState("");
   const [notaLoc, setNotaLoc] = useState<boolean | null>(null);
   const [salvandoNota, setSalvandoNota] = useState(false);
+  // Segurança F2b: cadastrar o documento e mudar a resposta da nota pedem o código da confirmação extra.
+  const [confirmandoDoc, setConfirmandoDoc] = useState(false);
+  const [notaPendente, setNotaPendente] = useState<boolean | null>(null);
   const [erroNota, setErroNota] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -295,17 +302,35 @@ export function DocumentoPessoa() {
     };
   }, [tentativa]);
 
+  const entradaDoc = doc?.tipo === "pj" ? { cnpj, razaoSocial: razao, cpfRepresentante: cpfRep, emiteNotaLocacao: notaLoc } : { cpf };
+
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    // O documento inválido é dito antes de gastar um código.
+    const tipo = doc?.tipo === "pj" ? "pj" : "pf";
+    const v = validarDocumento({ ...entradaDoc, tipo });
+    if (!v.ok) return setErro(v.erro);
+    const nota = emiteNotaLocacaoParaGravar(tipo, notaLoc);
+    if (!nota.ok) return setErro(nota.erro);
     setSalvando(true);
-    const r = await salvarMeuDocumento(doc?.tipo === "pj" ? { cnpj, razaoSocial: razao, cpfRepresentante: cpfRep, emiteNotaLocacao: notaLoc } : { cpf }).catch(() => ({
+    const r = await enviarCodigoDeDinheiro().catch(() => ({ ok: false, erro: "Sem conexão. Tente de novo." }));
+    setSalvando(false);
+    if (!r.ok) return setErro(r.erro ?? "Não foi possível enviar o código agora.");
+    setConfirmandoDoc(true);
+  }
+
+  async function confirmarDoc(codigo: string) {
+    setErro(null);
+    setSalvando(true);
+    const r = await salvarMeuDocumento(entradaDoc, codigo).catch(() => ({
       ok: false as const,
       error: "Sem conexão. Tente de novo.",
       documento: undefined,
     }));
     setSalvando(false);
     if (!r.ok) return setErro(r.error ?? "Não foi possível salvar.");
+    setConfirmandoDoc(false);
     if (r.documento) setDoc(r.documento);
     setOk(true);
   }
@@ -313,9 +338,20 @@ export function DocumentoPessoa() {
   async function salvarNota(v: boolean) {
     setErroNota(null);
     setSalvandoNota(true);
-    const r = await salvarMinhaNotaLocacao(v).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", documento: undefined }));
+    const r = await enviarCodigoDeDinheiro().catch(() => ({ ok: false, erro: "Sem conexão. Tente de novo." }));
+    setSalvandoNota(false);
+    if (!r.ok) return setErroNota(r.erro ?? "Não foi possível enviar o código agora.");
+    setNotaPendente(v);
+  }
+
+  async function confirmarNota(codigo: string) {
+    if (notaPendente === null) return;
+    setErroNota(null);
+    setSalvandoNota(true);
+    const r = await salvarMinhaNotaLocacao(notaPendente, codigo).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", documento: undefined }));
     setSalvandoNota(false);
     if (!r.ok) return setErroNota(r.error ?? "Não foi possível salvar.");
+    setNotaPendente(null);
     if (r.documento) setDoc(r.documento);
   }
 
@@ -382,6 +418,15 @@ export function DocumentoPessoa() {
             {pj && (
               <>
                 <PerguntaNotaLocacao valor={doc.emiteNotaLocacao} onChange={salvarNota} pendente={doc.faltaNotaLocacao} desabilitado={salvandoNota} />
+                {notaPendente !== null && (
+                  <ConfirmarComCodigo
+                    prefixo="nota-locacao"
+                    ocupado={salvandoNota}
+                    onConfirmar={(c) => void confirmarNota(c)}
+                    onOutroCodigo={() => void salvarNota(notaPendente)}
+                    onCancelar={() => setNotaPendente(null)}
+                  />
+                )}
                 {erroNota && (
                   <p role="alert" className="text-sm text-red-600 sm:col-span-2">
                     {erroNota}
@@ -408,6 +453,15 @@ export function DocumentoPessoa() {
               <p role="alert" className="mt-3 text-sm text-red-600">
                 {erro}
               </p>
+            )}
+            {confirmandoDoc && (
+              <ConfirmarComCodigo
+                prefixo="documento"
+                ocupado={salvando}
+                onConfirmar={(c) => void confirmarDoc(c)}
+                onOutroCodigo={() => void enviarCodigoDeDinheiro().catch(() => undefined)}
+                onCancelar={() => setConfirmandoDoc(false)}
+              />
             )}
             {ok && <p className="mt-3 text-sm text-forest">Documento salvo.</p>}
             <div className="mt-4">
