@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { contagemDoSino, painelDoSino, sinoDaFaixa } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -17,8 +18,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   A gravação do "resolvido" no momento em que a visita é concluída ou o laudo é emitido (pela ação do avaliador) não é
   exercitada aqui: está na trava de unidade e1128-aviso-de-visita-estado-atual.test.ts.
 */
-// Asserção alterada (E1404, 11/12): o topo do painel (com o sino) saiu do celular; a 390 os avisos são a contagem na aba Conta e a página Notificações. O sino lê-se a 768, onde o topo segue.
-const LARGURAS = [768, 1280] as const;
+// Asserção alterada (E1404, 11/12): o sino lia-se a 768. Asserção alterada (E1427, menu único): a faixa (com o sino dos
+// avisos, "sino-faixa") volta a estar em todas as telas com sessão, no celular e no computador — 390 e 1280 px.
+const LARGURAS = [390, 1280] as const;
 const SAIDA = "tests/laboratorio/saida";
 const CIDADE = "Ituiutaba";
 const senha = novaSenha();
@@ -30,11 +32,12 @@ const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 const urlDoImovel = (id: string) => `/dashboard/imoveis/${id}/nivel#avaliacao`;
 
 async function largura(page: Page, w: number) {
-  await page.setViewportSize({ width: w, height: w === 768 ? 844 : 900 });
+  await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
 }
-const topo = (p: Page, w: number) => (w === 768 ? p.getByTestId("topo-celular") : p.getByTestId("topo-dono"));
-const sino = (p: Page, w: number) => topo(p, w).getByTestId(w === 768 ? "sino-dono-celular" : "sino-dono");
-const painel = (p: Page, w: number) => topo(p, w).getByTestId(w === 768 ? "sino-dono-celular-painel" : "sino-dono-painel");
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- a largura fica na assinatura (as chamadas passam-na)
+const sino = (p: Page, _w: number) => sinoDaFaixa(p);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const painel = (p: Page, _w: number) => painelDoSino(p);
 
 async function pedido(imovel: string, linha: { status: string; agendado_para?: string | null; criado_em: string }): Promise<string> {
   const { data, error } = await adm()
@@ -100,7 +103,7 @@ test.describe("T1746 — E1128: o aviso da visita de avaliação lê o estado at
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
       await expect(sino(p, w), `a ${w} px: só a visita do imóvel B conta`).toHaveAttribute("aria-label", "Notificações: 1 não lidas", { timeout: 30_000 });
       // A cor do sino é a do aviso que continua (normal), não a do lembrete que saiu (urgente).
-      await expect(sino(p, w).getByTestId(w === 768 ? "sino-dono-celular-contagem" : "sino-dono-contagem"), `a ${w} px: a cor não é a do aviso que saiu`).toHaveAttribute("data-prioridade", "normal");
+      await expect(contagemDoSino(p), `a ${w} px: a cor não é a do aviso que saiu`).toHaveAttribute("data-prioridade", "normal");
       await sino(p, w).click();
       const itens = painel(p, w).getByTestId("sino-aviso");
       await expect(itens).toHaveCount(1);

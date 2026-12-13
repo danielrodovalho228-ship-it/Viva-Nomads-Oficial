@@ -13,6 +13,7 @@ import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { BrandImage } from "@/components/brand-image";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import type { Property, PropertyStatus } from "@/lib/types";
@@ -55,12 +56,15 @@ export function MyPropertiesClient({
   prontidao = {},
   pausas = {},
   cartoes = {},
+  ocupacao = {},
 }: {
   properties: Property[];
   prontidao?: Record<string, Prontidao>;
   pausas?: Record<string, string | null>;
   /** E1467, fatia 2: os números do cartão e a linha do nível, por imóvel publicado (lidos no servidor). */
   cartoes?: Record<string, CartaoDoImovel>;
+  /** E1425 (tela 7 do mockup menu-destinos): a linha da ocupação de cada casa no ar (lida no servidor). Sem leitura, sem linha. */
+  ocupacao?: Record<string, string>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E1324 (PR 2): a identidade não é condição para publicar — saiu do cartão (o E699 (a) a punha no "Falta para publicar").
@@ -255,12 +259,20 @@ export function MyPropertiesClient({
                         alt={tituloDoCartao(p.title)}
                         sizes="200px"
                         className="aspect-[4/3] w-full shrink-0 sm:w-48 sm:self-start"
+                        substituto={<IlustracaoViva nome="anunciar" className="h-24 w-32" />}
                       />
                     </Link>
                     <SelosFoto
                       semCoracao
                       selos={selosDaFoto({ precoJusto: !!p.precoJusto, pets: !!p.petsAllowed, nivel: p.nivel, nivelVistoriado: p.nivelVistoriado, negocia: !!p.negociacao?.aceita })}
                     />
+                  </div>
+                )}
+                {/* E1467 (cura da ronda de produção, 12/12): sem foto guardada, o lugar da foto mostra o substituto desenhado
+                    (a casa da Viva) — nunca o bloco cinzento cru. O convite "Sem fotos ainda · Adicionar fotos" segue no corpo. */}
+                {!temFoto && (
+                  <div className="grid aspect-[4/3] w-full shrink-0 place-items-center rounded-xl border border-sage-200 bg-white sm:w-48 sm:self-start" data-testid="meu-anuncio-sem-foto" aria-hidden>
+                    <IlustracaoViva nome="anunciar" className="h-24 w-32" />
                   </div>
                 )}
                 <div className="flex flex-1 flex-col">
@@ -371,6 +383,12 @@ export function MyPropertiesClient({
                       </p>
                     ) : null;
                   })()}
+                  {/* E1425 (mockup menu-destinos, tela 7): o estado verdadeiro da casa no ar — ocupada até quando, livre a partir de quando. */}
+                  {!demoItem && p.status === "active" && ocupacao[p.id] && (
+                    <p className="mt-2 text-sm text-ink" data-testid="meu-anuncio-ocupacao">
+                      {ocupacao[p.id]}
+                    </p>
+                  )}
                   {/* Prontidão (fonte única: lib/anuncio/prontidao). "Falta" só tem
                       obrigatórios; selo/vídeo aparecem à parte, como melhoria. */}
                   {!demoItem && comp && (() => {
@@ -459,7 +477,7 @@ export function MyPropertiesClient({
                             Continuar editando
                           </ButtonLink>
                         ) : (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} size="sm" data-testid="meu-anuncio-ver">
+                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} variant="secondary" size="sm" data-testid="meu-anuncio-ver">
                             Ver o anúncio
                           </ButtonLink>
                         )}

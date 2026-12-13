@@ -7,7 +7,7 @@ import { REGRAS_CONTRATO, TEXTO_CARTEIRAS } from "../../config/planos.ts";
 import { PALAVRA_CONFIRMACAO, PRAZOS } from "../conta/apagar-conta.ts";
 import { comPortasDePrecos } from "../../config/precos-visivel.ts";
 import { frasePrazo, frasePrazosManutencao } from "../../config/atendimento.ts";
-import { TEXTO_REGRA_UNICA, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
+import { TEXTO_REGRA_UNICA, TEXTO_RENOVACAO_COMISSAO, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
 
 /** E1111: o exemplo da cobrança, calculado pela regra. */
 const EXEMPLO = exemploCobranca();
@@ -61,7 +61,7 @@ export const FAQ: Pergunta[] = [
   {
     id: "custo-anunciar",
     pergunta: "Quanto custa anunciar?",
-    resposta: `${TEXTO_REGRA_UNICA} Faixas por imóveis ativos (publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS} Exemplo: contrato de ${EXEMPLO.meses} meses a ${EXEMPLO.aluguel} por mês, na faixa de ${EXEMPLO.pct}: valor total ${EXEMPLO.total}, taxa ${EXEMPLO.comissao}. A taxa é cobrada uma vez em cada contrato e em cada renovação, sobre o valor total do período contratado.`, // E836/E906: sem remissão a /precos (página suspensa).
+    resposta: `${TEXTO_REGRA_UNICA} Faixas por imóveis ativos (publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS} Exemplo: contrato de ${EXEMPLO.meses} meses a ${EXEMPLO.aluguel} por mês, na faixa de ${EXEMPLO.pct}: valor mensal × meses = ${EXEMPLO.total}, taxa ${EXEMPLO.comissao}. ${TEXTO_RENOVACAO_COMISSAO}`, // E836/E906: sem remissão a /precos (página suspensa).
     termos: ["preco", "taxa", "anunciar", "comissao", "mensalidade", "quanto custa", "airbnb", "12"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
@@ -96,7 +96,7 @@ export const FAQ: Pergunta[] = [
     pergunta: "O morador paga alguma taxa para a plataforma?",
     resposta:
       // E939: a taxa do proprietário é a escada (fonte única das taxas), não um número fixo.
-      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal e a caução não passam pela plataforma.`,
+      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal e a caução não passam pela plataforma.`,
     termos: ["taxa", "inquilino", "morador", "custo", "gratis"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
@@ -109,7 +109,7 @@ export const FAQ: Pergunta[] = [
   {
     id: "renovar",
     pergunta: "Posso renovar o contrato?",
-    resposta: `Sim, enquanto o total não passar de ${REGRAS_CONTRATO.prazoMaxDias} dias. A renovação só vale com o aceite do proprietário e do morador, e é cobrada à parte do proprietário: a taxa da faixa dele sobre o valor total do período renovado (cada período é cobrado uma só vez). Depois de ${REGRAS_CONTRATO.prazoMaxDias} dias, é preciso um novo contrato.`,
+    resposta: `Sim, enquanto o total não passar de ${REGRAS_CONTRATO.prazoMaxDias} dias. A renovação só vale com o aceite do proprietário e do morador, e é cobrada à parte do proprietário: a taxa da faixa dele sobre o valor mensal × os meses do período renovado (cada período é cobrado uma só vez). Depois de ${REGRAS_CONTRATO.prazoMaxDias} dias, é preciso um novo contrato.`,
     termos: ["renovar", "renovacao", "prorrogar", "estender"],
   },
   {
@@ -175,7 +175,7 @@ export const FAQ: Pergunta[] = [
     // E887 (lacuna A-276): como conferir um documento — os mesmos textos da página /conferir (fonte única em fiscal/conferir).
     id: "conferir-documento",
     pergunta: "Como confiro se um documento da Viva é verdadeiro?",
-    resposta: `Todo documento gerado pela Viva Nomads (recibo, contrato, laudo, conferência do imóvel) traz no rodapé um código de conferência de 32 letras e números, depois de "com o código". Abra a página Conferir documento e digite o código (ou use o link impresso no documento). O número do documento sozinho não confere nada. ${fraseConferenciaDevolve()} ${CONFERENCIA_PARTES} ${CONFERENCIA_VALIDADE}`,
+    resposta: `Todo documento gerado pela Viva Nomads (recibo, contrato, laudo, vistoria do imóvel) traz no rodapé um código de conferência de 32 letras e números, depois de "com o código". Abra a página Conferir documento e digite o código (ou use o link impresso no documento). O número do documento sozinho não confere nada. ${fraseConferenciaDevolve()} ${CONFERENCIA_PARTES} ${CONFERENCIA_VALIDADE}`,
     termos: ["conferir", "verificar", "autenticidade", "verdadeiro", "falso", "codigo de conferencia", "recibo", "documento", "validade"],
     links: [{ rotulo: "Conferir um documento", href: "/conferir" }],
   },

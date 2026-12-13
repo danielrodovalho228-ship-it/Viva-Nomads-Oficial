@@ -82,7 +82,7 @@ export const INVENTARIO: ItemInventario[] = [
   i("chamados-fotos", "bucket:chamados-fotos", "foto do problema enviada no chamado da estadia", "o proprietário ver o problema e o acerto da saída", DISPUTA),
   i("service_order_fotos", "public.service_order_fotos", "caminho, tipo e tamanho da foto do chamado e quem a enviou", "ligar a foto ao chamado", DISPUTA),
   i("service_order_messages", "public.service_order_messages", "mensagens de ordem de serviço", "conversa do serviço", DISPUTA),
-  i("conferencia", "bucket:conferencia", "fotos e laudo da conferência de entrada e saída", "prova da conferência", DISPUTA),
+  i("conferencia", "bucket:conferencia", "fotos e laudo da vistoria de entrada e saída", "prova da vistoria", DISPUTA),
   i("conferencia_itens", "public.conferencia_itens", "descrição e caminho da foto da conferência", "prova da conferência", DISPUTA),
   i("conferencia_conforto", "public.conferencia_conforto", "resposta do morador ao padrão mínimo (texto e foto)", "prova da conferência de entrada (59)", DISPUTA),
   // Prompt 62-B1: avaliação do imóvel por avaliador credenciado. Contas is_teste ficam fora das métricas e do rodízio real.

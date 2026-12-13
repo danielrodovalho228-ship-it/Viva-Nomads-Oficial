@@ -111,8 +111,8 @@ export default function SegurancaPage() {
           <Faq q="Como a Viva Nomads protege meu dinheiro?">
             <p>
               A plataforma <strong className="text-ink">nunca movimenta o valor mensal</strong>: ele vai
-              direto do morador para a conta do proprietário. A taxa de serviço da Viva é única por
-              contrato, transparente no fechamento.
+              direto do morador para a conta do proprietário. A taxa de serviço da Viva é cobrada
+              separadamente do proprietário, uma vez por contrato e por renovação, transparente no fechamento.
             </p>
           </Faq>
           <Faq q="Por que a conversa fica na plataforma?">

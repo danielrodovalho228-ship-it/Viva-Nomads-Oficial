@@ -94,7 +94,10 @@ test("Tela 2: no fim, '+ Adicionar um lugar' e a frase de quem conhece um lugar 
 test("Tela 3 (página do imóvel): a nota, os filtros por categoria e a frase das distâncias", () => {
   const src = readFileSync(new URL("../property/location-nearby.tsx", import.meta.url), "utf8");
   assert.match(src, /data-testid="perto-nota"/);
-  assert.ok(src.includes("Quem fica de 30 a 180 dias vive o bairro. Estas são as referências a até 2 km do imóvel."));
+  // Asserção alterada (defeito do Gerente, prova ao vivo de 14/12): o raio da nota sai dos lugares mostrados — "a até
+  // 2 km" (o texto do E1434) quando cabem nos 2 km, o raio real quando não. Antes: src.includes("Quem fica de 30 a 180
+  // dias vive o bairro. Estas são as referências a até 2 km do imóvel.").
+  assert.ok(src.includes("Quem fica de 30 a 180 dias vive o bairro. {fraseDoRaio(proximities)}"));
   assert.match(src, /data-testid="perto-filtros"/);
   assert.match(src, /"Tudo"/);
   assert.match(src, /categoriasPresentes\(/);

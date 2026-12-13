@@ -293,6 +293,9 @@ test("sombra: shadow-flutuante em TUDO o que flutua e em nada mais (adendo)", ()
     "components/layout/seletor-idioma.tsx", // menu suspenso do globo PT/EN do topo público (PUBLICO-A)
     "components/layout/topo-dono.tsx", // menu suspenso "Conta ▾" do topo do dono (PROP-1)
     "components/location-search.tsx", // menu suspenso de sugestões
+    // Asserção alterada (E1427 atualizado, Gerente 12/12): o painel do menu único entra pela direita sobre a página e
+    // ganha a sombra que o mockup (sobre os prints do Furnished Finder) lhe dá; antes saía sem sombra.
+    "components/menu-unico/pecas.tsx", // painel do menu único que entra pela direita (E1427)
     "components/painel/sino-avisos.tsx", // painel suspenso do sino (E444 item 3)
     "components/property/barra-fixa-celular.tsx", // barra fixa do celular
     "components/property/places-picker.tsx", // menu suspenso de sugestões (Prompt 45)
@@ -357,7 +360,9 @@ test("imóveis parecidos usam o mesmo cartão e grade par", () => {
   const b = ler("components/property/imoveis-parecidos.tsx");
   assert.match(b, /<PropertyCard key=\{p\.id\} property=\{p\} \/>/);
   assert.match(b, /grid-cols-2[^"]*lg:grid-cols-4/);
-  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /<ImoveisParecidos imoveis=\{similar\} \/>/);
+  // Asserção alterada (E1454 fatia 1, 12/12): o bloco leva o título "Outros imóveis em {cidade}" (outrosImoveis); o cartão
+  // e a grade são os mesmos.
+  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /<ImoveisParecidos imoveis=\{similar\} titulo=\{tituloOutros\} \/>/);
   assert.match(ler("app/(public)/imoveis/[id]/page.tsx"), /outros\.slice\(0, quantosDestaques\(outros\.length\)\)/);
 });
 
@@ -522,7 +527,9 @@ test("ícones (Prompt 47): só lucide-react; listas e fatos do imóvel com 24 px
   for (const arq of [
     "components/property/amenities-grid.tsx",
     "components/property/workspace-section.tsx",
-    "components/property/location-nearby.tsx",
+    // Asserção alterada (E1454 fatia 2, 12/12): a lista do "O que tem por perto" saiu de location-nearby.tsx para
+    // perto-categorias.tsx (seis linhas à vista e o resto no botão); os ícones são os mesmos, com o mesmo tamanho e traço.
+    "components/property/perto-categorias.tsx",
     "components/property/destaques-imovel.tsx",
     "app/(public)/imoveis/[id]/property-detail.tsx",
   ]) {

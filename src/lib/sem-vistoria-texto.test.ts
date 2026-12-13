@@ -1,6 +1,7 @@
 /*
   Barra a palavra "vistoria" em textos que o público e os painéis leem
-  (ordens d04dea00 / f77ebedf): o termo certo é "conferência de entrada/saída".
+  (ordens d04dea00 / f77ebedf). Desde 13/12/2026 (CK-22 do Daniel, estendida pelo Gerente) a vistoria de entrada e
+  saída diz-se "vistoria"; só as frases aprovadas em VISTORIA_APROVADA passam.
   Roda: node --test src/lib/sem-vistoria-texto.test.ts
 */
 import assert from "node:assert/strict";
@@ -19,9 +20,21 @@ const ARQUIVOS = [
   "src/app/(dashboard)/dashboard/garantias/garantias-client.tsx",
 ];
 
+// Asserção alterada (decisão do Gerente de 13/12/2026: a regra do Daniel, "vistoria" nas telas de check-in e check-out
+// (CK-22), estende-se a todo o texto que nomeie a vistoria de entrada e de saída): antes nenhum destes arquivos podia
+// dizer "vistoria". Agora a resposta "conferir-documento" da FAQ diz "vistoria do imóvel" (um dos documentos da Viva);
+// é a única "vistoria" aceite, e qualquer outra continua barrada.
+const VISTORIA_APROVADA: Record<string, string[]> = {
+  "src/lib/atendimento/faq.ts": ["(recibo, contrato, laudo, vistoria do imóvel)"],
+};
+
 for (const arq of ARQUIVOS) {
   test(`sem "vistoria" em texto visível: ${arq}`, () => {
-    const txt = readFileSync(arq, "utf8");
+    let txt = readFileSync(arq, "utf8");
+    for (const frase of VISTORIA_APROVADA[arq] ?? []) {
+      assert.equal(txt.split(frase).length - 1, 1, `${arq}: a frase aprovada aparece uma vez`);
+      txt = txt.replace(frase, "");
+    }
     assert.doesNotMatch(txt, /vistoria/i);
   });
 }
