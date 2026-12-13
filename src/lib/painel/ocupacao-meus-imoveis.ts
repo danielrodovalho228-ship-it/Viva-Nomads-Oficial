@@ -22,7 +22,7 @@ function ocupadaAte(faixas: readonly FaixaDaOcupacao[], hoje: string): string | 
   const agora = estadias.find((f) => f.inicio <= hoje && hoje <= f.fim);
   if (!agora) return null;
   let fim = agora.fim;
-  for (const f of estadias) if (f.inicio > agora.inicio && f.inicio <= somarDias(fim, 1) && f.fim > fim) fim = f.fim;
+  for (const f of estadias) if (f.inicio >= agora.inicio && f.inicio <= somarDias(fim, 1) && f.fim > fim) fim = f.fim;
   return fim;
 }
 
