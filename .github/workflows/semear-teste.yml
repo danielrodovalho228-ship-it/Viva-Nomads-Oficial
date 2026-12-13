@@ -5,6 +5,9 @@
 # segredo vai para um artefacto de 1 dia (nunca para o log), para o Daniel o gravar em TESTE_EQUIPE_TOTP.
 # Ordem do primeiro dia: o PREPARAR, depois esta semente, e só então um merge que traga um aplicar (a fumaça da esteira
 # entra com a equipe e uma persona).
+# Z-067 (Gerente): depois da semente, a estadia do Zeus (Imóvel 7) é assinada pelas duas contas pelo fluxo REAL do site
+# de testes (scripts/teste/assinar-estadia.mjs), para o dossiê ficar com a prova da assinatura; o código lê-se na caixa
+# simulada e nunca vai para o log. Só a base de testes; o contrato-semente VN-CT-9CC98299 é recusado.
 name: Semear o ambiente de testes
 
 on:
@@ -21,7 +24,7 @@ jobs:
   semear:
     if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,3 +53,15 @@ jobs:
           path: ${{ runner.temp }}/totp-equipe.txt
           retention-days: 1
           if-no-files-found: ignore
+      - name: Instalar o Chromium do Playwright
+        timeout-minutes: 15
+        run: npx playwright install --with-deps chromium
+      - name: Assinar a estadia da Z-067 pelo site de testes (a prova no dossiê)
+        timeout-minutes: 10
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          TESTE_VERCEL_BYPASS: ${{ secrets.TESTE_VERCEL_BYPASS }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+        run: node scripts/teste/assinar-estadia.mjs

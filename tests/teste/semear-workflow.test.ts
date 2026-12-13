@@ -64,7 +64,15 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
   const job = wf.jobs.semear;
   assert.equal(job.if, "github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'");
   const nomes = job.steps.filter((s) => s.name).map((s) => s.name);
-  assert.deepEqual(nomes, ["O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta", "A semente", "O segredo do TOTP da equipe (só se foi inscrito agora)"]);
+  // ASSERÇÃO ALTERADA (Z-067, Gerente): mais dois passos no fim — instalar o Chromium e assinar a estadia do Zeus pelo
+  // site de testes (tests/teste/ordem-z067-assinatura-pelo-site.test.ts); antes, só os três primeiros.
+  assert.deepEqual(nomes, [
+    "O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta",
+    "A semente",
+    "O segredo do TOTP da equipe (só se foi inscrito agora)",
+    "Instalar o Chromium do Playwright",
+    "Assinar a estadia da Z-067 pelo site de testes (a prova no dossiê)",
+  ]);
   const auth = job.steps.find((s) => s.name?.startsWith("O Auth"))!;
   assert.equal(auth.run, "node scripts/teste/auth-teste.mjs");
   assert.deepEqual(auth.env, { TESTE_SUPABASE_URL: S("TESTE_SUPABASE_URL"), TESTE_SUPABASE_ACCESS_TOKEN: S("TESTE_SUPABASE_ACCESS_TOKEN") });

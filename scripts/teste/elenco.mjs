@@ -72,7 +72,7 @@ export const ELENCO = [
  * dono ainda o poder assinar (as provas que precisam de blocos, pagamento e recibo).
  * Os Imóveis 6 e 7 são das provas Z-064 e Z-067 do Zeus (do proprietario2): o 6, negociável e sem contrato; o 7, com
  * uma estadia do Zeus que nasce assinada (`assinado`), noutro imóvel que não o do contrato-semente do Imóvel 4.
- * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number, assinado?: boolean, campos?: Record<string, unknown> }[]}
+ * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number, assinarPeloSite?: boolean, campos?: Record<string, unknown> }[]}
  */
 export const IMOVEIS_DA_SEMENTE = [
   { titulo: "[semente] Imóvel 1 — Paulo Essencial", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}` },
@@ -97,13 +97,15 @@ export const IMOVEIS_DA_SEMENTE = [
     campos: { negociacao: { aceita: true, itens: ["valor_mensal"], descontos: [] } },
   },
   // Preparação do Gerente para a Z-067: uma estadia LIVRE e ASSINADA do Zeus com o proprietario2, num imóvel só dela
-  // (o contrato-semente do Imóvel 4 fica intocado). Nasce assinada pelas duas partes; a semente nunca lhe renova as datas.
+  // (o contrato-semente do Imóvel 4 fica intocado). A semente cria-a POR ASSINAR (como qualquer contrato); quem a assina
+  // são as duas contas, pelo fluxo real do site de testes (scripts/teste/assinar-estadia.mjs, o passo seguinte do
+  // workflow da semente), para o dossiê ficar com a prova da assinatura como num contrato assinado de verdade.
   {
     titulo: "[semente] Imóvel 7 — Proprietário 2 (estadia do Zeus, Z-067)",
     dono: PROPRIETARIO2,
     contratoCom: ZEUS_MORADOR,
     inicioEmDias: 10,
-    assinado: true,
+    assinarPeloSite: true,
   },
 ];
 
