@@ -29,7 +29,8 @@ test("a Viva sabe explicar como virar parceiro, com os links certos", () => {
 
 test("E564/078: a faixa menor citada é até 6% (16–19 imóveis), nunca mais 'até 4%' (o Plano Gestor saiu)", () => {
   // 078 (Daniel, 16/11/2026): a menor taxa da escada pública voltou a ser 6% (antes /menor a taxa \(até 4%\)/).
-  assert.match(SYSTEM_VIVA, /menor a taxa \(até 6%\)/);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes /menor a taxa \(até 6%\)/; a menor taxa continua 6%, agora "de 12% a 6% … pela faixa de imóveis ativos".
+  assert.match(SYSTEM_VIVA, /de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos/);
   // 078 (Daniel, 16/11/2026): o proibido inverteu — antes era "até 6%"; agora é "até 4%" (a taxa do Plano Gestor, que saiu).
   assert.doesNotMatch(SYSTEM_VIVA, /até 4%/);
 });

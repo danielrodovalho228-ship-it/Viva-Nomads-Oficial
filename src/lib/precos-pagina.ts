@@ -16,7 +16,7 @@ const TAXA_MINIMA = Math.min(...FAIXAS_COMISSAO_PADRAO.map((f) => f.taxa));
 export const DESTAQUES_PRECOS: readonly { n: string; t: string }[] = [
   { n: "R$ 0", t: "para anunciar" },
   { n: pctTexto(TAXA_COMISSAO_PADRAO), t: "só com contrato fechado" },
-  { n: `até ${pctTexto(TAXA_MINIMA)}`, t: "com mais imóveis" },
+  { n: `até ${pctTexto(TAXA_MINIMA)}`, t: "com mais imóveis ativos" },
   { n: "R$ 0", t: "para quem vem morar" },
 ];
 

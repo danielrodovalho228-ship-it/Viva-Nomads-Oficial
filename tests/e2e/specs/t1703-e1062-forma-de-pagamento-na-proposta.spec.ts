@@ -100,6 +100,7 @@ test.describe("T1703 — E1062: a forma de pagamento na proposta, antes do Aceit
     await expect(page.getByTestId("montagem-proposta")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("proposta-dias")).toContainText("60 dias");
     await page.getByTestId("proposta-validade").selectOption("7");
+    await page.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
     await page.getByTestId("enviar-proposta").click();
     await page.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     ids.proposta = page.url().split("/").pop()!;
@@ -145,6 +146,7 @@ test.describe("T1703 — E1062: a forma de pagamento na proposta, antes do Aceit
     await expect(pi.getByTestId("proposta-aceitar")).toBeVisible({ timeout: 20_000 });
     await expect(pi.getByTestId("proposta-forma-final")).toContainText("Forma de pagamento: Bloco completo");
     await pi.getByTestId("proposta-aceitar").click();
+    await pi.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect.poll(async () => (await adm().from("propostas").select("status").eq("id", ids.proposta!).single()).data?.status, { timeout: 20_000 }).toBe("aceita");
     expect(await formas()).toEqual(["bloco", "mensal", "bloco"]);
     // Depois do aceite a forma continua à vista.
