@@ -21,6 +21,7 @@ import { linhasDaEscolha, TEXTO_ESCOLHER_CASA, type CasaDoDono } from "../menu-u
 import { tituloDaTelaApp } from "../nav-mobile.ts";
 import { abasDoPapelPainel } from "../../config/abas-painel.ts";
 import { linhaDaOcupacao } from "./ocupacao-meus-imoveis.ts";
+import { linhaDaPausaNoCartao } from "../anuncio/pausa.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -43,13 +44,15 @@ test("MI-1 o rascunho nomeia o passo que falta (o primeiro, onde o Continuar lev
     detalhes: "falta o passo dos detalhes",
     comodidades: "falta o passo das comodidades",
     regras: "falta o passo das regras",
-    descricao: "falta o passo do título e da descrição",
+    descricao: "falta o passo do título e descrição",
     preco: "falta o passo do preço",
     disponibilidade: "falta o passo da disponibilidade",
-    revisao: "falta o passo da revisão",
+    revisao: "falta o passo Revise e publique",
   };
   assert.equal(ETAPAS_ASSISTENTE.length, 10);
   for (const e of ETAPAS_ASSISTENTE) assert.equal(oQueFaltaNoRascunho(pend(e.id)), esperado[e.id], e.id);
+  // Decisão do Gerente (13/12/2026, dúvida 4): o nome é o título exato do passo no assistente, palavra por palavra.
+  for (const e of ETAPAS_ASSISTENTE) assert.ok(oQueFaltaNoRascunho(pend(e.id)).toLowerCase().endsWith(` ${e.titulo.toLowerCase()}`), `${e.id}: "${e.titulo}"`);
 });
 
 test("MI-2 mais de um passo: nomeia o primeiro e diz quantos passos mais (nunca a contagem de itens)", () => {
@@ -111,4 +114,14 @@ test("MI-6 tela 7: 'Livre a partir de' mostra o ano, como 'Ocupada até'", () =>
   const hoje = new Date("2026-12-13T15:00:00Z");
   const linha = linhaDaOcupacao({ availableFrom: "2026-01-01", minPeriodDays: 30 }, [{ inicio: "2026-11-01", fim: "2027-02-08", tipo: "ocupado" }], hoje);
   assert.equal(linha, "Ocupada até 08/02/2027. Livre a partir de 09/02/2027.");
+});
+
+test("MI-7 tela 7: 'anúncio parado por você' só no anúncio que o dono pausou (a pausa da Viva não é dele)", () => {
+  assert.equal(linhaDaPausaNoCartao("paused", "dono"), "anúncio parado por você");
+  for (const m of ["admin", "conforto", "camera", "avaliacao", "conta", null]) assert.equal(linhaDaPausaNoCartao("paused", m), null, String(m));
+  assert.equal(linhaDaPausaNoCartao("active", "dono"), null);
+  assert.equal(linhaDaPausaNoCartao("draft", null), null);
+  const f = fonteSemComentarios(ler(TELA7));
+  assert.match(f, /const pausaDoDono = linhaDaPausaNoCartao\(p\.status, pausas\[p\.id\] \?\? null\);/);
+  assert.match(f, /\{pausaDoDono && \(\s*<p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">\s*\{pausaDoDono\}\s*<\/p>/);
 });

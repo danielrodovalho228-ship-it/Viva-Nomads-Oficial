@@ -28,6 +28,7 @@ import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
 import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
+import { linhaDaPausaNoCartao } from "@/lib/anuncio/pausa";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
 
@@ -238,6 +239,8 @@ export function MyPropertiesClient({
             // E510: foto e título levam ao mesmo destino dos botões do cartão (ativo → página; rascunho → onde parou;
             // pausado → editor). Na demonstração, o título segue como texto (não há edição de verdade).
             const destino = destinoDoCartao({ id: p.id, status: p.status, retomar: continuar });
+            // E1425 (tela 7, decisão do Gerente de 13/12/2026): "anúncio parado por você" só quando o dono pausou.
+            const pausaDoDono = linhaDaPausaNoCartao(p.status, pausas[p.id] ?? null);
             const temFoto = hasPhoto(p.photos[0]);
             return (
               <div
@@ -324,6 +327,11 @@ export function MyPropertiesClient({
                     <Link href={destino} className="mt-2 font-title text-lg font-semibold text-ink hover:text-forest" data-testid="cartao-titulo-link">
                       {tituloDoCartao(p.title)}
                     </Link>
+                  )}
+                  {pausaDoDono && (
+                    <p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">
+                      {pausaDoDono}
+                    </p>
                   )}
                   <div className="mt-1 flex gap-4 text-sm text-muted">
                     {/* E1331 (PR 2): zero não aparece como dado — sem quartos/banheiros, sem o ícone. */}

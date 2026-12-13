@@ -29,19 +29,28 @@ export function textoFaltamItens(n: number): string {
   return n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`;
 }
 
-/** E1425 (telas 6 e 7, decisão do Gerente de 13/12/2026): o nome de cada passo do assistente, como o rascunho o diz. */
-const PASSO_DO_RASCUNHO: Record<IdEtapaAssistente, string> = {
-  tipo: "o passo do tipo do imóvel",
-  fotos: "o passo das fotos",
-  endereco: "o passo do endereço",
-  detalhes: "o passo dos detalhes",
-  comodidades: "o passo das comodidades",
-  regras: "o passo das regras",
-  descricao: "o passo do título e da descrição",
-  preco: "o passo do preço",
-  disponibilidade: "o passo da disponibilidade",
-  revisao: "o passo da revisão",
+/**
+ * E1425 (telas 6 e 7; decisão do Gerente de 13/12/2026, dúvida 4): o nome do passo é o TÍTULO EXATO do passo no
+ * assistente (ETAPAS_ASSISTENTE), palavra por palavra; só a contração com o artigo vem antes ("o passo das fotos").
+ * "Revise e publique" é um verbo e não leva artigo: "o passo Revise e publique".
+ */
+const CONTRACAO: Record<IdEtapaAssistente, string | null> = {
+  tipo: "do",
+  fotos: "das",
+  endereco: "do",
+  detalhes: "dos",
+  comodidades: "das",
+  regras: "das",
+  descricao: "do",
+  preco: "do",
+  disponibilidade: "da",
+  revisao: null,
 };
+
+function nomeDoPasso(e: { id: IdEtapaAssistente; titulo: string }): string {
+  const de = CONTRACAO[e.id];
+  return de ? `o passo ${de} ${e.titulo.toLowerCase()}` : `o passo ${e.titulo}`;
+}
 
 /**
  * E1425 (telas 6 e 7 do mockup menu-destinos): o rascunho nomeia o PASSO que falta (o primeiro, onde o "Continuar" leva),
@@ -50,7 +59,7 @@ const PASSO_DO_RASCUNHO: Record<IdEtapaAssistente, string> = {
 export function oQueFaltaNoRascunho(pend: Pick<PendenciasParaPublicar, "etapas">): string {
   const comFalta = pend.etapas.filter((e) => e.faltam.length > 0);
   if (comFalta.length === 0) return "pronto para publicar";
-  const primeiro = PASSO_DO_RASCUNHO[comFalta[0].id];
+  const primeiro = nomeDoPasso(comFalta[0]);
   const mais = comFalta.length - 1;
   return mais === 0 ? `falta ${primeiro}` : `faltam ${primeiro} e mais ${mais} ${mais === 1 ? "passo" : "passos"}`;
 }
