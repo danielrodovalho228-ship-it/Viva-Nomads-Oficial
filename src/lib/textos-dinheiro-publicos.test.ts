@@ -104,7 +104,8 @@ test("P3: o exemplo da Viva em reais pela função das faixas — R$ 1.555,20, c
   assert.equal(ex!.valor, regra.comissaoSobreContrato(compare.COMPARE_ALUGUEL, compare.COMPARE_MESES, faixa.taxa));
   assert.equal(ex!.valor, 1555.2);
   assert.equal(ex!.pct, regra.pctTexto(faixa.taxa));
-  assert.equal(r.MOMENTO_DA_TAXA_PUBLICO, "cobrada uma vez, no fechamento do contrato");
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "cobrada uma vez, no fechamento do contrato".
+  assert.equal(r.MOMENTO_DA_TAXA_PUBLICO, "cobrada uma vez no fechamento do contrato e uma vez em cada renovação");
   // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS).
   assert.equal(ex!.texto, `R$ 1.555,20 de taxa de serviço, ${r.MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis ativos.`);
   // Pista 3 (mordida do 4347): o exemplo SAI da função na fonte — um número escrito à mão igual ao de hoje passaria nas

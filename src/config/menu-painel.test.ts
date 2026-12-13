@@ -35,10 +35,11 @@ test("seções de dono só para quem já anunciou; quem nunca anunciou não vê 
   const contratos = folhas(com.filter((i) => i.id === "contratos")).map((i) => i.rotulo);
   // Prompt 39-B1: "Recibos e notas" é subitem da área de Ganhos do dono.
   // PROP-1: "Conferência de entrada" saiu do menu (vai para dentro do contrato no PROP-5).
-  assert.deepEqual(contratos, ["Contratos & blocos", "Caução e garantias", "Recibos e notas"]);
+  // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): Ganhos entra no menu — o mesmo caminho da subaba.
+  assert.deepEqual(contratos, ["Contratos & blocos", "Ganhos", "Caução e garantias", "Recibos e notas"]);
   // Asserção alterada (menu tela 14, mockup menu-destinos-celular.html aprovado pelo Daniel, 12/12/2026): o item do menu
   // leva à entrada do Anuncie, que começa o cadastro direto no passo 1; o rótulo é o do mockup (os botões "Anunciar meu
-  // imóvel" do site seguem no cadastro, L-072).
+  // imóvel" do site seguem no cadastro, L-072). Junção com a main (13/12): fica o Ganhos da main e o Anuncie deste ramo.
   assert.deepEqual([ANUNCIAR.rotulo, ANUNCIAR.href], ["Anuncie o seu imóvel", "/dashboard/anunciar"]);
 });
 

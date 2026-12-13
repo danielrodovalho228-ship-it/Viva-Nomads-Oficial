@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 import { randomUUID } from "node:crypto";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
@@ -186,9 +187,14 @@ test.describe("T296 — Adendo 59.1, Parte A: níveis na tela", () => {
       await expect(p.getByTestId("nivel-extras")).toContainText("Secador de cabelo, Air fryer");
       await expect(p.getByTestId("nivel-diferenciais")).toHaveCount(0);
       // Asserções alteradas (E1351): "Como funcionam os níveis" fica aberto na página, sem botão nem janela.
+      // Asserções alteradas (E1454 fatia 2, 12/12): o mockup aprovado fecha-o num botão de abrir e fechar (com a
+      // frase-resumo); um toque abre o texto todo ali mesmo, sem janela.
       const comoFunciona = p.getByTestId("nivel-como-funciona");
       await expect(comoFunciona).toBeVisible();
-      await expect(p.getByRole("button")).toHaveCount(0);
+      const abrir = comoFunciona.getByRole("button", { name: /Como funcionam os níveis/ });
+      await expect(abrir).toHaveAttribute("aria-expanded", "false");
+      await abrirAbreFecha(abrir);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       for (const n of ["essencial", "conforto", "premium"]) await expect(comoFunciona.getByTestId(`nivel-como-funciona-${n}`)).toBeVisible();
       await expect(comoFunciona).toContainText("O nível não muda a ordem da busca.");
       await comoFunciona.scrollIntoViewIfNeeded();

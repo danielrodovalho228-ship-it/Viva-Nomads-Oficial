@@ -1503,6 +1503,20 @@
         "t1453-varredura-bloco519"
       ]
     },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",
@@ -6493,6 +6507,15 @@
         "t1601-e789-perfil-primeira-pintura"
       ]
     },
+    "src/lib/data/perfil-actions.ts#lerMeusMotivos": {
+      "personas": [
+        "publico",
+        "inquilino"
+      ],
+      "specs": [
+        "t2402-e1454-fatia3-perto-motivo"
+      ]
+    },
     "src/lib/data/perfil-actions.ts#salvarMeuDocumento": {
       "personas": [
         "inquilino",
@@ -6522,6 +6545,15 @@
         "proprietario"
       ],
       "specs": []
+    },
+    "src/lib/data/perfil-actions.ts#salvarMotivosEstadia": {
+      "personas": [
+        "publico",
+        "inquilino"
+      ],
+      "specs": [
+        "t2402-e1454-fatia3-perto-motivo"
+      ]
     },
     "src/lib/data/perfil-actions.ts#setMeuEspacoTrabalho": {
       "personas": [

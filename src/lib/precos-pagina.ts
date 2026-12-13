@@ -15,7 +15,7 @@ const TAXA_MINIMA = Math.min(...FAIXAS_COMISSAO_PADRAO.map((f) => f.taxa));
 
 export const DESTAQUES_PRECOS: readonly { n: string; t: string }[] = [
   { n: "R$ 0", t: "para anunciar" },
-  { n: pctTexto(TAXA_COMISSAO_PADRAO), t: "só com contrato fechado" },
+  { n: pctTexto(TAXA_COMISSAO_PADRAO), t: "com 1–2 imóveis ativos" },
   { n: `até ${pctTexto(TAXA_MINIMA)}`, t: "com mais imóveis ativos" },
   { n: "R$ 0", t: "para quem vem morar" },
 ];
@@ -23,7 +23,7 @@ export const DESTAQUES_PRECOS: readonly { n: string; t: string }[] = [
 /** As 3 frases curtas do bloco "Quanto mais imóveis, menor a taxa". */
 export const FRASES_REGRA: readonly string[] = [
   "Você só paga quando o contrato é fechado.",
-  "A taxa é sobre o valor total do contrato, uma vez por contrato ou renovação.",
+  "A taxa é sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação.",
   "Quem vem morar não paga nada à plataforma.",
 ];
 

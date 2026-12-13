@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 
 /**
  * T76 — Clareza UX2 (ordem 0cc4b050): resumos na página do imóvel.
- * "Sobre" com Mostrar mais, bloco "Bom saber" aberto (E1351) e destaques só com dado.
+ * "Sobre" com Mostrar mais, bloco "Bom saber" (E1454 fatia 2: fechado na frase-resumo, abre ali mesmo) e destaques só com dado.
  */
 for (const largura of [390, 1280]) {
   test.describe(`T76 — resumos do imóvel a ${largura}px`, () => {
@@ -10,13 +11,21 @@ for (const largura of [390, 1280]) {
 
     // Asserções alteradas (E1351): as linhas do "Bom saber" deixaram de abrir uma janela; ficam abertas na página, com
     // todo o detalhe, sem toque (regra H15).
-    test("Bom saber: as linhas ficam abertas, sem janela nem botão", async ({ page }) => {
+    // Asserções alteradas (E1454 fatia 1 e 2, 12/12): os temas são caução e pagamento, cancelamento, segurança e
+    // manutenção (as regras vivem só em "Regras da estadia"); cada um começa FECHADO na frase-resumo do mockup aprovado,
+    // com um botão de abrir e fechar por tema, e abre o detalhe ali mesmo, sem janela.
+    test("Bom saber: cada tema fechado na frase-resumo, abre ali mesmo sem janela", async ({ page }) => {
       await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
       const bloco = page.getByTestId("bom-saber");
       await expect(bloco).toBeVisible();
-      for (const chave of ["cancelamento", "regras", "seguranca", "manutencao"]) await expect(page.getByTestId(`bom-saber-${chave}`)).toBeVisible();
-      await expect(bloco.getByRole("button")).toHaveCount(0);
-      await expect(page.getByTestId("bom-saber-cancelamento")).toContainText("Antes da assinatura, nada é cobrado.");
+      for (const chave of ["caucao", "cancelamento", "seguranca", "manutencao"]) await expect(page.getByTestId(`bom-saber-${chave}`)).toBeVisible();
+      await expect(bloco.getByRole("button")).toHaveCount(4);
+      const cancel = page.getByTestId("bom-saber-cancelamento");
+      await expect(cancel).toContainText("Nada é cobrado antes da assinatura");
+      const detalhe = cancel.getByText("Antes da assinatura, nada é cobrado.");
+      await expect(detalhe).toBeHidden();
+      await abrirAbreFecha(page.getByTestId("bom-saber-cancelamento-botao"));
+      await expect(detalhe).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
     });
 
