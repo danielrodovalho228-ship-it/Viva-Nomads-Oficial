@@ -3,7 +3,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaS
 import { abrirAbreFecha } from "../fixtures/abre-fecha";
 
 /**
- * T2471 — defeito do Gerente (prova do Zeus em produção, 14/12, ficha ube-001): a linha do motivo promete "A troca muda o
+ * T2478 — defeito do Gerente (prova do Zeus em produção, 14/12, ficha ube-001): a linha do motivo promete "A troca muda o
  * bloco e fica neste aparelho."; o Zeus escolheu saúde, salvou, recarregou e o motivo voltou a "Prefiro não dizer".
  * Reproduzido em produção com o armazenamento do site bloqueado (o setItem falhava em silêncio e a tela confirmava).
  *   1. Armazenamento normal (a sequência do Zeus): saúde + autorização, Salvar, recarregar, reabrir — continua saúde.
@@ -15,13 +15,13 @@ import { abrirAbreFecha } from "../fixtures/abre-fecha";
  */
 const SAIDA = "tests/laboratorio/saida";
 
-test.describe("T2471 — o motivo fica neste aparelho (ou a frase diz que não)", () => {
+test.describe("T2478 — o motivo fica neste aparelho (ou a frase diz que não)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.use({ actionTimeout: 15_000, navigationTimeout: 45_000 });
   const senha = novaSenha();
   const sufixo = novoSufixo();
-  const dono = { email: `dono.t2471.${sufixo}@lab.vivanomads.test`, nome: "Rui Aparelho", role: "owner" as const };
+  const dono = { email: `dono.t2478.${sufixo}@lab.vivanomads.test`, nome: "Rui Aparelho", role: "owner" as const };
   const ids: { dono?: string; imovel?: string } = {};
 
   test.beforeAll(async () => {
@@ -74,7 +74,7 @@ test.describe("T2471 — o motivo fica neste aparelho (ou a frase diz que não)"
         return { x, y, livre: !!q && el.contains(q), por: q?.closest("[data-testid]")?.getAttribute("data-testid") ?? q?.tagName ?? null };
       });
     const c1 = await centro();
-    await p.screenshot({ path: `${SAIDA}/t2471-z070-escolhido-390.png` });
+    await p.screenshot({ path: `${SAIDA}/t2478-z070-escolhido-390.png` });
     expect(c1.livre, `o centro do Salvar está tapado por ${c1.por}`).toBe(true);
     await p.mouse.click(c1.x, c1.y);
     await expect(p.getByTestId("motivo-erro")).toHaveText("Para guardar um motivo de saúde, marque a autorização.");
@@ -124,7 +124,7 @@ test.describe("T2471 — o motivo fica neste aparelho (ou a frase diz que não)"
       await salvarSaude(p);
       await expect(p.getByTestId("motivo-guardado")).toHaveText("O bloco já está na ordem nova, só nesta visita: este navegador não deixa guardar a escolha.");
       await expect(p.getByTestId("motivo-do-perto-botao")).toContainText("Motivo da estadia: Tratamento de saúde");
-      await linha.screenshot({ path: `${SAIDA}/t2471-bloqueado-${w}.png` });
+      await linha.screenshot({ path: `${SAIDA}/t2478-bloqueado-${w}.png` });
       await p.reload({ waitUntil: "domcontentloaded" });
       await expect(linha).toContainText("a troca vale só nesta visita.", { timeout: 30_000 });
       await expect(linha).not.toContainText("fica neste aparelho");
