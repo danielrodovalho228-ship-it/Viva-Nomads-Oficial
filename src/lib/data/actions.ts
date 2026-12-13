@@ -2467,12 +2467,8 @@ export async function enderecoGravadoDoImovel(id: string): Promise<{ cep: string
   return r.cep || r.rua || r.numero ? r : null;
 }
 
-/** Rascunho mais recente do dono (para "Novo anúncio detecta rascunho" e o card
- * de pendência da Visão geral). Devolve o snapshot completo (`data`) para o
- * cálculo honesto de "% completo". null se não houver. */
 // ── A1: copiar um anúncio existente ─────────────────────────────────────────────────────────────────────────────────
 
-/** A1: a recusa de publicar uma cópia com o título do original (o draft_data, pela RPC do dono, diz de onde veio). */
 /**
  * A1 (decisão do Daniel, cercas do coordenador): "Copiar como novo anúncio" cria um RASCUNHO novo do dono com a marca
  * da cópia (o original e o padrão mínimo confirmado lá). O conteúdo entra no editor, que carrega o original pelo mesmo
@@ -2504,6 +2500,9 @@ export async function copiarAnuncio(origemId: string): Promise<{ ok: true; id: s
 }
 // ── fim A1 ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Rascunho mais recente do dono (para "Novo anúncio detecta rascunho" e o card
+ * de pendência da Visão geral). Devolve o snapshot completo (`data`) para o
+ * cálculo honesto de "% completo". null se não houver. */
 export async function getLatestDraft(): Promise<{
   id: string;
   title: string;
