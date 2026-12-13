@@ -17,7 +17,7 @@ import { PAGAMENTO_PARCEIROS_ATIVO } from "@/lib/flags";
 import { textoTaxaServicoAoParceiro } from "@/config/taxa-servico-parceiros";
 import { brl } from "@/lib/fiscal/documento";
 import { dataBRT } from "@/lib/datas-brasilia";
-import { APOIO_PASSO, ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PASSOS_CREDENCIAMENTO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO, complementoPassoIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
+import { APOIO_PASSO, ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PASSOS_CREDENCIAMENTO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO, complementoPassoIdentidade, textoPendenciaIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
 import { CONFIRMACAO_DO_ACEITE, ROTULO_PROPOSTA_DESCARTADA, ROTULO_PROPOSTA_EXPIRADA, aceitoSemDataDeVisita, precisaDoAceiteDoDono, relogioDoPedido, rotuloSemResposta, textoDasAvaliacoesNaoLidas, textoDoHistoricoVazio, textoDoPrazoDeAceite, textoDoPrazoDeResposta } from "@/lib/vistoria/relogio-do-pedido";
 import { etapaDoPedido, identificacaoDoImovel, regiaoDoItemEncerrado, resumoDoValorNaLista, textoDaPropostaEnviada } from "@/lib/vistoria/pedido-avaliador";
 import { TEXTO_RECUSA_PARA_O_AVALIADOR, concordanciaRecusada } from "@/lib/vistoria/concordancia";
@@ -283,15 +283,23 @@ export default async function AvaliacaoParceiroPage() {
         <p className="text-sm text-ink">
           <span className="font-semibold" data-testid="credenciamento-estado">{ESTADO_CREDENCIAMENTO[cred.status as StatusCredenciamento]}</span> · {SITUACAO[cred.status as StatusCredenciamento]}
         </p>
-        <ListaPassos status={cred.status as StatusCredenciamento} identidade={identidade} teste={teste} />
-        {pendencias.length > 0 && (
-          <p className="mt-3 text-sm text-ink" data-testid="credenciamento-pendencia">
-            Pendência: verificar a sua identidade (a ativação espera).{" "}
-            <a href="/dashboard/verificacao" className="underline underline-offset-4">Verificar a identidade</a>
-          </p>
-        )}
         <p className="mt-3 text-xs text-muted">O proprietário paga a avaliação direto a você, pelo valor que você propôs e ele aceitou. {textoTaxaServicoAoParceiro(PAGAMENTO_PARCEIROS_ATIVO)}</p>
       </Panel>
+      <PassosCredenciamento status={cred.status as StatusCredenciamento} identidade={identidade} teste={teste} />
+      {pendencias.length > 0 && (
+        <div role="status" data-testid="credenciamento-pendencia" className={EST.pendencia}>
+          <span className="shrink-0">
+            <DesenhoAviso />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className={EST.pendenciaTitulo}>{PENDENCIA_IDENTIDADE.titulo}</h3>
+            <p className={EST.pendenciaTexto}>{textoPendenciaIdentidade(cred.status as StatusCredenciamento)}</p>
+            <ButtonLink href="/dashboard/verificacao" variant="secondary" className={EST.botaoPendencia}>
+              {PENDENCIA_IDENTIDADE.acao}
+            </ButtonLink>
+          </div>
+        </div>
+      )}
       <Panel title="Critérios públicos de qualidade" data-testid="criterios-qualidade">
         <p className="text-sm text-muted">
           A Viva não suspende nem descredencia por decisão própria. Só estes critérios, iguais para todos, abrem uma revisão; você tem {DIAS_DIREITO_DE_RESPOSTA} dias para responder antes de qualquer decisão.
@@ -411,6 +419,8 @@ function ListaPassos({ status, identidade, teste }: { status: StatusCredenciamen
 
 function PassosCredenciamento({ status, identidade, teste, className }: { status: StatusCredenciamento | null; identidade: ChaveIdentidade; teste: EstadoTeste; className?: string }) {
   // E1372: o cartão dos passos do mockup, nos dois ramos (pedido e credenciado).
+  // E1372 E3 e T1 (Gerente, 12/12/2026): o ramo do credenciado usa-o também, seguido do aviso âmbar da pendência, com o
+  // texto do estado (textoPendenciaIdentidade); a trava confere o uso nos dois ramos, não só esta definição.
   return (
     <section className={`${EST.cartao} ${className ?? ""}`}>
       <h2 className={EST.cartaoTitulo}>Os passos do credenciamento</h2>
