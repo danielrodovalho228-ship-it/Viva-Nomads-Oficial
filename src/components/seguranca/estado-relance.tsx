@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Panel } from "@/components/dashboard/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { minhasSessoes } from "@/lib/data/sessoes-actions";
-import { estadoDeRelance, TITULO_RELANCE, type EntradaRelance } from "@/lib/seguranca/estado-relance";
+import { duasEtapasDe, emailConfirmadoDe, estadoDeRelance, outrasSessoesDe, TITULO_RELANCE, type EntradaRelance } from "@/lib/seguranca/estado-relance";
 
 /**
  * Segurança F1c — o topo de Conta › Segurança: o estado de relance (e-mail, duas etapas, sessões abertas), cada linha
@@ -23,10 +23,8 @@ export function EstadoDeRelance() {
         minhasSessoes(),
       ]);
       if (!vivo) return;
-      const emailOk = u.status === "fulfilled" && Boolean(u.value.data.user?.email_confirmed_at);
-      const duasEtapas = f.status === "fulfilled" && !f.value.error ? Boolean(f.value.data?.totp?.some((x) => x.status === "verified")) : null;
-      const outrasSessoes = s.status === "fulfilled" && s.value.ok ? s.value.sessoes.filter((x) => !x.atual).length : null;
-      setEntrada({ emailOk, duasEtapas, outrasSessoes });
+      // Pista 3 (#4717): leituras puras; sem leitura, null (não afirma).
+      setEntrada({ emailOk: emailConfirmadoDe(u), duasEtapas: duasEtapasDe(f), outrasSessoes: outrasSessoesDe(s) });
     })();
     return () => {
       vivo = false;
