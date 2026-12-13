@@ -36,7 +36,8 @@ test("C2: o ramo do dono continua fora da demonstração", () => {
 });
 
 test("C3: os três ramos do Início mostram o convite", () => {
-  assert.match(ramoMorador, /<ConviteFotoPerfil className="mb-6" \/>/, "morador");
+  // Asserção alterada (E1467, 12/12): no Início do morador o perfil, numa frase só, fecha a tela (mockup aprovado).
+  assert.match(ramoMorador, /<ConviteFotoPerfil className="mt-6" \/>/, "morador");
   assert.match(ramoGeral, /\{!demo && <ConviteFotoPerfil className="mb-6" \/>\}/, "geral, fora da demonstração");
   assert.match(ramoDono, /<ConviteFotoPerfil /, "dono");
 });

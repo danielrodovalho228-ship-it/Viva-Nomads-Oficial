@@ -112,14 +112,16 @@ test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
       console.log("ADMIN atalhos:", atalhos.join(" · "), "| todos:", todos.join(" · "));
       expect(atalhos).toContain("Painel admin");
       expect(todos[todos.length - 1]).toBe("Sair");
-      await expect(page.getByTestId("topo-celular"), "sem topo na Conta do admin").toBeHidden();
+      // Asserção alterada (E1467, 12/12): a Conta é uma tela com sessão — o cabeçalho voltou.
+      await expect(page.getByTestId("topo-celular"), "topo na Conta do admin").toBeVisible();
     });
 
     test("MORADOR 390: selo de avisos na aba Conta e na linha Notificações; sem Painel admin; Sair no fim; título Mensagens", async ({ page }) => {
       await page.setViewportSize(M);
       await entrarNaPagina(page, P.morador.email, senha);
       await page.goto("/dashboard");
-      await expect(page.getByTestId("topo-celular")).toBeHidden();
+      // Asserção alterada (E1467 / E1461, 12/12): o cabeçalho com logótipo, sino e foto voltou às telas com sessão.
+      await expect(page.getByTestId("topo-celular")).toBeVisible();
       const selo = barra(page).getByTestId("aba-conta-contagem");
       await expect(selo).toBeVisible({ timeout: 20_000 });
       await expect(selo).toHaveText("3");
@@ -141,7 +143,8 @@ test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
       await page.setViewportSize(M);
       await entrarNaPagina(page, P.dono.email, senha);
       await page.goto("/dashboard");
-      await expect(page.getByTestId("topo-celular")).toBeHidden();
+      // Asserção alterada (E1467 / E1461, 12/12): o cabeçalho com logótipo, sino e foto voltou às telas com sessão.
+      await expect(page.getByTestId("topo-celular")).toBeVisible();
       await expect(barra(page).locator("li")).toHaveCount(6);
       await expect(barra(page).getByText("Interesse", { exact: true })).toBeVisible();
       await expect(barra(page).getByText("Chat", { exact: true })).toBeVisible();
@@ -157,13 +160,14 @@ test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
       expect(todos[todos.length - 1]).toBe("Sair");
     });
 
-    test("PARCEIRO 390: o painel do parceiro sem topo; a Conta tem Parceiro → /dashboard/parceiro", async ({ page }) => {
+    test("PARCEIRO 390: o painel do parceiro com o topo (E1467); a Conta tem Parceiro → /dashboard/parceiro", async ({ page }) => {
       await page.setViewportSize(M);
       await entrarNaPagina(page, P.parc.email, senha);
       await page.goto("/dashboard/parceiro");
       await expect(page).toHaveURL(/\/dashboard\/parceiro/);
       await page.waitForTimeout(1500);
-      await expect(page.getByTestId("topo-celular")).toBeHidden();
+      // Asserção alterada (E1467 / E1461, 12/12): o cabeçalho com logótipo, sino e foto voltou às telas com sessão.
+      await expect(page.getByTestId("topo-celular")).toBeVisible();
       await expect(barra(page)).toBeVisible();
       await page.screenshot({ path: "test-results/t2390-parceiro-390.png" });
       const { menu, atalhos, todos } = await contaItens(page);

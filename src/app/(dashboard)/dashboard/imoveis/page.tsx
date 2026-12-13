@@ -6,6 +6,8 @@ import { meusPedidosDeAjuda } from "@/lib/data/ajuda-publicacao-actions";
 import { donoPodeDecidir, ROTULO_STATUS } from "@/lib/ajuda-publicacao/ajuda";
 import { DecisaoRascunho } from "@/components/property/decisao-rascunho";
 import { MyPropertiesClient } from "./imoveis-client";
+import { cartoesDosMeusImoveis } from "@/lib/data/meus-imoveis-numeros";
+import type { CartaoDoImovel } from "@/lib/painel/imoveis-e-interessados";
 import { TEXTO_RASCUNHO_SALVO } from "@/components/layout/moldura-assistente";
 
 /**
@@ -21,16 +23,20 @@ export default async function MyPropertiesPage({ searchParams }: { searchParams:
   const prontidao: Record<string, Prontidao> = {};
   // 64-B: o motivo de cada pausa (decide se o dono vê "Reativar" ou o caminho da Viva).
   const pausas: Record<string, string | null> = {};
+  // E1467, fatia 2: os números do cartão (interessados, estadias, favoritos) e a linha do nível. Falhou → sem números.
+  let cartoes: Record<string, CartaoDoImovel> = {};
   if (supabase && properties.length) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      const [mapa, { data: motivos }] = await Promise.all([
+      const [mapa, { data: motivos }, lidos] = await Promise.all([
         // E498: rascunho conta a qualificação, como a barra do assistente e o Início.
         prontidaoDosImoveis(supabase, user.id, properties.map((p) => p.id), { qualificacaoDoRascunho: true }),
         supabase.from("properties").select("id, pausa_motivo").eq("owner_id", user.id).eq("status", "paused"),
+        cartoesDosMeusImoveis(user.id, properties).catch(() => ({}) as Record<string, CartaoDoImovel>),
       ]);
+      cartoes = lidos;
       // E508 (D-S2-04): anúncio publicado (no ar ou pausado) não carrega pendência de cadastro na lista — saiu a dica
       // "Informe o tipo de entrada" do topo e o link do cartão. O tipo segue obrigatório para publicar anúncio novo.
       for (const [id, pr] of mapa) prontidao[id] = pr;
@@ -64,7 +70,7 @@ export default async function MyPropertiesPage({ searchParams }: { searchParams:
           <p className="mt-1 text-xs text-muted">Nada vai ao ar sem a sua aprovação.</p>
         </section>
       )}
-      <MyPropertiesClient properties={properties} prontidao={prontidao} pausas={pausas} />
+      <MyPropertiesClient properties={properties} prontidao={prontidao} pausas={pausas} cartoes={cartoes} />
     </>
   );
 }

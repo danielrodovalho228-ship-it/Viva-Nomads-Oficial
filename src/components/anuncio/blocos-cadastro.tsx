@@ -4,7 +4,7 @@ import { TEXTO_ERRO_PERTO, carimboPerto, textoProcurandoPerto } from "@/lib/prox
 import { CampoReais } from "@/components/ui/campo-reais";
 import { Briefcase, MapPin, Percent, Plus, Trash2 } from "lucide-react";
 import type { Proximity } from "@/lib/types";
-import type { LugarProximo } from "@/lib/proximidades/osm";
+import { categoriaDoLugarProximo, type LugarProximo } from "@/lib/proximidades/osm";
 import { ManualProximities } from "@/components/property/manual-proximities";
 import {
   contadorEssenciais,
@@ -16,7 +16,7 @@ import {
 import { itensDisponiveis, MAX_FAIXAS, PCT_MAX, type Negociacao, type LimitesPrivados } from "@/lib/anuncio/negociacao";
 import { TEXTO_TETO_RODADAS } from "@/lib/propostas/regras";
 import { cn, formatBRL } from "@/lib/utils";
-import { MAX_POR_CATEGORIA_PAGINA, ORDEM_CATEGORIAS_PAGINA, buscaNaoRespondeu, textoDistancia } from "@/lib/anuncio/proximidades";
+import { MAX_POR_CATEGORIA_PAGINA, ORDEM_CATEGORIAS_PAGINA, ROTULO_CATEGORIA, buscaNaoRespondeu, textoDistancia } from "@/lib/anuncio/proximidades";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
@@ -32,11 +32,11 @@ import { MarcaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
 
 export const chaveLugar = (l: { tipo?: string | null; nome?: string; name?: string }) => `${l.tipo ?? ""}|${l.nome ?? l.name ?? ""}`;
 
-const ROTULO_CATEGORIA: Record<string, string> = { saude: "Saúde", educacao: "Educação", trabalho: "Trabalho", mercado: "Mercado", transporte: "Transporte" };
-
 /**
- * "O que tem por perto" (prompt 10; PERTO-B; tela do PERTO-A): até 3 lugares por categoria achados pelo OpenStreetMap,
- * com a distância CALCULADA (sem minuto estimado), nas 5 categorias (Saúde, Educação, Trabalho, Mercado, Transporte).
+ * "O que há perto" (prompt 10; PERTO-B; tela do PERTO-A; E1434, mockup aprovado em 11/12/2026): até 3 lugares por
+ * categoria achados pelo OpenStreetMap, com a distância CALCULADA (sem minuto estimado), nas categorias do mockup
+ * (Saúde, Educação, Mercado, Comer e beber, Corpo e bem-estar, Trabalho e serviços, Transporte, Lazer — fonte única em
+ * src/lib/proximidades/osm.ts). Categoria sem lugar: "Nada achado nesta categoria." com "Adicionar um lugar" ali mesmo.
  * Cada lugar tem o interruptor "Mostrar" (desligado = "não mostrar" no anúncio) e "Está errado" (motivo curto que a
  * equipe vê). Três estados, uma mensagem por vez: procurando, a lista por categoria, ou "não achamos" com "Adicionar
  * um lugar". Sem endereço completo, o aviso de completar. Adicionar à mão só o que faltou, com o endereço do lugar.
@@ -81,7 +81,7 @@ export function ProximidadesAutomaticas({
   return (
     <div className="rounded-xl border border-sage-200 p-4" data-testid="proximidades-osm" data-estado={estado}>
       <p className="flex items-center gap-2 text-sm font-semibold text-forest">
-        <MapPin className="h-4 w-4" aria-hidden /> O que tem por perto
+        <MapPin className="h-4 w-4" aria-hidden /> O que há perto
       </p>
       {carregando && (
         <div className="mt-2" data-testid="proximidades-carregando">
@@ -97,7 +97,7 @@ export function ProximidadesAutomaticas({
             </p>
           )}
           <p className="mb-3 text-xs text-muted" data-testid="proximidades-achamos">
-            Achamos pelo endereço, num raio de 2 km. Desligue &quot;Mostrar&quot; no que não quiser no anúncio.
+            Achamos pelo endereço, num raio de 2 km. Desligue o que não quiser mostrar no anúncio.
           </p>
           {/* E259: o mapa não respondeu, mas as referências oficiais da cidade (as do "Tempo até") estão aqui. */}
           {fonte === "ancoras" && (
@@ -113,12 +113,18 @@ export function ProximidadesAutomaticas({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {ORDEM_CATEGORIAS_PAGINA.map((c) => {
               // O mais perto primeiro; até 3 por categoria.
-              const daCategoria = itens!.filter((l) => l.categoria === c).sort((x, y) => (x.distanciaM ?? Infinity) - (y.distanciaM ?? Infinity)).slice(0, MAX_POR_CATEGORIA_PAGINA);
+              // E1434: a categoria sai do tipo (a lista em cache de antes do E1434 traz a academia em "saude").
+              const daCategoria = itens!.filter((l) => categoriaDoLugarProximo(l) === c).sort((x, y) => (x.distanciaM ?? Infinity) - (y.distanciaM ?? Infinity)).slice(0, MAX_POR_CATEGORIA_PAGINA);
               return (
                 <section key={c} aria-label={ROTULO_CATEGORIA[c]} data-testid={`proximidades-cat-${c}`} data-qtd={daCategoria.length}>
                   <h4 className="mb-2 text-sm font-semibold text-ink">{ROTULO_CATEGORIA[c]}</h4>
                   {daCategoria.length === 0 ? (
-                    <p className="text-xs text-muted">Nada achado nesta categoria.</p>
+                    <p className="rounded-xl border border-dashed border-sage-200 px-3 py-2 text-xs text-muted" data-testid="proximidades-vazia-na-cat">
+                      Nada achado nesta categoria.{" "}
+                      <button type="button" onClick={() => setAdicionando(true)} className="underline underline-offset-2 hover:text-ink" data-testid="proximidades-adicionar-na-categoria">
+                        Adicionar um lugar
+                      </button>
+                    </p>
                   ) : (
                     <ul className="space-y-2">
                       {daCategoria.map((l) => (
@@ -165,6 +171,10 @@ export function ProximidadesAutomaticas({
               Adicionar um lugar
             </button>
           )}
+          {/* E1434 (Tela 2). PERTO-B segue: o lugar adicionado leva o endereço e a distância é calculada, nunca digitada. */}
+          <p className="mt-2 text-xs text-muted" data-testid="proximidades-faltou">
+            Faltou algum lugar que você conhece? Adicione com o nome e o endereço: a distância é calculada. Ele entra marcado como indicado por você.
+          </p>
         </div>
       )}
     </div>
@@ -207,7 +217,7 @@ function ItemProximidade({
         dica={
           <span data-testid="proximidade-distancia">
             {textoDistancia(l.distanciaM)}
-            {marcado ? "" : " · não aparece no anúncio"}
+            {marcado ? "" : " · desligado, não aparece"}
           </span>
         }
       />

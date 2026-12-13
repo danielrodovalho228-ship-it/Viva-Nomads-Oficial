@@ -151,7 +151,12 @@ test("A5 contrato anterior à regra (sem proposta e sem cópia): os do anúncio,
   assert.equal(ex.fonte, "anuncio");
   assert.equal(ex.outrosCustosMes, 550);
   assert.equal(leitor.chamadas.n, 1);
+  // #4563, ponto 8: "anterior à regra" é o aceite antes da marca da 0390 (o momento entra na linha da candidatura).
+  db.banco.leads[0].accepted_at = "2026-11-30T12:00:00Z";
   assert.equal(await S.aluguelSemProposta(db.admin, LEAD, 2777), 2777);
+  // Depois da marca, sem a cópia, não há "como antes": lança AceiteSemCopia (nenhum contrato nasce).
+  db.banco.leads[0].accepted_at = "2026-12-12T03:00:00Z";
+  await assert.rejects(S.aluguelSemProposta(db.admin, LEAD, 2777), S.AceiteSemCopia);
 });
 
 test("A6 leitura que falha lança; a tabela ainda sem a 0390 é o caminho de antes", async () => {
