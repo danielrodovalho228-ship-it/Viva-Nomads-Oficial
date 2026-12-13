@@ -36,6 +36,7 @@ import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { MedirInternet } from "@/components/anuncio/medir-internet";
 import { SecaoConfortoEntrada } from "@/components/conforto/secao-conforto-entrada";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { rotuloEstadoItem } from "@/lib/estadia/roteiro-conferencia";
 import { TEXTO_FOTOS_PROTEGIDAS } from "@/lib/protecao/visualizacao";
 import { TEXTO_FOTO_ENTRADA, TEXTO_FOTO_SAIDA, TEXTO_ITEM_SEM_FOTO } from "@/lib/caucao/parecer";
 import { AJUDA_CHAVES, ROTULO_CHAVES } from "@/lib/estadia/chaves";
@@ -288,6 +289,8 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
                 <p className="break-words text-muted">{i.descricao}</p>
                 <p className="text-xs text-muted">
                   {ROTULO_PARTE[i.parte]} · {fmt(i.criadoEm)}
+                  {/* Check-in, tela 3: o estado registrado no roteiro (nulo nos itens antigos e nos do formulário de sempre). */}
+                  {rotuloEstadoItem(i.estado) && <span data-testid="item-estado"> · {rotuloEstadoItem(i.estado)}</span>}
                   {i.precisaReparo && (
                     <span className="font-medium text-ink" data-testid="item-precisa-reparo">
                       {" "}
