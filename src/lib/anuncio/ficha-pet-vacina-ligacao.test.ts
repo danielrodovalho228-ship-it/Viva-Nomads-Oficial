@@ -42,9 +42,13 @@ test("FVL-3 a ficha do morador: a linha do pet, o estado da vacina, o aviso, o p
   assert.match(t, /data-testid="pets-peso"/);
   assert.match(t, /pesoKg: f\.pesoKg,/);
   assert.match(t, /\{p\.carteira && \(/);
-  assert.match(t, /data-testid=\{`pet-validade-\$\{p\.nome\}`\}/);
+  assert.match(t, /data-testid=\{`pet-validade-\$\{pet\.nome\}`\}/);
   assert.match(t, /salvarValidadeCarteira\(/);
-  assert.match(t, /onChange=\{\(e\) => void gravarValidade\(p\.id, e\.target\.value\)\}/);
+  assert.match(t, /<ValidadeCarteira pet=\{p\} aoGravar=\{\(v\) => gravarValidade\(p\.id, v\)\} \/>/);
+  const v = corpo(t, "function ValidadeCarteira(");
+  assert.match(v, /<CampoData/);
+  assert.match(v, /if \(e\.target\.value\) void aoGravar\(e\.target\.value\);/);
+  assert.doesNotMatch(t, /type="date"/);
   assert.match(t, /const r = await salvarValidadeCarteira\(petId, valor\)/);
   assert.match(t, /\{TEXTO_PETS_VAZIO\}/);
 });

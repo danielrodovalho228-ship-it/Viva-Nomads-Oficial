@@ -5,6 +5,7 @@ import { Camera, PawPrint, Trash2, X } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { BlocoOpcional } from "@/components/ui/bloco-opcional";
+import { CampoData } from "@/components/ui/campo-data";
 import { textosToggle, toggleInicial } from "@/lib/ui/bloco-opcional";
 import { ROTULO_ESPECIE, ROTULO_PORTE, ESPECIES_PET, PORTES_PET, MAX_PETS } from "@/lib/anuncio/pets-regras";
 import { MAX_FOTOS_PET, podeAdicionarFotoPet, type TipoFotoPet } from "@/lib/anuncio/ficha-pet-fotos";
@@ -211,14 +212,7 @@ export function PetsFicha() {
                     {p.carteira && (
                       <label className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="font-medium text-ink">Válida até</span>
-                        <input
-                          type="date"
-                          className="rounded-lg border border-sage-200 px-2 py-1 text-xs text-ink"
-                          defaultValue={p.validaAte ?? ""}
-                          aria-label={`Validade da carteira de vacina de ${p.nome}`}
-                          data-testid={`pet-validade-${p.nome}`}
-                          onChange={(e) => void gravarValidade(p.id, e.target.value)}
-                        />
+                        <ValidadeCarteira pet={p} aoGravar={(v) => gravarValidade(p.id, v)} />
                       </label>
                     )}
                   </div>
@@ -292,5 +286,27 @@ export function PetsFicha() {
         </BlocoOpcional>
       </Panel>
     </section>
+  );
+}
+
+/**
+ * E1464: a validade da carteira, no campo de data da casa (calendário em pt-BR, E136). O texto fica no campo enquanto se
+ * digita; só a data completa grava (o campo manda "" a cada dígito incompleto — gravar isso apagaria a validade).
+ */
+function ValidadeCarteira({ pet, aoGravar }: { pet: PetSalvo; aoGravar: (iso: string) => Promise<void> }) {
+  const [valor, setValor] = useState(pet.validaAte ?? "");
+  return (
+    <span className="block w-40">
+      <CampoData
+        value={valor}
+        onChange={(e) => {
+          setValor(e.target.value);
+          if (e.target.value) void aoGravar(e.target.value);
+        }}
+        aria-label={`Validade da carteira de vacina de ${pet.nome}`}
+        data-testid={`pet-validade-${pet.nome}`}
+        className="rounded-lg border border-sage-200 px-2 py-1 text-xs text-ink"
+      />
+    </span>
   );
 }

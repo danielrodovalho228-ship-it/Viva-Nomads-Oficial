@@ -16,6 +16,8 @@ const morador = { email: `mor.pets.${sufixo}@lab.vivanomads.test`, nome: "Marina
 const ids: string[] = [];
 
 const isoDaqui = (dias: number) => new Date(Date.now() - 3 * 3_600_000 + dias * 86_400_000).toISOString().slice(0, 10);
+// O campo de data da casa (CampoData, E136) recebe o texto em dd/mm/aaaa no computador.
+const br = (iso: string) => iso.split("-").reverse().join("/");
 
 test.describe("T2469 — Minha conta F4: os pets", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -53,7 +55,7 @@ test.describe("T2469 — Minha conta F4: os pets", () => {
     await expect(thor.getByText("Carteira de vacina enviada")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("pet-vacinacao-Thor")).toHaveAttribute("data-estado", "sem_validade");
     const validade = isoDaqui(365);
-    await page.getByTestId("pet-validade-Thor").fill(validade);
+    await page.getByTestId("pet-validade-Thor").fill(br(validade));
     await expect(page.getByTestId("pet-vacinacao-Thor")).toHaveAttribute("data-estado", "valida", { timeout: 15_000 });
     await expect(page.getByTestId("pet-vacinacao-Thor")).toContainText("Vacinação em dia");
     await expect(page.getByTestId("pet-vacinacao-aviso-Thor")).toHaveCount(0);
@@ -65,7 +67,7 @@ test.describe("T2469 — Minha conta F4: os pets", () => {
   test("3. a validade a chegar ao fim avisa; tirar a carteira limpa a validade", async ({ browser }) => {
     const page = await entrar(browser, morador.email, senha);
     await page.goto("/dashboard/conta/perfil#pets", { waitUntil: "networkidle" });
-    await page.getByTestId("pet-validade-Thor").fill(isoDaqui(10));
+    await page.getByTestId("pet-validade-Thor").fill(br(isoDaqui(10)));
     await expect(page.getByTestId("pet-vacinacao-Thor")).toHaveAttribute("data-estado", "a_vencer", { timeout: 15_000 });
     await expect(page.getByTestId("pet-vacinacao-aviso-Thor")).toHaveText("A validade da carteira está chegando ao fim. Atualize a foto da carteira.");
     await page.getByRole("button", { name: "Remover carteira de vacina de Thor" }).click();
