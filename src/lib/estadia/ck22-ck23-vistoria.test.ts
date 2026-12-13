@@ -105,3 +105,8 @@ test("CK-23: a barra de abas da Estadia não fica por cima das telas da vistoria
   const topo = ler("src/components/layout/topo-dono.tsx");
   assert.match(topo, /export function SubabasPainel[^\n]*\n\s*if \(!subabasNaRota\(pathname\)\) return null;/);
 });
+
+test("CK-22: na página do contrato, a secção da vistoria (o destino de 'Conferir e responder') chama-se Vistoria de entrada e saída", () => {
+  const f = ler("src/components/contrato/contrato-detalhe.tsx");
+  assert.match(f, /<h2 className="font-title text-base font-semibold text-ink">Vistoria de entrada e saída<\/h2>/);
+});
