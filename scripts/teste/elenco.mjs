@@ -89,11 +89,12 @@ export const IMOVEIS_DA_SEMENTE = [
   },
   // Preparação do Gerente para a Z-064 (perna da contraproposta): um anúncio DEDICADO de preço NEGOCIÁVEL, do
   // proprietario2, sem contrato, para a conta do Zeus se candidatar e negociar. O valor é o já normalizado pela regra do
-  // produto (src/lib/anuncio/negociacao.ts).
+  // produto (src/lib/anuncio/negociacao.ts). Resposta do Gerente: só o valor mensal é negociável e não há valor mínimo;
+  // meses e data de entrada são termos da proposta, no fluxo que já existe.
   {
     titulo: "[semente] Imóvel 6 — Proprietário 2 (negociável, Z-064)",
     dono: PROPRIETARIO2,
-    campos: { negociacao: { aceita: true, itens: ["valor_mensal", "meses", "data_entrada"], descontos: [] } },
+    campos: { negociacao: { aceita: true, itens: ["valor_mensal"], descontos: [] } },
   },
   // Preparação do Gerente para a Z-067: uma estadia LIVRE e ASSINADA do Zeus com o proprietario2, num imóvel só dela
   // (o contrato-semente do Imóvel 4 fica intocado). Nasce assinada pelas duas partes; a semente nunca lhe renova as datas.

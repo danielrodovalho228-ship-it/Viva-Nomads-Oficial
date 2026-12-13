@@ -20,14 +20,18 @@ const Z067 = "[semente] Imóvel 7 — Proprietário 2 (estadia do Zeus, Z-067)";
 const IMOVEL4 = "[semente] Imóvel 4 — Paulo Essencial (entrada futura)";
 const EXCECOES = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
 
-test("Z-064: o anúncio dedicado é do proprietario2, publicado, sem contrato, e a negociação é aceita (valor mensal incluído)", () => {
+test("Z-064: o anúncio dedicado é do proprietario2, publicado, sem contrato, negociável só no valor mensal e sem valor mínimo", () => {
   const im = IMOVEIS_DA_SEMENTE.find((i) => i.titulo === Z064);
   assert.ok(im, Z064);
   assert.equal(im.dono, PROPRIETARIO2);
   assert.equal(im.contratoCom, undefined, "sem contrato: a conta do Zeus candidata-se e negoceia");
   const n = normalizarNegociacao(im.campos?.negociacao);
   assert.equal(n.aceita, true);
-  assert.ok(n.itens.includes("valor_mensal"));
+  // Resposta do Gerente: o único item negociável é o valor mensal (meses e data de entrada são termos da proposta, no
+  // fluxo que já existe); sem valor mínimo de negociação (nenhum limite gravado).
+  assert.deepEqual(n.itens, ["valor_mensal"]);
+  assert.deepEqual(n.descontos, []);
+  assert.equal("limites" in (im.campos ?? {}), false);
   assert.deepEqual(n, im.campos?.negociacao, "o valor gravado já é o normalizado pela regra do produto");
   assert.notEqual(im.campos?.status, "draft");
 });
