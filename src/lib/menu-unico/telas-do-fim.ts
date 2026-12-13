@@ -1,0 +1,30 @@
+/*
+  E1427 produção (Gerente, 12/12/2026): os textos e os destinos das quatro telas novas do fim do menu único, do mockup
+  aprovado docs/mockups/menu-destinos-celular.html (ramo `mockups`): Fale com a Viva (15), Avalie o aplicativo (16),
+  Configurações (17) e Sair (18). PURO (node --test). Os textos são os do mockup; onde ele contradiz uma regra da casa,
+  vale a regra e a diferença fica escrita aqui e nas Dúvidas do PR #4618.
+*/
+import { PRAZOS, PROMESSA_HUMANA_H } from "../../config/atendimento.ts";
+import { hrefDoTema } from "../ajuda/temas.ts";
+import { HREF_FALE_COM_A_VIVA } from "../ajuda/rotas.ts";
+
+/* Tela 15 — Fale com a Viva: a central de ajuda dentro da Viva. */
+
+export const HREF_TELA_FALE = "/dashboard/fale-com-a-viva";
+
+/** Os temas do mockup, cada um na página do tema da Central de ajuda (E84) que trata do assunto. */
+export const TEMAS_DA_FALE: readonly { rotulo: string; href: string }[] = [
+  { rotulo: "Contratos e pagamentos", href: hrefDoTema("contratos") },
+  { rotulo: "A minha estadia", href: hrefDoTema("morador") },
+  { rotulo: "Anunciar uma casa", href: hrefDoTema("proprietarios") },
+  { rotulo: "Segurança e confiança", href: hrefDoTema("seguranca") },
+];
+
+/** Os prazos vêm da fonte única do atendimento (E1385: nunca escritos à mão): urgente (P1) e o de uma pessoa. */
+export const TEXTO_FALAR_COM_A_EQUIPE = `Escreve aqui e a equipe responde dentro da Viva. Assuntos urgentes da estadia têm resposta em até ${PRAZOS.p1.primeiraResposta} horas; os outros, em até ${PROMESSA_HUMANA_H} horas.`;
+
+/** O mockup diz "liga 190"; a regra da Central de ajuda é 193 (bombeiros) ou 190 — para gás e fogo, o 193 primeiro. */
+export const TEXTO_EMERGENCIA = "Gás, fogo ou perigo: liga 193 ou 190 primeiro. O chamado da estadia não é para emergências.";
+
+/** "Enviar mensagem à equipe": a conversa e o chamado que já existem (Fale com a Viva, E84). */
+export const HREF_ENVIAR_MENSAGEM = HREF_FALE_COM_A_VIVA;
