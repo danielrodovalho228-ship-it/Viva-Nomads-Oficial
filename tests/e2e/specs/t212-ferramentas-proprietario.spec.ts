@@ -181,6 +181,7 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       // O total do contrato inclui o condomínio (R$ 300/mês), mas a base da taxa continua R$ 3.200 × 4.
       await expect(d.getByTestId("resumo-total-contrato")).not.toHaveText(/^R\$\s?12\.800$/);
       await expect(d.getByTestId("proposta-taxa-dono")).toContainText("Taxa de serviço: 12% sobre o valor mensal × meses (R$ 3.200 × 4 = R$ 12.800) = R$ 1.536");
+      await d.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
       await d.getByTestId("enviar-proposta").click();
       await d.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 20_000 });
       await expect(d.getByTestId("proposta-taxa")).toContainText("(R$ 3.200 × 4 = R$ 12.800) = R$ 1.536");

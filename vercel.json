@@ -20,6 +20,7 @@
     { "path": "/api/cron/contratos-sem-taxa", "schedule": "20 * * * *" },
     { "path": "/api/cron/assinatura-entrada", "schedule": "35 * * * *" },
     { "path": "/api/cron/devolucao-caucao", "schedule": "40 * * * *" },
-    { "path": "/api/cron/vigia-suite", "schedule": "32 7,15,23 * * *" }
+    { "path": "/api/cron/vigia-suite", "schedule": "32 7,15,23 * * *" },
+    { "path": "/api/cron/documentos-pagamentos", "schedule": "47 10 * * *" }
   ]
 }

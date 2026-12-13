@@ -195,7 +195,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Documento do morador",
         paragrafos: [
-          "Tenha à mão um documento oficial com foto. Ele é enviado dentro da plataforma, e você acompanha a análise no seu painel. Não envie documento por mensagem nem por e-mail comum.",
+          "Tenha à mão um documento oficial com foto. A verificação de identidade dentro da plataforma está em preparação e ainda não funciona para contas reais. Não envie documento por mensagem nem por e-mail comum.",
         ],
       },
       {
@@ -206,7 +206,7 @@ export const GUIAS: Guia[] = [
       },
       {
         titulo: "Se pedirem algo diferente",
-        paragrafos: ["Se alguém pedir documento ou pagamento por fora da plataforma, pare e leia /seguranca."],
+        paragrafos: ["Se alguém pedir documento fora da plataforma, ou pagamento que não está no contrato nem foi combinado na conversa da Viva, pare e leia /seguranca."],
       },
     ],
   },

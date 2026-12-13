@@ -17,7 +17,7 @@ export const TITULO_AVALIACAO_TESTE = "Como é a avaliação de teste";
 export const PASSOS_AVALIACAO_TESTE = [
   "Depois da aprovação, a Viva marca a sua avaliação de teste num imóvel de teste.",
   "Você faz a avaliação pelo checklist da Viva e emite o laudo pelo modelo da Viva, como numa avaliação real.",
-  "A Viva revisa a avaliação. Depois da revisão, com a identidade verificada, você fica ativo e aparece na lista de avaliadores da sua cidade.",
+  "A Viva revisa a avaliação. Depois da revisão, com a identidade verificada (a verificação está em preparação), você fica ativo e aparece na lista de avaliadores da sua cidade.",
 ] as const;
 
 export const TITULO_LAUDO = "O que o laudo traz";
