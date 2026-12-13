@@ -957,15 +957,15 @@ export async function listMyProperties(opcoes: { exigir?: boolean } = {}): Promi
   // apagado ficava sem foto, embora o draft_data tivesse a foto real.
   // Jornadas do Zeus (Z3): o RASCUNHO mostra o total por mês do que o dono preencheu (o draft_data, o mesmo da revisão
   // do assistente), não o das colunas, que só se gravam ao publicar. O publicado e o pausado leem as colunas.
-  const semCapa = new Set(lista.filter((p) => !(p.photos ?? []).some(ehUrlDeImagem)).map((p) => p.id));
+  const semCapa = lista.filter((p) => !(p.photos ?? []).some(ehUrlDeImagem));
   await Promise.all(
     lista
-      .filter((p) => semCapa.has(p.id) || p.status === "draft")
+      .filter((p) => semCapa.includes(p) || p.status === "draft")
       .map(async (p) => {
         const { data: priv } = await supabase.rpc("property_private_details", { prop_id: p.id });
         const row = (Array.isArray(priv) ? priv[0] : priv) as { draft_data?: unknown } | null;
         const draft = row?.draft_data && typeof row.draft_data === "object" ? (row.draft_data as Record<string, unknown>) : null;
-        if (semCapa.has(p.id)) {
+        if (semCapa.includes(p)) {
           const capa = capaDoDraftData(row?.draft_data ?? null, user.id, existentes);
           if (capa) p.photos = [capa];
         }
