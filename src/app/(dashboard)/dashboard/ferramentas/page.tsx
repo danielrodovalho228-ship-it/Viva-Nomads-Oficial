@@ -27,9 +27,9 @@ import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
 import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
-import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
-import { listMyProperties } from "@/lib/data/properties";
+import { temImovelAnunciado } from "@/lib/data/menu-actions";
 import { FERRAMENTAS_SEM_CASA } from "@/lib/ferramentas/comparar";
 
 /*
@@ -148,10 +148,11 @@ function CardFerramenta({ f }: { f: Ferramenta }) {
 }
 
 export default async function FerramentasPage() {
-  // E1471, fatia 4: o estado sem casas. Só quando a leitura diz "nenhuma casa" (uma falha não vira "sem casa"); os
-  // cartões continuam todos — a cura E1467 (Ganhos sempre dentro) não muda.
-  const casas = await listMyProperties().catch(() => null);
-  const semCasa = casas !== null && casas.length === 0;
+  // Cura da Pista 3 (#4662): a mesma leitura do menu (temImovelAnunciado); sem casa, só as de decidir. Uma falha de
+  // leitura não vira "sem casa": mostra tudo, como antes.
+  const temImovel = await temImovelAnunciado({ exigir: true }).catch(() => true);
+  // E1471, fatia 4: o estado sem casas — o grupo do dia a dia fica só com o aviso e o "Anunciar imóvel".
+  const semCasa = !temImovel;
   return (
     <div>
       <PageTitle
@@ -162,7 +163,9 @@ export default async function FerramentasPage() {
       <div className="space-y-12">
         {GRUPOS_FERRAMENTAS.map((g) => {
           const foto = FOTOS_FERRAMENTAS[FOTO_DO_GRUPO[g.id]];
-          const itens: Ferramenta[] = FERRAMENTAS_DONO.filter((f) => f.grupo === g.id).map((f) => ({ href: f.href, titulo: f.rotulo, texto: f.descricao, icone: ICONE[f.id] }));
+          const itens: Ferramenta[] = ferramentasVisiveis({ temImovel }).filter((f) => f.grupo === g.id).map((f) => ({ href: f.href, titulo: f.rotulo, texto: f.descricao, icone: ICONE[f.id] }));
+          const avisoSemCasa = semCasa && g.id === "dia";
+          if (itens.length === 0 && !avisoSemCasa) return null; // um grupo sem cartões não aparece vazio
           return (
             <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid="ferramentas-grupo" data-grupo={g.id}>
               <div className="mb-4">
@@ -170,7 +173,7 @@ export default async function FerramentasPage() {
                   {g.titulo}
                 </h2>
                 <p className="text-sm text-muted">{g.texto}</p>
-                {semCasa && g.id === "dia" && (
+                {avisoSemCasa && (
                   <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-sage-200 bg-white p-4" data-testid="ferramentas-sem-casa">
                     <p className="min-w-0 flex-1 text-sm text-ink">{FERRAMENTAS_SEM_CASA}</p>
                     <ButtonLink href="/dashboard/imoveis/novo" variant="secondary" size="sm">
@@ -179,7 +182,8 @@ export default async function FerramentasPage() {
                   </div>
                 )}
               </div>
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              {itens.length > 0 && (
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-surface-2 lg:aspect-auto lg:min-h-full">
                   <Image
                     src={foto.src}
@@ -198,7 +202,8 @@ export default async function FerramentasPage() {
                     <CardFerramenta key={f.titulo} f={f} />
                   ))}
                 </div>
-              </div>
+                </div>
+              )}
             </section>
           );
         })}

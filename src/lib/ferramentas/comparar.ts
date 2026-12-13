@@ -58,4 +58,4 @@ export const SEM_CASAS = {
 export const UMA_CASA = "Com a segunda casa, a comparação fica lado a lado.";
 
 /** Todas as ferramentas, sem casa: o aviso no grupo do dia a dia (os cartões continuam todos). PROPOSTA DE TEXTO. */
-export const FERRAMENTAS_SEM_CASA = "Estas ganham os seus números com a sua primeira casa. Até lá, as de decidir já funcionam com o que você digitar.";
+export const FERRAMENTAS_SEM_CASA = "Ganhos, agenda e recibos aparecem aqui com a sua primeira casa. Até lá, as de decidir já funcionam com o que você digitar.";

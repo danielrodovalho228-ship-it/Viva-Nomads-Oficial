@@ -12,7 +12,7 @@
 */
 import type { Decisao } from "./decisoes.ts";
 import type { ChecklistAtivacao } from "../onboarding/ativacao.ts";
-import { FERRAMENTAS_DONO } from "../../config/ferramentas-dono.ts";
+import { ferramentasVisiveis } from "../../config/ferramentas-dono.ts";
 
 export interface ItemPassoDono {
   rotulo: string;
@@ -164,4 +164,9 @@ export const PECA_NA_VIVA_MORADOR = {
 
 // E1471, fatia 1: o cartão do Início leva ao MESMO conjunto do menu e de "Todas as ferramentas" — a fonte única
 // (config/ferramentas-dono.ts), com os Ganhos sempre dentro.
-export const ATALHOS_INICIO_DONO = FERRAMENTAS_DONO.map((f) => ({ id: f.id, rotulo: f.rotulo, texto: f.texto, href: f.href }));
+// Cura da Pista 3 (#4662): o cartão lê a regra do contexto — sem casa, só as de decidir (a mesma do menu e da página).
+export function atalhosDoInicio(ctx: { temImovel: boolean }) {
+  return ferramentasVisiveis(ctx).map((f) => ({ id: f.id, rotulo: f.rotulo, texto: f.texto, href: f.href }));
+}
+/** O conjunto inteiro (com casa): o que o cartão mostra a um dono com a primeira casa. */
+export const ATALHOS_INICIO_DONO = atalhosDoInicio({ temImovel: true });
