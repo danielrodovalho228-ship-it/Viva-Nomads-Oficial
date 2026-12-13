@@ -38,9 +38,10 @@ test("E340 — uma aba acesa por vez: a da seção; sem seção medida, a 1ª (E
   assert.equal(abaAtivaPainel(ABAS_PARCEIRO, "/dashboard/servicos/pedidos/x", "ganhos")?.id, "pedidos");
 });
 
-test("E340 — o topo do computador e a barra do celular usam a seção visível", () => {
+// ASSERÇÃO ALTERADA (E1427, menu único): o topo do computador já não tem abas (tudo está no ≡); fica a barra do celular.
+test("E340 — a barra do celular usa a seção visível", () => {
   const topo = readFileSync(new URL("./topo-dono.tsx", import.meta.url), "utf8");
-  assert.match(topo, /const ativa = abaAtivaPainel\(p\.abas, p\.pathname, secao\);/);
+  assert.doesNotMatch(topo.slice(topo.indexOf("export function TopoPainel"), topo.indexOf("export function Sino")), /abaAtivaPainel/);
   const barra = readFileSync(new URL("./mobile-tab-bar.tsx", import.meta.url), "utf8");
   // E460: a barra usa a mesma regra do topo (ancoraAtiva), sem "pedidos" fixo.
   assert.match(barra, /if \(ancora\) return ancoraAtiva\(tabs, pathname, secao\) === ancora;/);

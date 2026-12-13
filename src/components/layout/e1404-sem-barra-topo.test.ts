@@ -62,9 +62,10 @@ test("a tela Conta absorve o menu do avatar: troca de modo, Parceiro, Ajuda e Pa
   assert.deepEqual(atalhosDaConta(itensDaConta("morador", { temImovel: false })).map((i) => i.id), ["ajuda"]);
 });
 
-test("o topo público some abaixo de 768 px (fica no tablet e no computador)", () => {
+// ASSERÇÃO ALTERADA (E1427, menu único): sem sessão o topo público segue fora do celular; com sessão fica (a faixa do menu).
+test("o topo público some abaixo de 768 px sem sessão (fica no tablet e no computador)", () => {
   const nav = ler("./navbar.tsx");
-  assert.match(nav, /<header className=\{cn\("sticky top-0 z-40 max-md:hidden /);
+  assert.match(nav, /<header className=\{cn\("sticky top-0 z-40 border-b bg-white transition-shadow", !loggedIn && "max-md:hidden"/);
 });
 
 // Asserção alterada (E1467 / E1461, 12/12): o cabeçalho com logótipo, sino e foto volta a TODAS as telas com sessão,
@@ -74,7 +75,8 @@ test("o topo do painel fica no celular em todas as telas com sessão (E1467)", (
   assert.doesNotMatch(casca, /semTopoNoCelular/);
   assert.match(casca, /papelTopo && "lg:hidden"\)\} data-testid="topo-celular">/);
   assert.match(casca, /<Logo prefetch=\{false\} className="min-h-11 lg:hidden" \/>/);
-  assert.match(casca, /<Sino px=\{`\$\{prefixoPapel\(papelTopo\)\}-celular`\} \/>/);
+  // ASSERÇÃO ALTERADA (E1427): o sino vem na faixa do menu único, com o mesmo prefixo "-celular".
+  assert.match(casca, /<FaixaDaSessao px=\{`\$\{prefixoPapel\(papelTopo\)\}-celular`\}/);
 });
 
 test("a barra de baixo: aba Entrar/Conta só no site (o app tem o seu cabeçalho), nomes curtos, selo dos avisos", () => {

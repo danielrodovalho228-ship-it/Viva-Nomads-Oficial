@@ -109,7 +109,7 @@ test("2. a conta real → o menu: morador sempre; dono = já anunciou; avaliador
   assert.equal(papeisDaConta(contaDoMenu({ ...base, temImovel: true })), "Proprietário e morador");
   assert.equal(papeisDaConta(contaDoMenu({ ...base, temImovel: true, parceiroAprovado: true })), "Proprietário, morador e avaliador");
   // Os números que a casca já lê (contadores do painel e avisos do sino); o que não tem fonte fica 0 (o número não aparece).
-  assert.deepEqual(contagensDoMenu({ propostasAguardando: 2, contratosParaAssinar: 1 }, 5), { mensagens: 0, interessados: 0, avisos: 5, propostas: 2, pedidos: 0, contratos: 1 });
+  assert.deepEqual(contagensDoMenu({ propostasAguardando: 2 }, 5), { mensagens: 0, interessados: 0, avisos: 5, propostas: 2, pedidos: 0, contratos: 0 });
 });
 
 test("3. a faixa: sino · foto · ≡ (≡ no fim); a foto é um link ao Perfil e não abre o menu", () => {

@@ -103,8 +103,8 @@ test("I7: o cabeçalho com logótipo, sino com contador e foto volta a todas as 
   await regras();
   const casca = fonte("src/components/layout/dashboard-shell.tsx");
   assert.doesNotMatch(casca, /max-md:hidden/, "o topo do painel já não some abaixo de 768 px");
-  assert.match(casca, /<Sino px=\{`\$\{prefixoPapel\(papelTopo\)\}-celular`\} \/>/);
-  assert.match(casca, /<MenuConta px=\{prefixoPapel\(papelTopo\)\} nome=\{nomeAvatar\} foto=\{fotoNav\}/);
+  // ASSERÇÃO ALTERADA (E1427): o sino e a foto vêm na faixa do menu único (o "Conta ▾" do avatar saiu para o ≡).
+  assert.match(casca, /<FaixaDaSessao px=\{`\$\{prefixoPapel\(papelTopo\)\}-celular`\} nome=\{nomeAvatar\} foto=\{fotoNav\}/);
   const sino = fonte("src/components/painel/sino-avisos.tsx");
   assert.match(sino, /data-testid=\{`sino-\$\{px\}-contagem`\}/, "o sino tem o contador");
 });

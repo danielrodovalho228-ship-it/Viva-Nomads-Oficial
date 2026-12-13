@@ -32,5 +32,7 @@ test("a casca usa a regra e guarda a leitura por conta (outra conta no aparelho 
 test("o sino aparece também nas telas da Conta (topo do computador)", () => {
   const topo = ler("components/layout/topo-dono.tsx");
   assert.doesNotMatch(topo, /secaoDaRota\(p\.pathname\) === null && <Sino/);
-  assert.match(topo, /<Sino px=\{px\} notificacoes=\{p\.notificacoes\} \/>\s*<MenuConta/);
+  // ASSERÇÃO ALTERADA (E1427): o sino vive na faixa do menu único (FaixaDaSessao), sempre montada no topo.
+  assert.match(topo, /<FaixaDaSessao px=\{px\}/);
+  assert.match(ler("components/menu-unico/faixa-sessao.tsx"), /<SinoAvisos px=\{px\} \/>/);
 });
