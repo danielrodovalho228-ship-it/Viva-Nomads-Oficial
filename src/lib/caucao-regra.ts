@@ -15,5 +15,11 @@ export const REGRA_CAUCAO_BASE = `${Math.round(REGRAS_CONTRATO.caucaoFracaoBloco
 /** "50% do aluguel da estadia, no máximo 3 vezes o valor mensal" — a regra inteira, sem ponto final. */
 export const REGRA_CAUCAO = `${REGRA_CAUCAO_BASE}, no máximo ${REGRAS_CONTRATO.caucaoMaxAlugueis} vezes o valor mensal`;
 
+/**
+ * Pacote 2 do coordenador (11/12): a caução cobra-se por bloco do contrato — o complemento da regra no cadastro (Preço e
+ * revisão), para o dono não ler "a estadia toda de uma vez". A mesma conta de sempre (caucaoFracaoBloco por bloco, até o teto).
+ */
+export const REGRA_CAUCAO_POR_BLOCO = "paga no início de cada bloco do contrato, até o teto";
+
 /** A regra como frase, para a explicação "Como funciona a caução" do painel. */
 export const REGRA_CAUCAO_FRASE = `${REGRA_CAUCAO}; devolvível ao fim da estadia.`;

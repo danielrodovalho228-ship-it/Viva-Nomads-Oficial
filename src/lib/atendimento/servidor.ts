@@ -185,7 +185,7 @@ export async function registrarMensagemDaPessoa(
 }
 
 // ── Manutenção (formulário e Viva usam a MESMA regra) ──────────────────────
-const CATEGORIAS_SO = ["hidraulica", "eletrica", "eletrodomesticos", "estrutura", "internet", "outros"] as const;
+const CATEGORIAS_SO = ["hidraulica", "eletrica", "eletrodomesticos", "estrutura", "internet", "outros", "chaves_acesso", "limpeza"] as const;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface OrdemCriada {

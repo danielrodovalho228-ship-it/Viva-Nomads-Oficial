@@ -21,7 +21,8 @@ test("JSON-LD: Organization/WebSite, FAQPage, oferta da regra única e lista só
   const oferta = ofertaRegraUnica(URL_SITE);
   assert.equal(oferta.price, 0);
   assert.equal(oferta.priceCurrency, "BRL");
-  assert.match(oferta.description, /12% sobre o valor total do contrato fechado/);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): a oferta é a regra única, agora "de 12% a 6% … pela faixa de imóveis ativos".
+  assert.match(oferta.description, /de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos/);
   assert.doesNotMatch(JSON.stringify(oferta), /Essencial|Profissional|Gestor/);
   const lista = listaImoveis(URL_SITE, [{ id: "ube-001", title: "Exemplo" }, { id: "11111111-1111-4111-8111-111111111111", title: "Real" }], (id) => id.startsWith("ube-"));
   assert.equal(lista.numberOfItems, 1);
@@ -135,6 +136,8 @@ test("h1: a Visão geral tem um título principal para todos os papéis (varredu
   // Prompt 42/43: o h1 são as decisões de hoje de todos os papéis ("Hoje você tem N decisões" / "Nada pede sua decisão hoje").
   assert.match(inicio, /<PageTitle\s+title=\{tituloDecisoes\(decisoes\.length\)\}/);
   // E167: o Início só do morador (modo morador) tem o próprio título; cada ramo desenha UM h1 (só um ramo aparece).
-  assert.match(inicio, /<PageTitle\s+title=\{tituloDecisoes\(doMorador\.length\)\}/);
-  assert.equal((src.match(/<PageTitle\b/g) ?? []).length, 2, "um h1 por ramo da Visão geral");
+  // Asserção alterada (E1467, 12/12): o Início do morador abre com o cartão "Pede a sua decisão" (mockup aprovado); o h1
+  // do ramo continua, com o mesmo texto, só para o leitor de ecrã.
+  assert.match(inicio, /<h1 className="sr-only">\{tituloDecisoes\(doMorador\.length\)\}<\/h1>/);
+  assert.equal((src.match(/<PageTitle\b/g) ?? []).length, 1, "um h1 por ramo da Visão geral");
 });
