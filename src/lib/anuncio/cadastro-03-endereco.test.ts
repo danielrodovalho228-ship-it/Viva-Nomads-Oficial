@@ -15,7 +15,8 @@ const etapa = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx");
 test("o resumo e o mapa do bairro saíram; a privacidade é a ajuda da etapa; textos sem vocabulário proibido", () => {
   assert.ok(!existsSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/resumo-endereco.tsx", import.meta.url)), "o resumo do mockup 03 saiu");
   assert.doesNotMatch(etapa, /ResumoEndereco|endereco-privacidade|Mapa do bairro|Confira se o endereço/);
-  assert.match(ler("lib/prototipos/cadastro/textos.ts"), /3: FRASE_ENDERECO_EXATO,/);
+  // E1432: a privacidade é o aviso que abre a etapa (aviso-endereco-protegido) e a vista pública; a ajuda diz o que fazer.
+  assert.match(ler("lib/prototipos/cadastro/textos.ts"), /3: AJUDA_ENDERECO,/);
   assert.match(ler("lib/cadastro-v2/moldura.ts"), /FRASE_ENDERECO_EXATO = "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial\.";/);
   for (const t of [etapa, ler("components/cadastro-v2/etapa-endereco.tsx")]) assert.doesNotMatch(t, /h[oó]spede|reserva|temporada|check-in/i);
 });
