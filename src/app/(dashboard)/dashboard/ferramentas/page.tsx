@@ -24,7 +24,8 @@ import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
 import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
-import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { temImovelAnunciado } from "@/lib/data/menu-actions";
 
 /*
   E1471, fatia 1 (ferramentas do proprietário, mockups aprovados pelo Daniel em 12/12/2026): "Todas as ferramentas" em
@@ -138,7 +139,10 @@ function CardFerramenta({ f }: { f: Ferramenta }) {
   );
 }
 
-export default function FerramentasPage() {
+export default async function FerramentasPage() {
+  // Cura da Pista 3 (#4662): a mesma leitura do menu (temImovelAnunciado); sem casa, só as de decidir. Uma falha de
+  // leitura não vira "sem casa": mostra tudo, como antes.
+  const temImovel = await temImovelAnunciado({ exigir: true }).catch(() => true);
   return (
     <div>
       <PageTitle
@@ -149,7 +153,8 @@ export default function FerramentasPage() {
       <div className="space-y-12">
         {GRUPOS_FERRAMENTAS.map((g) => {
           const foto = FOTOS_FERRAMENTAS[FOTO_DO_GRUPO[g.id]];
-          const itens: Ferramenta[] = FERRAMENTAS_DONO.filter((f) => f.grupo === g.id).map((f) => ({ href: f.href, titulo: f.rotulo, texto: f.descricao, icone: ICONE[f.id] }));
+          const itens: Ferramenta[] = ferramentasVisiveis({ temImovel }).filter((f) => f.grupo === g.id).map((f) => ({ href: f.href, titulo: f.rotulo, texto: f.descricao, icone: ICONE[f.id] }));
+          if (itens.length === 0) return null; // sem casa, o grupo do dia a dia não aparece vazio
           return (
             <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid="ferramentas-grupo" data-grupo={g.id}>
               <div className="mb-4">

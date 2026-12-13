@@ -63,7 +63,8 @@ test("C1c 'Todas as ferramentas' tem o cartão de Ganhos (link fixo, não depend
   assert.match(dono.slice(dono.lastIndexOf("{", i), i), /rotulo: "Ganhos"/);
   assert.equal(dono.split(`href: "${GANHOS}"`).length - 1, 1, "um só Ganhos");
   const f = fonte("src/app/(dashboard)/dashboard/ferramentas/page.tsx");
-  assert.match(f, /FERRAMENTAS_DONO\.filter\(\(f\) => f\.grupo === g\.id\)/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): a página filtra a fonte pela regra do contexto (ferramentasVisiveis).
+  assert.match(f, /ferramentasVisiveis\(\{ temImovel \}\)\.filter\(\(f\) => f\.grupo === g\.id\)/);
   assert.doesNotMatch(f, new RegExp(`href: "${GANHOS}"`), "nenhum cartão de Ganhos à parte na página");
 });
 
