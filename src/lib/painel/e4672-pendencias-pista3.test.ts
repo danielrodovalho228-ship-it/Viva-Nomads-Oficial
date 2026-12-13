@@ -20,7 +20,8 @@ const html = renderToStaticMarkup(
 
 test("P3-U1 a contagem ao lado do título de cada grupo lido; nenhuma no grupo sem leitura", () => {
   assert.match(html, /Anúncios pausados <span[^>]*>\(2\)<\/span>/);
-  assert.match(html, /Documentos à espera de aprovação <span[^>]*>\(0\)<\/span>/);
+  // Asserção alterada (conformidade com o mockup de 11/12, #4679): o grupo chama-se "Documentos do imóvel por aprovar".
+  assert.match(html, /Documentos do imóvel por aprovar <span[^>]*>\(0\)<\/span>/);
   assert.doesNotMatch(html, /Mensagens por responder <span/);
 });
 
