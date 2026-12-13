@@ -278,7 +278,9 @@ test("C2 título ou 'Rascunho sem título'; capa ou 'Sem fotos ainda'", () => {
 test("C3 contagem e percentagem da mesma função (Meus imóveis)", () => {
   const f = ler(MEUS);
   assert.match(f, /const pend = comp \? pendenciasParaPublicar\(comp\) : null;/);
-  assert.match(f, /textoFaltamItens\(pend\.total\)/);
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o texto do cartão nomeia o passo que falta (textoPassoQueFalta), da
+  // mesma função única; a percentagem e a barra seguem da mesma leitura.
+  assert.match(f, /textoPassoQueFalta\(pend\)/);
   assert.match(f, /escalaDaBarra\(pend\.pct\)/);
   assert.doesNotMatch(f, /comp\.pct|comp\.faltam/, "nada de contar por outro caminho");
 });

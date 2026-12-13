@@ -150,6 +150,8 @@ const TITULOS_APP: [RegExp, string][] = [
   // E1425 (mockup menu-destinos, tela 6): a escolha da casa em "Editar anúncio" tem o nome do item do menu.
   [/^\/dashboard\/imoveis\/editar\/?$/, "Editar anúncio"],
   [/^\/dashboard\/imoveis\/[^/]+\/editar/, "Editar anúncio"],
+  // E1425 (tela 7, decisão do Gerente de 13/12/2026): a lista das casas chama-se "Meus imóveis", como no mockup.
+  [/^\/dashboard\/imoveis\/?$/, "Meus imóveis"],
   [/^\/dashboard\/imoveis/, "Anúncios"],
   [/^\/dashboard\/leads/, "Interessados"],
   [/^\/dashboard\/mensagens/, "Mensagens"],

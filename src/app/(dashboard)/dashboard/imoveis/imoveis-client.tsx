@@ -21,7 +21,7 @@ import { avisoExcluirRascunho, rotuloExcluirRascunho } from "@/lib/anuncio/exclu
 import { faixaDocumentoAprovado, hrefParaMelhorar, pendenciasComPrazo, type Prontidao } from "@/lib/anuncio/prontidao";
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
-import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoFaltamItens, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
+import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoPassoQueFalta, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
 import { cn, formatBRL } from "@/lib/utils";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
@@ -129,13 +129,13 @@ export function MyPropertiesClient({
   return (
     <>
       <PageTitle
-        title="Anúncios"
+        title="Meus imóveis"
         subtitle="Gerencie seus anúncios e o status de publicação."
         action={
           <div className="flex items-center gap-2">
             {demoOn && <DemoBadge />}
             <ButtonLink href="/dashboard/imoveis/novo" variant="gold">
-              <Plus className="h-4 w-4" /> Novo anúncio
+              <Plus className="h-4 w-4" /> Anunciar uma casa
             </ButtonLink>
           </div>
         }
@@ -421,13 +421,13 @@ export function MyPropertiesClient({
                       })}
                     </p>
                   )}
-                  {/* E1331 (PR 2): o cartão do rascunho diz QUANTO falta (contagem e barra da função única), nunca O QUE —
-                      os nomes dos itens moram nas etapas do assistente ("Para publicar, falta:") e no Passo 10. */}
+                  {/* E1331 (PR 2): a barra da função única. E1425 (tela 7, decisão do Gerente de 13/12/2026): o texto nomeia o PASSO
+                      que falta ("Falta o passo das fotos…"), não conta itens; os itens soltos moram nas etapas e no Passo 10. */}
                   {!demoItem && pend && !imovelPublicado(p) && (
                     <div className="mt-3" data-testid="prontidao">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-ink" data-testid="cartao-faltam">
-                          {textoFaltamItens(pend.total)}
+                          {textoPassoQueFalta(pend)}
                         </span>
                         <span className="text-muted" data-testid="cartao-pct">
                           {pend.pct}%

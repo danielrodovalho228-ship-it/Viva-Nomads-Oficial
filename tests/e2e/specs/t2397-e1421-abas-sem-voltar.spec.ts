@@ -31,7 +31,8 @@ const TELAS: Record<keyof typeof contas, [string, string][]> = {
     ["/dashboard/buscas", "Buscas salvas"],
   ],
   dono: [
-    ["/dashboard/imoveis", "Anúncios"],
+    // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a tela 7 chama-se "Meus imóveis" (a aba segue "Anúncios").
+    ["/dashboard/imoveis", "Meus imóveis"],
     ["/dashboard/leads", "Interessados"],
     ["/dashboard/orcamentos", "Orçamentos"],
     ["/dashboard/pedidos-cidade", "Pedidos na cidade"],

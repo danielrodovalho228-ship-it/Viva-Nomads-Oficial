@@ -165,7 +165,8 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
     const cartao = page.getByTestId("meu-anuncio").filter({ hasText: TITULO }).getByTestId("prontidao");
     await expect(cartao).toHaveCount(1, { timeout: 30_000 });
-    await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Faltam [1-9]\d* itens para publicar|Falta 1 item para publicar)$/);
+    // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o cartão nomeia o passo que falta, não conta itens.
+    await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Falta o passo .+|Faltam o passo .+ e mais \d+ passos?) para publicar\.$/);
     await expect(cartao).not.toContainText(MOTIVO);
     await expect(cartao).not.toContainText("Velocidade da internet");
     await page.context().close();

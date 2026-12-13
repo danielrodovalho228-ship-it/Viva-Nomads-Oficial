@@ -1,0 +1,107 @@
+/*
+  E1425, destinos do menu, telas 6 e 7 (mockup menu-destinos-celular): a cura de conformidade dos textos. Decisão do
+  Gerente (13/12/2026), os quatro pontos e a data:
+    (1) o título da tela 7 é "Meus imóveis", como no mockup;
+    (2) o rascunho nomeia o passo que falta em vez de contar itens ("Falta o passo das fotos…"), na tela 7 e na tela 6;
+    (3) o botão da tela 7 é "Anunciar uma casa";
+    (4) a língua é o português do Brasil: o conteúdo do mockup, sem o português de Portugal ("Escolha a casa que você quer editar.");
+    e a data: "Livre a partir de" mostra o ano.
+  Mudança de regra declarada: o E1331 dizia que o cartão do rascunho dizia QUANTO falta, nunca O QUE. Pela decisão do
+  Gerente, nas telas 6 e 7 passa a dizer o passo (a etapa do assistente), nunca os itens soltos. A prévia do cadastro
+  (textoFaltamItens) fica como está: não é tela 6 nem 7.
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { oQueFaltaNoRascunho, textoPassoQueFalta, textoFaltamItens } from "../anuncio/cartao-rascunho.ts";
+import { ETAPAS_ASSISTENTE } from "../anuncio/assistente-dez-etapas.ts";
+import type { PendenciasParaPublicar } from "../anuncio/pendencias-para-publicar.ts";
+import { linhasDaEscolha, TEXTO_ESCOLHER_CASA, type CasaDoDono } from "../menu-unico/escolher-casa.ts";
+import { tituloDaTelaApp } from "../nav-mobile.ts";
+import { linhaDaOcupacao } from "./ocupacao-meus-imoveis.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+
+const RAIZ = new URL("../../../", import.meta.url).pathname;
+const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
+const TELA7 = "src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx";
+const TELA6 = "src/app/(dashboard)/dashboard/imoveis/editar/page.tsx";
+
+/** As pendências com itens só nas etapas dadas (ids do assistente). */
+function pend(...comFalta: string[]): Pick<PendenciasParaPublicar, "etapas" | "total" | "primeiraEtapa"> {
+  const etapas = ETAPAS_ASSISTENTE.map((e) => ({ n: e.n, id: e.id, titulo: e.titulo, faltam: comFalta.includes(e.id) ? ["um item"] : [] }));
+  const total = etapas.reduce((n, e) => n + e.faltam.length, 0);
+  return { etapas, total, primeiraEtapa: etapas.find((e) => e.faltam.length > 0)?.n ?? null };
+}
+
+test("MI-1 o rascunho nomeia o passo que falta (o primeiro, onde o Continuar leva), para cada um dos dez passos", () => {
+  const esperado: Record<string, string> = {
+    tipo: "falta o passo do tipo do imóvel",
+    fotos: "falta o passo das fotos",
+    endereco: "falta o passo do endereço",
+    detalhes: "falta o passo dos detalhes",
+    comodidades: "falta o passo das comodidades",
+    regras: "falta o passo das regras",
+    descricao: "falta o passo do título e da descrição",
+    preco: "falta o passo do preço",
+    disponibilidade: "falta o passo da disponibilidade",
+    revisao: "falta o passo da revisão",
+  };
+  assert.equal(ETAPAS_ASSISTENTE.length, 10);
+  for (const e of ETAPAS_ASSISTENTE) assert.equal(oQueFaltaNoRascunho(pend(e.id)), esperado[e.id], e.id);
+});
+
+test("MI-2 mais de um passo: nomeia o primeiro e diz quantos passos mais (nunca a contagem de itens)", () => {
+  assert.equal(oQueFaltaNoRascunho(pend("fotos", "preco")), "faltam o passo das fotos e mais 1 passo");
+  assert.equal(oQueFaltaNoRascunho(pend("preco", "fotos", "regras")), "faltam o passo das fotos e mais 2 passos");
+  // Vários itens no mesmo passo continuam a ser um passo.
+  const p = pend("fotos");
+  p.etapas[1].faltam.push("outro item", "mais um");
+  assert.equal(oQueFaltaNoRascunho(p), "falta o passo das fotos");
+  assert.equal(oQueFaltaNoRascunho(pend()), "pronto para publicar");
+});
+
+test("MI-3 tela 7: a frase do cartão do rascunho, com o fim do mockup em português do Brasil", () => {
+  assert.equal(textoPassoQueFalta(pend("fotos")), "Falta o passo das fotos para publicar.");
+  assert.equal(textoPassoQueFalta(pend("fotos", "preco")), "Faltam o passo das fotos e mais 1 passo para publicar.");
+  assert.equal(textoPassoQueFalta(pend()), "Pronto para publicar.");
+  for (const n of [1, 2, 7]) assert.doesNotMatch(textoPassoQueFalta(pend("fotos")), new RegExp(`\\b${n} ite`));
+  // A prévia do cadastro (fora das telas 6 e 7) segue com a contagem.
+  assert.equal(textoFaltamItens(2), "Faltam 2 itens para publicar");
+});
+
+test("MI-4 tela 7: o título 'Meus imóveis', o botão 'Anunciar uma casa' e o passo no cartão do rascunho", () => {
+  const f = fonteSemComentarios(ler(TELA7));
+  assert.match(f, /<PageTitle\s+title="Meus imóveis"/);
+  assert.doesNotMatch(f, /title="Anúncios"/);
+  assert.match(f, /<Plus className="h-4 w-4" \/> Anunciar uma casa/);
+  assert.doesNotMatch(f, /Novo anúncio/);
+  assert.match(f, /data-testid="cartao-faltam">\s*\{textoPassoQueFalta\(pend\)\}/);
+  assert.doesNotMatch(f, /textoFaltamItens/);
+  // O topo do aplicativo diz o mesmo nome, só na tela 7; as outras rotas de anúncios ficam com os seus títulos.
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis"), "Meus imóveis");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/"), "Meus imóveis");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/editar"), "Editar anúncio");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/editar"), "Editar anúncio");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/novo"), "Anunciar imóvel");
+});
+
+test("MI-5 tela 6: o texto em português do Brasil e o rascunho com o passo que falta", () => {
+  assert.equal(TEXTO_ESCOLHER_CASA, "Escolha a casa que você quer editar.");
+  const base = { city: null, neighborhood: null, bedrooms: null, mensal: null, foto: null, continuar: "/x" };
+  const [r, s] = linhasDaEscolha([
+    { ...base, id: "r", title: "Casa em Santa Mônica", status: "draft", falta: oQueFaltaNoRascunho(pend("fotos")) },
+    { ...base, id: "s", title: "Outra", status: "draft", falta: null },
+  ] as CasaDoDono[]);
+  assert.equal(r.apoio, "Rascunho · falta o passo das fotos");
+  assert.equal(s.apoio, "Rascunho");
+  const f = fonteSemComentarios(ler(TELA6));
+  assert.match(f, /falta: pend \? oQueFaltaNoRascunho\(pend\) : null/);
+});
+
+// Já era assim na produção (o rótulo partilhado com a busca, rotuloLivreNoCartao); a decisão tranca-o aqui.
+test("MI-6 tela 7: 'Livre a partir de' mostra o ano, como 'Ocupada até'", () => {
+  const hoje = new Date("2026-12-13T15:00:00Z");
+  const linha = linhaDaOcupacao({ availableFrom: "2026-01-01", minPeriodDays: 30 }, [{ inicio: "2026-11-01", fim: "2027-02-08", tipo: "ocupado" }], hoje);
+  assert.equal(linha, "Ocupada até 08/02/2027. Livre a partir de 09/02/2027.");
+});
