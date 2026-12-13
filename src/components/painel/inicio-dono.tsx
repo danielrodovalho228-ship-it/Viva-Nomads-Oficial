@@ -70,11 +70,12 @@ export function InicioDono({
       {/* E1425 (fatia 1): o cartão do dinheiro — Total contratado, Taxa da Viva, Fica para você. */}
       {dinheiro && <CartaoDinheiro cartao={dinheiro} />}
 
+      {/* E1425 (fatia 3): documento em análise, mensagens por responder e anúncios pausados, cada linha a abrir o sítio certo.
+          Conformidade (mockup de 11/12): "O que está pendente" vem antes dos próximos 30 dias. */}
+      {pendencias && <PendenciasDono pendencias={pendencias} />}
+
       {/* E1425 (fatia 2): chegadas, saídas, visitas e contratos a terminar sem renovação, cada linha a abrir o sítio certo. */}
       {proximos && <ProximosTrintaDias proximos={proximos} />}
-
-      {/* E1425 (fatia 3): documento em análise, mensagens por responder e anúncios pausados, cada linha a abrir o sítio certo. */}
-      {pendencias && <PendenciasDono pendencias={pendencias} />}
 
       <section className="rounded-lg border border-line bg-white p-4 sm:p-6" data-testid="inicio-dono-principal" data-tipo={bloco.tipo} aria-labelledby="inicio-dono-titulo">
         <div className={cn("grid gap-6", (foto || bloco.tipo === "rascunho") && "lg:grid-cols-2 lg:items-center lg:has-[[data-foto-falhou]]:grid-cols-1")}>

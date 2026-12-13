@@ -58,8 +58,9 @@ const pronto = (p: PendenciasDoDono) => {
 // ── Grupos ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 test("os três grupos, nesta ordem", () => {
+  // Asserção alterada (conformidade com o mockup de 11/12): o nome do grupo do documento é o do mockup.
   assert.deepEqual(GRUPOS_PENDENCIAS.map((g) => [g.id, g.titulo]), [
-    ["documentos", "Documentos à espera de aprovação"],
+    ["documentos", "Documentos do imóvel por aprovar"],
     ["mensagens", "Mensagens por responder"],
     ["pausados", "Anúncios pausados"],
   ]);
@@ -72,7 +73,7 @@ test("documento: sem aprovado, o envio mais recente pendente é pendência; abre
     pendenciasDoDono(entrada({ documentos: [{ propertyId: "p1", status: "pending" }, { propertyId: "p1", status: "rejected" }] }), []),
   );
   assert.deepEqual(g.documentos, [
-    { id: "documento-p1", rotulo: "Documento do imóvel em análise", imovel: "Casa Azul", detalhe: "A Viva está conferindo o documento. O anúncio só vai ao ar depois da aprovação.", href: "/dashboard/imoveis/p1/editar" },
+    { id: "documento-p1", rotulo: "Documento do imóvel em análise", imovel: "Casa Azul", detalhe: "A Viva está conferindo o documento. Até ser aprovado, o anúncio não vai ao ar e o imóvel não recebe avisos de pedidos.", href: "/dashboard/imoveis/p1/editar" },
   ]);
 });
 
@@ -262,7 +263,8 @@ const cheio = () =>
 test("desenho: título, os três grupos na ordem, cada linha um link para o sítio certo", () => {
   const html = desenhar(cheio());
   assert.match(html, /data-testid="pendencias-dono"/);
-  assert.match(html, />Pendências</);
+  // Asserção alterada (conformidade com o mockup de 11/12): o título do bloco é "O que está pendente".
+  assert.match(html, />O que está pendente</);
   const pos = GRUPOS_PENDENCIAS.map((g) => html.indexOf(`data-grupo="${g.id}"`));
   assert.ok(pos.every((x) => x > -1) && pos.every((x, i) => i === 0 || x > pos[i - 1]), html);
   for (const href of ["/dashboard/imoveis/p1/editar", "/dashboard/mensagens\\?conversa=k1", "/dashboard/imoveis"]) assert.match(html, new RegExp(`href="${href}"`), href);
@@ -274,7 +276,7 @@ test("desenho: título, os três grupos na ordem, cada linha um link para o sít
 
 test("desenho: grupo vazio diz que não há nada; tudo vazio, uma frase só", () => {
   const umaMsg = desenhar(pendenciasDoDono(entrada(), [conversa("k1")]));
-  assert.match(umaMsg, /Nenhum documento à espera de aprovação\./);
+  assert.match(umaMsg, /Nenhum documento do imóvel por aprovar\./);
   assert.match(umaMsg, /Nenhum anúncio pausado\./);
   const vazio = desenhar(pendenciasDoDono(entrada(), []));
   assert.match(vazio, /data-testid="pendencias-vazio"/);
