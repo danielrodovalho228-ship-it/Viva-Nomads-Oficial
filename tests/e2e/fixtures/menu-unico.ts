@@ -57,16 +57,18 @@ export async function irPeloMenu(p: Page, href: string, grupo?: string): Promise
   await destinoDoMenu(p, href).click();
 }
 
-/** Os itens da Conta, dentro do menu (Pagamentos, Notificações, Segurança e verificações, Dados). */
+/** Os itens da Conta, dentro do menu (Assinaturas e pagamentos, Notificações, Documentos e verificação, Dados fiscais). */
 export async function abrirConta(p: Page): Promise<Locator> {
   await abrirMenu(p);
   return abrirGrupo(p, "conta");
 }
 
-/** Sai da conta pelo "Sair" do menu. */
+/** Sai da conta pelo "Sair" do menu: a confirmação (tela 18, E1427 produção) e o botão "Sair" dela. */
 export async function sairPeloMenu(p: Page): Promise<void> {
   await abrirMenu(p);
   await painelDoMenu(p).getByTestId("mu-sair").click();
+  await expect(p).toHaveURL(/\/dashboard\/sair/, { timeout: 30_000 });
+  await p.getByTestId("sair-confirmar").click();
 }
 
 /** Todos os endereços do menu aberto: os itens diretos e as folhas de cada grupo (abre um grupo de cada vez). */
@@ -84,17 +86,45 @@ export async function enderecosDoMenu(p: Page): Promise<string[]> {
 /** O papel ativo (a barra de baixo leva data-papel; está no DOM em todas as larguras — no computador, escondida). */
 export const barraDoPapel = (p: Page): Locator => p.locator('nav[data-testid="mu-barra"][data-papel]').first();
 
-/** Abre "Configurações" (/dashboard/conta, a página da Conta: no computador, ela abre no Perfil com as seções ao lado). */
+/** Abre "Configurações" pelo menu: a tela 17 do mapa (E1427 produção), /dashboard/configuracoes. */
 export async function abrirConfiguracoes(p: Page): Promise<void> {
-  await irPeloMenu(p, "/dashboard/conta");
+  await irPeloMenu(p, "/dashboard/configuracoes");
+  await expect(p.getByTestId("tela-configuracoes")).toBeVisible({ timeout: 30_000 });
 }
 
+/** Abre a Conta (Minha conta): a foto da faixa leva ao Perfil; no celular, "‹ Conta" abre a lista das seções. */
+export async function abrirMinhaConta(p: Page): Promise<void> {
+  await fotoDaFaixa(p).click();
+  await expect(p).toHaveURL(/\/dashboard\/conta\/perfil/, { timeout: 30_000 });
+  // No celular, o "‹" volta pelo histórico quando se veio de dentro do site (E69): a lista das seções abre pelo destino
+  // padrão dele (o mesmo endereço do link sem JavaScript).
+  const voltar = p.getByTestId("conta-voltar").filter({ visible: true });
+  if (await voltar.count()) {
+    await p.goto((await voltar.first().getAttribute("href"))!, { waitUntil: "domcontentloaded" });
+    await expect(p).toHaveURL(/\/dashboard\/conta\/?$/, { timeout: 30_000 });
+  }
+}
+
+/** As Visões gerais do menu (o mapa, telas 3 e 5): trocam o modo e abrem o Início (E1427 produção). */
+export const VISAO_GERAL = {
+  morador: { href: "/dashboard?modo=morador", grupo: "ferramentas-morador" },
+  proprietario: { href: "/dashboard?modo=proprietario", grupo: "ferramentas-proprietario" },
+} as const;
+
 /**
- * Troca o papel ativo pelo menu: ≡ → Configurações → "Como você usa a Viva" → "Usar este". (O menu não tem "Ver como";
- * a troca é a da Conta, a mesma do PAPEL-B. Antes do E1427 atualizado: ≡ → Conta → "Como você usa a Viva".)
+ * Troca o papel ativo. Morador e proprietário: ≡ → Ferramentas do <papel> → "Visão geral" (o modo grava e o Início abre,
+ * um toque dentro do grupo). Parceiro: foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este". (O menu não
+ * tem "Ver como". Antes da produção do E1427: ≡ → Configurações, que era a página da Conta, e o "Usar este" dela; agora
+ * Configurações é a tela 17, sem a troca de papel, e a Visão geral de cada grupo é que troca o modo.)
  */
 export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprietario" | "parceiro"): Promise<void> {
-  await abrirConfiguracoes(p);
+  if (papel !== "parceiro") {
+    const { href, grupo } = VISAO_GERAL[papel];
+    await irPeloMenu(p, href, grupo);
+    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+    return;
+  }
+  await abrirMinhaConta(p);
   await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
   await expect(p).toHaveURL(/\/dashboard\/conta\/papeis/, { timeout: 30_000 });
   const usar = p.getByTestId("seus-papeis").filter({ visible: true }).getByTestId(`usar-papel-${papel}`);

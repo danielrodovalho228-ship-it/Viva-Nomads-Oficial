@@ -40,7 +40,9 @@ test.describe("t2402 — o menu único usado com o dedo e o teclado @E1427", () 
     });
   }
 
-  test("390 px — a foto leva ao Perfil e não abre o menu; o cartão do menu também leva ao Perfil", async ({ page }) => {
+  // Asserção alterada (E1427 produção, Gerente 12/12, mapa do menu): o cartão do menu ("Ver perfil") leva ao perfil como
+  // os outros o veem (tela 1, /dashboard/conta/perfil-publico); a foto da faixa continua no Perfil (antes os dois no Perfil).
+  test("390 px — a foto leva ao Perfil e não abre o menu; o cartão do menu leva ao perfil público (tela 1)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(rota("morador"));
     await page.getByTestId("mu-foto").click();
@@ -49,7 +51,7 @@ test.describe("t2402 — o menu único usado com o dedo e o teclado @E1427", () 
     await expect(page.getByTestId("mu-conteudo")).toHaveAttribute("data-tela", "/dashboard/conta/perfil");
     await abrirMenu(page);
     await page.getByTestId("mu-cartao-perfil").click();
-    await expect(page.getByTestId("mu-conteudo")).toHaveAttribute("data-tela", "/dashboard/conta/perfil");
+    await expect(page.getByTestId("mu-conteudo")).toHaveAttribute("data-tela", "/dashboard/conta/perfil-publico");
   });
 
   test("390 px — os grupos abrem no lugar, um de cada vez; a folha fecha o menu e dá o nome à faixa", async ({ page }) => {
@@ -58,18 +60,18 @@ test.describe("t2402 — o menu único usado com o dedo e o teclado @E1427", () 
     await abrirMenu(page);
     // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): os grupos são
     // agora Ferramentas do proprietário e Conta (antes Meus imóveis e Conta). A Conta do mockup tem quatro folhas na
-    // ordem dele, com o nome da página que cada uma abre (E85): Pagamentos, Notificações, Segurança e verificações e Dados
-    // (Avaliações saiu do grupo: abre em Configurações).
+    // ordem dele. Asserção alterada (E1427 produção, Gerente 12/12: o Daniel aprovou os mockups): os nomes são os do mockup
+    // e os destinos as rotas do mapa (antes os nomes das páginas da Conta: Pagamentos, Segurança e verificações, Dados).
     await page.getByTestId("mu-grupo-ferramentas-proprietario").click();
     await expect(page.getByTestId("mu-grupo-ferramentas-proprietario")).toHaveAttribute("aria-expanded", "true");
     await page.getByTestId("mu-grupo-conta").click();
     await expect(page.getByTestId("mu-grupo-ferramentas-proprietario")).toHaveAttribute("aria-expanded", "false");
     const conta = page.getByTestId("mu-filhos-conta");
-    await expect(conta.getByTestId("mu-folha")).toHaveText(["Pagamentos", /^Notificações\d*$/, "Segurança e verificações", "Dados"]); // o selo dos avisos não lidos cola ao nome
+    await expect(conta.getByTestId("mu-folha")).toHaveText(["Assinaturas e pagamentos", /^Notificações\d*$/, "Documentos e verificação", "Dados fiscais"]); // o selo dos avisos não lidos cola ao nome
     await expect(conta.locator('[data-href="/dashboard/notificacoes"]')).toHaveCount(1);
-    await conta.locator('[data-href="/dashboard/conta/seguranca"]').click();
+    await conta.locator('[data-href="/dashboard/conta/documentos-e-verificacao"]').click();
     await expect(page.getByTestId("mu-painel")).toBeHidden();
-    await expect(page.getByTestId("mu-titulo")).toHaveText("Segurança e verificações");
+    await expect(page.getByTestId("mu-titulo")).toHaveText("Documentos e verificação");
   });
 
   test("390 px — a barra segue a área da tela aberta: o proprietário em Favoritos vê a barra do morador, sem aba Conta", async ({ page }) => {

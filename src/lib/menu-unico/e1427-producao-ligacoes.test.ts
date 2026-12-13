@@ -1,0 +1,150 @@
+/*
+  E1427, produção (Gerente, 12/12/2026: "o Daniel aprovou todos os mockups do menu e das telas seguintes e mandou
+  produzir"). As ligações do menu único: cada item cai no destino que o mapa de docs/mockups/menu-destinos-celular.html
+  (ramo `mockups`) nomeia — telas 1 a 18. Nenhum item sem destino, nenhum destino duplicado, os itens da Conta só dentro
+  da Conta e as ferramentas só dentro dos grupos delas. Onde a tela do mapa ainda não existe em produção (6, 10, 12 e 13),
+  o item aponta para a rota do mapa e a lacuna fica escrita em LACUNAS_DO_MAPA (e relatada ao Gerente); até a tela
+  chegar, a rota mostra a página que hoje faz esse papel, sem página inventada.
+  Roda: node --test src/lib/menu-unico/e1427-producao-ligacoes.test.ts
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
+import { ALIAS_SECAO } from "../conta/secoes.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+
+const RAIZ = new URL("../../../", import.meta.url).pathname;
+const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
+
+function contas(): ContaDoMenu[] {
+  const lista: ContaDoMenu[] = [];
+  for (let m = 0; m < 64; m++) {
+    const b = (k: number) => !!(m & (1 << k));
+    lista.push({ morador: true, proprietario: b(0), avaliador: b(1), equipe: b(2), estadiaAtiva: b(3), imoveisAtivos: b(4) ? 5 : 0, indicacoes: b(5) });
+  }
+  return lista;
+}
+const PAULO: ContaDoMenu = { morador: true, proprietario: true, avaliador: false, equipe: false, estadiaAtiva: true, imoveisAtivos: 3, indicacoes: false };
+
+test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa nomeia (telas 1 a 18)", () => {
+  assert.deepEqual(DESTINOS_DO_MAPA, {
+    verPerfil: "/dashboard/conta/perfil-publico", // 1
+    pedidosMoradia: "/dashboard/pedidos-cidade", // 2 e 3
+    moradorVisaoGeral: "/dashboard?modo=morador", // o Início do morador
+    meusPedidos: "/dashboard/pedidos", // 4
+    minhaEstadia: "/dashboard/locacoes", // o conjunto da Estadia
+    chamados: "/dashboard/solicitacoes", // o conjunto dos Chamados
+    verificacoes: "/dashboard/verificacao?como=inquilino", // 5
+    proprietarioVisaoGeral: "/dashboard?modo=proprietario", // o Início do proprietário
+    editarAnuncio: "/dashboard/imoveis/editar", // 6
+    meusImoveis: "/dashboard/imoveis", // 7
+    favoritos: "/dashboard/favoritos", // 8
+    buscas: "/dashboard/buscas", // 9
+    taxasEPagamentos: "/dashboard/conta/taxas-e-pagamentos", // 10
+    notificacoes: "/dashboard/notificacoes", // 11
+    documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12
+    dadosFiscais: "/dashboard/conta/dados-fiscais", // 13
+    anunciar: "/dashboard/imoveis/novo", // 14
+    fale: "/dashboard/fale-com-a-viva", // 15
+    avalie: "/dashboard/avalie-o-aplicativo", // 16
+    configuracoes: "/dashboard/configuracoes", // 17
+    sair: "/dashboard/sair", // 18
+  });
+  const m = menuUnico(PAULO);
+  const d = DESTINOS_DO_MAPA;
+  const href = (id: string) => m.itens.find((i) => i.id === id)!.href;
+  const filho = (g: string, id: string) => m.itens.find((i) => i.id === g)!.filhos!.find((f) => f.id === id)!.href;
+  assert.equal(m.perfil, d.verPerfil);
+  assert.equal(href("pedidos-moradia"), d.pedidosMoradia);
+  assert.equal(filho("ferramentas-morador", "morador-visao-geral"), d.moradorVisaoGeral);
+  assert.equal(filho("ferramentas-morador", "meus-pedidos"), d.meusPedidos);
+  assert.equal(filho("ferramentas-morador", "minha-estadia"), d.minhaEstadia);
+  assert.equal(filho("ferramentas-morador", "chamados"), d.chamados);
+  assert.equal(filho("ferramentas-morador", "verificacoes"), d.verificacoes);
+  assert.equal(filho("ferramentas-proprietario", "proprietario-visao-geral"), d.proprietarioVisaoGeral);
+  assert.equal(filho("ferramentas-proprietario", "todas-as-ferramentas"), "/dashboard/ferramentas");
+  assert.equal(href("editar-anuncio"), d.editarAnuncio);
+  assert.equal(href("meus-imoveis"), d.meusImoveis);
+  assert.equal(href("favoritos"), d.favoritos);
+  assert.equal(href("buscas"), d.buscas);
+  assert.deepEqual(m.itens.find((i) => i.id === "conta")!.filhos!.map((f) => [f.rotulo, f.href, !!f.saida]), [
+    ["Assinaturas e pagamentos", d.taxasEPagamentos, true],
+    ["Notificações", d.notificacoes, true],
+    ["Documentos e verificação", d.documentosEVerificacao, false],
+    ["Dados fiscais", d.dadosFiscais, false],
+  ]);
+  assert.equal(href("anunciar"), d.anunciar);
+  assert.equal(href("fale"), d.fale);
+  assert.equal(href("avaliar"), d.avalie);
+  assert.equal(href("configuracoes"), d.configuracoes);
+  assert.equal(m.sair.href, d.sair, "Sair leva à confirmação (tela 18), não sai logo");
+  assert.ok(!("acao" in m.sair), "o Sair é destino, não acção");
+});
+
+test("nenhum item sem destino e nenhum destino duplicado, em todas as combinações de papéis", () => {
+  for (const c of contas()) {
+    const m = menuUnico(c);
+    for (const i of [...m.itens, m.sair]) {
+      assert.ok(i.href || i.filhos?.length, `item sem destino: ${i.id}`);
+      for (const f of i.filhos ?? []) assert.ok(f.href, `folha sem destino: ${i.id}/${f.id}`);
+    }
+    const todos = [...destinosDoMenu(m), m.sair.href!, m.perfil];
+    const repetidos = todos.filter((h, k) => todos.indexOf(h) !== k);
+    assert.deepEqual(repetidos, [], JSON.stringify(c));
+  }
+});
+
+test("os itens da Conta só dentro da Conta; as ferramentas só dentro dos grupos delas", () => {
+  for (const c of contas()) {
+    const m = menuUnico(c);
+    const soltos = (m.itens as ItemMenuUnico[]).filter((i) => !i.filhos).map((i) => i.href);
+    for (const g of ["conta", "ferramentas-morador", "ferramentas-proprietario"]) {
+      const grupo = m.itens.find((i) => i.id === g)!;
+      for (const f of grupo.filhos!) {
+        assert.ok(!soltos.includes(f.href), `${f.rotulo} (${g}) também solto no menu`);
+        const noutro = m.itens.filter((i) => i.id !== g && i.filhos?.some((x) => x.href === f.href));
+        assert.deepEqual(noutro.map((i) => i.id), [], `${f.rotulo} (${g}) noutro grupo`);
+      }
+    }
+  }
+});
+
+test("as duas Visões gerais: o Início de cada papel (a casca grava o modo, como o interruptor do Início)", () => {
+  assert.equal(modoDaVisaoGeral(DESTINOS_DO_MAPA.moradorVisaoGeral), "tenant");
+  assert.equal(modoDaVisaoGeral(DESTINOS_DO_MAPA.proprietarioVisaoGeral), "owner");
+  assert.equal(modoDaVisaoGeral("/dashboard"), null);
+  assert.equal(modoDaVisaoGeral("/dashboard/pedidos"), null);
+  // Ao tocar no menu (painel e páginas públicas com sessão): grava o modo e abre o Início (a troca do interruptor).
+  const menu = fonteSemComentarios(ler("src/components/menu-unico/menu-unico-da-casca.tsx"));
+  assert.match(menu, /const modo = modoDaVisaoGeral\(href\);\s*if \(!modo\) return;\s*e\.preventDefault\(\);\s*setAberto\(false\);\s*void salvarModo\(modo\)/);
+  assert.match(menu, /window\.location\.assign\("\/dashboard"\)/);
+  assert.match(menu, /aoTocar=\{aoTocar\}/);
+  // Ao chegar por endereço (link guardado, página pública): a casca do painel acerta o modo uma vez, ao montar.
+  const casca = fonteSemComentarios(ler("src/components/layout/dashboard-shell.tsx"));
+  assert.match(casca, /const alvo = modoDaVisaoGeral\(`\$\{window\.location\.pathname\}\$\{window\.location\.search\}`\);\s*if \(alvo\) void irParaModo\(alvo\);[\s\S]{0,120}\}, \[\]\);/);
+});
+
+test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página inventada das outras áreas", () => {
+  assert.deepEqual(
+    LACUNAS_DO_MAPA.map((l) => [l.tela, l.rota]),
+    [
+      [6, DESTINOS_DO_MAPA.editarAnuncio],
+      [10, DESTINOS_DO_MAPA.taxasEPagamentos],
+      [12, DESTINOS_DO_MAPA.documentosEVerificacao],
+      [13, DESTINOS_DO_MAPA.dadosFiscais],
+    ],
+  );
+  for (const l of LACUNAS_DO_MAPA) assert.ok(l.hoje.length > 10 && l.falta.length > 10, `lacuna ${l.tela} sem descrição`);
+  // As três da Conta abrem, até a tela chegar, a seção que hoje faz o papel (o mecanismo de apelidos da Conta).
+  assert.equal(ALIAS_SECAO["taxas-e-pagamentos"], "pagamentos");
+  assert.equal(ALIAS_SECAO["documentos-e-verificacao"], "seguranca");
+  assert.equal(ALIAS_SECAO["dados-fiscais"], "dados");
+  // A tela 6: só um encaminhamento (sem tela própria), para o editor do anúncio único ou para Meus imóveis.
+  const editar = "src/app/(dashboard)/dashboard/imoveis/editar/page.tsx";
+  assert.ok(existsSync(join(RAIZ, editar)));
+  const fonte = fonteSemComentarios(ler(editar));
+  assert.match(fonte, /redirect\(id \? `\/dashboard\/imoveis\/\$\{id\}\/editar` : "\/dashboard\/imoveis"\)/);
+  assert.doesNotMatch(fonte, /<[A-Za-z]/, "nenhuma tela desenhada aqui: a tela 6 é de outra área");
+});

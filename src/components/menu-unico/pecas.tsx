@@ -85,7 +85,7 @@ export interface PessoaDoMenu {
 /** Um destino: link (casca) ou botão (protótipo), com as mesmas classes. */
 const Destino = forwardRef<
   HTMLElement,
-  { tela: Tela; irPara?: (t: Tela) => void; className: string; children: React.ReactNode; "aria-label"?: string; "aria-current"?: "page"; "data-testid"?: string; "data-href"?: string; onNavegar?: () => void }
+  { tela: Tela; irPara?: (t: Tela) => void; className: string; children: React.ReactNode; "aria-label"?: string; "aria-current"?: "page"; "data-testid"?: string; "data-href"?: string; onNavegar?: (e: React.MouseEvent) => void }
 >(
   function Destino({ tela, irPara, className, children, onNavegar, ...resto }, ref) {
     if (irPara)
@@ -239,7 +239,7 @@ export function PainelMenuUnico({
   fecharRef,
   numero,
   irPara,
-  onSair,
+  aoTocar,
 }: {
   pessoa: PessoaDoMenu | null;
   menu: MenuUnico | null;
@@ -250,7 +250,8 @@ export function PainelMenuUnico({
   fecharRef?: React.Ref<HTMLButtonElement>;
   numero: (k?: string) => number;
   irPara?: (t: Tela) => void;
-  onSair?: () => void;
+  /** A casca real: cada toque num destino passa por aqui antes de navegar (as Visões gerais gravam o modo). */
+  aoTocar?: (href: string, e: React.MouseEvent) => void;
 }) {
   return (
     <>
@@ -287,7 +288,7 @@ export function PainelMenuUnico({
             </Destino>
             {/* Como no mockup: o cartão fica preso em cima e a versão em baixo; só a lista rola. */}
             <div className="min-h-0 flex-1 overflow-y-auto" data-testid="mu-rolagem">
-              <Lista itens={[...menu.itens, menu.sair]} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} onSair={onSair} testId="mu-lista" />
+              <Lista itens={[...menu.itens, menu.sair]} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} aoTocar={aoTocar} testId="mu-lista" />
             </div>
             <p className="shrink-0 px-4 pb-4 pt-3 text-center text-sm text-ink" data-testid="mu-versao">
               {menu.versao}
@@ -330,7 +331,7 @@ function Lista({
   irPara,
   fechar,
   numero,
-  onSair,
+  aoTocar,
   testId,
 }: {
   itens: readonly ItemMenuUnico[];
@@ -339,12 +340,16 @@ function Lista({
   irPara?: (t: Tela) => void;
   fechar: () => void;
   numero: (k?: string) => number;
-  onSair?: () => void;
+  aoTocar?: (href: string, e: React.MouseEvent) => void;
   testId: string;
 }) {
   return (
     <ul className="flex-1" data-testid={testId}>
       {itens.map((i) => {
+        const tocar = (href: string, e: React.MouseEvent) => {
+          aoTocar?.(href, e);
+          fechar();
+        };
         const Icone = ICONES_MENU_UNICO[i.icone];
         const temFilhos = !!i.filhos?.length;
         const estaAberto = temFilhos && aberto === i.id;
@@ -363,18 +368,19 @@ function Lista({
         );
         return (
           <li key={i.id}>
-            {temFilhos || i.acao === "sair" || !i.href ? (
+            {temFilhos || !i.href ? (
               <button
                 type="button"
-                onClick={() => (temFilhos ? alternar(estaAberto ? null : i.id) : i.acao === "sair" ? (onSair ? onSair() : irPara?.({ rotulo: "Página inicial", href: "/" })) : undefined)}
+                onClick={() => (temFilhos ? alternar(estaAberto ? null : i.id) : undefined)}
                 aria-expanded={temFilhos ? estaAberto : undefined}
                 className={CLASSE_LINHA}
-                data-testid={temFilhos ? `mu-grupo-${i.id}` : i.acao === "sair" ? "mu-sair" : "mu-item"}
+                data-testid={temFilhos ? `mu-grupo-${i.id}` : "mu-item"}
               >
                 {conteudo}
               </button>
             ) : (
-              <Destino tela={{ rotulo: i.rotulo, href: i.href }} irPara={irPara} onNavegar={fechar} className={CLASSE_LINHA} data-testid="mu-item" data-href={i.href}>
+              // E1427 produção: o Sair também é destino (a confirmação, tela 18), com o seu testid de sempre.
+              <Destino tela={{ rotulo: i.rotulo, href: i.href }} irPara={irPara} onNavegar={(e) => tocar(i.href!, e)} className={CLASSE_LINHA} data-testid={i.id === "sair" ? "mu-sair" : "mu-item"} data-href={i.href}>
                 {conteudo}
               </Destino>
             )}
@@ -382,7 +388,7 @@ function Lista({
               <ul data-testid={`mu-filhos-${i.id}`}>
                 {i.filhos!.map((f) => (
                   <li key={f.id}>
-                    <Destino tela={{ rotulo: f.rotulo, href: f.href }} irPara={irPara} onNavegar={fechar} className={CLASSE_FILHO} data-testid="mu-folha" data-href={f.href}>
+                    <Destino tela={{ rotulo: f.rotulo, href: f.href }} irPara={irPara} onNavegar={(e) => tocar(f.href, e)} className={CLASSE_FILHO} data-testid="mu-folha" data-href={f.href}>
                       <span className="w-6 shrink-0" aria-hidden />
                       <span className="min-w-0 flex-1">{f.rotulo}</span>
                       <Selo n={numero(f.contador)} />

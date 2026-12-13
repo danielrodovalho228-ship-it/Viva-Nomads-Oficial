@@ -12,8 +12,12 @@
   - "Conta", que abre por dentro;
   - a marca de saída (↗) onde o deles tem;
   - Sair no fim e a versão centrada por baixo de tudo.
-  Os NOMES são os do mockup (substituem, só no menu, os da fonte única do E1421). Cada nome leva a uma página que já
-  existe: nenhum destino inventado. A tabela nome → página está no PR #4618.
+  Os NOMES são os do mockup (substituem, só no menu, os da fonte única do E1421).
+
+  PRODUÇÃO (Gerente, 12/12/2026: o Daniel aprovou os mockups do menu e das telas seguintes): os DESTINOS são os do mapa
+  de docs/mockups/menu-destinos-celular.html (telas 1 a 18), em DESTINOS_DO_MAPA. Onde a tela do mapa ainda não existe
+  em produção, o item aponta para a rota do mapa e a lacuna fica em LACUNAS_DO_MAPA (até a tela chegar, a rota mostra a
+  página que hoje faz o papel). Travas: e1427-producao-ligacoes.test.ts.
 
   Fica como antes: fora do menu os serviços de parceiros escondidos (E1368) e o plano gestor (E1375); a equipe vê a
   porta "Área da equipe"; o avaliador mantém o seu grupo (o mockup não o desenha).
@@ -21,7 +25,7 @@
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPainel } from "../../config/abas-painel.ts";
 import { SECOES_CONTA, itemDaSecao } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
-import { HREF_FALE_COM_A_VIVA } from "../ajuda/rotas.ts";
+import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
 
 export type IconeMenuUnico =
   | "pedidosMoradia" | "ferramentas" | "editar" | "imoveis" | "favoritos" | "buscas" | "conta" | "anunciar" | "fale"
@@ -53,7 +57,6 @@ export interface ItemMenuUnico {
   contador?: ContadorMenu;
   /** A marca de saída (↗), onde o mockup a tem. */
   saida?: boolean;
-  acao?: "sair";
 }
 
 /** O que a conta tem (conta única: todo usuário pode morar; proprietário = já anunciou; avaliador = parceria aprovada). */
@@ -68,8 +71,6 @@ export interface ContaDoMenu {
   imoveisAtivos: number;
   /** A chave do programa de indicação (lib/flags.ts, PROGRAMA_INDICACAO). */
   indicacoes: boolean;
-  /** O anúncio do dono quando ele tem UM só: "Editar anúncio" abre o editor dele. Com vários (ou sem leitura), o item sai. */
-  anuncioUnico?: string | null;
 }
 
 export interface MenuUnico {
@@ -85,8 +86,6 @@ export interface MenuUnico {
 /** A versão do site (a do package.json; a trava confere que as duas andam juntas). */
 export const VERSAO_DA_VIVA = "0.1.0";
 
-/** A loja do aplicativo (a mesma da faixa "Abrir no app", components/app/links-do-app.tsx). */
-export const HREF_AVALIE_O_APLICATIVO = "https://play.google.com/store/apps/details?id=br.com.vivanomads.app";
 
 const sub = (abas: readonly AbaPainel[], aba: string, id: string) =>
   abas.find((a) => a.id === aba)?.subabas?.find((s) => s.id === id) ?? null;
@@ -101,21 +100,71 @@ const hrefDaSub = (abas: readonly AbaPainel[], aba: string, id: string): string 
   return s.href;
 };
 
-/** O Início (a mesma página nos dois grupos: abre o Início do papel ativo; não há endereço próprio de cada Início). */
+/** O Início (o endereço da aba; no menu, cada Visão geral leva-o com o papel: DESTINOS_DO_MAPA). */
 export const HREF_VISAO_GERAL = hrefDaAba(ABAS_MORADOR, "inicio");
 
+/** O mapa do ficheiro de destinos (docs/mockups/menu-destinos-celular.html): item → destino, telas 1 a 18. */
+export const DESTINOS_DO_MAPA = {
+  verPerfil: "/dashboard/conta/perfil-publico", // 1: o perfil como os outros o veem
+  pedidosMoradia: hrefDaSub(ABAS_PROPRIETARIO, "interessados", "pedidos-cidade"), // 2 e 3
+  moradorVisaoGeral: `${HREF_VISAO_GERAL}?modo=morador`, // o Início do morador
+  meusPedidos: hrefDaSub(ABAS_MORADOR, "pedidos", "pedidos"), // 4
+  minhaEstadia: hrefDaSub(ABAS_MORADOR, "estadia", "estadia"), // o conjunto da Estadia
+  chamados: hrefDaSub(ABAS_MORADOR, "estadia", "solicitacoes"), // o conjunto dos Chamados
+  verificacoes: "/dashboard/verificacao?como=inquilino", // 5
+  proprietarioVisaoGeral: `${HREF_VISAO_GERAL}?modo=proprietario`, // o Início do proprietário
+  editarAnuncio: "/dashboard/imoveis/editar", // 6 (lacuna)
+  meusImoveis: hrefDaAba(ABAS_PROPRIETARIO, "anuncios"), // 7
+  favoritos: hrefDaSub(ABAS_MORADOR, "buscar", "favoritos"), // 8
+  buscas: hrefDaSub(ABAS_MORADOR, "buscar", "buscas"), // 9
+  taxasEPagamentos: "/dashboard/conta/taxas-e-pagamentos", // 10 (lacuna)
+  notificacoes: itemDaSecao("notificacoes").href, // 11
+  documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12 (lacuna)
+  dadosFiscais: "/dashboard/conta/dados-fiscais", // 13 (lacuna)
+  anunciar: "/dashboard/imoveis/novo", // 14
+  fale: HREF_TELA_FALE, // 15
+  avalie: HREF_TELA_AVALIE, // 16
+  configuracoes: HREF_TELA_CONFIGURACOES, // 17
+  sair: HREF_TELA_SAIR, // 18
+} as const;
+
+export interface LacunaDoMapa {
+  tela: number;
+  rota: string;
+  /** O que a rota mostra hoje, até a tela do mapa chegar. */
+  hoje: string;
+  /** O que falta para ser a tela do mapa. */
+  falta: string;
+}
+
+/** As telas do mapa que ainda não existem em produção (relatadas ao Gerente; nenhuma página inventada aqui). */
+export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [
+  { tela: 6, rota: DESTINOS_DO_MAPA.editarAnuncio, hoje: "encaminha ao editor do anúncio único; com vários, a Meus imóveis", falta: "a lista para escolher a casa a editar (ativas, rascunho com o passo que falta)" },
+  { tela: 10, rota: DESTINOS_DO_MAPA.taxasEPagamentos, hoje: "a seção Pagamentos da Conta (o plano e para onde vai o valor)", falta: "o cartão das taxas, a última taxa por contrato e o extrato" },
+  { tela: 12, rota: DESTINOS_DO_MAPA.documentosEVerificacao, hoje: "a seção Segurança e verificações da Conta", falta: "os documentos de cada casa, com o estado (em dia, falta enviar)" },
+  { tela: 13, rota: DESTINOS_DO_MAPA.dadosFiscais, hoje: "a seção Dados da Conta (nome, contato e documento)", falta: "o tipo (pessoa física ou jurídica) e o endereço fiscal do recibo" },
+];
+
+/** O papel de uma Visão geral do menu (a casca grava-o antes de abrir o Início); qualquer outro endereço: null. */
+export function modoDaVisaoGeral(href: string): "tenant" | "owner" | null {
+  if (href === DESTINOS_DO_MAPA.moradorVisaoGeral) return "tenant";
+  if (href === DESTINOS_DO_MAPA.proprietarioVisaoGeral) return "owner";
+  return null;
+}
+
+const D = DESTINOS_DO_MAPA;
+
 function ferramentasDoMorador(c: ContaDoMenu): ItemMenuUnico {
-  const M = ABAS_MORADOR;
   return {
     id: "ferramentas-morador",
     rotulo: "Ferramentas do morador",
     icone: "ferramentas",
     filhos: [
-      { id: "morador-visao-geral", rotulo: "Visão geral", href: HREF_VISAO_GERAL },
-      { id: "meus-pedidos", rotulo: "Meus pedidos", href: hrefDaSub(M, "pedidos", "pedidos"), contador: "pedidos" },
-      { id: "minha-estadia", rotulo: "A minha estadia", href: hrefDaSub(M, "estadia", "estadia") },
-      ...(c.estadiaAtiva ? [{ id: "chamados", rotulo: "Chamados", href: hrefDaSub(M, "estadia", "solicitacoes") }] : []),
-      { id: "verificacoes", rotulo: "As minhas verificações", href: "/dashboard/verificacao?como=inquilino" },
+      { id: "morador-visao-geral", rotulo: "Visão geral", href: D.moradorVisaoGeral },
+      { id: "meus-pedidos", rotulo: "Meus pedidos", href: D.meusPedidos, contador: "pedidos" },
+      { id: "minha-estadia", rotulo: "A minha estadia", href: D.minhaEstadia },
+      ...(c.estadiaAtiva ? [{ id: "chamados", rotulo: "Chamados", href: D.chamados }] : []),
+      { id: "verificacoes", rotulo: "As minhas verificações", href: D.verificacoes },
     ],
   };
 }
@@ -128,7 +177,7 @@ function ferramentasDoProprietario(c: ContaDoMenu): ItemMenuUnico {
     rotulo: "Ferramentas do proprietário",
     icone: "ferramentas",
     filhos: [
-      { id: "proprietario-visao-geral", rotulo: "Visão geral", href: HREF_VISAO_GERAL },
+      { id: "proprietario-visao-geral", rotulo: "Visão geral", href: D.proprietarioVisaoGeral },
       { id: "todas-as-ferramentas", rotulo: "Todas as ferramentas", href: "/dashboard/ferramentas" },
       ...(ganhos ? [{ id: "ganhos", rotulo: "Ganhos", href: ganhos.href }] : []),
       { id: "simulador", rotulo: "Simulador do imóvel", href: "/dashboard/simulador" },
@@ -141,19 +190,18 @@ function ferramentasDoProprietario(c: ContaDoMenu): ItemMenuUnico {
   };
 }
 
-// A Conta do mockup (12/12): quatro folhas na ordem dele; o nome de cada uma é o da página que abre (fonte única,
-// secoes.ts; E85: um destino, um nome), não o rótulo do mockup ("Assinaturas e pagamentos", "Documentos e
-// verificação", "Dados fiscais"), que diria outra coisa do que a página tem.
+// A Conta do mockup aprovado (telas 10 a 13): os nomes do mockup e as rotas do mapa. Três destas telas ainda não existem
+// em produção (LACUNAS_DO_MAPA): a rota abre, até lá, a seção da Conta que faz o papel (apelidos em conta/secoes.ts).
 function conta(): ItemMenuUnico {
   return {
     id: "conta",
     rotulo: "Conta",
     icone: "conta",
     filhos: [
-      { id: "pagamentos", rotulo: itemDaSecao("pagamentos").rotulo, href: itemDaSecao("pagamentos").href, saida: true },
-      { id: "notificacoes", rotulo: itemDaSecao("notificacoes").rotulo, href: itemDaSecao("notificacoes").href, contador: "avisos", saida: true },
-      { id: "seguranca", rotulo: itemDaSecao("seguranca").rotulo, href: itemDaSecao("seguranca").href },
-      { id: "dados", rotulo: itemDaSecao("dados").rotulo, href: itemDaSecao("dados").href },
+      { id: "taxas-e-pagamentos", rotulo: "Assinaturas e pagamentos", href: D.taxasEPagamentos, saida: true },
+      { id: "notificacoes", rotulo: "Notificações", href: D.notificacoes, contador: "avisos", saida: true },
+      { id: "documentos-e-verificacao", rotulo: "Documentos e verificação", href: D.documentosEVerificacao },
+      { id: "dados-fiscais", rotulo: "Dados fiscais", href: D.dadosFiscais },
     ],
   };
 }
@@ -173,22 +221,26 @@ function trabalhoDoAvaliador(): ItemMenuUnico {
 /** O menu da conta com sessão: a lista do mockup (12/12), a mesma no celular e no computador. */
 export function menuUnico(c: ContaDoMenu): MenuUnico {
   const itens: ItemMenuUnico[] = [
-    { id: "pedidos-moradia", rotulo: "Pedidos de moradia", icone: "pedidosMoradia", href: hrefDaSub(ABAS_PROPRIETARIO, "interessados", "pedidos-cidade"), saida: true },
+    { id: "pedidos-moradia", rotulo: "Pedidos de moradia", icone: "pedidosMoradia", href: D.pedidosMoradia, saida: true },
     ferramentasDoMorador(c),
     ferramentasDoProprietario(c),
-    ...(c.proprietario && c.anuncioUnico ? [{ id: "editar-anuncio", rotulo: "Editar anúncio", icone: "editar" as const, href: `/dashboard/imoveis/${c.anuncioUnico}/editar` }] : []),
-    ...(c.proprietario ? [{ id: "meus-imoveis", rotulo: "Meus imóveis", icone: "imoveis" as const, href: hrefDaAba(ABAS_PROPRIETARIO, "anuncios") }] : []),
-    { id: "favoritos", rotulo: "Imóveis favoritos", icone: "favoritos", href: hrefDaSub(ABAS_MORADOR, "buscar", "favoritos") },
-    { id: "buscas", rotulo: "Buscas salvas", icone: "buscas", href: hrefDaSub(ABAS_MORADOR, "buscar", "buscas") },
+    ...(c.proprietario
+      ? [
+          { id: "editar-anuncio", rotulo: "Editar anúncio", icone: "editar" as const, href: D.editarAnuncio },
+          { id: "meus-imoveis", rotulo: "Meus imóveis", icone: "imoveis" as const, href: D.meusImoveis },
+        ]
+      : []),
+    { id: "favoritos", rotulo: "Imóveis favoritos", icone: "favoritos", href: D.favoritos },
+    { id: "buscas", rotulo: "Buscas salvas", icone: "buscas", href: D.buscas },
     ...(c.avaliador ? [trabalhoDoAvaliador()] : []),
     ...(c.equipe ? [{ id: "equipe", rotulo: "Área da equipe", icone: "equipe" as const, href: "/admin" }] : []),
     conta(),
-    { id: "anunciar", rotulo: "Anuncie o seu imóvel", icone: "anunciar", href: "/dashboard/imoveis/novo", saida: true },
-    { id: "fale", rotulo: "Fale com a Viva", icone: "fale", href: HREF_FALE_COM_A_VIVA, saida: true },
-    { id: "avaliar", rotulo: "Avalie o aplicativo", icone: "avaliar", href: HREF_AVALIE_O_APLICATIVO, saida: true },
-    { id: "configuracoes", rotulo: "Configurações", icone: "configuracoes", href: "/dashboard/conta" },
+    { id: "anunciar", rotulo: "Anuncie o seu imóvel", icone: "anunciar", href: D.anunciar, saida: true },
+    { id: "fale", rotulo: "Fale com a Viva", icone: "fale", href: D.fale, saida: true },
+    { id: "avaliar", rotulo: "Avalie o aplicativo", icone: "avaliar", href: D.avalie, saida: true },
+    { id: "configuracoes", rotulo: "Configurações", icone: "configuracoes", href: D.configuracoes },
   ];
-  return { perfil: itemDaSecao("perfil").href, itens, sair: { id: "sair", rotulo: "Sair", icone: "sair", acao: "sair" }, versao: VERSAO_DA_VIVA };
+  return { perfil: D.verPerfil, itens, sair: { id: "sair", rotulo: "Sair", icone: "sair", href: D.sair }, versao: VERSAO_DA_VIVA };
 }
 
 /** O menu de quem não entrou, com "Entrar ou criar conta" embaixo (o mockup de 12/12 não o redesenha: muda só o estilo). */

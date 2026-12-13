@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, entrarNaPagina } from "../fixtures/laboratorio";
-import { abrirConfiguracoes, abrirConta, barraDeBaixo, faixa, painelDoMenu, sinoDaFaixa } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, abrirGrupo, barraDeBaixo, destinoDoMenu, faixa, painelDoMenu, sinoDaFaixa, VISAO_GERAL } from "../fixtures/menu-unico";
 
 /*
   T2389 — E1404 (Daniel, 11/12): no celular a barra do topo sai; a página abre direto no conteúdo. A 6.ª aba da barra de baixo
@@ -102,10 +102,16 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
         // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, "Como
         // você usa a Viva" (/dashboard/conta/papeis) na Conta do ≡ e o item Ajuda (/dashboard/conta/ajuda). Agora a ajuda do
         // ≡ é "Fale com a Viva" e a troca de modo mora em Configurações — provada lá, logo a seguir.
-        await expect(painelDoMenu(page).locator('[data-href="/ajuda/fale-com-a-viva"]')).toBeVisible();
+        // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15
+        // (/dashboard/fale-com-a-viva); Configurações é a tela 17, sem troca de papel; a troca de modo mora na "Visão geral"
+        // de cada grupo de ferramentas — provadas aqui, e a tela 17 provada aberta.
+        await expect(painelDoMenu(page).locator('[data-href="/dashboard/fale-com-a-viva"]')).toBeVisible();
+        for (const v of Object.values(VISAO_GERAL)) {
+          await abrirGrupo(page, v.grupo);
+          await expect(destinoDoMenu(page, v.href)).toHaveText(/Visão geral/);
+        }
         await page.keyboard.press("Escape");
         await abrirConfiguracoes(page);
-        await expect(page.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
         // No /dashboard do site, no computador, a mesma faixa (56 px) — o topo de abas saiu (E1427).
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto("/dashboard");

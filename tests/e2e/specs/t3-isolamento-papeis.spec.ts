@@ -20,18 +20,21 @@ const OWNER_MENU = ["Início", "Anúncios", "Interessados", "Contratos", "Mensag
 // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o trabalho na ordem v3.1
 // (Início, Meus imóveis, Contratos e dinheiro, Mensagens, Ferramentas, Minha moradia). Agora a lista inteira do mockup, na
 // ordem, com Sair no fim. "Editar anúncio" só aparece com UM anúncio (depende da conta de teste) e sai da comparação.
+// Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Editar anúncio" aparece para todo proprietário
+// (/dashboard/imoveis/editar, tela 6) e entra na comparação; Fale, Avalie e Configurações caem nas telas 15, 16 e 17.
 const ORDEM_DO_MENU = [
   "mu-item:/dashboard/pedidos-cidade",
   "mu-grupo-ferramentas-morador",
   "mu-grupo-ferramentas-proprietario",
+  "mu-item:/dashboard/imoveis/editar",
   "mu-item:/dashboard/imoveis",
   "mu-item:/dashboard/favoritos",
   "mu-item:/dashboard/buscas",
   "mu-grupo-conta",
   "mu-item:/dashboard/imoveis/novo",
-  "mu-item:/ajuda/fale-com-a-viva",
-  "mu-item:https://play.google.com/store/apps/details?id=br.com.vivanomads.app",
-  "mu-item:/dashboard/conta",
+  "mu-item:/dashboard/fale-com-a-viva",
+  "mu-item:/dashboard/avalie-o-aplicativo",
+  "mu-item:/dashboard/configuracoes",
   "mu-sair",
 ];
 
@@ -72,7 +75,7 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     const ordem = await painel.getByTestId("mu-lista").locator(":scope > li > :first-child").evaluateAll((els) =>
       els.map((e) => (e.getAttribute("data-testid") === "mu-item" ? `mu-item:${e.getAttribute("data-href")}` : e.getAttribute("data-testid")!)),
     );
-    expect(ordem.filter((x) => !/^mu-item:\/dashboard\/imoveis\/[^/]+\/editar$/.test(x))).toEqual(ORDEM_DO_MENU);
+    expect(ordem).toEqual(ORDEM_DO_MENU);
   });
 
   test("cada destino do menu abre dentro da casca (faixa presente)", async ({ page }) => {
@@ -82,7 +85,9 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     const hrefs = await enderecosDoMenu(page);
     expect(hrefs.length).toBeGreaterThanOrEqual(20); // os itens da lista + as folhas dos grupos (E1427 atualizado)
     // E1427 atualizado: "Avalie o aplicativo" leva à loja (fora do site, noutra aba) e não conta.
-    const doSite = hrefs.filter((h) => !/^https?:/.test(h));
+    // Asserção alterada (E1427 produção): agora a tela 16 é do site; nenhum endereço de fora no menu.
+    expect(hrefs.filter((h) => /^https?:/.test(h))).toEqual([]);
+    const doSite = hrefs;
     for (const href of doSite.filter((h) => !FORA_DA_CASCA.includes(h.split(/[?#]/)[0]))) {
       await page.goto(href, { waitUntil: "domcontentloaded" });
       await expect(faixa(page), `casca ausente em ${href}`).toBeVisible();

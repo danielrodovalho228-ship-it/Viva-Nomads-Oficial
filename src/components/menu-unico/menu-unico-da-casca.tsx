@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
 import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
-import { FAIXA, menuUnico, linhaDosPapeis, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
+import { FAIXA, menuUnico, linhaDosPapeis, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
+import { salvarModo } from "@/lib/salvar-modo";
 import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
 
@@ -24,7 +25,6 @@ export function MenuUnicoDaCasca({
   conta,
   titulo,
   contagens,
-  onSair,
   className,
 }: {
   nome: string;
@@ -34,7 +34,6 @@ export function MenuUnicoDaCasca({
   titulo: string;
   /** Os números que a casca já lê (mensagens, propostas, contratos…). Os avisos vêm do sino. */
   contagens: Partial<Record<ContadorMenu, number>>;
-  onSair: () => void;
   className?: string;
 }) {
   const pathname = usePathname();
@@ -87,6 +86,17 @@ export function MenuUnicoDaCasca({
   const pessoa: PessoaDoMenu = { nome, papeis: linhaDosPapeis(conta), foto };
   const numeros: Partial<Record<ContadorMenu, number>> = { ...contagens, avisos };
   const numero = (k?: string) => (k ? (numeros[k as ContadorMenu] ?? 0) : 0);
+  // E1427 produção (mapa do menu): cada "Visão geral" abre o Início do SEU papel — grava o modo (a troca do interruptor
+  // do Início, E1467) e abre o Início. O resto dos destinos navega como link.
+  const aoTocar = (href: string, e: React.MouseEvent) => {
+    const modo = modoDaVisaoGeral(href);
+    if (!modo) return;
+    e.preventDefault();
+    setAberto(false);
+    void salvarModo(modo)
+      .catch(() => false)
+      .then(() => window.location.assign("/dashboard"));
+  };
 
   return (
     <>
@@ -101,7 +111,7 @@ export function MenuUnicoDaCasca({
         abrirRef={abrir}
         className={className}
       />
-      <PainelMenuUnico pessoa={pessoa} menu={menu} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} onSair={onSair} />
+      <PainelMenuUnico pessoa={pessoa} menu={menu} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} />
     </>
   );
 }

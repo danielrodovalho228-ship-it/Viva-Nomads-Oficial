@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirConfiguracoes, abrirConta, abrirMenu, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, abrirGrupo, abrirMenu, barraDoPapel, destinoDoMenu, faixa, painelDoMenu, trocarPapelPeloMenu, VISAO_GERAL } from "../fixtures/menu-unico";
 
 // E563: "Planos" só aparece com a página de preços religada (NEXT_PUBLIC_PRECOS_VISIVEL=1).
 // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
@@ -68,8 +68,10 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
       // Configurações, e "Sair" como o último item da mesma lista.
       const lista = painel.getByTestId("mu-lista");
       await expect(lista.getByTestId("mu-grupo-conta")).toHaveText(/Conta/);
-      await expect(lista.locator('[data-testid="mu-item"][data-href="/ajuda/fale-com-a-viva"]')).toHaveText(/Fale com a Viva/);
-      await expect(lista.locator('[data-testid="mu-item"][data-href="/dashboard/conta"]')).toHaveText(/Configurações/);
+      // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15.
+      await expect(lista.locator('[data-testid="mu-item"][data-href="/dashboard/fale-com-a-viva"]')).toHaveText(/Fale com a Viva/);
+      // Asserção alterada (E1427 produção): Configurações cai na tela 17 (/dashboard/configuracoes).
+      await expect(lista.locator('[data-testid="mu-item"][data-href="/dashboard/configuracoes"]')).toHaveText(/Configurações/);
       await expect(lista.locator(":scope > li").last().getByTestId("mu-sair")).toHaveText(/Sair/);
       await expect(p.getByText("Sair", { exact: true })).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t489-avatar-morador-${largura}.png` });
@@ -104,13 +106,18 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     // você usa a Viva" no menu, Ajuda (/dashboard/conta/ajuda) e a lista "Sair". Agora o grupo Conta só tem pagamentos,
     // avisos, segurança e dados; "Fale com a Viva" é o item de ajuda e "Sair" fecha a lista única; a troca de modo mora em
     // Configurações (≡ → Configurações → "Como você usa a Viva"), provada logo abaixo, depois da foto do menu.
+    // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15;
+    // Configurações é a tela 17 (sem troca de papel) e a troca de modo mora na "Visão geral" de cada grupo — provadas aqui.
     await abrirConta(p);
-    await expect(painelDoMenu(p).locator('[data-href="/ajuda/fale-com-a-viva"]')).toBeVisible();
+    await expect(painelDoMenu(p).locator('[data-href="/dashboard/fale-com-a-viva"]')).toBeVisible();
     await expect(painelDoMenu(p).getByTestId("mu-lista").locator(":scope > li").last().getByTestId("mu-sair")).toHaveText(/Sair/);
     await p.screenshot({ path: `${SAIDA}/t489-avatar-dono-1280.png` });
+    for (const v of Object.values(VISAO_GERAL)) {
+      await abrirGrupo(p, v.grupo);
+      await expect(destinoDoMenu(p, v.href)).toHaveText(/Visão geral/);
+    }
     await p.keyboard.press("Escape");
     await abrirConfiguracoes(p);
-    await expect(p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
     await p.goto(`/dashboard/fechamento?c=${ids.lead}`, { waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("voltar-lista")).toHaveText(/Interessados/, { timeout: 30_000 });
     await expect(p.getByTestId("voltar-lista")).toHaveAttribute("href", "/dashboard/leads");

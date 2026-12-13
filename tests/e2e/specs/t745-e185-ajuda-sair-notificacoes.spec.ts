@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirConfiguracoes, abrirMenu, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirMenu, abrirMinhaConta, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
   T745 — E185 (vigia, 31/10), pacote de menus aprovado (docs/e176-menus-spec.md), morador a 1280 e 390:
@@ -39,8 +39,10 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o item
       // "Ajuda" (a Ajuda da Conta, /dashboard/conta/ajuda), uma vez. Agora a ajuda do menu é "Fale com a Viva"
       // (/ajuda/fale-com-a-viva), uma vez, e a Ajuda da Conta não é uma segunda porta no menu (contagem 0).
+      // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15
+      // (/dashboard/fale-com-a-viva), uma vez — a mesma contagem.
       let painel = await abrirMenu(p);
-      const ajuda = painel.locator('[data-href="/ajuda/fale-com-a-viva"]');
+      const ajuda = painel.locator('[data-href="/dashboard/fale-com-a-viva"]');
       await expect(ajuda).toHaveCount(1);
       await expect(painel.getByText(/^Fale com a Viva$/)).toHaveCount(1);
       await expect(painel.locator('[data-href="/dashboard/conta/ajuda"]')).toHaveCount(0);
@@ -51,8 +53,9 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, a tela
       // /dashboard/conta/ajuda (tela-ajuda, sem ajuda-sair); agora a página Fale com a Viva — também sem "Sair" próprio,
       // provado logo abaixo (nenhum "Sair" visível antes de abrir o ≡).
-      await expect(p).toHaveURL(/\/ajuda\/fale-com-a-viva/, { timeout: 30_000 });
-      await expect(p.getByTestId("fale-com-a-viva")).toBeVisible();
+      // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): a tela 15 (tela-fale), também sem "Sair" próprio.
+      await expect(p).toHaveURL(/\/dashboard\/fale-com-a-viva/, { timeout: 30_000 });
+      await expect(p.getByTestId("tela-fale")).toBeVisible();
       await expect(p.getByTestId("ajuda-sair")).toHaveCount(0);
       await expect(painelDoMenu(p)).toBeHidden();
 
@@ -68,17 +71,20 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       // Asserção alterada (E1427 atualizado, Gerente 12/12): a Ajuda do menu é agora Fale com a Viva, página pública sem o
       // menu lateral da Conta; a prova do link da Conta para Notificações passa para Configurações (/dashboard/conta), a
       // tela da Conta que o menu abre — mesma contagem (1 no computador, 0 no celular).
-      await abrirConfiguracoes(p);
+      // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): Configurações é a tela 17, fora da
+      // Conta; a Conta abre pela foto da faixa (Perfil no computador, a lista das seções no celular) — mesma contagem.
+      await abrirMinhaConta(p);
       // E444 item 3: o sino é BOTÃO na faixa (abre o painel dos avisos, com "Ver todas" para a página) — não é link.
       // E464: o sino fica também nas telas da Conta. No computador, o menu lateral da Conta tem o seu link para a página.
       await expect(faixa(p).getByTestId("sino-faixa")).toBeVisible();
       const notif = p.locator('a[href="/dashboard/notificacoes"]').filter({ visible: true });
-      if (largura === 1280) {
-        await expect(notif).toHaveCount(1);
-        await expect(notif).toHaveAttribute("data-testid", "conta-menu-notificacoes");
-      } else {
-        await expect(notif).toHaveCount(0);
-      }
+      // Asserção alterada (E1427 produção): no celular, a Conta abre agora de facto na lista das seções (antes, o "≡ →
+      // Configurações" não esperava a chegada e a contagem 0 lia ainda a tela de antes). A lista tem a sua linha para a
+      // página única das Notificações, como o menu lateral do computador: a mesma prova nas duas larguras — um link só,
+      // o da Conta.
+      await expect(notif).toHaveCount(1);
+      if (largura === 1280) await expect(notif).toHaveAttribute("data-testid", "conta-menu-notificacoes");
+      else await expect(p.getByTestId("conta-menu").locator('a[href="/dashboard/notificacoes"]').filter({ visible: true })).toHaveCount(1);
       await p.context().close();
     });
   }

@@ -1,7 +1,7 @@
 /*
   E1427 produção (Gerente, 12/12/2026): as quatro telas novas do fim do menu único, desenhadas no mockup aprovado
   docs/mockups/menu-destinos-celular.html (ramo `mockups`): Fale com a Viva (tela 15), Avalie o aplicativo (16),
-  Configurações (17) e Sair (18). Cada tela na casca do painel, com "← Voltar", o título e os cartões do mockup; os
+  Configurações (17) e Sair (18). Cada tela na casca do painel (com o "← Voltar" dela), o título e os cartões do mockup; os
   textos vêm de lib/menu-unico/telas-do-fim.ts. Nenhuma tela inventa destino: cada linha leva a uma página que já existe.
   Roda: node --test src/lib/menu-unico/e1427-telas-do-fim.test.ts
 */
@@ -15,6 +15,7 @@ import { violacoesEstilo } from "../estilo/regras-estilo.ts";
 import { PRAZOS, PROMESSA_HUMANA_H } from "../../config/atendimento.ts";
 import { hrefDoTema } from "../ajuda/temas.ts";
 import { HREF_FALE_COM_A_VIVA } from "../ajuda/rotas.ts";
+import { painelMostraVoltar } from "../navegacao/voltar-painel.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
@@ -30,12 +31,13 @@ function confereTela(arquivo: string, testId: string) {
   assert.deepEqual(violacoesEstilo(fonte), [], arquivo);
 }
 
-test("a peça comum das telas do fim: ← Voltar (volta para onde estava, ou o Início) e um título só", () => {
+// O "← Voltar" do mockup é o da casca do painel (E720), por cima de toda tela interna: a peça não desenha um segundo
+// (a 1.ª versão desenhava e a tela ficava com dois, visto no lado a lado com o mockup).
+test("a peça comum das telas do fim: um título só; o ← Voltar é o da casca (E720), um só, nas quatro telas", () => {
   const fonte = fonteSemComentarios(ler(PECA));
-  assert.match(fonte, /← Voltar/);
-  assert.match(fonte, /veioDeDentroDoSite\(/, "volta pelo histórico quando veio de dentro do site");
-  assert.match(fonte, /href=\{padrao\}/, "sem histórico: o destino padrão");
+  assert.doesNotMatch(fonte, /Voltar/, "sem Voltar próprio");
   assert.equal(fonte.match(/<h1\b/g)?.length, 1);
+  for (const r of [T.HREF_TELA_FALE, T.HREF_TELA_AVALIE, T.HREF_TELA_CONFIGURACOES, T.HREF_TELA_SAIR]) assert.ok(painelMostraVoltar(r), `a casca põe o Voltar em ${r}`);
   assert.deepEqual(violacoesEstilo(ler(PECA)), []);
 });
 

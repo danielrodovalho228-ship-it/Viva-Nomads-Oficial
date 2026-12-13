@@ -18,7 +18,7 @@ export default function TelaAvalieOAplicativo() {
       topo={
         <div className="mb-3 flex justify-center gap-1" aria-hidden>
           {Array.from({ length: 5 }, (_, i) => (
-            <Star key={i} className="h-10 w-10 fill-champagne text-champagne" />
+            <Star key={i} className="h-10 w-10 fill-ink text-ink" />
           ))}
         </div>
       }

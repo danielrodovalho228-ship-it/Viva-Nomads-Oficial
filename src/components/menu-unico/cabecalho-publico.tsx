@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
 import { useMontado } from "@/lib/use-client-state";
 import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
@@ -10,7 +10,6 @@ import { useParceiroAprovado } from "@/lib/use-papel-barra";
 import { CONTADORES_VAZIOS, ROTA_CONTADORES, normalizarContadores, type ContadoresPainel } from "@/lib/painel/contadores";
 import { PROGRAMA_INDICACAO } from "@/lib/flags";
 import { tituloDaTelaApp } from "@/lib/nav-mobile";
-import { sairDaCasca } from "@/lib/sessao/sair-da-casca";
 import { Navbar } from "@/components/layout/navbar";
 import { AppHeader } from "@/components/app/app-header";
 import { MenuUnicoDaCasca } from "@/components/menu-unico/menu-unico-da-casca";
@@ -46,10 +45,8 @@ export function CabecalhoPublico({ antesDoSite }: { antesDoSite?: React.ReactNod
 }
 
 function FaixaComSessao() {
-  const router = useRouter();
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
-  const signOut = useAuthStore((s) => s.signOut);
   const parceiroAprovado = useParceiroAprovado();
   const [foto, setFoto] = useState<string | null>(null);
   const [c, setC] = useState<ContadoresPainel>(CONTADORES_VAZIOS);
@@ -79,10 +76,9 @@ function FaixaComSessao() {
     <MenuUnicoDaCasca
       nome={nomeAvatarExibicao(user)}
       foto={foto}
-      conta={{ morador: true, proprietario: c.temImovel, avaliador: parceiroAprovado, equipe: user?.role === "admin", estadiaAtiva: c.estadiaAtiva, imoveisAtivos: c.imoveisAtivos, indicacoes: PROGRAMA_INDICACAO, anuncioUnico: c.anuncioUnico }}
+      conta={{ morador: true, proprietario: c.temImovel, avaliador: parceiroAprovado, equipe: user?.role === "admin", estadiaAtiva: c.estadiaAtiva, imoveisAtivos: c.imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
       titulo={tituloDaTelaApp(pathname)}
       contagens={{ propostas: c.propostasAguardando, contratos: c.contratosParaAssinar }}
-      onSair={() => void sairDaCasca(signOut, (href) => router.push(href))}
     />
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ABAS_POR_PAPEL, papelDaBarra } from "@/lib/nav-mobile";
-import type { ContadorMenu, MenuUnico } from "@/lib/menu-unico/menu-unico";
+import { FAIXA, type ContadorMenu, type MenuUnico } from "@/lib/menu-unico/menu-unico";
 import { BarraMenuUnico, FaixaMenuUnico, PainelMenuUnico, type Tela } from "@/components/menu-unico/pecas";
 
 export interface PessoaDaCasca {
@@ -67,7 +67,7 @@ export function CascaMenuUnico({
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface" data-testid="mu-casca" data-papel-barra={papel ?? ""}>
-      <FaixaMenuUnico pessoa={quem} titulo={tela.rotulo} avisos={contagens.avisos} perfil={menu?.perfil ?? "/dashboard/conta/perfil"} aberto={aberto} onAbrir={() => setAberto(true)} irPara={ir} abrirRef={abrir} />
+      <FaixaMenuUnico pessoa={quem} titulo={tela.rotulo} avisos={contagens.avisos} perfil={FAIXA.foto} aberto={aberto} onAbrir={() => setAberto(true)} irPara={ir} abrirRef={abrir} />
 
       <main className="mx-auto w-full max-w-3xl flex-1 p-4 lg:p-8" data-testid="mu-conteudo" data-tela={tela.href}>
         <h1 className="font-title text-2xl font-semibold text-ink">{tela.rotulo}</h1>

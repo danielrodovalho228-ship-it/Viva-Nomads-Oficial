@@ -40,8 +40,11 @@ test.describe("T905 — E496: Início navega no primeiro clique vindo dos avisos
           await abrirMenu(p);
           await abrirGrupo(p, "ferramentas-morador");
         }
-        const inicio = w === 1280 ? destinoDoMenu(p, "/dashboard").first() : p.getByRole("link", { name: "Início", exact: true }).locator("visible=true").first();
-        await expect(inicio).toHaveAttribute("href", "/dashboard");
+        // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): a Visão geral do morador é
+        // /dashboard?modo=morador (grava o modo e abre o Início, o mesmo /dashboard); a barra do celular segue em /dashboard.
+        const alvo = w === 1280 ? "/dashboard?modo=morador" : "/dashboard";
+        const inicio = w === 1280 ? destinoDoMenu(p, alvo).first() : p.getByRole("link", { name: "Início", exact: true }).locator("visible=true").first();
+        await expect(inicio).toHaveAttribute("href", alvo);
         if (w === 390) await inicio.tap();
         else await inicio.click();
         // UM clique: o painel abre sem segundo toque (a página de avisos sai da tela).

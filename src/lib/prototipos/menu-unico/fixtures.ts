@@ -32,7 +32,7 @@ export const PESSOAS: Record<PessoaId, PessoaDoEnsaio> = {
     nome: "Paulo Mendes",
     iniciais: "PM",
     papeis: "Proprietário e morador",
-    conta: { ...BASE, proprietario: true, imoveisAtivos: 3, anuncioUnico: "00000000-0000-4000-8000-000000000001" },
+    conta: { ...BASE, proprietario: true, imoveisAtivos: 3 },
     modo: "owner",
     parceiroAprovado: false,
   },

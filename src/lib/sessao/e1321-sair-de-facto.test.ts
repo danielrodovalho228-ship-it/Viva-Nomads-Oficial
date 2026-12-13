@@ -150,7 +150,11 @@ for (const [nome, ficheiro, inicio, navegar, limpar] of [
   });
 }
 
-test("E1427: o Sair do painel e o do menu único nas páginas públicas passam pela mesma sequência (sairDaCasca)", () => {
+// Asserção alterada (E1427 produção, Gerente 12/12: o Sair do menu leva à confirmação, tela 18 do mapa): o Sair do menu
+// único (painel e páginas públicas) é agora o botão "Sair" da tela /dashboard/sair; a mesma sequência (sairDaCasca)
+// passa a ser exigida lá, e o cabeçalho público deixa de ter um Sair seu. O do painel (selo da equipe) fica.
+test("E1427: o Sair do painel e o da confirmação do menu único (tela 18) passam pela mesma sequência (sairDaCasca)", () => {
   assert.match(ler("src/components/layout/dashboard-shell.tsx"), /await sairDaCasca\(signOut, \(href\) => router\.push\(href\)\);/);
-  assert.match(ler("src/components/menu-unico/cabecalho-publico.tsx"), /sairDaCasca\(signOut, \(href\) => router\.push\(href\)\)/);
+  assert.match(ler("src/components/menu-unico/confirmar-saida.tsx"), /sairDaCasca\(signOut, \(href\) => router\.push\(href\)\)/);
+  assert.doesNotMatch(ler("src/components/menu-unico/cabecalho-publico.tsx"), /signOut|sairDaCasca/, "o cabeçalho público não sai por conta própria");
 });

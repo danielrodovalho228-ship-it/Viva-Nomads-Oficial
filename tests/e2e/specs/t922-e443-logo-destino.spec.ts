@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { faixa, irPeloMenu } from "../fixtures/menu-unico";
+import { faixa, irPeloMenu, VISAO_GERAL } from "../fixtures/menu-unico";
 
 /*
   T922 — E443: o LOGO do cabeçalho logado é a saída do painel (página inicial pública) e o "Início" do menu leva ao painel.
@@ -61,7 +61,10 @@ test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
         // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, um item
         // direto do ≡; agora a "Visão geral" de "Ferramentas do morador" (o mesmo /dashboard, para os dois papéis).
         await p.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
-        await irPeloMenu(p, "/dashboard", "ferramentas-morador");
+        // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): a Visão geral do grupo do papel
+        // (/dashboard?modo=…) grava o modo e abre o mesmo /dashboard.
+        const visao = papel === "dono" ? VISAO_GERAL.proprietario : VISAO_GERAL.morador;
+        await irPeloMenu(p, visao.href, visao.grupo);
         await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
         await p.screenshot({ path: `tests/laboratorio/saida/t922-${papel}-${w}.png` });
         await ctx.close();

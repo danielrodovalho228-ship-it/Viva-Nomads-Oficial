@@ -37,7 +37,7 @@ function contas(): ContaDoMenu[] {
   const lista: ContaDoMenu[] = [];
   for (let m = 0; m < 64; m++) {
     const b = (k: number) => !!(m & (1 << k));
-    lista.push({ morador: true, proprietario: b(0), avaliador: b(1), equipe: b(2), estadiaAtiva: b(3), imoveisAtivos: b(4) ? 5 : 0, indicacoes: b(5), anuncioUnico: b(0) && b(4) ? null : b(0) ? "abc" : null });
+    lista.push({ morador: true, proprietario: b(0), avaliador: b(1), equipe: b(2), estadiaAtiva: b(3), imoveisAtivos: b(4) ? 5 : 0, indicacoes: b(5) });
   }
   return lista;
 }
@@ -97,11 +97,12 @@ test("construção: a barra de baixo só com os botões de trabalho — sem aba 
 // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): os dois grupos de
 // ferramentas abrem com "Visão geral", e o Início é uma página só (abre o do papel ativo). Esse é o único destino que o
 // mockup repete; o resto continua num sítio só.
-test("2. nenhum destino em dois sítios do menu (todas as combinações de papéis), fora a Visão geral dos dois grupos", () => {
+// Asserção alterada (E1427 produção, Gerente 12/12: "nenhum destino duplicado"): sai a excepção das duas Visões gerais,
+// que agora levam cada uma ao Início do seu papel (DESTINOS_DO_MAPA); a régua fica mais forte (nenhuma excepção).
+test("2. nenhum destino em dois sítios do menu (todas as combinações de papéis)", () => {
   for (const c of contas()) {
-    const todos = destinosDoMenu(menuUnico(c));
-    assert.equal(todos.filter((h) => h === HREF_VISAO_GERAL).length, 2, "a Visão geral, uma em cada grupo de ferramentas");
-    const d = todos.filter((h) => h !== HREF_VISAO_GERAL);
+    const d = destinosDoMenu(menuUnico(c));
+    assert.ok(!d.includes(HREF_VISAO_GERAL), "nenhuma Visão geral sem papel");
     const repetidos = d.filter((h, i) => d.indexOf(h) !== i);
     assert.deepEqual(repetidos, [], JSON.stringify(c));
   }
@@ -158,13 +159,15 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
   for (const c of contas()) {
     const m = menuUnico(c);
     const conta = m.itens.find((i) => i.id === "conta")!;
+    // Asserção alterada (E1427 produção, Gerente 12/12: o Daniel aprovou os mockups): os nomes da Conta são os do mockup
+    // e os destinos os do mapa (telas 10 a 13; e1427-producao-ligacoes); Configurações é a tela 17, não a página da Conta.
     assert.deepEqual(conta.filhos!.map((f) => [f.rotulo, f.href]), [
-      ["Pagamentos", "/dashboard/conta/pagamentos"],
+      ["Assinaturas e pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
       ["Notificações", "/dashboard/notificacoes"],
-      ["Segurança e verificações", "/dashboard/conta/seguranca"],
-      ["Dados", "/dashboard/conta/dados"],
+      ["Documentos e verificação", "/dashboard/conta/documentos-e-verificacao"],
+      ["Dados fiscais", "/dashboard/conta/dados-fiscais"],
     ]);
-    assert.ok(m.itens.some((i) => i.id === "configuracoes" && i.href === "/dashboard/conta"));
+    assert.ok(m.itens.some((i) => i.id === "configuracoes" && i.href === "/dashboard/configuracoes"));
     // Sem "Ver como": os dois grupos de ferramentas para toda a conta.
     assert.ok(m.itens.some((i) => i.id === "ferramentas-morador") && m.itens.some((i) => i.id === "ferramentas-proprietario"), JSON.stringify(c));
   }
@@ -178,7 +181,7 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
 });
 
 test("E1427 atualizado: a lista do mockup de 12/12, na ordem, com a marca de saída onde ele a tem, e a versão no fim", () => {
-  const paulo = menuUnico({ morador: true, proprietario: true, avaliador: false, equipe: false, estadiaAtiva: true, imoveisAtivos: 3, indicacoes: false, anuncioUnico: "abc" });
+  const paulo = menuUnico({ morador: true, proprietario: true, avaliador: false, equipe: false, estadiaAtiva: true, imoveisAtivos: 3, indicacoes: false });
   const marca = (i: { rotulo: string; saida?: boolean }) => `${i.rotulo}${i.saida ? " ↗" : ""}`;
   assert.deepEqual(paulo.itens.map(marca), [
     "Pedidos de moradia ↗",
@@ -197,16 +200,17 @@ test("E1427 atualizado: a lista do mockup de 12/12, na ordem, com a marca de sa�
   const grupo = (id: string) => paulo.itens.find((i) => i.id === id)!.filhos!.map(marca);
   assert.deepEqual(grupo("ferramentas-proprietario"), ["Visão geral", "Todas as ferramentas", "Ganhos", "Simulador do imóvel", "Análise da carteira", "Contratos e blocos ↗", "Recibos e documentos ↗", "Agenda e calendário"]);
   assert.deepEqual(grupo("ferramentas-morador"), ["Visão geral", "Meus pedidos", "A minha estadia", "Chamados", "As minhas verificações"]);
-  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Segurança e verificações", "Dados"]);
+  // Asserção alterada (E1427 produção, Gerente 12/12): os nomes do mockup na Conta; o cartão "Ver perfil" leva ao perfil
+  // como os outros o veem (tela 1), não ao Perfil para editar (esse fica na foto da faixa).
+  assert.deepEqual(grupo("conta"), ["Assinaturas e pagamentos ↗", "Notificações ↗", "Documentos e verificação", "Dados fiscais"]);
   assert.equal(paulo.sair.rotulo, "Sair");
-  assert.equal(paulo.perfil, "/dashboard/conta/perfil");
+  assert.equal(paulo.perfil, "/dashboard/conta/perfil-publico");
   // A versão é a do site.
   assert.equal(paulo.versao, VERSAO_DA_VIVA);
   assert.equal(JSON.parse(ler("package.json")).version, VERSAO_DA_VIVA, "a versão do menu anda com a do package.json");
-  // Editar anúncio só com UM anúncio (o destino é o editor dele); Meus imóveis só para o dono.
-  const varios = menuUnico({ morador: true, proprietario: true, avaliador: false, equipe: false, estadiaAtiva: false, imoveisAtivos: 3, indicacoes: false, anuncioUnico: null });
-  assert.ok(!varios.itens.some((i) => i.id === "editar-anuncio"));
-  assert.equal(paulo.itens.find((i) => i.id === "editar-anuncio")!.href, "/dashboard/imoveis/abc/editar");
+  // Asserção alterada (E1427 produção, Gerente 12/12): Editar anúncio aparece a todo proprietário e leva à tela 6
+  // (escolher a casa); antes só com um anúncio, direto ao editor dele. Meus imóveis só para o dono.
+  assert.equal(paulo.itens.find((i) => i.id === "editar-anuncio")!.href, "/dashboard/imoveis/editar");
   const morador = menuUnico({ morador: true, proprietario: false, avaliador: false, equipe: false, estadiaAtiva: false, imoveisAtivos: 0, indicacoes: false });
   assert.ok(!morador.itens.some((i) => i.id === "meus-imoveis" || i.id === "editar-anuncio"));
   // Sem estadia, sem Chamados (como antes, com as Solicitações).
@@ -223,10 +227,11 @@ test("a equipe vê só a porta \"Área da equipe\" (/admin); nada da barra do ad
 });
 
 // Asserção alterada (E1427 atualizado, Gerente 12/12): os nomes passam a ser os do mockup (que repõe, só no menu, nomes
-// que o E1421 tinha aposentado, como "Contratos e blocos"). Fica a régua de que cada destino tem página de verdade; o
-// único endereço de fora é a loja do aplicativo ("Avalie o aplicativo").
-test("cada destino do menu tem página (o de fora é só a loja do aplicativo)", () => {
-  const m = menuUnico({ morador: true, proprietario: true, avaliador: true, equipe: true, estadiaAtiva: true, imoveisAtivos: 9, indicacoes: true, anuncioUnico: "abc" });
+// que o E1421 tinha aposentado, como "Contratos e blocos"). Fica a régua de que cada destino tem página de verdade.
+// Asserção alterada (E1427 produção, Gerente 12/12): "Avalie o aplicativo" abre a tela 16, que leva à loja; o menu deixa
+// de ter endereço de fora (lista vazia, antes só a loja). O Sair também é destino (a tela 18) e entra na conta.
+test("cada destino do menu tem página (nenhum endereço de fora)", () => {
+  const m = menuUnico({ morador: true, proprietario: true, avaliador: true, equipe: true, estadiaAtiva: true, imoveisAtivos: 9, indicacoes: true });
   const paginas = new Set<string>();
   const varrer = (d: string) => {
     for (const n of readdirSync(join(RAIZ, d))) {
@@ -236,8 +241,8 @@ test("cada destino do menu tem página (o de fora é só a loja do aplicativo)",
     }
   };
   varrer("src/app");
-  const todos = [...destinosDoMenu(m), ...MENU_VISITANTE.map((i) => i.href!), m.perfil, FAIXA.sino, ENTRAR_VISITANTE.href];
-  assert.deepEqual(todos.filter(ehExterno), ["https://play.google.com/store/apps/details?id=br.com.vivanomads.app"]);
+  const todos = [...destinosDoMenu(m), m.sair.href!, ...MENU_VISITANTE.map((i) => i.href!), m.perfil, FAIXA.sino, ENTRAR_VISITANTE.href];
+  assert.deepEqual(todos.filter(ehExterno), []);
   for (const h of todos.filter((x) => !ehExterno(x))) {
     const c = h.split(/[?#]/)[0];
     const existe = paginas.has(c) || [...paginas].some((p) => p.includes("[") && new RegExp(`^${p.replace(/\[[^\]]+\]/g, "[^/]+")}$`).test(c));

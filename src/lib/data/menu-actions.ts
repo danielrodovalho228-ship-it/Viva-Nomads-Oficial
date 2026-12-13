@@ -24,9 +24,9 @@ export async function temImovelAnunciado(opcoes: { exigir?: boolean } = {}): Pro
 }
 
 /**
- * E1427 atualizado (menu sobre os prints do Furnished Finder, 12/12): o anúncio da conta quando ela tem UM só (qualquer
- * status, como temImovelAnunciado) — o "Editar anúncio" do menu abre o editor dele. Com nenhum, vários ou falha: null
- * (o item sai do menu; "Meus imóveis" lista todos). Só lê dois ids; a RLS de properties limita ao próprio dono.
+ * E1427 produção (12/12): o anúncio da conta quando ela tem UM só (qualquer status, como temImovelAnunciado). A rota
+ * do "Editar anúncio" (/dashboard/imoveis/editar, tela 6 do mapa, por construir) encaminha ao editor dele; com nenhum,
+ * vários ou falha: null (vai a "Meus imóveis", que lista todos). Só lê dois ids; a RLS de properties limita ao dono.
  */
 export async function anuncioUnicoDoDono(): Promise<string | null> {
   const supabase = await createClient();

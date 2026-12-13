@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
-import { abrirConfiguracoes, abrirConta, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, abrirGrupo, barraDoPapel, destinoDoMenu, faixa, painelDoMenu, trocarPapelPeloMenu, VISAO_GERAL } from "../fixtures/menu-unico";
 
 /*
   T672 — E190, regressão permanente da troca de modo pelo menu do avatar (QA ao vivo do coordenador aprovou em 30/10).
@@ -47,6 +47,9 @@ async function rotulosDaBarra(p: Page, papel: Papel): Promise<string[]> {
  * [Conta, Ajuda], "Como você usa a Viva" dentro da Conta e a lista "Sair" à parte. Agora a parte da pessoa é o fim da
  * lista única (Conta · Anuncie o seu imóvel · Fale com a Viva · Avalie o aplicativo · Configurações), "Sair" é o último
  * item da mesma lista e a troca de modo mora em Configurações — provada aí, o mesmo para os dois papéis.
+ * Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): Configurações é a tela 17 (sem troca de papel);
+ * a troca de modo mora na "Visão geral" de cada grupo de ferramentas — as duas provadas no painel, o mesmo para os dois
+ * papéis, e a tela 17 provada aberta.
  */
 async function abrirMenu(p: Page): Promise<string[]> {
   await expect(faixa(p)).toBeVisible({ timeout: 20_000 });
@@ -56,9 +59,12 @@ async function abrirMenu(p: Page): Promise<string[]> {
   const linhas = lista.locator(':scope > li > [data-testid="mu-grupo-conta"], :scope > li > [data-testid="mu-item"]');
   const todos = await linhas.evaluateAll((els) => els.map((e) => ((e as HTMLElement).innerText || "").split("\n")[0].trim()));
   const nomes = todos.slice(todos.indexOf("Conta"));
+  for (const v of Object.values(VISAO_GERAL)) {
+    await abrirGrupo(p, v.grupo);
+    await expect(destinoDoMenu(p, v.href)).toHaveText(/Visão geral/);
+  }
   await p.keyboard.press("Escape");
   await abrirConfiguracoes(p);
-  await expect(p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   return nomes;
 }
 const MENU_DA_PESSOA = ["Conta", "Anuncie o seu imóvel", "Fale com a Viva", "Avalie o aplicativo", "Configurações"];

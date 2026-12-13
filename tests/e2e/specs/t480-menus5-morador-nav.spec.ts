@@ -113,7 +113,8 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
       const painel = await abrirMenu(p);
       // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): a Ajuda do menu (/dashboard/conta/ajuda) →
       // "Fale com a Viva" (o item de ajuda do mockup), que tem de estar à vista no celular.
-      await expect(painel.locator('[data-href="/ajuda/fale-com-a-viva"]')).toBeVisible();
+      // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15.
+      await expect(painel.locator('[data-href="/dashboard/fale-com-a-viva"]')).toBeVisible();
       await p.screenshot({ path: `${SAIDA}/t480-morador-menu-${w}.png` });
       await p.context().close();
     });

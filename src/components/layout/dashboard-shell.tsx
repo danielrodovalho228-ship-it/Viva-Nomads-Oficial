@@ -41,6 +41,7 @@ import { ProvedorContaDaCasca } from "@/components/account/conta-da-casca";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
 import { SubabasPainel } from "@/components/layout/topo-dono";
 import { MenuUnicoDaCasca } from "@/components/menu-unico/menu-unico-da-casca";
+import { modoDaVisaoGeral } from "@/lib/menu-unico/menu-unico";
 import { PROGRAMA_INDICACAO } from "@/lib/flags";
 import { abasDoPapelPainel, itensDaEquipe, type ItemConta } from "@/config/abas-painel";
 import { contaDaCasca } from "@/lib/conta/menu-conta-casca";
@@ -225,7 +226,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     imoveisAtivos,
     parceiro,
     estadiaAtiva,
-    anuncioUnico,
   } = contadores;
 
   const menu = menuDoPainel({ temImovel, admin: display.role === "admin", estadiaAtiva, plano: plan, imoveisAtivos, parceiro, modo: mode === "owner" ? "owner" : "tenant" });
@@ -243,6 +243,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     await salvarModo(alvo).catch(() => {});
     window.location.assign("/dashboard");
   }
+  // E1427 produção (mapa do menu): cada "Visão geral" leva ao Início do SEU papel (/dashboard?modo=…). O toque no menu
+  // grava o modo ali mesmo (menu-unico-da-casca); quem CHEGA por endereço (página pública com sessão, link guardado)
+  // monta a casca e tem o modo acertado aqui, uma vez, com a troca do interruptor. Lê window.location (sem Suspense).
+  useEffect(() => {
+    const alvo = modoDaVisaoGeral(`${window.location.pathname}${window.location.search}`);
+    if (alvo) void irParaModo(alvo);
+  }, []);
   const badges = { "admin-documentos": docsPendentes, "admin-agentes": aprovacoesPendentes, "contratos-inquilino": contratosParaAssinar, "propostas-inquilino": propostasAguardando };
 
   // Guarda de rota por papel (B1). Ao abrir por URL/deep-link uma tela exclusiva
@@ -339,10 +346,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <MenuUnicoDaCasca
       nome={nomeAvatar}
       foto={fotoNav}
-      conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO, anuncioUnico }}
+      conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
       titulo={tituloDaTelaApp(pathname, abasTopo)}
       contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
-      onSair={handleSignOut}
     />
   ) : null;
 
