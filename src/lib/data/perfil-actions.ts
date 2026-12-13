@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { codigoConfere } from "@/lib/seguranca/confirmacao-dinheiro-servidor";
 import { exigirCodigoDinheiro, MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
+import { MSG_DINHEIRO_PARADO } from "@/lib/seguranca/aparelho-novo";
+import { dinheiroTravado } from "@/lib/seguranca/trava-dinheiro-servidor";
 import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
 import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fiscal/nota-locacao";
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
@@ -382,6 +384,7 @@ export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & {
   const nota = emiteNotaLocacaoParaGravar(tipo, input.emiteNotaLocacao);
   if (!nota.ok) return { ok: false, error: nota.erro };
   // Segurança F2b: dado fiscal só se grava depois do código da confirmação extra (enviado ao e-mail da sessão).
+  if (await dinheiroTravado(user.id)) return { ok: false, error: MSG_DINHEIRO_PARADO };
   if (!(await exigirCodigoDinheiro({ id: user.id, email: user.email ?? null }, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const update =
     tipo === "pf"
@@ -417,6 +420,7 @@ export async function salvarMinhaNotaLocacao(resposta: boolean, codigo: string):
   const nota = emiteNotaLocacaoParaGravar("pj", resposta);
   if (!nota.ok) return { ok: false, error: nota.erro };
   // Segurança F2b: mudar a resposta da nota fiscal pede o código da confirmação extra.
+  if (await dinheiroTravado(user.id)) return { ok: false, error: MSG_DINHEIRO_PARADO };
   if (!(await exigirCodigoDinheiro({ id: user.id, email: user.email ?? null }, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const { error } = await admin.from("profiles").update({ emite_nota_locacao: nota.valor }).eq("id", user.id);
   if (error) {
