@@ -779,6 +779,8 @@ export interface PedidoParaDono {
   encerrado: boolean;
   /** Prompt 37: "perto do HC-UFU · ~15 min do seu imóvel" — só o rótulo e os minutos, nunca o endereço digitado. */
   destino: string | null;
+  /** E1464 (Minha conta F4c): quantos pets da ficha da conta o morador escolheu para o pedido (0 = sem ficha). */
+  pets_na_ficha: number;
 }
 
 /**
@@ -851,9 +853,14 @@ export async function getPedidosParaProprietario(opcoes: { exigir?: boolean } = 
 
   // Selos (identidade) e, depois do aceite, nome curto + foto — tudo pelo servidor; o id do inquilino nunca sai daqui.
   const inquilinoDe = new Map<string, string>();
+  // E1464 (F4c): quantos pets da ficha foram escolhidos (só o número sai daqui; a ficha abre por fichaPetsDoPedido).
+  const petsNaFicha = new Map<string, number>();
   if (admin && linhas.length) {
-    const { data } = await admin.from("pedidos_moradia").select("id, inquilino_id").in("id", linhas.map((p) => String(p.id)));
-    for (const r of (data ?? []) as { id: string; inquilino_id: string }[]) inquilinoDe.set(r.id, r.inquilino_id);
+    const { data } = await admin.from("pedidos_moradia").select("id, inquilino_id, pets_ids").in("id", linhas.map((p) => String(p.id)));
+    for (const r of (data ?? []) as { id: string; inquilino_id: string; pets_ids: string[] | null }[]) {
+      inquilinoDe.set(r.id, r.inquilino_id);
+      petsNaFicha.set(r.id, (r.pets_ids ?? []).length);
+    }
   }
   const identidades = admin ? await estadosIdentidade(admin, [...new Set(inquilinoDe.values())]).catch(() => new Map()) : new Map();
   const aceitos = [...minhas.entries()].filter(([, r]) => r.status === "aceita_para_conversa").map(([pid]) => pid);
@@ -913,6 +920,7 @@ export async function getPedidosParaProprietario(opcoes: { exigir?: boolean } = 
       inquilino: minha?.status === "aceita_para_conversa" && inqId ? perfis.get(inqId) ?? null : null,
       encerrado: p.encerrado === true,
       destino: destinos.get(id) ?? null,
+      pets_na_ficha: p.pets === true && p.encerrado !== true ? (petsNaFicha.get(id) ?? 0) : 0,
     };
   });
   return { pedidos, myProperties };

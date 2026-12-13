@@ -41,3 +41,19 @@ export function validarPetsDoPedido(
   }
   return { ok: true, petsIds: ids as string[], portePet: porteDoPedidoPelosPets(portes) ?? undefined };
 }
+
+/*
+  Minha conta F4c — o dono vê, dentro do pedido, a ficha dos pets escolhidos (só pedido do mural dele; a leitura fica em
+  src/lib/data/pets-pedido.ts). A ordem é a da escolha; um pet que saiu da conta depois de publicado é ignorado.
+*/
+export const TEXTO_FICHA_PEDIDO_INDISPONIVEL = "A ficha do pet não está disponível para este pedido.";
+
+export function petsDoPedidoNaOrdem<T extends { id: string }>(petsIds: readonly string[], linhas: readonly T[]): T[] {
+  return petsIds.map((id) => linhas.find((l) => l.id === id)).filter((l): l is T => !!l);
+}
+
+/** O botão do cartão do pedido: "Ver a ficha do pet" / "Ver a ficha dos 2 pets"; sem ficha, nenhum. */
+export function rotuloFichaPetsPedido(n: number): string | null {
+  if (!(n > 0)) return null;
+  return n === 1 ? "Ver a ficha do pet" : `Ver a ficha dos ${n} pets`;
+}

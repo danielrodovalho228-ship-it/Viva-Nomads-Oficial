@@ -42,3 +42,14 @@ test("PP-4 os textos não prometem o que esta fatia não faz", () => {
   assert.equal(TEXTO_SELETOR_PETS, "Escolha os pets da sua conta que vão com você. O porte vem da ficha.");
   assert.equal(TEXTO_SEM_FICHA, "Tem a ficha do pet na conta? Cadastre-a no seu perfil para escolher aqui.");
 });
+
+test("PP-5 (F4c) a ficha no pedido segue a ordem da escolha e ignora o pet que já saiu da conta", async () => {
+  const { petsDoPedidoNaOrdem, rotuloFichaPetsPedido, TEXTO_FICHA_PEDIDO_INDISPONIVEL } = await import("./pets-do-pedido.ts");
+  const linhas = [{ id: B, nome: "Luna" }, { id: A, nome: "Thor" }];
+  assert.deepEqual(petsDoPedidoNaOrdem([A, X, B], linhas).map((l) => l.nome), ["Thor", "Luna"]);
+  assert.deepEqual(petsDoPedidoNaOrdem([], linhas), []);
+  assert.equal(rotuloFichaPetsPedido(1), "Ver a ficha do pet");
+  assert.equal(rotuloFichaPetsPedido(2), "Ver a ficha dos 2 pets");
+  assert.equal(rotuloFichaPetsPedido(0), null);
+  assert.equal(TEXTO_FICHA_PEDIDO_INDISPONIVEL, "A ficha do pet não está disponível para este pedido.");
+});
