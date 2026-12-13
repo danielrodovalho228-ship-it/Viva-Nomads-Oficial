@@ -161,7 +161,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
         await expect(lista.getByTestId("v2-revisao-passo-10")).toHaveCount(0);
         await expect(p.getByTestId("aceite-ia-ja-aceito")).toBeVisible({ timeout: 20_000 });
       }
-      await expect(p.locator("#falta-titulo")).toHaveText(comAceite ? "Faltam 2 itens para publicar" : "Falta 1 item para publicar");
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(p.locator("#falta-titulo")).toHaveText(comAceite ? "Para publicar, falta: 2" : "Para publicar, falta: 1");
       // O motivo: no rodapé, ao lado do "Publicar anúncio" (computador); logo acima do rodapé (telemóvel, <640 px).
       const motivo = p.getByTestId(w < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
       // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
@@ -207,7 +208,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       if (comAceite) {
         await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
         await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
-        await expect(p.locator("#falta-titulo")).toHaveText("Falta 1 item para publicar");
+        // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+        await expect(p.locator("#falta-titulo")).toHaveText("Para publicar, falta: 1");
         // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
         await expect(motivo).toHaveText("Resolva o item acima para publicar.", { timeout: 20_000 });
         // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): no computador o motivo é texto no

@@ -1,8 +1,9 @@
 /*
   Proximidades automáticas pelo OpenStreetMap (prompt 10, etapa 1) — regras PURAS.
 
-  O servidor geocodifica o endereço no Nominatim e busca no Overpass, num raio de 2 km: hospital, universidade,
-  escola, mercado, farmácia, academia, parada de ônibus e coworking. Aqui ficam a consulta, a leitura da resposta, a
+  O servidor geocodifica o endereço no Nominatim e busca no Overpass, num raio de 2 km. E1434 (mockup aprovado em
+  11/12/2026): as categorias cobrem a vida do bairro — Saúde, Educação, Mercado, Comer e beber, Corpo e bem-estar,
+  Trabalho e serviços, Transporte e Lazer. Aqui ficam a consulta, a leitura da resposta, a
   distância e a escolha de até 3 por categoria, os mais próximos primeiro (PERTO-B). Tempo de deslocamento NÃO sai
   daqui: só o motor de rotas (src/lib/integrations/rotas.ts) calcula minutos; sem provedor, a tela mostra a distância.
   Política de uso do OSM: User-Agent identificando a Viva e o e-mail de contato, no máximo 1 pedido por segundo e
@@ -14,26 +15,97 @@ export const RAIO_METROS = 2000;
 /** PERTO-B: até 3 lugares por categoria (troca o teto de 8 no total). */
 export const MAX_POR_CATEGORIA = 3;
 
-export type TipoLugar = "hospital" | "universidade" | "escola" | "mercado" | "farmacia" | "academia" | "onibus" | "coworking" | "empresa";
+export type TipoLugar =
+  | "hospital"
+  | "farmacia"
+  | "universidade"
+  | "escola"
+  | "mercado"
+  | "padaria"
+  | "restaurante"
+  | "cafe"
+  | "academia"
+  | "salao"
+  | "coworking"
+  | "banco"
+  | "empresa"
+  | "onibus"
+  | "terminal"
+  | "parque"
+  | "cinema";
 
-/** Ordem fixa das categorias na tela: Saúde, Educação, Trabalho, Mercado, Transporte. */
-export const ORDEM_CATEGORIAS: readonly ProximityCategory[] = ["saude", "educacao", "trabalho", "mercado", "transporte"];
+/** E1434: a ordem fixa das categorias na tela, a do mockup. FONTE ÚNICA (a página pública usa a mesma). */
+export const ORDEM_CATEGORIAS: readonly ProximityCategory[] = ["saude", "educacao", "mercado", "comer_beber", "bem_estar", "trabalho", "transporte", "lazer"];
+
+/** E1434: os rótulos do mockup. FONTE ÚNICA para o cadastro, a página do imóvel e o lugar adicionado à mão. */
+export const ROTULO_CATEGORIA: Readonly<Record<ProximityCategory, string>> = {
+  saude: "Saúde",
+  educacao: "Educação",
+  mercado: "Mercado",
+  comer_beber: "Comer e beber",
+  bem_estar: "Corpo e bem-estar",
+  trabalho: "Trabalho e serviços",
+  transporte: "Transporte",
+  lazer: "Lazer",
+};
+
+/** É uma das categorias de agora? (o banco guarda texto livre). */
+export const ehCategoria = (c: unknown): c is ProximityCategory => typeof c === "string" && Object.hasOwn(ROTULO_CATEGORIA, c);
 
 export const TIPOS_LUGAR: readonly { tipo: TipoLugar; rotulo: string; categoria: ProximityCategory; filtros: string[] }[] = [
   { tipo: "hospital", rotulo: "Hospital", categoria: "saude", filtros: ['["amenity"="hospital"]'] },
+  { tipo: "farmacia", rotulo: "Farmácia", categoria: "saude", filtros: ['["amenity"="pharmacy"]'] },
   { tipo: "universidade", rotulo: "Universidade", categoria: "educacao", filtros: ['["amenity"="university"]', '["amenity"="college"]'] },
   { tipo: "escola", rotulo: "Escola", categoria: "educacao", filtros: ['["amenity"="school"]'] },
   { tipo: "mercado", rotulo: "Mercado", categoria: "mercado", filtros: ['["shop"="supermarket"]'] },
-  { tipo: "farmacia", rotulo: "Farmácia", categoria: "saude", filtros: ['["amenity"="pharmacy"]'] },
-  { tipo: "academia", rotulo: "Academia", categoria: "saude", filtros: ['["leisure"="fitness_centre"]'] },
-  { tipo: "onibus", rotulo: "Parada de ônibus", categoria: "transporte", filtros: ['["highway"="bus_stop"]'] },
+  { tipo: "padaria", rotulo: "Padaria", categoria: "mercado", filtros: ['["shop"="bakery"]'] },
+  { tipo: "restaurante", rotulo: "Restaurante", categoria: "comer_beber", filtros: ['["amenity"="restaurant"]'] },
+  { tipo: "cafe", rotulo: "Café", categoria: "comer_beber", filtros: ['["amenity"="cafe"]'] },
+  // E1434: a academia sai da Saúde e vai para Corpo e bem-estar, com o salão (e a barbearia).
+  { tipo: "academia", rotulo: "Academia", categoria: "bem_estar", filtros: ['["leisure"="fitness_centre"]'] },
+  { tipo: "salao", rotulo: "Salão", categoria: "bem_estar", filtros: ['["shop"="hairdresser"]', '["shop"="beauty"]'] },
   { tipo: "coworking", rotulo: "Coworking", categoria: "trabalho", filtros: ['["amenity"="coworking_space"]', '["office"="coworking"]'] },
+  { tipo: "banco", rotulo: "Banco", categoria: "trabalho", filtros: ['["amenity"="bank"]'] },
   // E259: só das âncoras oficiais (tabela destinos, tipo "empresa"); o OSM não busca empresa.
   { tipo: "empresa", rotulo: "Empresa", categoria: "trabalho", filtros: [] },
+  { tipo: "onibus", rotulo: "Parada de ônibus", categoria: "transporte", filtros: ['["highway"="bus_stop"]'] },
+  { tipo: "terminal", rotulo: "Terminal de ônibus", categoria: "transporte", filtros: ['["amenity"="bus_station"]'] },
+  { tipo: "parque", rotulo: "Parque", categoria: "lazer", filtros: ['["leisure"="park"]'] },
+  { tipo: "cinema", rotulo: "Cinema", categoria: "lazer", filtros: ['["amenity"="cinema"]'] },
 ];
+
+/** A categoria de um tipo conhecido; tipo desconhecido (ou manual sem tipo) → null. */
+export function categoriaDoTipo(tipo: string | null | undefined): ProximityCategory | null {
+  return TIPOS_LUGAR.find((t) => t.tipo === tipo)?.categoria ?? null;
+}
+
+/**
+ * A categoria em que um lugar achado aparece: a do tipo, se conhecido; senão a que veio. A lista do OSM fica 30 dias
+ * no cache por CEP (e o rascunho guarda a sua): o que foi achado antes do E1434 ainda traz a academia em "saude".
+ */
+export function categoriaDoLugarProximo(l: { tipo?: string | null; categoria: ProximityCategory }): ProximityCategory {
+  return categoriaDoTipo(l.tipo) ?? l.categoria;
+}
 
 /** E259: paradas de ônibus só até 600 m — no raio de 2 km eram centenas e a consulta estourava o tempo do Overpass. */
 export const RAIO_ONIBUS_METROS = 600;
+
+/**
+ * E1434: restaurante, café, salão e padaria são muitos num raio de 2 km (o centro de uma cidade tem centenas) e
+ * enchiam o teto de elementos do Overpass antes das outras categorias. Esses vão até 1,5 km.
+ */
+export const RAIO_DENSO_METROS = 1500;
+const TIPOS_DENSOS: ReadonlySet<TipoLugar> = new Set(["restaurante", "cafe", "salao", "padaria"]);
+
+/** O raio de busca de cada tipo (a consulta e a escolha usam o mesmo). */
+export function raioDoTipoLugar(tipo: TipoLugar, raio = RAIO_METROS): number {
+  if (tipo === "onibus") return Math.min(raio, RAIO_ONIBUS_METROS);
+  if (TIPOS_DENSOS.has(tipo)) return Math.min(raio, RAIO_DENSO_METROS);
+  return raio;
+}
+
+/** E1434: com as categorias novas, o teto de elementos da resposta do Overpass sobe de 200 para 600. */
+export const MAX_ELEMENTOS_OVERPASS = 600;
 
 export interface LugarProximo {
   tipo: TipoLugar;
@@ -56,15 +128,15 @@ export function distanciaMetros(a: { lat: number; lng: number }, b: { lat: numbe
   return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
 }
 
-/** Consulta Overpass QL: os 8 tipos num raio de 2 km do ponto, com centro dos polígonos. */
+/** Consulta Overpass QL: todos os tipos, cada um no seu raio (2 km; parada 600 m; densos 1,5 km), com centro dos polígonos. */
 export function consultaOverpass(lat: number, lng: number, raio = RAIO_METROS): string {
   const linhas = TIPOS_LUGAR.flatMap((t) =>
     t.filtros.flatMap((f) => {
-      const r = t.tipo === "onibus" ? Math.min(raio, RAIO_ONIBUS_METROS) : raio;
+      const r = raioDoTipoLugar(t.tipo, raio);
       return [`node${f}(around:${r},${lat},${lng});`, `way${f}(around:${r},${lat},${lng});`];
     }),
   );
-  return `[out:json][timeout:20];(${linhas.join("")});out center 200;`;
+  return `[out:json][timeout:25];(${linhas.join("")});out center ${MAX_ELEMENTOS_OVERPASS};`;
 }
 
 interface ElementoOverpass {
@@ -79,10 +151,18 @@ function tipoDasTags(tags: Record<string, string>): TipoLugar | null {
   if (tags.amenity === "university" || tags.amenity === "college") return "universidade";
   if (tags.amenity === "school") return "escola";
   if (tags.shop === "supermarket") return "mercado";
+  if (tags.shop === "bakery") return "padaria";
   if (tags.amenity === "pharmacy") return "farmacia";
+  if (tags.amenity === "restaurant") return "restaurante";
+  if (tags.amenity === "cafe") return "cafe";
   if (tags.leisure === "fitness_centre") return "academia";
+  if (tags.shop === "hairdresser" || tags.shop === "beauty") return "salao";
+  if (tags.amenity === "bank") return "banco";
   if (tags.highway === "bus_stop") return "onibus";
+  if (tags.amenity === "bus_station") return "terminal";
   if (tags.amenity === "coworking_space" || tags.office === "coworking") return "coworking";
+  if (tags.leisure === "park") return "parque";
+  if (tags.amenity === "cinema") return "cinema";
   return null;
 }
 
@@ -96,7 +176,7 @@ function nomeDoLugar(tags: Record<string, string>, tipo: TipoLugar): string | nu
 
 /**
  * Lê a resposta do Overpass e escolhe até 3 lugares por categoria, os mais próximos primeiro, na ordem fixa das
- * categorias (Saúde, Educação, Trabalho, Mercado, Transporte). Sem nome (exceto parada) fica de fora.
+ * categorias (a do mockup do E1434, ORDEM_CATEGORIAS). Sem nome (exceto parada) fica de fora.
  */
 export function escolherProximidades(resposta: unknown, origem: { lat: number; lng: number }): LugarProximo[] {
   const elementos = (resposta as { elements?: ElementoOverpass[] } | null)?.elements;
@@ -148,7 +228,7 @@ export function escolherLugares(candidatos: readonly CandidatoLugar[], origem: {
     const nome = nomeDoLugar({ name: c.nome }, c.tipo);
     if (!nome) continue;
     const distanciaM = distanciaMetros(origem, { lat: c.lat, lng: c.lng });
-    if (distanciaM > (c.tipo === "onibus" ? RAIO_ONIBUS_METROS : RAIO_METROS)) continue;
+    if (distanciaM > raioDoTipoLugar(c.tipo)) continue;
     const chave = `${c.tipo}|${nome.toLowerCase()}`;
     if (vistos.has(chave)) continue;
     vistos.add(chave);
