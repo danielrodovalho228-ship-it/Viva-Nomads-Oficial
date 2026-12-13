@@ -3071,7 +3071,16 @@
         "t1405-varredura-bloco483",
         "t1426-varredura-bloco500",
         "t1451-varredura-bloco517",
-        "t1457-c10-c7-seguranca-e-botao-na-dobra"
+        "t1457-c10-c7-seguranca-e-botao-na-dobra",
+        "t2477-seguranca-f3c-nunca-pede-codigo"
+      ]
+    },
+    "/seguranca/codigo": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2477-seguranca-f3c-nunca-pede-codigo"
       ]
     },
     "/simulacao": {

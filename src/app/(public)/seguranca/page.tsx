@@ -7,6 +7,7 @@ import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { LinhaEmergencia } from "@/components/institucional/linha-emergencia";
+import { HREF_NUNCA_PEDE_CODIGO, RESUMO_NUNCA_PEDE_CODIGO, TITULO_NUNCA_PEDE_CODIGO } from "@/lib/seguranca/nunca-pede-codigo";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/seguranca" },
@@ -103,6 +104,15 @@ export default function SegurancaPage() {
         <ButtonLink href={HREF_FALE_COM_A_VIVA} size="lg" className="w-full sm:w-auto" data-testid="seguranca-fale-com-a-viva">
           Fale com a Viva
         </ButtonLink>
+      </section>
+
+      {/* Segurança F3c: o caminho para "A Viva nunca pede o seu código". */}
+      <section className="mt-4 rounded-xl border border-sage-200 bg-white p-6" aria-labelledby="seguranca-codigo-titulo">
+        <h2 id="seguranca-codigo-titulo" className="font-title text-xl font-semibold text-ink">{TITULO_NUNCA_PEDE_CODIGO}</h2>
+        <p className="mt-1 text-sm text-muted">{RESUMO_NUNCA_PEDE_CODIGO}</p>
+        <a href={HREF_NUNCA_PEDE_CODIGO} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline" data-testid="seguranca-nunca-pede-codigo">
+          O que fazer se alguém pediu
+        </a>
       </section>
 
       <section className="mt-12">

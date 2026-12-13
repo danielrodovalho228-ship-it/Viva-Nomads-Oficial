@@ -54,7 +54,8 @@ test("PD-4 a Central de ajuda responde com os mesmos passos, no tema Segurança 
   }
   assert.equal(respostaDosPassos({ id: "x", pergunta: "?", passos: ["Um.", "Dois."] }), "Um. Dois.");
   const recuperar = FAQ.find((q) => q.id === "recuperar-acesso")!;
-  assert.deepEqual(recuperar.links, [{ rotulo: "Fale com a Viva", href: "/ajuda/fale-com-a-viva?novo=1" }]);
+  // Segurança F3c: a página do código entra como segundo link.
+  assert.deepEqual(recuperar.links?.[0], { rotulo: "Fale com a Viva", href: "/ajuda/fale-com-a-viva?novo=1" });
 });
 
 test("PD-5 Conta › Segurança mostra os dois caminhos, depois das saídas", () => {

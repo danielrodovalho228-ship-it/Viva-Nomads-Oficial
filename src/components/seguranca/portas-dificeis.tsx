@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Panel } from "@/components/dashboard/primitives";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { PERDI_CELULAR, RECUPERAR_ACESSO, TITULO_PORTAS_DIFICEIS } from "@/lib/seguranca/portas-dificeis";
+import { HREF_NUNCA_PEDE_CODIGO, TITULO_NUNCA_PEDE_CODIGO } from "@/lib/seguranca/nunca-pede-codigo";
 
 /**
  * Segurança F3b — Conta › Segurança: "Se algo der errado", com Perdi o celular e Recuperar o acesso pela identidade.
@@ -21,6 +22,10 @@ export function PortasDificeis() {
             </ol>
           </section>
         ))}
+        {/* Segurança F3c: a página do código. */}
+        <Link href={HREF_NUNCA_PEDE_CODIGO} className="flex min-h-11 items-center text-sm font-semibold text-forest underline" data-testid="porta-nunca-pede-codigo">
+          {TITULO_NUNCA_PEDE_CODIGO}
+        </Link>
         <Link href={`${HREF_FALE_COM_A_VIVA}?novo=1`} className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline" data-testid="porta-fale">
           Fale com a Viva
         </Link>
