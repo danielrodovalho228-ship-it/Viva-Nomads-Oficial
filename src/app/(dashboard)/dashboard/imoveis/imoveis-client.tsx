@@ -468,7 +468,7 @@ export function MyPropertiesClient({
                             Continuar editando
                           </ButtonLink>
                         ) : (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} size="sm" data-testid="meu-anuncio-ver">
+                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} variant="secondary" size="sm" data-testid="meu-anuncio-ver">
                             Ver o anúncio
                           </ButtonLink>
                         )}
