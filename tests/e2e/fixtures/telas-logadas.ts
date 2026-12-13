@@ -22,6 +22,7 @@ export const TELAS_PAINEL = [
   "/dashboard/conta/excluir",
   "/dashboard/conta/apagar", // E1349
   "/dashboard/conta/avaliacoes",
+  "/dashboard/conta/identidade", // Minha conta F2
   "/dashboard/contratos",
   "/dashboard/favoritos",
   "/dashboard/fechamento",

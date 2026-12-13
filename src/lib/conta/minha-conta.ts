@@ -13,8 +13,15 @@ export const TEXTO_SO_CONFIRMADOS = "Aparecem só os selos confirmados: identida
 export const TEXTO_NUNCA_APARECE =
   "O seu e-mail, o seu telefone, os seus documentos e os seus dados fiscais. As conversas são protegidas e os contactos são travados antes do aceite.";
 
-/** A porta da identidade de hoje (Segurança e verificações), até a fatia 2 da Minha conta dar a tela própria. */
-export const HREF_IDENTIDADE = "/dashboard/conta/seguranca";
+/** Minha conta F2: a porta da identidade é a tela própria, "Identidade e confiança". */
+export const HREF_IDENTIDADE = "/dashboard/conta/identidade";
+
+/** Minha conta F2: o item do menu da conta. */
+export const ITEM_IDENTIDADE = {
+  href: HREF_IDENTIDADE,
+  rotulo: "Identidade e confiança",
+  descricao: "O que está confirmado e o que aparece aos outros.",
+} as const;
 
 /** O item novo do menu da conta (tela 1). */
 export const ITEM_COMO_ME_VEEM = {

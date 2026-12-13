@@ -12,7 +12,7 @@ import { SECOES_MENU_CONTA, type ItemSecao } from "@/lib/conta/secoes";
 import { useSair } from "./use-sair";
 import { FechamentoConta } from "./casca-conta";
 import { TopoMinhaConta } from "./topo-minha-conta";
-import { ITEM_COMO_ME_VEEM } from "@/lib/conta/minha-conta";
+import { ITEM_COMO_ME_VEEM, ITEM_IDENTIDADE } from "@/lib/conta/minha-conta";
 
 const ICONES_SECAO: Record<ItemSecao["icone"], React.ComponentType<{ className?: string }>> = {
   UserRound,
@@ -73,6 +73,8 @@ export function ContaMenu() {
         ...SECOES_MENU_CONTA.map((s) => ({ href: s.href, label: s.rotuloMenu ?? s.rotulo, descricao: s.descricao, icon: ICONES_SECAO[s.icone], selo: s.id === "notificacoes" })),
         // Minha conta F1 (tela 1): a porta de "Como os outros me veem" (a prévia do que os outros abrem).
         { href: ITEM_COMO_ME_VEEM.href, label: ITEM_COMO_ME_VEEM.rotulo, descricao: ITEM_COMO_ME_VEEM.descricao, icon: Eye },
+        // Minha conta F2 (tela 3): a porta de "Identidade e confiança".
+        { href: ITEM_IDENTIDADE.href, label: ITEM_IDENTIDADE.rotulo, descricao: ITEM_IDENTIDADE.descricao, icon: ShieldCheck },
       ],
     },
     // E1404: o que vivia no menu do avatar (troca de modo, Parceiro, Ajuda, Painel admin), antes do Sair.

@@ -3180,6 +3180,14 @@
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
       ]
+    },
+    "/dashboard/conta/identidade": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2467-minha-conta-f2-identidade"
+      ]
     }
   },
   "rotas": {
@@ -8258,6 +8266,14 @@
       ],
       "specs": [
         "t2465-minha-conta-f1-perfil"
+      ]
+    },
+    "src/lib/data/minha-conta-actions.ts#identidadeEConfianca": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2467-minha-conta-f2-identidade"
       ]
     }
   }
