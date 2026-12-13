@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { HORAS_DO_ACESSO, aparelhoDoUserAgent, linhaDaSessao, ordenarSessoes, quandoEmBrasilia, MSG_NAO_FUI_EU, TEXTOS_SESSOES, type SessaoDaConta } from "./sessoes.ts";
+import { HORAS_DO_ACESSO, aparelhoDoUserAgent, fechoConfirmado, sessoesDaResposta, linhaDaSessao, ordenarSessoes, quandoEmBrasilia, MSG_NAO_FUI_EU, TEXTOS_SESSOES, type SessaoDaConta } from "./sessoes.ts";
 
 const s = (o: Partial<SessaoDaConta>): SessaoDaConta => ({
   id: "00000000-0000-4000-8000-000000000001",
@@ -76,4 +76,31 @@ test("SA-5 os textos dizem o limite verdadeiro: o aparelho fechado perde o acess
   assert.equal(TEXTOS_SESSOES.fechar, "Fechar");
   assert.equal(TEXTOS_SESSOES.naoFuiEu, "Não fui eu");
   assert.match(MSG_NAO_FUI_EU, /troque a senha/i);
+});
+
+// Pista 3 (#4716, A2): só um fecho que o banco confirmou (true, sem erro) vira "Sessão fechada".
+test("SA-6 o fecho só vale com true do banco e sem erro", () => {
+  assert.equal(fechoConfirmado({ data: true, error: null }), true);
+  assert.equal(fechoConfirmado({ data: false, error: null }), false, "o banco não apagou nada");
+  assert.equal(fechoConfirmado({ data: true, error: { message: "x" } }), false);
+  assert.equal(fechoConfirmado({ data: null, error: null }), false);
+  assert.equal(fechoConfirmado({ data: "true", error: null }), false);
+  assert.equal(fechoConfirmado({ data: 1, error: null }), false);
+});
+
+// Pista 3 (#4716, A4 e A5): a lista só de um array, e "este aparelho" só com true.
+test("SA-7 a lista vem só de um array, e atual só com true", () => {
+  assert.equal(sessoesDaResposta(null), null);
+  assert.equal(sessoesDaResposta({ id: "x" }), null);
+  assert.equal(sessoesDaResposta("[]"), null);
+  const l = sessoesDaResposta([
+    { id: "a", criada_em: "2026-12-13T10:00:00Z", ultima_atividade: null, user_agent: null, atual: true },
+    { id: "b", criada_em: "2026-12-13T11:00:00Z", ultima_atividade: "2026-12-13T12:00:00Z", user_agent: "UA", atual: "true" },
+    { id: "c", criada_em: "2026-12-13T09:00:00Z", ultima_atividade: null, user_agent: 42, atual: 1 },
+  ]);
+  assert.deepEqual(l, [
+    { id: "a", criadaEm: "2026-12-13T10:00:00Z", ultimaAtividade: null, userAgent: null, atual: true },
+    { id: "b", criadaEm: "2026-12-13T11:00:00Z", ultimaAtividade: "2026-12-13T12:00:00Z", userAgent: "UA", atual: false },
+    { id: "c", criadaEm: "2026-12-13T09:00:00Z", ultimaAtividade: null, userAgent: null, atual: false },
+  ]);
 });
