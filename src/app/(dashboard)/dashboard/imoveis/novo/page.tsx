@@ -8,6 +8,7 @@ import { AVISO_TEXTO_MUDOU, aceiteParaRascunho, aceiteRestaurado, impressaoDoTex
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { linkQualificacao } from "@/lib/qualificar-link";
+import { destinoDepoisDeSalvar } from "@/lib/anuncio/pos-publicacao";
 import {
   ClipboardCheck,
   ArrowRight,
@@ -1093,7 +1094,7 @@ export default function NewPropertyPage() {
       } catch {}
     }
     const destinoQual = irParaQualificacao ? linkQualificacao(res.id ?? targetId) : null;
-    router.push(destinoQual ?? "/dashboard/imoveis");
+    router.push(destinoDepoisDeSalvar({ asDraft, editando: !!editingId, id: res.id ?? targetId, destinoQual }));
   }
 
   // Aplica um snapshot de rascunho (localStorage OU servidor) ao formulário — fonte única da restauração.
