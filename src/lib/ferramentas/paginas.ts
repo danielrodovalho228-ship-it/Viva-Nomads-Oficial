@@ -19,9 +19,6 @@ export const AVISE_SEGURO = "Avisem-me quando abrir";
 export const AVISE_SEGURO_ANOTADO = "Pedido anotado neste aparelho. Quando a contratação abrir, ela aparece aqui.";
 export const CHAVE_AVISE_SEGURO = "vivanomads-seguro-incendio-interesse";
 
-export const REGRAS_PROGRAMADAS =
-  "Em cada estadia saem três mensagens na conversa: 7 dias antes da entrada, no dia da entrada e no dia da saída. Se as datas mudarem por aditivo, o horário acompanha; se o contrato for encerrado, o que não saiu é cancelado. Nada sai entre 22h e 7h.";
-
 export const PRECO_JUSTO_DESLIGADO = "A comparação do Preço Justo ainda não está ligada. Quando ligar, o selo de cada casa aparece aqui, com a validade.";
 
 export const SEM_CASAS_FERRAMENTA = "Esta ferramenta ganha os seus números com a primeira casa no ar.";
