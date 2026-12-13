@@ -26,7 +26,8 @@ const barraDeBaixo = (p: Page) => p.getByRole("navigation", { name: "Navegação
 
 async function rotulosDaBarra(p: Page): Promise<string[]> {
   // E1404: a aba Conta pode trazer a contagem de avisos (um número) junto ao nome — fica de fora do nome.
-  return (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim());
+  // E1427: a troca de modo navega; se a página muda a meio da leitura, devolve vazio e o poll tenta de novo (como na t489).
+  return (await barraDeBaixo(p).locator("a").allInnerTexts().catch(() => [] as string[])).map((t) => t.replace(/\d+\+?/g, "").trim());
 }
 
 test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem nada do dono", () => {
