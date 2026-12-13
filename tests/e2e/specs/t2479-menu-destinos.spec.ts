@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2472 — destinos do menu (mockup menu-destinos-celular.html, aprovado pelo Daniel, 12/12/2026), tela 14: a entrada do
+  T2479 — destinos do menu (mockup menu-destinos-celular.html, aprovado pelo Daniel, 12/12/2026), tela 14: a entrada do
   "Anuncie o seu imóvel".
    1. a entrada (para onde o item "Anuncie o seu imóvel" do menu leva) tem "Como é o cadastro", "Quanto custa", um "Voltar" (o do painel) e UM primário, "Começar o cadastro";
    2. "Começar o cadastro" cai direto no passo 1 (etapa=tipo), sem a Qualificação antes, e o ?novo sai da URL.
@@ -10,7 +10,7 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const conta = { email: `dono.t2472.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
+const conta = { email: `dono.t2479.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
 const ids: string[] = [];
 const CAPTURAS = process.env.CAPTURAS_MENU;
 
@@ -21,7 +21,7 @@ async function capturar(p: Page, nome: string, w: number) {
   if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/${nome}-${w}.png`, fullPage: true, animations: "disabled" });
 }
 
-test.describe("T2472 — menu tela 14: a entrada do Anuncie", () => {
+test.describe("T2479 — menu tela 14: a entrada do Anuncie", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
