@@ -84,6 +84,10 @@ export function blocoDados(linhas: { rotulo: string; valor: string }[]): string 
   return `<table role="presentation" cellpadding="0" cellspacing="0" class="vn-box" style="width:100%;margin:0 0 20px;padding:10px 14px;background:#f2fbe9;border:1px solid #dcefc5;border-radius:12px;">${rows}</table>`;
 }
 
+/**
+ * E1416, cerca (a): as marcas <!--vn:pre--> e <!--vn:conteudo--> separam o conteúdo de cada e-mail da moldura; o
+ * retrato (e1416-retrato-conteudo.test.ts) lê só o que está entre elas. A moldura muda; o conteúdo, não.
+ */
 export function layoutEmail(
   inner: string,
   o: { siteUrl: string; image?: ImagemEmail; preheader?: string; rodape?: RodapeOpcional; semLinkEntrar?: boolean },
@@ -93,7 +97,7 @@ export function layoutEmail(
     ? `<tr><td style="padding:0;font-size:0;line-height:0;">${o.image.href ? `<a href="${o.image.href}">` : ""}<img src="${o.image.src}" alt="${o.image.alt}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />${o.image.href ? "</a>" : ""}</td></tr>`
     : "";
   const pre = o.preheader
-    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;">${o.preheader}</div>`
+    ? `<!--vn:pre--><div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;">${o.preheader}</div><!--/vn:pre-->`
     : "";
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${ESTILO}</head><body class="vn-bg" style="margin:0;padding:0;background:#f1f5f4;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">${pre}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="vn-bg" style="background:#f1f5f4;padding:24px 12px;"><tr><td align="center">
@@ -107,8 +111,8 @@ export function layoutEmail(
           ${o.semLinkEntrar ? "" : `<td align="right" style="vertical-align:middle;font-size:14px;"><a href="${site}/auth" style="color:#1c6b3a;font-weight:700;text-decoration:none;">Entrar</a></td>`}
         </tr></table>
       </td></tr>
-      ${hero}
-      <tr><td style="padding:32px;${QUEBRA_PALAVRAS_LONGAS}">${inner}</td></tr>
+      <!--vn:conteudo-->${hero}
+      <tr><td style="padding:32px;${QUEBRA_PALAVRAS_LONGAS}">${inner}</td></tr><!--/vn:conteudo-->
       <tr><td class="vn-rod" style="padding:20px 32px;background:#f8fafc;border-top:1px solid #eef2f1;">
         <p class="vn-mut" style="margin:0;font-size:12px;line-height:1.6;color:#6b7280;">Precisa de ajuda? <a href="${site}/ajuda" style="color:#0A4FD6;">Central de Ajuda</a> · <a href="${site}" style="color:#0A4FD6;">vivanomads.com.br</a> · <a href="${site}/dashboard/notificacoes" style="color:#0A4FD6;">Gerenciar avisos</a></p>
         <p class="vn-mut" style="margin:8px 0 0;font-size:12px;line-height:1.6;color:#9ca3af;">Viva Nomads — imóveis mobiliados para estadias de 30 a 180 dias.<br>Se você não solicitou este e-mail, pode ignorá-lo com segurança.</p>
