@@ -6,7 +6,7 @@
   • O token é só do servidor (MAPBOX_SERVER_TOKEN). O token público dos mapas (CARTO/Mapbox GL) não é usado aqui.
   • A escolha dos lugares é a MESMA do OSM (escolherLugares): até 3 por categoria, no raio, parada até 600 m.
 */
-import { RAIO_METROS, RAIO_ONIBUS_METROS, escolherLugares, type CandidatoLugar, type LugarProximo, type TipoLugar } from "./osm.ts";
+import { RAIO_METROS, escolherLugares, raioDoTipoLugar, type CandidatoLugar, type LugarProximo, type TipoLugar } from "./osm.ts";
 
 /**
  * As categorias do Mapbox para cada tipo da tela ("empresa" vem só das âncoras oficiais). Mais de uma categoria por tipo
@@ -15,13 +15,22 @@ import { RAIO_METROS, RAIO_ONIBUS_METROS, escolherLugares, type CandidatoLugar, 
  */
 export const CATEGORIAS_MAPBOX: Record<Exclude<TipoLugar, "empresa">, readonly string[]> = {
   hospital: ["hospital"],
+  farmacia: ["pharmacy"],
   universidade: ["university", "college"],
   escola: ["school"],
   mercado: ["supermarket"],
-  farmacia: ["pharmacy"],
+  // E1434: as categorias novas. Uma que o Mapbox não conheça devolve erro e só ela fica de fora (etapa registrada).
+  padaria: ["bakery"],
+  restaurante: ["restaurant"],
+  cafe: ["cafe"],
   academia: ["fitness_center", "gym"],
-  onibus: ["bus_stop"],
+  salao: ["hair_salon", "beauty_salon"],
   coworking: ["coworking_space"],
+  banco: ["bank"],
+  onibus: ["bus_stop"],
+  terminal: ["bus_station"],
+  parque: ["park"],
+  cinema: ["cinema"],
 };
 
 /** O token do Mapbox para a busca do servidor: SÓ a variável de servidor (nunca a NEXT_PUBLIC dos mapas). */
@@ -51,8 +60,8 @@ export function urlCategoriaMapbox(categoria: string, ponto: { lat: number; lng:
   return `https://api.mapbox.com/search/searchbox/v1/category/${encodeURIComponent(categoria)}?${q.toString()}`;
 }
 
-/** O raio da busca de cada tipo (parada de ônibus só até 600 m, como no OSM). */
-export const raioDoTipo = (tipo: TipoLugar): number => (tipo === "onibus" ? RAIO_ONIBUS_METROS : RAIO_METROS);
+/** O raio da busca de cada tipo, o MESMO do OSM (parada até 600 m; E1434: densos até 1,5 km). */
+export const raioDoTipo = (tipo: TipoLugar): number => raioDoTipoLugar(tipo);
 
 interface FeatureMapbox {
   geometry?: { coordinates?: unknown };

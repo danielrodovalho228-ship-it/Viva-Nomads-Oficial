@@ -1,24 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HeartPulse, GraduationCap, Briefcase, ShoppingCart, Bus, MapPin, Maximize2, X } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { MapPin, Maximize2, X } from "lucide-react";
 import type { ProximityCategory, Property } from "@/lib/types";
 import type { MapMarker } from "@/components/property-map";
 import { PropertyMap } from "@/components/property-map-lazy";
-import { ORDEM_CATEGORIAS_PAGINA, proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
+import { ROTULO_CATEGORIA, categoriasPresentes, proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
+import { ICONE_CATEGORIA } from "@/components/property/icone-categoria";
 import { ServicosPorPerto } from "@/components/property/servicos-por-perto";
 import { TempoAte } from "@/components/property/tempo-ate";
 import { mapaSemBase } from "@/lib/mapa-base";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
 
-const PROXIMITY_META: Record<ProximityCategory, { label: string; icon: LucideIcon }> = {
-  saude: { label: "Saúde", icon: HeartPulse },
-  educacao: { label: "Educação", icon: GraduationCap },
-  trabalho: { label: "Trabalho", icon: Briefcase },
-  mercado: { label: "Mercado", icon: ShoppingCart },
-  transporte: { label: "Transporte", icon: Bus },
-};
 
 /**
  * Localização: mapa da REGIÃO aproximada (endereço exato só após o aceite — regra
@@ -43,6 +36,10 @@ export function LocationNearby({ property }: { property: Property }) {
   const hasProximities = proximities.length > 0;
   // Mapa em tela cheia (ordem d943f893): mesma área aproximada, maior; Esc ou × fecha.
   const [cheio, setCheio] = useState(false);
+  // E1434 (Tela 3): o filtro por categoria; null = "Tudo".
+  const [filtro, setFiltro] = useState<ProximityCategory | null>(null);
+  const categorias = categoriasPresentes(proximities);
+  const mostradas = filtro && categorias.includes(filtro) ? [filtro] : categorias;
   const semBase = mapaSemBase();
   useEffect(() => {
     if (!cheio) return;
@@ -123,17 +120,39 @@ export function LocationNearby({ property }: { property: Property }) {
 
       {hasProximities && (
         <>
-          <h3 className="mt-6 text-sm font-semibold text-forest">O que tem por perto</h3>
-          {/* PERTO-A: agrupado pelas 5 categorias, na ordem fixa (Saúde, Educação, Trabalho, Mercado, Transporte). */}
+          {/* E1434 (mockup aprovado em 11/12/2026, Tela 3): a nota, os filtros e as categorias do mockup. */}
+          <div className="mt-6 rounded-xl border border-sage-200 bg-sage-100 px-4 py-3" data-testid="perto-nota">
+            <p className="text-sm text-forest">
+              <strong>O que há perto.</strong> Quem fica de 30 a 180 dias vive o bairro. Estas são as referências a até 2 km do imóvel.
+            </p>
+          </div>
+          {categorias.length > 1 && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoria" data-testid="perto-filtros">
+              {[null, ...categorias].map((c) => {
+                const ativo = (filtro && categorias.includes(filtro) ? filtro : null) === c;
+                return (
+                  <button
+                    key={c ?? "tudo"}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => setFiltro(c)}
+                    className={`min-h-9 rounded-full px-3 text-xs font-semibold ${ativo ? "bg-forest text-white" : "bg-surface-2 text-muted hover:text-ink"}`}
+                    data-testid={`perto-filtro-${c ?? "tudo"}`}
+                  >
+                    {c ? ROTULO_CATEGORIA[c] : "Tudo"}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className="mt-3 grid gap-4 sm:grid-cols-2" data-testid="perto-categorias">
-            {ORDEM_CATEGORIAS_PAGINA.filter((c) => proximities.some((p) => p.categoria === c)).map((c) => {
-              const meta = PROXIMITY_META[c];
-              const Icon = meta.icon;
+            {mostradas.map((c) => {
+              const Icon = ICONE_CATEGORIA[c];
               return (
-                <section key={c} aria-label={meta.label} data-testid={`perto-cat-${c}`}>
+                <section key={c} aria-label={ROTULO_CATEGORIA[c]} data-testid={`perto-cat-${c}`}>
                   <h4 className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <Icon className={CLASSE_ICONE_LISTA} strokeWidth={TRACO_ICONE_LISTA} aria-hidden />
-                    {meta.label}
+                    {ROTULO_CATEGORIA[c]}
                   </h4>
                   <ul className="mt-2 divide-y divide-line rounded-xl border border-sage-200">
                     {proximities
@@ -151,6 +170,9 @@ export function LocationNearby({ property }: { property: Property }) {
               );
             })}
           </div>
+          <p className="mt-2 text-xs text-muted" data-testid="perto-distancias">
+            Distâncias medidas a partir do endereço do imóvel, conferidas pelo proprietário.
+          </p>
           {ocultos > 0 && (
             <p className="mt-2 text-xs text-muted">
               +{ocultos} ponto(s) de interesse revelados após o aceite da candidatura.
