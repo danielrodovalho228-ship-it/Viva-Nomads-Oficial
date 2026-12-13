@@ -40,6 +40,8 @@ import { lerChaveSms } from "@/lib/data/chave-sms";
 import { signAvatarPath } from "@/lib/data/avatar-url";
 import { COLUNAS_PEDIDO_EMAIL, corpoConfirmacaoPedido, pedidoDaLinha, type AcaoPedido } from "@/lib/pedidos/email-confirmacao";
 import type { PedidoDoCartao } from "@/lib/notifications/cartoes-email";
+import { validarPetsDoPedido } from "@/lib/pedidos/pets-do-pedido";
+import type { PortePet } from "@/lib/anuncio/pets-regras";
 
 /** Aviso in-app + e-mail (Prompt 30, item 8: sem WhatsApp). Best-effort. */
 type Recip = {
@@ -137,6 +139,8 @@ export interface PedidoInput {
   orcamentoMin?: number | null;
   necessidades?: string[];
   portePet?: string | null;
+  /** E1464 (Minha conta F4b): os pets da ficha da conta que vão com a pessoa (até 3); o porte passa a vir da ficha. */
+  petsIds?: string[];
   /** Prompt 57 fase 2: download medido mínimo (50, 100 ou 300 Mbps). */
   internetMinMbps?: number | null;
   /** Prompt 37: onde vai trabalhar ou estudar, meio e "até N min" (padrão: o local de trabalho salvo na conta). */
@@ -189,6 +193,24 @@ function colunasDoPedido(input: PedidoInput, v: CamposValidados) {
     necessidades: v.campos.necessidades,
     internet_min_mbps: v.campos.internetMinMbps,
   };
+}
+
+/**
+ * E1464 (Minha conta F4b): os pets escolhidos, conferidos contra os pets da conta da SESSÃO (RLS da 0121) antes de
+ * gravar. Com escolha, o porte do pedido é o maior da ficha; sem escolha, o porte digitado continua. Leitura que falha
+ * com escolha feita não grava (nunca um pedido com pets alheios ou o porte errado).
+ */
+async function petsDoPedidoNoServidor(
+  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
+  userId: string,
+  input: PedidoInput,
+): Promise<{ ok: true; colunas: { pets_ids: string[]; porte_pet?: string } } | { ok: false; error: string }> {
+  if (!input.pets || !Array.isArray(input.petsIds) || input.petsIds.length === 0) return { ok: true, colunas: { pets_ids: [] } };
+  const { data, error } = await supabase.from("pets_inquilino").select("id, porte").eq("user_id", userId);
+  if (error) return { ok: false, error: "Não foi possível ler os seus pets agora. Tente de novo." };
+  const v = validarPetsDoPedido(input.petsIds, { pets: true, meus: (data ?? []) as { id: string; porte: PortePet }[] });
+  if (!v.ok) return v;
+  return { ok: true, colunas: v.portePet ? { pets_ids: v.petsIds, porte_pet: v.portePet } : { pets_ids: v.petsIds } };
 }
 
 /** Prompt 37: destino do pedido validado no servidor (slug ativo ou endereço escolhido); sem admin, sem destino. */
@@ -265,12 +287,14 @@ export async function criarPedido(
   const destino = await destinoDoPedido(input);
   if (destino === "falhou") return { ok: false, error: "Não foi possível ler o local de trabalho agora. Tente de novo." };
   if (destino === "invalido") return { ok: false, error: "Escolha o local de trabalho na lista de sugestões." };
+  const petsDoPedido = await petsDoPedidoNoServidor(supabase, user.id, input);
+  if (!petsDoPedido.ok) return { ok: false, error: petsDoPedido.error };
 
   const { data, error } = await supabase
     .from("pedidos_moradia")
     .insert({
       inquilino_id: user.id,
-      ...colunasDoPedido(input, val.v),
+      ...colunasDoPedido(input, val.v), ...petsDoPedido.colunas,
       destino,
       // expira_em é preenchido pelo trigger set_pedido_expira_em (30 dias, nunca antes da entrada — 0184).
     })
@@ -333,11 +357,13 @@ export async function editarPedido(pedidoId: string, input: PedidoInput): Promis
   const destino = await destinoDoPedido(input);
   if (destino === "falhou") return { ok: false, error: "Não foi possível ler o local de trabalho agora. Tente de novo." };
   if (destino === "invalido") return { ok: false, error: "Escolha o local de trabalho na lista de sugestões." };
+  const petsDoPedido = await petsDoPedidoNoServidor(supabase, user.id, input);
+  if (!petsDoPedido.ok) return { ok: false, error: petsDoPedido.error };
   // E402: a versão anterior, para o e-mail dizer o que mudou (ex.: orçamento R$ 2.500 → R$ 2.600).
   const { data: anterior } = await supabase.from("pedidos_moradia").select(COLUNAS_PEDIDO_EMAIL).eq("id", pedidoId).eq("inquilino_id", user.id).maybeSingle();
   const { data, error } = await supabase
     .from("pedidos_moradia")
-    .update({ ...colunasDoPedido(input, val.v), destino })
+    .update({ ...colunasDoPedido(input, val.v), ...petsDoPedido.colunas, destino })
     .eq("id", pedidoId)
     .eq("inquilino_id", user.id)
     .in("status", ["ativo", "pausado"])

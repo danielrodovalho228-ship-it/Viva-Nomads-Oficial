@@ -40,6 +40,9 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { PRE_LANCAMENTO } from "@/lib/flags";
 import { avisoPedidoPreLancamento } from "@/lib/pedidos/pre-lancamento";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
+import { meusPets, type PetSalvo } from "@/lib/data/pets-ficha-actions";
+import { MAX_PETS_PEDIDO, porteDoPedidoPelosPets, TEXTO_SELETOR_PETS, TEXTO_SEM_FICHA } from "@/lib/pedidos/pets-do-pedido";
+import { linhaDoPet } from "@/lib/anuncio/ficha-pet-vacina";
 
 /** I4: em pré-lançamento, o pedido avisa que ainda há poucos proprietários (a chave é a mesma do aviso do site). */
 const avisoPreLancamento = avisoPedidoPreLancamento(PRE_LANCAMENTO);
@@ -214,6 +217,10 @@ function PedidoForm() {
   const [orcamentoMin, setOrcamentoMin] = useState("");
   const [necessidades, setNecessidades] = useState<string[]>([]);
   const [portePet, setPortePet] = useState<string>("");
+  // E1464 (Minha conta F4b): os pets da ficha da conta que vão com a pessoa. undefined = ainda não lidos; null = sem
+  // sessão ou leitura que falhou (o formulário segue com o porte à mão, como antes).
+  const [petsIds, setPetsIds] = useState<string[]>([]);
+  const [petsDaConta, setPetsDaConta] = useState<PetSalvo[] | null | undefined>(undefined);
   // Editar (Prompt 30, item 4): /pedidos/novo?editar=<id> carrega o pedido e salva com editarPedido.
   const editarId = sp.get("editar");
   const [carregando, setCarregando] = useState(Boolean(editarId));
@@ -297,6 +304,7 @@ function PedidoForm() {
         setPets(p.pets === true);
         setCriancas(p.criancas === true);
         setPortePet(String(p.porte_pet ?? ""));
+        setPetsIds(((p.pets_ids as string[] | null) ?? []).slice(0, MAX_PETS_PEDIDO));
         setBairros(((p.bairros as string[] | null) ?? []).slice(0, BAIRROS_MAX));
         setQuartosMin(p.quartos_min == null ? null : Number(p.quartos_min));
         setInternetMin(p.internet_min_mbps == null ? null : Number(p.internet_min_mbps));
@@ -359,6 +367,28 @@ function PedidoForm() {
   }, [logado]);
 
   const orcamentoNum = Number(orcamento) || 0;
+  // E1464 (F4b): com "Vou com pet", lê os pets da ficha da conta (uma vez). Um pet que já não está na conta sai da
+  // escolha (na edição, o servidor recusaria o id que já não é da pessoa).
+  useEffect(() => {
+    if (!pets || petsDaConta !== undefined) return;
+    let vivo = true;
+    meusPets()
+      .then((lista) => {
+        if (!vivo) return;
+        setPetsDaConta(lista);
+        if (lista) setPetsIds((ids) => ids.filter((id) => lista.some((pt) => pt.id === id)));
+      })
+      .catch(() => vivo && setPetsDaConta(null));
+    return () => {
+      vivo = false;
+    };
+  }, [pets, petsDaConta]);
+  const porteDaFicha = porteDoPedidoPelosPets((petsDaConta ?? []).filter((pt) => petsIds.includes(pt.id)).map((pt) => pt.porte));
+  const rotuloPorteDaFicha = PORTES_PET_PEDIDO.find((x) => x.valor === porteDaFicha)?.rotulo ?? "";
+  function alternarPetDaConta(id: string) {
+    setPetsIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_PETS_PEDIDO ? [...ids, id] : ids));
+  }
+
   const chaveContagem = [cidade, uf, dataInicio, prazoMeses, orcamentoNum, ocupantes, pets, criancas].join("|");
   const contagemPronta = Boolean(cidade && uf && dataInicio && orcamentoNum > 0);
   useEffect(() => {
@@ -426,7 +456,8 @@ function PedidoForm() {
       apresentacao: apresentacao || undefined,
       pets,
       criancas,
-      portePet: pets && portePet ? portePet : null,
+      portePet: pets ? (porteDaFicha ?? (portePet || null)) : null,
+      petsIds: pets ? petsIds : [],
       bairros: [...bairros, ...(limparBairro(textoBairro) && bairros.length < BAIRROS_MAX ? [limparBairro(textoBairro)] : [])],
       quartosMin,
       necessidades,
@@ -720,16 +751,53 @@ function PedidoForm() {
             </BotaoMarca>
           </div>
           {pets && (
-            <div>
-              <Rotulo htmlFor="pedido-porte-pet">Porte do pet</Rotulo>
-              <select id="pedido-porte-pet" value={portePet} onChange={(e) => setPortePet(e.target.value)} className={cn(CAMPO, !portePet && "text-muted")} data-testid="pedido-porte-pet">
-                <option value="">Selecione</option>
-                {PORTES_PET_PEDIDO.map((p) => (
-                  <option key={p.valor} value={p.valor}>
-                    {p.rotulo}
-                  </option>
-                ))}
-              </select>
+            <div className="grid gap-3">
+              {/* E1464 (Minha conta F4b): os pets da ficha da conta; com escolha, o porte vem da ficha. */}
+              {petsDaConta && petsDaConta.length > 0 ? (
+                <fieldset className="grid gap-2" data-testid="pedido-pets-da-conta">
+                  <legend className="mb-1 text-sm font-semibold text-ink">Pets da sua conta</legend>
+                  <p className="text-sm text-muted">{TEXTO_SELETOR_PETS}</p>
+                  {petsDaConta.map((pt) => (
+                    <label key={pt.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-3 py-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-forest"
+                        checked={petsIds.includes(pt.id)}
+                        onChange={() => alternarPetDaConta(pt.id)}
+                        data-testid={`pedido-pet-da-conta-${pt.nome}`}
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-ink">{pt.nome}</span>
+                        <span className="block text-muted">{linhaDoPet(pt)}</span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              ) : petsDaConta && petsDaConta.length === 0 ? (
+                <p className="text-sm text-muted" data-testid="pedido-pets-sem-ficha">
+                  {TEXTO_SEM_FICHA}{" "}
+                  <Link href="/dashboard/conta/perfil#pets" className="font-semibold text-forest underline underline-offset-2">
+                    Ir ao perfil
+                  </Link>
+                </p>
+              ) : null}
+              {porteDaFicha ? (
+                <p className="text-sm text-ink" data-testid="pedido-porte-da-ficha">
+                  Porte do pet: <span className="font-semibold">{rotuloPorteDaFicha}</span> (pela ficha)
+                </p>
+              ) : (
+                <div>
+                  <Rotulo htmlFor="pedido-porte-pet">Porte do pet</Rotulo>
+                  <select id="pedido-porte-pet" value={portePet} onChange={(e) => setPortePet(e.target.value)} className={cn(CAMPO, !portePet && "text-muted")} data-testid="pedido-porte-pet">
+                    <option value="">Selecione</option>
+                    {PORTES_PET_PEDIDO.map((p) => (
+                      <option key={p.valor} value={p.valor}>
+                        {p.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           )}
         </Grupo>
