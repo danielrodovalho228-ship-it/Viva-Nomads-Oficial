@@ -26,6 +26,9 @@ import { situacaoDaRenovacao } from "@/lib/data/renovacao-contrato";
 import { numerosDoContrato } from "@/lib/data/pedido-orcamento-actions";
 import { linhaNumerosDoContrato } from "@/lib/pedido-ref";
 import { HREF_RENOVAR, ROTULO_RENOVAR, TEXTO_NO_MAXIMO } from "@/lib/estadia/renovacao";
+import { MSG_TELAS_CONTRATO_SEM_LEITURA, lerTelasDoContrato } from "@/lib/data/contrato-telas-servidor";
+import { documentosDosContratos } from "@/lib/data/documentos-actions";
+import { AssinaturasDoContrato, DocumentosDoContrato, EntradaDoContrato, type DadosTelasDoContrato } from "./telas-do-contrato";
 
 const PREFIXO_INICIO = "Início da estadia:";
 
@@ -68,6 +71,17 @@ export async function ContratoDetalhe({
   const renovacao = await situacaoDaRenovacao(c.id);
   // E440: pedido do morador (VN-PD) e orçamento (ORC). Leitura que falha não some calada: a linha diz que não carregou.
   const numeros = await numerosDoContrato(c.id).catch(() => "falhou" as const);
+  // Proposta e contrato, fatia 2: assinaturas, prazo e lembrete, a entrada e os documentos. Leitura que falha: aviso.
+  const telas = await lerTelasDoContrato(c.id).catch(() => "falhou" as const);
+  const dadosTelas: DadosTelasDoContrato | null =
+    telas && telas !== "falhou"
+      ? { ...telas, contratoId: c.id, status: c.status, assinadoProprietarioEm: c.assinadoProprietarioEm, assinadoInquilinoEm: c.assinadoInquilinoEm, fechada: c.assinaturaFechada }
+      : null;
+  const docsDoContrato = dadosTelas
+    ? await documentosDosContratos([c.id])
+        .then((r) => (r[c.id] && !r[c.id].falhou ? r[c.id] : ("falhou" as const)))
+        .catch(() => "falhou" as const)
+    : null;
   return (
     <>
       <VoltarLista href={voltarHref} rotulo={voltarRotulo} />
@@ -119,6 +133,12 @@ export async function ContratoDetalhe({
             Início da estadia: {dataBR(c.inicioEstadia)}
           </p>
         )}
+        {telas === "falhou" && (
+          <p className="mt-4 text-sm text-red-700" role="status" data-testid="contrato-telas-falhou">
+            {MSG_TELAS_CONTRATO_SEM_LEITURA}
+          </p>
+        )}
+        {dadosTelas && <AssinaturasDoContrato d={dadosTelas} />}
         <AvisoAssinatura contratoId={c.id} aviso={c.aviso} />
         {/* E1065: o que a página já sabe (o proprietário ainda sem as instruções de entrada) vai junto do botão do código. */}
         {!c.euAssinei && c.status === "ativo" && (
@@ -151,6 +171,7 @@ export async function ContratoDetalhe({
           </div>
         )}
       </Panel>
+      {dadosTelas && <EntradaDoContrato d={dadosTelas} />}
       {lembreteSenha && (
         <Panel className="mt-4 p-4" data-testid="lembrete-senha-entrada">
           <h2 className="font-title text-base font-semibold text-ink">Antes de entrar</h2>
@@ -166,6 +187,7 @@ export async function ContratoDetalhe({
         </Panel>
       )}
       <LinhaDoTempoEstadia etapas={c.linhaDoTempo} hrefConferencia={conferencia ? "#conferencia" : undefined} />
+      {dadosTelas && docsDoContrato && <DocumentosDoContrato d={dadosTelas} docs={docsDoContrato} />}
       {(c.assinadoProprietarioEm || c.assinadoInquilinoEm) && (
         <Panel className="mt-4 p-4">
           <h2 className="font-title text-base font-semibold text-ink">Pacote de provas</h2>

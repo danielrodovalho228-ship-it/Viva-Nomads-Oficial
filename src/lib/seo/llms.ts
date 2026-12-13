@@ -12,7 +12,7 @@ const PAGINAS: [string, string, string][] = [
   ["Como funciona", "/como-funciona", "o passo a passo para inquilinos e proprietários"],
   ["Buscar imóveis", "/buscar", "imóveis mobiliados disponíveis, com filtros por cidade, preço e período"],
   ["Para proprietários", "/para-proprietarios", "como anunciar e qualificar um imóvel"],
-  ["Planos e preços", "/precos", `taxa sobre o valor total do contrato fechado, pela faixa de imóveis ativos (${escadaTaxasCurta()}), e comparação`],
+  ["Planos e preços", "/precos", `taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos (${escadaTaxasCurta()}), e comparação`],
   ["Para empresas", "/empresas", "moradia para equipes e profissionais transferidos"],
   ["Sua segurança", "/seguranca", "contrato, Caução, conversa registrada e proteção contra golpe"],
   ["Central de Ajuda", "/ajuda", "perguntas frequentes, chat com a assistente virtual e chamados"],
@@ -26,7 +26,7 @@ function cabecalho(): string {
   return [
     "# Viva Nomads",
     "",
-    `> Plataforma brasileira de locação de imóveis mobiliados para estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias, para profissionais em transição. Contrato com validade jurídica, Caução como garantia e toda a conversa registrada na plataforma. O inquilino não paga taxa à plataforma; o proprietário paga só uma taxa sobre o valor total do contrato fechado, pela faixa de imóveis ativos (${escadaTaxasCurta()}), sem mensalidade.`,
+    `> Plataforma brasileira de locação de imóveis mobiliados para estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias, para profissionais em transição. Contrato com validade jurídica, Caução como garantia e toda a conversa registrada na plataforma. O inquilino não paga taxa à plataforma; o proprietário paga só uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos (${escadaTaxasCurta()}), sem mensalidade.`,
     "",
     "Plataforma em fase de testes. Lançamento oficial em 2027.",
     "",

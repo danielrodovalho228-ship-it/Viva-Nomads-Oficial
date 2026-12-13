@@ -4,7 +4,7 @@ import { CampoReais } from "@/components/ui/campo-reais";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { CampoData } from "@/components/ui/campo-data";
@@ -17,9 +17,11 @@ import { descontoParaMeses } from "@/lib/anuncio/negociacao";
 import { textoTaxaPainel } from "@/lib/cobranca/regra";
 import { CAUCAO_FRASE } from "@/lib/faixas";
 import { caucaoDaProposta, rotuloCaucaoDaProposta } from "@/lib/propostas/caucao-da-proposta";
-import { formatBRL, hojeBR } from "@/lib/utils";
+import { dataBR, formatBRL, hojeBR } from "@/lib/utils";
 import { MSG_ACAO_FALHOU, semQuedaDeRede } from "@/lib/erro-de-rede";
 import { LINK_DOCUMENTO, MSG_DOCUMENTO } from "@/lib/documento-pessoa";
+import { PreviaDaProposta } from "@/components/propostas/previa-da-proposta";
+import { TEXTO_VALORES_NO_ACEITE, textoChegaNaConversa } from "@/lib/propostas/telas-proposta";
 
 function Campo({ rotulo, ajuda, children }: { rotulo: string; ajuda?: string; children: React.ReactNode }) {
   return (
@@ -54,6 +56,8 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Proposta e contrato, fatia 1 (tela 14): o envio passa pela prévia "como a moradora vê".
+  const [previa, setPrevia] = useState(false);
 
   // E562: a faixa de desconto conta os meses completos dos dias (a mesma regra do servidor).
   const termos: TermosProposta = { ...t, descontoEstadiaPct: descontoParaMeses(dados.negociacao.descontos, mesesCompletos(diasDosTermos(t))) };
@@ -78,10 +82,20 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
     requestAnimationFrame(() => avisoRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
 
-  async function enviar(e: React.FormEvent) {
+  /** O formulário abre a prévia (tela 14) — as travas falam aqui, antes dela, sem chamar o servidor. */
+  function abrirPrevia(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
     // E582: sem o documento do dono, o portão fala aqui, no envio, sem chamar o servidor.
+    if (!dados.documentoOk) return mostrarErro(MSG_DOCUMENTO.proposta);
+    if (problema) return mostrarErro(problema);
+    setPrevia(true);
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  }
+
+  /** "Está certo, enviar", na prévia: o único caminho que grava a proposta. */
+  async function enviar() {
+    setErro(null);
     if (!dados.documentoOk) return mostrarErro(MSG_DOCUMENTO.proposta);
     if (problema) return mostrarErro(problema);
     setEnviando(true);
@@ -117,8 +131,28 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
   return (
     <>
       <PageTitle title="Nova proposta" subtitle={`Para ${dados.interessado} · ${dados.imovel.titulo}`} />
-      <form onSubmit={enviar} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" data-testid="montagem-proposta">
+      {previa && (
+        <div className="mb-6 max-w-2xl space-y-3">
+          <PreviaDaProposta nome={dados.interessado} termos={termos} pessoas={pessoasN} enviando={enviando} onEnviar={enviar} onVoltar={() => setPrevia(false)} />
+          {erro && (
+            <p className="text-[13px] text-red-600" role="alert" data-testid="proposta-erro-previa">
+              {erro}
+            </p>
+          )}
+        </div>
+      )}
+      <form onSubmit={abrirPrevia} className={previa ? "hidden" : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"} data-testid="montagem-proposta">
         <div className="space-y-4">
+          {(dados.pedido.inicio || dados.pedido.ocupantes) && (
+            <Panel title={`O pedido de ${dados.interessado}`} data-testid="proposta-pedido">
+              <p className="text-sm text-ink">
+                {dados.pedido.inicio && dados.pedido.fim ? `${dataBR(dados.pedido.inicio)} a ${dataBR(dados.pedido.fim)}` : dados.pedido.inicio ? `A partir de ${dataBR(dados.pedido.inicio)}` : null}
+                {dados.pedido.inicio && dados.pedido.ocupantes ? " · " : null}
+                {dados.pedido.ocupantes ? `${dados.pedido.ocupantes} ${dados.pedido.ocupantes === 1 ? "pessoa" : "pessoas"}` : null}
+              </p>
+              <p className="mt-1 text-[13px] text-muted">A proposta nasce deste pedido.</p>
+            </Panel>
+          )}
           <Panel title="Valores">
             <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               <Campo rotulo="Valor mensal (R$)">
@@ -177,6 +211,9 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
             </div>
             <p className="mt-3 flex items-start gap-2 text-[13px] text-muted">
               <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-sage" aria-hidden /> {CAUCAO_FRASE}
+            </p>
+            <p className="mt-2 text-[13px] text-forest" data-testid="proposta-valores-no-aceite">
+              {TEXTO_VALORES_NO_ACEITE}
             </p>
           </Panel>
 
@@ -297,9 +334,10 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
                 </p>
               )}
             </div>
-            <Button type="submit" className="mt-4 w-full" disabled={enviando} data-testid="enviar-proposta">
-              {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null} Enviar proposta
+            <Button type="submit" className="mt-4 w-full" disabled={enviando} data-testid="ver-previa">
+              Ver como {dados.interessado} vai ver
             </Button>
+            <p className="mt-2 text-[12px] text-muted" data-testid="proposta-chega-na-conversa">{textoChegaNaConversa(dados.interessado)}</p>
             <p className="mt-2 text-[12px] text-muted">A proposta é um documento: a Viva não recebe nem guarda valores.</p>
           </Panel>
         </aside>
