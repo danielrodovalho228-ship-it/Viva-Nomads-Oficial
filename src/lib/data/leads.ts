@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { conversationId } from "@/lib/messages/conversation-id";
 import { categoriaLabelParaDono } from "@/config/categorias-profissionais";
 import { motivoParaDono } from "@/lib/pedidos/pedidos";
+import { oQueImportaParaDono } from "@/lib/anuncio/perto-motivo";
 import { dataBR } from "@/lib/utils";
 import { dadosDoImovelDaCandidatura } from "@/lib/data/candidatura-email";
 import { decisaoDaCandidatura, periodoDaCandidatura } from "@/lib/notifications/dados-candidatura";
@@ -178,6 +179,7 @@ export async function listLeads(opcoes: { exigir?: boolean } = {}): Promise<Lead
   // Motivo da estadia: a coluna não é liberada ao navegador (SELECT por coluna em leads);
   // lido pelo servidor só dos leads deste dono (ids já filtrados pela RLS acima).
   const motivos = new Map<string, string>();
+  const importa = new Map<string, string[]>();
   const inicios = new Map<string, string>();
   const fins = new Map<string, string>();
   const ocupantes = new Map<string, number>();
@@ -187,6 +189,9 @@ export async function listLeads(opcoes: { exigir?: boolean } = {}): Promise<Lead
       if (m.qtd_ocupantes) ocupantes.set(m.id, m.qtd_ocupantes);
       const rotulo = motivoParaDono(m.motivo_estadia);
       if (rotulo) motivos.set(m.id, rotulo);
+      // E1454 fatia 3: as categorias do motivo que o morador ESCOLHEU enviar (só existe motivo no lead com a marca dele).
+      const cats = oQueImportaParaDono(m.motivo_estadia);
+      if (cats.length) importa.set(m.id, cats);
       if (m.inicio_desejado) inicios.set(m.id, m.inicio_desejado);
     }
     // E1053: a saída escolhida (0258), lida à parte — a leitura do motivo acima fica como está.
@@ -285,6 +290,7 @@ export async function listLeads(opcoes: { exigir?: boolean } = {}): Promise<Lead
       identidade: identidadeDe(r.tenant_id),
       moradorVerificado: seloTriagem.get(r.tenant_id) ?? null,
       motivo: motivos.get(r.id),
+      oQueImporta: importa.get(r.id),
       decisao: decisaoDe(r),
       fichaPet,
       // E657: quando a candidatura chegou (último envio), com o selo de reenvio — o dono também vê "Enviada em".

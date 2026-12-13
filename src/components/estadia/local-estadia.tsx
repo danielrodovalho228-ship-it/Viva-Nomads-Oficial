@@ -8,6 +8,7 @@ import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades
 import { ICONE_CATEGORIA } from "@/components/property/icone-categoria";
 import { ROTULO_CATEGORIA } from "@/lib/anuncio/proximidades";
 import type { LocalDaEstadia } from "@/lib/data/estadia-local";
+import { BotoesNavegacao } from "@/components/estadia/ao-chegar";
 
 
 /**
@@ -22,15 +23,14 @@ export function LocalEstadia({ local, imovelId }: { local: LocalDaEstadia; imove
     <Panel title="Local" data-testid="estadia-local" data-exato={exato ? "1" : "0"}>
       <PropertyMap className="aspect-[16/9] w-full" center={{ lat: local.lat, lng: local.lng }} markers={[marker]} approximate={!exato} />
       {local.endereco ? (
-        <p className="mt-3 flex items-start gap-2 text-sm text-ink" data-testid="estadia-endereco">
-          <MapPin className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden />
-          <span className="min-w-0">
-            {local.endereco.texto}{" "}
-            <a href={local.endereco.mapa} target="_blank" rel="noopener noreferrer" className="font-semibold text-forest underline underline-offset-2" data-testid="estadia-abrir-mapa">
-              Abrir no mapa
-            </a>
-          </span>
-        </p>
+        <>
+          <p className="mt-3 flex items-start gap-2 text-sm text-ink" data-testid="estadia-endereco">
+            <MapPin className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden />
+            <span className="min-w-0">{local.endereco.texto}</span>
+          </p>
+          {/* Check-in, tela 1: Waze e Google Maps do mesmo endereço (o Google Maps é o antigo "Abrir no mapa"). */}
+          <BotoesNavegacao mapa={local.endereco.mapa} />
+        </>
       ) : (
         <p className="mt-3 flex items-start gap-2 text-sm text-muted" data-testid="estadia-regiao">
           <MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden />
