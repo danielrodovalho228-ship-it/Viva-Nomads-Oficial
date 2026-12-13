@@ -46,6 +46,6 @@ test.describe("T2468 — Minha conta F3: a conta por dentro", () => {
     await expect(codigo).toContainText("Sempre disponível");
     // Conta criada por e-mail: nenhuma ligação social aparece como "Ligado".
     await expect(cartao.locator('[data-testid="forma-de-entrar"][data-estado="ligado"]')).toHaveCount(0);
-    await expect(cartao).toContainText("ainda não é feito por aqui");
+    await expect(cartao).toContainText("não é feito por aqui");
   });
 });

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HORARIO_SILENCIO } from "./tela-notificacoes.ts";
-import { formasDeEntrar } from "./formas-de-entrar.ts";
+import { TEXTO_FORMAS_SO_LEITURA, formasDeEntrar } from "./formas-de-entrar.ts";
 import { SILENCIO } from "../notifications/silencio.ts";
 
 test("F3-1 o horário de silêncio sai da regra única (22h–7h, Brasília) e diz só o que a regra faz", () => {
@@ -50,4 +50,9 @@ test("F3-5 sem e-mail na conta não promete código; leitura que falhou não vir
   assert.deepEqual(formasDeEntrar({ identidades: [google], google: true, apple: false, emailDaConta: null })?.map((x) => x.chave), ["google"]);
   assert.equal(formasDeEntrar({ identidades: null, google: true, apple: true, emailDaConta: "a@b.co" }), null);
   assert.equal(formasDeEntrar({ identidades: undefined, google: true, apple: true, emailDaConta: "a@b.co" }), null);
+});
+
+test("F3-6 o cartão não promete ligar nem desligar (a guarda G4 do E1308 proíbe juntar contas à mão)", () => {
+  assert.equal(TEXTO_FORMAS_SO_LEITURA, "Esta lista mostra as formas ligadas à conta. Ligar ou desligar o Google ou a Apple não é feito por aqui.");
+  assert.doesNotMatch(TEXTO_FORMAS_SO_LEITURA, /ainda|em breve/i);
 });

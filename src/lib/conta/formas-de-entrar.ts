@@ -5,7 +5,7 @@
       continua vendo a Apple mesmo com o botão desligado). Ligado mostra o e-mail da ligação, quando há.
     • Código por e-mail: sempre disponível para o e-mail da conta (a entrada por código não depende de ligação).
     • Leitura que falhou (sem lista de ligações) = null: a tela diz que não leu, nunca inventa uma lista.
-  Ligar e desligar (linkIdentity/unlinkIdentity) ficam fora desta fatia: dependem de configuração do Supabase ainda não conferida.
+  Ligar e desligar uma forma de entrar ficam fora: a guarda G4 do E1308 (src/lib/auth/e1308-login-google.test.ts) proíbe juntar contas à mão.
   Roda: node --test --experimental-strip-types src/lib/conta/minha-conta-f3.test.ts
 */
 
@@ -54,4 +54,4 @@ export function formasDeEntrar(p: {
 }
 
 export const TEXTO_FORMAS_DE_ENTRAR = "As maneiras de entrar nesta conta. Pode ter mais do que uma.";
-export const TEXTO_FORMAS_SO_LEITURA = "Por enquanto, esta lista só mostra as formas ligadas: ligar ou desligar o Google ou a Apple ainda não é feito por aqui.";
+export const TEXTO_FORMAS_SO_LEITURA = "Esta lista mostra as formas ligadas à conta. Ligar ou desligar o Google ou a Apple não é feito por aqui.";
