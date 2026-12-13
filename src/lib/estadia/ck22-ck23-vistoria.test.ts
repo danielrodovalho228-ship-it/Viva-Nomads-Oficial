@@ -109,7 +109,7 @@ const ROTEIRO = "src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/
 
 test("CK-22 (tela 3): o roteiro e a captura não dizem 'conferência' em texto visível; a aba diz Roteiro da vistoria", () => {
   for (const f of [ROTEIRO, "src/components/estadia/roteiro-conferencia.tsx", "src/lib/estadia/roteiro-conferencia.ts", "src/components/estadia/form-item-comodo.tsx"]) {
-    const achados = ler(f).split("\n").filter((l) => /onferênc/i.test(l));
+    const achados = comConferencia(f);
     assert.deepEqual(achados, [], `${f} ainda diz "conferência" em texto visível`);
   }
   assert.match(ler(ROTEIRO), /metadata: Metadata = \{ title: "Roteiro da vistoria",/);
