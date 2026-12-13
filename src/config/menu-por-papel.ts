@@ -197,7 +197,8 @@ export const MENU_POR_PAPEL: SecaoDoPapel[] = [
 /** Botão de entrada para quem nunca anunciou. */
 export const ANUNCIAR: ItemMenu = {
   id: "anunciar",
-  rotulo: "Anunciar meu imóvel",
+  rotulo: "Anuncie o seu imóvel",
   icone: "anunciar",
-  href: "/dashboard/imoveis/novo",
+  // Menu tela 14 (mockup menu-destinos-celular.html): a entrada do Anuncie, que começa o cadastro direto no passo 1.
+  href: "/dashboard/anunciar",
 };

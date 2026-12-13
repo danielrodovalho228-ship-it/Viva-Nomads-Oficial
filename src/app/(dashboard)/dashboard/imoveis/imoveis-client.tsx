@@ -56,12 +56,15 @@ export function MyPropertiesClient({
   prontidao = {},
   pausas = {},
   cartoes = {},
+  ocupacao = {},
 }: {
   properties: Property[];
   prontidao?: Record<string, Prontidao>;
   pausas?: Record<string, string | null>;
   /** E1467, fatia 2: os números do cartão e a linha do nível, por imóvel publicado (lidos no servidor). */
   cartoes?: Record<string, CartaoDoImovel>;
+  /** E1425 (tela 7 do mockup menu-destinos): a linha da ocupação de cada casa no ar (lida no servidor). Sem leitura, sem linha. */
+  ocupacao?: Record<string, string>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E1324 (PR 2): a identidade não é condição para publicar — saiu do cartão (o E699 (a) a punha no "Falta para publicar").
@@ -380,6 +383,12 @@ export function MyPropertiesClient({
                       </p>
                     ) : null;
                   })()}
+                  {/* E1425 (mockup menu-destinos, tela 7): o estado verdadeiro da casa no ar — ocupada até quando, livre a partir de quando. */}
+                  {!demoItem && p.status === "active" && ocupacao[p.id] && (
+                    <p className="mt-2 text-sm text-ink" data-testid="meu-anuncio-ocupacao">
+                      {ocupacao[p.id]}
+                    </p>
+                  )}
                   {/* Prontidão (fonte única: lib/anuncio/prontidao). "Falta" só tem
                       obrigatórios; selo/vídeo aparecem à parte, como melhoria. */}
                   {!demoItem && comp && (() => {
