@@ -9,7 +9,7 @@ import { CONTATO_EMAIL } from "@/lib/site";
 import { TEXTO_CARTEIRAS } from "@/lib/planos/gestor";
 
 // ── REGRA ÚNICA (ordens bd296d53 e 2f80c58a; fonte: src/lib/cobranca/regra.ts) ──────────────
-// Taxa de serviço por contrato fechado, sobre o valor TOTAL do contrato (valor mensal × meses). Cada renovação é cobrada à parte.
+// Taxa de serviço uma vez por contrato e uma vez por renovação, sobre o valor mensal × os meses do período.
 // O percentual depende de quantos imóveis ativos o dono tem. Sem cobrança mensal fixa nesta fase
 // (assinatura = fase 2, futuro). A Viva não toca no dinheiro da reserva nem da Caução.
 
@@ -99,8 +99,8 @@ export function ModeloNegocio() {
         <header className={styles.hero}>
           <h1 className={styles.h1}>Quanto sobra no bolso?</h1>
           <p className={styles.sub}>
-            Uma regra só: <strong>taxa de serviço de {pctTexto(FAIXAS_COMISSAO_PADRAO[0].taxa)} por contrato fechado</strong>, sobre o
-            valor total do contrato (valor mensal × meses). Quanto mais imóveis ativos, menor a taxa. Simule quanto o proprietário leva no ano e quanto a plataforma fatura.
+            Uma regra só: <strong>taxa de serviço de {pctTexto(FAIXAS_COMISSAO_PADRAO[0].taxa)} a {pctTexto(FAIXAS_COMISSAO_PADRAO[FAIXAS_COMISSAO_PADRAO.length - 1].taxa)}, uma vez por contrato e uma vez por renovação</strong>, sobre o
+            valor mensal × os meses do período. Quanto mais imóveis ativos, menor a taxa. Simule quanto o proprietário leva no ano e quanto a plataforma fatura.
           </p>
         </header>
 
@@ -158,7 +158,7 @@ export function ModeloNegocio() {
               contra {pct1(PCT_AIRBNB)} do Airbnb.
             </p>
             <p className={styles.payback}>
-              Cada contrato fechado gera uma taxa de <b>{brl(calc.taxaPorContrato)}</b> (valor total do contrato × {pctTexto(calc.taxa)}).
+              Cada contrato fechado gera uma taxa de <b>{brl(calc.taxaPorContrato)}</b> (valor mensal × meses × {pctTexto(calc.taxa)}).
             </p>
           </div>
 
@@ -171,7 +171,7 @@ export function ModeloNegocio() {
               <span className={styles.amt}>{brl(calc.taxaPorContrato)}</span>
             </div>
             <p className={styles.note}>
-              Receita da plataforma = contratos × valor total do contrato (valor mensal × meses) × taxa da faixa. Sem assinatura nesta fase.
+              Receita da plataforma = contratos × valor mensal × meses × taxa da faixa. Sem assinatura nesta fase.
             </p>
           </div>
         </div>
@@ -231,7 +231,7 @@ export function ModeloNegocio() {
         <div className={`${styles.card} ${styles.premissas}`}>
           <h2>Premissas</h2>
           <ul>
-            <li>Taxa de serviço <strong>uma vez por contrato fechado</strong>, sobre o valor total do contrato (valor mensal × meses); cada renovação é cobrada à parte, sobre o valor do período renovado, com a taxa da faixa do dono.</li>
+            <li>Taxa de serviço <strong>uma vez por contrato e uma vez por renovação</strong>, sobre o valor mensal × os meses do período; cada renovação é cobrada à parte, sobre o valor mensal × os meses do período renovado, com a taxa da faixa do dono.</li>
             <li>Faixas: <strong>{FAIXAS_COMISSAO_PADRAO.map((f) => pctTexto(f.taxa)).join(" / ")}</strong>. {TEXTO_CARTEIRAS}</li>
             <li>O inquilino não paga taxa da Viva. A Viva não emite nota fiscal ao inquilino.</li>
             <li>
