@@ -61,7 +61,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       // Asserção alterada (E1467, cura da ronda de produção, 12/12): o 4.º atalho, Ganhos.
       // Asserção alterada (E1471 F1): os atalhos são o conjunto da fonte única (5), com os Ganhos.
       // Asserção alterada (E1471 F2): 7 (entram o Retorno da mobília e os Impostos PF ou PJ).
-      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(7);
+      // Asserção alterada (E1471 F4): 8 (entra o Comparar casas).
+      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(8);
       await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ganhos");
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);
       // E218-A: com rascunho, os passos são os do rascunho; nenhum guia à parte (um guia só na tela).
@@ -111,6 +112,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(page.getByTestId("ferramentas-tambem")).toHaveCount(0);
       await expect(page.getByTestId("ferramentas-operar")).toHaveCount(0);
       await expect(page.locator('a[href="/dashboard/ganhos"][data-testid="ferramenta-card"]')).toHaveCount(0);
+      // E1471 F4: no lugar dos cartões do dia a dia, o aviso e o convite a anunciar.
+      await expect(page.getByTestId("ferramentas-sem-casa")).toBeVisible();
       await page.context().close();
     });
   }

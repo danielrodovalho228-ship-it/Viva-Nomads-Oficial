@@ -15,7 +15,7 @@ export const GRUPOS_FERRAMENTAS: readonly { id: GrupoFerramenta; titulo: string;
 ];
 
 export interface FerramentaDoDono {
-  id: "simulador" | "mobilia" | "impostos" | "carteira" | "ganhos" | "agenda" | "recibos";
+  id: "simulador" | "mobilia" | "impostos" | "carteira" | "ganhos" | "agenda" | "recibos" | "comparar";
   rotulo: string;
   /** A linha curta (cartão do Início). */
   texto: string;
@@ -94,6 +94,15 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     texto: "Emissão e histórico de comprovantes",
     descricao: "O recibo de cada pagamento, os contratos e os seus dados fiscais.",
     href: "/dashboard/recibos",
+    grupo: "dia",
+    soComCasa: true,
+  },
+  {
+    id: "comparar",
+    rotulo: "Comparar casas",
+    texto: "As suas casas lado a lado",
+    descricao: "O total por mês, os quartos e o selo Preço justo de cada casa, com até quando o selo vale.",
+    href: "/dashboard/comparar-casas",
     grupo: "dia",
     soComCasa: true,
   },

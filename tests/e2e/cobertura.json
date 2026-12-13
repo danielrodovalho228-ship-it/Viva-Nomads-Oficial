@@ -1241,6 +1241,15 @@
         "t1461-varredura-bloco523"
       ]
     },
+    "/dashboard/comparar-casas": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
     "/dashboard/conta": {
       "personas": [
         "inquilino",

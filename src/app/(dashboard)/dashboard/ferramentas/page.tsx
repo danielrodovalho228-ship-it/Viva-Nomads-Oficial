@@ -18,6 +18,7 @@ import {
   ReceiptText,
   Sofa,
   Landmark,
+  Columns3,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
@@ -51,6 +52,7 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
   ganhos: Wallet,
   agenda: CalendarDays,
   recibos: ReceiptText,
+  comparar: Columns3,
 };
 
 /** O resto do painel do dono que não é ferramenta do conjunto: continua alcançável daqui (links, sem grade). */
