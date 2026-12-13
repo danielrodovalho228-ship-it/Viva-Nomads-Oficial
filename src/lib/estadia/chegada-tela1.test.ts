@@ -37,13 +37,13 @@ test("sem busca no link do mapa, nenhum botão (nunca um Waze para lugar nenhum)
 const BASE = { papel: "inquilino" as const, assinadoPorAmbos: true, status: "ativo", contratoId: ID, prazoEntradaEm: "2026-12-12T17:00:00.000Z" };
 const ANTES = new Date("2026-12-10T12:00:00Z");
 
-test("Ao chegar: o prazo da fonte única (48 horas) e a entrada para a conferência dentro do contrato da estadia", () => {
+test("Ao chegar: o prazo da fonte única (48 horas) e a entrada pela abertura da conferência (tela 2)", () => {
   const b = aoChegar(BASE, ANTES);
   assert.ok(b);
   assert.equal(TITULO_AO_CHEGAR, "Ao chegar");
   assert.equal(JANELA_ENTRADA_HORAS, 48);
   assert.equal(b.texto, "Faça a conferência de entrada em até 48 horas depois da entrada (até 12/12 às 14:00, horário de Brasília). É ela que registra como o imóvel estava quando você entrou.");
-  assert.equal(b.href, `/dashboard/estadia/${ID}/contrato#conferencia`);
+  assert.equal(b.href, `/dashboard/estadia/${ID}/conferencia/entrada`, "tela 2: pela abertura");
   assert.equal(ROTULO_IR_CONFERENCIA, "Ir para a conferência de entrada");
 });
 
@@ -75,7 +75,7 @@ test("desenhado: o bloco Ao chegar com o título, o prazo e a entrada (secundár
   assert.match(html, /data-testid="estadia-ao-chegar"/);
   assert.match(html, />Ao chegar</);
   assert.match(html, /até 12\/12 às 14:00, horário de Brasília/);
-  assert.match(html, /<a [^>]*href="\/dashboard\/estadia\/8b1f0c2e-1d2a-4c3b-9e8f-0a1b2c3d4e5f\/contrato#conferencia"[^>]*data-testid="estadia-ir-conferencia"[^>]*>Ir para a conferência de entrada<\/a>/);
+  assert.match(html, /<a [^>]*href="\/dashboard\/estadia\/8b1f0c2e-1d2a-4c3b-9e8f-0a1b2c3d4e5f\/conferencia\/entrada"[^>]*data-testid="estadia-ir-conferencia"[^>]*>Ir para a conferência de entrada<\/a>/);
   assert.match(fonteSemComentarios(ler("src/components/estadia/ao-chegar.tsx")), /<ButtonLink href=\{bloco\.href\} variant="secondary" size="md"/);
 });
 

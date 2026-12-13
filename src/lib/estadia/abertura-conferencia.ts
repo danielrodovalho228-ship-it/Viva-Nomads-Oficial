@@ -1,0 +1,99 @@
+/*
+  Check-in, tela 2 (ordem do Gerente de 12/12/2026): a abertura da conferência de entrada no padrão F1 (o protótipo
+  aprovado em src/components/vistoria-guiada-prototipo, tela 1), sobre os dados que já existem e no modelo actual,
+  Option B: os dois lados registram; cada um confirma ou contesta o registro do outro, uma vez. PURO.
+  Fica de fora o que não tem fonte real: o raio do endereço, a contagem de itens do inventário e o tempo estimado.
+  O nome do proprietário não está na leitura da estadia: aparece o papel, nunca um nome inventado.
+*/
+import { JANELA_ENTRADA_HORAS, ROTULO_ESTADO_CONFERENCIA, estadoConferenciaLista, textoPrazoConferencia, type ParteConferencia, type RespostaConferencia, type TipoConferencia } from "../conferencia.ts";
+import type { FichaDentro } from "../ficha-dentro/ficha-dentro.ts";
+import { HREF_ESTADIA, type PapelEstadia } from "./estadia.ts";
+
+/** A abertura de cada conferência: /dashboard/estadia/<id>/conferencia/<entrada|saida>. */
+export const HREF_ABERTURA_CONFERENCIA = (contratoId: string, tipo: TipoConferencia) => `${HREF_ESTADIA(contratoId)}/conferencia/${tipo}`;
+
+export const TEXTO_ANTES_DE_COMECAR = {
+  titulo: "Antes de começar",
+  texto: "Acenda as luzes e abra as cortinas. Pessoas e documentos não podem aparecer nas fotos: tire do quadro antes de fotografar.",
+} as const;
+
+export const TEXTO_REGRA_OPCAO_B = "Cada lado confirma ou contesta o registro do outro uma vez. Depois disso, nada muda.";
+
+export interface EntradaAbertura {
+  tipo: TipoConferencia;
+  papel: PapelEstadia;
+  status: string;
+  assinadoPorAmbos: boolean;
+  contratoId: string;
+  imovel: { titulo: string; cidade: string | null };
+  morador: string;
+  ficha: FichaDentro | null;
+  banheiros: number | null;
+  conferencia: { respostas: RespostaConferencia[]; itens: { parte: ParteConferencia }[] } | null;
+  prazoEm: string | null;
+  janelaEncerrada: boolean;
+}
+
+export interface PessoaAbertura {
+  rotulo: "Morador" | "Proprietário";
+  nome: string | null;
+  texto: string;
+  voce: boolean;
+}
+
+export interface AberturaConferencia {
+  titulo: string;
+  subtitulo: string;
+  estado: string;
+  momento: { rotulo: string; texto: string | null };
+  quem: PessoaAbertura[];
+  numeros: { rotulo: string; valor: string }[];
+  antes: typeof TEXTO_ANTES_DE_COMECAR;
+  regra: string;
+  botao: { rotulo: string; href: string };
+}
+
+const prazoValido = (iso: string | null) => (iso && Number.isFinite(new Date(iso).getTime()) ? iso : null);
+
+export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia | null {
+  // A saída é a tela 4. A entrada só existe no contrato ativo, assinado pelas duas partes (como a conferência de sempre).
+  if (p.tipo !== "entrada" || !p.assinadoPorAmbos || p.status !== "ativo") return null;
+  const respostas = p.conferencia?.respostas ?? [];
+  const itens = p.conferencia?.itens ?? [];
+  const estado = estadoConferenciaLista(!!p.conferencia, respostas);
+  const meus = itens.filter((i) => i.parte === p.papel).length;
+  const prazo = prazoValido(p.prazoEm);
+
+  const numeros: { rotulo: string; valor: string }[] = [];
+  const quartos = p.ficha?.quartos.length ?? 0;
+  if (quartos > 0) numeros.push({ rotulo: "Quartos", valor: String(quartos) });
+  if (p.banheiros != null && p.banheiros > 0) numeros.push({ rotulo: "Banheiros", valor: String(p.banheiros) });
+  numeros.push({ rotulo: "Registrados por você", valor: String(meus) });
+  numeros.push({ rotulo: "Registrados pela outra parte", valor: String(itens.length - meus) });
+
+  return {
+    titulo: "Conferência de entrada",
+    subtitulo: p.imovel.cidade ? `${p.imovel.titulo} · ${p.imovel.cidade}` : p.imovel.titulo,
+    estado: ROTULO_ESTADO_CONFERENCIA[estado],
+    momento: {
+      rotulo: "Entrada",
+      texto: !prazo
+        ? null
+        : p.janelaEncerrada
+          ? `O prazo de ${JANELA_ENTRADA_HORAS} horas para registrar já terminou.`
+          : `Você tem ${JANELA_ENTRADA_HORAS} horas depois da entrada para registrar: ${textoPrazoConferencia(prazo)}.`,
+    },
+    quem: [
+      { rotulo: "Morador", nome: p.morador, texto: "Registra o que vê, cômodo por cômodo, e confirma ou contesta o registro do proprietário.", voce: p.papel === "inquilino" },
+      { rotulo: "Proprietário", nome: null, texto: "Registra o que vê, cômodo por cômodo, e confirma ou contesta o registro do morador.", voce: p.papel === "proprietario" },
+    ],
+    numeros,
+    antes: TEXTO_ANTES_DE_COMECAR,
+    regra: TEXTO_REGRA_OPCAO_B,
+    botao: {
+      rotulo: estado === "confirmada" ? "Ver a conferência" : meus > 0 ? "Continuar a conferência" : "Começar a conferência",
+      // Até a tela 3 (o roteiro por cômodo) chegar, a captura é a de sempre, dentro do contrato.
+      href: `${HREF_ESTADIA(p.contratoId)}/contrato#conferencia`,
+    },
+  };
+}
