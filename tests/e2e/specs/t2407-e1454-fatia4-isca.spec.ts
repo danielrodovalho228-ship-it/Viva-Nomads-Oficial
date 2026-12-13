@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
- * T2403 — E1454 fatia 4 (12/12): a isca de quem não está logado (quadros finais do mockup do celular). 390 e 1280.
+ * T2407 — E1454 fatia 4 (12/12): a isca de quem não está logado (quadros finais do mockup do celular). 390 e 1280.
  *   1. Sem sessão: no "O que tem por perto", as duas primeiras categorias abertas e o resto desfocado, fora do toque,
  *      com "Entrar para ver tudo" e o resumo do que está atrás; no calendário, os dias desfocados atrás de "Entrar para
  *      ver as datas". O preço total fica sempre à vista. Os "Entrar…" levam a /auth com a volta INTERNA para o anúncio
@@ -11,14 +11,14 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
  *      não volta no anúncio seguinte.
  *   3. Com sessão: nenhuma barreira, nenhum cartão.
  */
-test.describe("T2403 — E1454 fatia 4: a isca para quem não está logado", () => {
+test.describe("T2407 — E1454 fatia 4: a isca para quem não está logado", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.use({ actionTimeout: 15_000, navigationTimeout: 45_000 });
   const senha = novaSenha();
   const sufixo = novoSufixo();
-  const dono = { email: `dono.t2403.${sufixo}@lab.vivanomads.test`, nome: "Rui Isca", role: "owner" as const };
-  const inq = { email: `inq.t2403.${sufixo}@lab.vivanomads.test`, nome: "Ines Isca", role: "tenant" as const };
+  const dono = { email: `dono.t2407.${sufixo}@lab.vivanomads.test`, nome: "Rui Isca", role: "owner" as const };
+  const inq = { email: `inq.t2407.${sufixo}@lab.vivanomads.test`, nome: "Ines Isca", role: "tenant" as const };
   const ids: { dono?: string; inq?: string; imoveis: string[] } = { imoveis: [] };
 
   async function semear(imovel: string) {
