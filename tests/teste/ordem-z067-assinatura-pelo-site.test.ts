@@ -179,3 +179,27 @@ test("o workflow da semente: o passo de assinar vem DEPOIS da semente, contra o 
   assert.ok(y.indexOf("playwright install") > iSemente && y.indexOf("playwright install") < iAssinar, "o Chromium instala-se antes de assinar");
   assert.doesNotMatch(y, /echo .*secrets\./);
 });
+
+// ——— Pista 3, mordida do #4732: travas dos sobreviventes B2 e B6 ———
+test("alvo (Pista 3): duas estadias marcadas para assinar pelo site é recusa, não a primeira que vier", () => {
+  const [a] = IMOVEIS_DA_SEMENTE.filter((i) => i.assinarPeloSite);
+  assert.throws(() => alvoDaAssinatura([a, { ...a, titulo: `${a.titulo} (cópia)` }]), /mais de uma/);
+  assert.throws(() => alvoDaAssinatura([]), /nenhuma/);
+});
+
+test("assinarEstadia (Pista 3): o código só se lê dos e-mails recentes (folga de 2 min), nunca de um código antigo da caixa", async () => {
+  const f = falsos();
+  const desdes: string[] = [];
+  const ler = f.porto.lerCodigo;
+  f.porto.lerCodigo = async (email: string, desde: string) => {
+    desdes.push(desde);
+    return ler(email, desde);
+  };
+  const antes = Date.now();
+  await assinarEstadia({ porto: f.porto, navegador: f.navegador, alvo: alvoDaAssinatura(IMOVEIS_DA_SEMENTE), log: () => undefined });
+  assert.equal(desdes.length, 2);
+  for (const d of desdes) {
+    const t = new Date(d).getTime();
+    assert.ok(t >= antes - 125_000 && t <= Date.now() - 115_000, `desde ${d} fora da folga de 2 minutos`);
+  }
+});
