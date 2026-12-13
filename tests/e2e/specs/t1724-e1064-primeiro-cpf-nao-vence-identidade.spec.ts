@@ -36,7 +36,11 @@ async function seloParaODono(browser: Browser, largura: 390 | 1280, esperado: "v
   await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
   await page.goto("/dashboard/leads", { waitUntil: "domcontentloaded" });
   // O dono desta trava só tem esta candidatura.
-  await expect(page.getByTestId("cartao-candidato").getByTestId("candidato-identidade"), "Interessados").toHaveText(`Identidade ${esperado}`, { timeout: 30_000 });
+  // E1467, fatia 2 (12/12): em Interessados a identidade só aparece quando está confirmada — "pendente" é a ausência do
+  // selo (o cartão em tela, sem o selo). O Fechamento segue a dizer os dois estados.
+  await expect(page.getByTestId("cartao-candidato").getByTestId("candidato-nome"), "Interessados").toBeVisible({ timeout: 30_000 });
+  if (esperado === "verificada") await expect(page.getByTestId("cartao-candidato").getByTestId("candidato-identidade"), "Interessados").toHaveText("Identidade verificada");
+  else await expect(page.getByTestId("cartao-candidato").getByTestId("candidato-identidade"), "Interessados").toHaveCount(0);
   if (captura) await page.screenshot({ path: `${SAIDA}/${captura}-interessados-${largura}.png` });
   await page.goto(`/dashboard/fechamento?c=${ids.lead}`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("fechamento-identidade-inquilino"), "Fechamento").toHaveText(`Identidade do morador: ${esperado}`, { timeout: 30_000 });

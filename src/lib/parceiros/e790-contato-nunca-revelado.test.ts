@@ -32,7 +32,8 @@ test("varredura: nenhuma tela do painel/pública mostra tel: ou mailto: com dado
       else if (/\.tsx$/.test(nome) && !/\.test\./.test(nome)) {
         const s = ler(caminho);
         // tel:/mailto: só com constante da Viva (WhatsApp/telefone/e-mail da equipe), nunca com campo vindo do banco.
-        for (const m of s.matchAll(/href=\{`(?:tel|mailto):[^$`]*\$\{([^}]+)\}/g)) if (!/VIVA|SUPORTE|EQUIPE|CONTATO_VIVA|EMAIL_|TELEFONE_/i.test(m[1])) achados.push(`${caminho}: ${m[1]}`);
+        // Asserção alterada (ordem do Daniel de 12/12/2026: o e-mail público é contato@ (CONTATO_EMAIL); suporte@ fica só como remetente): a lista das constantes da Viva aceita CONTATO_EMAIL (o nome exato, de lib/site.ts).
+        for (const m of s.matchAll(/href=\{`(?:tel|mailto):[^$`]*\$\{([^}]+)\}/g)) if (!/VIVA|SUPORTE|EQUIPE|CONTATO_VIVA|^CONTATO_EMAIL$|EMAIL_|TELEFONE_/i.test(m[1])) achados.push(`${caminho}: ${m[1]}`);
       }
     }
   };

@@ -30,7 +30,7 @@ export function fontes(): string {
     "Vocabulário ao falar da cobrança da Viva: use \"reserva\", \"contrato\" e \"valor mensal\"; nunca \"aluguel\", \"locação\", \"imobiliária\", \"corretagem\", \"comissão\" ou \"intermediação\".",
     "",
     "## Regras do contrato (fonte oficial)",
-    `- Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias (de ${REGRAS_CONTRATO.prazoMinMeses} a ${REGRAS_CONTRATO.prazoMaxMeses} meses). Não fale em blocos.`,
+    `- Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias. Não fale em blocos.`,
     `- ${CAUCAO_FRASE} Volta no fim, depois da conferência de saída. Nunca cite percentual por bloco.`,
     "- Contato direto (telefone, e-mail, redes) nunca é trocado: a conversa fica toda na plataforma.",
     "",

@@ -33,6 +33,7 @@ import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoP
 
 /** E511: a barra da lista (abas, busca, ordem) aparece a partir desta quantidade de imóveis. */
 const MIN_BARRA = 4;
+import { linhaDoNivel, linhasDoCartao, rotuloDoNivel, type CartaoDoImovel } from "@/lib/painel/imoveis-e-interessados";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
@@ -55,12 +56,15 @@ export function MyPropertiesClient({
   prontidao = {},
   pausas = {},
   revisoes = {},
+  cartoes = {},
 }: {
   properties: Property[];
   prontidao?: Record<string, Prontidao>;
   pausas?: Record<string, string | null>;
   /** Central, fatia 1b: a última revisão de cada anúncio novo (à espera, ou devolvido com o motivo). */
   revisoes?: Record<string, { estado: string; motivo: string | null }>;
+  /** E1467, fatia 2: os números do cartão e a linha do nível, por imóvel publicado (lidos no servidor). */
+  cartoes?: Record<string, CartaoDoImovel>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E1324 (PR 2): a identidade não é condição para publicar — saiu do cartão (o E699 (a) a punha no "Falta para publicar").
@@ -356,6 +360,31 @@ export function MyPropertiesClient({
                       )}
                     </p>
                   )}
+                  {/* E1467, fatia 2 (painéis, 12/12): o cartão do anúncio publicado mostra os números que importam —
+                      interessados, estadias e favoritos ("—" quando a leitura falhou, nunca um zero falso) — e a linha do
+                      nível com o próximo passo. As outras ações (Desempenho, Cartão, a página) vivem dentro do anúncio. */}
+                  {!demoItem && imovelPublicado(p) && (
+                    <dl className="mt-3 grid grid-cols-3 gap-2 text-sm" data-testid="meu-anuncio-numeros">
+                      {linhasDoCartao(cartoes[p.id]?.numeros).map((l) => (
+                        <div key={l.id} className="rounded-lg bg-surface-2 px-3 py-2" data-testid={`meu-anuncio-${l.id}`}>
+                          <dt className="text-xs text-muted">{l.rotulo}</dt>
+                          <dd className="font-medium text-ink tabular-nums">{l.valor}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {!demoItem && imovelPublicado(p) && (() => {
+                    const n = cartoes[p.id]?.nivel;
+                    const linha = n ? linhaDoNivel({ nivel: n.atual, proximo: n.proximo, falta: n.falta }) : null;
+                    return linha ? (
+                      <p className="mt-2 text-sm text-ink" data-testid="meu-anuncio-nivel">
+                        <span className="font-medium">Nível {rotuloDoNivel(n!.atual)}. </span>
+                        <Link href={`/dashboard/imoveis/${p.id}/nivel`} className="text-forest underline underline-offset-4">
+                          {linha}
+                        </Link>
+                      </p>
+                    ) : null;
+                  })()}
                   {/* Prontidão (fonte única: lib/anuncio/prontidao). "Falta" só tem
                       obrigatórios; selo/vídeo aparecem à parte, como melhoria. */}
                   {!demoItem && comp && (() => {
@@ -436,35 +465,16 @@ export function MyPropertiesClient({
                     {/* Itens fictícios não têm página/edição real — sem links. */}
                     {!demoItem && (
                       <div className="flex flex-wrap gap-2">
-                        {/* Rascunho não tem página pública ainda — só "Continuar
-                            editando" (item 2 do QA: rascunho recuperável). */}
-                        {p.status === "active" && (
-                          <ButtonLink href={`/imoveis/${p.id}`} variant="outline" size="sm">
-                            Ver
+                        {/* E1467, fatia 2 (painéis, 12/12): uma ação só no cartão do anúncio publicado — "Ver o anúncio" abre o
+                            anúncio do dono (o editor), onde vivem as outras: a página pública, o Desempenho, o Cartão para
+                            compartilhar e o Nível ("Neste anúncio"). O rascunho segue com "Continuar editando" (E507). */}
+                        {p.status === "draft" ? (
+                          <ButtonLink href={continuar} variant="secondary" size="sm">
+                            Continuar editando
                           </ButtonLink>
-                        )}
-                        <ButtonLink
-                          href={
-                            p.status === "draft"
-                              ? // E507 / E1331 — o mesmo destino de retomada do Início: a 1.ª etapa com pendência (função única).
-                                continuar
-                              : `/dashboard/imoveis/${p.id}/editar`
-                          }
-                          variant={p.status === "draft" ? "secondary" : "ghost"}
-                          size="sm"
-                        >
-                          {p.status === "draft" ? "Continuar editando" : "Editar"}
-                        </ButtonLink>
-                        {/* Cartões compartilháveis (T2): o cartão do anúncio publicado, com QR para o WhatsApp. */}
-                        {p.status === "active" && (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/cartao`} variant="outline" size="sm" data-testid="cartao-anuncio-link">
-                            Cartão para compartilhar
-                          </ButtonLink>
-                        )}
-                        {/* Prompt 54: desempenho do anúncio (visualizações, favoritos, candidaturas, com fórmula). */}
-                        {p.status !== "draft" && (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/desempenho`} variant="outline" size="sm" data-testid="desempenho-link">
-                            Desempenho
+                        ) : (
+                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} size="sm" data-testid="meu-anuncio-ver">
+                            Ver o anúncio
                           </ButtonLink>
                         )}
                         {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu — no lançamento não há

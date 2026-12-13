@@ -8,7 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { TEXTO_ASSISTENTE_AJUDA } from "@/config/atendimento";
 import { HREF_FALE_COM_A_VIVA, destinoDoAtendimento } from "@/lib/ajuda/rotas";
 import { TEMAS_AJUDA, hrefDoTema, temaAjuda } from "@/lib/ajuda/temas";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { CONTATO_EMAIL } from "@/lib/site";
 import { RedesOficiais } from "@/components/layout/redes-oficiais";
 
 export const metadata: Metadata = {
@@ -122,8 +122,8 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
             </p>
             <p>
               Ainda precisa de ajuda? Escreva para{" "}
-              <a href={`mailto:${SUPORTE_EMAIL}`} className="font-semibold text-forest underline">
-                {SUPORTE_EMAIL}
+              <a href={`mailto:${CONTATO_EMAIL}`} className="font-semibold text-forest underline">
+                {CONTATO_EMAIL}
               </a>
               .
             </p>
