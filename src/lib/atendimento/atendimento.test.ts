@@ -172,7 +172,10 @@ test("FAQ manutenção: a opção só é citada para quem tem contrato ativo", (
 test("FAQ pagamento por fora: sem falar da poupança da caução", () => {
   const g = FAQ.find((p) => p.id === "golpe")!;
   assert.doesNotMatch(g.resposta, /poupança|conta pessoal/);
-  assert.match(g.resposta, /^Não pague nada fora do que está no contrato assinado pela plataforma\. A Viva Nomads nunca pede Pix ou depósito\./);
+  // Asserção alterada (aditamento do Gerente de 12/12/2026, auditoria do Astra): o pagamento direto ao proprietário é o
+  // normal; desaconselha-se pagar fora do contrato e da conversa da Viva. Antes: /^Não pague nada fora do que está no
+  // contrato assinado pela plataforma\. A Viva Nomads nunca pede Pix ou depósito\./.
+  assert.match(g.resposta, /^O valor mensal e a caução são pagos direto ao proprietário, como está no contrato assinado pela plataforma: isso é o normal\. Não pague nada que não esteja no contrato nem que tenha sido combinado fora da conversa da Viva, como um sinal para segurar o imóvel antes de assinar\. A Viva Nomads nunca pede Pix ou depósito\./);
   assert.match(g.resposta, /prioridade máxima/);
 });
 

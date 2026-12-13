@@ -4,11 +4,16 @@
   INTEGRACOES_SIMULADAS=on e LAB_ROTAS_URL apontando para cá, pede os tempos aqui no formato dos provedores reais:
     GET  /directions-matrix/v1/mapbox/{driving|walking|cycling}/{lng,lat;...}?sources=1;2&destinations=0  (Mapbox Matrix)
     POST /distanceMatrix/v2:computeRouteMatrix  { origins, destinations, travelMode: "TRANSIT" }           (Google Routes)
+    GET  /geocoding/v5/mapbox.places/{endereço}.json?types=address                                          (Mapbox Geocoding)
+  E1432: o Geocoding responde o bairro do NÚMERO para os endereços de ENDERECOS_COM_BAIRRO (o caso real do Daniel:
+  Av. Comendador Alexandrino Garcia, 3441 → Cazeca, embora o CEP 38402-288 diga "Minas Gerais"); qualquer outro
+  endereço → nenhuma feição (a página fica com o bairro do CEP, como quando o Mapbox não acha o número).
   Os tempos são DETERMINÍSTICOS pela distância em linha reta (fator de desvio × velocidade do meio), para o teste saber
   de antemão quem fica dentro do "até N min". Carro: 1,3 × d a 25 km/h (até 20 min ≈ 6,4 km em linha reta).
 
   Controle (só para os testes):
     GET  /__chamadas   → as chamadas recebidas ({ provedor, perfil, origens, destino })
+    GET  /__geocodificacoes → os endereços pedidos ao Geocoding (à parte: não contam nas chamadas de rotas)
     POST /__falhas     → { vezes } programa as próximas respostas 503 (provedor fora)
     POST /__limpar     → zera chamadas e falhas
 
@@ -18,7 +23,41 @@ import { createServer } from "node:http";
 
 const porta = Number(process.argv[2] ?? process.env.LAB_ROTAS_PORTA ?? 3998);
 let chamadas = [];
+let geocodificacoes = [];
 let falhas = 0;
+
+const normalizar = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** E1432: o bairro de cada número, como o Mapbox responde. A chave: palavras que o endereço pedido tem de conter. */
+const ENDERECOS_COM_BAIRRO = [
+  { contem: ["comendador alexandrino garcia", "3441"], rua: "Avenida Comendador Alexandrino Garcia", numero: "3441", bairro: "Cazeca", cep: "38402-288", cidade: "Uberlândia", uf: "MG", estado: "Minas Gerais", centro: [-48.2611, -18.9002] },
+];
+function geocodificar(q) {
+  const n = normalizar(q);
+  const e = ENDERECOS_COM_BAIRRO.find((x) => x.contem.every((c) => n.includes(c)));
+  if (!e) return { type: "FeatureCollection", features: [] };
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        id: "address.lab1432",
+        type: "Feature",
+        place_type: ["address"],
+        text: e.rua,
+        address: e.numero,
+        center: e.centro,
+        geometry: { type: "Point", coordinates: e.centro },
+        place_name: `${e.rua}, ${e.numero}, ${e.bairro}, ${e.cidade} - ${e.uf}, ${e.cep}, Brasil`,
+        context: [
+          { id: "neighborhood.lab1432", text: e.bairro },
+          { id: "postcode.lab1432", text: e.cep },
+          { id: "place.lab1432", text: e.cidade },
+          { id: "region.lab1432", text: e.estado, short_code: `BR-${e.uf}` },
+          { id: "country.lab1432", text: "Brasil", short_code: "br" },
+        ],
+      },
+    ],
+  };
+}
 
 const M_POR_MIN = { driving: 25000 / 60, walking: 80, cycling: 250, transit: 250 };
 const DESVIO = { driving: 1.3, walking: 1.2, cycling: 1.25, transit: 1.4 };
@@ -44,8 +83,16 @@ createServer((req, res) => {
   req.on("end", () => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     if (req.method === "GET" && url.pathname === "/__chamadas") return json(res, 200, chamadas);
+    if (req.method === "GET" && url.pathname === "/__geocodificacoes") return json(res, 200, geocodificacoes);
+    const geo = req.method === "GET" && url.pathname.match(/^\/geocoding\/v5\/mapbox\.places\/(.+)\.json$/);
+    if (geo) {
+      const q = decodeURIComponent(geo[1]);
+      geocodificacoes.push({ q, types: url.searchParams.get("types") });
+      return json(res, 200, geocodificar(q));
+    }
     if (req.method === "POST" && url.pathname === "/__limpar") {
       chamadas = [];
+      geocodificacoes = [];
       falhas = 0;
       return json(res, 200, { ok: true });
     }

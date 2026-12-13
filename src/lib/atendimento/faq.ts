@@ -7,7 +7,7 @@ import { REGRAS_CONTRATO, TEXTO_CARTEIRAS } from "../../config/planos.ts";
 import { PALAVRA_CONFIRMACAO, PRAZOS } from "../conta/apagar-conta.ts";
 import { comPortasDePrecos } from "../../config/precos-visivel.ts";
 import { frasePrazo, frasePrazosManutencao } from "../../config/atendimento.ts";
-import { TEXTO_REGRA_UNICA, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
+import { TEXTO_REGRA_UNICA, TEXTO_RENOVACAO_COMISSAO, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
 
 /** E1111: o exemplo da cobrança, calculado pela regra. */
 const EXEMPLO = exemploCobranca();
@@ -61,7 +61,7 @@ export const FAQ: Pergunta[] = [
   {
     id: "custo-anunciar",
     pergunta: "Quanto custa anunciar?",
-    resposta: `${TEXTO_REGRA_UNICA} Faixas por imóveis ativos (publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS} Exemplo: contrato de ${EXEMPLO.meses} meses a ${EXEMPLO.aluguel} por mês, na faixa de ${EXEMPLO.pct}: valor total ${EXEMPLO.total}, taxa ${EXEMPLO.comissao}. A taxa é cobrada uma vez em cada contrato e em cada renovação, sobre o valor total do período contratado.`, // E836/E906: sem remissão a /precos (página suspensa).
+    resposta: `${TEXTO_REGRA_UNICA} Faixas por imóveis ativos (publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS} Exemplo: contrato de ${EXEMPLO.meses} meses a ${EXEMPLO.aluguel} por mês, na faixa de ${EXEMPLO.pct}: valor mensal × meses = ${EXEMPLO.total}, taxa ${EXEMPLO.comissao}. ${TEXTO_RENOVACAO_COMISSAO}`, // E836/E906: sem remissão a /precos (página suspensa).
     termos: ["preco", "taxa", "anunciar", "comissao", "mensalidade", "quanto custa", "airbnb", "12"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
@@ -79,7 +79,7 @@ export const FAQ: Pergunta[] = [
     id: "como-ser-avaliador",
     pergunta: "Como ser avaliador credenciado",
     resposta:
-      "O avaliador credenciado avalia o imóvel pelo checklist da Viva antes de o anúncio ganhar o selo. É independente: a Viva sugere os avaliadores da cidade, o dono escolhe quem quer e o avaliador define o próprio valor e prazo. Para pedir o credenciamento, abra a página Seja avaliador credenciado (em Parceiros) e toque em Pedir credenciamento: é um só pedido, mesmo para quem ainda não é parceiro. A Viva pede a identidade verificada, CNPJ válido (CPF não é aceito), experiência comprovada, o aceite do código de conduta e uma avaliação de teste revisada antes da primeira real.",
+      "O avaliador credenciado avalia o imóvel pelo checklist da Viva antes de o anúncio ganhar o selo. É independente: a Viva sugere os avaliadores da cidade, o dono escolhe quem quer e o avaliador define o próprio valor e prazo. Para pedir o credenciamento, abra a página Seja avaliador credenciado (em Parceiros) e toque em Pedir credenciamento: é um só pedido, mesmo para quem ainda não é parceiro. A Viva pede a identidade verificada, quando a verificação estiver disponível (está em preparação), CNPJ válido (CPF não é aceito), experiência comprovada, o aceite do código de conduta e uma avaliação de teste revisada antes da primeira real.",
     termos: ["avaliador", "avaliador credenciado", "credenciamento", "avaliacao de imovel", "avaliar imoveis", "laudo"],
   },
   // E1368 (Gerente, 09/12): saiu o artigo "Taxa de serviço dos parceiros" (taxa-parceria). Descrevia publicamente o
@@ -96,20 +96,20 @@ export const FAQ: Pergunta[] = [
     pergunta: "O morador paga alguma taxa para a plataforma?",
     resposta:
       // E939: a taxa do proprietário é a escada (fonte única das taxas), não um número fixo.
-      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal e a caução não passam pela plataforma.`,
+      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal e a caução não passam pela plataforma.`,
     termos: ["taxa", "inquilino", "morador", "custo", "gratis"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
   {
     id: "prazo",
     pergunta: "Qual o prazo mínimo e máximo da estadia?",
-    resposta: `Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias, de ${REGRAS_CONTRATO.prazoMinMeses} a ${REGRAS_CONTRATO.prazoMaxMeses} meses.`,
+    resposta: `Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias.`,
     termos: ["prazo", "minimo", "maximo", "meses", "dias", "duracao"],
   },
   {
     id: "renovar",
     pergunta: "Posso renovar o contrato?",
-    resposta: `Sim, enquanto o total não passar de ${REGRAS_CONTRATO.prazoMaxDias} dias. A renovação só vale com o aceite do proprietário e do morador, e é cobrada à parte do proprietário: a taxa da faixa dele sobre o valor total do período renovado (cada período é cobrado uma só vez). Depois de ${REGRAS_CONTRATO.prazoMaxDias} dias, é preciso um novo contrato.`,
+    resposta: `Sim, enquanto o total não passar de ${REGRAS_CONTRATO.prazoMaxDias} dias. A renovação só vale com o aceite do proprietário e do morador, e é cobrada à parte do proprietário: a taxa da faixa dele sobre o valor mensal × os meses do período renovado (cada período é cobrado uma só vez). Depois de ${REGRAS_CONTRATO.prazoMaxDias} dias, é preciso um novo contrato.`,
     termos: ["renovar", "renovacao", "prorrogar", "estender"],
   },
   {
@@ -164,10 +164,10 @@ export const FAQ: Pergunta[] = [
   },
   {
     id: "golpe",
-    pergunta: "Pediram para eu pagar por fora (Pix direto). É seguro?",
+    pergunta: "Pediram para eu pagar algo fora do contrato. É seguro?",
     resposta:
       // E861: o golpe declara a prioridade E o prazo do canal suporte (frase p1 do atendimento).
-      `Não pague nada fora do que está no contrato assinado pela plataforma. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
+      `O valor mensal e a caução são pagos direto ao proprietário, como está no contrato assinado pela plataforma: isso é o normal. Não pague nada que não esteja no contrato nem que tenha sido combinado fora da conversa da Viva, como um sinal para segurar o imóvel antes de assinar. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
     termos: ["golpe", "pix", "por fora", "fraude", "pagamento"],
     links: [LINK_SEGURANCA],
   },

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 import { achadosNoTexto } from "../../../src/lib/varredura-texto";
 
 /*
@@ -23,9 +24,12 @@ for (const largura of [390, 1280]) {
         await expect(page.getByTestId("bom-saber-cancelamento")).toContainText("Antes da assinatura, nada é cobrado.");
         await expect(page.getByTestId("bom-saber-seguranca")).not.toContainText("Não informado");
 
-        for (const chave of ["cancelamento", "regras", "seguranca"]) {
+        // Asserções alteradas (E1454 fatia 1 e 2, 12/12): as regras saíram do Bom saber (vivem só em "Regras da estadia");
+        // cada tema começa fechado na frase-resumo e o texto lê-se depois de o abrir (ali mesmo, sem janela).
+        for (const chave of ["cancelamento", "seguranca"]) {
           const janela = page.getByTestId(`bom-saber-${chave}`);
           await expect(janela).toBeVisible();
+          await abrirAbreFecha(page.getByTestId(`bom-saber-${chave}-botao`));
           const texto = await janela.innerText();
           expect(achadosNoTexto(texto, { termos: true, vocabulario: true }), `${id} · ${chave}`).toEqual([]);
           if (chave === "cancelamento") {

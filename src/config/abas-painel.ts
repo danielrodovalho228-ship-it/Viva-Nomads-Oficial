@@ -166,6 +166,15 @@ function acende(item: ItemAba, pathname: string): boolean {
   return [item.href, ...(item.ativoEm ?? [])].some((h) => !h.includes("#") && rotaAtiva(h, pathname));
 }
 
+/**
+ * CK-23 (decisão do Daniel, 13/12/2026, igual aos mockups aprovados): as telas da vistoria (check-in e check-out, em
+ * /dashboard/estadia/<id>/conferencia/...) levam só a barra normal do aplicativo e o "← Voltar". A fileira de subabas da
+ * Estadia ("Minha estadia · Contrato · Solicitações · Serviços") não fica por cima delas. Em todo o resto, fica.
+ */
+export function subabasNaRota(pathname: string): boolean {
+  return !/^\/dashboard\/estadia\/[^/]+\/conferencia(?:\/|$)/.test(pathname);
+}
+
 /** A aba acesa nesta rota (a aba ou qualquer subaba dela); fora delas, nenhuma. */
 export function abaAtivaPainel(abas: readonly AbaPainel[], pathname: string, secao: string | null = null): AbaPainel | null {
   for (const aba of abas) {

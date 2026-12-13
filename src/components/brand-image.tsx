@@ -23,6 +23,7 @@ export function BrandImage({
   treat = true,
   rounded: raio = "rounded-xl",
   fit = "object-cover",
+  substituto,
 }: {
   src: string;
   alt: string;
@@ -35,6 +36,11 @@ export function BrandImage({
   rounded?: string;
   /** Classe de ajuste da foto: "object-contain" mostra inteira, sem cortar. */
   fit?: string;
+  /**
+   * E1467 (cura da ronda de produção, 12/12): o que desenhar quando a foto não abre, por cima do aviso — o cartão de Meus
+   * imóveis passa o desenho da Viva, para nunca ficar o bloco cinzento cru.
+   */
+  substituto?: React.ReactNode;
 }) {
   // A tentativa vale para ESTA foto: trocar o src recomeça do otimizado.
   const [estado, setEstado] = useState<{ src: string; tentativa: TentativaImagem }>({ src, tentativa: "otimizada" });
@@ -46,8 +52,8 @@ export function BrandImage({
     // E640 (a): proteção LEVE das fotos públicas — sem clique-direito e sem arrastar. Não promete (nem tenta) bloquear print.
     <div className={cn("relative select-none overflow-hidden bg-surface-2", !carregada && tentativa !== "falhou" && "motion-safe:animate-pulse", raio, className)} data-foto-estado={tentativa === "falhou" ? "falhou" : carregada ? "pronta" : "carregando"} onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
       {tentativa === "falhou" ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-muted" role="img" aria-label={alt || ROTULO_FOTO_INDISPONIVEL} data-testid="foto-indisponivel">
-          <ImageOff className="h-6 w-6" aria-hidden />
+        <div className={cn("absolute inset-0 flex flex-col items-center justify-center gap-1 text-muted", substituto && "bg-white")} role="img" aria-label={alt || ROTULO_FOTO_INDISPONIVEL} data-testid="foto-indisponivel">
+          {substituto ?? <ImageOff className="h-6 w-6" aria-hidden />}
           <span className="text-xs">{ROTULO_FOTO_INDISPONIVEL}</span>
         </div>
       ) : (
