@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { carregarEstadia } from "@/lib/data/estadia";
 import { HREF_ESTADIA, textoEntrada, textoSaida } from "@/lib/estadia/estadia";
+import { HREF_CHAMADOS, TEXTO_PORTA, portaDosChamados } from "@/lib/chamados-estadia/regras";
 import { acoesDaEstadia, encerrarDaEstadia, mensagemDaEstadia, type ContratoDaEstadia } from "@/lib/estadia/acoes";
 import { lembretesDeEntrega } from "@/lib/estadia/lembretes-entrega";
 import { InstrucoesEmBlocos } from "@/components/estadia/instrucoes-em-blocos";
@@ -257,6 +258,23 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
           <ValorDiretoAoProprietario className="mt-3 text-sm text-muted" />
         </Panel>
       </div>
+
+      {/* E1470 F1: a porta dos chamados — só com a estadia a decorrer (antes da entrada, Mensagens e a vistoria). */}
+      {portaDosChamados({ fase: e.topo.fase, papel: e.papel }).aberta && (
+        <Panel title="Chamados" data-testid="estadia-chamados">
+          <p className="text-sm text-ink">{TEXTO_PORTA[e.papel]}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {e.papel === "inquilino" && (
+              <ButtonLink href={`${HREF_CHAMADOS(e.id)}/novo`} variant="secondary" size="sm" data-testid="estadia-abrir-chamado">
+                Abrir chamado
+              </ButtonLink>
+            )}
+            <ButtonLink href={HREF_CHAMADOS(e.id)} variant="tertiary" size="sm" data-testid="estadia-ver-chamados">
+              {e.papel === "inquilino" ? "Meus chamados" : "Ver chamados"}
+            </ButtonLink>
+          </div>
+        </Panel>
+      )}
 
       <Panel title="Instruções de chegada" id="instrucoes" data-testid="estadia-instrucoes">
         {dono ? (

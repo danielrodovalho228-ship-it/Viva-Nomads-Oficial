@@ -65,7 +65,7 @@ export default function PricingPage() {
 
       <section className="container-page section-y">
         <div className="mb-12 w-full rounded-xl border border-line bg-white p-6 sm:p-8" data-testid="regra-unica">
-          <h2 className="font-title text-2xl font-semibold text-ink">Quanto mais imóveis, menor a taxa</h2>
+          <h2 className="font-title text-2xl font-semibold text-ink">Quanto mais imóveis ativos, menor a taxa</h2>
           <p className="mt-3 text-ink">{TEXTO_REGRA_UNICA}</p>
           <ul className="mt-4 grid gap-2 text-sm text-ink sm:grid-cols-3">
             {FRASES_REGRA.map((t) => (

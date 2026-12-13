@@ -12,13 +12,13 @@
     sugestão); anúncio já publicado: o valor da coluna conta como resposta.
   PURO (node --test).
 */
-import { REGRA_CAUCAO } from "../caucao-regra.ts";
+import { REGRA_CAUCAO, REGRA_CAUCAO_POR_BLOCO } from "../caucao-regra.ts";
 import { GARANTIDOR_DIGITAL_ATIVO } from "../guarantees.ts";
 import { GARANTIAS_PUBLICAS } from "../faixas.ts";
 import { colunasDeOperacao, exigeAutorizacao, operacaoValida, subleaseParaGravar, type Operacao } from "./operacao.ts";
 
 /** A caução no Passo 8: informação, não escolha. */
-export const TEXTO_CAUCAO_CADASTRO = `Caução: ${REGRA_CAUCAO}`;
+export const TEXTO_CAUCAO_CADASTRO = `Caução: ${REGRA_CAUCAO}; ${REGRA_CAUCAO_POR_BLOCO}.`;
 
 /** O botão que grava a sugestão (preço e consumo). */
 export const ROTULO_USAR_SUGESTAO = "Usar a sugestão";
