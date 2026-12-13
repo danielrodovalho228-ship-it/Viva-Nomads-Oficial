@@ -501,10 +501,11 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
       instrucoesPreenchidas: instrucoesPreenchidas(instrucoes),
       aditivo: a ? { status: a.status, propostoPorMim: a.proposto_por === user.id, euAssinei: (a.contrato_aditivo_assinaturas ?? []).some((s) => s.papel === papel) } : null,
     });
-    // E1467, fatia 3: o cartão da estadia a chegar (morador, antes da entrada, com o dia marcado). A conferência que não
-    // foi lida não vira "Ainda não começou": sem ela, sem o cartão (o Início segue com a lista).
+    // E1467, fatia 3: o cartão da estadia a chegar (antes da entrada, com o dia marcado). A conferência que não foi lida
+    // não vira "Ainda não começou": sem ela, sem o cartão (o Início segue com a lista). Cura da ronda de produção
+    // (12/12): também para o proprietário — o Início dele não tinha a estadia a chegar; o dele traz as instruções.
     let aChegar: CartaoAChegar | null = null;
-    if (papel === "inquilino" && topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
+    if (topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
       const conf = confs.find((x) => x.contrato_id === c.id);
       const pagos = (c.pagamentos_bloco ?? []).filter((p) => p.tipo === "aluguel" && !p.anulado_em);
       aChegar = cartaoAChegar({
@@ -518,8 +519,9 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
           conferencia: conf ? (conf.conferencia_respostas ?? []) : null,
           prazoConferencia: prazoDaConferencia(periodo),
           ocupantesPreenchidos: ((ocup ?? []) as { contrato_id: string }[]).filter((o) => o.contrato_id === c.id).length,
-          instrucoesPublicadas: false,
+          instrucoesPublicadas: papel === "proprietario" ? instrucoesPreenchidas(instrucoes) : false,
         }),
+        papel,
       });
     }
     out.push({ contratoId: c.id, paraUsuario: user.id, papel, imovel: c.properties?.title ?? "Imóvel", local: localDaEstadia(c), topo: topo.texto, decisoes, acoes: acoesDaFolhaDaEstadia(c.id, papel), aChegar });

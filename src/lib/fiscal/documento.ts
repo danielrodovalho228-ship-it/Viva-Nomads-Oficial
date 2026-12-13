@@ -10,6 +10,7 @@
 
 import { cnpjValido, cpfValido, formatarDocumento } from "../documento-pessoa.ts";
 import { emitidoEmBrasilia, linhaConferir, type Marca } from "./prefixos.ts";
+import { ROTULO_LIMPEZA } from "../pagamento-componentes.ts";
 
 export type TipoDocumento = "recibo_aluguel" | "comprovante_caucao" | "termo_devolucao_caucao";
 
@@ -183,6 +184,13 @@ const parte = (p: Parte) => {
   return doc ? `${p.nome} (CPF/CNPJ ${doc})` : p.nome;
 };
 
+/** E1460 fatia 4: o que a declaração do recibo diz além do aluguel; a limpeza de preparação vai pelo nome. */
+function referenteAosEncargos(outros: boolean, limpeza: boolean): string {
+  if (outros && limpeza) return ", aos encargos e à limpeza de preparação";
+  if (limpeza) return " e à limpeza de preparação";
+  return outros ? " e encargos" : "";
+}
+
 export function totalComEncargos(d: Pick<DadosDocumento, "valor" | "encargos">): number {
   return Math.round((d.valor + d.encargos.reduce((s, e) => s + e.valor, 0)) * 100) / 100;
 }
@@ -223,6 +231,8 @@ export function conteudoDocumento(d: DadosDocumento): ConteudoDocumento {
 
   if (d.tipo === "recibo_aluguel") {
     const total = totalComEncargos(d);
+    const limpeza = Math.round(d.encargos.filter((e) => e.rotulo === ROTULO_LIMPEZA).reduce((s, e) => s + e.valor, 0) * 100) / 100;
+    const outrosEncargos = d.encargos.filter((e) => e.rotulo !== ROTULO_LIMPEZA);
     return {
       cabecalho,
       titulo: ROTULO_TIPO.recibo_aluguel,
@@ -237,12 +247,14 @@ export function conteudoDocumento(d: DadosDocumento): ConteudoDocumento {
               ["Valor", brl(d.valor)],
             ] as [string, string][])
           : ([["Aluguel", brl(d.valor)]] as [string, string][])),
-        ...d.encargos.map((e): [string, string] => [e.rotulo, brl(e.valor)]),
+        // E1460 fatia 4: a limpeza de preparação numa linha própria (uma só, a soma), depois dos outros encargos.
+        ...outrosEncargos.map((e): [string, string] => [e.rotulo, brl(e.valor)]),
+        ...(limpeza > 0 ? ([[ROTULO_LIMPEZA, brl(limpeza)]] as [string, string][]) : []),
         ["Total", brl(total)],
         ["Pago em", `${dataBR(d.dataPagamento)}${d.forma ? `, por ${FORMA[d.forma] ?? d.forma}` : ""}`],
       ],
       corpo: [
-        `${d.locador.nome} declara ter recebido de ${d.locatario.nome} a quantia de ${brl(total)} referente ao aluguel${d.encargos.length ? " e encargos" : ""} do imóvel acima, no período de ${periodo}, conforme o contrato ${d.contratoRef}.`,
+        `${d.locador.nome} declara ter recebido de ${d.locatario.nome} a quantia de ${brl(total)} referente ao aluguel${referenteAosEncargos(outrosEncargos.length > 0, limpeza > 0)} do imóvel acima, no período de ${periodo}, conforme o contrato ${d.contratoRef}.`,
         "O recebimento foi registrado pelo locador e confirmado pelo locatário na plataforma.",
       ],
       rodape,

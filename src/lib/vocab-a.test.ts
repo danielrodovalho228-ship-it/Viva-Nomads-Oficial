@@ -104,9 +104,11 @@ test("(c) /para-proprietarios: 'taxa de serviço' com os números da fonte únic
   const p = ler("app/(public)/para-proprietarios/page.tsx");
   // 078 (Daniel, 16/11/2026): antes /import { FAIXAS_COMISSAO_PADRAO, pctTexto } from "@/lib/cobranca/regra";/ — a página calculava a
   // maior taxa das faixas sem a do Gestor; agora lê a constante pronta da mesma fonte única.
-  assert.match(p, /import \{ TAXA_MAIOR_TEXTO \} from "@\/lib\/cobranca\/regra";/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes
+  // /import \{ TAXA_MAIOR_TEXTO \} from …/ e /A taxa de serviço da Viva é de \{TAXA_MAIOR\}/ (12% como taxa geral).
+  assert.match(p, /import \{ TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO \} from "@\/lib\/cobranca\/regra";/);
   assert.match(p, /const TAXA_MAIOR = TAXA_MAIOR_TEXTO;/);
-  assert.match(p, /A taxa de serviço da Viva é de \{TAXA_MAIOR\}/);
+  assert.match(p, /A taxa de serviço da Viva vai de \{TAXA_MAIOR\} a \{TAXA_MENOR_TEXTO\}/);
   assert.doesNotMatch(p, /\d+ ?%/, "nenhum percentual escrito à mão");
   // Os números que a página mostra são os da regra.
   // 078 (Daniel, 16/11/2026): antes as faixas públicas eram FAIXAS_COMISSAO_PADRAO sem a do Gestor (o Plano Gestor, 4%, era dito à
