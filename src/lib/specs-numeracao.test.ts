@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Cada spec E2E tem um número tN próprio (achado do Moacir: t107 repetido).
@@ -17,4 +17,23 @@ test("nenhum número de spec E2E (t100+) se repete", () => {
     else vistos.set(m[1], nome);
   }
   assert.deepEqual(repetidos, []);
+});
+
+// Uma spec renumerada fala de si com o número do arquivo (achado da Pista 3 no #4580: a t2432 ainda se
+// apresentava como T2403 e criava contas `dono.t2403.…`, a etiqueta da t2403 da main). Vale a partir da
+// t2400; as mais antigas ficam como estão.
+test("spec t2400+ usa o número do arquivo no cabeçalho e nas contas do laboratório", () => {
+  const dir = join(process.cwd(), "tests", "e2e", "specs");
+  const trocados: string[] = [];
+  for (const nome of readdirSync(dir)) {
+    const m = /^t(\d{4,})-/.exec(nome);
+    if (!m || Number(m[1]) < 2400) continue;
+    const fonte = readFileSync(join(dir, nome), "utf8");
+    const cabecalho = /\bT(\d{3,}) —/.exec(fonte.slice(0, 600));
+    if (cabecalho && cabecalho[1] !== m[1]) trocados.push(`${nome}: cabeçalho T${cabecalho[1]}`);
+    for (const [, n] of fonte.matchAll(/\.t(\d{3,})\.\$\{/g)) {
+      if (n !== m[1]) trocados.push(`${nome}: conta .t${n}.`);
+    }
+  }
+  assert.deepEqual(trocados, []);
 });

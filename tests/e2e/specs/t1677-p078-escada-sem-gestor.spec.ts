@@ -32,7 +32,8 @@ const REGRAS_078 = ["plano-gestor-publico", "taxa-de-4-publica"];
 /** A frase da escada de /como-funciona e /para-proprietarios (FRASE_ESCADA_TAXAS), montada da regra. */
 const FRASE_ESCADA = `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${TEXTO_CARTEIRAS}`;
 // Varredura pública de 12/12/2026: a regra única dita à letra, com o eixo da escada (imóveis ativos).
-const TEXTO_REGRA_UNICA_HOJE = "Anunciar é grátis. A Viva cobra do proprietário de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade.";
+// Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "…sobre o valor total do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade.".
+const TEXTO_REGRA_UNICA_HOJE = "Anunciar é grátis. A Viva cobra do proprietário de 12% a 6% sobre o valor mensal × os meses do período, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação. Sem mensalidade.";
 
 /** "Plano Gestor" ou 4% em contexto de taxa no texto da página inteira (linha a linha, como a varredura de src/). */
 async function gestorOuQuatroPorCento(page: Page): Promise<{ id: string; trecho: string }[]> {
@@ -100,7 +101,9 @@ for (const largura of [390, 1280] as const) {
       await linhaDeCarteirasVisivel(page, bloco, largura);
       // Asserções alteradas (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "A Viva cobra 12% … Quanto mais imóveis, menor a taxa (até 6%)" e a
       // linha de carteiras solta; agora a home diz o eixo e a escada inteira (FRASE_ESCADA, que traz a linha de carteiras).
-      await expect(bloco).toContainText("A taxa de serviço da Viva é do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos.");
+      // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "…sobre o valor total do contrato fechado, pela faixa de imóveis ativos.".
+      await expect(bloco).toContainText("A taxa de serviço da Viva é do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos.");
+      await expect(bloco).not.toContainText("valor total do contrato");
       await expect(bloco).toContainText(`${FRASE_ESCADA} Sem mensalidade.`);
       await expect(bloco).not.toContainText("Quanto mais imóveis, menor");
       expect(TAXA_MENOR_TEXTO).toBe("6%");
@@ -116,6 +119,9 @@ for (const largura of [390, 1280] as const) {
         if (rota === "/como-funciona") {
           await expect(bloco).toContainText(escadaTaxasTexto());
           await expect(bloco).toContainText(FRASE_ESCADA);
+          // Ordem do Gerente de 12/12/2026 (Auditoria Pública 2): a base é o valor mensal × os meses do período e a renovação não se omite.
+          await expect(bloco).toContainText("anunciar é grátis; a Viva cobra do proprietário uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação.");
+          await expect(bloco).not.toContainText("valor total do contrato");
         } else {
           // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /para-proprietarios também cobrava escadaTaxasTexto() e FRASE_ESCADA
           // (a cadeia com pontos médios). Agora: a abertura, a lista com uma faixa por item (a mesma escada) e a linha das carteiras.
