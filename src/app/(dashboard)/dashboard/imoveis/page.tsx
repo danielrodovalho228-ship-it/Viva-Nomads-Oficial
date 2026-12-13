@@ -9,15 +9,21 @@ import { MyPropertiesClient } from "./imoveis-client";
 import { cartoesDosMeusImoveis } from "@/lib/data/meus-imoveis-numeros";
 import type { CartaoDoImovel } from "@/lib/painel/imoveis-e-interessados";
 import { TEXTO_RASCUNHO_SALVO } from "@/components/layout/moldura-assistente";
+import { idPublicadoDaUrl } from "@/lib/anuncio/pos-publicacao";
+import { instrucoesDoImovelParaEditar } from "@/lib/data/estadia";
+import type { Instrucoes } from "@/lib/estadia/instrucoes";
+import { InstrucoesPosPublicacao } from "@/components/anuncio/instrucoes-pos-publicacao";
 
 /**
  * "Meus imóveis": o servidor busca a lista REAL do proprietário e a prontidão de
  * cada anúncio (fonte única: lib/anuncio/prontidao); a renderização fica no
  * client (imoveis-client), que suporta o modo demonstração do admin.
  */
-export default async function MyPropertiesPage({ searchParams }: { searchParams: Promise<{ saiu?: string }> }) {
+export default async function MyPropertiesPage({ searchParams }: { searchParams: Promise<{ saiu?: string; publicado?: string }> }) {
   // CADASTRO-MOLDURA: o "Sair" do assistente chega aqui com ?saiu=assistente e a linha do rascunho salvo.
   const saiuDoAssistente = (await searchParams).saiu === "assistente";
+  // A2: publicar um anúncio novo chega aqui com ?publicado=<id> (só um UUID vale).
+  const publicadoId = idPublicadoDaUrl((await searchParams).publicado);
   // A lista e o usuário não dependem um do outro: busca os dois juntos (ordem 0f66a754, item 4).
   const [properties, supabase, ajudas] = await Promise.all([listMyProperties({ exigir: true }), createClient(), meusPedidosDeAjuda().catch(() => null)]);
   const prontidao: Record<string, Prontidao> = {};
@@ -43,6 +49,10 @@ export default async function MyPropertiesPage({ searchParams }: { searchParams:
       for (const m of (motivos ?? []) as { id: string; pausa_motivo: string | null }[]) pausas[m.id] = m.pausa_motivo;
     }
   }
+  // A2: o bloco opcional das instruções de chegada, só para o anúncio publicado DESTE dono (a lista é a dele).
+  const publicado = publicadoId ? properties.find((p) => p.id === publicadoId && p.status === "active") : undefined;
+  let instrucoesDoPublicado: Instrucoes | null = null;
+  if (supabase && publicado) instrucoesDoPublicado = await instrucoesDoImovelParaEditar(supabase, publicado.id);
   return (
     <>
       {saiuDoAssistente && (
@@ -50,6 +60,7 @@ export default async function MyPropertiesPage({ searchParams }: { searchParams:
           {TEXTO_RASCUNHO_SALVO}
         </p>
       )}
+      {publicado && instrucoesDoPublicado && <InstrucoesPosPublicacao propertyId={publicado.id} titulo={publicado.title} inicial={instrucoesDoPublicado} />}
       {/* Achado 55: falhou a leitura → aviso (o pedido pode ter uma decisão sua esperando), sem derrubar a lista. */}
       {ajudas === null && (
         <p role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-ink" data-testid="ajuda-andamento-falha">

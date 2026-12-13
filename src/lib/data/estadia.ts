@@ -158,6 +158,21 @@ export async function instrucaoSaidaParaEditar(supabase: SupabaseClient, propert
   }
 }
 
+/**
+ * A2: as instruções do imóvel para o EDITOR do dono depois de publicar (sessão do dono; a RLS da 0198 só deixa o dono
+ * ler). A mesma linha que a estadia lê e o EditorInstrucoes grava. Falha de leitura = null (o bloco não aparece, em vez
+ * de abrir vazio e convidar a gravar por cima).
+ */
+export async function instrucoesDoImovelParaEditar(supabase: SupabaseClient, propertyId: string): Promise<Instrucoes | null> {
+  try {
+    const { data, error } = await supabase.from("imovel_instrucoes_chegada").select("*").eq("property_id", propertyId).maybeSingle();
+    if (error) return null;
+    return data ? normalizarInstrucoes(data as Record<string, unknown>) : {};
+  } catch {
+    return null;
+  }
+}
+
 /** Instruções do imóvel com a sobrescrita do contrato (contratos_checkin.instrucoes). */
 export async function lerInstrucoes(admin: SupabaseClient, c: LinhaContratoEstadia): Promise<{ doImovel: Instrucoes | null; efetivas: Instrucoes | null; doContrato: string | null }> {
   const [{ data: im }, { data: ck }, { data: cs, error: erroSaida }] = await Promise.all([
