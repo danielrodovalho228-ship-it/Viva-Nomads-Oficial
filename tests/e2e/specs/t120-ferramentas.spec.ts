@@ -31,9 +31,10 @@ for (const largura of [1440, 390]) {
       await expect(cards).toHaveCount(CARDS_POR_GRUPO[i]);
       const cols = await cards.first().evaluate((el) => getComputedStyle(el.parentElement!).gridTemplateColumns.split(" ").length);
       expect(cols).toBe(largura > 500 ? 2 : 1);
-      // Linha compacta: nenhuma entrada passa de ~120 px (antes, os cartões altos tinham ~160 px).
+      // Linha compacta: a altura é a do texto. A 390 px a descrição mais longa (a do Simulador, 4 linhas também no mockup)
+      // dá ~139 px; o cartão com foto de antes passava de 160 px.
       const alturas = await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-      expect(Math.max(...alturas), `grupo ${i}: alturas ${alturas}`).toBeLessThanOrEqual(120);
+      expect(Math.max(...alturas), `grupo ${i}: alturas ${alturas}`).toBeLessThanOrEqual(150);
     }
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra).toBeLessThanOrEqual(1);
