@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
-import { ESCOPO_FECHAR_OUTRAS } from "@/lib/sessao/escopo-saida";
+import { FRASES_NAO_FUI_EU, avisoDepoisDoNaoFuiEu, fecharAsOutras, listaDepoisDoNaoFuiEu } from "@/lib/seguranca/aparelho-novo";
 import { fecharSessao, minhasSessoes } from "@/lib/data/sessoes-actions";
 import { MSG_FECHAR_FALHOU, TEXTOS_SESSOES, linhaDaSessao, ordenarSessoes, type SessaoDaConta } from "@/lib/seguranca/sessoes";
 
@@ -45,12 +45,16 @@ export function SessoesAparelhos() {
       return;
     }
     // Segurança F2c: o "Não fui eu" fecha também as outras sessões (este aparelho fica), como o do alerta.
+    // Só se promete o que se confirmou: a lista só esvazia e o aviso só diz "fechamos as outras" se o signOut deu certo.
     if (naoFuiEu) {
       const sb = createClient();
-      if (sb) await sb.auth.signOut({ scope: ESCOPO_FECHAR_OUTRAS }).catch(() => undefined);
-      setLista((l) => (l ? l.filter((x) => x.atual) : l));
-    } else setLista((l) => (l ? l.filter((x) => x.id !== id) : l));
-    setAviso(r.aviso ?? TEXTOS_SESSOES.fechada);
+      const outrasFechadas = sb ? await fecharAsOutras((o) => sb.auth.signOut(o)) : false;
+      setLista((l) => (l ? listaDepoisDoNaoFuiEu(l, id, outrasFechadas) : l));
+      setAviso(`${FRASES_NAO_FUI_EU.essaSessao} ${avisoDepoisDoNaoFuiEu({ outrasFechadas, trava: r.trava })}`);
+    } else {
+      setLista((l) => (l ? l.filter((x) => x.id !== id) : l));
+      setAviso(TEXTOS_SESSOES.fechada);
+    }
   }
 
   const outras = lista?.filter((x) => !x.atual).length ?? 0;

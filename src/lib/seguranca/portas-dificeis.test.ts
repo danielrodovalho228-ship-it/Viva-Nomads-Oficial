@@ -20,7 +20,8 @@ test("PD-1 Perdi o celular: entrar de outro aparelho, fechar as sessões, Não f
   assert.match(p[0], /código que chega no seu e-mail/);
   assert.match(p[1], /"Fechar as outras sessões"/);
   assert.match(p[1], /"Não fui eu"/);
-  assert.match(p[1], /mudanças de dinheiro ficam paradas até a identidade ser confirmada outra vez/);
+  // Asserção alterada (cura #4722 + decisão do Daniel no #4720): o Não fui eu fecha as sessões e NÃO trava o dinheiro.
+  assert.match(p[1], /as outras sessões são fechadas/);
   assert.match(p[2], /troque a senha/i);
   assert.match(p[3], /códigos de recuperação/);
   assert.match(p[4], new RegExp(`"${RECUPERAR_ACESSO.pergunta.replace(/[.?]/g, "\\$&")}"`));
@@ -33,8 +34,10 @@ test("PD-2 Recuperar o acesso pela identidade: o provedor primeiro, a Viva sem e
   assert.equal(p.length, 4);
   assert.match(p[0], /provedor/);
   assert.match(p[1], /Fale com a Viva, mesmo sem entrar/);
-  assert.match(p[2], /só passa a conta para um e-mail novo depois de confirmar a sua identidade/);
-  assert.match(p[2], /documento e selfie/);
+  // Asserção alterada (cura #4722): a verificação com documento e selfie ainda não existe para contas reais; o passo
+  // diz o que o produto faz hoje — a equipe analisa pelo chamado, nada é automático e o resultado não é prometido.
+  assert.match(p[2], /A equipe analisa o pedido pelo chamado/);
+  assert.match(p[2], /não é automática e nem sempre é possível/);
   assert.match(p[3], /nunca pede o seu código, a sua senha nem os códigos de recuperação/);
 });
 
@@ -42,6 +45,16 @@ test("PD-3 nenhum passo pede o código, a senha ou promete link", () => {
   for (const linha of [...PERDI_CELULAR.passos, ...RECUPERAR_ACESSO.passos]) {
     assert.doesNotMatch(linha, /mande o código|envie o código|informe a senha|clique no link/i);
   }
+});
+
+test("PD-6 nenhum texto promete o que ainda não existe: verificação com documento e selfie, nem a trava do dinheiro", () => {
+  const textos = [PERDI_CELULAR, RECUPERAR_ACESSO].flatMap((p) => [p.pergunta, ...p.passos, respostaDosPassos(p)]);
+  for (const t of textos) {
+    assert.doesNotMatch(t, /selfie|documento|verificação de identidade|confirmar a sua identidade/i, t);
+    assert.doesNotMatch(t, /mudanças de dinheiro|paradas|identidade ser confirmada/i, t);
+  }
+  const faq = FAQ.find((q) => q.id === RECUPERAR_ACESSO.id)!;
+  assert.doesNotMatch(faq.termos.join(" "), /identidade/);
 });
 
 test("PD-4 a Central de ajuda responde com os mesmos passos, no tema Segurança e conta", () => {

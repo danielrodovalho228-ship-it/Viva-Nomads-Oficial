@@ -20,7 +20,8 @@ test("CF-1 salvarMeuDocumento: valida, depois o código, depois grava pelo admin
   assert.match(a, /export async function salvarMeuDocumento\(input: Omit<DocumentoInput, "tipo"> & \{ emiteNotaLocacao\?: boolean \| null \}, codigo: string\)/);
   const c = corpoDe(a, "salvarMeuDocumento");
   const iVal = c.indexOf("if (!nota.ok) return");
-  const iCod = c.indexOf("await codigoConfere(");
+  // Cura da Pista 3 (#4719): a guarda única; a recusa é provada por comportamento em codigo-guarda-acoes.test.ts.
+  const iCod = c.indexOf("await exigirCodigoDinheiro(");
   const iEsc = c.indexOf('admin.from("profiles").update(update)');
   assert.ok(iVal > 0 && iCod > iVal && iEsc > iCod, "valida → código → grava");
   assert.match(c, /return \{ ok: false, error: MSG_CODIGO_DINHEIRO \}/);
@@ -30,7 +31,8 @@ test("CF-2 salvarMinhaNotaLocacao: o código antes de gravar", () => {
   const a = ler("src/lib/data/perfil-actions.ts");
   assert.match(a, /export async function salvarMinhaNotaLocacao\(resposta: boolean, codigo: string\)/);
   const c = corpoDe(a, "salvarMinhaNotaLocacao");
-  const iCod = c.indexOf("await codigoConfere(");
+  // Cura da Pista 3 (#4719): a guarda única; a recusa é provada por comportamento em codigo-guarda-acoes.test.ts.
+  const iCod = c.indexOf("await exigirCodigoDinheiro(");
   const iEsc = c.indexOf('admin.from("profiles").update({ emite_nota_locacao');
   assert.ok(iCod > 0 && iEsc > iCod, "código → grava");
   assert.match(c, /return \{ ok: false, error: MSG_CODIGO_DINHEIRO \}/);

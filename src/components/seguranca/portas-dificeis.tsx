@@ -5,7 +5,7 @@ import { PERDI_CELULAR, RECUPERAR_ACESSO, TITULO_PORTAS_DIFICEIS } from "@/lib/s
 import { HREF_NUNCA_PEDE_CODIGO, TITULO_NUNCA_PEDE_CODIGO } from "@/lib/seguranca/nunca-pede-codigo";
 
 /**
- * Segurança F3b — Conta › Segurança: "Se algo der errado", com Perdi o celular e Recuperar o acesso pela identidade.
+ * Segurança F3b — Conta › Segurança: "Se algo der errado", com Perdi o celular e Recuperar o acesso.
  * Os mesmos passos da Central de ajuda (fonte única). Só texto e caminhos que já existem.
  */
 export function PortasDificeis() {
