@@ -105,3 +105,22 @@ test("CK-23: a barra de abas da Estadia não fica por cima das telas da vistoria
   const topo = ler("src/components/layout/topo-dono.tsx");
   assert.match(topo, /export function SubabasPainel[^\n]*\n\s*if \(!subabasNaRota\(pathname\)\) return null;/);
 });
+
+// ---- Tela 3 (o roteiro e a captura do cômodo) ----
+const ROTEIRO = "src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro/page.tsx";
+
+test("CK-22 (tela 3): o roteiro e a captura não dizem 'conferência' em texto visível; a aba diz Roteiro da vistoria", () => {
+  for (const f of [ROTEIRO, "src/components/estadia/roteiro-conferencia.tsx", "src/lib/estadia/roteiro-conferencia.ts", "src/components/estadia/form-item-comodo.tsx"]) {
+    const achados = ler(f).split("\n").filter((l) => /onferênc/i.test(l));
+    assert.deepEqual(achados, [], `${f} ainda diz "conferência" em texto visível`);
+  }
+  assert.match(ler(ROTEIRO), /metadata: Metadata = \{ title: "Roteiro da vistoria",/);
+  assert.match(ler("src/components/estadia/roteiro-conferencia.tsx"), /<PageTitle title="Roteiro da vistoria"/);
+});
+
+test("CK-23 (tela 3): o voltar do roteiro e o da captura dizem '← Voltar', para os mesmos destinos", () => {
+  const f = ler(ROTEIRO);
+  assert.match(f, /<VoltarLista href=\{HREF_ABERTURA_CONFERENCIA\(e\.id, tipo\)\} rotulo="Voltar" \/>/);
+  assert.match(f, /<VoltarLista href=\{captura\.voltar\} rotulo="Voltar" \/>/);
+  assert.equal((f.match(/<VoltarLista /g) ?? []).length, (f.match(/rotulo="Voltar"/g) ?? []).length, "todo voltar diz Voltar");
+});

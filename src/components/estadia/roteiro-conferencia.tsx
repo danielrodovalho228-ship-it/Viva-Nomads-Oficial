@@ -29,7 +29,7 @@ function PorFazer() {
 export function RoteiroConferencia({ roteiro: r, subtitulo }: { roteiro: Roteiro; subtitulo: string }) {
   return (
     <>
-      <PageTitle title="Roteiro da conferência" subtitle={subtitulo} />
+      <PageTitle title="Roteiro da vistoria" subtitle={subtitulo} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:items-start" data-testid="roteiro">
         <section className={LISTA}>
           <ul className="divide-y divide-divisor">

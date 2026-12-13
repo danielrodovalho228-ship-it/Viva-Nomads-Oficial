@@ -162,7 +162,8 @@ test("render do roteiro: lista, progresso, um só primário, sem tempo nem víde
   const { RoteiroConferencia } = await import("../../components/estadia/roteiro-conferencia.tsx");
   const r = roteiroDaConferencia(BASE);
   const html = renderToStaticMarkup(createElement(RoteiroConferencia, { roteiro: r, subtitulo: "Casa · Uberlândia" }));
-  for (const t of ["Roteiro da conferência", "Entrada e fachada", "Suíte", "Banheiro", "2 de 6 cômodos", "Continuar na Cozinha", TEXTO_PROGRESSO_SALVO, "Feita", "Por fazer"]) {
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto visível.
+  for (const t of ["Roteiro da vistoria", "Entrada e fachada", "Suíte", "Banheiro", "2 de 6 cômodos", "Continuar na Cozinha", TEXTO_PROGRESSO_SALVO, "Feita", "Por fazer"]) {
     assert.ok(html.includes(t), `falta: ${t}`);
   }
   assert.equal((html.match(/data-testid="roteiro-continuar"/g) ?? []).length, 1);
