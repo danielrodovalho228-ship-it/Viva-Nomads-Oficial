@@ -9,7 +9,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { seisMesesDeGanhos, anoDosRecibos, AVISO_LINK_NA_AGENDA, UM_RECIBO_POR_PAGAMENTO } from "./dia-a-dia.ts";
+import { seisMesesDeGanhos, anoDosRecibos, AVISO_LINK_NA_AGENDA, UM_RECIBO_POR_PAGAMENTO, aSeguir, chamadosDoMes, type ContratoDoMes } from "./dia-a-dia.ts";
+import { prazoManutencao } from "../../config/atendimento.ts";
 import { informeAnual, type Recibo } from "../recibos/regras.ts";
 import { AVISO_ANTES_DE_GERAR } from "../calendario/outro-link.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
@@ -115,4 +116,45 @@ test("G4 F8: um pagamento negativo (estorno lançado com sinal) não soma nem de
   assert.equal(m[5].valor, 3000);
   assert.equal(m[4].valor, 0);
   assert.equal(m[4].vazio, true);
+});
+
+// Cura do veredito da Pista 3 (#4674 @49c5c549): as guardas dos quatro comportamentos novos que os mutantes G11, G5,
+// G10 e G12 deixavam passar.
+test("G11 o Resumo conta o chamado no mês de Brasília (−3 h), não no de UTC", () => {
+  // 30/11 às 22h em Brasília = 2026-12-01T01:00Z.
+  const ordens = [{ priority: "media" as const, status: "aberto", openedAt: "2026-12-01T01:00:00Z" }];
+  assert.equal(chamadosDoMes(ordens, "2026-11").total, 1);
+  assert.equal(chamadosDoMes(ordens, "2026-12").total, 0);
+});
+
+test("G5 'A seguir' inclui o bloco que começa hoje e ainda não tem aluguel registrado", () => {
+  const k: ContratoDoMes = {
+    id: "k1",
+    propertyId: "p1",
+    propertyTitle: "Casa A",
+    status: "ativo",
+    blocos: [{ id: "b1", inicio: "2026-12-13", fim: "2027-01-12", valor: 3200 }],
+    pagamentos: [],
+  };
+  assert.deepEqual(aSeguir([k], "2026-12-13T15:00:00Z"), [{ contratoId: "k1", titulo: "Casa A", data: "2026-12-13", valor: 3200 }]);
+});
+
+test("G10 a resposta exatamente no fim do prazo conta como no prazo", () => {
+  const openedAt = "2026-12-10T12:00:00Z";
+  const noLimite = prazoManutencao("media", new Date(openedAt)).toISOString();
+  const r = chamadosDoMes([{ priority: "media", status: "respondido", openedAt, firstResponseAt: noLimite }], "2026-12");
+  assert.equal(r.respondidos, 1);
+  assert.equal(r.noPrazo, 1);
+});
+
+test("G12 o tempo médio de resposta é arredondado a uma casa (1 h e 2,3 h → 1,7 h; truncado daria 1,6)", () => {
+  const openedAt = "2026-12-10T12:00:00Z";
+  const r = chamadosDoMes(
+    [
+      { priority: "media", status: "respondido", openedAt, firstResponseAt: "2026-12-10T13:00:00Z" },
+      { priority: "media", status: "respondido", openedAt, firstResponseAt: "2026-12-10T14:18:00Z" },
+    ],
+    "2026-12",
+  );
+  assert.equal(r.tempoMedioH, 1.7);
 });
