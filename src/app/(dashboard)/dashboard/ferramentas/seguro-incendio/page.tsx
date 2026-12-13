@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Flame } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
-import { SEGURO_EM_ESTRUTURACAO } from "@/lib/ferramentas/paginas";
+import { CTX_SEGURO, SEGURO_EM_ESTRUTURACAO } from "@/lib/ferramentas/paginas";
+import { AviseSeguro } from "./avise-seguro";
 
 export const metadata: Metadata = { title: "Seguro incêndio", robots: { index: false, follow: false } };
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Seguro incêndio", robots: { index: 
 export default function SeguroIncendioPage() {
   return (
     <div data-testid="seguro-incendio">
-      <PageTitle title="Seguro incêndio" />
+      <PageTitle title="Seguro incêndio" subtitle={CTX_SEGURO} />
       <Panel>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700" aria-hidden>
@@ -27,6 +28,7 @@ export default function SeguroIncendioPage() {
           </div>
         </div>
       </Panel>
+      <AviseSeguro />
     </div>
   );
 }
