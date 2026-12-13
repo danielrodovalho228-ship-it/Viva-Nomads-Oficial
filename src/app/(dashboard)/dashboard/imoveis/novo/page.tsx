@@ -98,6 +98,7 @@ import {
 } from "@/lib/etapas-anuncio";
 import { ETAPA } from "@/lib/anuncio/etapas-ids";
 import { urlComEtapa } from "@/lib/anuncio/etapa-na-url";
+import { cadastroDireto, semNovoNaUrl } from "@/lib/anuncio/entrada-anunciar";
 import { capacidadeSugerida, chaveDaRegiao, consumoSugerido, estadoSugestaoPreco, mbpsValido, type PrecoDaRegiao } from "@/lib/anuncio/sugestoes-cadastro";
 import { NEGOCIACAO_PADRAO, normalizarNegociacao, type LimitesPrivados, type Negociacao } from "@/lib/anuncio/negociacao";
 import { cepValido, chaveBuscaPerto, paraProximity, type LugarProximo } from "@/lib/proximidades/osm";
@@ -490,6 +491,9 @@ export default function NewPropertyPage() {
   const conf = useConfortoSalvo(editId ?? draftParam ?? draftServerId);
   const conforto = conf.marcados;
   const etapaParam = etapaDaUrl(searchParams.get("etapa"));
+  // Menu tela 14: "Começar o cadastro" da entrada do Anuncie (?novo=1) cai direto no passo 1, sem a Qualificação antes.
+  // Lido UMA vez, ao abrir: o ?novo sai da URL logo a seguir (recarregar não recomeça um anúncio novo).
+  const [novoDireto] = useState(() => cadastroDireto(searchParams));
   // E196: "Qualificação" do cartão do rascunho (Meus imóveis) reabre as 5 telas DAQUELE rascunho (?qualificacao=1).
   const [qualDoRascunho, setQualDoRascunho] = useState(() => searchParams.get("qualificacao") === "1");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -1291,6 +1295,15 @@ export default function NewPropertyPage() {
     const aplicarLocal = () => {
       if (!alive) return;
       setEntradaVerificada(true);
+      // Cadastro direto (?novo=1): o passo 1 de um anúncio novo; a cópia local vira só a oferta "Continuar de onde parei".
+      if (novoDireto) {
+        setStep(ORDEM_ETAPAS[0]);
+        try {
+          const d = local ? (JSON.parse(local) as Record<string, unknown>) : null;
+          if (d && rascunhoLocalTemConteudo(d)) setRascunhoLocal(d);
+        } catch {}
+        return;
+      }
       // Um link que já diz o passo (`?etapa=`) é retomada explícita: aplica a cópia local e vai ao passo pedido.
       if (etapaParam !== null) {
         try {
@@ -1951,8 +1964,12 @@ export default function NewPropertyPage() {
   // E180 (decisão do Daniel: qualificação primeiro): "Novo anúncio" abre nela MESMO com outro anúncio em andamento — o
   // aviso de retomar fica dentro da Qualificação, em vez de pular para o Passo 1 e esconder a Qualificação.
   const mostrarQualificacao =
-    (approved === true && !editId && !draftParam && !draftServerId && etapaParam === null && qualConf.status === "pendente") ||
-    (approved === true && !editId && qualDoRascunho && !!draftParam && draftServerId === draftParam);
+    !novoDireto &&
+    ((approved === true && !editId && !draftParam && !draftServerId && etapaParam === null && qualConf.status === "pendente") ||
+      (approved === true && !editId && qualDoRascunho && !!draftParam && draftServerId === draftParam));
+  useEffect(() => {
+    if (novoDireto) window.history.replaceState(window.history.state, "", semNovoNaUrl(window.location.pathname, window.location.search));
+  }, [novoDireto]);
   // E615: a URL acompanha o passo — `?etapa=` ficava no valor com que a página abriu (etapa=4 nos Passos 5 a 10), e
   // atualizar ou abrir o link devolvia ao passo errado. Regrava a cada troca de passo (e quando o rascunho ganha id,
   // que reescreve a URL com `?draft=`). Fora da Qualificação (senão o recarregar pularia a Qualificação) e da edição
