@@ -100,7 +100,12 @@ test("#9f68d9d3: robots libera bots de IA nas páginas públicas e mantém as á
 
 test("#bd33852c (#114): llms sem 'comissão'/'assinatura'/'vistoria', com o aviso de fase de testes", () => {
   for (const t of [llmsTxt(URL_SITE), llmsFullTxt(URL_SITE)]) {
-    assert.doesNotMatch(t, /comiss|assinatura|vistoria/i);
+    // Asserção alterada (decisão do Gerente de 13/12/2026: "vistoria" em todo o texto que nomeie a vistoria de entrada e
+    // de saída): antes doesNotMatch /comiss|assinatura|vistoria/i no texto inteiro. O llms-full traz a FAQ, e a resposta
+    // "conferir-documento" diz agora "laudo, vistoria do imóvel" (na frase de abertura e na lista CONFERENCIA_DEVOLVE);
+    // essas duas são as únicas "vistoria" aceites.
+    const semAprovadas = t.replace("(recibo, contrato, laudo, vistoria do imóvel)", "").replace("(recibo, contrato, laudo, vistoria do imóvel…)", "");
+    assert.doesNotMatch(semAprovadas, /comiss|assinatura|vistoria/i);
     assert.match(t, /Plataforma em fase de testes\. Lançamento oficial em 2027\./);
     assert.match(t, /12%/);
   }
