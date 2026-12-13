@@ -193,3 +193,39 @@ test("Z4: a página da estadia passa as ligações das vistorias à linha do tem
   const detalhe = fonteSemComentarios(readFileSync(new URL("../components/contrato/contrato-detalhe.tsx", import.meta.url), "utf8"));
   assert.match(detalhe, /hrefConferencia=\{conferencia \? "#conferencia" : undefined\}/);
 });
+
+// ——— Pista 3, mordida do #4735: travas dos sobreviventes ———
+test("Z2 (Pista 3): sem instruções guardadas, o morador lê 'o proprietário ainda não enviou', não o texto da liberação", async () => {
+  const plantao = CHECKIN.plantao;
+  (CHECKIN as { plantao: string }).plantao = "";
+  try {
+    g.__e1240Sessao = sessao(MORADOR);
+    const r = await acoes.instrucoesDoContrato(CONTRATO);
+    assert.equal(r?.dados, null);
+    assert.equal(r?.aguardandoLiberacao ?? null, null);
+  } finally {
+    (CHECKIN as { plantao: string }).plantao = plantao;
+  }
+});
+
+test("Z2 (Pista 3): a tela do contrato mostra UM dos dois textos — o da liberação OU o de instruções pendentes", () => {
+  const tela = ler("../components/contrato/checkin-contrato.tsx");
+  assert.match(tela, /!podeEditar && !info\.dados && !info\.aguardandoLiberacao && \(\s*<p[^>]*data-testid="checkin-pendente"/);
+});
+
+test("Z3 (Pista 3): o rascunho lê os números como a revisão do assistente (Number), nem negativos nem vírgula", () => {
+  assert.equal(camposDePrecoDoRascunho({ monthlyPrice: -3200 }).monthlyPrice, 0);
+  assert.equal(camposDePrecoDoRascunho({ condoFee: "-50" }).condoFee, 0);
+  // A revisão faz Number("3200,50") → NaN → sem total; Meus anúncios não pode inventar R$ 3.200,50.
+  assert.equal(Number("3200,50") || 0, 0);
+  assert.equal(camposDePrecoDoRascunho({ monthlyPrice: "3200,50" }).monthlyPrice, 0);
+  assert.equal(camposDePrecoDoRascunho({ monthlyPrice: "3200.5" }).monthlyPrice, 3200.5);
+});
+
+test("Z3 (Pista 3): Meus anúncios lê o draft_data de TODO rascunho (com ou sem capa) e aplica o preço SÓ ao rascunho", () => {
+  const fonte = ler("./data/properties.ts");
+  const ini = fonte.indexOf("export async function listMyProperties");
+  const corpo = fonte.slice(ini, fonte.indexOf("\nexport ", ini + 10));
+  assert.match(corpo, /\.filter\(\(p\) => semCapa\.includes\(p\) \|\| p\.status === "draft"\)/);
+  assert.match(corpo, /if \(p\.status === "draft" && draft\) Object\.assign\(p, camposDePrecoDoRascunho\(draft\)\)/);
+});

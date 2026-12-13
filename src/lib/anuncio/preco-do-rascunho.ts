@@ -17,7 +17,7 @@ export interface CamposDePrecoDoRascunho {
 }
 
 const numero = (v: unknown): number => {
-  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(",", ".")) : NaN;
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
