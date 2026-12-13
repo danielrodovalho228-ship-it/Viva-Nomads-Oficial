@@ -105,8 +105,12 @@ test.describe("T705 — E263-A: condições de pets do dono", () => {
         .toMatchObject({ porteMax: "M", qtdMax: 2, taxaMensal: 80, observacao: "Gatos castrados." });
 
       await p.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
-      const linha = p.getByText("Aceita pets · porte até médio · até 2 animais · Taxa pet R$ 80,00/mês · Gatos castrados.").first();
+      // Asserção alterada (#4699, junção de 13/12): o E1454 fatia 1 (mockup aprovado da página do anúncio) mostra as regras
+      // uma vez só, com rótulo curto e valor (regrasDaEstadia): "Pets" e "Aceita · …", nas duas larguras. A frase inteira
+      // "Aceita pets · …" já não existe a 1280. A linha das condições continua a ser uma só, agora como valor da regra.
+      const linha = p.getByTestId("regra-casa-pets");
       await expect(linha).toBeVisible({ timeout: 20_000 });
+      await expect(linha.getByTestId("regra-valor")).toHaveText("Aceita · porte até médio · até 2 animais · Taxa pet R$ 80,00/mês · Gatos castrados.");
       await linha.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t705-publica-${largura}.png` });
 

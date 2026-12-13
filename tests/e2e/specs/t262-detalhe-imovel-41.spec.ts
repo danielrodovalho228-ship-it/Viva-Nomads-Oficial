@@ -37,7 +37,10 @@ async function primarios(page: Page): Promise<string[]> {
         const cs = getComputedStyle(el);
         // O cabeçalho do SITE (o que tem o logo) é navegação global, não ação da tela; o título da página (PageTitle) conta.
         const cabecalhoDoSite = el.closest("header")?.querySelector('a[data-logo]');
-        return b.width > 0 && b.height > 0 && cs.visibility !== "hidden" && !cabecalhoDoSite && !el.closest("nav, [role=dialog], [data-folha]");
+        // Asserção alterada (#4699, junção de 13/12): sem a Qualificação, /dashboard/imoveis/novo abre no Passo 1, cujos atalhos
+        // moram em grupos FECHADOS (<details>). O Chromium dá caixa ao conteúdo de um <details> fechado (content-visibility),
+        // mas não o desenha: o checkVisibility() diz o que a pessoa vê. Um primário dentro de um grupo aberto continua a contar.
+        return b.width > 0 && b.height > 0 && cs.visibility !== "hidden" && el.checkVisibility() && !cabecalhoDoSite && !el.closest("nav, [role=dialog], [data-folha]");
       })
       .map((el) => (el.textContent ?? "").trim().slice(0, 40)),
   );
