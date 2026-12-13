@@ -35,9 +35,14 @@ test("F1a dois grupos, nesta ordem: Para decidir; Para o dia a dia — e os Ganh
 
 test("F1b as de decidir funcionam sem casa; as do dia a dia nascem com a primeira casa", async () => {
   const { FERRAMENTAS_DONO, ferramentasVisiveis } = await fonteDono();
-  for (const f of FERRAMENTAS_DONO) assert.equal(f.soComCasa, f.grupo === "dia", f.id);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4662): a tela 11 do mockup não mostra a Análise da carteira sem casa (ela abre
+  // com 3 imóveis ativos ou mais) — fica de decidir, mas só com casa. As do dia a dia continuam todas só com casa.
+  for (const f of FERRAMENTAS_DONO) if (f.grupo === "dia") assert.equal(f.soComCasa, true, f.id);
+  assert.equal(FERRAMENTAS_DONO.find((f) => f.id === "carteira")!.soComCasa, true);
   assert.deepEqual(ferramentasVisiveis({ temImovel: true }).map((f) => f.id), FERRAMENTAS_DONO.map((f) => f.id));
-  assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), FERRAMENTAS_DONO.filter((f) => f.grupo === "decidir").map((f) => f.id));
+  assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), FERRAMENTAS_DONO.filter((f) => !f.soComCasa).map((f) => f.id));
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4665): sem casa, as 3 de decidir da tela 11 (entram a mobília e os impostos).
+  assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), ["simulador", "mobilia", "impostos"]);
 });
 
 test("F1c o cartão do Início leva ao MESMO conjunto (lido da fonte), com os Ganhos", async () => {

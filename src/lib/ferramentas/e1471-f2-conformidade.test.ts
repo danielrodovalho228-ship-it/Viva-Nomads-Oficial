@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { impostosPFPJ, retornoSimplesDaMobilia } from "./decidir.ts";
 import { simulateTax } from "../tax.ts";
+import { FERRAMENTAS_DONO, ferramentasVisiveis } from "../../config/ferramentas-dono.ts";
 
 const RAIZ = new URL("../../../", import.meta.url);
 const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(p, RAIZ), "utf8"));
@@ -113,4 +114,16 @@ test("C6 tela 4: 'Impostos: PF ou PJ?', a tabela à vista desde o início, a sob
 
 test("C7 o texto regulado vence o mockup: nada de dinheiro que 'entra' ou fica 'guardado' na Viva", () => {
   for (const f of [SIM, MOB, IMP]) assert.doesNotMatch(ler(f), /entra na Viva|guardad[ao]s? na Viva/, f);
+});
+
+// Pista 4, ronda 7 do #4665: as entradas das três de decidir com os textos das telas 1 e 11 do mockup
+// ("aluguel" do mockup vira "renda", a palavra da casa).
+test("C8 as três de decidir: rótulo e textos das telas 1 e 11 do mockup", () => {
+  const de = (id: string) => FERRAMENTAS_DONO.find((f) => f.id === id)!;
+  assert.equal(de("impostos").rotulo, "Impostos: PF ou PJ?");
+  assert.equal(de("impostos").descricao, "A mesma renda como pessoa física e como empresa, lado a lado, em estimativa.");
+  assert.equal(de("impostos").textoSemCasa, "A estimativa com a renda que espera receber.");
+  assert.equal(de("mobilia").descricao, "Quanto custa mobiliar e em quantos meses a renda paga a mobília.");
+  assert.equal(de("mobilia").textoSemCasa, "Veja se vale a pena mobiliar antes de anunciar.");
+  assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), ["simulador", "mobilia", "impostos"]);
 });
