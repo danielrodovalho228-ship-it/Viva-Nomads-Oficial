@@ -6620,6 +6620,14 @@
         "t2469-minha-conta-f4-pets"
       ]
     },
+    "src/lib/data/pets-pedido.ts#fichaPetsDoPedido": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-minha-conta-f4c-ficha-no-pedido"
+      ]
+    },
     "src/lib/data/planos-actions.ts#definirAccountType": {
       "personas": [
         "proprietario",

@@ -1,5 +1,6 @@
 "use client";
 
+import { FichaPetPedido } from "@/components/pets/ficha-pet-pedido";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -126,6 +127,8 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
                     {[...textoNecessidades(p.necessidades), textoInternetPedido(p.internet_min_mbps), p.pets && textoPortePet(p.porte_pet), p.criancas && "Com crianças"].filter(Boolean).join(" · ")}
                   </p>
                 )}
+                {/* E1464 (Minha conta F4c): a ficha dos pets que o morador escolheu, antes de decidir. */}
+                {p.pets_na_ficha > 0 && <FichaPetPedido pedidoId={p.id} quantidade={p.pets_na_ficha} />}
                 {p.destino && (
                   <p className="mt-2 text-sm text-ink" data-testid="pedido-destino">
                     Trabalho ou estudo: {p.destino}
