@@ -2,12 +2,12 @@
   O painel de fechamento (closing-flow) só existe depois do aceite: o 1.º pagamento que mostra usa os valores do ACEITE,
   não os do anúncio do dia (regra decidida no #4563: os valores fixam-se no aceite; achado da Pista 3 no #4593). Puro.
    - Sem proposta, o aluguel e a limpeza de preparo vêm da cópia do aceite (valores_do_aceite: o aluguel desde a 0390,
-     a limpeza de preparo desde a 0395).
-   - Cópia anterior à 0395 (limpeza null): a limpeza de preparo do anúncio do dia, como antes.
+     a limpeza de preparo desde a 0394).
+   - Cópia anterior à 0394 (limpeza null): a limpeza de preparo do anúncio do dia, como antes.
    - Sem cópia (candidatura aceite antes da 0390): tudo do anúncio do dia, como antes.
 */
 
-/** O que o painel de fechamento lê da cópia do aceite. limpezaPreparo null = cópia anterior à 0395. */
+/** O que o painel de fechamento lê da cópia do aceite. limpezaPreparo null = cópia anterior à 0394. */
 export interface CopiaDoFecho {
   aluguelMensal: number;
   limpezaPreparo: number | null;

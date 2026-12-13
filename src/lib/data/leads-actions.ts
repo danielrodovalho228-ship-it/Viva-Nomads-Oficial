@@ -477,7 +477,7 @@ export async function getFechamentoContext(
   if (foraDoFecho) return null;
 
   // Achado da Pista 3 (#4593): o painel de fechamento só existe depois do aceite. Sem proposta, o 1.º pagamento mostrado
-  // usa o aluguel e a limpeza de preparo da cópia do aceite (0390/0395), não os do anúncio do dia; sem cópia, os do
+  // usa o aluguel e a limpeza de preparo da cópia do aceite (0390/0394), não os do anúncio do dia; sem cópia, os do
   // anúncio, como antes. Fora do try: uma falha desta leitura lança (error.tsx), nunca mostra o anúncio do dia.
   const imovelDoPainel = !proposta && adminPre ? imovelDoFecho(property, await copiaParaOFecho(adminPre, lead.id as string)) : property;
 

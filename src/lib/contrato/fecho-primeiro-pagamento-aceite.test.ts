@@ -1,14 +1,14 @@
 /*
   O 1.º pagamento do painel de fechamento usa os valores do ACEITE (achado da Pista 3 ao morder o #4593).
   O painel de fechamento só existe depois do aceite, mas lia o anúncio do dia: o 1.º pagamento mostrado usava a limpeza
-  de preparo e o aluguel actuais, não os copiados no aceite (0390; a limpeza de preparo entra na cópia com a 0395).
+  de preparo e o aluguel actuais, não os copiados no aceite (0390; a limpeza de preparo entra na cópia com a 0394).
   Regra decidida (#4563): os valores fixam-se no aceite. Sem proposta, o painel passa a ler a cópia do aceite:
     F1  o aluguel e a limpeza de preparo da cópia mandam no 1.º pagamento, em meses e em dias, mesmo com o anúncio editado;
     F2  a limpeza de preparo 0 copiada no aceite vale (o dono não cobrava; subir depois não a cria);
-    F3  cópia anterior à 0395 (limpeza null): o aluguel da cópia, a limpeza do anúncio do dia, como antes;
+    F3  cópia anterior à 0394 (limpeza null): o aluguel da cópia, a limpeza do anúncio do dia, como antes;
     F4  sem cópia (candidatura aceite antes da 0390): tudo do anúncio do dia, como antes;
     F5  a leitura da cópia: a linha guardada; sem linha, sem tabela (antes da 0390) = sem cópia; sem a coluna da limpeza
-        (antes da 0395) = a cópia só com o aluguel; outra falha lança, e nada se mostra de outra fonte;
+        (antes da 0394) = a cópia só com o aluguel; outra falha lança, e nada se mostra de outra fonte;
     F6  as ligações: getFechamentoContext lê a cópia só sem proposta, fora do try que engole as falhas, e o painel
         recebe o imóvel com os valores do aceite.
   Roda: node --test src/lib/contrato/fecho-primeiro-pagamento-aceite.test.ts
@@ -74,7 +74,7 @@ test("F2 a limpeza de preparo 0 copiada no aceite vale: subir depois não a cria
   assert.equal(primeiroEmMeses(painel), 2650);
 });
 
-test("F3 cópia anterior à 0395 (limpeza null): o aluguel da cópia e a limpeza do anúncio do dia, como antes", () => {
+test("F3 cópia anterior à 0394 (limpeza null): o aluguel da cópia e a limpeza do anúncio do dia, como antes", () => {
   const painel = imovelDoFecho(HOJE, { aluguelMensal: 2400, limpezaPreparo: null });
   assert.equal(painel.monthlyPrice, 2400);
   assert.equal(painel.prepFee, 450);
@@ -137,7 +137,7 @@ test("F5c banco sem a 0390 (tabela ausente): sem cópia, o caminho de antes", as
   }
 });
 
-test("F5d banco sem a 0395 (sem a coluna da limpeza): a cópia só com o aluguel; a limpeza cai para o anúncio", async () => {
+test("F5d banco sem a 0394 (sem a coluna da limpeza): a cópia só com o aluguel; a limpeza cai para o anúncio", async () => {
   for (const code of ["42703", "PGRST204"]) {
     const c = clienteQueResponde((cols) =>
       cols.includes("limpeza_preparo") ? { data: null, error: { code, message: "column limpeza_preparo does not exist" } } : { data: { aluguel_mensal: 2400 }, error: null },
