@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
 
 /*
   E1427 — as PEÇAS do menu único (faixa, painel e barra de baixo), as mesmas no protótipo do laboratório e na casca real.
-  O desenho é o das capturas aprovadas (docs/capturas/e1427-menu-unico): a trava de fidelidade (t2401) compara o protótipo,
+  O desenho é o das capturas aprovadas (docs/capturas/e1427-menu-unico): a trava de fidelidade (t2472) compara o protótipo,
   montado com estas peças, e a t2404 compara a casca real nas mesmas regiões. Mudar uma classe aqui muda as duas.
 
   Um destino é um link de verdade na casca (`irPara` ausente) e um botão no protótipo (`irPara` presente: troca a tela

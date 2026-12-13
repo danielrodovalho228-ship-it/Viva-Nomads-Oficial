@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       so_capturas_e1427:
-        # E1427 menu único (11/12): as 20 capturas do protótipo (t2400) no ambiente do laboratório, referência da t2401 e
+        # E1427 menu único (11/12): as 20 capturas do protótipo (t2400) no ambiente do laboratório, referência da t2472 e
         # da construção da casca. Ligado, salta as imagens-base dos 3 specs e refaz só estas capturas.
         description: "Refazer só as capturas do protótipo do menu único E1427 (t2400)"
         type: boolean
@@ -171,7 +171,7 @@ jobs:
           GERAR_CAPTURAS_F1: "1"
 
       - name: Refazer as capturas do protótipo do menu único E1427 (t2400, só a pedido)
-        # A t2400 só escreve com GERAR_CAPTURAS_E1427=1: na suíte normal salta e a t2401 compara com as capturas do
+        # A t2400 só escreve com GERAR_CAPTURAS_E1427=1: na suíte normal salta e a t2472 compara com as capturas do
         # repositório. Aqui é o pedido: grava as 20 em docs/capturas/e1427-menu-unico, na mesma imagem do laboratório.
         if: ${{ inputs.so_capturas_e1427 }}
         continue-on-error: true

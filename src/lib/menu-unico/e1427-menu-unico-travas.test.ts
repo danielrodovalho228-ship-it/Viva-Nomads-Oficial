@@ -3,7 +3,7 @@
   1. UMA lista para o celular e o computador: o mesmo painel, a mesma função, nenhum menu à parte no computador;
   2. nenhum destino em dois sítios do menu (em todas as pessoas do ensaio e em todas as combinações de papéis);
   3. nenhum item para os serviços escondidos do E1368 nem para o plano gestor do E1375;
-  4. as capturas de referência existem (390 e 1280), para a fidelidade de 0,5% (t2401);
+  4. as capturas de referência existem (390 e 1280), para a fidelidade de 0,5% (t2472);
   e o que o desenho fixa: a forma da faixa (sino · nome · foto · ≡ à direita), o painel pela direita, sem "Ver como",
   a Conta dentro do menu e fora da barra, 5 abas de trabalho por papel, o visitante sem barra, a equipe só com a porta,
   os nomes da fonte única (abas e Conta) e cada destino com página de verdade. Rota do protótipo: 404 em produção.

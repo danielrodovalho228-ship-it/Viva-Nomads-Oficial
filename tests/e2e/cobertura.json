@@ -3215,8 +3215,8 @@
       ],
       "specs": [
         "t2400-e1427-menu-unico-capturas",
-        "t2401-e1427-menu-unico-fidelidade",
-        "t2402-e1427-menu-unico-uso"
+        "t2472-e1427-menu-unico-fidelidade",
+        "t2473-e1427-menu-unico-uso"
       ]
     },
     "/dashboard/estadia/[contratoId]/chamados": {

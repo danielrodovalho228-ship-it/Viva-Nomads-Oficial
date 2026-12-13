@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /*
-  t2402 — E1427 (menu único) @E1427: o protótipo usado com o dedo e o teclado, a 390 e a 1280 (o mesmo painel nas duas).
+  t2473 — E1427 (menu único) @E1427: o protótipo usado com o dedo e o teclado, a 390 e a 1280 (o mesmo painel nas duas).
   ≡ à direita abre o painel pela direita; X, Esc e o véu fecham; o foco vai ao X e volta ao ≡; a foto leva ao Perfil
   sem abrir o menu; os grupos abrem no lugar, um de cada vez (E1427 atualizado: a lista plana do mockup de 12/12); tocar numa folha fecha o menu e o nome da tela vai para a
   faixa; a barra de baixo segue a área da tela aberta (proprietário em "Favoritos" → barra do morador); o visitante não
@@ -15,7 +15,7 @@ async function abrirMenu(page: Page) {
   await expect(page.getByTestId("mu-painel")).toBeVisible();
 }
 
-test.describe("t2402 — o menu único usado com o dedo e o teclado @E1427", () => {
+test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427", () => {
   for (const largura of [390, 1280]) {
     test(`${largura} px — o ≡ à direita abre o mesmo painel pela direita; X, Esc e o véu fecham`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
