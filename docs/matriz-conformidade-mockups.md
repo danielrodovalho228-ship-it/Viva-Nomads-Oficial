@@ -861,3 +861,19 @@ Mockup: o ramo `mockups` foi buscado de novo no início da ronda. A cabeça é `
 | #4682 F5 | `e810dcc7` | 5 | `e810dcc7` |
 | #4685 E1472 F0 | `ec666585` | 6 | `ec666585` |
 | #4688 menu = página | não revisto (é do menu e entra na varredura menu → destino) | — | `24a92dc3` |
+
+## Pista 4 — ronda 7 (13/12): cabeças novas do #4662, #4665 e #4674
+
+Mockup: o ramo `mockups` foi buscado de novo. A cabeça é `139ae1d3`; a última mudança nas ferramentas continua a ser a `65c75e6b`.
+
+| PR | Cabeça anterior | Cabeça revista (ronda 7) | O que mudou | Estado |
+|---|---|---|---|---|
+| #4662 F1 | `239d2bfb` | `699ce644` | Cura "sem casa, só as de decidir" | Com casa: igual pixel a pixel, não conforme. Sem casa: não conforme (o dia a dia some sem explicação nem botão; "Também no seu painel" continua à vista) |
+| #4665 F2 | `f7f32b5e` | `8186a457` | Guarda de mutantes (testes) e merge do F1 | Igual pixel a pixel; não conforme (veredito da ronda 4) |
+| #4674 F3 | `3eb51a8b` | `f25d37ea` | Guarda de mutantes (testes) e merges | Igual pixel a pixel; não conforme (veredito da ronda 5) |
+
+**Notas:**
+- "Sem casa" foi visto forçando `temImovelAnunciado` a `false` só na worktree de rascunho; o modo demonstração devolve sempre `true`.
+- A tela 11 do F5 (#4682) continua por ver: a página do F5 usa outra regra de "tem casa" (`casasParaComparar`), que o #4688 cura.
+- O #4685, na cabeça `ec666585`, já troca as quatro âncoras mortas da ronda 5 por páginas próprias. O "Resumo do mês" ganhou página, mas ainda sem os números do mês. O "Preço Justo" ganhou página, mas no modo demonstração mostra "ainda não está ligada".
+- A nota "calcula, conecta e documenta", na página das ferramentas, parte-se em 3 colunas a 390. Já acontece na `main`.
