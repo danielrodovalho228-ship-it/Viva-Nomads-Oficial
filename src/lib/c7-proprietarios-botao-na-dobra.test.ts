@@ -18,6 +18,7 @@ test("o botão 'Anunciar meu imóvel' vem antes do parágrafo da taxa de serviç
 
 test("a frase da taxa segue dentro do banner, com o texto de sempre", () => {
   const banner = pagina.slice(pagina.indexOf("<BannerTopo"), pagina.indexOf("</BannerTopo>"));
-  assert.match(banner, /Anuncie de graça\.[\s\S]{0,200}taxa de serviço da Viva é de \{TAXA_MAIOR\}/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /taxa de serviço da Viva é de \{TAXA_MAIOR\}/ (12% como taxa geral; agora vai de 12% a 6% pelos imóveis ativos).
+  assert.match(banner, /Anuncie de graça\.[\s\S]{0,200}taxa de serviço da Viva vai de \{TAXA_MAIOR\} a \{TAXA_MENOR_TEXTO\}/);
   assert.match(banner, /Sem mensalidade/);
 });
