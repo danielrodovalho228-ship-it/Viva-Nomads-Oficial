@@ -3,7 +3,7 @@
 **Peça de pauta, sem código** (13/12/2026). Base técnica: `docs/especificacao-divisao-na-origem-e-caucao.md`. Nada entra no produto antes do CNPJ e deste parecer.
 
 ## A pergunta
-Para estadias de 30 a 180 dias, qual destas três formas de guardar a caução do morador a Viva pode oferecer? A caução é de 50% do aluguel da estadia, no máximo duas vezes o valor mensal. Em cada forma, quem fica com o valor e com que obrigações?
+Para estadias de 30 a 180 dias, qual destas três formas de guardar a caução do morador a Viva pode oferecer? A caução é de 50% do aluguel da estadia, no máximo três vezes o valor mensal (`REGRAS_CONTRATO` em `src/config/planos.ts`: 50% por bloco, teto de 3). Em cada forma, quem fica com o valor e com que obrigações?
 
 ## As três formas
 
