@@ -44,7 +44,8 @@ test("1 updateProperty: o rascunho vai para a revisão; só o já publicado volt
   // O rascunho sai da acção ao ir para a revisão: a ativação do proprietário (1º anúncio no ar) fica para a aprovação.
   assert.ok(ramo.indexOf("return { ok: true, id, emRevisao: true };") < ramo.indexOf('await registrarAtivacao(user.id, "proprietario");'));
   // Os avisos de anúncio novo no ar correm só quando ele foi mesmo ao ar (pausado → ativo).
-  assert.match(corpo, /if \(input\.asDraft === false && antes\?\.status === "paused"\) \{\s*try \{\s*await avisarPedidosDoImovel\(id\);/);
+  // ASSERÇÃO ALTERADA (E1450): pelo avisarPublicacao, o caminho único dos avisos (a falha de um canal não cala o outro).
+  assert.match(corpo, /if \(input\.asDraft === false && antes\?\.status === "paused"\) \{\s*await avisarPublicacao\(id\);/);
 });
 
 test("2 createProperty: publicar envia para a revisão; nada grava active", () => {
@@ -52,7 +53,7 @@ test("2 createProperty: publicar envia para a revisão; nada grava active", () =
   assert.doesNotMatch(corpo, /"active"/);
   assert.match(corpo, /if \(!input\.asDraft\) \{\s*const envio = await enviarParaRevisao\(createAdminClient\(\), data\.id as string, user\.id\);/);
   assert.match(corpo, /return \{ ok: true, id: data\.id, emRevisao: true \};/);
-  assert.doesNotMatch(corpo, /avisarPedidosDoImovel|avisarBuscasDoImovel/, "os avisos de anúncio no ar vão para a aprovação");
+  assert.doesNotMatch(corpo, /avisarPedidosDoImovel|avisarBuscasDoImovel|avisarPublicacao/, "os avisos de anúncio no ar vão para a aprovação");
 });
 
 test("3 as acções da Central: admin com segundo fator, sem observador, porta conferida, decisão pelo banco", () => {
@@ -70,7 +71,10 @@ test("3 as acções da Central: admin com segundo fator, sem observador, porta c
   assert.match(aprovar, /const pr = await prontidaoDoImovel\(servico, revisao\.owner_id, propertyId\);/);
   assert.match(aprovar, /if \(!pr\?\.podePublicar\)/);
   assert.ok(aprovar.indexOf("prontidaoDoImovel(") < aprovar.indexOf("decidirRevisao("), "a porta confere antes de decidir");
-  for (const aviso of ["avisarPedidosDoImovel(propertyId)", "avisarBuscasDoImovel(propertyId)", 'registrarAtivacao(revisao.owner_id, "proprietario")', "garantirCartao("]) {
+  // ASSERÇÃO ALTERADA (E1450): a aprovação avisa pelo MESMO avisarPublicacao das outras portas, não pelos dois avisos
+  // num try só (que calava as buscas quando os pedidos falhavam).
+  assert.doesNotMatch(aprovar, /avisarPedidosDoImovel|avisarBuscasDoImovel/);
+  for (const aviso of ["avisarPublicacao(propertyId)", 'registrarAtivacao(revisao.owner_id, "proprietario")', "garantirCartao("]) {
     assert.ok(aprovar.indexOf(aviso) > aprovar.indexOf("decidirRevisao("), `aprovar: ${aviso} depois de ir ao ar`);
   }
   const devolver = corpoDe(CENTRAL, "export async function devolverAnuncioNaCentral(");

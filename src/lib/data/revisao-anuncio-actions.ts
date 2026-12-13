@@ -7,8 +7,7 @@ import { ehAdmin } from "@/lib/data/admin-guard";
 import { recusaObservador } from "@/lib/qa/observador";
 import { prontidaoDoImovel } from "@/lib/anuncio/prontidao-servidor";
 import { registrarAtivacao } from "@/lib/ativacao/servidor";
-import { avisarPedidosDoImovel } from "@/lib/data/pedidos-compat";
-import { avisarBuscasDoImovel } from "@/lib/data/alerta-busca-servidor";
+import { avisarPublicacao } from "@/lib/data/avisar-publicacao";
 import { garantirCartao } from "@/lib/data/cartoes-servidor";
 import { revalidarAnuncio } from "@/lib/anuncio/revalidar";
 import { validarDevolucao } from "@/lib/central/revisao-anuncio";
@@ -55,13 +54,8 @@ export async function aprovarAnuncioNaCentral(propertyId: string): Promise<Resul
   }
   const r = await decidirRevisao(servico, { autorId: quem.autorId, propertyId, decisao: "aprovar" });
   if (!r.ok) return r;
-  // No ar agora: o que o Publicar fazia para o anúncio novo, agora na aprovação (best-effort, como antes).
-  try {
-    await avisarPedidosDoImovel(propertyId);
-    await avisarBuscasDoImovel(propertyId);
-  } catch {
-    /* best-effort */
-  }
+  // No ar agora: os avisos do anúncio novo, pelo mesmo caminho das outras portas (E1450: a falha de um canal não cala o outro).
+  await avisarPublicacao(propertyId);
   await registrarAtivacao(revisao.owner_id, "proprietario");
   await garantirCartao(servico, { tipo: "ownercard", usuarioId: revisao.owner_id, propertyId }).catch(() => null);
   revalidarCentral(propertyId);

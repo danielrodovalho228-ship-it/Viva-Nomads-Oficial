@@ -73,8 +73,7 @@ import { TERMO_IA_VERSAO, validarAceiteIa } from "@/lib/anuncio/termo-ia";
 import { erroBancoPT } from "@/lib/erros-banco";
 import { salvarDeclaracoesConforto } from "@/lib/conforto/servidor";
 import { confortoParaGravar } from "@/lib/conforto/gravacao";
-import { avisarPedidosDoImovel } from "@/lib/data/pedidos-compat";
-import { avisarBuscasDoImovel } from "@/lib/data/alerta-busca-servidor";
+import { avisarPublicacao } from "@/lib/data/avisar-publicacao";
 import { INTERNET_META } from "@/lib/internet";
 import { validarMotivoEstadia } from "@/lib/conta-validacao";
 import { getPropertyForOwner } from "@/lib/data/properties";
@@ -2541,17 +2540,6 @@ export async function pausarAnuncio(id: string): Promise<ResultadoPausa> {
   if (error || !data?.length) return { ok: false, erro: MSG_PAUSAR_FALHOU };
   revalidarPausa(id);
   return { ok: true, mensagem: "Anúncio pausado. Ele saiu da busca; o que já estava em andamento continua." };
-}
-
-/**
- * E1450: os avisos de um anúncio que passa a estar na busca — criado publicado, rascunho publicado ou pausado reactivado:
- * os moradores com pedido compatível (e o dono, pelos pedidos que o anúncio atende) e os moradores com busca salva. Um
- * caminho só para as três portas; a guarda dos 30 dias por morador e anúncio está nos dois avisos
- * (src/lib/notifications/aviso-do-anuncio.ts). Best-effort: a falha de um canal não cala o outro nem a acção.
- */
-async function avisarPublicacao(id: string): Promise<void> {
-  await avisarPedidosDoImovel(id).catch((e) => console.error("[avisarPublicacao] pedidos:", e instanceof Error ? e.message : e));
-  await avisarBuscasDoImovel(id).catch((e) => console.error("[avisarPublicacao] buscas:", e instanceof Error ? e.message : e));
 }
 
 /**
