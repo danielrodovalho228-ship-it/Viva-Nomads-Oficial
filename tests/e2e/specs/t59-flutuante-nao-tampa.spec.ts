@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { comPrecos } from "../fixtures/precos";
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 
 /**
  * T59 — F49: o botão flutuante "Fale com a Viva" nunca tampa botão/campo (360/390 px).
@@ -49,8 +51,8 @@ for (const largura of [360, 390]) {
       await expect(flut).toBeHidden();
       await nadaTampa(page);
       await page.evaluate(() => window.scrollTo(0, 0));
-      // Asserção alterada (E1404, 11/12): sem a barra do topo no celular, o caminho do Fale com a Viva é o rodapé (antes: o menu ☰ do topo).
-      await expect(page.locator("footer").getByRole("link", { name: "Fale com a Viva", exact: true })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
+      await page.getByTestId("nav-menu").click();
+      await expect(page.getByTestId("nav-menu-lista").getByRole("link", { name: "Fale com a Viva" })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
       // E931 (regra final, ORDEM-DUET-030): a /ajuda tem o flutuante (no celular ele segue oculto, como em todas as
       // telas, E246). E95: na /buscar ele não aparece (cobre os filtros e os cartões); a ajuda fica como link no fim.
       await page.goto("/ajuda", { waitUntil: "networkidle" });
