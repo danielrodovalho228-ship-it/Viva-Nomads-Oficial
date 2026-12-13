@@ -72,3 +72,12 @@ test("D8: com casas guardadas, os favoritos oferecem Voltar à busca (secundári
   assert.match(lista, /<ButtonLink href="\/buscar" variant="secondary" data-testid="favoritos-voltar-busca">\s*Voltar à busca\s*<\/ButtonLink>/);
   assert.equal((fav.match(/variant="(gold|primary|accent)"/g) ?? []).length, 1);
 });
+
+test("D14d: o menu único (tela 14, \"Anuncie o seu imóvel\") também abre a entrada, não o cadastro", async () => {
+  // Depois da junção com a main (#4618, menu único), o item da tela 14 é o do menuUnico, não só o ANUNCIAR.
+  const E = await import("../anuncio/entrada-anunciar.ts");
+  const { DESTINOS_DO_MAPA } = await import("../menu-unico/menu-unico.ts");
+  assert.equal(DESTINOS_DO_MAPA.anunciar, E.HREF_ENTRADA_ANUNCIAR);
+  const fonte = ler("src/lib/menu-unico/menu-unico.ts");
+  assert.match(fonte, /\{ id: "anunciar", rotulo: "Anuncie o seu imóvel", icone: "anunciar", href: D\.anunciar, saida: true \}/);
+});
