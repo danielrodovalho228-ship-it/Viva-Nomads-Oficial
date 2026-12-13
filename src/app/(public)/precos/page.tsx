@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { BrandImage } from "@/components/brand-image";
 import { PHOTOS } from "@/lib/media";
-import { FAIXAS_COMISSAO_PADRAO, TAXA_COMISSAO_PADRAO, TEXTO_REGRA_UNICA, DESCRICAO_PRECOS, pctTexto, taxaPublicaTexto, comissaoSobreContrato, rotuloFaixaTaxa } from "@/lib/cobranca/regra";
+import { FAIXAS_COMISSAO_PADRAO, TEXTO_REGRA_UNICA, DESCRICAO_PRECOS, TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO, taxaPublicaTexto, comissaoSobreContrato, rotuloFaixaTaxa } from "@/lib/cobranca/regra";
 import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { DESTAQUES_PRECOS, FRASES_REGRA, INCLUIDO_CONTRATO, OPCIONAIS_PRECOS, SUBTITULO_OPCIONAIS } from "@/lib/precos-pagina";
 import { PlanoGestorForm } from "@/components/precos/plano-gestor-form";
@@ -22,7 +22,7 @@ import { SITE_URL } from "@/lib/site";
 export const metadata: Metadata = {
   alternates: { canonical: "/precos" },
   // Título bate com o conteúdo (12% → 6%, faixas de regra.ts); literal para os testes de SEO medirem.
-  title: "Imóveis mobiliados: 12% a 6% por contrato",
+  title: "Imóveis mobiliados: taxa de 12% a 6%",
   description: DESCRICAO_PRECOS,
 };
 
@@ -42,7 +42,7 @@ export default function PricingPage() {
         alinhamento="centro"
         subtitulo={
           <p>
-            A Viva cobra <strong className="text-white">{pctTexto(TAXA_COMISSAO_PADRAO)} sobre o valor total do contrato fechado</strong>. Sem mensalidade.
+            A Viva cobra <strong className="text-white">de {TAXA_MAIOR_TEXTO} a {TAXA_MENOR_TEXTO} sobre o valor mensal × os meses do período</strong>, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação. Sem mensalidade.
           </p>
         }
       >
@@ -79,7 +79,7 @@ export default function PricingPage() {
             <thead>
               <tr className="border-b border-line text-muted">
                 <th scope="col" className="py-3 pl-3 pr-3 font-medium">Imóveis ativos</th>
-                <th scope="col" className="py-3 pr-3 text-right font-medium">Taxa sobre o valor total do contrato</th>
+                <th scope="col" className="py-3 pr-3 text-right font-medium">Taxa sobre o valor mensal × meses</th>
                 <th scope="col" className="py-3 pr-3 text-right font-medium">Exemplo: 3 meses a R$ 3.000 por mês (total R$ 9.000)</th>
               </tr>
             </thead>
