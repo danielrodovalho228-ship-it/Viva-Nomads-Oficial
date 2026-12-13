@@ -24,9 +24,11 @@ import { perguntasCidade } from "./seo/anuncio-cidade.ts";
 import { llmsTxt, llmsFullTxt } from "./seo/llms.ts";
 import { guiaPorSlug, textoDoGuia, GUIAS } from "./guias/guias.ts";
 import { FRASES_REGRA, DESTAQUES_PRECOS } from "./precos-pagina.ts";
+import { SYSTEM_VIVA } from "./atendimento/viva-prompt.ts";
 
 const ler = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
-const BASE_ERRADA = /valor\s+total\s+d[oa]\s+(contrato|per[ií]odo)/i;
+// Mordida da Pista 3 ao #4693 (cabeça dccd9d3ef, mutante X2): "valor total de cada contrato" e "dos contratos" também são a base errada.
+const BASE_ERRADA = /valor\s+total\s+d(?:[oa]s?|e)\s+(?:cada\s+)?(contrato|per[ií]odo)/i;
 const DOZE_GERAL = /(cobra|é de|taxa de servi[çc]o de)\s+(<[^>]+>|\{[^}]*\}|\s)*12\s?%(?!\s*a\s*6)/i;
 
 test("constante única: a base é o valor mensal × os meses do período e a renovação vem sempre", () => {
@@ -135,6 +137,21 @@ test("FAQ, páginas de cidade, guia e llms.txt dizem a base e a renovação", ()
   assert.match(llms, /o proprietário paga só uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação/);
   for (const g of GUIAS) assert.doesNotMatch(textoDoGuia(g), BASE_ERRADA, g.slug);
   assert.match(textoDoGuia(guiaPorSlug("como-precificar-estadia-de-meses")!), /A Viva cobra do proprietário uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação/);
+});
+
+test("assistente: a base é o valor mensal × os meses do período e a renovação vem dita (mordida da Pista 3, X2)", () => {
+  // O assistente responde perguntas de dinheiro: o prompt montado diz a base certa e a renovação, e não traz a base antiga.
+  assert.ok(SYSTEM_VIVA.includes(`sobre o valor mensal × os meses do período, ${VEZES_DA_TAXA_TEXTO}, com a taxa da faixa`));
+  assert.doesNotMatch(SYSTEM_VIVA, BASE_ERRADA);
+  assert.doesNotMatch(SYSTEM_VIVA, /valor\s+total/i);
+  // A regex pega as formas antigas que escapavam ("de cada contrato") e deixa passar as frases novas.
+  for (const antiga of [
+    "sobre o valor total de cada contrato fechado (valor mensal × meses)",
+    "sobre o valor total do período renovado",
+    "sobre o valor total do contrato fechado",
+    "sobre o valor total dos contratos",
+  ]) assert.match(antiga, BASE_ERRADA, antiga);
+  for (const nova of [TEXTO_REGRA_UNICA, DESCRICAO_PRECOS, MOMENTO_DA_TAXA_PUBLICO, TEXTO_RENOVACAO_COMISSAO]) assert.doesNotMatch(nova, BASE_ERRADA, nova);
 });
 
 test("a taxa nunca entra no preço do morador: o morador não paga taxa à plataforma", () => {

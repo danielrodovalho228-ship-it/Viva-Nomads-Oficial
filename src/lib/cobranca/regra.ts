@@ -1,9 +1,9 @@
 /*
   COBRANÇA POR FAIXAS DE IMÓVEIS ATIVOS (decisão definitiva do Daniel, 10/10 — ordens aa916ba9 e f768b951,
   que valem sobre eaa5adce, 12eea681 e 5faa3903).
-  A taxa vale sobre o VALOR TOTAL de cada contrato fechado (aluguel mensal × meses contratados — ordem do
-  Daniel, 14/10). Cada renovação/prorrogação é cobrada à parte, sobre o valor total do período renovado, com a
-  taxa da faixa do dono no momento do fechamento. Sem mensalidade. O inquilino não paga taxa da Viva.
+  A taxa vale sobre o valor mensal × os meses de cada contrato fechado (ordem do Daniel, 14/10; dito ao público
+  assim pela ordem do Gerente de 12/12/2026). Cada renovação/prorrogação é cobrada à parte, sobre o valor mensal ×
+  os meses do período renovado, com a taxa da faixa do dono no momento do fechamento. Sem mensalidade. O inquilino não paga taxa da Viva.
     1–2 imóveis = 12% · 3–5 = 10% · 6–15 = 8% · 16–19 = 6%; a partir de 20, condição combinada com a Viva.
   ORDEM-DUET-534 (Gerente, 22/11/2026): a escada PUBLICADA termina em "16–19 = 6%", como nos Termos ("16 a 19, 6%; 20 ou
   mais, condição negociada"). A partir de CARTEIRAS_MINIMO_IMOVEIS (20) nenhum texto promete percentual: vale a linha
