@@ -984,3 +984,28 @@ Com isto, as duas notas da secção anterior passam a defeitos:
 - não pode aparecer "conferência" em nenhum texto visível destas telas, nem no título da aba;
 - o voltar tem de dizer "← Voltar";
 - sem a barra de abas da Estadia por cima, a 390 e a 1280.
+
+## Pista 4 — consolidação (13/12): lista aberta da ronda 7 e numeração da ronda 8
+
+**Linhas da ronda 7 mudadas pela ronda 8:**
+- **Linha 1 (pedido de moradia):** foi substituída pelas linhas 38 a 44.
+- **Linha 2 (Minha conta, telas 1 e 4):** a parte da tela 1 é agora a linha 45. A parte da tela 4 continua por rever, porque o #4678 não cobre essa tela.
+- **Linha 7:** a causa está nomeada (`campo-destino.tsx:303`, `<form>` dentro do `<form>` do pedido). Fica aberta.
+- **Linhas 8 a 11:** confirmadas nas cabeças `78345b36` (#4586) e `cabd854a` (#4640). Ficam abertas.
+
+**Numeração da ronda 8**, a continuar a lista da ronda 7:
+
+| Linha | Cabeça | Defeito (texto completo na secção da ronda 8) |
+|---|---|---|
+| 38 | #4647@`0ee4557c` | Pedido: faixa verde com foto em todos os passos |
+| 39 | #4647@`0ee4557c` | Pedido: aviso de pré-lançamento e rodapé repetidos; cerca de 3 000 px contra cerca de 500 |
+| 40 | #4647@`0ee4557c` | Passo 1: rótulos por fora; "Por quanto tempo" e "Bairros preferidos" a mais; falta "As datas são flexíveis" |
+| 41 | #4647@`0ee4557c` | Passo 2: falta "quem vai morar · pets" |
+| 42 | #4647@`0ee4557c` | Passo 5: "Alterar" em cada linha; faltam "Datas flexíveis" e o aviso âmbar |
+| 43 | #4647@`0ee4557c` | Computador (d1): passo a passo com herói em vez da página única com o cartão "É isto que os proprietários veem" |
+| 44 | #4670@`3fabda16` | Tela 8: botões pequenos à esquerda; ilustração e caminho de navegação em vez de "← Voltar" |
+| 45 | #4678@`d4fcc4f4` | Conta, tela 1: "Conta" em vez de "Minha conta"; sem cabeçalho de quem é nem troca Morador/Proprietário; lista plana com 12 itens |
+| 46 | #4678@`d4fcc4f4` | Conta, telas 2 e 6: título centrado e grande, "‹" ou "← Perfil", "Perfil" em vez de "O meu perfil" |
+| 47 | #4678@`d4fcc4f4` | Conta, computador: só o menu "CONTA", sem o cartão de quem é |
+
+A causa da linha 7, levantada na ronda 8, não ganha linha nova: fica na linha 7.
