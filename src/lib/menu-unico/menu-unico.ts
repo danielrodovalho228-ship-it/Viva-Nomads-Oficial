@@ -23,7 +23,7 @@
   porta "Área da equipe"; o avaliador mantém o seu grupo (o mockup não o desenha).
 */
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPainel } from "../../config/abas-painel.ts";
-import { SECOES_CONTA, itemDaSecao } from "../conta/secoes.ts";
+import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
 
@@ -190,7 +190,11 @@ function ferramentasDoProprietario(c: ContaDoMenu): ItemMenuUnico {
   };
 }
 
-// A Conta do mockup aprovado (telas 10 a 13): os nomes do mockup e as rotas do mapa. Três destas telas ainda não existem
+// O nome da página da Conta que a folha abre (secoes.ts, a fonte única; o mesmo da lista da Conta).
+const nomeDaPagina = (id: SecaoConta): string => itemDaSecao(id).rotuloMenu ?? itemDaSecao(id).rotulo;
+
+// A Conta do mockup aprovado (telas 10 a 13): a ordem do mockup, o nome da página que cada folha abre (Gerente, respostas
+// de 12/12 às dúvidas 7–11) e as rotas do mapa. Três destas telas ainda não existem
 // em produção (LACUNAS_DO_MAPA): a rota abre, até lá, a seção da Conta que faz o papel (apelidos em conta/secoes.ts).
 function conta(): ItemMenuUnico {
   return {
@@ -198,10 +202,10 @@ function conta(): ItemMenuUnico {
     rotulo: "Conta",
     icone: "conta",
     filhos: [
-      { id: "taxas-e-pagamentos", rotulo: "Assinaturas e pagamentos", href: D.taxasEPagamentos, saida: true },
-      { id: "notificacoes", rotulo: "Notificações", href: D.notificacoes, contador: "avisos", saida: true },
-      { id: "documentos-e-verificacao", rotulo: "Documentos e verificação", href: D.documentosEVerificacao },
-      { id: "dados-fiscais", rotulo: "Dados fiscais", href: D.dadosFiscais },
+      { id: "taxas-e-pagamentos", rotulo: nomeDaPagina("pagamentos"), href: D.taxasEPagamentos, saida: true },
+      { id: "notificacoes", rotulo: nomeDaPagina("notificacoes"), href: D.notificacoes, contador: "avisos", saida: true },
+      { id: "documentos-e-verificacao", rotulo: nomeDaPagina("seguranca"), href: D.documentosEVerificacao },
+      { id: "dados-fiscais", rotulo: nomeDaPagina("dados"), href: D.dadosFiscais },
     ],
   };
 }

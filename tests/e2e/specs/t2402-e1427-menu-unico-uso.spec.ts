@@ -62,16 +62,18 @@ test.describe("t2402 — o menu único usado com o dedo e o teclado @E1427", () 
     // agora Ferramentas do proprietário e Conta (antes Meus imóveis e Conta). A Conta do mockup tem quatro folhas na
     // ordem dele. Asserção alterada (E1427 produção, Gerente 12/12: o Daniel aprovou os mockups): os nomes são os do mockup
     // e os destinos as rotas do mapa (antes os nomes das páginas da Conta: Pagamentos, Segurança e verificações, Dados).
+    // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): as quatro folhas na ordem do mockup, cada uma com o
+    // nome da página que abre (Pagamentos, Notificações, Segurança e verificações, Dados); os destinos seguem os do mapa.
     await page.getByTestId("mu-grupo-ferramentas-proprietario").click();
     await expect(page.getByTestId("mu-grupo-ferramentas-proprietario")).toHaveAttribute("aria-expanded", "true");
     await page.getByTestId("mu-grupo-conta").click();
     await expect(page.getByTestId("mu-grupo-ferramentas-proprietario")).toHaveAttribute("aria-expanded", "false");
     const conta = page.getByTestId("mu-filhos-conta");
-    await expect(conta.getByTestId("mu-folha")).toHaveText(["Assinaturas e pagamentos", /^Notificações\d*$/, "Documentos e verificação", "Dados fiscais"]); // o selo dos avisos não lidos cola ao nome
+    await expect(conta.getByTestId("mu-folha")).toHaveText(["Pagamentos", /^Notificações\d*$/, "Segurança e verificações", "Dados"]); // o selo dos avisos não lidos cola ao nome
     await expect(conta.locator('[data-href="/dashboard/notificacoes"]')).toHaveCount(1);
     await conta.locator('[data-href="/dashboard/conta/documentos-e-verificacao"]').click();
     await expect(page.getByTestId("mu-painel")).toBeHidden();
-    await expect(page.getByTestId("mu-titulo")).toHaveText("Documentos e verificação");
+    await expect(page.getByTestId("mu-titulo")).toHaveText("Segurança e verificações");
   });
 
   test("390 px — a barra segue a área da tela aberta: o proprietário em Favoritos vê a barra do morador, sem aba Conta", async ({ page }) => {

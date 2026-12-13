@@ -57,7 +57,7 @@ export async function irPeloMenu(p: Page, href: string, grupo?: string): Promise
   await destinoDoMenu(p, href).click();
 }
 
-/** Os itens da Conta, dentro do menu (Assinaturas e pagamentos, Notificações, Documentos e verificação, Dados fiscais). */
+/** Os itens da Conta, dentro do menu (Pagamentos, Notificações, Segurança e verificações, Dados: o nome da página que cada uma abre). */
 export async function abrirConta(p: Page): Promise<Locator> {
   await abrirMenu(p);
   return abrirGrupo(p, "conta");

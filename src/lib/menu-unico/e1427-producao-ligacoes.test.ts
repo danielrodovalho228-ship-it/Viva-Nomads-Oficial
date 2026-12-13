@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
-import { ALIAS_SECAO } from "../conta/secoes.ts";
+import { ALIAS_SECAO, itemDaSecao, secaoDaRota } from "../conta/secoes.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -69,11 +69,13 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
   assert.equal(href("meus-imoveis"), d.meusImoveis);
   assert.equal(href("favoritos"), d.favoritos);
   assert.equal(href("buscas"), d.buscas);
+  // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): as quatro folhas na ordem do mockup, cada uma com o
+  // nome da página que abre (antes, os nomes do mockup). Os destinos seguem os do mapa.
   assert.deepEqual(m.itens.find((i) => i.id === "conta")!.filhos!.map((f) => [f.rotulo, f.href, !!f.saida]), [
-    ["Assinaturas e pagamentos", d.taxasEPagamentos, true],
+    ["Pagamentos", d.taxasEPagamentos, true],
     ["Notificações", d.notificacoes, true],
-    ["Documentos e verificação", d.documentosEVerificacao, false],
-    ["Dados fiscais", d.dadosFiscais, false],
+    ["Segurança e verificações", d.documentosEVerificacao, false],
+    ["Dados", d.dadosFiscais, false],
   ]);
   assert.equal(href("anunciar"), d.anunciar);
   assert.equal(href("fale"), d.fale);
@@ -147,4 +149,17 @@ test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página in
   const fonte = fonteSemComentarios(ler(editar));
   assert.match(fonte, /redirect\(id \? `\/dashboard\/imoveis\/\$\{id\}\/editar` : "\/dashboard\/imoveis"\)/);
   assert.doesNotMatch(fonte, /<[A-Za-z]/, "nenhuma tela desenhada aqui: a tela 6 é de outra área");
+});
+
+// Gerente, 12/12 (respostas às dúvidas 7–11): cada folha da Conta tem o nome da página que abre. A página sai da própria
+// rota (secaoDaRota, com os apelidos do mapa), e o nome é o da Conta (secoes.ts, a fonte única) — nunca escrito à mão.
+test("cada folha da Conta tem o nome da página que abre (secoes.ts)", () => {
+  for (const c of [PAULO, { ...PAULO, proprietario: false }]) {
+    for (const f of menuUnico(c).itens.find((i) => i.id === "conta")!.filhos!) {
+      const secao = secaoDaRota(f.href!);
+      assert.ok(secao, `${f.href}: a rota abre uma seção da Conta`);
+      const s = itemDaSecao(secao);
+      assert.equal(f.rotulo, s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
+    }
+  }
 });

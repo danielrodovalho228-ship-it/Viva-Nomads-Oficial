@@ -161,11 +161,12 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
     const conta = m.itens.find((i) => i.id === "conta")!;
     // Asserção alterada (E1427 produção, Gerente 12/12: o Daniel aprovou os mockups): os nomes da Conta são os do mockup
     // e os destinos os do mapa (telas 10 a 13; e1427-producao-ligacoes); Configurações é a tela 17, não a página da Conta.
+    // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): na ordem do mockup, com o nome da página que abre.
     assert.deepEqual(conta.filhos!.map((f) => [f.rotulo, f.href]), [
-      ["Assinaturas e pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
+      ["Pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
       ["Notificações", "/dashboard/notificacoes"],
-      ["Documentos e verificação", "/dashboard/conta/documentos-e-verificacao"],
-      ["Dados fiscais", "/dashboard/conta/dados-fiscais"],
+      ["Segurança e verificações", "/dashboard/conta/documentos-e-verificacao"],
+      ["Dados", "/dashboard/conta/dados-fiscais"],
     ]);
     assert.ok(m.itens.some((i) => i.id === "configuracoes" && i.href === "/dashboard/configuracoes"));
     // Sem "Ver como": os dois grupos de ferramentas para toda a conta.
@@ -202,7 +203,8 @@ test("E1427 atualizado: a lista do mockup de 12/12, na ordem, com a marca de sa�
   assert.deepEqual(grupo("ferramentas-morador"), ["Visão geral", "Meus pedidos", "A minha estadia", "Chamados", "As minhas verificações"]);
   // Asserção alterada (E1427 produção, Gerente 12/12): os nomes do mockup na Conta; o cartão "Ver perfil" leva ao perfil
   // como os outros o veem (tela 1), não ao Perfil para editar (esse fica na foto da faixa).
-  assert.deepEqual(grupo("conta"), ["Assinaturas e pagamentos ↗", "Notificações ↗", "Documentos e verificação", "Dados fiscais"]);
+  // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): o nome da página que cada folha abre.
+  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Segurança e verificações", "Dados"]);
   assert.equal(paulo.sair.rotulo, "Sair");
   assert.equal(paulo.perfil, "/dashboard/conta/perfil-publico");
   // A versão é a do site.
