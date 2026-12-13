@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
+import { painelDoSino, sinoDaFaixa } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -120,22 +121,18 @@ test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta
     await expect.poll(() => sinoDe(ids.dono!), { timeout: 30_000 }).toBe(1);
     expect(await sinoDe(ids.longe!)).toBe(0);
 
-    // Asserção alterada (E1404, 11/12): o topo do painel (com o sino) saiu do celular; a 390 o aviso conta na aba Conta e
-    // mora em Notificações. O sino lê-se a 768, onde o topo do celular segue; o caso 4 volta aos 390.
-    await pDono.setViewportSize({ width: 768, height: 1024 });
+    // Asserção alterada (E1404, 11/12): o sino lia-se a 768. Asserção alterada (E1427, menu único): a faixa (com o sino)
+    // volta a estar em todas as telas com sessão — o sino lê-se a 390.
     await pDono.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    const topo = pDono.getByTestId("topo-celular");
-    await topo.getByTestId("sino-dono-celular").click();
-    const aviso = topo.getByTestId("sino-dono-celular-painel").getByTestId("sino-aviso").filter({ hasText: "Pedido de moradia compatível com o seu imóvel" });
+    await sinoDaFaixa(pDono).click();
+    const aviso = painelDoSino(pDono).getByTestId("sino-aviso").filter({ hasText: "Pedido de moradia compatível com o seu imóvel" });
     await expect(aviso).toHaveCount(1);
     await pDono.screenshot({ path: `${SAIDA}/t2372-3-sino.png`, fullPage: true });
   });
 
   test("4. o dono abre o pedido a partir do aviso (o sino e o link do e-mail)", async () => {
-    const topo = pDono.getByTestId("topo-celular");
-    await topo.getByTestId("sino-dono-celular-painel").getByTestId("sino-aviso").filter({ hasText: "Pedido de moradia compatível com o seu imóvel" }).click();
+    await painelDoSino(pDono).getByTestId("sino-aviso").filter({ hasText: "Pedido de moradia compatível com o seu imóvel" }).click();
     await expect(pDono).toHaveURL(/\/dashboard\/pedidos-cidade/, { timeout: 30_000 });
-    await pDono.setViewportSize({ width: 390, height: 844 }); // E1404: de volta aos 390 depois do sino (caso 3)
     await expect(cartaoDono(pDono, ids.pedido!)).toBeVisible({ timeout: 30_000 });
 
     // O link do botão "Responder ao pedido" do e-mail: o cartão abre já a oferecer, com o imóvel escolhido.

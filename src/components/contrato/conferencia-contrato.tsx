@@ -36,12 +36,15 @@ import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { MedirInternet } from "@/components/anuncio/medir-internet";
 import { SecaoConfortoEntrada } from "@/components/conforto/secao-conforto-entrada";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { rotuloEstadoItem } from "@/lib/estadia/roteiro-conferencia";
+import { HREF_ABERTURA_CONFERENCIA } from "@/lib/estadia/abertura-conferencia";
+import Link from "next/link";
 import { TEXTO_FOTOS_PROTEGIDAS } from "@/lib/protecao/visualizacao";
 import { TEXTO_FOTO_ENTRADA, TEXTO_FOTO_SAIDA, TEXTO_ITEM_SEM_FOTO } from "@/lib/caucao/parecer";
 import { AJUDA_CHAVES, ROTULO_CHAVES } from "@/lib/estadia/chaves";
 import { CampoData } from "@/components/ui/campo-data";
 
-const ROTULO_TIPO: Record<TipoConferencia, string> = { entrada: "Conferência de entrada", saida: "Conferência de saída" };
+const ROTULO_TIPO: Record<TipoConferencia, string> = { entrada: "Vistoria de entrada", saida: "Vistoria de saída" };
 const ROTULO_PARTE = { proprietario: "Proprietário", inquilino: "Inquilino" } as const;
 
 /** Data e hora sempre no horário de Brasília, qualquer que seja o fuso do navegador. */
@@ -195,6 +198,12 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
       <p className="mt-1 text-xs text-muted" data-testid="conferencia-fotos-protegidas">
         {TEXTO_FOTOS_PROTEGIDAS}
       </p>
+      {/* Check-in, telas 2 a 4: a mesma conferência, pelo roteiro (cômodo a cômodo, com o estado de cada item). */}
+      {parte && !travada && !encerrada && (
+        <Link href={HREF_ABERTURA_CONFERENCIA(contratoId, tipo)} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest hover:underline" data-testid={`conferencia-${tipo}-roteiro`}>
+          Fazer pelo roteiro, cômodo a cômodo
+        </Link>
+      )}
       {/* E1261 PR 1 (ORDEM-DUET 1332): o aviso da foto na entrada, às duas partes; e, na saída, a linha do dono (lote 23). */}
       {tipo === "entrada" && dados.avisoFoto?.entrada && (
         <p className="mt-2 rounded-lg bg-sage-100 p-3 text-sm text-ink" data-testid="conferencia-aviso-foto">
@@ -288,6 +297,8 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
                 <p className="break-words text-muted">{i.descricao}</p>
                 <p className="text-xs text-muted">
                   {ROTULO_PARTE[i.parte]} · {fmt(i.criadoEm)}
+                  {/* Check-in, tela 3: o estado registrado no roteiro (nulo nos itens antigos e nos do formulário de sempre). */}
+                  {rotuloEstadoItem(i.estado) && <span data-testid="item-estado"> · {rotuloEstadoItem(i.estado)}</span>}
                   {i.precisaReparo && (
                     <span className="font-medium text-ink" data-testid="item-precisa-reparo">
                       {" "}
@@ -342,7 +353,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
           {podeReparo && (
             <label className="flex items-start gap-2 text-sm text-ink">
               <input type="checkbox" checked={reparo} onChange={(e) => setReparo(e.target.checked)} className="mt-1" data-testid="conferencia-saida-reparo" />
-              <span>Precisa de reparo. Com manutenção fixa no imóvel, o pedido sai quando a conferência fechar.</span>
+              <span>Precisa de reparo. Com manutenção fixa no imóvel, o pedido sai quando a vistoria fechar.</span>
             </label>
           )}
           <Button type="submit" variant="outline" disabled={ocupado || !comodo.trim() || !descricao.trim()}>
@@ -390,7 +401,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
                 Contestar
               </Button>
               <p className="w-full text-xs text-muted" data-testid={`conferencia-${tipo}-ajuda`}>
-                {ajudaConfirmar(parte)} Depois de confirmar ou contestar, a conferência não pode mais ser alterada.
+                {ajudaConfirmar(parte)} Depois de confirmar ou contestar, a vistoria não pode mais ser alterada.
               </p>
             </div>
           )}
@@ -406,7 +417,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
 }
 
 /** E1419: o campo da data da entrega das chaves (saída). Fechada a conferência, só mostra a data. */
-function DataDasChaves({ contratoId, valor, travada }: { contratoId: string; valor: string | null; travada: boolean }) {
+export function DataDasChaves({ contratoId, valor, travada }: { contratoId: string; valor: string | null; travada: boolean }) {
   const router = useRouter();
   const [data, setData] = useState(valor ?? "");
   const [ocupado, setOcupado] = useState(false);
