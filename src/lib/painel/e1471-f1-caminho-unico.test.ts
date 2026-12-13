@@ -44,7 +44,8 @@ test("F1c o cartão do Início leva ao MESMO conjunto (lido da fonte), com os Ga
   const { FERRAMENTAS_DONO } = await fonteDono();
   assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.href), FERRAMENTAS_DONO.map((f) => f.href));
   assert.ok(ATALHOS_INICIO_DONO.some((a) => a.href === "/dashboard/ganhos"));
-  assert.match(ler("src/lib/painel/inicio-dono.ts"), /export const ATALHOS_INICIO_DONO = FERRAMENTAS_DONO\.map\(/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): o conjunto sai de atalhosDoInicio, filtrado pela regra do contexto.
+  assert.match(ler("src/lib/painel/inicio-dono.ts"), /export const ATALHOS_INICIO_DONO = atalhosDoInicio\(\{ temImovel: true \}\);/);
   // O cartão leva também à página inteira.
   assert.match(ler("src/components/painel/inicio-dono.tsx"), /href="\/dashboard\/ferramentas"[^>]*data-testid="inicio-dono-todas-ferramentas"/);
 });
@@ -69,9 +70,10 @@ test("F1d o grupo Ferramentas do menu é 'Todas as ferramentas' + o MESMO conjun
 
 test("F1e a página desenha os dois grupos da fonte (nenhuma lista própria de ferramentas)", () => {
   const p = ler(PAGINA);
-  assert.match(p, /import \{ FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS[^}]*\} from "@\/config\/ferramentas-dono";/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): a página filtra a fonte pela regra do contexto (ferramentasVisiveis).
+  assert.match(p, /import \{ GRUPOS_FERRAMENTAS, ferramentasVisiveis[^}]*\} from "@\/config\/ferramentas-dono";/);
   assert.match(p, /GRUPOS_FERRAMENTAS\.map\(\(g\) =>/);
-  assert.match(p, /FERRAMENTAS_DONO\.filter\(\(f\) => f\.grupo === g\.id\)/);
+  assert.match(p, /ferramentasVisiveis\(\{ temImovel \}\)\.filter\(\(f\) => f\.grupo === g\.id\)/);
   assert.match(p, /data-testid="ferramentas-grupo"/);
   // A lista antiga de três grupos com grade 2×2 saiu.
   assert.doesNotMatch(p, /const GRUPOS: Grupo\[\]/);

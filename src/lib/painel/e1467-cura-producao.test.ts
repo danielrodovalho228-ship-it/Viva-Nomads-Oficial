@@ -36,7 +36,8 @@ test("C1a o Início do proprietário tem o atalho fixo de Ganhos (/dashboard/gan
   // ASSERÇÃO ALTERADA (E1471 F1): os atalhos são o conjunto da fonte única (5), na grelha de 5 colunas no computador.
   assert.match(comp, /data-testid="inicio-dono-atalhos"/);
   // ASSERÇÃO ALTERADA (E1471 F2): com 7 atalhos, as colunas saem de classesDaGrade (nenhum cartão sozinho na última linha).
-  assert.match(comp, /classesDaGrade\(ATALHOS_INICIO_DONO\.length\)/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): a grade conta os atalhos do contexto (sem casa, só as de decidir).
+  assert.match(comp, /classesDaGrade\(atalhosDoInicio\(\{ temImovel \}\)\.length\)/);
 });
 
 // ASSERÇÃO ALTERADA (E1471 F1): o item de Ganhos do menu mora no grupo Ferramentas (o conjunto da fonte única), não em
@@ -64,7 +65,8 @@ test("C1c 'Todas as ferramentas' tem o cartão de Ganhos (link fixo, não depend
   assert.match(dono.slice(dono.lastIndexOf("{", i), i), /rotulo: "Ganhos"/);
   assert.equal(dono.split(`href: "${GANHOS}"`).length - 1, 1, "um só Ganhos");
   const f = fonte("src/app/(dashboard)/dashboard/ferramentas/page.tsx");
-  assert.match(f, /FERRAMENTAS_DONO\.filter\(\(f\) => f\.grupo === g\.id\)/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): a página filtra a fonte pela regra do contexto (ferramentasVisiveis).
+  assert.match(f, /ferramentasVisiveis\(\{ temImovel \}\)\.filter\(\(f\) => f\.grupo === g\.id\)/);
   assert.doesNotMatch(f, new RegExp(`href: "${GANHOS}"`), "nenhum cartão de Ganhos à parte na página");
 });
 
