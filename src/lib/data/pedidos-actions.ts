@@ -22,11 +22,10 @@ import {
   contemContato,
   detectarContato,
   CONTATO_AVISO,
-  MAX_PEDIDOS_ATIVOS,
   PRAZO_MAX_MESES,
 } from "@/lib/pedidos/pedidos";
 import { cidadeOficial } from "@/lib/municipios";
-import { motivoParaOsDonos, validarMotivos, type MotivosValidos } from "@/lib/pedidos/motivos-pedido";
+import { motivoParaOsDonos, motivosParaOsDonos, validarMotivos, type MotivosValidos } from "@/lib/pedidos/motivos-pedido";
 import { APRESENTACAO_MAX } from "@/lib/pedidos/formulario";
 import { chaveCidade } from "@/lib/cidades";
 import { erroBancoPT } from "@/lib/erros-banco";
@@ -770,6 +769,8 @@ export interface PedidoParaDono {
   quartos_min: number | null;
   internet_min_mbps: number | null;
   necessidades: string[];
+  /** E1418 F3: os motivos que a pessoa partilhou (saúde só com autorização), pela ordem dela. Vazio = "Não partilhados". */
+  motivos_partilhados: string[];
   selos: SeloPedido[];
   situacao: "compativel" | "quase" | "demais";
   compat_imovel_id: string | null;
@@ -860,9 +861,14 @@ export async function getPedidosParaProprietario(opcoes: { exigir?: boolean } = 
 
   // Selos (identidade) e, depois do aceite, nome curto + foto — tudo pelo servidor; o id do inquilino nunca sai daqui.
   const inquilinoDe = new Map<string, string>();
+  // E1418 F3: os motivos lêem-se aqui, pelo servidor, e só os partilhados saem (a escolha inteira nunca vai ao dono).
+  const motivosDe = new Map<string, string[]>();
   if (admin && linhas.length) {
-    const { data } = await admin.from("pedidos_moradia").select("id, inquilino_id").in("id", linhas.map((p) => String(p.id)));
-    for (const r of (data ?? []) as { id: string; inquilino_id: string }[]) inquilinoDe.set(r.id, r.inquilino_id);
+    const { data } = await admin.from("pedidos_moradia").select("id, inquilino_id, motivos, motivos_partilhados, saude_autorizada_em").in("id", linhas.map((p) => String(p.id)));
+    for (const r of (data ?? []) as { id: string; inquilino_id: string; motivos: string[] | null; motivos_partilhados: boolean | null; saude_autorizada_em: string | null }[]) {
+      inquilinoDe.set(r.id, r.inquilino_id);
+      motivosDe.set(r.id, motivosParaOsDonos({ motivos: (r.motivos ?? []) as MotivosValidos["motivos"], partilhar: r.motivos_partilhados === true, saudeAutorizada: !!r.saude_autorizada_em }));
+    }
   }
   const identidades = admin ? await estadosIdentidade(admin, [...new Set(inquilinoDe.values())]).catch(() => new Map()) : new Map();
   const aceitos = [...minhas.entries()].filter(([, r]) => r.status === "aceita_para_conversa").map(([pid]) => pid);
@@ -904,6 +910,7 @@ export async function getPedidosParaProprietario(opcoes: { exigir?: boolean } = 
       quartos_min: p.quartos_min == null ? null : Number(p.quartos_min),
       internet_min_mbps: p.internet_min_mbps == null ? null : Number(p.internet_min_mbps),
       necessidades: (p.necessidades as string[] | null) ?? [],
+      motivos_partilhados: motivosDe.get(id) ?? [],
       selos: selosDoPedido({
         emailConfirmado: p.email_confirmado === true,
         telefoneConfirmado: p.telefone_confirmado === true,

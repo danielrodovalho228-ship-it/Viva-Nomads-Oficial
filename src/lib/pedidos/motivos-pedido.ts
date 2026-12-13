@@ -8,7 +8,7 @@
   A coluna antiga `motivo` (a que as funções do mural já leem) passa a guardar SÓ o que a pessoa partilhou: o primeiro
   motivo partilhável, ou nada. A escolha inteira fica em `motivos`, que só a própria pessoa lê (0400).
 */
-import { isMotivo, type MotivoPedido } from "./pedidos.ts";
+import { isMotivo, motivoParaDono, type MotivoPedido } from "./pedidos.ts";
 
 /** Decisão do Daniel de 12/12/2026: até 3 motivos por pedido. */
 export const MOTIVOS_POR_PEDIDO = 3;
@@ -65,4 +65,19 @@ export function textoMotivosNaRevisao(e: { motivos: readonly string[]; partilhar
   const n = e.motivos.length;
   if (!n) return "Nenhum escolhido";
   return `${n} ${n === 1 ? "escolhido" : "escolhidos"} · ${e.partilhar ? "" : "não "}${n === 1 ? "partilhado" : "partilhados"}`;
+}
+
+/**
+ * E1418 F3: TODOS os motivos que os proprietários podem ver, pela ordem da pessoa. Sem partilha, nenhum; saúde só com a
+ * autorização expressa; o que não é motivo da lista nunca sai.
+ */
+export function motivosParaOsDonos(v: MotivosValidos): MotivoPedido[] {
+  if (!v.partilhar) return [];
+  return v.motivos.filter((m) => isMotivo(m) && (m !== MOTIVO_SAUDE || v.saudeAutorizada));
+}
+
+/** E1418 F3: a linha "Motivos" do cartão do dono (tela 9). Saúde aparece só como "Saúde", nunca como diagnóstico. */
+export function textoMotivosParaDono(motivos: readonly string[]): string {
+  const rotulos = motivos.map((m) => motivoParaDono(m)).filter(Boolean);
+  return rotulos.length ? rotulos.join(" · ") : "Não partilhados";
 }
