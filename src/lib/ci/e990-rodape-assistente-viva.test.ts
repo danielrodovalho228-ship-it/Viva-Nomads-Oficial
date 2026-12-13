@@ -27,9 +27,11 @@ test("o rodapé mostra a linha logo abaixo do Suporte, lida da constante", () =>
 
 test("a linha é visível: classe exata, irmã do Suporte e das redes, sem condição nem invólucro", () => {
   // Cura do mutante R2 (Pista 3): a regex acima aceita qualquer classe, até "hidden" ou "sr-only".
+  // Asserção alterada (ordem do Daniel de 12/12/2026: o e-mail público é contato@ (CONTATO_EMAIL); suporte@ fica só como remetente): o rodapé mostra {CONTATO_EMAIL} no lugar de {SUPORTE_EMAIL}.
+  assert.doesNotMatch(RODAPE, /SUPORTE_EMAIL|suporte@/);
   assert.match(
     RODAPE,
-    /\{SUPORTE_EMAIL\}\s*<\/a>\s*<\/p>\s*(?:\{\/\*[^}]*\*\/\}\s*)?<p className="mt-1 text-xs text-white\/50" data-testid="rodape-assistente">\s*\{RODAPE_ASSISTENTE\}\s*<\/p>\s*(?:\{\/\*[^}]*\*\/\}\s*)?<RedesOficiais /,
+    /\{CONTATO_EMAIL\}\s*<\/a>\s*<\/p>\s*(?:\{\/\*[^}]*\*\/\}\s*)?<p className="mt-1 text-xs text-white\/50" data-testid="rodape-assistente">\s*\{RODAPE_ASSISTENTE\}\s*<\/p>\s*(?:\{\/\*[^}]*\*\/\}\s*)?<RedesOficiais /,
   );
   assert.equal(RODAPE.split('data-testid="rodape-assistente"').length, 2, "uma linha só");
 });

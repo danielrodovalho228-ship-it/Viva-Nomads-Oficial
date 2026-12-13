@@ -101,6 +101,10 @@ test("a apresentação estática segue a tabela nova (sem 31+ negociável)", () 
   assert.doesNotMatch(html, /taxa negociável|negociado · 6%|16–30 imóveis/);
   // 078 (Daniel, 16/11/2026): antes <span>16–19 imóveis</span><b>6%</b> — com o 078 passou a "16 ou mais" e, pela ORDEM-DUET-534, voltou a "16–19".
   assert.match(html, /<span>16–19 imóveis<\/span><b>6%<\/b>/);
+  // Varredura pública de 12/12/2026: a base da taxa é o valor total do contrato e o eixo da escada são os imóveis ativos
+  // (lib/cobranca/regra.ts) — sai o "% do 1º mês" que a apresentação dizia.
+  assert.doesNotMatch(html, /1º mês/);
+  assert.match(html, /<span>Taxa de serviço por contrato fechado, pela faixa de imóveis ativos \(renovação = novo contrato\)<\/span><b>% do valor total do contrato<\/b>/);
   // ORDEM-DUET-534: a negação inverteu — a apresentação diz "16–19 imóveis" e não promete "16 ou mais".
   assert.doesNotMatch(html, /16 ou mais imóveis/);
   // 078 (Daniel, 16/11/2026): antes a apresentação TINHA a linha <span>Plano Gestor</span><b>4%</b>; no lugar, a linha das carteiras,

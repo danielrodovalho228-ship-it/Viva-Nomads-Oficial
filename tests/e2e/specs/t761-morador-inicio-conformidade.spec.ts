@@ -37,8 +37,8 @@ test.describe("T761 — Início do morador conforme o mockup", () => {
       const inicio = p.getByTestId("inicio-so-morador");
       await expect(inicio).toBeVisible({ timeout: 30_000 });
 
-      // Asserção alterada (E1391, 10/12): a Peça na Viva é a porta do topo do Início (InicioPorta), fora do bloco do
-      // morador — procura-se na página, com os mesmos textos e destinos.
+      // Asserção alterada (E1391, 10/12): a Peça na Viva é a porta do topo do Início, procurada na página com os mesmos textos
+      // e destinos. E1467 (12/12): no modo morador ela vem logo depois do cartão da decisão.
       const peca = p.getByTestId("inicio-porta").getByTestId("inicio-morador-peca");
       await expect(peca).toContainText("Peça na Viva");
       await expect(peca.getByTestId("inicio-morador-pedido")).toHaveAttribute("href", "/pedidos/novo");
@@ -55,8 +55,11 @@ test.describe("T761 — Início do morador conforme o mockup", () => {
       expect(colunas).toBe(largura === 390 ? 2 : 4);
 
       await expect(inicio.getByText("Salve seus favoritos")).toBeVisible();
-      const kpis = await inicio.getByTestId("inicio-morador-kpis").evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(" ").length);
-      expect(kpis).toBe(largura === 390 ? 2 : 4);
+      // Asserção alterada (E1467, 12/12): os quatro cartões viraram "A sua jornada", uma lista com números que dizem
+      // alguma coisa (candidaturas em andamento, mensagens não lidas, favoritos, buscas salvas). Antes: grade 2/4.
+      const jornada = inicio.getByTestId("inicio-morador-kpis");
+      await expect(jornada).toContainText("A sua jornada");
+      await expect(jornada.getByTestId("inicio-jornada").locator("li")).toHaveCount(4);
 
       await p.screenshot({ path: `${SAIDA}/t761-inicio-morador-${largura}.png`, fullPage: true });
       await p.context().close();
