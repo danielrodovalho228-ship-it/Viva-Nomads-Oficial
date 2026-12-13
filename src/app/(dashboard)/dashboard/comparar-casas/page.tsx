@@ -7,7 +7,7 @@ import { listMyProperties } from "@/lib/data/properties";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { entradasPrecoJusto } from "@/lib/comparador-airbnb/painel-dono";
-import { casasParaComparar, deveLerPrecoJusto, telaComparar, SEM_CASAS, UMA_CASA, type LeituraPrecoJusto } from "@/lib/ferramentas/comparar";
+import { casasParaComparar, lerPrecoJustoParaTela, telaComparar, SEM_CASAS, UMA_CASA } from "@/lib/ferramentas/comparar";
 import { precoDoImovel } from "@/lib/precos";
 import { formatBRL } from "@/lib/utils";
 
@@ -15,6 +15,13 @@ export const metadata: Metadata = { title: "Comparar casas", robots: { index: fa
 export const dynamic = "force-dynamic";
 
 const SITUACAO: Record<string, string> = { active: "Ativo", paused: "Pausado" };
+
+/** A leitura do servidor; sem o cliente de serviço também não se leu (lança → a tela dá o aviso, nunca "sem link"). */
+async function lerDoServidor(ids: string[]) {
+  const admin = createAdminClient();
+  if (!admin) throw new Error("sem cliente de serviço");
+  return entradasPrecoJusto(admin, ids);
+}
 
 /**
  * E1471, fatia 4 (ordem do Gerente de 12/12/2026, mockups aprovados pelo Daniel): as casas DESTE dono lado a lado —
@@ -26,17 +33,7 @@ export default async function CompararCasasPage() {
   const agora = new Date();
   // Preço justo: só com a chave ligada (desligada, nada é lido). Uma falha de leitura não vira "sem selo": a coluna diz
   // que não leu. As decisões da tela são todas de telaComparar (lib/ferramentas/comparar.ts, testada).
-  let leitura: LeituraPrecoJusto = PRECO_JUSTO_COMPARADOR ? new Map() : "desligada";
-  if (deveLerPrecoJusto(PRECO_JUSTO_COMPARADOR, casas.length)) {
-    // Sem o cliente de serviço também não se leu: o aviso, nunca "sem link".
-    const admin = createAdminClient();
-    try {
-      if (!admin) throw new Error("sem cliente de serviço");
-      leitura = await entradasPrecoJusto(admin, casas.map((c) => c.id));
-    } catch {
-      leitura = "falhou";
-    }
-  }
+  const leitura = await lerPrecoJustoParaTela(PRECO_JUSTO_COMPARADOR, casas.map((c) => c.id), lerDoServidor);
   const tela = telaComparar(casas, leitura, agora);
 
   return (
