@@ -11,7 +11,7 @@
    • M5 o pedido ao proprietário leva o motivo SÓ quando o morador marca, pedido a pedido (desmarcado por defeito);
      sem a marca, vai sem motivo, e o servidor já não o tira do perfil;
    • M6 o dono vê o motivo (saúde só como "Saúde") e o que importa para quem pede (as categorias do motivo);
-   • M7 a migração 0407 com aplicar e rollback; a ação grava só na própria linha, com a regra única.
+   • M7 a migração 0412 com aplicar e rollback; a ação grava só na própria linha, com a regra única.
   Roda: node --test src/lib/anuncio/e1454-fatia3.test.ts
 */
 import { test } from "node:test";
@@ -214,8 +214,9 @@ test("M6: o dono vê 'O que importa' no pedido que recebe", () => {
   assert.match(pg, /data-testid="lead-o-que-importa"/);
 });
 
-test("M7: migração 0407 — lista de até 3 chaves reais, consentimento de saúde obrigatório, grant só das colunas", () => {
-  const m = ler("supabase/migrations/0407_motivos_estadia_perfil_e1454.sql");
+// Asserção alterada (ordem do Gerente, 12/12/2026): a migração passa de 0407 a 0412 (a 0407 fica com o #4664, chamados).
+test("M7: migração 0412 — lista de até 3 chaves reais, consentimento de saúde obrigatório, grant só das colunas", () => {
+  const m = ler("supabase/migrations/0412_motivos_estadia_perfil_e1454.sql");
   assert.match(m, /add column if not exists motivos_estadia text\[\]/i);
   assert.match(m, /add column if not exists motivo_saude_consentido_em timestamptz/i);
   assert.match(m, /cardinality\(motivos_estadia\) <= 3/i);
@@ -223,12 +224,12 @@ test("M7: migração 0407 — lista de até 3 chaves reais, consentimento de sa�
   assert.match(m, /'tratamento_medico' = any\(motivos_estadia\)[\s\S]{0,80}motivo_saude_consentido_em is not null/i);
   assert.match(m, /grant update \(motivos_estadia, motivo_saude_consentido_em\) on public\.profiles to authenticated/i);
   assert.doesNotMatch(m, /\bupdate\s+public\.profiles\b/i, "não regrava linhas");
-  const ap = ler("supabase/producao/aplicar-0407.sql").replace(/--[^\n]*/g, "");
+  const ap = ler("supabase/producao/aplicar-0412.sql").replace(/--[^\n]*/g, "");
   assert.match(ap.trim(), /^begin;[\s\S]*commit;$/);
   assert.match(ap, /add column if not exists motivos_estadia text\[\]/i);
-  assert.match(ap, /insert into supabase_migrations\.schema_migrations \(version, name\)\s+select '20261212000407', '0407_motivos_estadia_perfil_e1454'\s+where not exists/);
-  assert.ok(existsSync(new URL("../../../supabase/producao/rollback/0407_rollback.sql", import.meta.url)));
-  assert.match(ler("supabase/producao/rollback/0407_rollback.sql"), /drop column if exists motivos_estadia/i);
+  assert.match(ap, /insert into supabase_migrations\.schema_migrations \(version, name\)\s+select '20261212000412', '0412_motivos_estadia_perfil_e1454'\s+where not exists/);
+  assert.ok(existsSync(new URL("../../../supabase/producao/rollback/0412_rollback.sql", import.meta.url)));
+  assert.match(ler("supabase/producao/rollback/0412_rollback.sql"), /drop column if exists motivos_estadia/i);
 });
 
 test("M7: a ação grava só na própria linha, com a regra única (validarMotivosEstadia)", () => {
