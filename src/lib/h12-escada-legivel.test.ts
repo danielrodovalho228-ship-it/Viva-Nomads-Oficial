@@ -36,7 +36,8 @@ test("H3 a página de proprietários: abertura, lista das faixas, linha das cart
   assert.match(bloco, /^<div /, "o bloco é um <div> (a lista não pode ficar dentro de um <p>)");
   assert.match(
     bloco,
-    /<strong>Anuncie de graça\.<\/strong> A taxa de serviço da Viva é de \{TAXA_MAIOR\} sobre o valor total do contrato fechado\. \{INTRO_ESCADA_TAXAS\}/,
+    // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /…A taxa de serviço da Viva é de \{TAXA_MAIOR\} sobre o valor total do contrato fechado\. \{INTRO_ESCADA_TAXAS\}/.
+    /<strong>Anuncie de graça\.<\/strong> A taxa de serviço da Viva vai de \{TAXA_MAIOR\} a \{TAXA_MENOR_TEXTO\} sobre o valor mensal × os meses do período, conforme os imóveis ativos do proprietário, uma vez por contrato e uma vez por renovação; a partir de 20 imóveis, a condição é negociada\. \{INTRO_ESCADA_TAXAS\}/,
   );
   assert.match(bloco, /<ul[^>]*data-testid="anunciar-taxa-faixas"[^>]*>\s*\{escadaTaxasItens\(\)\.map\(\(faixa\) => \(\s*<li key=\{faixa\}>\{faixa\}<\/li>\s*\)\)\}\s*<\/ul>/);
   assert.match(bloco, /\{TEXTO_CARTEIRAS\}/);

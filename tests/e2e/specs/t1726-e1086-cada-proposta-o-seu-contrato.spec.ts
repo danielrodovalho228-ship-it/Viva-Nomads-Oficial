@@ -54,6 +54,7 @@ async function proporEAceitar(browser: Browser, estadia: { entrada: string; said
   await pd.getByTestId("proposta-saida").fill(estadia.saida);
   await expect(pd.getByTestId("proposta-dias")).toContainText(`${estadia.dias} dias`);
   await pd.getByTestId("proposta-validade").selectOption("7");
+  await pd.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
   await pd.getByTestId("enviar-proposta").click();
   await pd.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   const proposta = pd.url().split("/").pop()!;
@@ -62,6 +63,7 @@ async function proporEAceitar(browser: Browser, estadia: { entrada: string; said
   const pi = await entrar(browser, inq.email, senha);
   await pi.goto(`/dashboard/propostas/${proposta}`, { waitUntil: "domcontentloaded" });
   await pi.getByTestId("proposta-aceitar").click({ timeout: 30_000 });
+  await pi.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
   await expect.poll(() => statusDa(proposta), { timeout: 30_000 }).toBe("aceita");
   await pi.context().close();
   return proposta;

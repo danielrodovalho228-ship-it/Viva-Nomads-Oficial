@@ -35,9 +35,18 @@ test("cadastro: cada lugar no cartão de marcar 'Mostrar no anúncio' (E193, ret
 
 test("página do imóvel: agrupada pelas categorias, na mesma ordem; continua no máximo 4 antes do aceite", () => {
   const p = ler("components/property/location-nearby.tsx");
-  // E1434: as categorias com lugar, na ordem fixa (categoriasPresentes = ORDEM_CATEGORIAS_PAGINA filtrada), com o filtro.
+  // Asserção alterada (E1454 fatia 2, 12/12): o agrupamento por categoria saiu para perto-categorias.tsx (seis linhas à
+  // vista e o resto no botão "Ver tudo o que tem por perto"); a página passa-lhe a lista já cortada nos 4 públicos.
+  // Asserção alterada (junção do #4666 com o E1434, 13/12): o agrupamento usa a fonte única do E1434
+  // (categoriasPresentes = ORDEM_CATEGORIAS_PAGINA filtrada), e a página passa a lista do filtro por categoria.
+  const g = ler("components/property/perto-categorias.tsx");
+  assert.match(g, /\{categoriasPresentes\(itens\)\.map\(\(c\) => \{/);
+  assert.match(g, /data-testid=\{`perto-cat-\$\{c\}`\}/);
+  // E1434: as categorias com lugar, na ordem fixa, com o filtro (null = "Tudo").
   assert.match(p, /const categorias = categoriasPresentes\(proximities\);/);
-  assert.match(p, /\{mostradas\.map\(\(c\) => \{/);
-  assert.match(p, /data-testid=\{`perto-cat-\$\{c\}`\}/);
+  assert.match(p, /const filtradas = filtro && categorias\.includes\(filtro\) \? proximities\.filter\(\(p\) => p\.categoria === filtro\) : proximities;/);
+  // Asserção alterada (E1454 fatia 3, 12/12; junção com o E1434, 13/12): o bloco recebe a lista do filtro e o motivo da
+  // estadia (até 3, por ordem de importância), que o ordena.
+  assert.match(p, /<PertoCategorias itens=\{filtradas\} motivos=\{motivo\.motivos\} \/>/);
   assert.match(p, /const MAX_POIS_PUBLICOS = 4;/);
 });
