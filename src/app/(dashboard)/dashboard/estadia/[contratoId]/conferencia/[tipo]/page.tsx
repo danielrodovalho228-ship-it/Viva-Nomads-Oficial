@@ -8,7 +8,7 @@ import { fichaDaConferencia } from "@/lib/data/conferencia-ficha";
 import { aberturaDaConferencia } from "@/lib/estadia/abertura-conferencia";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
 
-export const metadata: Metadata = { title: "Conferência", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Vistoria", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,7 +41,7 @@ export default async function AberturaConferenciaPage({ params }: { params: Prom
   if (!abertura) notFound();
   return (
     <>
-      <VoltarLista href={HREF_ESTADIA(e.id)} rotulo="Estadia" />
+      <VoltarLista href={HREF_ESTADIA(e.id)} rotulo="Voltar" />
       <AberturaConferencia abertura={abertura} capa={e.imovel.foto} />
     </>
   );

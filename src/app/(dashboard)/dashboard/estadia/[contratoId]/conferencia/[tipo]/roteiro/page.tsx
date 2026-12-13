@@ -14,7 +14,7 @@ import { aberturaDaConferencia, HREF_ABERTURA_CONFERENCIA } from "@/lib/estadia/
 import { capturaDoComodo, roteiroDaConferencia } from "@/lib/estadia/roteiro-conferencia";
 import { SOMBRA_CARTAO_AVALIADORES } from "@/lib/conta/visual-mockup";
 
-export const metadata: Metadata = { title: "Roteiro da conferência", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Roteiro da vistoria", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,7 +68,7 @@ export default async function RoteiroConferenciaPage({
   if (!captura) {
     return (
       <>
-        <VoltarLista href={HREF_ABERTURA_CONFERENCIA(e.id, tipo)} rotulo={abertura.titulo} />
+        <VoltarLista href={HREF_ABERTURA_CONFERENCIA(e.id, tipo)} rotulo="Voltar" />
         <RoteiroConferencia roteiro={roteiroDaConferencia({ ...base, itens })} subtitulo={`${abertura.momento.rotulo} · ${abertura.subtitulo}`} />
         {/* E1419: a data da entrega das chaves — opcional, na saída já aberta; nunca condição para fechar. */}
         {saida && conf && (
@@ -82,7 +82,7 @@ export default async function RoteiroConferenciaPage({
 
   return (
     <>
-      <VoltarLista href={captura.voltar} rotulo="Roteiro" />
+      <VoltarLista href={captura.voltar} rotulo="Voltar" />
       <PageTitle title={captura.nome} subtitle={captura.posicao} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:items-start" data-testid="comodo">
         <section className={CARTAO}>
@@ -111,7 +111,7 @@ export default async function RoteiroConferenciaPage({
               />
             ) : (
               <p className="text-sm text-muted" data-testid="comodo-travado">
-                {encerrada ? "O prazo para registrar já terminou." : "Você já respondeu esta conferência: os seus itens não mudam mais."}
+                {encerrada ? "O prazo para registrar já terminou." : "Você já respondeu esta vistoria: os seus itens não mudam mais."}
               </p>
             )}
           </section>

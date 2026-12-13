@@ -1,5 +1,5 @@
 /*
-  Check-in, tela 3 (ordem do Gerente de 12/12/2026): o roteiro da conferência, cômodo a cômodo, no padrão F1 (protótipo
+  Check-in, tela 3 (ordem do Gerente de 12/12/2026): o roteiro da vistoria, cômodo a cômodo, no padrão F1 (protótipo
   aprovado, telas 2 a 4), no modelo actual (Option B: cada lado registra os seus itens). PURO.
   - Cômodos: a base comum (todo imóvel tem entrada, sala e cozinha), os quartos da ficha congelada no contrato (E660),
     os banheiros do anúncio e os cômodos que alguém já registrou com outro nome. Nada de cômodo inventado por imóvel.
