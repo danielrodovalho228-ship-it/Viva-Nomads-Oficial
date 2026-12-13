@@ -119,7 +119,7 @@ export async function pedirVisita(propertyId: string, horarios: unknown, motivo?
     return { ok: false, error: erroBancoPT(error) };
   }
   // Abre (ou continua) a conversa com o proprietário: o cartão da visita aparece no topo dela, com as ações.
-  // E1455 (0395): mensagem FIXA (sem texto livre), gravada pelo acesso de serviço — a política de messages já não
+  // E1455 (0413): mensagem FIXA (sem texto livre), gravada pelo acesso de serviço — a política de messages já não
   // aceita o 1.º contato sobre anúncio ativo pela sessão.
   const { error: msgErr } = await admin.from("messages").insert({
     conversation_id: idConversa(user.id, ownerId, propertyId),

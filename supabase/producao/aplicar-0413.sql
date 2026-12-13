@@ -1,6 +1,6 @@
--- Viva Nomads — aplicar 0395 (E1455: a política "enviar mensagem" perde o caso (c), o 1.º contato sobre anúncio ativo
+-- Viva Nomads — aplicar 0413 (E1455: a política "enviar mensagem" perde o caso (c), o 1.º contato sobre anúncio ativo
 -- pela sessão) e a porta dos leads fecha (sai "inquilino cria lead"). Idempotente. Aplicada pela Action quando o PR é mesclado.
--- Rollback: supabase/producao/rollback/0395_rollback.sql.
+-- Rollback: supabase/producao/rollback/0413_rollback.sql.
 begin;
 set local lock_timeout = '5s';
 alter policy "enviar mensagem" on public.messages
@@ -29,6 +29,6 @@ alter policy "enviar mensagem" on public.messages
 drop policy if exists "inquilino cria lead" on public.leads;
 
 insert into supabase_migrations.schema_migrations (version, name)
-select '20261212000395', '0395_mensagens_sem_primeiro_contato_e1455'
-where not exists (select 1 from supabase_migrations.schema_migrations where version = '20261212000395');
+select '20261212000413', '0413_mensagens_sem_primeiro_contato_e1455'
+where not exists (select 1 from supabase_migrations.schema_migrations where version = '20261212000413');
 commit;

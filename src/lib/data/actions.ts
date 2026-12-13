@@ -2009,7 +2009,7 @@ export async function requestLead(
     if (existing && kind === "duvida" && note && note.trim()) await abrirConversa();
 
     if (!existing) {
-      // E1455 (#4585, porta dos leads, decisão do Gerente): o lead nasce pelo acesso de serviço — a 0395 tirou a
+      // E1455 (#4585, porta dos leads, decisão do Gerente): o lead nasce pelo acesso de serviço — a 0413 tirou a
       // permissão de o inquilino criar lead pela sessão (com ele, o caso (a) de "enviar mensagem" deixava-o escrever ao
       // dono fora da regra da pergunta). O servidor faz aqui o que a política fazia: anúncio ATIVO, deste dono, lead
       // 'new' em nome de quem tem a sessão, sem decisão nem contacto.
