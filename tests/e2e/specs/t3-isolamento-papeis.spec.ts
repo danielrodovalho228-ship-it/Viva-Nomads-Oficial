@@ -15,6 +15,7 @@ import { authFile } from "../fixtures/auth";
 // ASSERÇÃO ALTERADA (E1427, menu único): o dono navega pelo ≡ do menu único (lib/menu-unico/menu-unico.ts); as abas do topo
 // saíram. Os grupos de trabalho do dono, na ordem; cada destino abre dentro da casca.
 const PUBLICAS_FORA_DA_CASCA = ["/buscar", "/pedidos/novo"];
+const ASSISTENTE_FORA_DA_CASCA = ["/dashboard/imoveis/novo"];
 const OWNER_MENU = ["Início", "Meus imóveis", "Contratos e dinheiro", "Mensagens"];
 const painel = (page: Page) => page.locator("[data-testid='menu-unico-painel']:visible");
 async function abrirMenu(page: Page) {
@@ -75,6 +76,11 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     // Páginas públicas (fora da casca), como /buscar e /pedidos/novo, não contam.
     for (const href of [...hrefs].filter((h) => !PUBLICAS_FORA_DA_CASCA.includes(h))) {
       await page.goto(href, { waitUntil: "domcontentloaded" });
+      // E1427: "Anunciar outro imóvel" leva ao assistente de cadastro, que tem moldura própria (E89), não a casca.
+      if (ASSISTENTE_FORA_DA_CASCA.includes(href)) {
+        await expect(page.getByTestId("moldura-assistente"), `moldura do assistente ausente em ${href}`).toBeVisible();
+        continue;
+      }
       await expect(page.locator("[data-testid^='topo-']:visible").first(), `casca ausente em ${href}`).toBeVisible();
     }
   });
