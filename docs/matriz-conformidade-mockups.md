@@ -1069,3 +1069,99 @@ Desde a revisão de `5514c4e6`, os componentes visuais não mudaram: só `roteir
 **Aviso da hora de entrada (#4707):** continua NÃO PROVADO, porque não há mockup aprovado. Na `main` está igual ao que vi na bancada; sem estouro.
 
 **Varredura a 390 e a 1280:** sem estouro horizontal, sem imagem partida e sem texto cortado nas sete vistas.
+
+## Pista 4 — varredura menu → destino (13/12), sobre a `main`@`6131f3c5` (fusão do #4618)
+
+**Mockups:** `menus-laterais-celular.html`, `menus-laterais-desktop.html` e `menu-destinos-celular.html`, no ramo `mockups` em `139ae1d3`.
+
+**Como foi visto:**
+- Na demonstração local, a 390 e a 1280, o menu foi aberto e cada entrada foi clicada a partir dele.
+- **Contexto simulado:** sem Supabase, a rota de contadores diz que não há imóvel nem estadia, e o menu esconde "Editar anúncio", "Meus imóveis", "Chamados" e "Análise da carteira". Para os ver, a varredura respondeu a `/api/painel/contadores` com "tem imóvel", 3 imóveis activos e estadia activa. Mais nada foi alterado.
+- O conteúdo que depende de sessão fica NÃO PROVADO.
+
+### O menu
+
+O menu bate com o mockup na estrutura e na ordem:
+- o cartão do perfil, a lista plana e os três grupos que abrem por dentro;
+- só um grupo aberto de cada vez;
+- as marcas ↗ onde o mockup as tem, "Sair" e a versão no fim;
+- no computador, o painel entra pela direita;
+- fecha-se depois de navegar.
+
+"Área da equipe" (só para quem é da equipe) não está no mockup; o código declara-o.
+
+| # | Onde | Diferença |
+|---|---|---|
+| MU-1 | Ícones do menu | Ícones de traço, em vez dos ícones cheios a verde-escuro do mockup. "Pedidos de moradia" tem uma lupa, e o mockup uma casa |
+| MU-2 | Grupo Conta | Os rótulos dizem "Pagamentos", "Segurança e verificações" e "Dados". O mockup diz "Assinaturas e pagamentos", "Documentos e verificação" e "Dados fiscais" (vêm de `nomeDaPagina`, os nomes da Conta) |
+| MU-3 | Versão | "0.1.0" no menu e em Configurações. O mockup diz "1.0.0". O código liga a versão ao `package.json` |
+| MU-4 | Barra do topo, celular | O real tem o sino à esquerda, o título ao centro, uma silhueta e "☰" simples. O mockup tem o logótipo "N Viva Nomads", o sino com contador, o avatar com as iniciais e "☰" num quadrado verde-escuro |
+| MU-5 | Barra do topo, computador | A barra perdeu o logótipo, as ligações (Início · Anúncios · Interessados · Contratos · Mensagens) e "Conta ⌄". Passou a ter o nome em texto, um campo "Buscar por cidade ou bairro", o sino, a silhueta e "☰". O mockup do computador diz que "a barra do topo da Viva fica como está", com o logótipo e as ligações |
+| MU-6 | Nomes | O nome no menu não é o título da página em 10 destinos: Pedidos de moradia → "Pedidos na cidade"; Meus pedidos → "Pedidos de moradia"; As minhas verificações → "Verificação"; Meus imóveis → "Anúncios"; Imóveis favoritos → "Favoritos"; Chamados → "Solicitações"; Contratos e blocos → "Contratos"; Recibos e documentos → "Recibos e notas"; Agenda e calendário → "Agenda"; Ver perfil → "Seu perfil público". Em especial, "Pedidos de moradia" no menu leva a uma página, e "Meus pedidos" leva a outra que se chama "Pedidos de moradia" |
+| MU-7 | Botão principal (todas as telas do fim e o Editar anúncio) | Medido: `#1C6B3A`, 14 px, peso 600, raio 8. O mockup tem `#0B5136`, 15 px, peso 800, raio 12. O verde já foi decidido (manda o `#0B5136`); falta a pista dona do token mudá-lo |
+
+NÃO PROVADO no cartão do perfil: na demonstração mostra a silhueta e só "Ver perfil". O mockup mostra o avatar com as iniciais e o nome. Com o perfil vazio, não dá para saber se o nome aparece.
+
+### Destino a destino (29 entradas)
+
+As 29 entradas existem e abrem pelo menu: nenhuma dá 404, nenhuma tem erro na página e nenhuma tem estouro a 390.
+
+| Tela do mockup | Entrada → rota | Estado | Diferenças |
+|---|---|---|---|
+| d1 | Ver perfil → `/dashboard/conta/perfil-publico` | Não conforme | O título "Seu perfil público" vem centrado e grande, com "← Perfil". O mockup tem o nome à esquerda e "← Voltar". O conteúdo fica NÃO PROVADO (a demonstração diz "Não foi possível ler seu perfil agora") |
+| d2 | Pedidos de moradia → `/dashboard/pedidos-cidade` | Não conforme | Abre debaixo da barra de subabas do proprietário, sem "← Voltar". Os filtros são "Novos para você · Respondidos · Ignorados", em vez de "Combinam comigo (3) · Todos (12)". Não há "Ver todos os pedidos". A lista fica NÃO PROVADA (vazia na demonstração) |
+| d3 | (tocar num pedido) | NÃO PROVADO | Sem pedidos na demonstração |
+| d4 | Meus pedidos → `/dashboard/pedidos` | Não conforme | O título é "Pedidos de moradia" (MU-6). Tem subabas e não tem "← Voltar". Os cartões "Notificações" e as perguntas estão a mais. Faltam "Como funciona" e o botão cheio "Publicar um pedido". A lista fica NÃO PROVADA |
+| d5 | As minhas verificações → `/dashboard/verificacao?como=inquilino` | Não conforme | O título é "Verificação", com "‹". A demonstração mostra o convite "Crie seu passaporte de locação". A página não tem a lista de estados do mockup (Identidade, Telefone, E-mail, Validade) nem "Ver a minha conta". O estado confirmado fica NÃO PROVADO (ver a linha 3) |
+| d6 | Editar anúncio → `/dashboard/imoveis/editar` | Quase conforme | Título, "← Voltar", subtítulo, cartões com foto, "Editar ›" e "Anunciar outra casa" estão como no mockup. Diferenças: a foto é mais alta (cerca de 110 px contra cerca de 70), o título do cartão tem 16 px contra 13, e o botão é o do MU-7. O estado "Rascunho · Continuar ›" fica NÃO PROVADO |
+| d7 | Meus imóveis → `/dashboard/imoveis` | Não conforme | O título é "Anúncios". Os cartões são grandes (selos, números, preço detalhado, "Ver o anúncio"), em vez dos compactos com a pílula de estado e a linha de ocupação. Sem "← Voltar" (ver a linha 10) |
+| d8 | Imóveis favoritos → `/dashboard/favoritos` | Não conforme | O título é "Favoritos". Tem subabas (Buscar · Favoritos · Buscas salvas) e abas internas (Favoritos · Comparações), sem "← Voltar". O estado vazio tem "Buscar imóveis" contornado, em vez de "Voltar à busca" cheio. A lista fica NÃO PROVADA |
+| d9 | Buscas salvas → `/dashboard/buscas` | Não conforme | Tem subabas e não tem "← Voltar". O alerta é a pílula "Alertas ativos", em vez do interruptor. "Nova busca" é contornado e está no topo, em vez de "Fazer uma busca" cheio no fim. Falta o cartão "Sem buscas salvas?". A letra dos cartões tem 16 px contra 13 |
+| d10 | Conta › Pagamentos → `/dashboard/conta/taxas-e-pagamentos` | Não conforme (lacuna declarada: `LACUNAS_DO_MAPA`, tela 10) | Abre a secção "Pagamentos" da Conta (morador e parceiro, com fotos), com o título centrado e grande e "‹". Não tem nada do mockup: o plano, o cartão das taxas, os recebimentos, a última taxa e "Ver o extrato" |
+| d11 | Conta › Notificações → `/dashboard/notificacoes` | Não conforme | O título vem centrado, com "‹" em vez de "← Conta". A linha 4 mantém-se: os temas vêm antes dos canais, não há horário de silêncio e "Novidades" vem ligado |
+| d12 | Conta › Segurança e verificações → `/dashboard/conta/documentos-e-verificacao` | Não conforme (lacuna declarada, tela 12) | Redirige para "Segurança e verificações" (senha e duas etapas). Não tem nada do mockup: a identidade, os documentos de cada casa com o estado, e "Enviar o documento que falta" |
+| d13 | Conta › Dados → `/dashboard/conta/dados-fiscais` | Não conforme (lacuna declarada, tela 13) | Abre "Meus dados" (nome, CPF, nascimento, telefone, e-mail). Faltam o tipo (pessoa física ou jurídica), o endereço fiscal e "O recibo de aluguel" |
+| d14 | Anuncie o seu imóvel → `/dashboard/imoveis/novo` | Não conforme | Abre a qualificação do cadastro ("Qualificação · 1 de 5", "O imóvel tem o essencial?", o aviso do documento). O mockup é a entrada "Anunciar a tua casa" (Como é o cadastro, Quanto custa, Tens um rascunho, "Começar o cadastro") e diz expressamente "sem qualificação prévia" |
+| d15 | Fale com a Viva → `/dashboard/fale-com-a-viva` | Quase conforme | Temas, "Falar com a equipe", "Emergência de verdade" e o botão estão como no mockup. Diferenças: o botão é o do MU-7, a letra das linhas tem 16 px contra cerca de 13,5, e o real diz "193 ou 190" onde o mockup diz "190" |
+| d16 | Avalie o aplicativo → `/dashboard/avalie-o-aplicativo` | Quase conforme na `main` | Estrelas, "Gostas da Viva?", cartão e botão estão como no mockup. O botão é o do MU-7. Na `main`, "Avaliar agora" abre a loja, que responde 404 (E1482). Ver o #4700 abaixo |
+| d17 | Configurações → `/dashboard/configuracoes` | Quase conforme | Diferenças: "Versão 0.1.0" (MU-3); "Acessibilidade: em breve" sem "›"; "Guardar" desactivado e pálido; o botão é o do MU-7 |
+| d18 | Sair → `/dashboard/sair` | Quase conforme | Diferenças: o botão é o do MU-7 e o título tem 20 px |
+
+**Entradas sem tela própria no `menu-destinos`:** existem e abrem pelo menu. A conformidade de cada uma está nas linhas já abertas.
+
+| Entrada → rota | Abre | Referência |
+|---|---|---|
+| Ferramentas do morador › Visão geral → `/dashboard?modo=morador` | O Início | A troca para o modo morador fica NÃO PROVADA: grava-se por uma acção de servidor (`salvarModo`), que na demonstração falha, e a página fica no Início do proprietário |
+| Ferramentas do proprietário › Visão geral → `/dashboard?modo=proprietario` | O Início do proprietário | — |
+| A minha estadia → `/dashboard/locacoes` | "Minha estadia" (vazia na demonstração) | Rondas da Estadia |
+| Chamados → `/dashboard/solicitacoes` | "Solicitações" (MU-6) | Linhas 12 a 16 |
+| Todas as ferramentas → `/dashboard/ferramentas` | "Ferramentas" | Linhas 17 e 37 |
+| Ganhos → `/dashboard/ganhos` | "Ganhos" | Linha 21 |
+| Simulador do imóvel → `/dashboard/simulador` | "Simulador do imóvel" | Linha 18 |
+| Análise da carteira → `/dashboard/carteira` | "Análise da carteira" | Tela 12 e d6 das ferramentas: sem PR |
+| Contratos e blocos → `/dashboard/contratos` | "Contratos" (MU-6) | — |
+| Recibos e documentos → `/dashboard/recibos` | "Recibos e notas" (MU-6) | Linha 23 |
+| Agenda e calendário → `/dashboard/agenda` | "Agenda" (MU-6) | Linha 22 |
+| Área da equipe → `/admin` | "Visão geral" da equipe | Fora do mockup |
+
+### À parte: o #4700 (o atalho da tela 16)
+
+**Estado encontrado:**
+- aberto, com cabeça `4c6c1e5a`;
+- a base já é a `main`: está 0 commits atrás da `main`@`6131f3c5` e 2 à frente (o commit `a7228382` mais um merge da `main`);
+- o GitHub diz "mergeable", com o estado "blocked".
+
+**Tela 16 nesta cabeça, a 390 e a 1280:**
+- "Avaliar agora" está desactivado e pálido;
+- o cartão diz "O aplicativo da Viva ainda não está na loja. Quando estiver, é por este botão que você vai avaliá-lo.";
+- sem estouro.
+
+Isto difere do mockup **por decisão** (cura interina aceite pelo Gerente até o app estar na loja), por isso não conta como defeito.
+
+| # | Cabeça | Diferença |
+|---|---|---|
+| MU-8 | #4700@`4c6c1e5a` | O texto novo trata por "você" ("que você vai avaliá-lo"). O resto da tela e o mockup tratam por "tu" ("Gostas da Viva?", "A tua avaliação"), por isso o registo fica misturado na mesma tela |
+
+**Notas:**
+- O botão desactivado mantém o do MU-7, mais claro.
+- A loja continua a responder 404 na `main` até este PR entrar.
