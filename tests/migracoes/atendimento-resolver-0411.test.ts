@@ -7,15 +7,15 @@
    - grava o mesmo que o código gravava: estado resolvido, resolvido_em, atualizado_em e o evento de estado (de onde sai);
    - só lê a tabela dos chamados: as conversas entre moradores e proprietários nunca entram;
    - o aplicar leva a migração tal e qual; o rollback tira a função (o registo fica).
-  Roda: node --test tests/migracoes/atendimento-resolver-0400.test.ts
+  Roda: node --test tests/migracoes/atendimento-resolver-0411.test.ts
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
-const MIG = "supabase/migrations/0400_resolver_atendimento_central.sql";
-const APLICAR = "supabase/producao/aplicar-0400.sql";
-const ROLLBACK = "supabase/producao/rollback/0400_rollback.sql";
+const MIG = "supabase/migrations/0411_resolver_atendimento_central.sql";
+const APLICAR = "supabase/producao/aplicar-0411.sql";
+const ROLLBACK = "supabase/producao/rollback/0411_rollback.sql";
 const SINAL = "public.resolver_atendimento(p_autor uuid, p_chamado uuid, p_detalhe text)";
 const ler = (p: string) => {
   assert.ok(existsSync(p), `falta ${p}`);
@@ -65,9 +65,9 @@ test("o aplicar leva a migração tal e qual, na transação, com a versão; o r
   assert.match(a, /^begin;$/m);
   assert.match(a, /^commit;$/m);
   assert.equal(funcao(APLICAR).corpo, funcao().corpo, "o mesmo corpo da migração");
-  assert.match(a, /select '20261212000400', '0400_resolver_atendimento_central'\s+where not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000400'\);/);
+  assert.match(a, /select '20261212000411', '0411_resolver_atendimento_central'\s+where not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000411'\);/);
   const r = ler(ROLLBACK);
   assert.match(r, /drop function if exists public\.resolver_atendimento\(uuid, uuid, text\);/);
-  assert.match(r, /delete from supabase_migrations\.schema_migrations where version = '20261212000400';/);
+  assert.match(r, /delete from supabase_migrations\.schema_migrations where version = '20261212000411';/);
   assert.doesNotMatch(semComentarios(r), /registo_acoes_equipe/, "o registo não se apaga");
 });

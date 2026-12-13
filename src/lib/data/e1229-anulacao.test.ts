@@ -168,7 +168,7 @@ function consulta(tabela: string, comoSessao: boolean) {
 /** A função do banco (0368): as guardas e as três escritas juntas, como a função faz numa transação só. */
 async function rpc(nome: string, args: Record<string, unknown>) {
   E.rpcs.push({ nome, args });
-  // ASSERÇÃO ALTERADA (Central, fatia 2a): a decisão resolve o chamado pela resolver_atendimento (0400) — o registo de
+  // ASSERÇÃO ALTERADA (Central, fatia 2a): a decisão resolve o chamado pela resolver_atendimento (0411) — o registo de
   // acções, a mudança do chamado e o evento numa transação só. O gémeo grava as mesmas duas escritas que o código gravava.
   if (nome === "resolver_atendimento") {
     const agora = new Date().toISOString();

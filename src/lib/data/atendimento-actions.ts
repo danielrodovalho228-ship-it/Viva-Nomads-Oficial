@@ -722,7 +722,7 @@ export async function alterarChamado(
     upd.prazo_resolucao = novos.resolucao.toISOString();
     eventos.push({ acao: "prioridade", de: c.prioridade, para: mud.prioridade });
   }
-  // Central, fatia 2a: resolvido passa pela função do banco (0400), com o registo de acções na mesma transação.
+  // Central, fatia 2a: resolvido passa pela função do banco (0411), com o registo de acções na mesma transação.
   let resolveu = false;
   if (mud.status === "resolvido" && c.status !== "resolvido") {
     const { data: registo, error: eResolver } = await ctx.admin.rpc("resolver_atendimento", { p_autor: ctx.userId, p_chamado: id, p_detalhe: "marcado como resolvido pela equipe" });

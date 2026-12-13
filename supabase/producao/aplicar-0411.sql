@@ -1,14 +1,9 @@
--- 0400 (Central da equipe, fatia 2a — mockup central-equipe-sequencia-completa, tela 4 "Fale com a Viva", aprovado pelo
--- Daniel em 12/12/2026): marcar a conversa de atendimento como resolvida passa pelo registo de acções (0396), na mesma
--- transação.
---   • resolver_atendimento(autor, chamado, detalhe): só o servidor executa. Trava o chamado; um chamado já resolvido ou
---     encerrado fica como está (nada no registo, nenhum evento) e a função devolve null.
---   • Escreve "atendimento_resolvido" no registo ANTES de mudar o chamado, com o rótulo "Chamado VN-… · assunto"; o
---     registo só aceita autor da equipe (profiles.role = 'admin').
---   • Grava o mesmo que o código gravava: estado resolvido, resolvido_em, atualizado_em e o evento de estado.
---   • Só lê a tabela dos chamados: as conversas entre moradores e proprietários nunca entram.
--- Quem chama: o botão "Marcar como resolvida" do chamado e as decisões da Central (anulação, devolução, denúncia de nota).
--- Só cria uma função; não mexe em dados. Idempotente.
+-- Viva Nomads — aplicar 0411 (Central, fatia 2a: resolver a conversa de atendimento passa pelo registo de acções).
+-- Idempotente. Aplicada pela Action quando o PR é mesclado. Cria a função resolver_atendimento; não mexe em dados.
+-- Depende da 0396 (registar_acao_equipe). Rollback: supabase/producao/rollback/0411_rollback.sql.
+begin;
+set local lock_timeout = '5s';
+
 create or replace function public.resolver_atendimento(p_autor uuid, p_chamado uuid, p_detalhe text) returns bigint
 language plpgsql security definer set search_path = public
 as $f$
@@ -46,3 +41,8 @@ end;
 $f$;
 revoke all on function public.resolver_atendimento(uuid, uuid, text) from public, anon, authenticated;
 grant execute on function public.resolver_atendimento(uuid, uuid, text) to service_role;
+
+insert into supabase_migrations.schema_migrations (version, name)
+select '20261212000411', '0411_resolver_atendimento_central'
+where not exists (select 1 from supabase_migrations.schema_migrations where version = '20261212000411');
+commit;

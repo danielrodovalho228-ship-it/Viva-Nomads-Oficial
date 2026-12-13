@@ -171,7 +171,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
     O gancho de "caucao_prazos"/"update" corre antes, como a corrida de outra pessoa.
   */
   const funcoes: Record<string, (a: Record<string, unknown>) => { data: unknown; error: { code: string; message: string } | null }> = {
-    /** Gémeo da resolver_atendimento (0400, Central fatia 2a): o registo antes da mudança; resolvido/encerrado fica como está. */
+    /** Gémeo da resolver_atendimento (0411, Central fatia 2a): o registo antes da mudança; resolvido/encerrado fica como está. */
     resolver_atendimento: (a) => {
       const c = (banco.chamados ?? []).find((x) => x.id === a.p_chamado);
       if (!c) return { data: null, error: { code: "P0002", message: "chamado não encontrado" } };
