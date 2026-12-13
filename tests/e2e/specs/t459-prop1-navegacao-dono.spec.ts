@@ -62,7 +62,8 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
 
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("aba-dono-contratos")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-    await expect(page.getByTestId("subabas-dono").locator("a")).toHaveText(["Contratos", "Ganhos", "Caução", "Recibos e notas"]);
+    // ASSERÇÃO ALTERADA (Pista 4, ronda 7: a tela 7 do mockup chama-se "Recibos e documentos"; a subaba diz o nome da tela, E1421).
+    await expect(page.getByTestId("subabas-dono").locator("a")).toHaveText(["Contratos", "Ganhos", "Caução", "Recibos e documentos"]);
     await expect(page.getByTestId("subaba-dono-caucao")).toHaveAttribute("aria-current", "page");
     await page.screenshot({ path: `${SAIDA}/t459-contratos-1280.png` });
     await page.context().close();

@@ -91,11 +91,11 @@ test("P6 Comparar casas entra no dia a dia da fonte única (o mesmo conjunto nos
 test("P7 Todas as ferramentas sem casa: o aviso no dia a dia e o convite a anunciar — só as de decidir em cartão", () => {
   const t = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx"));
   assert.match(t, /data-testid="ferramentas-sem-casa"/);
-  assert.match(t, /\{FERRAMENTAS_SEM_CASA\}/);
-  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): sem casa, os cartões do dia a dia saem (a regra dos três caminhos);
-  // o grupo fica com o aviso e o convite a anunciar.
-  assert.match(t, /const semCasa = !temImovel;/);
-  assert.match(t, /const avisoSemCasa = semCasa && g\.id === "dia";/);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4662, propagada): sem casa, a página é a tela 11 do mockup — as de decidir
+  // e o bloco "Para o dia a dia" com a frase do mockup (SEM_CASA_DIA) e "Anunciar a minha casa".
+  assert.match(t, /if \(!temImovel\) \{/);
+  assert.match(t, /\{SEM_CASA_DIA\}/);
+  assert.match(t, /Anunciar a minha casa/);
   assert.match(t, /ferramentasVisiveis\(\{ temImovel \}\)\.filter\(\(f\) => f\.grupo === g\.id\)/);
   assert.match(FERRAMENTAS_SEM_CASA, /primeira casa/);
 });

@@ -39,7 +39,8 @@ const TELAS: Record<keyof typeof contas, [string, string][]> = {
     ["/dashboard/contratos", "Contratos"],
     ["/dashboard/ganhos", "Ganhos"],
     ["/dashboard/garantias", "Caução"],
-    ["/dashboard/recibos", "Recibos e notas"],
+    // ASSERÇÃO ALTERADA (Pista 4, ronda 7: a tela 7 do mockup chama-se "Recibos e documentos"; a subaba diz o nome da tela, E1421).
+    ["/dashboard/recibos", "Recibos e documentos"],
   ],
 };
 

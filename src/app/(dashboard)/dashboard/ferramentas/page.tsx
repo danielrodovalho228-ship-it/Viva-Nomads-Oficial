@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   TrendingUp,
@@ -11,7 +10,6 @@ import {
   Wrench,
   BadgeCheck,
   ArrowRight,
-  Lock,
   Sparkles,
   MessageSquareText,
   CalendarClock,
@@ -23,14 +21,10 @@ import {
   Columns3,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
-import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
-import { BRAND_BLUR } from "@/lib/media";
-import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
-import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
 import { temImovelAnunciado } from "@/lib/data/menu-actions";
-import { FERRAMENTAS_SEM_CASA } from "@/lib/ferramentas/comparar";
 
 /*
   E1471, fatia 1 (ferramentas do proprietário, mockups aprovados pelo Daniel em 12/12/2026): "Todas as ferramentas" em
@@ -60,9 +54,6 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
   recibos: ReceiptText,
   comparar: Columns3,
 };
-
-/** A foto de cada grupo (uma por grupo, únicas — imagens-unicas.test.ts). */
-const FOTO_DO_GRUPO: Record<GrupoFerramenta, keyof typeof FOTOS_FERRAMENTAS> = { decidir: "analise", dia: "fechamento" };
 
 /** O resto do painel do dono que não é ferramenta do conjunto: continua alcançável daqui (links, sem grade). */
 const TAMBEM: Ferramenta[] = [
@@ -100,48 +91,44 @@ const OPERAR: { href: string; titulo: string; texto: string; acao: string; icone
   },
 ];
 
-function CardFerramenta({ f }: { f: Ferramenta }) {
+/** Pista 4, ronda 7: as entradas em 2 colunas no computador e numa coluna no celular (mockup d1 e tela 1). */
+const GRADE = "grid gap-3 sm:grid-cols-2 sm:gap-4 sm:[&>:last-child:nth-child(odd)]:col-span-full";
+
+/**
+ * Pista 4, ronda 7: a forma do mockup — uma linha compacta com o ícone num quadrado verde-claro, o título, a descrição e
+ * o "›" (sem "Abrir →" nem fotografia de banco). Sem href, a entrada informa (em estruturação).
+ */
+function EntradaFerramenta({ f, testid = "ferramenta-card" }: { f: Ferramenta; testid?: string }) {
   const corpo = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className={
-            f.href
-              ? "grid h-10 w-10 place-items-center rounded-xl bg-sage-100 text-forest"
-              : "grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700"
-          }
-        >
-          <f.icone className="h-5 w-5" />
+      <span
+        className={
+          f.href
+            ? "grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sage-100 text-forest"
+            : "grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700"
+        }
+      >
+        <f.icone className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 block font-title text-base font-semibold text-ink">{f.titulo}</span>
+        <span className="mt-1 block text-sm leading-snug text-muted">{f.texto}</span>
+        {f.status && <span className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">{f.status}</span>}
+      </span>
+      {f.href && (
+        <span aria-hidden className="shrink-0 text-lg font-semibold leading-none text-forest">
+          ›
         </span>
-        {f.status && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
-            <Lock className="h-3 w-3" /> {f.status}
-          </span>
-        )}
-      </div>
-      <h3 className="mt-3 line-clamp-2 min-h-[2.75rem] font-title font-semibold text-ink">{f.titulo}</h3>
-      <p className="mt-1 flex-1 text-sm text-muted">{f.texto}</p>
-      {f.href ? (
-        <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-forest">
-          {f.acao ?? "Abrir"}
-          <ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
-        </span>
-      ) : (
-        <span className="mt-3 text-sm font-medium text-muted">Via parceiro — em breve</span>
       )}
     </>
   );
-  const base = "flex h-full flex-col rounded-xl border border-sage-200 bg-white p-4";
+  const base = "flex items-start gap-3 rounded-xl border border-sage-200 bg-white p-4";
   return f.href ? (
-    <Link
-      href={f.href}
-      data-testid="ferramenta-card"
-      className={`group ${base} transition-colors hover:border-sage hover:bg-surface-2`}
-    >
+    <Link href={f.href} data-testid={testid} className={`${base} min-h-11 transition-colors hover:bg-surface-2`}>
       {corpo}
     </Link>
   ) : (
-    <div data-testid="ferramenta-card" className={base}>
+    <div data-testid={testid} className={base}>
       {corpo}
     </div>
   );
@@ -151,74 +138,73 @@ export default async function FerramentasPage() {
   // Cura da Pista 3 (#4662): a mesma leitura do menu (temImovelAnunciado); sem casa, só as de decidir. Uma falha de
   // leitura não vira "sem casa": mostra tudo, como antes.
   const temImovel = await temImovelAnunciado({ exigir: true }).catch(() => true);
-  // E1471, fatia 4: o estado sem casas — o grupo do dia a dia fica só com o aviso e o "Anunciar imóvel".
-  const semCasa = !temImovel;
+
+  // Pista 4, ronda 7 — tela 11 do mockup (sem casas ainda): as que já funcionam e o dia a dia por nascer, com o convite.
+  if (!temImovel) {
+    return (
+      <div>
+        <PageTitle title="Ferramentas" subtitle="Ainda não tem casas ativas. As ferramentas de decidir já funcionam; as do dia a dia nascem com a primeira casa." />
+        <div className="space-y-8">
+          <section aria-labelledby="grupo-decidir-ja" data-testid="ferramentas-grupo" data-grupo="decidir">
+            <h2 id="grupo-decidir-ja" className="mb-3 font-title text-lg font-semibold text-ink">
+              Para decidir, já
+            </h2>
+            <div className={GRADE}>
+              {ferramentasVisiveis({ temImovel: false }).map((f) => (
+                <EntradaFerramenta key={f.id} f={{ href: f.href, titulo: f.rotulo, texto: f.textoSemCasa ?? f.descricao, icone: ICONE[f.id] }} />
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="grupo-dia-sem-casa" className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ferramentas-sem-casa">
+            <h2 id="grupo-dia-sem-casa" className="font-title text-lg font-semibold text-ink">
+              Para o dia a dia
+            </h2>
+            <p className="mt-1 text-sm text-muted">{SEM_CASA_DIA}</p>
+            <ButtonLink href="/dashboard/imoveis/novo" variant="primary" size="sm" className="mt-4">
+              Anunciar a minha casa
+            </ButtonLink>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <PageTitle
-        title="Ferramentas"
-        subtitle="Tudo o que ajuda você a analisar, fechar e proteger a locação — em um só lugar."
-      />
+      <PageTitle title="Ferramentas" subtitle="Tudo o que o ajuda a decidir e a cuidar das suas casas, num sítio só." />
 
-      <div className="space-y-12">
+      <div className="space-y-8">
         {GRUPOS_FERRAMENTAS.map((g) => {
-          const foto = FOTOS_FERRAMENTAS[FOTO_DO_GRUPO[g.id]];
           const itens: Ferramenta[] = ferramentasVisiveis({ temImovel }).filter((f) => f.grupo === g.id).map((f) => ({ href: f.href, titulo: f.rotulo, texto: f.descricao, icone: ICONE[f.id] }));
-          const avisoSemCasa = semCasa && g.id === "dia";
-          if (itens.length === 0 && !avisoSemCasa) return null; // um grupo sem cartões não aparece vazio
+          if (itens.length === 0) return null; // um grupo sem entradas não aparece vazio
           return (
             <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid="ferramentas-grupo" data-grupo={g.id}>
-              <div className="mb-4">
-                <h2 id={`grupo-${g.id}`} className="font-title text-xl font-semibold text-ink">
+              <div className="mb-3">
+                <h2 id={`grupo-${g.id}`} className="font-title text-lg font-semibold text-ink">
                   {g.titulo}
                 </h2>
                 <p className="text-sm text-muted">{g.texto}</p>
-                {avisoSemCasa && (
-                  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-sage-200 bg-white p-4" data-testid="ferramentas-sem-casa">
-                    <p className="min-w-0 flex-1 text-sm text-ink">{FERRAMENTAS_SEM_CASA}</p>
-                    <ButtonLink href="/dashboard/imoveis/novo" variant="secondary" size="sm">
-                      Anunciar imóvel
-                    </ButtonLink>
-                  </div>
-                )}
               </div>
-              {itens.length > 0 && (
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-                <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-surface-2 lg:aspect-auto lg:min-h-full">
-                  <Image
-                    src={foto.src}
-                    alt={foto.alt}
-                    fill
-                    sizes="(min-width: 1024px) 30vw, 100vw"
-                    placeholder="blur"
-                    // E170: a própria foto borrada enquanto carrega (o BRAND_BLUR liso parecia uma caixa vazia).
-                    blurDataURL={PREVIAS_FOTOS[foto.src] ?? BRAND_BLUR}
-                    priority={g.id === GRUPOS_FERRAMENTAS[0].id}
-                    className="object-cover"
-                  />
-                </div>
-                <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
-                  {itens.map((f) => (
-                    <CardFerramenta key={f.titulo} f={f} />
-                  ))}
-                </div>
-                </div>
-              )}
+              <div className={GRADE}>
+                {itens.map((f) => (
+                  <EntradaFerramenta key={f.titulo} f={f} />
+                ))}
+              </div>
             </section>
           );
         })}
 
         {/* E1471, F1: o resto do painel do dono, alcançável daqui (não é ferramenta do conjunto). */}
         <section aria-labelledby="grupo-tambem" data-testid="ferramentas-tambem">
-          <div className="mb-4">
-            <h2 id="grupo-tambem" className="font-title text-xl font-semibold text-ink">
+          <div className="mb-3">
+            <h2 id="grupo-tambem" className="font-title text-lg font-semibold text-ink">
               Também no seu painel
             </h2>
             <p className="text-sm text-muted">Do orçamento ao contrato assinado, e o que dá segurança à locação.</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={GRADE}>
             {TAMBEM.map((f) => (
-              <CardFerramenta key={f.titulo} f={f} />
+              <EntradaFerramenta key={f.titulo} f={f} />
             ))}
           </div>
           {/* Prompt 53: importar o calendário do Airbnb/Booking fica no calendário de cada imóvel (editor). */}
@@ -230,39 +216,26 @@ export default async function FerramentasPage() {
 
         {/* Prompt 55-E2: "Para operar" — o dia a dia das conversas e das estadias. */}
         <section aria-labelledby="grupo-operar" data-testid="ferramentas-operar">
-          <div className="mb-4">
-            <h2 id="grupo-operar" className="font-title text-xl font-semibold text-ink">
+          <div className="mb-3">
+            <h2 id="grupo-operar" className="font-title text-lg font-semibold text-ink">
               Para operar
             </h2>
             <p className="text-sm text-muted">O dia a dia das conversas e das estadias, sem repetir a mesma resposta.</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={GRADE} data-testid="ferramentas-operar-lista">
             {OPERAR.map((f) => (
-              <Link
-                key={f.titulo}
-                href={f.href}
-                data-testid="ferramenta-operar"
-                className="group flex h-full flex-col rounded-xl border border-sage-200 bg-white p-4 transition-colors hover:border-sage hover:bg-surface-2"
-              >
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-sage-100 text-forest">
-                  <f.icone className="h-5 w-5" />
-                </span>
-                <h3 className="mt-3 font-title font-semibold text-ink">{f.titulo}</h3>
-                <p className="mt-1 flex-1 text-sm text-muted">{f.texto}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-forest">
-                  {f.acao}
-                  <ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
-                </span>
-              </Link>
+              <EntradaFerramenta key={f.titulo} f={f} testid="ferramenta-operar" />
             ))}
           </div>
         </section>
 
         <p className="flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-sage" />
-          Em todas as ferramentas, a Viva Nomads <strong>calcula, conecta e documenta</strong> — o
-          dinheiro (valor mensal, caução, seguros) vai direto ao proprietário, à poupança da caução ou ao
-          parceiro. A plataforma nunca retém valores.
+          {/* Pista 4, ronda 7: o texto num bloco só — solto, cada pedaço virava uma coluna do flex a 390. */}
+          <span>
+            Em todas as ferramentas, a Viva Nomads <strong>calcula, conecta e documenta</strong> — o dinheiro (valor mensal,
+            caução, seguros) vai direto ao proprietário, à poupança da caução ou ao parceiro. A plataforma nunca retém valores.
+          </span>
         </p>
       </div>
     </div>

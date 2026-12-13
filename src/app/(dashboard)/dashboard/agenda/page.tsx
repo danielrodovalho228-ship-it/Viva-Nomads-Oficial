@@ -46,8 +46,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   }
   return (
     <>
+      {/* Pista 4, ronda 7 (tela 6 do mockup): para o proprietário, "Agenda e calendário"; a moradora segue com "Agenda" (E410). */}
       <PageTitle
-        title="Agenda"
+        title={morador ? "Agenda" : "Agenda e calendário"}
         subtitle={morador ? TEXTOS_AGENDA_MORADOR.subtituloComImoveis(ROTULO_FUSO) : `Visitas, entradas, saídas e datas bloqueadas de todos os seus imóveis (${ROTULO_FUSO}).`}
       />
       {morador && (

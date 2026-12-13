@@ -83,7 +83,8 @@ test("R2 Recibos: o resumo do mês ganha o gráfico do ano (o mês escolhido mar
   const t = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/recibos/page.tsx"));
   assert.match(t, /anoDosRecibos\(doImovel, ano\)/);
   assert.match(t, /<GraficoMeses[^>]*testid="recibos-ano"[^>]*destaque=\{mes\}/);
-  assert.match(t, /hrefDoMes=\{\(m\) => `\?mes=\$\{m\}\$\{qsImovel\}`\}/);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7: o gráfico mora agora no bloco #resumo da tela 8; cada mês abre o seu resumo nessa âncora).
+  assert.match(t, /hrefDoMes=\{\(m\) => `\?mes=\$\{m\}\$\{qsImovel\}#resumo`\}/);
   assert.match(t, /data-testid="recibos-um-por-pagamento"[^>]*>\s*\{UM_RECIBO_POR_PAGAMENTO\}/);
   assert.match(UM_RECIBO_POR_PAGAMENTO, /cada pagamento confirmado/i);
 });
