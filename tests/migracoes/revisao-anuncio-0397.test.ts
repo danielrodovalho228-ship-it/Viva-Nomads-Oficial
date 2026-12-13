@@ -64,6 +64,9 @@ test("enviar: só o dono, só rascunho, uma à espera (reenviar não duplica)", 
   assert.match(corpo, /where id = p_property and owner_id = p_owner/);
   assert.match(corpo, /status::text <> 'draft'/);
   assert.match(corpo, /where property_id = p_property and estado = 'aguardando'/);
+  // Reenviar com uma revisão já à espera devolve a mesma, antes de inserir (Pista 3, #4617, M9: sem isto, o reenvio bate
+  // no índice único e falha).
+  assert.match(corpo, /estado = 'aguardando';\s*if found then\s*return v_id;\s*end if;\s*insert into public\.revisoes_anuncio/);
 });
 
 test("decidir: admin no registo, documento aprovado, anúncio no ar e revisão decidida, tudo na mesma transação", () => {

@@ -51,7 +51,9 @@ test("1 updateProperty: o rascunho vai para a revisão; só o já publicado volt
 test("2 createProperty: publicar envia para a revisão; nada grava active", () => {
   const corpo = corpoDe(ACOES, "export async function createProperty(");
   assert.doesNotMatch(corpo, /"active"/);
-  assert.match(corpo, /if \(!input\.asDraft\) \{\s*const envio = await enviarParaRevisao\(createAdminClient\(\), data\.id as string, user\.id\);/);
+  // A falha do envio volta ao dono como erro, com o anúncio salvo como rascunho (Pista 3, #4617, P3: sem isto, o dono lia
+  // "Enviado para revisão" sem revisão nenhuma).
+  assert.match(corpo, /if \(!input\.asDraft\) \{\s*const envio = await enviarParaRevisao\(createAdminClient\(\), data\.id as string, user\.id\);\s*if \(!envio\.ok\) return \{ ok: false, id: data\.id, error: `\$\{envio\.erro\} O anúncio ficou salvo como rascunho\.` \};/);
   assert.match(corpo, /return \{ ok: true, id: data\.id, emRevisao: true \};/);
   assert.doesNotMatch(corpo, /avisarPedidosDoImovel|avisarBuscasDoImovel|avisarPublicacao/, "os avisos de anúncio no ar vão para a aprovação");
 });
@@ -68,6 +70,8 @@ test("3 as acções da Central: admin com segundo fator, sem observador, porta c
   assert.match(quem, /const recusaQa = await recusaObservador\(user\.id\);/);
   assert.match(quem, /const recusaQa = await recusaObservador\(user\.id\);\s*if \(recusaQa\) return \{ ok: false, erro: recusaQa \};/, "o observador da QA recebe a recusa e não decide");
   const aprovar = corpoDe(CENTRAL, "export async function aprovarAnuncioNaCentral(");
+  // Sem revisão à espera, a frase (Pista 3, #4617, A8: sem a guarda, um TypeError).
+  assert.match(aprovar, /const revisao = await revisaoAEspera\(servico, propertyId\);\s*if \(!revisao\) return \{ ok: false, erro: "Este anúncio já não está à espera de revisão \(outra pessoa pode tê-lo decidido\)\." \};/);
   assert.match(aprovar, /const pr = await prontidaoDoImovel\(servico, revisao\.owner_id, propertyId\);/);
   assert.match(aprovar, /if \(!pr\?\.podePublicar\)/);
   assert.ok(aprovar.indexOf("prontidaoDoImovel(") < aprovar.indexOf("decidirRevisao("), "a porta confere antes de decidir");
