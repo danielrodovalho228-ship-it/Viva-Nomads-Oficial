@@ -145,10 +145,19 @@ test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página in
   assert.equal(ALIAS_SECAO["taxas-e-pagamentos"], "pagamentos");
   assert.equal(ALIAS_SECAO["documentos-e-verificacao"], "seguranca");
   assert.equal(ALIAS_SECAO["dados-fiscais"], "dados");
-  // A tela 6 existe na rota do mapa e decide pelo módulo da escolha (o resto da prova, em e1427-escolher-casa.test.ts).
+  // Asserção alterada (decisão do Gerente de 21:40 CST, mockup aprovado da tela 6): antes exigia ali o redirect de um
+  // anúncio só, que deixava de mostrar uma tela; agora exige a lista de escolha ligada ao menu — o "Editar anúncio" aponta
+  // para a rota, a página existe, não encaminha para lado nenhum e desenha as linhas da escolha. Vale para a página deste
+  // PR e para a da Code 6 (#4687), que é a final quando os dois se juntarem.
   const editar = "src/app/(dashboard)/dashboard/imoveis/editar/page.tsx";
+  const hrefsEditar = menuUnico(PAULO).itens.flatMap((i) => [i, ...(i.filhos ?? [])]).filter((i) => i.rotulo === "Editar anúncio").map((i) => i.href);
+  assert.deepEqual(hrefsEditar, [DESTINOS_DO_MAPA.editarAnuncio]);
+  assert.equal(DESTINOS_DO_MAPA.editarAnuncio, "/dashboard/imoveis/editar");
   assert.ok(existsSync(join(RAIZ, editar)));
-  assert.match(fonteSemComentarios(ler(editar)), /const destino = destinoDoEditar\(casas\);\s*if \(destino\) redirect\(destino\);/);
+  const fonteEditar = fonteSemComentarios(ler(editar));
+  assert.doesNotMatch(fonteEditar, /redirect\(/, "a lista aparece sempre, mesmo com um só anúncio");
+  assert.match(fonteEditar, /linhasDaEscolha\(/);
+  assert.match(fonteEditar, /escolher-casa-linha/);
 });
 
 // Gerente, 12/12 (respostas às dúvidas 7–11): cada folha da Conta tem o nome da página que abre. A página sai da própria

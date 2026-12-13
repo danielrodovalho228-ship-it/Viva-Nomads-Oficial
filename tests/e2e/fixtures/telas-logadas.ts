@@ -32,8 +32,8 @@ export const TELAS_PAINEL = [
   "/dashboard/ferramentas",
   "/dashboard/garantias",
   "/dashboard/imoveis",
+  "/dashboard/imoveis/editar", // E1425: a escolha da casa em "Editar anúncio"
   "/dashboard/imoveis/novo",
-  "/dashboard/imoveis/editar", // E1427 produção: rota da tela 6 do menu (por construir; encaminha)
   "/dashboard/indicacoes",
   "/dashboard/leads",
   "/dashboard/locacoes",

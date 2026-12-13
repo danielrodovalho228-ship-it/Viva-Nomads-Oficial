@@ -113,7 +113,7 @@ export const DESTINOS_DO_MAPA = {
   chamados: hrefDaSub(ABAS_MORADOR, "estadia", "solicitacoes"), // o conjunto dos Chamados
   verificacoes: "/dashboard/verificacao?como=inquilino", // 5
   proprietarioVisaoGeral: `${HREF_VISAO_GERAL}?modo=proprietario`, // o Início do proprietário
-  editarAnuncio: "/dashboard/imoveis/editar", // 6: um anúncio → a edição dele; vários → a escolha (lib/menu-unico/escolher-casa)
+  editarAnuncio: "/dashboard/imoveis/editar", // 6: a lista de escolha, sempre (Gerente, 21:40 CST de 12/12; mockup aprovado da tela 6)
   meusImoveis: hrefDaAba(ABAS_PROPRIETARIO, "anuncios"), // 7
   favoritos: hrefDaSub(ABAS_MORADOR, "buscar", "favoritos"), // 8
   buscas: hrefDaSub(ABAS_MORADOR, "buscar", "buscas"), // 9

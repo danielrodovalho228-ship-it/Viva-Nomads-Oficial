@@ -1734,6 +1734,14 @@
         "t1448-varredura-bloco514"
       ]
     },
+    "/dashboard/imoveis/editar": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t183-telas-logadas-390"
+      ]
+    },
     "/dashboard/imoveis/[id]/cartao": {
       "personas": [
         "proprietario"
@@ -1866,14 +1874,6 @@
         "proprietario"
       ],
       "specs": []
-    },
-    "/dashboard/imoveis/editar": {
-      "personas": [
-        "proprietario"
-      ],
-      "specs": [
-        "t2471-e1427-telas-do-fim-e-ligacoes"
-      ]
     },
     "/dashboard/imoveis/novo": {
       "personas": [

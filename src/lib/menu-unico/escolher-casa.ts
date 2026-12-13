@@ -1,7 +1,7 @@
 /*
-  E1427 produção — "Editar anúncio" do menu (tela 6 do mapa). PURO (node --test). Resposta do Gerente às dúvidas 7–11
-  (12/12/2026): com um anúncio só, direto à edição dele; com mais de um, a tela de escolha do mockup; sem anúncios, Meus
-  imóveis. As peças são as de Meus imóveis (lib/anuncio): o título do cartão, a contagem do que falta (E1331) e as cópias de
+  E1427 produção — "Editar anúncio" do menu (tela 6 do mapa). PURO (node --test). Decisão do Gerente de 21:40 CST
+  (12/12/2026): a lista de escolha do mockup aparece sempre, mesmo com um só anúncio. Quando este PR e o #4687 se juntarem,
+  fica o módulo da Code 6 (lib/painel/escolher-casa) e este passa a duplicação a limpar. As peças são as de Meus imóveis (lib/anuncio): o título do cartão, a contagem do que falta (E1331) e as cópias de
   rascunho repetidas (E383), que não contam como casa.
 */
 import { gruposRascunhosDuplicados } from "../anuncio/rascunhos-duplicados.ts";
@@ -40,7 +40,6 @@ const fotoDeVerdade = (s: string | null): string | null => (typeof s === "string
 
 export const TEXTO_ESCOLHER_CASA = "Escolhe a casa que queres editar.";
 export const HREF_ANUNCIAR_OUTRA = "/dashboard/imoveis/novo";
-const HREF_MEUS_IMOVEIS = "/dashboard/imoveis";
 
 /** As casas que contam: sem as cópias de um rascunho repetido (fica a primeira de cada grupo, como em Meus imóveis). */
 function semCopias(casas: readonly CasaDoDono[]): CasaDoDono[] {
@@ -49,14 +48,6 @@ function semCopias(casas: readonly CasaDoDono[]): CasaDoDono[] {
 }
 
 const hrefDaCasa = (c: CasaDoDono): string => (c.status === "draft" ? c.continuar : `/dashboard/imoveis/${encodeURIComponent(c.id)}/editar`);
-
-/** Para onde o "Editar anúncio" leva já: nenhuma casa → Meus imóveis; uma → a edição dela; várias → null (a escolha). */
-export function destinoDoEditar(casas: readonly CasaDoDono[]): string | null {
-  const contam = semCopias(casas);
-  if (contam.length === 0) return HREF_MEUS_IMOVEIS;
-  if (contam.length === 1) return hrefDaCasa(contam[0]);
-  return null;
-}
 
 function apoioDaCasa(c: CasaDoDono): string {
   if (c.status === "draft") return c.faltam === null ? "Rascunho" : `Rascunho · ${textoFaltamItens(c.faltam)}`;
