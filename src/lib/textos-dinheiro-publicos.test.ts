@@ -61,7 +61,7 @@ test("P2: a frase pública da regra (CAUCAO_REGRA_PUBLICA) vem de REGRA_CAUCAO, 
   assert.equal(frase, `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`);
   // Só os números da regra: nenhum prazo de devolução em dias (atrás de CAUCAO_PRAZOS_ATIVA) nem percentual à mão.
   assert.deepEqual(String(frase).match(/\d+/g), [String(Math.round(REGRAS_CONTRATO.caucaoFracaoBloco * 100)), String(REGRAS_CONTRATO.caucaoMaxAlugueis)]);
-  assert.doesNotMatch(String(frase), /ret[ée]m|reten[çc]|descont|dias/i);
+  assert.doesNotMatch(String(frase), /ret[ée]m|reten[çc]|dias|conta (vinculada|banc|separad)|poupan/i);
   // A microcópia do cadastro diz a mesma frase, pela mesma constante.
   assert.match(readFileSync(join(process.cwd(), "src/lib/faixas.ts"), "utf8"), /microtext: `\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\}`/);
 });
@@ -105,7 +105,8 @@ test("P3: o exemplo da Viva em reais pela função das faixas — R$ 1.555,20, c
   assert.equal(ex!.valor, 1555.2);
   assert.equal(ex!.pct, regra.pctTexto(faixa.taxa));
   assert.equal(r.MOMENTO_DA_TAXA_PUBLICO, "cobrada uma vez, no fechamento do contrato");
-  assert.equal(ex!.texto, `R$ 1.555,20 de taxa de serviço, ${r.MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis.`);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS).
+  assert.equal(ex!.texto, `R$ 1.555,20 de taxa de serviço, ${r.MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis ativos.`);
   // Pista 3 (mordida do 4347): o exemplo SAI da função na fonte — um número escrito à mão igual ao de hoje passaria nas
   // igualdades acima e ficaria para trás em silêncio quando as faixas ou o contrato de exemplo mudarem.
   const fonte = fonteSemComentarios(readFileSync(join(process.cwd(), "src/config/compare-precos.ts"), "utf8"));
