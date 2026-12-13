@@ -156,8 +156,13 @@ test.describe("T232 — pedido de moradia completo", () => {
     // E1418 F1: "Editar seu pedido" é o rótulo por cima do título do passo (já não é heading). Pista 3, #4668.
     await expect(page.getByText("Editar seu pedido", { exact: true })).toBeVisible();
     await expect(page.getByText("Carregando o pedido…")).toHaveCount(0, { timeout: 45_000 });
+    // E1418 F1 (Pista 3 continuação, #4668): a edição abre no passo 1; o orçamento está no passo 2 e o "Salvar
+    // alterações" só existe na revisão (passo 4).
+    await irAoPassoDoPedido(page, 2);
     await expect(page.getByTestId("pedido-orcamento")).toHaveValue("3.500", { timeout: 20_000 });
     await page.getByTestId("pedido-orcamento").fill("4000");
+    await irAoPassoDoPedido(page, 4);
+    await expect(page.getByTestId("pedido-revisao")).toContainText("4.000");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await page.waitForURL(/\/dashboard\/pedidos\?editado=1/, { timeout: 30_000 });
     await expect(page.getByTestId("pedidos-aviso")).toContainText("Pedido atualizado");

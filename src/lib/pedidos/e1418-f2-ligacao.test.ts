@@ -103,3 +103,27 @@ test("F2-6: a migração 0410 — pausado_em carimbado pelo banco; aplicar idemp
   assert.match(a, /select '20261212000410', '0410_pausa_do_pedido_e1418'\nwhere not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000410'\);\ncommit;\n$/);
   assert.match(ler("supabase/producao/rollback/0410_rollback.sql"), /alter table public\.pedidos_moradia drop column if exists pausado_em;/);
 });
+
+// Pista 3 continuação (#4668): a edição abre no passo 1 e o "Salvar alterações" só existe na revisão. O caso 2 do t232
+// anda até ao orçamento (passo 2), preenche-o, vai à revisão (passo 4) e só então salva.
+test("F2-7: o t232 caso 2 edita pelos passos (orçamento no 2, salvar na revisão)", () => {
+  const spec = ler("tests/e2e/specs/t232-pedido-moradia-completo.spec.ts");
+  const ini = spec.indexOf('test("2. editar muda o cartão');
+  assert.ok(ini >= 0);
+  const caso = spec.slice(ini, spec.indexOf("\n  test(", ini + 10));
+  const ordem = [
+    'await meu.getByTestId("pedido-editar").click();',
+    'await expect(page.getByText("Carregando o pedido…")).toHaveCount(0',
+    "await irAoPassoDoPedido(page, 2);",
+    'await page.getByTestId("pedido-orcamento").fill("4000");',
+    "await irAoPassoDoPedido(page, 4);",
+    'await expect(page.getByTestId("pedido-revisao")).toContainText("4.000");',
+    'await page.getByRole("button", { name: "Salvar alterações" }).click();',
+  ];
+  let pos = -1;
+  for (const passo of ordem) {
+    const i = caso.indexOf(passo, pos + 1);
+    assert.ok(i > pos, `fora de ordem ou em falta: ${passo}`);
+    pos = i;
+  }
+});
