@@ -44,7 +44,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Como a taxa da Viva entra na conta",
         paragrafos: [
-          `Anunciar é grátis. A Viva cobra uma taxa sobre o valor total de cada contrato fechado e de cada renovação (valor mensal × meses), e a taxa cai conforme você tem mais imóveis. ${FRASE_ESCADA_TAXAS}`, // E836: sem remissão a /precos (suspensa); a escada vem da fonte única.
+          `Anunciar é grátis. A Viva cobra do proprietário uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, e a taxa cai conforme você tem mais imóveis. ${FRASE_ESCADA_TAXAS}`, // E836: sem remissão a /precos (suspensa); a escada vem da fonte única.
           "Faça a conta com a taxa da sua faixa antes de definir o valor, para saber o seu resultado depois da taxa.",
         ],
       },
@@ -195,7 +195,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Documento do morador",
         paragrafos: [
-          "Tenha à mão um documento oficial com foto. Ele é enviado dentro da plataforma, e você acompanha a análise no seu painel. Não envie documento por mensagem nem por e-mail comum.",
+          "Tenha à mão um documento oficial com foto. A verificação de identidade dentro da plataforma está em preparação e ainda não funciona para contas reais. Não envie documento por mensagem nem por e-mail comum.",
         ],
       },
       {
@@ -206,7 +206,7 @@ export const GUIAS: Guia[] = [
       },
       {
         titulo: "Se pedirem algo diferente",
-        paragrafos: ["Se alguém pedir documento ou pagamento por fora da plataforma, pare e leia /seguranca."],
+        paragrafos: ["Se alguém pedir documento fora da plataforma, ou pagamento que não está no contrato nem foi combinado na conversa da Viva, pare e leia /seguranca."],
       },
     ],
   },

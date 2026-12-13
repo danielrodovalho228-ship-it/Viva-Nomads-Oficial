@@ -23,6 +23,8 @@ import { marcasDaEstadia, mesesDaEstadia } from "@/lib/calendario/grade";
 import Link from "next/link";
 import { LinhaDoTempoEstadia } from "@/components/contrato/linha-do-tempo-estadia";
 import { LocalEstadia } from "@/components/estadia/local-estadia";
+import { AoChegar } from "@/components/estadia/ao-chegar";
+import { aoChegar } from "@/lib/estadia/chegada";
 import { montarLinhaDoTempo } from "@/lib/estadia-linha-tempo";
 import { HREF_CONFIRMADA } from "@/lib/estadia/confirmacao";
 import { aditivoEmTela } from "@/lib/estadia/aditivo-em-tela";
@@ -92,6 +94,9 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
     prazoSaidaEm: e.periodo.prazoSaidaEm ?? null,
   });
 
+  // Check-in, tela 1: o bloco "Ao chegar" (o prazo da conferência de entrada, do servidor, e a entrada para ela).
+  const chegada = aoChegar({ papel: e.papel, assinadoPorAmbos: e.assinadoPorAmbos, status: e.status, contratoId: e.id, prazoEntradaEm: e.periodo.prazoEntradaEm ?? null }, new Date());
+
   return (
     <div data-testid="pagina-estadia" data-papel={e.papel} className="space-y-4">
       {/* E176: "← <lista>" no topo — o morador volta às estadias; o dono, aos contratos. */}
@@ -125,6 +130,8 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
       </Panel>
 
       <LinhaDoTempoEstadia etapas={etapas} semMensagens />
+
+      {chegada && <AoChegar bloco={chegada} />}
 
       {contaVistoria && <AbrirVistoriaNoApp conta={contaVistoria} />}
 

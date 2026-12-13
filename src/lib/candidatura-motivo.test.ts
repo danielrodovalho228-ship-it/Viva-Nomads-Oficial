@@ -32,8 +32,10 @@ test("resumo do candidato inclui o motivo só quando existe", () => {
 
 test("servidor da candidatura valida o motivo, cai no perfil e grava só em candidatura", () => {
   const a = ler("src/lib/data/actions.ts");
-  assert.match(a, /kind === "candidatura"[\s\S]{0,200}validarMotivoEstadia\(motivoEstadia/);
-  assert.match(a, /from\("profiles"\)\.select\("motivo_estadia"\)\.eq\("id", user\.id\)/);
+  // Asserção alterada (E1454 fatia 3, 12/12) — adenda: o motivo só vai com a marca do morador NESTE pedido (desmarcada por defeito) e o
+  // servidor já não cai no motivo do perfil. A validação é a regra única motivoDoPedido (perto-motivo.ts).
+  assert.match(a, /kind === "candidatura" \? motivoDoPedido\(motivoEstadia, enviarMotivo\) : null/);
+  assert.doesNotMatch(a, /from\("profiles"\)\.select\("motivo_estadia"\)\.eq\("id", user\.id\)/);
   // E581: o motivo entra pelos campos únicos da candidatura (insert e atualização da candidatura repetida).
   assert.match(a, /camposDaCandidatura\(\{[\s\S]{0,300}motivo: motivoLead,/);
 });

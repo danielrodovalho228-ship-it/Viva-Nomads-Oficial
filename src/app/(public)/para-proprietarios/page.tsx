@@ -17,7 +17,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { servicoProprietarios } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import { CITIES } from "@/lib/constants";
-import { TAXA_MAIOR_TEXTO } from "@/lib/cobranca/regra";
+import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
 import { INTRO_ESCADA_TAXAS, escadaTaxasItens } from "@/lib/cobranca/regra";
 import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { HREF_FALE_CARTEIRAS } from "@/config/plano-gestor-publico";
@@ -33,14 +33,14 @@ const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/para-proprietarios" },
-  title: "Para proprietários: estadias de 1 a 6 meses",
+  title: "Para proprietários: estadias de 30 a 180 dias",
   // E1297 (a): o openGraph do segmento substitui o da raiz por inteiro — sem `images`, a página partilhava sem imagem.
   openGraph: {
     type: "website",
     locale: "pt_BR",
     siteName: "Viva Nomads",
     url: "/para-proprietarios",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Para proprietários: estadias de 1 a 6 meses" }],
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Para proprietários: estadias de 30 a 180 dias" }],
   },
   description:
     "Anuncie seu imóvel mobiliado para estadias de 30 a 180 dias. Menos rotatividade, menos meses parado e custos repassáveis ao morador conforme o contrato.",
@@ -78,7 +78,7 @@ export default function ForLandlordsPage() {
         {/* C7: a frase da taxa (texto igual) desce para depois do botão — no celular a ação principal fica na dobra. */}
         <div className="w-full max-w-2xl scroll-mt-24 text-base text-white/90" id="taxa" data-testid="anunciar-taxa">
           <p>
-            <strong>Anuncie de graça.</strong> A taxa de serviço da Viva é de {TAXA_MAIOR} sobre o valor total do contrato fechado. {INTRO_ESCADA_TAXAS}
+            <strong>Anuncie de graça.</strong> A taxa de serviço da Viva vai de {TAXA_MAIOR} a {TAXA_MENOR_TEXTO} sobre o valor mensal × os meses do período, conforme os imóveis ativos do proprietário, uma vez por contrato e uma vez por renovação; a partir de 20 imóveis, a condição é negociada. {INTRO_ESCADA_TAXAS}
           </p>
           <ul className="mt-1 list-disc space-y-1 pl-4" data-testid="anunciar-taxa-faixas">
             {escadaTaxasItens().map((faixa) => (

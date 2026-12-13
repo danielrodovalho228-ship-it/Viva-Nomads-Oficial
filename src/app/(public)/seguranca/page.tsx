@@ -65,7 +65,7 @@ export default function SegurancaPage() {
         testid="topo-seguranca"
         subtitulo={
           <p>
-            Golpistas agem quase sempre com pressa e pedido de dinheiro por fora. Veja os golpes mais comuns e como a
+            Golpistas agem quase sempre com pressa e pedido de dinheiro fora do contrato. Veja os golpes mais comuns e como a
             plataforma foi desenhada para proteger os dois lados.
           </p>
         }
@@ -96,7 +96,7 @@ export default function SegurancaPage() {
       <section className="mt-8 flex flex-col gap-4 rounded-xl border border-sage-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="seguranca-avise" aria-labelledby="seguranca-avise-titulo">
         <div>
           <h2 id="seguranca-avise-titulo" className="font-title text-xl font-semibold text-ink">
-            Desconfie de quem pede pagamento fora da plataforma
+            Desconfie de quem pede pagamento fora do contrato ou fora da conversa da Viva
           </h2>
           <p className="mt-1 text-sm text-muted">Recebeu um pedido assim? Conte para a gente: a equipe da Viva olha o caso.</p>
         </div>
@@ -111,8 +111,8 @@ export default function SegurancaPage() {
           <Faq q="Como a Viva Nomads protege meu dinheiro?">
             <p>
               A plataforma <strong className="text-ink">nunca movimenta o valor mensal</strong>: ele vai
-              direto do morador para a conta do proprietário. A taxa de serviço da Viva é única por
-              contrato, transparente no fechamento.
+              direto do morador para a conta do proprietário. A taxa de serviço da Viva é cobrada
+              separadamente do proprietário, uma vez por contrato e por renovação, transparente no fechamento.
             </p>
           </Faq>
           <Faq q="Por que a conversa fica na plataforma?">
