@@ -72,6 +72,9 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
     "O segredo do TOTP da equipe (só se foi inscrito agora)",
     "Instalar o Chromium do Playwright",
     "Assinar a estadia da Z-067 pelo site de testes (a prova no dossiê)",
+    // ASSERÇÃO ALTERADA (Z-066, Gerente, 13/12): mais um passo no fim, só com aprovar_documento_z066 — aprovar o
+    // documento de teste 018f02bc (tests/teste/ordem-z066-aprovar-documento.test.ts); os cinco de cima ficam de fora nessa corrida.
+    "Aprovar o documento de teste da Z-066 (só o registo 018f02bc, em nome da equipe)",
   ]);
   const auth = job.steps.find((s) => s.name?.startsWith("O Auth"))!;
   assert.equal(auth.run, "node scripts/teste/auth-teste.mjs");
