@@ -5,7 +5,7 @@ import { MapPin, Maximize2, X } from "lucide-react";
 import type { ProximityCategory, Property } from "@/lib/types";
 import type { MapMarker } from "@/components/property-map";
 import { PropertyMap } from "@/components/property-map-lazy";
-import { ROTULO_CATEGORIA, categoriasPresentes, proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
+import { ROTULO_CATEGORIA, categoriasPresentes, fraseDoRaio, proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
 import { PertoCategorias } from "@/components/property/perto-categorias";
 import { MotivoDoPerto } from "@/components/property/motivo-do-perto";
 import { useMotivosEstadia } from "@/components/property/use-motivos-estadia";
@@ -137,7 +137,7 @@ export function LocationNearby({ property }: { property: Property }) {
           {/* E1434 (mockup aprovado em 11/12/2026, Tela 3): a nota, os filtros e a frase das distâncias. */}
           <div className="mt-6 rounded-xl border border-sage-200 bg-sage-100 px-4 py-3" data-testid="perto-nota">
             <p className="text-sm text-forest">
-              <strong>O que há perto.</strong> Quem fica de 30 a 180 dias vive o bairro. Estas são as referências a até 2 km do imóvel.
+              <strong>O que há perto.</strong> Quem fica de 30 a 180 dias vive o bairro. {fraseDoRaio(proximities)}
             </p>
           </div>
           {/* E1454 fatia 3: a linha do motivo (tocar para trocar); a troca reordena o bloco na hora. */}

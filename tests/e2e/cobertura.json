@@ -1123,6 +1123,15 @@
         "t1460-varredura-bloco522"
       ]
     },
+    "/dashboard/anunciar": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t183-telas-logadas-390",
+        "t2478-menu-destinos"
+      ]
+    },
     "/dashboard/assinatura": {
       "personas": [
         "proprietario"
@@ -1168,6 +1177,15 @@
         "t1411-varredura-bloco489",
         "t1439-varredura-bloco506",
         "t1461-varredura-bloco523"
+      ]
+    },
+    "/dashboard/avalie-o-aplicativo": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
       ]
     },
     "/dashboard/buscas": {
@@ -1239,6 +1257,15 @@
         "t1411-varredura-bloco489",
         "t1439-varredura-bloco506",
         "t1461-varredura-bloco523"
+      ]
+    },
+    "/dashboard/configuracoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
       ]
     },
     "/dashboard/conta": {
@@ -1494,6 +1521,20 @@
         "t1453-varredura-bloco519"
       ]
     },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",
@@ -1575,6 +1616,15 @@
         "t1433-varredura-bloco502",
         "t1447-varredura-bloco513",
         "t1453-varredura-bloco519"
+      ]
+    },
+    "/dashboard/fale-com-a-viva": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
       ]
     },
     "/dashboard/favoritos": {
@@ -1705,6 +1755,14 @@
         "t1402-varredura-bloco480",
         "t1423-varredura-bloco497",
         "t1448-varredura-bloco514"
+      ]
+    },
+    "/dashboard/imoveis/editar": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t183-telas-logadas-390"
       ]
     },
     "/dashboard/imoveis/[id]/cartao": {
@@ -2381,6 +2439,15 @@
         "t212-ferramentas-proprietario",
         "t298-varredura-logada-bloco4",
         "t675-varredura-bloco68"
+      ]
+    },
+    "/dashboard/sair": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
       ]
     },
     "/dashboard/servicos": {
@@ -3163,6 +3230,16 @@
       "specs": [
         "t2269-e1328-prototipo-cadastro-capturas",
         "t2281-e1328-moldura-fidelidade"
+      ]
+    },
+    "/laboratorio/prototipos/menu-unico/[pessoa]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2400-e1427-menu-unico-capturas",
+        "t2472-e1427-menu-unico-fidelidade",
+        "t2473-e1427-menu-unico-uso"
       ]
     },
     "/dashboard/estadia/[contratoId]/chamados": {
