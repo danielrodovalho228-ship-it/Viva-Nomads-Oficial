@@ -118,7 +118,7 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await p.context().close();
     });
 
-    test(`${largura} px — Avalie o aplicativo (16): Avaliar agora abre a loja noutra aba`, async ({ browser }) => {
+    test(`${largura} px — Avalie o aplicativo (16): sem o aplicativo na loja, Avaliar agora fica desligado (E1482)`, async ({ browser }) => {
       const p = await entrar(browser, largura);
       await abrirMenu(p);
       await destinoDoMenu(p, "/dashboard/avalie-o-aplicativo").click();
@@ -126,8 +126,12 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await expect(tela).toBeVisible({ timeout: 30_000 });
       await expect(tela.getByRole("heading", { level: 1 })).toHaveText("Gostas da Viva?");
       const agora = tela.getByTestId("avalie-agora");
-      await expect(agora).toHaveAttribute("href", "https://play.google.com/store/apps/details?id=br.com.vivanomads.app");
-      await expect(agora).toHaveAttribute("target", "_blank");
+      // Asserção alterada (E1482, cura interina): o aplicativo ainda não está na Play (a página responde 404) e a chave
+      // NEXT_PUBLIC_APP_ANDROID_PUBLICADO não está ligada na Vercel; o botão fica desligado e a tela diz o estado. Ligada
+      // a chave, volta o link da loja (travas em src/lib/menu-unico/e1482-avalie-sem-loja.test.ts).
+      await expect(agora).toBeDisabled();
+      await expect(agora).not.toHaveAttribute("href", /.+/);
+      await expect(tela.getByTestId("avalie-sem-loja")).toHaveText("O aplicativo da Viva ainda não está na loja. Quando estiver, é por este botão que você vai avaliá-lo.");
       await semRolagemDeLado(p);
       await p.screenshot({ path: `${SAIDA}/real-16-avalie-${largura}.png`, animations: "disabled" });
       await p.context().close();
