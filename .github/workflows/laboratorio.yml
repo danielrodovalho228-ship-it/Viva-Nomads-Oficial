@@ -37,6 +37,9 @@ env:
     # E1368 (i): a versão de serviços das páginas de parceiros fica escondida por omissão; o laboratório liga-a para que
     # os specs dela continuem a provar o código guardado (pronto a voltar). O estado escondido é provado pela t2352.
     NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO: "on"
+    # Mensagens fatia 2 (#4612): o formulário novo da pergunta e o "Envio travado." ficam atrás desta flag, OFF em
+    # produção até o #4585; o laboratório liga-a para a t2444, a t2204 e a t379 provarem o desenho novo.
+    NEXT_PUBLIC_MENSAGENS_PERGUNTA_F2: "on"
     INTEGRACOES_SIMULADAS: "on"
     LAB_OUTBOX: ${{ github.workspace }}/tests/laboratorio/saida/envios-simulados.jsonl
     # Resend falso (scripts/lab/resend-falso.mjs): confere o formato do e-mail e devolve um id; nada sai para a rede.

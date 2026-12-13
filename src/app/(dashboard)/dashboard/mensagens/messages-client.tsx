@@ -39,6 +39,8 @@ import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
 import { TEXTO_MENSAGENS_VAZIO, TITULO_MENSAGENS_VAZIO } from "@/lib/mensagens-vazio";
 import { TEXTO_CONVERSA_NAO_ENCONTRADA, TEXTO_CONVERSA_NOVA, conversaInicial } from "@/lib/mensagens/conversa-pedida";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { BarraEnvioTravado } from "@/components/mensagens/pergunta";
+import { MENSAGENS_PERGUNTA_F2 } from "@/lib/flags";
 import { horaDaBolha } from "@/lib/mensagens/hora-da-bolha";
 import { EVENTO_CONTADORES } from "@/lib/painel/contadores";
 import { CartaoPropostaConversa, FichaSobreConversa, PedidoFixoCartao, useCartoesDaConversa } from "@/components/mensagens/cartoes-conversa";
@@ -112,6 +114,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   const [guardNotice, setGuardNotice] = useState(false);
   // Prompt 32: CPF/RG não vai pelo chat; a mensagem fica no campo e o aviso leva aos Ocupantes da estadia.
   const [docBloqueado, setDocBloqueado] = useState(false);
+  // Fatia 2 (tela 4), atrás da chave: desligada, o botão de enviar nunca trava (o compositor de hoje).
+  const envioTravado = MENSAGENS_PERGUNTA_F2 && (docBloqueado || rapidaBloqueada);
   // E1059 (resto): o envio que o servidor recusou mostra o aviso dele (antes ficava o eco, como se tivesse ido).
   const [recusaEnvio, setRecusaEnvio] = useState<string | null>(null);
   // E445 item 2 + E585: com contato/link no texto, o aviso e a prévia mascarada aparecem AO DIGITAR (como na proposta),
@@ -704,7 +708,24 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
               {GUARD_NOTICE}
             </p>
           )}
-          {docBloqueado && (
+          {/* Mensagens fatia 2 (tela 4): a trava que a regra do envio devolve aparece como "Envio travado.", com o motivo de sempre.
+              Atrás da chave MENSAGENS_PERGUNTA_F2 (desligada por omissão, Pista 3 #4612): desligada, o aviso de hoje. */}
+          {docBloqueado && MENSAGENS_PERGUNTA_F2 && (
+            <BarraEnvioTravado testid="mensagens-documento-bloqueado">
+              {DOCUMENTO_BLOQUEADO}
+              {active.contratoId ? (
+                <>
+                  {": "}
+                  <Link href={`/dashboard/estadia/${active.contratoId}/ocupantes`} className="font-semibold underline">
+                    abrir Ocupantes
+                  </Link>
+                </>
+              ) : (
+                "."
+              )}
+            </BarraEnvioTravado>
+          )}
+          {docBloqueado && !MENSAGENS_PERGUNTA_F2 && (
             <p role="alert" className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800" data-testid="mensagens-documento-bloqueado">
               {DOCUMENTO_BLOQUEADO}
               {active.contratoId ? (
@@ -732,7 +753,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
           <p className="border-t border-sage-200 px-4 pt-2 text-xs text-muted" data-testid="mensagens-aviso-documentos">
             {AVISO_DOCUMENTOS}
           </p>
-          {rapidaBloqueada && (
+          {rapidaBloqueada && MENSAGENS_PERGUNTA_F2 && <BarraEnvioTravado testid="resposta-rapida-bloqueada">{MSG_CONTATO_BLOQUEADO}</BarraEnvioTravado>}
+          {rapidaBloqueada && !MENSAGENS_PERGUNTA_F2 && (
             <p role="alert" className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800" data-testid="resposta-rapida-bloqueada">
               {MSG_CONTATO_BLOQUEADO}
             </p>
@@ -789,6 +811,10 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
               ref={campoRef}
               onChange={(e) => {
                 setDraft(e.target.value);
+                if (MENSAGENS_PERGUNTA_F2) {
+                  setDocBloqueado(false);
+                  setRapidaBloqueada(false);
+                }
                 if (!e.target.value) setDeRapida(false);
               }}
               data-testid="mensagem-campo"
@@ -797,10 +823,13 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
             />
             <button
               type="submit"
+              // Fatia 2 (tela 4): com o envio travado o botão fica desligado até o texto mudar.
+              disabled={envioTravado}
+              data-travado={envioTravado ? "1" : undefined}
               // E585: com contato no rascunho o botão muda (âmbar) e não envia direto: abre o aviso com a prévia.
               data-contato={previaContato ? "1" : undefined}
               title={previaContato ? "Telefone, e-mail ou link serão ocultados — revise o aviso" : undefined}
-              className={cn("grid h-11 w-11 place-items-center rounded-full text-white", previaContato ? "bg-amber-600 hover:bg-amber-700" : "bg-forest hover:bg-forest-700")}
+              className={cn("grid h-11 w-11 place-items-center rounded-full text-white disabled:cursor-not-allowed disabled:opacity-50", previaContato ? "bg-amber-600 hover:bg-amber-700" : "bg-forest hover:bg-forest-700")}
               aria-label="Enviar"
             >
               <Send className="h-4 w-4" />

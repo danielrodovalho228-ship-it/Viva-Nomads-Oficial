@@ -41,6 +41,7 @@ export const CHAVES_AMBIENTE: readonly ChaveAmbiente[] = [
   { nome: "SELETOR_IDIOMA", rotulo: "Seletor de idioma (globo PT/EN) no topo público", variavel: "NEXT_PUBLIC_SELETOR_IDIOMA" },
   { nome: "PRECO_JUSTO_COMPARADOR", rotulo: "Selo \"Preço justo\" pelo link do Airbnb (dados simulados)", variavel: "NEXT_PUBLIC_PRECO_JUSTO_COMPARADOR" },
   { nome: "FAIXA_91_180_ATIVA", rotulo: "Estadias de 91 a 180 dias (desligada: propostas e contratos novos até 90 dias)", variavel: "NEXT_PUBLIC_FAIXA_91_180_ATIVA" },
+  { nome: "MENSAGENS_PERGUNTA_F2", rotulo: "Pergunta nova no anúncio e \"Envio travado.\" nas mensagens (ligar só depois do #4585)", variavel: "NEXT_PUBLIC_MENSAGENS_PERGUNTA_F2" },
 ];
 
 export const ONDE_MUDA_AMBIENTE = "Muda na Vercel (Daniel)";
