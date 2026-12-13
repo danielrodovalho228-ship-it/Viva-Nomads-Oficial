@@ -61,11 +61,15 @@ test("0236: tabela só do dono (RLS nas 4 operações, anon sem acesso); aplicar
   assert.match(ler("supabase/producao/rollback/0236_rollback.sql"), /version = '20261024000236'/);
 });
 
-test("ações do Pix: validam no servidor e gravam pela SESSÃO (sem chave de serviço)", () => {
+test("ações do Pix: validam no servidor; leem pela SESSÃO; gravam só depois do código (Segurança F2a)", () => {
   const acoes = ler("src/lib/data/recebimento-actions.ts");
   assert.match(acoes, /^"use server";/);
   assert.match(acoes, /normalizarChavePix\(tipo, chave\)/);
-  assert.doesNotMatch(acoes, /createAdminClient/);
+  // Asserções alteradas (Segurança F2a, 0418): a leitura continua pela sessão (RLS da 0236); gravar e remover passam a
+  // ser pelo admin, só na linha da própria pessoa e só depois do código da confirmação extra — a sessão já não escreve.
+  const leitura = acoes.slice(acoes.indexOf("export async function minhaChavePix"), acoes.indexOf("export async function salvarChavePix"));
+  assert.doesNotMatch(leitura, /createAdminClient/);
+  assert.match(acoes, /await codigoConfere\(user, codigo\)\)\) return \{ ok: false, error: MSG_CODIGO_DINHEIRO \};\n  const admin = createAdminClient\(\);/);
   assert.match(acoes, /onConflict: "user_id"/);
 });
 

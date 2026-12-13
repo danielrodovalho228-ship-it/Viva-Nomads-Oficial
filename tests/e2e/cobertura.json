@@ -5162,6 +5162,14 @@
         "t85-conferencia-entrada-saida"
       ]
     },
+    "src/lib/data/confirmacao-dinheiro-actions.ts#enviarCodigoDeDinheiro": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t362-perfil-avaliacoes-pix"
+      ]
+    },
     "src/lib/data/conforto-actions.ts#agirNaPendencia": {
       "personas": [
         "inquilino",
