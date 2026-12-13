@@ -6048,15 +6048,6 @@
         "t195-matricula-caf"
       ]
     },
-    "src/lib/data/menu-actions.ts#anuncioUnicoDoDono": {
-      "personas": [
-        "proprietario"
-      ],
-      "specs": [
-        "t2404-e1427-casca-real-igual-ao-mockup",
-        "t81-menu-cascata"
-      ]
-    },
     "src/lib/data/menu-actions.ts#imoveisAtivosDoDono": {
       "personas": [
         "proprietario",

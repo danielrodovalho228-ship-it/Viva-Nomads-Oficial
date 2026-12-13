@@ -128,11 +128,13 @@ test("as duas Visões gerais: o Início de cada papel (a casca grava o modo, com
   assert.match(casca, /const alvo = modoDaVisaoGeral\(`\$\{window\.location\.pathname\}\$\{window\.location\.search\}`\);\s*if \(alvo\) void irParaModo\(alvo\);[\s\S]{0,120}\}, \[\]\);/);
 });
 
+// Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): a tela 6 saiu das lacunas — com um anúncio, direto à
+// edição; com vários, a tela de escolha, agora feita neste PR e provada em e1427-escolher-casa.test.ts (a decisão, as
+// linhas e a página). Antes: lacuna, e a rota só encaminhava (sem tela). As três da Conta seguem como lacunas.
 test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página inventada das outras áreas", () => {
   assert.deepEqual(
     LACUNAS_DO_MAPA.map((l) => [l.tela, l.rota]),
     [
-      [6, DESTINOS_DO_MAPA.editarAnuncio],
       [10, DESTINOS_DO_MAPA.taxasEPagamentos],
       [12, DESTINOS_DO_MAPA.documentosEVerificacao],
       [13, DESTINOS_DO_MAPA.dadosFiscais],
@@ -143,12 +145,10 @@ test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página in
   assert.equal(ALIAS_SECAO["taxas-e-pagamentos"], "pagamentos");
   assert.equal(ALIAS_SECAO["documentos-e-verificacao"], "seguranca");
   assert.equal(ALIAS_SECAO["dados-fiscais"], "dados");
-  // A tela 6: só um encaminhamento (sem tela própria), para o editor do anúncio único ou para Meus imóveis.
+  // A tela 6 existe na rota do mapa e decide pelo módulo da escolha (o resto da prova, em e1427-escolher-casa.test.ts).
   const editar = "src/app/(dashboard)/dashboard/imoveis/editar/page.tsx";
   assert.ok(existsSync(join(RAIZ, editar)));
-  const fonte = fonteSemComentarios(ler(editar));
-  assert.match(fonte, /redirect\(id \? `\/dashboard\/imoveis\/\$\{id\}\/editar` : "\/dashboard\/imoveis"\)/);
-  assert.doesNotMatch(fonte, /<[A-Za-z]/, "nenhuma tela desenhada aqui: a tela 6 é de outra área");
+  assert.match(fonteSemComentarios(ler(editar)), /const destino = destinoDoEditar\(casas\);\s*if \(destino\) redirect\(destino\);/);
 });
 
 // Gerente, 12/12 (respostas às dúvidas 7–11): cada folha da Conta tem o nome da página que abre. A página sai da própria

@@ -65,7 +65,7 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     await painel.getByTestId("mu-cartao-perfil").click();
     await expect(p).toHaveURL(/\/dashboard\/conta\/perfil-publico/, { timeout: 30_000 });
 
-    // Editar anúncio (tela 6, por construir): com um anúncio, o editor dele.
+    // Editar anúncio (tela 6): com um anúncio só, direto à edição dele (Gerente, 12/12).
     await abrirMenu(p);
     await destinoDoMenu(p, "/dashboard/imoveis/editar").click();
     await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/${imovel}/editar`), { timeout: 30_000 });
@@ -157,6 +157,37 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await p.context().close();
     });
   }
+
+  // Gerente, respostas de 12/12 às dúvidas 7–11: com mais de um anúncio, "Editar anúncio" abre a tela de escolha (tela 6).
+  test("390 e 1280 px — Editar anúncio com duas casas: a escolha (Editar no anúncio ativo, Continuar no rascunho)", async ({ browser }) => {
+    const rascunho = await criarImovelPronto(ids[0], `Rascunho T2471 ${sufixo}`, { ativo: false });
+    for (const largura of [390, 1280] as const) {
+      const p = await entrar(browser, largura);
+      await abrirMenu(p);
+      await destinoDoMenu(p, "/dashboard/imoveis/editar").click();
+      await expect(p).toHaveURL(/\/dashboard\/imoveis\/editar$/, { timeout: 30_000 });
+      const tela = p.getByTestId("tela-escolher-casa");
+      await expect(tela.getByRole("heading", { level: 1 })).toHaveText("Editar anúncio");
+      await expect(tela).toContainText("Escolhe a casa que queres editar.");
+      const linhas = tela.getByTestId("escolher-casa");
+      await expect(linhas).toHaveCount(2);
+      const ativo = linhas.filter({ hasText: `Studio T2471 ${sufixo}` });
+      await expect(ativo).toContainText("Anúncio ativo");
+      await expect(ativo).toContainText("Editar ›");
+      await expect(ativo).toHaveAttribute("href", `/dashboard/imoveis/${imovel}/editar`);
+      const draft = linhas.filter({ hasText: `Rascunho T2471 ${sufixo}` });
+      await expect(draft).toContainText(/Rascunho/);
+      await expect(draft).toContainText("Continuar ›");
+      expect(await draft.getAttribute("href")).toMatch(new RegExp(`^/dashboard/imoveis/novo\\?draft=${rascunho}`));
+      await expect(tela.getByTestId("escolher-casa-anunciar")).toHaveAttribute("href", "/dashboard/imoveis/novo");
+      await expect(p.getByText("← Voltar").or(p.getByTestId("voltar-painel")).filter({ visible: true }), "um Voltar só, o da casca").toHaveCount(1);
+      await semRolagemDeLado(p);
+      await p.screenshot({ path: `${SAIDA}/real-06-escolher-casa-${largura}.png`, animations: "disabled" });
+      await ativo.click();
+      await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/${imovel}/editar`), { timeout: 30_000 });
+      await p.context().close();
+    }
+  });
 
   test("390 px — Sair (18): a confirmação; Ficar na Viva volta com a sessão; Sair sai deste aparelho", async ({ browser }) => {
     const p = await entrar(browser, 390);

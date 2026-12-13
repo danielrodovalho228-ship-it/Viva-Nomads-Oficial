@@ -113,7 +113,7 @@ export const DESTINOS_DO_MAPA = {
   chamados: hrefDaSub(ABAS_MORADOR, "estadia", "solicitacoes"), // o conjunto dos Chamados
   verificacoes: "/dashboard/verificacao?como=inquilino", // 5
   proprietarioVisaoGeral: `${HREF_VISAO_GERAL}?modo=proprietario`, // o Início do proprietário
-  editarAnuncio: "/dashboard/imoveis/editar", // 6 (lacuna)
+  editarAnuncio: "/dashboard/imoveis/editar", // 6: um anúncio → a edição dele; vários → a escolha (lib/menu-unico/escolher-casa)
   meusImoveis: hrefDaAba(ABAS_PROPRIETARIO, "anuncios"), // 7
   favoritos: hrefDaSub(ABAS_MORADOR, "buscar", "favoritos"), // 8
   buscas: hrefDaSub(ABAS_MORADOR, "buscar", "buscas"), // 9
@@ -139,7 +139,6 @@ export interface LacunaDoMapa {
 
 /** As telas do mapa que ainda não existem em produção (relatadas ao Gerente; nenhuma página inventada aqui). */
 export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [
-  { tela: 6, rota: DESTINOS_DO_MAPA.editarAnuncio, hoje: "encaminha ao editor do anúncio único; com vários, a Meus imóveis", falta: "a lista para escolher a casa a editar (ativas, rascunho com o passo que falta)" },
   { tela: 10, rota: DESTINOS_DO_MAPA.taxasEPagamentos, hoje: "a seção Pagamentos da Conta (o plano e para onde vai o valor)", falta: "o cartão das taxas, a última taxa por contrato e o extrato" },
   { tela: 12, rota: DESTINOS_DO_MAPA.documentosEVerificacao, hoje: "a seção Segurança e verificações da Conta", falta: "os documentos de cada casa, com o estado (em dia, falta enviar)" },
   { tela: 13, rota: DESTINOS_DO_MAPA.dadosFiscais, hoje: "a seção Dados da Conta (nome, contato e documento)", falta: "o tipo (pessoa física ou jurídica) e o endereço fiscal do recibo" },
