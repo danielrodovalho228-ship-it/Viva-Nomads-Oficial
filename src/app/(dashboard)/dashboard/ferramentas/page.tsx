@@ -33,7 +33,6 @@ import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, IMPORTAR_CALENDARIO, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
 import { listMyProperties } from "@/lib/data/properties";
-import { casasParaComparar } from "@/lib/ferramentas/comparar";
 
 /*
   E1471 (ferramentas do proprietário). Fatia 5 (aditamento do Gerente de 12/12/2026: os mockups unidos com a página
@@ -139,7 +138,9 @@ function CardFerramenta({ f }: { f: Ferramenta }) {
 export default async function FerramentasPage() {
   // Tela 11 (sem casas): só quando a leitura diz "nenhuma casa publicada" (uma falha não vira "sem casa").
   const casas = await listMyProperties().catch(() => null);
-  const semCasa = casas !== null && casasParaComparar(casas).length === 0;
+  // Produção dos destinos do menu (Gerente, 12/12/2026): a mesma regra de "tem casa" do grupo Ferramentas do menu
+  // (qualquer imóvel da conta, como temImovelAnunciado) — antes um rascunho só dava o menu inteiro e a página sem casa.
+  const semCasa = casas !== null && casas.length === 0;
 
   if (semCasa) {
     return (
@@ -221,7 +222,7 @@ export default async function FerramentasPage() {
 
         {/* E1472 (1): importar o calendário do Airbnb/Booking tem a página dele (antes caía em Meus imóveis). */}
         <Link href={IMPORTAR_CALENDARIO.href} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
-          Importar calendário do Airbnb ou Booking
+          {IMPORTAR_CALENDARIO.rotulo}
           <ArrowRight className="h-4 w-4" />
         </Link>
 
