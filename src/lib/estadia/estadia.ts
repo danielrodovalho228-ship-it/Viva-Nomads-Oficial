@@ -4,7 +4,7 @@
   Datas no calendário de Brasília: o "hoje" sai de diaBRT(agora), nunca do dia em UTC. Entrada e saída usam a
   mesma fonte dos blocos (periodoDosBlocos) e o mesmo horário do imóvel que o prazo da conferência de entrada.
 */
-import { HORARIO_SAIDA_A_COMBINAR } from "./hora-da-entrada.ts";
+import { textoHoraSaida } from "./hora-da-entrada.ts";
 import { diasInclusivos, periodoDosBlocos } from "../contrato-blocos.ts";
 import { prazoConferenciaEntrada, textoPrazoConferencia } from "../conferencia.ts";
 import { diaBRT } from "../datas-brasilia.ts";
@@ -44,10 +44,14 @@ export interface PeriodoEstadia {
   fim: string | null;
   /**
    * E1230 (ORDENS-DUET 1207 e 1300): a hora de ENTRADA que esta pessoa pode ver — a das instruções do contrato (o leitor
-   * único horaDeEntrada), e para o morador só depois das duas assinaturas (horaParaQuemVe). Vazio = "a combinar". A saída
-   * não tem hora (HORARIO_SAIDA_A_COMBINAR).
+   * único horaDeEntrada), e para o morador só depois das duas assinaturas (horaParaQuemVe). Vazio = "a combinar".
    */
   checkinAfter?: string | null;
+  /**
+   * E1240, fatia 2: a hora de SAÍDA que esta pessoa pode ver: a das instruções do contrato (o leitor horaDeSaida), pela
+   * mesma porta da entrada. Vazio = "horário a combinar com o proprietário". Nunca a coluna do anúncio.
+   */
+  horaSaida?: string | null;
   /**
    * E1238 (ORDEM-DUET 1207): o prazo de cada conferência, PRONTO do servidor (o gravado quando ela nasceu, ou a mesma
    * regra com a hora das instruções de entrada — periodoComPrazos, data/estadia.ts).
@@ -72,8 +76,8 @@ export function textoEntrada(p: PeriodoEstadia): string {
 export function textoSaida(p: PeriodoEstadia): string {
   const saida = saidaPeloFim(p.fim);
   if (!saida) return "Saída: a definir";
-  // E1230 (ORDEM-DUET 1207, decisão 2): a saída mostra-se sem hora — o campo de saída do contrato é o E1240.
-  return `Saída em ${ddmmaaaa(saida)}, ${HORARIO_SAIDA_A_COMBINAR}`;
+  // E1240, fatia 2: a hora de saída das instruções do contrato; sem ela, "horário a combinar com o proprietário".
+  return `Saída em ${ddmmaaaa(saida)}, ${textoHoraSaida(p.horaSaida)}`;
 }
 
 /** Status do contrato que encerram a estadia (fora "ativo"). */

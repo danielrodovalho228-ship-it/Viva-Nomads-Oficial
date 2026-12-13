@@ -1,5 +1,6 @@
-import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarAdmin, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { abrirGrupo, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /**
  * T403 — NAV-A (24/10): a barra verde é a única navegação de trabalho; a Conta é só a pessoa. 390 e 1280.
@@ -46,19 +47,6 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
   const semRolagemLateral = async (p: Page) =>
     expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 
-  const quantas = (barra: Locator, href: string) => barra.locator(`a[href="${href}"]`).count();
-  /**
-   * MENUS-5 (25/10): fora do /admin não há barra lateral nem gaveta — a navegação é o topo (abas, sino e "Conta ▾") no
-   * computador e o topo do celular (sino e avatar da Conta). Abre a Conta e devolve o topo visível (o menu mora nele).
-   */
-  async function navegacao(p: Page, w: number): Promise<Locator> {
-    const topo = (w === 1280 ? p.locator("header[data-papel]") : p.getByTestId("topo-celular")).filter({ visible: true }).first();
-    await topo.waitFor({ timeout: 20_000 });
-    await topo.locator('button[aria-haspopup="menu"]').first().click();
-    await topo.getByRole("menu").waitFor({ timeout: 15_000 });
-    return topo;
-  }
-
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: a Conta só tem a pessoa (também para o admin)`, async ({ browser }) => {
       for (const [quem, email] of [["morador", morador.email], ["admin", admin.email]] as const) {
@@ -82,29 +70,37 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
       }
     });
 
-    // Asserção alterada (E1404, 11/12): o topo do painel saiu do celular (a 390 o sino é a contagem na aba Conta e o
-    // Painel admin está nos Atalhos da tela Conta, conferidos no caso 1); o topo do celular segue a 768.
-    const largura = w === 390 ? 768 : w;
-    test(`2. a ${largura} px: a navegação (topo e Conta) de morador, dono e admin`, async ({ browser }) => {
+    // Asserção alterada (E1427, menu único, 11/12): a navegação é a faixa (sino, foto, ≡) e o menu que o ≡ abre, a mesma
+    // nas duas larguras. Antes (E1404): o topo do painel a 768 e 1280, com o menu do avatar.
+    test(`2. a ${w} px: a navegação (faixa e menu) de morador, dono e admin`, async ({ browser }) => {
       for (const [quem, email] of [["morador", morador.email], ["dono", dono.email], ["admin", admin.email]] as const) {
-        const p = await abrir(browser, email, largura, "/dashboard");
-        const barra = await navegacao(p, largura);
-        // E176: o avatar é curto (Minha conta · Modo · Ajuda · Sair); as verificações moram na Conta ("Segurança e
-        // verificações"). Na navegação fica o sino, que leva às Notificações (página única).
-        // E444: o sino é um botão que abre o painel de avisos ("Ver todas" leva às Notificações) — não um link.
-        expect(await barra.locator('button[aria-label^="Notificações"]').count(), `${quem}: o sino`).toBe(1);
-        // MENUS-5, item 3: as Ferramentas saíram da Conta (o dono as acha no Início).
-        expect(await quantas(barra, "/dashboard/ferramentas"), `${quem}: sem Ferramentas na navegação`).toBe(0);
-        const doAdmin = [await quantas(barra, "/admin"), await quantas(barra, "/admin/agentes#aprovacoes")];
+        const p = await abrir(browser, email, w, "/dashboard");
+        await expect(faixa(p)).toBeVisible({ timeout: 20_000 });
+        // E444: o sino é um botão que abre o painel de avisos ("Ver todas" leva às Notificações) — não um link. Um só.
+        expect(await faixa(p).locator('button[aria-label^="Notificações"]').count(), `${quem}: o sino`).toBe(1);
+        const destinos = await enderecosDoMenu(p);
+        // MENUS-5, item 3: as Ferramentas antigas (/dashboard/ferramentas) não eram destino da navegação.
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, nenhuma
+        // ocorrência de /dashboard/ferramentas no menu. O mockup traz "Todas as ferramentas" dentro de "Ferramentas do
+        // proprietário" (grupo de toda a conta). Agora: exatamente uma ocorrência, e só como essa folha do grupo — nunca um
+        // item solto "Ferramentas" na lista.
+        expect(destinos.filter((h) => h === "/dashboard/ferramentas"), `${quem}: Todas as ferramentas, uma vez`).toEqual(["/dashboard/ferramentas"]);
+        await expect(painelDoMenu(p).locator('[data-testid="mu-item"][data-href="/dashboard/ferramentas"]'), `${quem}: sem item solto de Ferramentas`).toHaveCount(0);
+        const doDono = await abrirGrupo(p, "ferramentas-proprietario");
+        await expect(doDono.locator('[data-href="/dashboard/ferramentas"]'), `${quem}: a folha do grupo`).toContainText("Todas as ferramentas");
+        // Cada destino aparece uma vez só no menu.
+        expect(destinos.length, `${quem}: destinos repetidos`).toBe(new Set(destinos).size);
+        const doAdmin = [destinos.filter((h) => h === "/admin").length, destinos.filter((h) => h === "/admin/agentes#aprovacoes").length];
         if (quem === "admin") {
-          // ADMIN-1: no /dashboard o admin vê só "Painel admin"; "Equipe e aprovações" saiu da barra (aba no ADMIN-2).
+          // ADMIN-1: no /dashboard o admin vê UMA porta para o /admin ("Área da equipe", E1427); nada de "Equipe e aprovações".
           expect(doAdmin).toEqual([1, 0]);
-          await expect(barra.locator('a[href="/admin"]')).toHaveText("Painel admin");
+          await expect(painelDoMenu(p).locator('[data-href="/admin"]')).toContainText("Área da equipe");
         } else {
           expect(doAdmin, quem).toEqual([0, 0]);
         }
+        await p.keyboard.press("Escape");
         await semRolagemLateral(p);
-        await p.screenshot({ path: `${SAIDA}/t403-barra-${quem}-${largura}.png` });
+        await p.screenshot({ path: `${SAIDA}/t403-menu-${quem}-${w}.png` });
         await p.context().close();
       }
     });
