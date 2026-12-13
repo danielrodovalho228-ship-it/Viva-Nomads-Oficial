@@ -10,7 +10,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const acesso = (await import("./acesso-documento.ts").catch(() => null)) as typeof import("./acesso-documento.ts") | null;
@@ -61,5 +61,8 @@ test("S4 só a rota das partes assina a ligação a um PDF de documento", () => 
   const quem = ts("src").filter((f) => /urlAssinadaDoDocumento\(/.test(readFileSync(f, "utf8")) && !f.endsWith("fiscal/emitir.ts"));
   assert.deepEqual(quem, ["src/app/api/documentos/[id]/route.ts"]);
   const assinam = ts("src").filter((f) => /from\(BUCKET_DOCUMENTOS\)\.createSignedUrl/.test(readFileSync(f, "utf8")));
-  assert.deepEqual(assinam, ["src/lib/fiscal/emitir.ts"]);
+  // ASSERÇÃO ALTERADA (S4 alargado, ordem do Gerente para a junção com o #4622): o anexo do contador da fatia 3 também
+  // assina, só para as partes (a sua rota confere o proprietário ou o morador). Fica na lista quando existe.
+  const ANEXO_CONTADOR = "src/lib/fiscal/anexo-contador-servidor.ts";
+  assert.deepEqual(assinam, [...(existsSync(ANEXO_CONTADOR) ? [ANEXO_CONTADOR] : []), "src/lib/fiscal/emitir.ts"]);
 });
