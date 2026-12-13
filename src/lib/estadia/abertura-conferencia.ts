@@ -5,7 +5,7 @@
   Fica de fora o que não tem fonte real: o raio do endereço, a contagem de itens do inventário e o tempo estimado.
   O nome do proprietário não está na leitura da estadia: aparece o papel, nunca um nome inventado.
 */
-import { JANELA_ENTRADA_HORAS, ROTULO_ESTADO_CONFERENCIA, estadoConferenciaLista, textoPrazoConferencia, type ParteConferencia, type RespostaConferencia, type TipoConferencia } from "../conferencia.ts";
+import { JANELA_ENTRADA_HORAS, JANELA_SAIDA_HORAS, ROTULO_ESTADO_CONFERENCIA, estadoConferenciaLista, textoPrazoConferencia, type ParteConferencia, type RespostaConferencia, type TipoConferencia } from "../conferencia.ts";
 import type { FichaDentro } from "../ficha-dentro/ficha-dentro.ts";
 import { HREF_ESTADIA, type PapelEstadia } from "./estadia.ts";
 
@@ -53,11 +53,18 @@ export interface AberturaConferencia {
   botao: { rotulo: string; href: string };
 }
 
+/** Os mesmos estados em que o servidor aceita itens (conferencia-actions: STATUS_ENTRADA e STATUS_SAIDA). */
+export const STATUS_ABERTURA_ENTRADA: readonly string[] = ["ativo"];
+export const STATUS_ABERTURA_SAIDA: readonly string[] = ["ativo", "concluido", "encerrado_sem_renovacao"];
+
 const prazoValido = (iso: string | null) => (iso && Number.isFinite(new Date(iso).getTime()) ? iso : null);
 
 export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia | null {
-  // A saída é a tela 4. A entrada só existe no contrato ativo, assinado pelas duas partes (como a conferência de sempre).
-  if (p.tipo !== "entrada" || !p.assinadoPorAmbos || p.status !== "ativo") return null;
+  // Como a conferência de sempre: as duas assinaturas; a entrada só no contrato ativo; a saída (tela 4) também depois
+  // do fim do contrato (STATUS_SAIDA do servidor).
+  if (!p.assinadoPorAmbos || !(p.tipo === "entrada" ? STATUS_ABERTURA_ENTRADA : STATUS_ABERTURA_SAIDA).includes(p.status)) return null;
+  const saida = p.tipo === "saida";
+  const horas = saida ? JANELA_SAIDA_HORAS : JANELA_ENTRADA_HORAS;
   const respostas = p.conferencia?.respostas ?? [];
   const itens = p.conferencia?.itens ?? [];
   const estado = estadoConferenciaLista(!!p.conferencia, respostas);
@@ -72,16 +79,16 @@ export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia |
   numeros.push({ rotulo: "Registrados pela outra parte", valor: String(itens.length - meus) });
 
   return {
-    titulo: "Vistoria de entrada",
+    titulo: saida ? "Vistoria de saída" : "Vistoria de entrada",
     subtitulo: p.imovel.cidade ? `${p.imovel.titulo} · ${p.imovel.cidade}` : p.imovel.titulo,
     estado: ROTULO_ESTADO_CONFERENCIA[estado],
     momento: {
-      rotulo: "Entrada",
+      rotulo: saida ? "Saída" : "Entrada",
       texto: !prazo
         ? null
         : p.janelaEncerrada
-          ? `O prazo de ${JANELA_ENTRADA_HORAS} horas para registrar já terminou.`
-          : `Você tem ${JANELA_ENTRADA_HORAS} horas depois da entrada para registrar: ${textoPrazoConferencia(prazo)}.`,
+          ? `O prazo de ${horas} horas para registrar já terminou.`
+          : `Você tem ${horas} horas depois da ${saida ? "saída" : "entrada"} para registrar: ${textoPrazoConferencia(prazo)}.`,
     },
     quem: [
       { rotulo: "Morador", nome: p.morador, texto: "Registra o que vê, cômodo por cômodo, e confirma ou contesta o registro do proprietário.", voce: p.papel === "inquilino" },

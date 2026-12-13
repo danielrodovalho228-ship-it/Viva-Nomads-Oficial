@@ -85,10 +85,19 @@ export function RoteiroConferencia({ roteiro: r, subtitulo }: { roteiro: Roteiro
 
 /** Check-in, tela 3: os itens já registrados num cômodo (dos dois lados), com o estado de cada um. */
 export function ItensDoComodo({ captura: c }: { captura: CapturaComodo }) {
-  if (c.itens.length === 0) return <p className="text-sm text-muted" data-testid="comodo-vazio">Nenhum item registrado neste cômodo ainda.</p>;
+  return <ListaItens itens={c.itens} vazio="Nenhum item registrado neste cômodo ainda." testid="comodo-itens" />;
+}
+
+/** Check-in, tela 4: o que se registrou neste cômodo na conferência de entrada (para comparar com a saída). */
+export function ItensNaEntrada({ captura: c }: { captura: CapturaComodo }) {
+  return <ListaItens itens={c.naEntrada} vazio="Nada foi registrado neste cômodo na vistoria de entrada." testid="comodo-na-entrada" />;
+}
+
+function ListaItens({ itens, vazio, testid }: { itens: CapturaComodo["itens"]; vazio: string; testid: string }) {
+  if (itens.length === 0) return <p className="text-sm text-muted" data-testid={`${testid}-vazio`}>{vazio}</p>;
   return (
-    <ul className="divide-y divide-divisor" data-testid="comodo-itens">
-      {c.itens.map((i) => (
+    <ul className="divide-y divide-divisor" data-testid={testid}>
+      {itens.map((i) => (
         <li key={i.id} className="flex items-start gap-3 py-3">
           {i.fotoUrl && (
             <img src={i.fotoUrl} alt={`Foto: ${i.descricao}`} draggable={false} className="h-14 w-14 shrink-0 select-none rounded-lg object-cover" />

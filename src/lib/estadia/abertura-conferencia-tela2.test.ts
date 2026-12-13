@@ -107,11 +107,11 @@ test("o botão e o estado acompanham a conferência; o prazo encerrado é dito",
   assert.equal(aberturaDaConferencia({ ...BASE, prazoEm: "lixo" })!.momento.texto, null);
 });
 
-test("só abre com as duas assinaturas, contrato ativo e tipo entrada (a saída é a tela 4)", () => {
+test("só abre com as duas assinaturas e o contrato ativo; a entrada nunca depois do fim (Asserção alterada (tela 4): a saída abre)", () => {
   assert.equal(aberturaDaConferencia({ ...BASE, assinadoPorAmbos: false }), null);
   assert.equal(aberturaDaConferencia({ ...BASE, status: "aguardando_assinatura" }), null);
   assert.equal(aberturaDaConferencia({ ...BASE, status: "concluido" }), null, "a entrada só aparece no contrato ativo, como na conferência de sempre");
-  assert.equal(aberturaDaConferencia({ ...BASE, tipo: "saida" }), null);
+  assert.equal(aberturaDaConferencia({ ...BASE, tipo: "saida" })!.titulo, "Vistoria de saída", "Asserção alterada (tela 4): a saída abre; e (CK-22) diz vistoria");
 });
 
 test("a tela 1 passa a apontar para esta abertura", () => {
@@ -126,7 +126,7 @@ test("a página: lê pela estadia (quem não é parte vê 404), pela conferênci
   const f = fonteSemComentarios(ler(ROTA));
   assert.match(f, /carregarEstadia\(contratoId\)/);
   assert.match(f, /notFound\(\)/);
-  assert.match(f, /tipo !== "entrada"\) notFound\(\)/, "a saída (tela 4) ainda não abre aqui");
+  assert.match(f, /\(tipo !== "entrada" && tipo !== "saida"\)\) notFound\(\)/, "Asserção alterada (tela 4): entrada ou saída; outro tipo, 404");
   assert.match(f, /conferenciasDoContrato\(contratoId\)/);
   assert.match(f, /fichaDaConferencia\(contratoId\)/);
   assert.match(f, /aberturaDaConferencia\(/);

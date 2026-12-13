@@ -127,3 +127,23 @@ test("CK-22: na página do contrato, a secção da vistoria (o destino de 'Confe
   const f = ler("src/components/contrato/contrato-detalhe.tsx");
   assert.match(f, /<h2 className="font-title text-base font-semibold text-ink">Vistoria de entrada e saída<\/h2>/);
 });
+
+// ---- Tela 4 (a saída) ----
+test("CK-22 (tela 4): a abertura da saída diz Vistoria de saída e Começar a vistoria", () => {
+  const saida = aberturaDaConferencia({
+    tipo: "saida",
+    papel: "inquilino",
+    status: "ativo",
+    assinadoPorAmbos: true,
+    contratoId: "c1",
+    imovel: { titulo: "Casa", cidade: null },
+    morador: "Marina",
+    ficha: null,
+    banheiros: null,
+    conferencia: null,
+    prazoEm: null,
+    janelaEncerrada: false,
+  });
+  assert.equal(saida?.titulo, "Vistoria de saída");
+  assert.equal(saida?.botao.rotulo, "Começar a vistoria");
+});
