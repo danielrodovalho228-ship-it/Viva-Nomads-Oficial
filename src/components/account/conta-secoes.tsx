@@ -23,8 +23,8 @@ import { getNascimento, salvarNascimento } from "@/lib/data/nascimento-actions";
 import { AVISO_NASCIMENTO_FALHOU, mascararNascimento, validarNascimento } from "@/lib/conta/nascimento";
 import { PILULA_EMAIL } from "@/lib/perfil/espelho";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
-import { removerTodosPushTokens } from "@/lib/data/push-actions";
-import { ESCOPO_SAIR_DE_TODOS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
+import { removerPushTokensDosOutros, removerTodosPushTokens } from "@/lib/data/push-actions";
+import { ESCOPO_FECHAR_OUTRAS, ESCOPO_SAIR_DE_TODOS, TEXTO_FECHAR_OUTRAS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
 
 
 /*
@@ -647,6 +647,60 @@ export function SairDeTodosAparelhos() {
       >
         <LogOut className="h-4 w-4" /> {TEXTO_SAIR_DE_TODOS.titulo}
       </ConfirmarNaPagina>
+      {erro && (
+        <p role="alert" className="mt-3 text-sm text-red-600">
+          {erro}
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * Segurança F1 — "Fechar as outras sessões": os outros aparelhos saem (signOut com scope "others") e deixam de receber
+ * as notificações (os tokens deles saem antes, ainda com sessão); ESTE aparelho continua com a sessão aberta.
+ */
+export function FecharOutrasSessoes() {
+  const [erro, setErro] = useState<string | null>(null);
+  const [feito, setFeito] = useState(false);
+
+  async function fecharOutras() {
+    setErro(null);
+    setFeito(false);
+    const supabase = createClient();
+    if (!supabase) return;
+    let tokenDeste: string | null = null;
+    try {
+      tokenDeste = localStorage.getItem("vn-push-token");
+    } catch {
+      /* segue sem o token deste aparelho */
+    }
+    await removerPushTokensDosOutros(tokenDeste).catch(() => {});
+    const { error } = await supabase.auth.signOut({ scope: ESCOPO_FECHAR_OUTRAS });
+    if (error) {
+      setErro(TEXTO_FECHAR_OUTRAS.erro);
+      return;
+    }
+    setFeito(true);
+  }
+
+  return (
+    <Panel title={TEXTO_FECHAR_OUTRAS.titulo} className="mt-6">
+      <p className="text-sm text-muted">{TEXTO_FECHAR_OUTRAS.explicacao}</p>
+      <ConfirmarNaPagina
+        className="mt-4"
+        aviso={TEXTO_FECHAR_OUTRAS.aviso}
+        confirmar={TEXTO_FECHAR_OUTRAS.confirmar}
+        onConfirmar={fecharOutras}
+        testid="fechar-outras"
+      >
+        <LogOut className="h-4 w-4" /> {TEXTO_FECHAR_OUTRAS.titulo}
+      </ConfirmarNaPagina>
+      {feito && (
+        <p role="status" className="mt-3 text-sm text-ink" data-testid="fechar-outras-feito">
+          {TEXTO_FECHAR_OUTRAS.feito}
+        </p>
+      )}
       {erro && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {erro}

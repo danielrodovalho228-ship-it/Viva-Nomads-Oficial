@@ -6795,6 +6795,13 @@
       ],
       "specs": []
     },
+    "src/lib/data/push-actions.ts#removerPushTokensDosOutros": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/push-actions.ts#removerTodosPushTokens": {
       "personas": [
         "inquilino",
