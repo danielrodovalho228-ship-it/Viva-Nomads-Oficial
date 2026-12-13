@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { fotoDaFaixa } from "../fixtures/menu-unico";
 
 /**
  * Rodada da vigia 24/10 (Pista C): re-teste dos instáveis do #1230 (run 40072532185) e do #1232 (run 40075189536).
@@ -149,7 +150,9 @@ test.describe("T361 — CONTA-A: correções do QA (C1–C7)", () => {
       // Fora da Conta, o cabeçalho mostra a foto nova.
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
       // E176: o selo do cabeçalho é o botão da Conta (conta-<px>), que traz a foto nova.
-      await expect(p.locator('[data-testid^="conta-"] img').first()).toBeAttached({ timeout: 20_000 });
+      // Asserção alterada (E1427, menu único, Daniel 11/12): o botão da Conta saiu; a foto do cabeçalho é a bolinha da faixa
+      // (mu-foto), que leva ao Perfil.
+      await expect(fotoDaFaixa(p).locator("img")).toBeAttached({ timeout: 20_000 });
       await p.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
       await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       // Volta ao estado sem foto para o próximo tamanho começar igual.

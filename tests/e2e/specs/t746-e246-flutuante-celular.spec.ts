@@ -3,6 +3,8 @@ import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { comPrecos } from "../fixtures/precos";
 import { SERVICOS_ESCONDIDOS, comServicos } from "../fixtures/servicos-publicos";
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 
 /*
   T746 — E246 (vigia, 31/10), guarda permanente: o botão flutuante "Fale com a Viva" nunca senta sobre texto ou
@@ -39,8 +41,8 @@ test.describe("T746 — E246: sem flutuante no celular; desktop intacto", () => 
         await page.goto("/parceiros/fotografos", { waitUntil: "domcontentloaded" });
         await page.screenshot({ path: `${SAIDA}/t746-fotografos-390.png` });
       }
-      // Asserção alterada (E1404, 11/12): sem a barra do topo no celular, o caminho do Fale com a Viva é o rodapé (antes: o menu ☰ do topo).
-      await expect(page.locator("footer").getByRole("link", { name: "Fale com a Viva", exact: true })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
+      await page.getByTestId("nav-menu").click();
+      await expect(page.getByTestId("nav-menu-lista").getByRole("link", { name: "Fale com a Viva" })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
     });
   });
 

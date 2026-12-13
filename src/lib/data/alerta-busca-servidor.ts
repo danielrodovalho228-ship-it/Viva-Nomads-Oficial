@@ -109,7 +109,11 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
       // é só do interruptor, E1316). Antes ficava pendente e cada dia entrava um aviso novo com o ciclo do dia, descartado
       // outra vez, para sempre.
       if (await avisoDaBuscaDescartado(admin, b.usuario_id, l.imovel_id, l.criado_em)) {
-        const { error: erroFecho } = await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
+        // V3: fecha como descartado (descartado_em, 0408) junto com enviado_em; antes da 0408 aplicada, só enviado_em.
+        const quando = new Date().toISOString();
+        const fechar = (marca: Record<string, string>) => admin.from("alertas_busca_envios").update(marca).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
+        let { error: erroFecho } = await fechar({ enviado_em: quando, descartado_em: quando });
+        if (erroFecho && (erroFecho.code === "42703" || erroFecho.code === "PGRST204")) ({ error: erroFecho } = await fechar({ enviado_em: quando }));
         if (erroFecho) console.error("[alerta-busca] fecho do par descartado falhou", { codigo: erroFecho.code });
         continue;
       }
