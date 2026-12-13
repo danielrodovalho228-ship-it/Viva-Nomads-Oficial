@@ -97,6 +97,16 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await bloco.screenshot({ path: `${SAIDA}/t464-guia-no-bloco-${w}.png` });
       await page.screenshot({ path: `${SAIDA}/t464-inicio-sem-anuncio-${w}.png`, fullPage: true });
+      // Cura da Pista 3 (#4662): sem casa, o Início e "Todas as ferramentas" mostram só as de decidir (como o menu).
+      await expect(page.getByTestId("inicio-dono-atalho-simulador")).toBeVisible();
+      for (const id of ["ganhos", "agenda", "recibos"]) await expect(page.getByTestId(`inicio-dono-atalho-${id}`)).toHaveCount(0);
+      await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
+      const decidir = page.locator('[data-testid="ferramentas-grupo"][data-grupo="decidir"]');
+      await expect(decidir.getByTestId("ferramenta-card").first()).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('[data-testid="ferramentas-grupo"][data-grupo="dia"] [data-testid="ferramenta-card"]')).toHaveCount(0);
+      await expect(page.locator('a[href="/dashboard/ferramentas/ganhos"][data-testid="ferramenta-card"]')).toHaveCount(0);
+      // E1471 F4: no lugar dos cartões do dia a dia, o aviso e o convite a anunciar.
+      await expect(page.getByTestId("ferramentas-sem-casa")).toBeVisible();
       await page.context().close();
     });
   }

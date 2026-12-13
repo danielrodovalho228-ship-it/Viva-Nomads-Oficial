@@ -99,3 +99,19 @@ test("A1 Agenda: com um imóvel só, o cartão do calendário (com o aviso do li
   assert.match(e, /mensagemDoOutroLink\(r\)/);
   assert.match(AVISO_ANTES_DE_GERAR, /deixa de funcionar/);
 });
+
+// Cura da Pista 3 (#4674, mordida em 3eb51a8b): os dois mutantes vivos de dia-a-dia.ts.
+test("G3 F7: um mês com R$ 1 registrado não é mês vazio — vazio é só o mês sem nada", () => {
+  const m = seisMesesDeGanhos([{ status: "ativo", pagamentos: [pg("aluguel", 1, "2026-11-10")] }], "2026-12-12");
+  assert.equal(m[4].mes, "2026-11");
+  assert.equal(m[4].valor, 1);
+  assert.equal(m[4].vazio, false);
+  assert.equal(m[5].vazio, true);
+});
+
+test("G4 F8: um pagamento negativo (estorno lançado com sinal) não soma nem desconta nos Ganhos", () => {
+  const m = seisMesesDeGanhos([{ status: "ativo", pagamentos: [pg("aluguel", 3000, "2026-12-05"), pg("aluguel", -3000, "2026-12-06"), pg("aluguel", -500, "2026-11-02")] }], "2026-12-12");
+  assert.equal(m[5].valor, 3000);
+  assert.equal(m[4].valor, 0);
+  assert.equal(m[4].vazio, true);
+});

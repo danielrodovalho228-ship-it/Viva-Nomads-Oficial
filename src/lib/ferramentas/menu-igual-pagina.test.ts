@@ -48,7 +48,9 @@ test("M3 o grupo Ferramentas do menu é a página: os mesmos nomes, na mesma ord
 
 test("M4 a página lê a mesma regra de 'tem casa' do menu (qualquer imóvel da conta, como temImovelAnunciado) e mostra Importar calendário pelo nome", () => {
   const p = ler(PAGINA);
-  assert.match(p, /const semCasa = casas !== null && casas\.length === 0;/);
+  // Na junção com a cura da Pista 3 (#4662): a página lê a PRÓPRIA função do menu (temImovelAnunciado).
+  assert.match(p, /const temImovel = await temImovelAnunciado\(\{ exigir: true \}\)\.catch\(\(\) => true\);/);
+  assert.match(p, /const semCasa = !temImovel;/);
   assert.doesNotMatch(p, /casasParaComparar/);
   assert.match(p, /data-testid="atalho-importar-calendario"[^>]*>\s*\{IMPORTAR_CALENDARIO\.rotulo\}/);
   assert.doesNotMatch(p, /Importar calendário do Airbnb ou Booking/);
