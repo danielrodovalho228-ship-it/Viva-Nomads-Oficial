@@ -24,7 +24,8 @@ import { AVISO_NASCIMENTO_FALHOU, mascararNascimento, validarNascimento } from "
 import { PILULA_EMAIL } from "@/lib/perfil/espelho";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { removerPushTokensDosOutros, removerTodosPushTokens } from "@/lib/data/push-actions";
-import { ESCOPO_FECHAR_OUTRAS, ESCOPO_SAIR_DE_TODOS, TEXTO_FECHAR_OUTRAS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
+import { ESCOPO_SAIR_DE_TODOS, TEXTO_FECHAR_OUTRAS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
+import { fecharOutrasSessoes } from "@/lib/sessao/fechar-outras";
 
 
 /*
@@ -669,15 +670,13 @@ export function FecharOutrasSessoes() {
     setFeito(false);
     const supabase = createClient();
     if (!supabase) return;
-    let tokenDeste: string | null = null;
-    try {
-      tokenDeste = localStorage.getItem("vn-push-token");
-    } catch {
-      /* segue sem o token deste aparelho */
-    }
-    await removerPushTokensDosOutros(tokenDeste).catch(() => {});
-    const { error } = await supabase.auth.signOut({ scope: ESCOPO_FECHAR_OUTRAS });
-    if (error) {
+    // Cura da Pista 3 (#4714): o passo a passo e o resultado vêm de fecharOutrasSessoes (testada com dependências falsas).
+    const r = await fecharOutrasSessoes({
+      tokenDeste: () => localStorage.getItem("vn-push-token"),
+      removerDosOutros: removerPushTokensDosOutros,
+      signOut: (o) => supabase.auth.signOut(o),
+    });
+    if (r === "erro") {
       setErro(TEXTO_FECHAR_OUTRAS.erro);
       return;
     }
