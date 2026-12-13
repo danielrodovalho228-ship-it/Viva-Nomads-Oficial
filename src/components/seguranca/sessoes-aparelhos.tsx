@@ -49,7 +49,7 @@ export function SessoesAparelhos() {
   const outras = lista?.filter((x) => !x.atual).length ?? 0;
 
   return (
-    <Panel title={TEXTOS_SESSOES.titulo} className="mt-6" data-testid="sessoes-aparelhos" aria-busy={!lista && !falhou}>
+    <Panel id="sessoes" title={TEXTOS_SESSOES.titulo} className="mt-6" data-testid="sessoes-aparelhos" aria-busy={!lista && !falhou}>
       <p className="text-sm text-muted">{TEXTOS_SESSOES.explicacao}</p>
       {falhou && <p className="mt-3 text-sm text-ink">{TEXTOS_SESSOES.falhou}</p>}
       {lista && (

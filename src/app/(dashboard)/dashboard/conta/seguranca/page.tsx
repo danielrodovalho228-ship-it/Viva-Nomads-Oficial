@@ -3,6 +3,7 @@ import { ChangePassword, FecharOutrasSessoes, SairDeTodosAparelhos } from "@/com
 import { ConfiancaLista } from "@/components/account/conta-blocos";
 import { DuasEtapasPanel } from "@/components/seguranca/duas-etapas";
 import { SessoesAparelhos } from "@/components/seguranca/sessoes-aparelhos";
+import { EstadoDeRelance } from "@/components/seguranca/estado-relance";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
 export const metadata = { title: "Segurança e verificações", robots: { index: false } };
@@ -11,6 +12,7 @@ export const metadata = { title: "Segurança e verificações", robots: { index:
  * Conta → Segurança e verificações (E176 parte 2: item próprio no menu da Conta; antes, subtela de Privacidade). O endereço fica
  * o mesmo: o portão do admin manda ativar o 2FA aqui (CAMINHO_ATIVAR_2FA). E66 (QA 24/10): a lista de confiança (e-mail,
  * celular, identidade, LinkedIn, duas etapas, senha), que o desenho perfil-05 não tem na Privacidade, mora aqui.
+ * Segurança F1c: "Acesso e segurança" (o estado de relance) no topo.
  * Segurança F1b: "Sessões e aparelhos" (cada sessão aberta, Fechar e Não fui eu) vem antes dos botões de saída.
  * Segurança F1: "Fechar as outras sessões" (este aparelho fica) vem antes do "Sair de todos".
  * E391 (1): "Sair de todos os aparelhos" mora aqui, separado do "Sair" do menu da Conta (que é só deste aparelho).
@@ -19,6 +21,7 @@ export default async function SegurancaPage({ searchParams }: { searchParams: Pr
   const { obrigatorio, redirect } = await searchParams;
   return (
     <CascaConta ativo="seguranca" subtitulo="Troque a senha, ative a verificação em duas etapas e confira as verificações da conta.">
+      <EstadoDeRelance />
       <DuasEtapasPanel obrigatorio={obrigatorio === "admin"} destino={safeInternalPath(redirect, "/admin")} />
       <ChangePassword />
       <SessoesAparelhos />

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2473 — Segurança F1b: Conta › Segurança › Sessões e aparelhos (migração 0417). Duas sessões da mesma conta (A e B):
+  T2473 — Segurança F1b e F1c (estado de relance): Conta › Segurança › Sessões e aparelhos (migração 0417). Duas sessões da mesma conta (A e B):
   A vê as duas, a dela marcada "Este aparelho" e sem botões; "Não fui eu" na de B fecha-a, pede para trocar a senha e,
   depois de recarregar, só resta a de A. (B perde o acesso quando o acesso atual vence — até 2 h — por isso a spec não
   espera B sair.) Unitários: src/lib/seguranca/sessoes*.test.ts. VERMELHO PENDENTE DE LABORATÓRIO.
@@ -32,6 +32,9 @@ test.describe("T2473 — Segurança F1b: sessões e aparelhos", () => {
       await a.goto("/dashboard/conta/seguranca", { waitUntil: "domcontentloaded" });
       const painel = a.getByTestId("sessoes-aparelhos");
       await expect(painel.locator("li")).toHaveCount(2, { timeout: 20_000 });
+      // F1c: o estado de relance no topo conta a outra sessão e pede atenção.
+      await expect(a.getByTestId("relance-sessoes")).toContainText("Este e mais 1 aparelho", { timeout: 20_000 });
+      await expect(a.getByTestId("relance-titulo")).toHaveText("Confira as outras sessões abertas");
       const minha = painel.locator("li").first();
       await expect(minha).toContainText("Este aparelho");
       await expect(minha.getByRole("button")).toHaveCount(0);
@@ -43,6 +46,7 @@ test.describe("T2473 — Segurança F1b: sessões e aparelhos", () => {
       await a.reload({ waitUntil: "domcontentloaded" });
       await expect(painel.locator("li")).toHaveCount(1, { timeout: 20_000 });
       await expect(a.getByTestId("sessoes-so-este")).toBeVisible();
+      await expect(a.getByTestId("relance-sessoes")).toContainText("Só este aparelho");
       expect(await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await a.context().close();
       await b.context().close();
