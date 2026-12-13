@@ -35,6 +35,8 @@ export default async function EstadiaConvidadoPage({ params }: { params: Promise
     inicio: v.periodo.inicio,
     fim: v.periodo.fim,
     checkinAfter: v.periodo.checkinAfter ?? null,
+    // E1240, fatia 2: a hora de saída das instruções do contrato (já com a porta das duas assinaturas).
+    horaSaida: v.periodo.horaSaida ?? null,
     // E1238: o prazo de cada conferência, pronto do servidor (o gravado, ou a regra com a hora das instruções).
     prazoEntradaEm: v.periodo.prazoEntradaEm ?? null,
     prazoSaidaEm: v.periodo.prazoSaidaEm ?? null,

@@ -38,9 +38,50 @@ export async function enfileirarProativo(
   return !error;
 }
 
-async function descartar(admin: Admin, ids: string[], motivo: string): Promise<void> {
-  if (!ids.length) return;
-  await admin.from("emails_proativos").update({ descartado_em: new Date().toISOString(), motivo_descarte: motivo }).in("id", ids).is("enviado_em", null);
+async function descartar(admin: Admin, usuarioId: string, linhas: Linha[], motivo: string): Promise<void> {
+  if (!linhas.length) return;
+  const quando = new Date().toISOString();
+  const { data: feitas, error } = await admin
+    .from("emails_proativos")
+    .update({ descartado_em: quando, motivo_descarte: motivo })
+    .in("id", linhas.map((l) => l.id))
+    .is("enviado_em", null)
+    .select("id");
+  if (error) return;
+  // V3: o aviso descartado fecha a sua origem (só as linhas que este descarte apanhou), para não ficar "na fila" para
+  // sempre nem voltar ao envio diário.
+  const minhas = new Set(((feitas ?? []) as { id: string }[]).map((f) => f.id));
+  await fecharOrigemDescartada(admin, usuarioId, linhas.filter((l) => minhas.has(l.id)), motivo, quando);
+}
+
+/**
+ * V3 — a origem do aviso descartado:
+ *  - pedido compatível: a linha de pedido_avisos ainda sem enviado_em passa a canal 'nenhum' com o motivo
+ *    "descartado_<motivo>" (o estado do admin lê-a como "sem envio"; o disparo diário só pega canal 'resumo');
+ *  - busca salva: o par de alertas_busca_envios da busca do aviso grava enviado_em e descartado_em (0408) no mesmo
+ *    instante, como o corte do E1316 (não volta ao envio diário e fica fora das contas). Antes da 0408 aplicada (coluna
+ *    em falta), só enviado_em. Uma escrita que falha deixa diagnóstico, sem ids nem dados pessoais; nunca lança.
+ */
+async function fecharOrigemDescartada(admin: Admin, usuarioId: string, linhas: Linha[], motivo: string, quando: string): Promise<void> {
+  const pedidos = linhas.filter((l) => l.evento === "pedido_compativel").map((l) => l.ref_id);
+  if (pedidos.length) {
+    const { error } = await admin
+      .from("pedido_avisos")
+      .update({ canal: "nenhum", motivo_nao_envio: `descartado_${motivo}` })
+      .eq("dono_id", usuarioId)
+      .in("pedido_id", pedidos)
+      .is("enviado_em", null);
+    if (error) console.error("[proativos] fecho do aviso de pedido descartado falhou", { linhas: pedidos.length, codigo: error.code });
+  }
+  const buscas = linhas.filter((l) => l.evento === "saved_search_match" && typeof l.extra?.busca_id === "string");
+  for (const l of buscas) {
+    const busca = String(l.extra!.busca_id);
+    const fechar = (marca: Record<string, string>) =>
+      admin.from("alertas_busca_envios").update(marca).eq("busca_id", busca).eq("imovel_id", l.ref_id).is("enviado_em", null);
+    const { error } = await fechar({ enviado_em: quando, descartado_em: quando });
+    if (error && (error.code === "42703" || error.code === "PGRST204")) await fechar({ enviado_em: quando });
+    else if (error) console.error("[proativos] fecho do par da busca descartado falhou", { codigo: error.code });
+  }
 }
 
 /** Quando saiu cada e-mail proativo da pessoa nos últimos 8 dias (um por envio_id). E375-B: o resumo semanal usa a mesma. */
@@ -226,7 +267,7 @@ export async function despacharProativos(admin: Admin, usuarioId: string, agora 
     const p = perfil as { email?: string | null; full_name?: string | null; pausada_em?: string | null; notif_categorias_desligadas?: string[] | null } | null;
     // Sem e-mail, avisos desligados, conta pausada ou "Sugestões e novidades" desligada: nada acumula para depois.
     if (!p?.email || contaPausada(p) || (p.notif_categorias_desligadas ?? []).includes(CATEGORIA_PROATIVOS)) {
-      await descartar(admin, pendentes.map((x) => x.id), "desligado");
+      await descartar(admin, usuarioId, pendentes, "desligado");
       return "desligado";
     }
 
@@ -239,7 +280,7 @@ export async function despacharProativos(admin: Admin, usuarioId: string, agora 
       const lote = escolherLote(pendentes);
       if (!lote) break;
       const { itens, descartes, dias } = await itensDoLote(admin, usuarioId, lote.evento, lote.itens, agora);
-      await descartar(admin, descartes, "indisponivel");
+      await descartar(admin, usuarioId, lote.itens.filter((l) => descartes.includes(l.id)), "indisponivel");
       if (!itens.length) {
         pendentes = pendentes.filter((x) => x.evento !== lote.evento);
         continue;

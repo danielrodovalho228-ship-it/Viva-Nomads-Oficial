@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2473 — Segurança F1b: Conta › Segurança › Sessões e aparelhos (migração 0417). Duas sessões da mesma conta (A e B):
+  T2491 (era t2473, renumerada: a main tem t2473-e1427) — Segurança F1b: Conta › Segurança › Sessões e aparelhos (migração 0417). Duas sessões da mesma conta (A e B):
   A vê as duas, a dela marcada "Este aparelho" e sem botões; "Não fui eu" na de B fecha-a, pede para trocar a senha e,
   depois de recarregar, só resta a de A. (B perde o acesso quando o acesso atual vence — até 2 h — por isso a spec não
   espera B sair.) Unitários: src/lib/seguranca/sessoes*.test.ts. VERMELHO PENDENTE DE LABORATÓRIO.
@@ -13,9 +13,9 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const contaDa = (w: number) => ({ email: `sessoes.t2473.${w}.${sufixo}@lab.vivanomads.test`, nome: "Sara Sessoes", role: "tenant" as const });
+const contaDa = (w: number) => ({ email: `sessoes.t2491.${w}.${sufixo}@lab.vivanomads.test`, nome: "Sara Sessoes", role: "tenant" as const });
 
-test.describe("T2473 — Segurança F1b: sessões e aparelhos", () => {
+test.describe("T2491 — Segurança F1b: sessões e aparelhos", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão, da chave de serviço e da 0417 aplicada).");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 

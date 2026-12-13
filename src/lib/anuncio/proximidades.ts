@@ -71,6 +71,21 @@ export function proximidadesVisiveis(lista: Proximity[]): ItemPerto[] {
   );
 }
 
+/** O raio que a nota do "O que há perto" pode prometer sem mentir: o do E1434 (2 km) quando tudo cabe nele. */
+export const RAIO_NOTA_PERTO_M = 2000;
+
+/**
+ * Defeito do Gerente (14/12, E1454 fatia 3): a nota prometia "a até 2 km" e o bloco mostrava um hospital a 3,4 km. A
+ * frase diz o raio REAL dos lugares que o bloco mostra — o texto aprovado do E1434 quando tudo cabe nos 2 km; senão,
+ * a maior distância mostrada, arredondada como a linha dela (textoDistancia). Lugar sem distância não conta.
+ */
+export function fraseDoRaio(mostrados: readonly ItemPerto[]): string {
+  const finitas = mostrados.map((i) => i.distanciaM).filter((d) => Number.isFinite(d));
+  const maior = Math.max(RAIO_NOTA_PERTO_M, ...finitas);
+  const raio = maior <= RAIO_NOTA_PERTO_M ? "a 2 km" : textoDistancia(maior);
+  return `Estas são as referências ${raio.replace(/^a /, "a até ")} do imóvel.`;
+}
+
 /**
  * Lista crua do anúncio. Sem nenhuma proximidade cadastrada, usa os espaços de trabalho que o dono já informou com a
  * distância (metros, calculada no cadastro deles) como "trabalho".
