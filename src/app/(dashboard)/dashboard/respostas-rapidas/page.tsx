@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { PageTitle, Panel } from "@/components/dashboard/primitives";
+import { PageTitle } from "@/components/dashboard/primitives";
 import { minhasRespostas } from "@/lib/data/respostas-actions";
-import { LIMITE_RESPOSTAS } from "@/lib/respostas/regras";
+import { CTX_RESPOSTAS } from "@/lib/ferramentas/respostas-tela";
 import { RespostasTela } from "./respostas-tela";
 
 export const metadata: Metadata = { title: "Respostas rápidas", robots: { index: false, follow: false } };
@@ -13,14 +13,7 @@ export default async function RespostasRapidasPage() {
   const respostas = await minhasRespostas({ exigir: true });
   return (
     <div className="space-y-4" data-testid="pagina-respostas-rapidas">
-      <PageTitle title="Respostas rápidas" subtitle={`Até ${LIMITE_RESPOSTAS} respostas para usar nas conversas com 1 toque.`} />
-      <Panel>
-        <p className="text-sm text-ink">
-          Na conversa, toque em <strong>Respostas rápidas</strong> e escolha uma: o texto entra no campo da mensagem e você confere antes de enviar. A mensagem para quem vai
-          pedir, do seu anúncio, aparece sempre como a primeira.
-        </p>
-        <p className="mt-1 text-sm text-muted">Telefone, e-mail, link de WhatsApp, rede social ou documento não podem ir no texto: a conversa fica registrada na Viva.</p>
-      </Panel>
+      <PageTitle title="Respostas rápidas" subtitle={CTX_RESPOSTAS} />
       <RespostasTela inicial={respostas} />
     </div>
   );
