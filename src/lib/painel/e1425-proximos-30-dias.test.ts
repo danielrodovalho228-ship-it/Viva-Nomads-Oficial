@@ -322,7 +322,7 @@ test("o bloco mora no Início do dono, lido no servidor só para quem tem imóve
   const dados = ler("app/(dashboard)/dashboard/inicio-dados.tsx");
   assert.match(dados, /imoveisDono\.length\s*\?\s*comLimite\(lerProximos30Dias\(agora\)/);
   assert.match(dados, /\.catch\(\(\): ProximosDoDono => \(\{ estado: "sem_leitura" \}\)\)/);
-  assert.match(dados, /dinheiro,\s*proximos,\s*\};/);
+  assert.match(dados, /dinheiro,\s*proximos,\s*(pendencias,\s*)?\};/);
   assert.match(ler("components/painel/inicio-dono.tsx"), /<ProximosTrintaDias proximos=\{proximos\} \/>/);
   assert.match(ler("app/(dashboard)/dashboard/visao-geral-client.tsx"), /proximos=\{inicioDono\.proximos\}/);
 });
