@@ -191,7 +191,8 @@ test("16. (ORDEM-DUET-1194) o valor da linha é o TOTAL lido pela fonte única (
 
 test("17. o recibo já emitido descarrega o ficheiro guardado (nunca é refeito)", () => {
   const rota = ler("app/api/documentos/[id]/route.ts");
-  assert.match(rota, /select\("pdf_path"\)/);
+  // ASSERÇÃO ALTERADA (E1460 fatia 5): a leitura traz também as partes (owner_id, tenant_id); antes select("pdf_path").
+  assert.match(rota, /select\("pdf_path, owner_id, tenant_id"\)/);
   assert.match(rota, /urlAssinadaDoDocumento\(doc\.pdf_path/);
   assert.doesNotMatch(rota, /gerarPdf|conteudoDocumento|rotuloPagamentoBloco/);
 });

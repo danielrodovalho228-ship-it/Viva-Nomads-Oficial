@@ -13,6 +13,7 @@ import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { BrandImage } from "@/components/brand-image";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import type { Property, PropertyStatus } from "@/lib/types";
@@ -255,12 +256,20 @@ export function MyPropertiesClient({
                         alt={tituloDoCartao(p.title)}
                         sizes="200px"
                         className="aspect-[4/3] w-full shrink-0 sm:w-48 sm:self-start"
+                        substituto={<IlustracaoViva nome="anunciar" className="h-24 w-32" />}
                       />
                     </Link>
                     <SelosFoto
                       semCoracao
                       selos={selosDaFoto({ precoJusto: !!p.precoJusto, pets: !!p.petsAllowed, nivel: p.nivel, nivelVistoriado: p.nivelVistoriado, negocia: !!p.negociacao?.aceita })}
                     />
+                  </div>
+                )}
+                {/* E1467 (cura da ronda de produção, 12/12): sem foto guardada, o lugar da foto mostra o substituto desenhado
+                    (a casa da Viva) — nunca o bloco cinzento cru. O convite "Sem fotos ainda · Adicionar fotos" segue no corpo. */}
+                {!temFoto && (
+                  <div className="grid aspect-[4/3] w-full shrink-0 place-items-center rounded-xl border border-sage-200 bg-white sm:w-48 sm:self-start" data-testid="meu-anuncio-sem-foto" aria-hidden>
+                    <IlustracaoViva nome="anunciar" className="h-24 w-32" />
                   </div>
                 )}
                 <div className="flex flex-1 flex-col">
@@ -459,7 +468,7 @@ export function MyPropertiesClient({
                             Continuar editando
                           </ButtonLink>
                         ) : (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} size="sm" data-testid="meu-anuncio-ver">
+                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} variant="secondary" size="sm" data-testid="meu-anuncio-ver">
                             Ver o anúncio
                           </ButtonLink>
                         )}
