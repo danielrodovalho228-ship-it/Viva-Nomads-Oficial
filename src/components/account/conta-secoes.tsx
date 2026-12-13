@@ -542,7 +542,7 @@ export function ChangePassword() {
   }
 
   return (
-    <Panel title="Alterar senha" className="mt-6">
+    <Panel id="trocar-senha" title="Alterar senha" className="mt-6">
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <PwdField label="Senha atual" value={current} onChange={setCurrent} autoComplete="current-password" />
         <span className="hidden sm:block" />

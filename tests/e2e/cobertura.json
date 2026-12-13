@@ -6923,6 +6923,20 @@
       ],
       "specs": []
     },
+    "src/lib/data/sessoes-actions.ts#fecharSessao": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/sessoes-actions.ts#minhasSessoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/telefone-actions.ts#confirmarCodigoTelefone": {
       "personas": [
         "inquilino",
