@@ -40,7 +40,7 @@ test.describe("T2456 — E1434: O que há perto, mais categorias @E1434", () => 
   const senha = novaSenha();
   const sufixo = novoSufixo();
   const dono = { email: `dono.t2456.${sufixo}@lab.vivanomads.test`, nome: "Cida Perto", role: "owner" as const };
-  const ids: { dono?: string; rascunho?: string; ativo?: string } = {};
+  const ids: { dono?: string; rascunho?: string; ativo?: string; longe390?: string; longe1280?: string } = {};
 
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
@@ -50,6 +50,10 @@ test.describe("T2456 — E1434: O que há perto, mais categorias @E1434", () => 
     delete d.proxOsm;
     await adm().from("properties").update({ draft_data: d }).eq("id", ids.rascunho);
     ids.ativo = await criarImovelPronto(ids.dono, `Casa com varanda ${sufixo}`, { ativo: true, preco: 2800 });
+    // O caso da prova ao vivo (teste 3): um imóvel por largura — a página do anúncio é cacheada por 60 s (revalidate)
+    // e o spec grava as proximidades direto no banco; reusar o "ativo" faria a página mostrar a lista do teste 2.
+    ids.longe390 = await criarImovelPronto(ids.dono, `Casa afastada 390 ${sufixo}`, { ativo: true, preco: 2600 });
+    ids.longe1280 = await criarImovelPronto(ids.dono, `Casa afastada 1280 ${sufixo}`, { ativo: true, preco: 2600 });
   });
   test.afterAll(async () => {
     await apagarContas([ids.dono]);
@@ -122,6 +126,24 @@ test.describe("T2456 — E1434: O que há perto, mais categorias @E1434", () => 
       await page.getByTestId("perto-filtro-tudo").click();
       await expect(grupos.locator("[data-testid^='perto-cat-']")).toHaveCount(3);
       await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2456-pagina-${w}.png` });
+    });
+
+    // Defeito do Gerente (prova ao vivo de 14/12, E1454 fatia 3): "a até 2 km" com um hospital a 3,4 km em destaque.
+    // A frase diz o raio real do que o bloco mostra; o lugar longe continua na lista (o mockup do anúncio mostra-os).
+    test(`3. a ${w} px: lugar a 3,4 km → a nota diz 3,4 km, nunca 2 km`, async ({ page }) => {
+      const id = w === 390 ? ids.longe390! : ids.longe1280!;
+      await adm().from("property_proximities").delete().eq("property_id", id);
+      const { error } = await adm().from("property_proximities").insert([
+        { property_id: id, category: "saude", name: "Hospital Santa Mônica (lab)", tipo: "hospital", origem: "osm", distancia_m: 3400, oculto: false, sort_order: 0 },
+        { property_id: id, category: "comer_beber", name: "Restaurante Sabor Mineiro (lab)", tipo: "restaurante", origem: "osm", distancia_m: 700, oculto: false, sort_order: 1 },
+      ]);
+      expect(error).toBeNull();
+      await page.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
+      await page.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("perto-nota")).toHaveText("O que há perto. Quem fica de 30 a 180 dias vive o bairro. Estas são as referências a até 3,4 km do imóvel.", { timeout: 30_000 });
+      await expect(page.getByTestId("perto-categorias")).toContainText("Hospital Santa Mônica (lab)");
+      await expect(page.getByTestId("perto-categorias")).toContainText("3,4 km");
+      await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2456-pagina-longe-${w}.png` });
     });
   }
 });
