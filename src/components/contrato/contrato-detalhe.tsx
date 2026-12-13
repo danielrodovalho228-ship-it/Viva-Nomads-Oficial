@@ -184,7 +184,7 @@ export async function ContratoDetalhe({
       {conferencia && (
         // PROP-5: a conferência mora aqui, dentro do contrato (o atalho /dashboard/contratos#conferencia chega nesta seção).
         <Panel id="conferencia" className="mt-4 scroll-mt-24 p-4" data-testid="contrato-conferencia">
-          <h2 className="font-title text-base font-semibold text-ink">Conferência de entrada e saída</h2>
+          <h2 className="font-title text-base font-semibold text-ink">Vistoria de entrada e saída</h2>
           <p className="mt-1 text-sm text-muted">Fotos e itens por cômodo, confirmados ou contestados pelas duas partes. É a base para conversar sobre a Caução.</p>
           {mostrarChecklistCameras({ papel: c.papel, status: c.status }) && (
             <div className="mt-4 rounded-lg bg-sage-100 p-3 text-sm text-ink" data-testid="checklist-cameras">
