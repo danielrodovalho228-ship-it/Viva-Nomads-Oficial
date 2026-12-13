@@ -190,24 +190,24 @@ test.describe("T69 — header e botões padronizados", () => {
     await page.screenshot({ path: "tests/laboratorio/saida/t69-proprietarios-390.png" });
   });
 
-  test.describe("0ee6d5f6 — header logado: 'Meu painel' com avatar, logo à esquerda e respiro", () => {
+  // Asserção alterada (E1427, menu único, 11/12): com sessão, o cabeçalho público dá lugar à faixa do menu único (sino ·
+  // nome da tela · foto · ≡) em TODAS as telas — a home incluída. O "Meu painel" com avatar saiu: a foto da faixa leva ao
+  // Perfil e o ≡ abre o menu. A faixa tem 56 px no computador, sem rolagem lateral.
+  test.describe("E1427 — logado: a faixa do menu único no lugar do cabeçalho público", () => {
     test.use({ storageState: authFile("proprietario") });
     for (const largura of [1280, 1440, 1920]) {
       test(`logado a ${largura}px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 900 });
-        await page.goto("/", { waitUntil: "networkidle" });
-        const painel = page.locator("header").getByTestId("nav-meu-painel");
-        await expect(painel).toBeVisible({ timeout: 15_000 });
-        await expect(painel).toContainText("Meu painel");
-        await expect(painel.locator("img, span[aria-hidden]").first(), "avatar (foto ou iniciais)").toBeVisible();
-        const m = await medirHeader(page);
-        expect(m.logoDir - 0, "logo perto da borda esquerda").toBeLessThanOrEqual(260);
-        // Prompt 47 (grade de 4 px): o respiro do cabeçalho é gap-8 (32 px) até 1440 px e gap-12 (48 px) a partir de 1536 px.
-        expect(m.primeiroEsq! - m.logoDir, "folga logo → links").toBeGreaterThanOrEqual(32);
-        expect(m.acoesEsq! - m.ultimoDir!, "folga links → ações").toBeGreaterThanOrEqual(24);
-        expect(m.acoesDir!).toBeLessThanOrEqual(largura - 30);
-        expect(m.rolagem).toBeLessThanOrEqual(1);
-        if (largura === 1440) await page.locator("header").first().screenshot({ path: "tests/laboratorio/saida/t69-header-logado-1440.png" });
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        const faixa = page.getByTestId("mu-faixa");
+        await expect(faixa).toBeVisible({ timeout: 15_000 });
+        const foto = faixa.getByTestId("mu-foto");
+        await expect(foto.getByTestId("mu-bolinha"), "avatar (foto ou iniciais)").toBeVisible();
+        await expect(faixa.getByTestId("mu-abrir-menu")).toBeVisible();
+        await expect(page.getByTestId("nav-meu-painel")).toHaveCount(0);
+        expect(Math.round((await faixa.boundingBox())!.height)).toBe(56);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+        if (largura === 1440) await faixa.screenshot({ path: "tests/laboratorio/saida/t69-header-logado-1440.png" });
       });
     }
   });
