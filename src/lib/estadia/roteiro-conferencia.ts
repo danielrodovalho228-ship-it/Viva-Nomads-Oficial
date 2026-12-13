@@ -67,6 +67,8 @@ export interface EntradaRoteiro {
   ficha: FichaDentro | null;
   banheiros: number | null;
   itens: { parte: ParteConferencia; comodo: string; fotoUrl: string | null; estado?: string | null }[];
+  /** Tela 4: na SAÍDA, os itens da conferência de entrada (os cômodos de lá entram no roteiro e as fotos vão ao lado). */
+  entrada?: { id: string; parte: ParteConferencia; comodo: string; descricao: string; fotoUrl: string | null; estado?: string | null; criadoEm: string }[];
 }
 
 export interface ComodoRoteiro {
@@ -86,7 +88,7 @@ export interface Roteiro {
 }
 
 export function roteiroDaConferencia(p: EntradaRoteiro): Roteiro {
-  const nomes = comodosDoRoteiro(p.ficha, p.banheiros, p.itens);
+  const nomes = comodosDoRoteiro(p.ficha, p.banheiros, [...(p.entrada ?? []), ...p.itens]);
   const meusItens = p.itens.filter((i) => i.parte === p.papel);
   const comodos = nomes.map((nome) => {
     const daqui = p.itens.filter((i) => chave(i.comodo) === chave(nome));
@@ -132,6 +134,8 @@ export interface CapturaComodo {
   nome: string;
   posicao: string;
   itens: ItemCaptura[];
+  /** Tela 4: na saída, o que se registrou neste cômodo na entrada (dos dois lados), para pôr ao lado da foto de saída. */
+  naEntrada: ItemCaptura[];
   voltar: string;
   seguinte: { nome: string; href: string } | null;
 }
@@ -142,18 +146,21 @@ export function capturaDoComodo(
   pedido: string | null,
 ): CapturaComodo | null {
   if (!pedido) return null;
-  const nomes = comodosDoRoteiro(p.ficha, p.banheiros, p.itens);
+  const nomes = comodosDoRoteiro(p.ficha, p.banheiros, [...(p.entrada ?? []), ...p.itens]);
   const i = nomes.findIndex((n) => chave(n) === chave(pedido));
   if (i < 0) return null;
   const nome = nomes[i];
   const outro = p.papel === "inquilino" ? "Proprietário" : "Morador";
+  const doComodo = (lista: NonNullable<EntradaRoteiro["entrada"]>) =>
+    lista
+      .filter((it) => chave(it.comodo) === chave(nome))
+      .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
+      .map((it) => ({ id: it.id, descricao: it.descricao, quem: it.parte === p.papel ? "Você" : outro, estado: rotuloEstadoItem(it.estado), fotoUrl: it.fotoUrl }));
   return {
     nome,
     posicao: `Cômodo ${i + 1} de ${nomes.length}`,
-    itens: p.itens
-      .filter((it) => chave(it.comodo) === chave(nome))
-      .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
-      .map((it) => ({ id: it.id, descricao: it.descricao, quem: it.parte === p.papel ? "Você" : outro, estado: rotuloEstadoItem(it.estado), fotoUrl: it.fotoUrl })),
+    itens: doComodo(p.itens),
+    naEntrada: doComodo(p.entrada ?? []),
     voltar: HREF_ROTEIRO(p.contratoId, p.tipo),
     seguinte: i + 1 < nomes.length ? { nome: nomes[i + 1], href: HREF_COMODO(p.contratoId, p.tipo, nomes[i + 1]) } : null,
   };

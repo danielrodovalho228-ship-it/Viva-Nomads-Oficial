@@ -145,7 +145,7 @@ const ROTA = "src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/[ti
 test("a página do roteiro: a mesma porta da estadia, só a entrada, sem nada do protótipo de ensaio", () => {
   const f = fonteSemComentarios(ler(ROTA));
   assert.match(f, /carregarEstadia\(contratoId\)/);
-  assert.match(f, /tipo !== "entrada"\) notFound\(\)/);
+  assert.match(f, /\(tipo !== "entrada" && tipo !== "saida"\)\) notFound\(\)/, "Asserção alterada (tela 4): entrada ou saída");
   assert.match(f, /conferenciasDoContrato\(contratoId\)/);
   assert.match(f, /fichaDaConferencia\(contratoId\)/);
   assert.match(f, /aberturaDaConferencia\(/, "abre nas mesmas condições da abertura (contrato ativo, duas assinaturas)");
@@ -175,12 +175,12 @@ test("render do roteiro: lista, progresso, um só primário, sem tempo nem víde
 test("o formulário do cômodo: o estado é obrigatório, vai para a ação de sempre com o cômodo fixo; a conferência de sempre mostra o estado", () => {
   const f = fonteSemComentarios(ler("src/components/estadia/form-item-comodo.tsx"));
   assert.match(f, /if \(!estado\) return setErro\("Escolha o estado do item\."\)/);
-  assert.match(f, /registrarItemConferencia\(\{ contratoId, tipo, comodo, descricao, fotoPath, estado \}\)/);
+  assert.match(f, /registrarItemConferencia\(\{ contratoId, tipo, comodo, descricao, fotoPath, estado, precisaReparo: podeReparo && reparo \}\)/, "Asserção alterada (tela 4): o reparo do dono na saída");
   assert.match(f, /ESTADOS_ITEM\.map/);
   assert.doesNotMatch(f, /setComodo|aria-label="Cômodo"/, "o cômodo não se digita: vem do roteiro");
   const pagina = fonteSemComentarios(ler(ROTA));
-  assert.match(pagina, /podeEditarItens\(conf\?\.respostas \?\? \[\], e\.papel\) && !dados\.janelaEntradaEncerrada/, "as mesmas travas para mostrar o formulário");
-  assert.match(pagina, /<FormItemComodo contratoId=\{e\.id\} tipo=\{tipo\} comodo=\{captura\.nome\} \/>/);
+  assert.match(pagina, /podeEditarItens\(conf\?\.respostas \?\? \[\], e\.papel\) && !encerrada/, "Asserção alterada (tela 4): as mesmas travas, com o prazo do tipo");
+  assert.match(pagina, /<FormItemComodo\s+contratoId=\{e\.id\}\s+tipo=\{tipo\}\s+comodo=\{captura\.nome\}/);
   const sempre = fonteSemComentarios(ler("src/components/contrato/conferencia-contrato.tsx"));
   assert.match(sempre, /rotuloEstadoItem\(i\.estado\) && <span data-testid="item-estado"> · \{rotuloEstadoItem\(i\.estado\)\}<\/span>/);
 });
