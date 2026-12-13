@@ -1,9 +1,9 @@
 /*
   COBRANÇA POR FAIXAS DE IMÓVEIS ATIVOS (decisão definitiva do Daniel, 10/10 — ordens aa916ba9 e f768b951,
   que valem sobre eaa5adce, 12eea681 e 5faa3903).
-  A taxa vale sobre o VALOR TOTAL de cada contrato fechado (aluguel mensal × meses contratados — ordem do
-  Daniel, 14/10). Cada renovação/prorrogação é cobrada à parte, sobre o valor total do período renovado, com a
-  taxa da faixa do dono no momento do fechamento. Sem mensalidade. O inquilino não paga taxa da Viva.
+  A taxa vale sobre o valor mensal × os meses de cada contrato fechado (ordem do Daniel, 14/10; dito ao público
+  assim pela ordem do Gerente de 12/12/2026). Cada renovação/prorrogação é cobrada à parte, sobre o valor mensal ×
+  os meses do período renovado, com a taxa da faixa do dono no momento do fechamento. Sem mensalidade. O inquilino não paga taxa da Viva.
     1–2 imóveis = 12% · 3–5 = 10% · 6–15 = 8% · 16–19 = 6%; a partir de 20, condição combinada com a Viva.
   ORDEM-DUET-534 (Gerente, 22/11/2026): a escada PUBLICADA termina em "16–19 = 6%", como nos Termos ("16 a 19, 6%; 20 ou
   mais, condição negociada"). A partir de CARTEIRAS_MINIMO_IMOVEIS (20) nenhum texto promete percentual: vale a linha
@@ -301,8 +301,15 @@ export function textoTaxaPainel(taxa: number, valorMensal: number, meses: number
  * contrato fechado (aluguel × meses), em cada contrato e em cada renovação. Varredura pública de 12/12/2026: o eixo da
  * escada dito com todas as letras (imóveis ATIVOS, faixaPorImoveisAtivos), nunca "quanto mais imóveis" solto.
  */
+/**
+ * Ordem do Gerente de 12/12/2026 (Auditoria Pública 2 do Astra): a base da taxa dita ao público é o valor mensal × os meses do período
+ * (comissaoSobreContrato: valor mensal × meses), e a renovação nunca se omite. Uma fonte para as páginas.
+ */
+export const BASE_DA_TAXA_TEXTO = "o valor mensal × os meses do período";
+export const VEZES_DA_TAXA_TEXTO = "uma vez por contrato e uma vez por renovação";
+
 export const TEXTO_REGRA_UNICA =
-  `Anunciar é grátis. A Viva cobra do proprietário de ${TAXA_MAIOR_TEXTO} a ${TAXA_MENOR_TEXTO} sobre o valor total do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade.`;
+  `Anunciar é grátis. A Viva cobra do proprietário de ${TAXA_MAIOR_TEXTO} a ${TAXA_MENOR_TEXTO} sobre ${BASE_DA_TAXA_TEXTO}, pela faixa de imóveis ativos, ${VEZES_DA_TAXA_TEXTO}. Sem mensalidade.`;
 
 export const TEXTO_REGRA_CURTO = TEXTO_REGRA_UNICA;
 
@@ -311,25 +318,25 @@ export const TEXTO_REGRA_CURTO = TEXTO_REGRA_UNICA;
  * de comissaoContrato em contrato-blocos.ts; cada renovação é um novo fechamento). A forma de pagamento por parcela
  * (E647, momentoDaTaxa) está atrás de FORMA_PAGAMENTO_DONO_ATIVA, desligada, e não entra aqui.
  */
-export const MOMENTO_DA_TAXA_PUBLICO = "cobrada uma vez, no fechamento do contrato";
+export const MOMENTO_DA_TAXA_PUBLICO = "cobrada uma vez no fechamento do contrato e uma vez em cada renovação";
 
 /** Meta description de /precos (≤155 caracteres; ordem 218c62ad, #153). */
 export const DESCRICAO_PRECOS =
-  `Anunciar é grátis. A Viva cobra de ${TAXA_MAIOR_TEXTO} a ${TAXA_MENOR_TEXTO} do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade. Para imóveis mobiliados.`;
+  `Anunciar imóveis mobiliados é grátis. A Viva cobra de ${TAXA_MAIOR_TEXTO} a ${TAXA_MENOR_TEXTO} do valor mensal × meses, por contrato e renovação, pela faixa de imóveis ativos.`;
 
 /** Frase padrão (ordem b3c9d76e), com a taxa da faixa. */
 export function fraseComissaoUnica(taxaTexto: string): string {
-  return `A VivaNomads cobra uma comissão única de ${taxaTexto} sobre o valor total do contrato de locação fechado pela plataforma.`;
+  return `A VivaNomads cobra uma comissão única de ${taxaTexto} sobre o valor mensal × os meses de cada contrato de locação fechado pela plataforma e de cada renovação.`;
 }
 
-/** Para cartões: "12% sobre o valor total do contrato fechado." */
+/** Para cartões: "12% sobre o valor mensal × os meses do período, por contrato e por renovação." */
 export function comissaoCurta(taxaTexto: string): string {
-  return `${taxaTexto} sobre o valor total do contrato fechado.`;
+  return `${taxaTexto} sobre o valor mensal × os meses do período, por contrato e por renovação.`;
 }
 
-/** Renovação/prorrogação (decisão do Daniel, 14/10): cobrada à parte, sobre o valor total do período renovado. */
+/** Renovação/prorrogação (decisão do Daniel, 14/10): cobrada à parte, sobre o valor mensal × os meses do período renovado. */
 export const TEXTO_RENOVACAO_COMISSAO =
-  "A taxa é cobrada uma vez em cada contrato e em cada renovação, sobre o valor total do período contratado.";
+  "A taxa é cobrada uma vez em cada contrato e em cada renovação, sobre o valor mensal × os meses do período contratado.";
 
 /**
  * E1111 (ORDEM-DUET-494): o exemplo da cobrança dito ao público ("contrato de 3 meses a R$ 3.000 por mês, na faixa de

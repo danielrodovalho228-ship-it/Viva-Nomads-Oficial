@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { confirmarPadraoMinimo, continuarAte, naParteComodidades } from "../fixtures/cadastro";
@@ -308,7 +309,12 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await page.screenshot({ path: `tests/laboratorio/saida/t288-4-imovel-${w}.png` });
       const oQueE = page.getByTestId("padrao-minimo-o-que-e");
       await expect(oQueE).toBeVisible();
-      await expect(bloco.getByRole("button")).toHaveCount(0);
+      // Asserções alteradas (E1454 fatia 2, 12/12): o mockup aprovado fecha "Os N itens do padrão mínimo" num botão de
+      // abrir e fechar; um toque abre a explicação e os itens ali mesmo, sem janela.
+      const abrir = bloco.getByRole("button", { name: new RegExp(`Os ${ITENS_CONFORTO.length} itens do padrão mínimo`) });
+      await expect(abrir).toHaveAttribute("aria-expanded", "false");
+      await abrirAbreFecha(abrir);
+      await expect(page.getByTestId(`padrao-minimo-item-${ITENS_CONFORTO[0].chave}`)).toBeVisible();
       await expect(oQueE).toContainText(`Os ${ITENS_CONFORTO.length} itens que todo imóvel da Viva tem.`);
       for (const i of ITENS_CONFORTO) await expect(page.getByTestId(`padrao-minimo-item-${i.chave}`)).toContainText(i.criterio);
       await oQueE.scrollIntoViewIfNeeded();

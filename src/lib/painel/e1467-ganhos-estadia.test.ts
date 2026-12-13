@@ -69,8 +69,9 @@ test("K3: o checklist sai de uma função só — a página da estadia e o cart�
   assert.match(s, /export function checklistDoContrato\(/);
   assert.equal((s.match(/checklistDoContrato\(c, papel, \{/g) ?? []).length, 2);
   assert.equal((s.match(/checklistAntesDaEntrada\(/g) ?? []).length, 1, "só dentro de checklistDoContrato");
-  // Só do morador, só antes da entrada, e a conferência não lida não vira "Ainda não começou".
-  assert.match(s, /papel === "inquilino" && topo\.fase === "antes" && topo\.dias != null && periodo\.inicio && !lConfs\.error/);
+  // Só antes da entrada, e a conferência não lida não vira "Ainda não começou".
+  // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): o cartão também é do proprietário (o Início dele não o tinha).
+  assert.match(s, /if \(topo\.fase === "antes" && topo\.dias != null && periodo\.inicio && !lConfs\.error\)/);
 });
 
 test("K4: o Início do morador mostra o cartão da estadia a chegar, depois da decisão e da porta", () => {
@@ -89,7 +90,8 @@ test("K5: Ganhos lê os valores do aceite — o valor mensal do contrato e a tax
   assert.equal(mesDeGanhos("2026-12-12"), "Dezembro");
   // Correcção de texto do Gerente (12/12, veredito da Pista 3 ao #4613): sem o final "da sua parte"; o momento da taxa é o
   // texto público que o código já publica (MOMENTO_DA_TAXA_PUBLICO).
-  assert.equal(linhaDaTaxa({ valor: 1536, percentual: 0.12 }), "Taxa de serviço do contrato: R$ 1.536 (12% sobre o valor mensal × meses), cobrada uma vez, no fechamento do contrato.");
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "…, cobrada uma vez, no fechamento do contrato." (MOMENTO_DA_TAXA_PUBLICO passou a dizer a renovação).
+  assert.equal(linhaDaTaxa({ valor: 1536, percentual: 0.12 }), "Taxa de serviço do contrato: R$ 1.536 (12% sobre o valor mensal × meses), cobrada uma vez no fechamento do contrato e uma vez em cada renovação.");
   assert.doesNotMatch(linhaDaTaxa({ valor: 1536, percentual: 0.12 }) ?? "", /da sua parte/);
   assert.match(fonte("src/lib/painel/ganhos.ts"), /\$\{MOMENTO_DA_TAXA_PUBLICO\}/);
   assert.equal(linhaDaTaxa(null), null);

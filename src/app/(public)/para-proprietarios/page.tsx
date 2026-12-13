@@ -17,7 +17,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { servicoProprietarios } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import { CITIES } from "@/lib/constants";
-import { TAXA_MAIOR_TEXTO } from "@/lib/cobranca/regra";
+import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
 import { INTRO_ESCADA_TAXAS, escadaTaxasItens } from "@/lib/cobranca/regra";
 import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { HREF_FALE_CARTEIRAS } from "@/config/plano-gestor-publico";
@@ -78,7 +78,7 @@ export default function ForLandlordsPage() {
         {/* C7: a frase da taxa (texto igual) desce para depois do botão — no celular a ação principal fica na dobra. */}
         <div className="w-full max-w-2xl scroll-mt-24 text-base text-white/90" id="taxa" data-testid="anunciar-taxa">
           <p>
-            <strong>Anuncie de graça.</strong> A taxa de serviço da Viva é de {TAXA_MAIOR} sobre o valor total do contrato fechado. {INTRO_ESCADA_TAXAS}
+            <strong>Anuncie de graça.</strong> A taxa de serviço da Viva vai de {TAXA_MAIOR} a {TAXA_MENOR_TEXTO} sobre o valor mensal × os meses do período, conforme os imóveis ativos do proprietário, uma vez por contrato e uma vez por renovação; a partir de 20 imóveis, a condição é negociada. {INTRO_ESCADA_TAXAS}
           </p>
           <ul className="mt-1 list-disc space-y-1 pl-4" data-testid="anunciar-taxa-faixas">
             {escadaTaxasItens().map((faixa) => (

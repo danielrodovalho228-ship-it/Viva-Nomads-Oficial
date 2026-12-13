@@ -53,7 +53,7 @@ export function PropertyGallery({
   videoUrl?: string;
   /** Id do anúncio quando o dono enviou um vídeo como arquivo (ordem 8681ae95): o player pede o endereço no clique. */
   videoArquivoId?: string;
-  /** Ícones sobre a foto no celular (coração e compartilhar). */
+  /** Ícones sobre a foto (coração e compartilhar): no carrossel do celular e, E1454 fatia 1, no mosaico do computador. */
   acoes?: React.ReactNode;
 }) {
   const [lightbox, setLightbox] = useState(false);
@@ -86,6 +86,7 @@ export function PropertyGallery({
         readyToLive={readyToLive}
         onOpen={openAt}
         capa={fotos[0]}
+        acoes={acoes}
       />
 
       {videoAberto && videoArquivoId && <VideoArquivoModal imovelId={videoArquivoId} title={title} capa={fotos[0] || undefined} onClose={() => setVideoAberto(false)} />}
@@ -253,12 +254,15 @@ function DesktopMosaic({
   readyToLive,
   onOpen,
   capa,
+  acoes,
 }: {
   photos: string[];
   title: string;
   readyToLive?: boolean;
   onOpen: (i: number) => void;
   capa?: string;
+  /** E1454 fatia 1 (mockup do computador): partilhar e coração por cima da galeria, no canto de cima à direita. */
+  acoes?: React.ReactNode;
 }) {
   const n = photos.length;
 
@@ -313,6 +317,11 @@ function DesktopMosaic({
       {readyToLive && (
         <div className="pointer-events-none absolute left-4 top-4">
           <ReadyToLiveBadge />
+        </div>
+      )}
+      {acoes && (
+        <div className="absolute right-4 top-4 flex items-center gap-2" data-testid="galeria-acoes-mosaico">
+          {acoes}
         </div>
       )}
       <button

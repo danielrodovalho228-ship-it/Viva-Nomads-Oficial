@@ -13,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { lerChaveSms } from "@/lib/data/chave-sms";
 import { PRAZO_CONFIRMAR_TELEFONE_DIAS, telefoneConfirmado, textoAvisoTelefone } from "@/lib/pedidos/confirmacao";
 import { recusaObservador } from "@/lib/qa/observador";
+import { algumCanalEntregou } from "@/lib/caucao/prova-de-envio";
 
 type ActionResult = { ok: boolean; demo?: boolean; error?: string };
 
@@ -153,7 +154,7 @@ export async function definirChaveSms(ligar: boolean): Promise<ActionResult & { 
       });
       if (ok || !perfil?.email) continue;
       const texto = textoAvisoTelefone(prazo);
-      await notify({
+      const envio = await notify({
         event: "pedido_confirmar_telefone",
         email: perfil.email as string,
         name: (perfil.full_name as string) ?? undefined,
@@ -163,6 +164,8 @@ export async function definirChaveSms(ligar: boolean): Promise<ActionResult & { 
           <p style="margin:12px 0 0;"><a href="${SITE_URL}/dashboard/conta/dados#celular" style="color:#0f3d2e;font-weight:700;">Confirmar telefone →</a></p>`,
         detailsText: `${texto} ${SITE_URL}/dashboard/conta/perfil`,
       });
+      // V4: só fica "avisado" quem recebeu por algum canal; sem entrega, o pedido fica por avisar (a próxima ligação tenta).
+      if (!algumCanalEntregou(envio)) continue;
       await admin.from("pedidos_moradia").update({ aviso_telefone_em: agora }).in("id", ids);
       avisados += 1;
     } catch (e) {
