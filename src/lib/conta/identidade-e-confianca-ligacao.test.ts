@@ -36,3 +36,14 @@ test("ICL-3 a porta no menu da conta", () => {
   const m = ler("src/components/account/conta-menu.tsx");
   assert.match(m, /ITEM_IDENTIDADE/);
 });
+
+test("ICL-4 a ação vem da fonte única: a página passa o estado inteiro (com a ação) ao conteúdo da tela", () => {
+  const p = ler("src/app/(dashboard)/dashboard/conta/identidade/page.tsx");
+  assert.match(p, /const c = conteudoDaTela\(tela, d\?\.estado \?\? null\);/);
+  const a = ler("src/lib/data/minha-conta-actions.ts");
+  const i = a.indexOf("export async function identidadeEConfianca(");
+  const f = a.slice(i, a.indexOf("\n}\n", i));
+  // O estado vai tal como a fonte única o devolve (estadoIdentidade), sem ser remontado sem a ação.
+  assert.match(f, /\n\s+estado,\n/);
+  assert.doesNotMatch(f, /estado: \{/);
+});
