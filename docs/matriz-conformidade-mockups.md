@@ -1165,3 +1165,8 @@ Isto difere do mockup **por decisão** (cura interina aceite pelo Gerente até o
 **Notas:**
 - O botão desactivado mantém o do MU-7, mais claro.
 - A loja continua a responder 404 na `main` até este PR entrar.
+
+**Confirmação da cabeça (13/12):** a `main` avançou para `b3f6ba69`.
+- Nos ficheiros do menu, dos destinos e da casca, de `6131f3c5` a `b3f6ba69` só mudaram comentários: `imoveis/editar/page.tsx` e `lib/menu-unico/escolher-casa.ts`, sobre a junção com o #4687.
+- Os vereditos destino a destino acima (MU-1 a MU-7, d1 a d18 e as entradas sem tela própria) valem para a `main`@`b3f6ba69`.
+- O #4700 continua aberto em `4c6c1e5a`. O MU-8 mantém-se, e na `main` a tela 16 continua a abrir a loja, que responde 404.
