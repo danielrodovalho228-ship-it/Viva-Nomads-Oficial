@@ -33,9 +33,10 @@ test("achado 71: getMeuPedido lança na falha; a edição do pedido avisa e não
   assert.match(fn, /if \(error\) throw new Error\("Não foi possível ler o pedido\."\);/);
   const pg = ler("src/app/(public)/pedidos/novo/page.tsx");
   assert.match(pg, /setLeituraFalhou\(true\);/);
-  assert.match(pg, /\}, \[editarId, tentativa\]\);/);
-  assert.match(pg, /if \(editarId && leituraFalhou\) \{/);
+  // E1418 F2: a leitura serve a edição (?editar=) e o "Pedir de novo" (?de=) — fonteId é um ou outro.
+  assert.match(pg, /\}, \[fonteId, editarId, tentativa\]\);/);
+  assert.match(pg, /if \(fonteId && leituraFalhou\) \{/);
   assert.match(pg, /data-testid="pedido-leitura-falha"/);
   assert.match(pg, /data-testid="pedido-leitura-tentar"/);
-  assert.ok(pg.indexOf("if (editarId && leituraFalhou)") < pg.indexOf('data-testid="pedido-formulario"'));
+  assert.ok(pg.indexOf("if (fonteId && leituraFalhou)") < pg.indexOf('data-testid="pedido-formulario"'));
 });

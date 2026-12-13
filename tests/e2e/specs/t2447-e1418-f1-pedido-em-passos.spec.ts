@@ -149,7 +149,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await irAoPassoDoPedido(p, 4);
       await expect(p.getByTestId("pedido-revisao")).toContainText("2 escolhidos · não partilhados");
       await p.getByTestId("pedido-publicar").click();
-      await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByRole("heading", { name: "Pedido no ar" })).toBeVisible({ timeout: 30_000 });
       const ped = await pedidoDe(ids.m1!);
       expect([ped.motivos, ped.motivos_partilhados, ped.motivo, ped.saude_autorizada_em]).toEqual([["relocacao_corporativa", "trabalho_remoto"], false, null, null]);
       await p.context().close();
@@ -164,7 +164,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await p.getByTestId("pedido-partilhar").click();
       await irAoPassoDoPedido(p, 4);
       await p.getByTestId("pedido-publicar").click();
-      await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByRole("heading", { name: "Pedido no ar" })).toBeVisible({ timeout: 30_000 });
       let ped = await pedidoDe(ids.m2!);
       expect([ped.motivos, ped.motivos_partilhados, ped.motivo, ped.saude_autorizada_em]).toEqual([["tratamento_medico", "viagem_longa"], true, "viagem_longa", null]);
 
@@ -197,7 +197,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await expect(p.getByTestId("pedido-aviso-sem-travar")).toContainText("O pedido publica na mesma.");
       await expect(p.getByTestId("pedido-publicar")).toBeEnabled();
       await p.getByTestId("pedido-publicar").click();
-      await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByRole("heading", { name: "Pedido no ar" })).toBeVisible({ timeout: 30_000 });
       const ped = await pedidoDe(ids.m3!);
       expect([ped.motivos, ped.motivo, Number(ped.orcamento_mensal)]).toEqual([[], null, 300]);
       await p.context().close();

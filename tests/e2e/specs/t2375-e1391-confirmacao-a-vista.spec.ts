@@ -22,7 +22,7 @@ test.describe("T2375 — E1391: a confirmação do pedido publicado fica à vist
   });
 
   for (const largura of [390, 1280]) {
-    test(`publicar leva a vista ao "Pedido publicado", a ${largura}`, async ({ browser }: { browser: Browser }) => {
+    test(`publicar leva a vista ao "Pedido no ar", a ${largura}`, async ({ browser }: { browser: Browser }) => {
       const conta = { email: `mor${largura}.t2375.${sufixo}@lab.vivanomads.test`, nome: "Nina Confirma Vista", role: "tenant" as const };
       ids[`m${largura}`] = await criarConta(conta, senha);
       const p = await entrar(browser, conta.email, senha);
@@ -34,7 +34,7 @@ test.describe("T2375 — E1391: a confirmação do pedido publicado fica à vist
       await expect(p.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
       await escolherMotivosERever(p, ["trabalho_remoto"]);
       await p.getByTestId("pedido-publicar").click();
-      const titulo = p.getByRole("heading", { name: "Pedido publicado" });
+      const titulo = p.getByRole("heading", { name: "Pedido no ar" });
       await expect(titulo).toBeAttached({ timeout: 30_000 });
       await expect(titulo).toBeInViewport({ ratio: 1 });
       // Não fica escondido debaixo do cabeçalho pegajoso.
@@ -50,7 +50,7 @@ test.describe("T2375 — E1391: a confirmação do pedido publicado fica à vist
  * que rola (o <main>); no painel a 390 nada fica preso no topo.
  */
 async function confirmacaoAbaixoDoCabecalho(p: import("@playwright/test").Page) {
-  const titulo = p.getByRole("heading", { name: "Pedido publicado" });
+  const titulo = p.getByRole("heading", { name: "Pedido no ar" });
   await expect(titulo).toBeInViewport({ ratio: 1 });
   const m = await p.getByTestId("pedido-confirmacao").evaluate((el) => {
     const h = Array.from(document.querySelectorAll("header")).find((e) => ["sticky", "fixed"].includes(getComputedStyle(e).position) && e.getBoundingClientRect().height > 0);
@@ -101,7 +101,7 @@ test.describe("T2375 — E1391: com anúncios compatíveis, a confirmação e a 
       await expect(p.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
       await escolherMotivosERever(p, ["trabalho_remoto"]);
       await p.getByTestId("pedido-publicar").click();
-      await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeAttached({ timeout: 30_000 });
+      await expect(p.getByRole("heading", { name: "Pedido no ar" })).toBeAttached({ timeout: 30_000 });
       await confirmacaoAbaixoDoCabecalho(p);
       await expect(p.getByTestId("pedido-confirmacao").getByText(/imóve(l|is) compatíve(l|is) agora/)).toBeInViewport({ ratio: 1 });
     });

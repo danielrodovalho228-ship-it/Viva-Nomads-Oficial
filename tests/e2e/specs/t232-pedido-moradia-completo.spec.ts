@@ -110,7 +110,7 @@ test.describe("T232 — pedido de moradia completo", () => {
     await expect(page.getByTestId("pedido-aviso-confirmacao")).toContainText("e-mail confirmado");
     await expect(page.getByTestId("pedido-aviso-confirmacao")).not.toContainText(/telefone/i);
     await page.getByTestId("pedido-publicar").click();
-    await expect(page.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Pedido no ar" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("pedido-falta-confirmar")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/confirm\w* (o |seu )?(e-mail e )?telefone/i);
 
@@ -153,10 +153,16 @@ test.describe("T232 — pedido de moradia completo", () => {
     await expect(meu).toContainText("R$ 2.500 a R$ 3.500");
     await expect(page.locator("main")).not.toContainText("WhatsApp");
     await meu.getByTestId("pedido-editar").click();
-    await expect(page.getByRole("heading", { name: "Editar seu pedido" })).toBeVisible();
+    // E1418 F1: "Editar seu pedido" é o rótulo por cima do título do passo (já não é heading). Pista 3, #4668.
+    await expect(page.getByText("Editar seu pedido", { exact: true })).toBeVisible();
     await expect(page.getByText("Carregando o pedido…")).toHaveCount(0, { timeout: 45_000 });
+    // E1418 F1 (Pista 3 continuação, #4668): a edição abre no passo 1; o orçamento está no passo 2 e o "Salvar
+    // alterações" só existe na revisão (passo 4).
+    await irAoPassoDoPedido(page, 2);
     await expect(page.getByTestId("pedido-orcamento")).toHaveValue("3.500", { timeout: 20_000 });
     await page.getByTestId("pedido-orcamento").fill("4000");
+    await irAoPassoDoPedido(page, 4);
+    await expect(page.getByTestId("pedido-revisao")).toContainText("4.000");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await page.waitForURL(/\/dashboard\/pedidos\?editado=1/, { timeout: 30_000 });
     await expect(page.getByTestId("pedidos-aviso")).toContainText("Pedido atualizado");

@@ -2250,6 +2250,14 @@
         "t1450-varredura-bloco516"
       ]
     },
+    "/dashboard/pedidos/[id]": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2463-e1418-f2-vida-do-pedido"
+      ]
+    },
     "/dashboard/pedidos/novo": {
       "personas": [
         "inquilino",
@@ -8206,6 +8214,14 @@
       ],
       "specs": [
         "t2285-e1349-apagar-conta-jornada"
+      ]
+    },
+    "src/lib/data/pedidos-actions.ts#vidaDoPedido": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2463-e1418-f2-vida-do-pedido"
       ]
     }
   }

@@ -46,6 +46,7 @@ import {
   textoPortePet,
   textoQuartos,
 } from "@/lib/pedidos/campos";
+import { TEXTO_LIMITE, TEXTO_LIMITE_CHEIO, podePublicarOutro } from "@/lib/pedidos/vida-pedido";
 
 /* Tipos frouxos (as linhas vêm do Supabase). */
 type Pedido = {
@@ -63,6 +64,8 @@ type Pedido = {
   apresentacao: string | null;
   status: string;
   expira_em: string;
+  /** E1418 F2 (0410): quando foi pausado (o pausado conta para o limite nos primeiros 7 dias). */
+  pausado_em?: string | null;
   bairros?: string[] | null;
   quartos_min?: number | null;
   necessidades?: string[] | null;
@@ -113,6 +116,11 @@ export function PedidosClient({
   // Pedido excluído some na hora: não depende só do router.refresh() (o lab viu o cartão ficar com o banco já "excluido").
   const [excluidos, setExcluidos] = useState<string[]>([]);
   const visiveis = pedidos.filter((p) => !excluidos.includes(p.id));
+  // E1418 F2: até 2 pedidos ativos (o pausado conta nos primeiros 7 dias da pausa); cheio, a porta do novo fecha com o porquê.
+  const temVaga = podePublicarOutro(
+    visiveis.map((p) => ({ status: p.status, pausadoEm: p.pausado_em ?? null })),
+    new Date(agora),
+  );
 
   async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string }>) {
     setBusy(key);
@@ -134,7 +142,7 @@ export function PedidosClient({
         subtitle="Publique o que precisa e receba respostas dos proprietários — tudo pela plataforma."
         // E1391 D9: com a lista vazia, a porta do pedido novo é a do bloco vazio — uma só, não duas com nomes diferentes.
         action={
-          visiveis.length > 0 ? (
+          visiveis.length > 0 && temVaga ? (
             <ButtonLink href="/dashboard/pedidos/novo" variant="gold">
               <Plus className="h-4 w-4" /> Novo pedido
             </ButtonLink>
@@ -142,6 +150,11 @@ export function PedidosClient({
         }
       />
 
+      {visiveis.length > 0 && (
+        <p className="mb-4 text-sm text-muted" data-testid="pedidos-limite">
+          {temVaga ? TEXTO_LIMITE : TEXTO_LIMITE_CHEIO}
+        </p>
+      )}
       {aviso && (
         <p role="status" className="mb-4 rounded-lg bg-sage-100 px-3 py-2 text-sm text-forest" data-testid="pedidos-aviso">
           {aviso}
@@ -163,7 +176,7 @@ export function PedidosClient({
             const pertoDeVencer = p.status === "ativo" && expira > agora && expira - agora <= DIAS_AVISO_RENOVAR * 86_400_000;
             const extras = [...textoNecessidades(p.necessidades), textoInternetPedido(p.internet_min_mbps), p.pets ? textoPortePet(p.porte_pet) : null, p.criancas ? "Com crianças" : null].filter(Boolean);
             return (
-              <Panel key={p.id} data-testid="meu-pedido" data-pedido={p.id}>
+              <Panel key={p.id} id={`pedido-${p.id}`} data-testid="meu-pedido" data-pedido={p.id}>
                 {pertoDeVencer && (
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="pedido-renovar-aviso">
                     <span>
@@ -214,6 +227,12 @@ export function PedidosClient({
                   {/* Ações do pedido. E1391 D10: todas numa fileira só, que quebra como texto (antes Excluir ficava sozinho noutro
                       contentor, numa grelha irregular). */}
                   <div className="flex w-full flex-wrap gap-2" data-testid="pedido-acoes">
+                    {/* E1418 F2: a porta de "O meu pedido" (resumo, respostas, sem resposta, expirado). */}
+                    {p.status !== "removido_admin" && (
+                      <Link href={`/dashboard/pedidos/${p.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })} data-testid="pedido-abrir">
+                        Abrir este pedido
+                      </Link>
+                    )}
                     {p.status === "expirado" && (
                       // Renovar com um clique: mais 30 dias (nunca antes da entrada) e volta para os proprietários.
                       <Button variant="secondary" size="sm" onClick={() => run(`renew-${p.id}`, () => renovarPedido(p.id))} disabled={busy === `renew-${p.id}`} data-testid="pedido-renovar">

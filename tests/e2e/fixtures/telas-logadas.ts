@@ -107,6 +107,7 @@ export const ROTAS_COM_PARAMETRO: Record<string, readonly string[]> = {
   "/dashboard/contratos/[id]/ficha": [],
   "/dashboard/leads/[id]": [],
   "/dashboard/visitas/[id]": [],
+  "/dashboard/pedidos/[id]": [],
   "/dashboard/estadia/[contratoId]": [],
   "/dashboard/estadia/[contratoId]/alteracao": [],
   "/dashboard/estadia/[contratoId]/confirmada": [],

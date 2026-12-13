@@ -53,7 +53,7 @@ test.describe("T5 — Pedido de moradia", () => {
       await preencherPedido(page, {
         apresentacao: `Profissional em mudança de cidade, perfil tranquilo, sem pets. ${marcador}`,
       });
-      // Sucesso: "Pedido publicado" → lista de pedidos com o recém-criado.
+      // Sucesso: "Pedido no ar" → O meu pedido → lista de pedidos com o recém-criado.
       await publicarPreenchido(page);
       await expect(page.locator("section", { hasText: marcador })).toBeVisible();
     } finally {
