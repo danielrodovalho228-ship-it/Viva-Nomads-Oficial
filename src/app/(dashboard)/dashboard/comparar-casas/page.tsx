@@ -7,8 +7,7 @@ import { listMyProperties } from "@/lib/data/properties";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { entradasPrecoJusto } from "@/lib/comparador-airbnb/painel-dono";
-import { casasParaComparar, precoJustoDaCasa, SEM_CASAS, UMA_CASA } from "@/lib/ferramentas/comparar";
-import type { EntradaSelo } from "@/lib/comparador-airbnb/comparacao";
+import { casasParaComparar, deveLerPrecoJusto, telaComparar, SEM_CASAS, UMA_CASA, type LeituraPrecoJusto } from "@/lib/ferramentas/comparar";
 import { precoDoImovel } from "@/lib/precos";
 import { formatBRL } from "@/lib/utils";
 
@@ -26,23 +25,24 @@ export default async function CompararCasasPage() {
   const casas = casasParaComparar(await listMyProperties({ exigir: true }));
   const agora = new Date();
   // Preço justo: só com a chave ligada (desligada, nada é lido). Uma falha de leitura não vira "sem selo": a coluna diz
-  // que não leu.
-  let entradas: Map<string, EntradaSelo> | null = null;
-  let pjFalhou = false;
-  const admin = PRECO_JUSTO_COMPARADOR && casas.length ? createAdminClient() : null;
-  if (admin) {
+  // que não leu. As decisões da tela são todas de telaComparar (lib/ferramentas/comparar.ts, testada).
+  let leitura: LeituraPrecoJusto = PRECO_JUSTO_COMPARADOR ? new Map() : "desligada";
+  if (deveLerPrecoJusto(PRECO_JUSTO_COMPARADOR, casas.length)) {
+    // Sem o cliente de serviço também não se leu: o aviso, nunca "sem link".
+    const admin = createAdminClient();
     try {
-      entradas = await entradasPrecoJusto(admin, casas.map((c) => c.id));
+      if (!admin) throw new Error("sem cliente de serviço");
+      leitura = await entradasPrecoJusto(admin, casas.map((c) => c.id));
     } catch {
-      pjFalhou = true;
+      leitura = "falhou";
     }
   }
-  const comPrecoJusto = PRECO_JUSTO_COMPARADOR;
+  const tela = telaComparar(casas, leitura, agora);
 
   return (
     <div data-testid="comparar-casas">
       <PageTitle title="Comparar casas" subtitle="As suas casas lado a lado, com o total por mês e o selo Preço justo de cada uma." />
-      {casas.length === 0 ? (
+      {tela.vazio ? (
         <div data-testid="comparar-casas-vazio">
           <EmptyState
             ilustracao="anunciar"
@@ -57,7 +57,7 @@ export default async function CompararCasasPage() {
         </div>
       ) : (
         <>
-          {pjFalhou && (
+          {tela.aviso && (
             <p className="mb-4 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="comparar-casas-pj-indisponivel">
               Não conseguimos ler o Preço justo das suas casas agora. O resto da comparação está certo; tente de novo em instantes.
             </p>
@@ -70,14 +70,13 @@ export default async function CompararCasasPage() {
                   <th className="p-3 font-medium">Situação</th>
                   <th className="p-3 text-right font-medium">Total por mês</th>
                   <th className="p-3 text-right font-medium">Quartos</th>
-                  {comPrecoJusto && <th className="p-3 font-medium">Preço justo</th>}
+                  {tela.colunaPJ && <th className="p-3 font-medium">Preço justo</th>}
                 </tr>
               </thead>
               <tbody>
-                {casas.map((c) => {
-                  const pj = precoJustoDaCasa(entradas?.get(c.id) ?? null, agora);
+                {tela.linhas.map(({ casa: c, pj }) => {
                   return (
-                    <tr key={c.id} className="border-b border-divisor align-top text-ink last:border-0" data-testid="comparar-casa" data-preco-justo={pj.estado}>
+                    <tr key={c.id} className="border-b border-divisor align-top text-ink last:border-0" data-testid="comparar-casa" data-preco-justo={pj?.estado}>
                       <td className="p-3">
                         <Link href={`/dashboard/imoveis/${c.id}/editar`} className="font-semibold text-ink underline-offset-2 hover:underline">
                           {c.title}
@@ -87,10 +86,10 @@ export default async function CompararCasasPage() {
                       <td className="p-3">{SITUACAO[c.status] ?? c.status}</td>
                       <td className="p-3 text-right font-semibold tabular-nums">{formatBRL(precoDoImovel(c).totalPorMes)}</td>
                       <td className="p-3 text-right tabular-nums">{c.bedrooms}</td>
-                      {comPrecoJusto && (
+                      {tela.colunaPJ && pj && (
                         <td className="p-3" data-testid="comparar-casa-preco-justo">
-                          {pjFalhou ? (
-                            <span className="text-xs text-muted">—</span>
+                          {pj.estado === "indisponivel" ? (
+                            <span className="text-xs text-muted">{pj.texto}</span>
                           ) : (
                             <>
                               {pj.selo && <PrecoJustoBadge />}
@@ -107,7 +106,7 @@ export default async function CompararCasasPage() {
               </tbody>
             </table>
           </div>
-          {casas.length === 1 && (
+          {tela.umaCasa && (
             <p className="mt-4 text-sm text-muted" data-testid="comparar-casas-uma">
               {UMA_CASA}
             </p>

@@ -24,7 +24,7 @@ test("P1 com o selo: diz que tem, e até quando vale (a consulta + 14 dias)", ()
   assert.equal(DIAS_DADO_VALIDO, 14);
   assert.equal(r.validoAte, "2026-12-23");
   assert.equal(r.diasDesdeConsulta, 3);
-  assert.equal(r.texto, "Selo válido até 23/12/2026. A consulta ao Airbnb repete-se toda semana.");
+  assert.equal(r.texto, "Selo válido até 23/12/2026. A consulta ao Airbnb se repete toda semana.");
 });
 
 test("P2 a consulta envelheceu (23 dias): o selo fica suspenso e a tela diz há quantos dias foi a consulta", () => {
@@ -60,14 +60,16 @@ test("P5 a tela Comparar casas: as casas do dono lado a lado, o Preço justo de 
   const t = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/comparar-casas/page.tsx"));
   assert.match(t, /listMyProperties\(\{ exigir: true \}\)/);
   assert.match(t, /casasParaComparar\(/);
-  assert.match(t, /precoJustoDaCasa\(/);
+  // ASSERÇÃO ALTERADA (cura da mordida do #4676): precoJustoDaCasa é chamada por telaComparar (testada em T5).
+  assert.match(t, /telaComparar\(/);
   assert.match(t, /entradasPrecoJusto\(/);
   assert.match(t, /PRECO_JUSTO_COMPARADOR/);
   assert.match(t, /data-testid="comparar-casas-vazio"/);
   assert.match(t, /title=\{SEM_CASAS\.titulo\}/);
   assert.match(t, /data-testid="comparar-casas-tabela"/);
   assert.match(t, /data-testid="comparar-casa"/);
-  assert.match(t, /data-preco-justo=\{pj\.estado\}/);
+  // ASSERÇÃO ALTERADA (cura da mordida do #4676): a linha vem de telaComparar; sem a coluna, pj é null.
+  assert.match(t, /data-preco-justo=\{pj\?\.estado\}/);
   assert.match(t, /<PrecoJustoBadge \/>/);
   assert.match(t, /data-testid="comparar-casas-pj-indisponivel"/);
   assert.match(t, /\{UMA_CASA\}/);
@@ -76,9 +78,12 @@ test("P5 a tela Comparar casas: as casas do dono lado a lado, o Preço justo de 
   assert.match(UMA_CASA, /segunda casa/);
   // O motor: a mesma leitura do selo (preco_justo_airbnb + decidirSelo), só para os imóveis deste dono.
   const s = fonteSemComentarios(ler("src/lib/comparador-airbnb/painel-dono.ts"));
-  assert.match(s, /\.from\("preco_justo_airbnb"\)/);
-  assert.match(s, /\.in\("property_id", ids\)/);
-  assert.match(s, /totalVivaDoImovel\(/);
+  // ASSERÇÃO ALTERADA (cura da mordida do #4676): a leitura mudou para entradas-preco-justo.ts (cliente falso no
+  // e1471-f4-cura-mordida.test.ts); painel-dono só lhe dá a conta do selo.
+  const l = fonteSemComentarios(ler("src/lib/comparador-airbnb/entradas-preco-justo.ts"));
+  assert.match(l, /\.from\("preco_justo_airbnb"\)/);
+  assert.match(l, /\.in\("property_id", ids\)/);
+  assert.match(s, /totalViva: totalVivaDoImovel/);
 });
 
 test("P6 Comparar casas entra no dia a dia da fonte única (o mesmo conjunto nos três caminhos), com a rota do dono", () => {

@@ -29,12 +29,18 @@ export function precoJustoDaCasa(e: EntradaSelo | null, agora: Date): PrecoJusto
   switch (d.estado) {
     case "justo": {
       const fim = consultado + DIAS_DADO_VALIDO * DIA_MS;
-      return { ...base, validoAte: diaBRT(fim), texto: `Selo válido até ${dataBRT(fim)}. A consulta ao Airbnb repete-se toda semana.` };
+      return { ...base, validoAte: diaBRT(fim), texto: `Selo válido até ${dataBRT(fim)}. A consulta ao Airbnb se repete toda semana.` };
     }
     case "acima":
       return { ...base, texto: `Sem o selo: 30 noites no Airbnb saem por ${brl(d.avisoDono!.valorAirbnb)}. Para ganhar o selo, o total por mês precisa ficar até ${brl(d.avisoDono!.ate)}.` };
-    case "suspenso":
-      return { ...base, texto: `A última consulta ao Airbnb foi há ${dias} ${dias === 1 ? "dia" : "dias"}. O selo fica suspenso até a próxima consulta: o dado vale ${DIAS_DADO_VALIDO} dias.` };
+    case "suspenso": {
+      // O motor suspende depois de DIAS_DADO_VALIDO dias (então nunca "há 1 dia"); entre 14 e 15 dias o dia inteiro ainda
+      // é 14, e a frase não pode dizer "há 14 dias … vale 14 dias". Sem data legível, a frase diz isso (nunca "há null").
+      const fim = `O selo fica suspenso até a próxima consulta: o dado vale ${DIAS_DADO_VALIDO} dias.`;
+      if (dias == null) return { ...base, texto: `A data da última consulta ao Airbnb não é válida. ${fim}` };
+      const ha = dias <= DIAS_DADO_VALIDO ? `mais de ${DIAS_DADO_VALIDO}` : `${dias}`;
+      return { ...base, texto: `A última consulta ao Airbnb foi há ${ha} dias. ${fim}` };
+    }
     case "bloqueado":
       return { ...base, texto: "O anúncio do Airbnb não confere com esta casa (cidade ou quartos). Confira o link na edição do anúncio." };
     case "sem_dado":
@@ -42,6 +48,47 @@ export function precoJustoDaCasa(e: EntradaSelo | null, agora: Date): PrecoJusto
     default:
       return { ...base, texto: "Sem o link do anúncio no Airbnb: cole-o na edição do anúncio para comparar." };
   }
+}
+
+/** A leitura do Preço justo como a tela a recebe: o mapa lido, a leitura que falhou, ou a chave desligada (nada lido). */
+export type LeituraPrecoJusto = ReadonlyMap<string, EntradaSelo> | "falhou" | "desligada";
+
+/** O que a coluna mostra quando a leitura falhou: um traço, nunca "sem link". */
+export const TRACO_SEM_LEITURA = "—";
+
+export interface PrecoJustoNaTela {
+  estado: EstadoSelo | "indisponivel";
+  selo: boolean;
+  texto: string;
+}
+
+export interface TelaComparar<T> {
+  vazio: boolean;
+  umaCasa: boolean;
+  colunaPJ: boolean;
+  aviso: boolean;
+  linhas: { casa: T; pj: PrecoJustoNaTela | null }[];
+}
+
+/** Só se lê o Preço justo com a chave ligada e alguma casa para comparar. */
+export function deveLerPrecoJusto(chave: boolean, nCasas: number): boolean {
+  return chave && nCasas > 0;
+}
+
+/**
+ * Todas as decisões da tela Comparar casas (a página só desenha): sem casas, uma casa, a coluna do Preço justo (só com a
+ * chave), o aviso de leitura que falhou (cada casa com o traço, sem selo) e, lida, o estado do motor em cada casa.
+ */
+export function telaComparar<T extends { id: string }>(casas: readonly T[], leitura: LeituraPrecoJusto, agora: Date): TelaComparar<T> {
+  const colunaPJ = leitura !== "desligada";
+  const aviso = leitura === "falhou" && casas.length > 0;
+  const linhas = casas.map((casa) => {
+    if (leitura === "desligada") return { casa, pj: null };
+    if (leitura === "falhou") return { casa, pj: { estado: "indisponivel" as const, selo: false, texto: TRACO_SEM_LEITURA } };
+    const r = precoJustoDaCasa(leitura.get(casa.id) ?? null, agora);
+    return { casa, pj: { estado: r.estado, selo: r.selo, texto: r.texto } };
+  });
+  return { vazio: casas.length === 0, umaCasa: casas.length === 1, colunaPJ, aviso, linhas };
 }
 
 /** Só as casas publicadas (ativas ou pausadas) entram; o rascunho ainda não tem preço para comparar. */
