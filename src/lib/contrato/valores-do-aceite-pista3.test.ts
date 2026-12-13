@@ -82,12 +82,15 @@ test("L5/L6 sem conseguir ler a cópia do aceite, o contrato e o fecho param (MS
   const contrato = fonte("src/lib/data/actions.ts");
   assert.match(
     contrato,
-    /try \{\s*aluguel = acordada \? acordada\.valorMensal : await aluguelSemProposta\(admin, lead\.id as string, Number\(imovel\?\.monthly_price\)\);\s*\} catch \{\s*return \{ ok: false, error: MSG_VALORES_SEM_CONFERIR \};\s*\}/,
+    // ASSERÇÃO ALTERADA (#4563, ponto 8): o catch ganhou o ramo do aceite sem cópia (AceiteSemCopia); o resto da falha
+    // de leitura continua a parar com MSG_VALORES_SEM_CONFERIR.
+    /try \{\s*aluguel = acordada \? acordada\.valorMensal : await aluguelSemProposta\(admin, lead\.id as string, Number\(imovel\?\.monthly_price\)\);\s*\} catch \(e\) \{\s*if \(e instanceof AceiteSemCopia\) return \{ ok: false, error: await tratarAceiteSemCopia\(admin, lead\.id as string, e\) \};\s*return \{ ok: false, error: MSG_VALORES_SEM_CONFERIR \};\s*\}/,
   );
   const fecho = fonte("src/lib/data/fechamento-servidor.ts");
   assert.match(
     fecho,
-    /try \{\s*aluguel = acordada \? acordada\.valorMensal : await aluguelSemProposta\(admin, lead\.id as string, Number\(imovel\.monthly_price\)\);\s*\} catch \{\s*return \{ status: 503, error: MSG_VALORES_SEM_CONFERIR \};\s*\}/,
+    // ASSERÇÃO ALTERADA (#4563, ponto 8): idem no fecho (409 com a frase que pede o aceite outra vez).
+    /try \{\s*aluguel = acordada \? acordada\.valorMensal : await aluguelSemProposta\(admin, lead\.id as string, Number\(imovel\.monthly_price\)\);\s*\} catch \(e\) \{\s*if \(e instanceof AceiteSemCopia\) return \{ status: 409, error: await tratarAceiteSemCopia\(admin, lead\.id as string, e\) \};\s*return \{ status: 503, error: MSG_VALORES_SEM_CONFERIR \};\s*\}/,
   );
 });
 

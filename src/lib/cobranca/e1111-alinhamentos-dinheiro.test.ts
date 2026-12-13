@@ -70,7 +70,8 @@ test("E1111 (ORDEM-533): o exemplo da cobrança no FAQ e no assistente é calcul
 
 test("E1111 (ORDEM-533): o atalho da home diz a escada pelas fontes do Prompt 078 (maior e menor taxa)", () => {
   const home = semComentarios(readFileSync("src/app/(public)/page.tsx", "utf8"));
-  assert.match(home, /De \{TAXA_MAIOR_TEXTO\} a \{TAXA_MENOR_TEXTO\} por contrato\. Sem mensalidade\./);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "De … a … por contrato." — que não dizia o eixo da escada.
+  assert.match(home, /De \{TAXA_MAIOR_TEXTO\} a \{TAXA_MENOR_TEXTO\}, pela faixa de imóveis ativos\. Sem mensalidade\./);
   assert.doesNotMatch(home, /GESTOR_PRECO|GESTOR_PCT_HOME|Plano Gestor/);
   assert.equal(TAXA_MAIOR_TEXTO, "12%");
   assert.equal(TAXA_MENOR_TEXTO, "6%");

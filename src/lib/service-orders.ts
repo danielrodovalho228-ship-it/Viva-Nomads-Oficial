@@ -9,10 +9,13 @@ export type SOCategory =
   | "eletrodomesticos"
   | "estrutura"
   | "internet"
-  | "outros";
+  | "outros"
+  // E1470 (0406): as categorias novas dos chamados da estadia.
+  | "chaves_acesso"
+  | "limpeza";
 
 export type SOPriority = "baixa" | "media" | "urgente";
-export type SOStatus = "aberto" | "visto" | "em_andamento" | "resolvido";
+export type SOStatus = "aberto" | "visto" | "em_andamento" | "resolvido" | "encerrado";
 
 export interface ServiceOrder {
   id: string;
@@ -36,15 +39,22 @@ export interface ServiceOrder {
   reclassificacaoPedidaEm?: string;
   /** Quando o dono foi avisado de que a solução venceu (o morador vê "o proprietário foi avisado em …"). */
   avisadoVencidoEm?: string;
+  /** E1470: o número público do chamado da Central (VN-…), o mesmo que a equipa vê. */
+  numero?: string;
+  /** E1470: as fotos do chamado (os ids; abrem pela rota do servidor, /api/chamados/foto/<id>). */
+  fotoIds?: string[];
 }
 
+// E1470: os nomes do mockup dos chamados da estadia (os mesmos em toda a tela e no e-mail). "Estrutura" só nos antigos.
 export const SO_CATEGORIES: { id: SOCategory; label: string }[] = [
-  { id: "hidraulica", label: "Hidráulica" },
-  { id: "eletrica", label: "Elétrica" },
+  { id: "hidraulica", label: "Água e encanamento" },
+  { id: "eletrica", label: "Luz e elétrica" },
   { id: "eletrodomesticos", label: "Eletrodomésticos" },
-  { id: "estrutura", label: "Estrutura" },
+  { id: "chaves_acesso", label: "Chaves e acesso" },
+  { id: "limpeza", label: "Limpeza" },
   { id: "internet", label: "Internet" },
-  { id: "outros", label: "Outros" },
+  { id: "outros", label: "Outro" },
+  { id: "estrutura", label: "Estrutura" },
 ];
 
 export const SO_PRIORITY_META: Record<
@@ -63,10 +73,11 @@ export const SO_PRIORITY_META: Record<
 export const SO_STATUS_FLOW: SOStatus[] = ["aberto", "em_andamento", "resolvido"];
 
 export const SO_STATUS_META: Record<SOStatus, { label: string; tone: string }> = {
-  aberto: { label: "Aberta", tone: "bg-red-50 text-red-700" },
+  aberto: { label: "Aberto", tone: "bg-red-50 text-red-700" },
   visto: { label: "Em atendimento", tone: "bg-blue-50 text-blue-700" },
   em_andamento: { label: "Em atendimento", tone: "bg-blue-50 text-blue-700" },
-  resolvido: { label: "Resolvida", tone: "bg-emerald-50 text-emerald-700" },
+  resolvido: { label: "Resolvido", tone: "bg-emerald-50 text-emerald-700" },
+  encerrado: { label: "Encerrado", tone: "bg-surface-2 text-muted" },
 };
 
 export function categoryLabel(c: SOCategory) {
