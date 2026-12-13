@@ -6,10 +6,13 @@ import {
   linhasBomSaber,
   LIMITE_DESCRICAO_CURTA,
   PROTECOES_VIVA,
+  RESUMO_SEGURANCA,
   RESUMO_SEGURANCA_SEM_DECLARACAO,
+  VER_BLOCO_PRIVACIDADE,
   SEGURANCA_SEM_DECLARACAO,
 } from "./resumos-imovel.ts";
 import { SAMPLE_PROPERTIES } from "../properties.ts";
+import { regrasDaEstadia } from "./regras-estadia.ts";
 import { achadosNoTexto } from "../varredura-texto.ts";
 import { fraseInternetAnuncio } from "../internet.ts";
 import type { Property } from "../types.ts";
@@ -67,9 +70,9 @@ test("E259 (9): as comodidades principais viram destaque (antes só '1 vaga de g
   assert.equal(d[1].detalhe, "500 Mbps informados");
   // Só a velocidade (sem a comodidade marcada) também conta como internet.
   assert.deepEqual(destaquesDoImovel(com({ internetMbps: 300 })).map((x) => x.titulo), ["Internet"]);
-  const regras = linhasBomSaber(com({ childrenAllowed: true })).find((l) => l.chave === "regras")!;
-  assert.ok(regras.itens!.some((i) => i.chave === "criancas" && i.texto === "Aceita crianças"));
-  assert.ok(linhasBomSaber(com({ childrenAllowed: false })).find((l) => l.chave === "regras")!.itens!.some((i) => i.texto === "Sem crianças"));
+  // Asserção alterada (E1454 fatia 1, 12/12): as regras já não estão no Bom saber; "Crianças" é linha do bloco único "Regras da estadia".
+  assert.ok(regrasDaEstadia(com({ childrenAllowed: true })).some((r) => r.chave === "criancas" && r.valor === "Aceita"));
+  assert.ok(regrasDaEstadia(com({ childrenAllowed: false })).some((r) => r.chave === "criancas" && r.valor === "Não aceita"));
 });
 
 test("espaço de trabalho e vaga só aparecem com dado", () => {
@@ -95,7 +98,8 @@ test("descrição curta não pede 'Mostrar mais'; longa pede", () => {
 
 test("Bom saber: 4 linhas fixas (a manutenção entra no bloco), sem inventar regra", () => {
   const l = linhasBomSaber(com({ maxGuests: 2, petsAllowed: false, checkinAfter: "14:00", checkoutBefore: "11:00" }));
-  assert.deepEqual(l.map((x) => x.chave), ["cancelamento", "regras", "seguranca", "manutencao"]);
+  // Asserção alterada (E1454 fatia 1, 12/12): o 1º tema é "Caução e pagamento"; as regras da casa saíram (vivem só em "Regras da estadia").
+  assert.deepEqual(l.map((x) => x.chave), ["caucao", "cancelamento", "seguranca", "manutencao"]);
   // E98-A: o compromisso de manutenção vem da mesma fonte do texto antigo, um prazo por linha.
   assert.equal(l[3].titulo, "Manutenção");
   // E817: a régua única — resposta e solução por prioridade, quem resolve, como acionar e o que acontece no atraso.
@@ -104,15 +108,18 @@ test("Bom saber: 4 linhas fixas (a manutenção entra no bloco), sem inventar re
   assert.match(l[3].detalhe[2], /^Baixa \(.*\): resposta em até 72 h e solução em até 7 dias$/);
   assert.match(l[3].detalhe[3], /^Quem resolve é o proprietário/);
   assert.match(l[3].detalhe[4], /^Se o prazo de solução vencer/);
-  // CAMPOS-1: o resumo fica curto (os 2 primeiros fatos); entrada e saída seguem no detalhe.
-  assert.equal(l[1].resumo, "Até 2 pessoas · sem pets");
-  assert.ok(l[1].detalhe.includes("Entrada a partir das 14:00"));
-  assert.ok(l[1].detalhe.includes("Saída até às 11:00"));
+  // Asserção alterada (E1454 fatia 1, 12/12): pets, entrada e saída passaram para "Regras da estadia" (rótulo curto e valor).
+  const r = Object.fromEntries(regrasDaEstadia(com({ maxGuests: 2, petsAllowed: false, checkinAfter: "14:00", checkoutBefore: "11:00" })).map((x) => [x.chave, x.valor]));
+  assert.equal(r.pets, "Não aceita");
+  assert.equal(r.entrada, "A partir das 14:00");
+  assert.equal(r.saida, "Até as 11:00");
 });
 
 test("Segurança: proteções da Viva sempre; sem declaração, convida a perguntar pelo chat", () => {
   const vazio = linhasBomSaber(base)[2];
-  assert.equal(vazio.resumo, RESUMO_SEGURANCA_SEM_DECLARACAO);
+  // Asserção alterada (E1454 fatia 2, 12/12): a frase-resumo do Segurança é a do mockup aprovado, com ou sem declaração
+  // (o resumo voltou a aparecer, no botão fechado, e o declarado mora só no bloco Privacidade, E532).
+  assert.equal(vazio.resumo, RESUMO_SEGURANCA);
   assert.doesNotMatch(vazio.resumo + vazio.detalhe.join(" "), /não informad/i);
   assert.deepEqual(vazio.detalhe, [...PROTECOES_VIVA, SEGURANCA_SEM_DECLARACAO]);
   const decl = linhasBomSaber(
@@ -125,9 +132,9 @@ test("Segurança: proteções da Viva sempre; sem declaração, convida a pergun
       },
     }),
   )[2];
-  assert.match(decl.resumo, /Sem câmeras no interior/);
-  assert.match(decl.resumo, /portaria/);
-  assert.match(decl.resumo, /Acesso: Chave/);
+  // Asserção alterada (E1454 fatia 2, 12/12): o declarado já não vai para o resumo (mora no bloco Privacidade, E532).
+  assert.equal(decl.resumo, RESUMO_SEGURANCA);
+  assert.doesNotMatch(decl.resumo, /Sem câmeras no interior|portaria|Acesso: Chave/);
   // Proteções da Viva primeiro, depois o que o anunciante declarou.
   assert.deepEqual(decl.detalhe.slice(0, PROTECOES_VIVA.length), [...PROTECOES_VIVA]);
   assert.ok(!decl.detalhe.includes("Acesso: Chave"), "E532: o declarado mora no bloco Privacidade");
@@ -135,8 +142,10 @@ test("Segurança: proteções da Viva sempre; sem declaração, convida a pergun
 });
 
 test("Cancelamento: nada é cobrado antes do contrato; Caução e saída antecipada sem regra nova", () => {
-  const c = linhasBomSaber(base)[0];
-  assert.equal(c.resumo, "Antes do contrato assinado, nada é cobrado");
+  // Asserção alterada (E1454 fatia 1, 12/12): o cancelamento passou a 2º tema (o 1º é "Caução e pagamento"); procura-se pela chave.
+  const c = linhasBomSaber(base).find((x) => x.chave === "cancelamento")!;
+  // Asserção alterada (E1454 fatia 2, 12/12): a frase-resumo do botão fechado é a do mockup aprovado.
+  assert.equal(c.resumo, "Nada é cobrado antes da assinatura");
   const t = c.detalhe.join(" ");
   assert.match(t, /contrato assinado pelas duas partes/);
   assert.match(t, /Antes da assinatura, nada é cobrado/);
@@ -158,9 +167,11 @@ test("os 15 anúncios de exemplo declaram câmeras e acesso (Segurança nunca ca
   assert.equal(SAMPLE_PROPERTIES.length, 15);
   for (const p of SAMPLE_PROPERTIES) {
     const seg = linhasBomSaber(p)[2];
+    // Asserção alterada (E1454 fatia 2, 12/12): o resumo é a frase do mockup; o "nunca cai no 'a confirmar'" prova-se no
+    // detalhe, que aponta para o bloco Privacidade (onde moram as câmeras e o acesso declarados).
     assert.notEqual(seg.resumo, RESUMO_SEGURANCA_SEM_DECLARACAO, p.id);
-    assert.match(seg.resumo, /Sem câmeras no interior/, p.id);
-    assert.match(seg.resumo, /Acesso:/, p.id);
+    assert.equal(seg.resumo, RESUMO_SEGURANCA, p.id);
+    assert.ok(seg.detalhe.includes(VER_BLOCO_PRIVACIDADE), p.id);
   }
 });
 

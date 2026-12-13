@@ -7,7 +7,7 @@ import { AlertTriangle, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EVENTOS_CONTADORES, INTERVALO_CONTADORES_MS } from "@/lib/painel/contadores";
 import type { PrioridadeAviso } from "@/lib/notifications/avisos";
-import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
+import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, criticosDoModo, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
 
 /*
   E444 itens 3 e 4 — o sino dos topos (computador e celular) e a faixa de crítico. Uma leitura só para os dois sinos e a
@@ -297,16 +297,20 @@ export function SinoAvisos({ px }: { px: string }) {
   );
 }
 
-/** Item 4: a faixa no topo do painel para crítico não resolvido, com o botão da ação. */
-export function FaixaCritico({ pathname }: { pathname: string }) {
+/**
+ * Item 4: a faixa no topo do painel para crítico não resolvido, com o botão da ação. E1467 (cura da ronda de produção):
+ * só os críticos do modo em uso — o "Assinar contrato" do dono não aparece no modo morador.
+ */
+export function FaixaCritico({ pathname, modo }: { pathname: string; modo: "owner" | "tenant" }) {
   const s = useAvisos();
   const router = useRouter();
-  const c = s.criticos[0];
+  const criticos = criticosDoModo(s.criticos, modo);
+  const c = criticos[0];
   if (!c) return null;
   const destino = destinoDoAviso(c.url);
   // Já na tela da ação: a faixa não repete o que a tela mostra.
   if (destino.split(/[?#]/)[0] === pathname) return null;
-  const mais = s.criticos.length - 1;
+  const mais = criticos.length - 1;
   return (
     <div role="region" aria-label="Aviso crítico" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3" data-testid="faixa-critico">
       <AlertTriangle className="h-5 w-5 shrink-0 text-red-700" aria-hidden />

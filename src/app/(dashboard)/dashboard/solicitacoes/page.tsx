@@ -23,6 +23,7 @@ import { minhasSolicitacoes, type ContratoManutencao } from "@/lib/data/manutenc
 import { abrirChamado } from "@/lib/data/atendimento-actions";
 import { MSG_BOTAO_SEM_CONTRATO, MSG_SEM_CONTRATO_MANUTENCAO, prazoDaOrdem } from "@/lib/manutencao-solicitacoes";
 import { CartaoOrdem, SeletorPrioridade } from "@/components/manutencao/cartao-ordem";
+import { ordenarFilaDoProprietario } from "@/lib/chamados-estadia/regras";
 
 export default function ServiceOrdersPage() {
   // Modo real: começa sem chamados fictícios; demonstração (build sem Supabase
@@ -98,7 +99,8 @@ function OwnerView({
   orders: ServiceOrder[];
   setOrders: (o: ServiceOrder[]) => void;
 }) {
-  const sorted = useMemo(() => sortByPriority(orders), [orders]);
+  // E1470: a fila do proprietário ordena pelo prazo mais curto, urgentes primeiro (os fechados no fim).
+  const sorted = useMemo(() => ordenarFilaDoProprietario(orders), [orders]);
   const metrics = useMemo(() => ownerMetrics(orders), [orders]);
   const openCount = orders.filter((o) => o.status !== "resolvido").length;
   const vencidas = orders.filter((o) => o.status !== "resolvido" && prazoDaOrdem(o, new Date()).estado === "vencido").length;
@@ -286,7 +288,7 @@ function TenantView({
                   onChange={(e) => setCategory(e.target.value as SOCategory)}
                   className="w-full rounded-xl border border-sage-200 px-4 py-3 text-sm outline-none focus:border-sage"
                 >
-                  {SO_CATEGORIES.map((c) => (
+                  {SO_CATEGORIES.filter((c) => c.id !== "estrutura").map((c) => ( // E1470: "Estrutura" só nos antigos
                     <option key={c.id} value={c.id}>
                       {c.label}
                     </option>

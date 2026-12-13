@@ -7,7 +7,7 @@
       condição que libera as instruções no D-7.
   Roda: node --test src/lib/estadia/emails-chegada.test.ts
 */
-import { HORARIO_SAIDA_A_COMBINAR } from "./hora-da-entrada.ts";
+import { textoHoraSaida } from "./hora-da-entrada.ts";
 import { CAMPOS_INSTRUCOES, type Instrucoes } from "./instrucoes.ts";
 import { blocoDados } from "../notifications/modelo-email.ts";
 import { escaparHtml } from "../escapar-html.ts";
@@ -22,7 +22,8 @@ export interface EstadiaParaEmail {
   saida?: string | null;
   /** "14:00" (properties.checkin_after) ou o horário combinado no contrato. */
   horarioEntrada?: string | null;
-  /** "11:00" (properties.checkout_before). */
+  /** E1240, fatia 2: "11:00", a hora de saída das instruções do contrato (horaDeSaida). Vazio: a combinar. */
+  horarioSaida?: string | null;
 }
 
 const limpo = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
@@ -38,14 +39,14 @@ export function imovelPorExtenso(im: EstadiaParaEmail["imovel"]): string {
   return [limpo(im.titulo), lugar, codigo].filter(Boolean).join(" · ");
 }
 
-/** Imóvel, Entrada (com a hora das instruções do contrato) e Saída (E1230: "horário a combinar com o proprietário"). */
+/** Imóvel, Entrada (com a hora das instruções do contrato) e Saída (E1240, fatia 2: a hora de saída das instruções; sem ela, a combinar). */
 export function linhasDaEstadia(e: EstadiaParaEmail): { rotulo: string; valor: string }[] {
   const l: { rotulo: string; valor: string }[] = [];
   const im = imovelPorExtenso(e.imovel);
   if (im) l.push({ rotulo: "Imóvel", valor: im });
   const he = hora(e.horarioEntrada);
   if (dataBR(e.entrada)) l.push({ rotulo: "Entrada", valor: `${dataBR(e.entrada)}${he ? `, a partir das ${he}` : ""}` });
-  if (dataBR(e.saida)) l.push({ rotulo: "Saída", valor: `${dataBR(e.saida)}, ${HORARIO_SAIDA_A_COMBINAR}` });
+  if (dataBR(e.saida)) l.push({ rotulo: "Saída", valor: `${dataBR(e.saida)}, ${textoHoraSaida(e.horarioSaida)}` });
   return l;
 }
 

@@ -1,11 +1,10 @@
-import { Camera, KeyRound, ShieldCheck, VideoOff, type LucideIcon } from "lucide-react";
+import { ShieldCheck, type LucideIcon } from "lucide-react";
 import { linhasPrivacidadePublica, type Privacidade } from "@/lib/anuncio/privacidade";
+import { iconePrivacidadeDoAnuncio } from "@/components/property/icones-anuncio";
 
-/** Ícone por tipo de linha (câmeras, acesso, senha). */
+/** Ícone por tipo de linha (câmeras, acesso, senha). E1454 fatia 1: os desenhos novos do mockup aprovado. */
 export function iconeLinhaPrivacidade(linha: string): LucideIcon {
-  if (/^sem c[aâ]meras/i.test(linha)) return VideoOff;
-  if (/^c[aâ]meras/i.test(linha)) return Camera;
-  return KeyRound;
+  return iconePrivacidadeDoAnuncio(linha);
 }
 
 /** Bloco "Privacidade" do anúncio público: só o que o anunciante declarou. */

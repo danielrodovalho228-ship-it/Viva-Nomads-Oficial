@@ -26,23 +26,24 @@ const BLOCO = { rotulo: "Imóvel", valor: "Apto Santa Mônica · Santa Mônica, 
 // 30/10/2026 09:15 em Brasília.
 const ABERTA = "2026-10-30T12:15:00Z";
 
+// E1470 (12/12/2026): as categorias com os nomes do mockup dos chamados da estadia, iguais na tela e no e-mail.
 test("manutenção: mudança de situação, solução provisória, confirmação e mensagem nomeiam quem, a categoria e o imóvel", () => {
   const d = { imovel: IMOVEL, categoria: "hidraulica", abertaEm: ABERTA, quem: "proprietario" as const };
   const st = corpoManutencao(d, { tipo: "status", para: "em_andamento" });
   assert.equal(st.subject, "Manutenção atualizada: Apto Santa Mônica");
-  assert.equal(st.body("Lara"), 'Olá Lara, o proprietário mudou a manutenção de hidráulica em Apto Santa Mônica para "Em andamento". Veja o histórico pela plataforma.');
+  assert.equal(st.body("Lara"), 'Olá Lara, o proprietário mudou a manutenção de água e encanamento em Apto Santa Mônica para "Em andamento". Veja o histórico pela plataforma.');
   assert.deepEqual(st.linhas, [
     BLOCO,
-    { rotulo: "Manutenção", valor: "Hidráulica" },
+    { rotulo: "Manutenção", valor: "Água e encanamento" },
     { rotulo: "Aberta em", valor: "30/10/2026 às 09:15 (horário de Brasília)" },
     { rotulo: "Situação agora", valor: "Em andamento" },
   ]);
-  assert.equal(corpoManutencao(d, { tipo: "provisoria" }).body("Lara"), "Olá Lara, o proprietário marcou a solução provisória na manutenção de hidráulica em Apto Santa Mônica. O prazo da solução definitiva continua valendo.");
+  assert.equal(corpoManutencao(d, { tipo: "provisoria" }).body("Lara"), "Olá Lara, o proprietário marcou a solução provisória na manutenção de água e encanamento em Apto Santa Mônica. O prazo da solução definitiva continua valendo.");
   const conf = corpoManutencao({ ...d, quem: "morador" }, { tipo: "confirmada" });
-  assert.equal(conf.body("Daniel"), "Olá Daniel, o morador confirmou a solução da manutenção de hidráulica em Apto Santa Mônica. A ordem está concluída.");
+  assert.equal(conf.body("Daniel"), "Olá Daniel, o morador confirmou a solução da manutenção de água e encanamento em Apto Santa Mônica. A ordem está concluída.");
   const msg = corpoManutencao({ ...d, quem: "morador" }, { tipo: "mensagem" });
   assert.equal(msg.subject, "Nova mensagem na manutenção: Apto Santa Mônica");
-  assert.equal(msg.body("Daniel"), "Olá Daniel, o morador escreveu na manutenção de hidráulica em Apto Santa Mônica. Responda pela plataforma.");
+  assert.equal(msg.body("Daniel"), "Olá Daniel, o morador escreveu na manutenção de água e encanamento em Apto Santa Mônica. Responda pela plataforma.");
   // "outros" não vira "manutenção de outros".
   assert.equal(corpoManutencao({ ...d, categoria: "outros" }, { tipo: "mensagem" }).body("Lara"), "Olá Lara, o proprietário escreveu na manutenção em Apto Santa Mônica. Responda pela plataforma.");
 });
@@ -50,7 +51,7 @@ test("manutenção: mudança de situação, solução provisória, confirmação
 test("manutenção sem resposta no prazo (cron): categoria, imóvel, abertura e as horas do prazo", () => {
   const c = corpoManutencaoAtrasada({ imovel: IMOVEL, categoria: "eletrica", abertaEm: ABERTA, prazoHoras: 24 });
   assert.equal(c.subject, "Manutenção sem resposta: Apto Santa Mônica");
-  assert.equal(c.body("Daniel"), "Olá Daniel, o pedido de manutenção de elétrica do seu morador em Apto Santa Mônica, aberto em 30/10/2026 às 09:15 (horário de Brasília), passou do prazo de 24 horas sem resposta. Responda pela plataforma.");
+  assert.equal(c.body("Daniel"), "Olá Daniel, o pedido de manutenção de luz e elétrica do seu morador em Apto Santa Mônica, aberto em 30/10/2026 às 09:15 (horário de Brasília), passou do prazo de 24 horas sem resposta. Responda pela plataforma.");
   assert.deepEqual(c.linhas.at(-1), { rotulo: "Prazo para responder", valor: "24 horas (vencido)" });
 });
 

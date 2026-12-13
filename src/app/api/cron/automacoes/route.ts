@@ -42,7 +42,7 @@ import { corpoAutomacao, type DadosAutomacao, type TipoCorpoAutomacao } from "@/
 import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
 import { conferenciasParaFechar, type ConferenciaAberta } from "@/lib/fiscal/fechamento";
-import { congelarAbertasNaAncora, datasDaJanela, horaDeEntrada, janelasDosContratos } from "@/lib/data/janela-conferencia";
+import { congelarAbertasNaAncora, datasDaJanela, horaDeEntrada, horaDeSaida, janelasDosContratos } from "@/lib/data/janela-conferencia";
 import { precalcularTempos } from "@/lib/data/tempos";
 import { automacaoDaEstadia } from "@/lib/automacao/servidor";
 import { rodarEliminacao } from "@/lib/minimizacao/servidor";
@@ -326,8 +326,9 @@ export async function GET(request: Request) {
         // E1089: a linha "Saída" do e-mail é o dia da SAÍDA (o dia seguinte à última noite gravada).
         saida: saidaPeloFim(blocos.map((b) => b.fim).sort().at(-1)) || null,
         // E1230 (ORDENS-DUET 1207 e 1300): a hora do leitor único (as instruções do contrato), sem o recurso do anúncio;
-        // a saída vai sem hora ("horário a combinar com o proprietário").
+        // E1240, fatia 2: a saída com a hora de saída das instruções; sem ela, "horário a combinar com o proprietário".
         horarioEntrada: await horaDeEntrada(admin, c.id as string),
+        horarioSaida: await horaDeSaida(admin, c.id as string),
       };
       const corpo = corpoDaChegada(estadia, instrucoes, true, detalheAutomacao("estadia_instrucoes_liberadas", { imovel, fim: inicio }));
       alvos.push({

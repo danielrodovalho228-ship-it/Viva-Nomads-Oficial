@@ -37,7 +37,9 @@ for (const [largura, altura] of [[390, 844], [1280, 900]] as const) {
     test("2. /para-proprietarios: 'taxa de serviço' com os números da regra", async ({ page }) => {
       await page.goto("/para-proprietarios", { waitUntil: "domcontentloaded" });
       const texto = await page.locator("main").innerText();
-      expect(texto).toContain("A taxa de serviço da Viva é de 12% sobre o valor total do contrato fechado");
+      // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "A taxa de serviço da Viva é de 12% sobre o valor total do contrato fechado" (12% como regra geral).
+      expect(texto).toContain("A taxa de serviço da Viva vai de 12% a 6% sobre o valor mensal × os meses do período, conforme os imóveis ativos do proprietário, uma vez por contrato e uma vez por renovação; a partir de 20 imóveis, a condição é negociada.");
+      expect(texto).not.toContain("A taxa de serviço da Viva é de 12%");
       // E805: a escada inteira (12/10/8/6) no lugar da faixa resumida "de 12% a 6%".
       // 078 (Daniel, 16/11/2026): antes "… · 16–19 imóveis: 6%. Plano Gestor: {GESTOR_TEXTO}."; agora a escada termina em
       // "16–19 imóveis: 6%" e vem a linha de carteiras; o Plano Gestor e os 4% são cobrados como ausentes.
