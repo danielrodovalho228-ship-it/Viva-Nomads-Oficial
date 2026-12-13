@@ -916,3 +916,54 @@ Mockup: o ramo `mockups` foi buscado de novo. A cabeça é `139ae1d3`; a última
 - O emblema laranja "N · 1 Insight" é a ferramenta de desenvolvimento do Next e não conta.
 - A barra de baixo, na demonstração de administrador, tem 6 entradas ("Chat" em vez de "Mensagens", mais "Conta"). O mockup tem 5. Fica para a varredura menu → destino (#4618 e #4688).
 - NÃO PROVADO, por falta de sessão: pedido 6, 7, 9 a 12 e d2; o conteúdo das telas 2 e 6 da conta (a tela 6 diz "Não foi possível ler seu perfil agora" na demonstração).
+
+## Pista 4 — check-in e check-out (13/12): telas 1 a 4 e o aviso de horário
+
+**Mockups:** `checkin-checkout-completo-celular.html` e `-desktop.html`, no ramo `mockups` em `139ae1d3` (última mudança: `65c75e6b`).
+
+**Como foi visto:**
+- Sem conta de teste, a rota real (`/dashboard/estadia/[id]/conferencia/…`) dá 404 na demonstração, porque `carregarEstadia` precisa de Supabase.
+- Por isso, os **componentes dos PRs** foram montados numa bancada só da worktree de rascunho, debaixo de `/dashboard/estadia/`. A bancada usa a mesma casca, as mesmas abas e as mesmas funções puras (`aberturaDaConferencia`, `roteiroDaConferencia`, `capturaDoComodo` e `aoChegar`), com dados de exemplo iguais aos do mockup.
+- Isto prova a forma de cada componente. A página real, com dados de sessão, fica NÃO PROVADA.
+- As fotos e os logótipos do mockup vêm de `images.unsplash.com` e `cdn.simpleicons.org`, que a rede desta sessão bloqueia. A cor e o brilho das fotos ficam NÃO PROVADOS; a posição e a proporção vêem-se pelo espaço que ocupam.
+
+| Tela | PR @ cabeça | Veredito |
+|---|---|---|
+| 1 · A chegada | #4701 @ `47c161b2` (fundido) | Não conforme (componentes na bancada; a página real precisa de sessão) |
+| 2 · Abertura da entrada | #4702 @ `dc58de03` (vista na pilha `5514c4e6`; o #4702 só acrescenta um teste) | Não conforme |
+| 3 · Roteiro | #4703 @ `6b1c0020` (vista na pilha `5514c4e6`) | Não conforme |
+| 4 · Abertura da saída e captura | #4704 @ `5514c4e6` | Não conforme |
+| Aviso da hora de entrada | #4707 @ `15a29dfe` | NÃO PROVADO: não há mockup aprovado do aviso e ele só aparece ao dono logado. Na bancada, sem estouro a 390 nem a 1280 |
+
+### Defeitos, para o Gerente registar (CK-n é numeração local da Pista 4)
+
+| # | Cabeça | Tela | Defeito |
+|---|---|---|---|
+| CK-1 | #4701@`47c161b2` | 1 | Não há a página "A sua chegada". O bloco "Ao chegar" fica depois da linha do tempo, e o Waze e o Google Maps ficam no painel "Local", abaixo do calendário. Faltam o título "A sua chegada" com "Entrada em DD/MM, a partir das HHh" e o cartão do imóvel com foto |
+| CK-2 | #4701@`47c161b2` | 1 | Falta o cartão "Endereço completo" com a nota "O endereço exato só aparece depois do aceite…". O endereço é uma linha com pino dentro de "Local" |
+| CK-3 | #4701@`47c161b2` | 1 | O Waze e o Google Maps levam uma seta genérica em vez dos logótipos das marcas |
+| CK-4 | #4701@`47c161b2` | 1 | "Ir para a conferência de entrada" é um botão contornado e estreito. O mockup fecha com o botão cheio, de largura total, "Ir para a vistoria de entrada". O PR mantém a Mensagem como único primário (Prompt 41); fica para o Gerente decidir |
+| CK-5 | #4702@`dc58de03` | 2 e 4 | A pílula de estado tem borda cinza contínua (`#DDD`) e texto preto. O mockup usa borda tracejada `#9DB3A8`, texto `#33523F` e 12,5 px/700. No computador, a pílula vai para a direita do título em vez de ficar debaixo do subtítulo |
+| CK-6 | #4702@`dc58de03` | 2 e 4 | O Momento é só a pílula preta "Entrada" ou "Saída". O mockup mostra os três momentos (Selo · Check-in · Check-out), com o actual a cheio, e a linha "Entrada da Marina em 10/12. Contrato VN-…, estadia de 4 meses." |
+| CK-7 | #4702@`dc58de03` | 2 e 4 | Em "Quem faz o quê" há um ícone genérico num círculo verde-claro em vez do avatar com as iniciais a verde-escuro. O proprietário aparece sem nome ("Proprietário") e faltam os ícones de acção à direita |
+| CK-8 | #4702@`dc58de03` | 2 e 4 | Falta o número "Cômodos" (o roteiro já sabe quantos são). O raio e o inventário saíram por ordem e o tempo estimado não tem fonte, como o PR declara |
+| CK-9 | #4702@`dc58de03` | 2 e 4 | "Antes de começar" tem ilustração e borda. O mockup é um cartão branco com sombra, sem ilustração |
+| CK-10 | #4702@`dc58de03` (token `BOTAO_CONTINUAR_VISITA`) | 2, 3 e 4 | O botão de avanço tem 24 px, peso 600, verde `#0E4233` e texto alinhado ao início; no roteiro quebra em 2 linhas. O mockup tem 17 px, peso 800, `#0B5136` (o verde que manda), texto centrado e raio 14. Em vez de nomear o cômodo ("Começar pela fachada"), o rótulo diz "Continuar a conferência" |
+| CK-11 | #4702@`dc58de03` | 2 e 4 | Falta, sob o botão, a nota "Até o Paulo aceitar, isto é um rascunho e não vale como registro." |
+| CK-12 | #4702@`dc58de03` | 2 e 4, computador | O real põe a foto e o Momento à esquerda e "Quem faz o quê" com os números à direita. O mockup tem a foto de ponta a ponta, o Momento em largura total, depois duas colunas ("Quem faz o quê" · "A visita" com "Antes de começar") e o botão de largura automática à esquerda |
+| CK-13 | #4703@`6b1c0020` | 3 | Falta a pílula "Rascunho até a aceitação" debaixo do título |
+| CK-14 | #4703@`6b1c0020` | 3 | As linhas dos cômodos não têm a miniatura da foto (56 px, raio 10) nem o tempo "N min". Dizem "4 itens seus" em vez de "4 de 4 itens". No computador ganham um chevron que o mockup não tem |
+| CK-15 | #4703@`6b1c0020` | 3 | Não existe o estado "Em curso" (pílula escura): um cômodo com 1 item já conta como "Feita". O próximo cômodo tem fundo verde-claro, mas a pílula diz "Por fazer" |
+| CK-16 | #4703@`6b1c0020` | 3 | O Progresso mostra só "Itens seus" e "Com foto", sem totais. Faltam "17 de 52", "Faltam cerca de N min", "Vídeo do percurso" e "Itens marcados N de 49" |
+| CK-17 | #4703@`6b1c0020` | 3, computador | O real tem uma lista larga e uma coluna de 340 px, com o botão a quebrar em 2 linhas. O mockup tem duas colunas iguais e o botão dentro do cartão do Progresso |
+| CK-18 | #4704@`5514c4e6` | 4 | Na saída, "Antes de começar" repete o texto da entrada. O mockup diz "Fotografe tudo o que pode importar para a caução. Depois que a vistoria fechar, nenhuma foto pode ser acrescentada." |
+| CK-19 | #4704@`5514c4e6` | 4 | Falta "Chaves · Devolver na saída, em mãos" nos números da abertura; as chaves aparecem só no roteiro |
+| CK-20 | #4704@`5514c4e6` | 4 | Na saída, "Quem faz o quê" repete o texto da entrada. Faltam "faz a captura da saída… ao lado das fotos da entrada" e a frase "Na saída, cada foto nova fica ao lado da foto da entrada, e as chaves ficam registadas." |
+| CK-21 | #4704@`5514c4e6` | 4, captura | Na captura do cômodo, as fotos "Na entrada" empilham-se numa coluna (9 fotos grandes) ao lado de uma única vaga "Agora, na saída". Não ficam par a par, como o texto da tela 4 diz e a tela 5 desenha |
+
+**Notas:**
+- Em todas as telas, o "voltar" diz "← Estadia" ou "← Conferência de entrada" em vez de "← Voltar", e a barra de abas da Estadia fica por cima. É a casca de hoje; não está numerado.
+- "Vistoria" ou "conferência": o #4702 deixa a dúvida em aberto. O mockup diz "Vistoria", o PR segue a casa. Fica para o Gerente decidir.
+- Varredura a 390 e a 1280: sem estouro horizontal, sem imagem partida e sem texto cortado. O único elemento largo é uma aba dentro da barra que rola.
+- Na bancada, o erro de chaves repetidas na captura vem dos dados de exemplo (todas as fotos com o mesmo endereço); não conta.
+- O aviso de horário (#4707) fica dentro do cartão do topo, num quadro âmbar. O texto é técnico ("O horário de entrada do anúncio não aparece na estadia…"). Não há mockup para comparar.
