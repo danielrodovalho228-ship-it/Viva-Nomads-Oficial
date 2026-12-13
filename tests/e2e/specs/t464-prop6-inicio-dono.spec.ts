@@ -94,14 +94,19 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await page.screenshot({ path: `${SAIDA}/t464-inicio-sem-anuncio-${w}.png`, fullPage: true });
       // Cura da Pista 3 (#4662): sem casa, o Início e "Todas as ferramentas" mostram só as de decidir (como o menu).
       const atalhos = page.getByTestId("inicio-dono-atalhos").locator("li");
-      await expect(atalhos).toHaveCount(2);
+      // Pista 4, ronda 7: a Análise da carteira só com casa (tela 11) — sem casa, no F1, só o Simulador.
+      await expect(atalhos).toHaveCount(1);
       await expect(page.getByTestId("inicio-dono-atalho-simulador")).toBeVisible();
       await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveCount(0);
       await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
       const grupos = page.getByTestId("ferramentas-grupo");
       await expect(grupos).toHaveCount(1, { timeout: 30_000 });
       await expect(grupos.first()).toHaveAttribute("data-grupo", "decidir");
-      await expect(grupos.first().getByTestId("ferramenta-card")).toHaveCount(2);
+      await expect(grupos.first().getByTestId("ferramenta-card")).toHaveCount(1);
+      // Pista 4, ronda 7 (tela 11): o dia a dia por nascer, com o convite; nada de "Também no seu painel" nem "Para operar".
+      await expect(page.getByTestId("ferramentas-sem-casa")).toContainText("Anunciar a minha casa");
+      await expect(page.getByTestId("ferramentas-tambem")).toHaveCount(0);
+      await expect(page.getByTestId("ferramentas-operar")).toHaveCount(0);
       await expect(page.locator('a[href="/dashboard/ganhos"][data-testid="ferramenta-card"]')).toHaveCount(0);
       await page.context().close();
     });

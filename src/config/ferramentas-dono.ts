@@ -25,6 +25,8 @@ export interface FerramentaDoDono {
   grupo: GrupoFerramenta;
   /** As do dia a dia só existem com a primeira casa (as de decidir funcionam sem casa). */
   soComCasa: boolean;
+  /** Pista 4, ronda 7 (tela 11): a descrição para quem ainda não tem casa (só as que funcionam sem casa). */
+  textoSemCasa?: string;
 }
 
 export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
@@ -36,6 +38,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     href: "/dashboard/simulador",
     grupo: "decidir",
     soComCasa: false,
+    textoSemCasa: "Faça a conta com os valores da casa que quer anunciar.",
   },
   {
     id: "carteira",
@@ -44,7 +47,8 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     descricao: "Com 3 imóveis ativos ou mais: ocupação, receita e vencimentos de todos juntos.",
     href: "/dashboard/carteira",
     grupo: "decidir",
-    soComCasa: false,
+    // Pista 4, ronda 7: a tela 11 do mockup não a mostra sem casa (abre com 3 imóveis ativos ou mais).
+    soComCasa: true,
   },
   {
     id: "ganhos",
@@ -79,3 +83,6 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
 export function ferramentasVisiveis(ctx: { temImovel: boolean }): FerramentaDoDono[] {
   return FERRAMENTAS_DONO.filter((f) => !f.soComCasa || ctx.temImovel);
 }
+
+/** Pista 4, ronda 7 (tela 11 do mockup): o bloco do dia a dia para quem ainda não tem casa. */
+export const SEM_CASA_DIA = "Ganhos, agenda, recibos e o resumo do mês aparecem aqui quando a primeira casa entrar no ar.";
