@@ -25,17 +25,17 @@ test.describe("T-NOVO — Novo anúncio começa pelo passo 1 (Tipo) @criticos", 
       await page.getByRole("link", { name: /Novo anúncio/ }).first().click();
       await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo/);
       await expect(page).not.toHaveURL(/qualificar/);
-      // E132-A: o cadastro novo abre na Qualificação; "Responder depois" leva ao Passo 1.
-      await page.getByTestId("qualificacao-depois").click();
+      // Asserção alterada (E1436 fatia central, 13/12): sem a Qualificação, o cadastro novo abre direto no Passo 1.
+      await expect(page.getByTestId("qualificacao")).toHaveCount(0);
       await noPasso(page, "tipo");
     });
   }
 
-  test("/qualificar sem imóvel redireciona para o cadastro (a Qualificação, E132-A)", async ({ page }) => {
+  test("/qualificar sem imóvel redireciona para o cadastro (Passo 1, E1436)", async ({ page }) => {
     await page.goto("/qualificar", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo/);
-    await expect(page.getByTestId("qualificacao")).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId("qualificacao-depois").click();
+    // Asserção alterada (E1436 fatia central, 13/12): sem a Qualificação, o link antigo abre direto no Passo 1.
+    await expect(page.getByTestId("qualificacao")).toHaveCount(0);
     await noPasso(page, "tipo");
   });
 

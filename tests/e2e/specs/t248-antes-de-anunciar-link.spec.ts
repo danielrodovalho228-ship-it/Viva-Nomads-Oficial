@@ -6,7 +6,7 @@ import { noPasso } from "../fixtures/cadastro";
   T248 — ordem d5b4f72f (F8) → E196 (fecho): "Antes de anunciar" leva aos requisitos DAQUELE imóvel, dentro do fluxo.
   A antiga página longa (/qualificar) foi absorvida pelo assistente: os requisitos legais e o documento ficam na Revisão
   (Passo 10): as declarações e o bloco "Antes de publicar" (E1328, etapa D).
-  1. No cartão do rascunho em Meus imóveis só existe um caminho, "Qualificação" (nada de "Requisitos e selo").
+  1. No cartão do rascunho em Meus imóveis só existe um caminho, "Nível do anúncio" (E1436; antes "Qualificação") (nada de "Requisitos e selo").
   2. Um link antigo /qualificar?imovel=<id> (e-mail, favorito) abre a Revisão DAQUELE rascunho (?draft=<id>), com o
      "Antes de publicar" — não um anúncio novo nem a lista.
   3. A 390 px, sem rolagem lateral.
@@ -39,7 +39,9 @@ test.describe("T248 — Antes de anunciar: o link antigo cai no 'Antes de public
     const page = await entrar(browser, email, senha);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("rascunho-qualificacao").first()).toHaveText("Qualificação", { timeout: 30_000 });
+    // Asserção alterada (E1436 fatia central, 13/12): a Qualificação separada morreu; o único caminho do rascunho é o
+    // "Nível do anúncio" (rascunho-nivel), que leva ao bloco do nível no Passo 4.
+    await expect(page.getByTestId("rascunho-nivel").first()).toHaveText("Nível do anúncio", { timeout: 30_000 });
     await expect(page.getByTestId("rascunho-requisitos-selo")).toHaveCount(0);
     await expect(page.getByText("Requisitos e selo")).toHaveCount(0);
 
