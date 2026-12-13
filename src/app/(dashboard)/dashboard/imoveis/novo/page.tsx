@@ -96,6 +96,7 @@ import {
 } from "@/lib/etapas-anuncio";
 import { ETAPA } from "@/lib/anuncio/etapas-ids";
 import { urlComEtapa } from "@/lib/anuncio/etapa-na-url";
+import { cadastroDireto, semNovoNaUrl } from "@/lib/anuncio/entrada-anunciar";
 import { capacidadeSugerida, chaveDaRegiao, consumoSugerido, estadoSugestaoPreco, mbpsValido, type PrecoDaRegiao } from "@/lib/anuncio/sugestoes-cadastro";
 import { NEGOCIACAO_PADRAO, normalizarNegociacao, type LimitesPrivados, type Negociacao } from "@/lib/anuncio/negociacao";
 import { cepValido, chaveBuscaPerto, paraProximity, type LugarProximo } from "@/lib/proximidades/osm";
@@ -497,6 +498,9 @@ export default function NewPropertyPage() {
   const conforto = conf.marcados;
   // E1436 (fatia central): a qualificação separada morreu; o link antigo ?qualificacao=1 abre o Passo 4, onde o nível vive.
   const etapaParam = etapaPedida(searchParams.get("etapa"), searchParams.get("qualificacao"));
+  // Menu tela 14: "Começar o cadastro" da entrada do Anuncie (?novo=1) cai direto no passo 1.
+  // Lido UMA vez, ao abrir: o ?novo sai da URL logo a seguir (recarregar não recomeça um anúncio novo).
+  const [novoDireto] = useState(() => cadastroDireto(searchParams));
   const [editingId, setEditingId] = useState<string | null>(null);
   const router = useRouter();
 
@@ -1279,6 +1283,15 @@ export default function NewPropertyPage() {
     const aplicarLocal = () => {
       if (!alive) return;
       setEntradaVerificada(true);
+      // Cadastro direto (?novo=1): o passo 1 de um anúncio novo; a cópia local vira só a oferta "Continuar de onde parei".
+      if (novoDireto) {
+        setStep(ORDEM_ETAPAS[0]);
+        try {
+          const d = local ? (JSON.parse(local) as Record<string, unknown>) : null;
+          if (d && rascunhoLocalTemConteudo(d)) setRascunhoLocal(d);
+        } catch {}
+        return;
+      }
       // Um link que já diz o passo (`?etapa=`) é retomada explícita: aplica a cópia local e vai ao passo pedido.
       if (etapaParam !== null) {
         try {
@@ -1288,7 +1301,7 @@ export default function NewPropertyPage() {
         setEtapaMax((m) => Math.max(m, etapaParam));
         return;
       }
-      // "Anunciar imóvel" / "Novo anúncio": sempre a Qualificação; a cópia local vira a oferta "Continuar de onde parei".
+      // "Anunciar imóvel" / "Novo anúncio": o Passo 1 (E1436: sem Qualificação); a cópia local vira a oferta "Continuar de onde parei".
       try {
         const d = local ? (JSON.parse(local) as Record<string, unknown>) : null;
         if (d && rascunhoLocalTemConteudo(d)) setRascunhoLocal(d);
@@ -1993,6 +2006,10 @@ export default function NewPropertyPage() {
     };
   }, []);
 
+  // Menu tela 14 (#4691), com a fatia central E1436: sem a Qualificação, o ?novo=1 só guarda a cópia local como oferta e sai da URL.
+  useEffect(() => {
+    if (novoDireto) window.history.replaceState(window.history.state, "", semNovoNaUrl(window.location.pathname, window.location.search));
+  }, [novoDireto]);
   // E615: a URL acompanha o passo — `?etapa=` ficava no valor com que a página abriu (etapa=4 nos Passos 5 a 10), e
   // atualizar ou abrir o link devolvia ao passo errado. Regrava a cada troca de passo (e quando o rascunho ganha id,
   // que reescreve a URL com `?draft=`). Fora da Qualificação (senão o recarregar pularia a Qualificação) e da edição
