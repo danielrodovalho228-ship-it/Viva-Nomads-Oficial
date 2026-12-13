@@ -1009,3 +1009,63 @@ Com isto, as duas notas da secção anterior passam a defeitos:
 | 47 | #4678@`d4fcc4f4` | Conta, computador: só o menu "CONTA", sem o cartão de quem é |
 
 A causa da linha 7, levantada na ronda 8, não ganha linha nova: fica na linha 7.
+
+## Pista 4 — check-in curado na `main` (13/12): varredura contra os mockups e os critérios do Daniel
+
+**O que foi revisto:** a `main` em `2f9f8771`, que traz as telas 2, 3 e 4 (#4702 em `45345d83`, #4703 em `0107200b`, #4704 em `2f9f8771`), a tela 1 (#4701) e o #4707.
+
+**Mockups:** `checkin-checkout-completo-*.html`, no ramo `mockups` em `139ae1d3`.
+
+**Como foi visto:** na mesma bancada da worktree de rascunho, agora em `/dashboard/estadia/p4-bancada/conferencia/[tela]`, para que a regra que esconde as abas (`subabasNaRota`) se aplique como na rota real. Os voltar foram copiados tal como estão nas páginas fundidas. Comparei a 390 e a 1280.
+- A página real, com sessão, fica NÃO PROVADA.
+- O título da aba do browser foi lido no código (`metadata`: "Vistoria" e "Roteiro da vistoria"), porque a bancada não tem `metadata` própria.
+- A prova ao vivo da sequência fica para a ronda das 15h do Gerente.
+
+### Critérios do Daniel
+
+| Critério | Telas 2, 3 e 4 | Prova |
+|---|---|---|
+| 1. "Vistoria" em todo o lado, nem no botão "conferência" | **Cumpre** | Nenhum "conferência" no texto visível nem em `aria-label`, `title`, `alt` ou `placeholder`, a 390 e a 1280, nas seis vistas (aberturas, roteiros e captura do cômodo). Os botões dizem "Começar/Continuar/Ver a vistoria". A tela 1 diz "Ir para a vistoria de entrada" e "Faça a vistoria de entrada…". Na fonte, "conferência" só sobra em testes e comentários |
+| 2a. O voltar diz "← Voltar" | **Cumpre** | O único voltar em cada vista é "← Voltar" (aberturas, roteiro e cômodo) |
+| 2b. Sem a barra de abas da Estadia por cima | **Cumpre** | Nenhuma ligação "Minha estadia" ou "Solicitações" visível, a 390 e a 1280 (`subabasNaRota` em `src/config/abas-painel.ts`) |
+| 2c. Barra de baixo igual ao mockup | **Não cumpre** | Ver CK-24 |
+
+**CK-22 e CK-23: curados na `main`@`2f9f8771`.**
+
+### Diferenças que continuam abertas na `main`@`2f9f8771`
+
+Desde a revisão de `5514c4e6`, os componentes visuais não mudaram: só `roteiro-conferencia.tsx` mudou, em 2 linhas de texto. Na bancada, as diferenças repetem-se iguais.
+
+| # | Tela | Diferença (texto completo na secção do check-in) | Estado |
+|---|---|---|---|
+| CK-1 | 1 | Não há a página "A sua chegada": "Ao chegar" e "Local" estão dentro da página da Estadia | Aberto |
+| CK-2 | 1 | Falta o cartão "Endereço completo" com a nota do aceite | Aberto |
+| CK-3 | 1 | Waze e Google Maps com seta genérica, sem os logótipos | Aberto |
+| CK-4 | 1 | "Ir para a vistoria de entrada" é contornado e estreito (o texto já diz vistoria) | Aberto, à espera de decisão (Prompt 41) |
+| CK-5 | 2 e 4 | A pílula de estado tem borda cinza contínua (`#DDD`) e texto `#222`; o mockup usa borda tracejada `#9DB3A8` e texto `#33523F` | Aberto |
+| CK-6 | 2 e 4 | O Momento é só uma pílula; falta a linha "Entrada da Marina em 10/12. Contrato…" | Aberto |
+| CK-7 | 2 e 4 | Ícone genérico em vez das iniciais; o proprietário aparece sem nome | Aberto |
+| CK-8 | 2 e 4 | Falta "Cômodos" nos números | Aberto |
+| CK-9 | 2 e 4 | "Antes de começar" com ilustração e borda | Aberto |
+| CK-10 | 2, 3 e 4 | Botão medido: 24 px, peso 600, `#0E4233`, texto alinhado ao início, e no roteiro quebra em 2 linhas. O mockup tem 17 px, peso 800, `#0B5136` e texto centrado. O rótulo não nomeia o cômodo | Aberto (o texto já diz vistoria) |
+| CK-11 | 2 e 4 | Falta a nota "Até o Paulo aceitar, isto é um rascunho…" | Aberto |
+| CK-12 | 2 e 4, computador | A disposição das colunas é diferente da do mockup | Aberto |
+| CK-13 | 3 | Falta a pílula "Rascunho até a aceitação" | Aberto |
+| CK-14 | 3 | Os cômodos não têm miniatura nem tempo, e dizem "N itens seus" | Aberto |
+| CK-15 | 3 | Não existe o estado "Em curso"; um cômodo com 1 item conta como "Feita" | Aberto |
+| CK-16 | 3 | O Progresso não tem totais, tempo em falta nem vídeo do percurso | Aberto |
+| CK-17 | 3, computador | Lista larga e coluna de 340 px, com o botão a quebrar | Aberto |
+| CK-18 | 4 | "Antes de começar" na saída repete o texto da entrada | Aberto |
+| CK-19 | 4 | Falta "Chaves · Devolver na saída, em mãos" | Aberto |
+| CK-20 | 4 | "Quem faz o quê" na saída repete o texto da entrada | Aberto |
+| CK-21 | 4, captura | As fotos da entrada empilham-se numa coluna, sem par a par com a saída | Aberto |
+
+### Diferença nova
+
+| # | Cabeça | Tela | Diferença |
+|---|---|---|---|
+| CK-24 | `main`@`2f9f8771` (`src/components/layout/mobile-tab-bar.tsx`, `abasDaBarraWeb`, E1404) | 1 a 4 (e todo o painel, no celular) | A barra de baixo à vista tem 6 entradas, "Início · Buscar · Pedidos · Chat · Estadia · Conta", e é a mesma para o administrador e para o morador da demonstração. O mockup tem 5: "Início · Buscar · Pedidos · Mensagens · Estadia". A barra de 5 existe no DOM, mas escondida (é a do app). A causa é a E1404, que no site acrescenta a entrada da conta e usa o rótulo curto "Chat". O critério 2 do Daniel ("barra de baixo igual aos mockups") contradiz a E1404 nestas telas. **Precisa de decisão:** ou se abre uma excepção na E1404 para estas telas, ou se aceita a barra do site |
+
+**Aviso da hora de entrada (#4707):** continua NÃO PROVADO, porque não há mockup aprovado. Na `main` está igual ao que vi na bancada; sem estouro.
+
+**Varredura a 390 e a 1280:** sem estouro horizontal, sem imagem partida e sem texto cortado nas sete vistas.
