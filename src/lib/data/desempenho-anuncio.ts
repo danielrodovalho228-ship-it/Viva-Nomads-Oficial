@@ -37,6 +37,8 @@ export interface PainelDesempenho {
   titulo: string;
   status: string;
   metricas: Metrica[];
+  /** E1473: a nota de qualidade do ranking (0 a 100); null sem sinais do anúncio. */
+  nota: number | null;
   /** Quantos imóveis parecidos entraram na comparação (< 5 = sem comparação). */
   /** null = a comparação não pôde ser lida agora (estados vazios: nunca "0 no grupo" por falha). */
   parecidos: number | null;
@@ -157,6 +159,7 @@ export async function painelDesempenho(propertyId: string, agora: Date = new Dat
     titulo: alvo.title || "Anúncio",
     status: alvo.status,
     metricas: metricas({ atual, anterior, resposta, medianas: comparacaoIndisponivel ? {} : medianas }),
+    nota: s ? notaQualidade(s, agora).nota : null,
     parecidos: comparacaoIndisponivel ? null : nParecidos,
     linha: linhaDoTempo(eventos, marcas, agora, fora),
     acoes: s ? acoesDaNota(notaQualidade(s, agora).motivos).slice(0, 5) : [],

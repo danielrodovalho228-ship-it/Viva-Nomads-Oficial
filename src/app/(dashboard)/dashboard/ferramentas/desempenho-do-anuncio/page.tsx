@@ -5,23 +5,37 @@ import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { listMyProperties } from "@/lib/data/properties";
 import { painelDesempenho } from "@/lib/data/desempenho-anuncio";
+import { pedidosDeVisitaPorCasa } from "@/lib/data/pedidos-de-visita";
 import { casasParaComparar, SEM_CASAS } from "@/lib/ferramentas/comparar";
+import {
+  blocoDesempenho,
+  CTA_DESEMPENHO,
+  CTX_DESEMPENHO,
+  HREF_MEUS_IMOVEIS,
+} from "@/lib/ferramentas/desempenho-tela";
 
-export const metadata: Metadata = { title: "Desempenho do anúncio", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Desempenho do anúncio",
+  robots: { index: false, follow: false },
+};
 export const dynamic = "force-dynamic";
 
-const fmt = (v: number | null, unidade: "" | "%") => (v == null ? "—" : `${v.toLocaleString("pt-BR")}${unidade}`);
-
 /**
- * E1472 (1): o Desempenho do anúncio deixa de cair em Meus imóveis — a página dele mostra cada anúncio deste dono com
- * os números dos últimos 30 dias (o mesmo painel do Prompt 54) e leva ao detalhe com as fórmulas.
+ * E1472 (1) e E1473 (tela 13 do mockup): a página do Desempenho do anúncio. Um bloco por casa deste dono com Visitas ·
+ * Interessados · Nota de qualidade · Pedidos recebidos dos últimos 30 dias (o painel do Prompt 54 e os pedidos de
+ * visita), o título da casa leva ao detalhe com as fórmulas, e "Ver em Meus imóveis" fecha a tela em largura total.
+ * O que não se leu diz "—" (blocoDesempenho), nunca 0.
  */
 export default async function DesempenhoFerramentaPage() {
   const casas = casasParaComparar(await listMyProperties({ exigir: true }));
-  const paineis = await Promise.all(casas.map((c) => painelDesempenho(c.id).catch(() => null)));
+  const agora = new Date();
+  const [paineis, pedidos] = await Promise.all([
+    Promise.all(casas.map((c) => painelDesempenho(c.id, agora).catch(() => null))),
+    pedidosDeVisitaPorCasa(casas.map((c) => c.id), agora).catch(() => null),
+  ]);
   return (
     <div data-testid="ferramenta-desempenho">
-      <PageTitle title="Desempenho do anúncio" />
+      <PageTitle title="Desempenho do anúncio" subtitle={CTX_DESEMPENHO} />
       {casas.length === 0 ? (
         <EmptyState
           ilustracao="anunciar"
@@ -34,33 +48,64 @@ export default async function DesempenhoFerramentaPage() {
           }
         />
       ) : (
-        <ul className="space-y-3" data-testid="desempenho-casas">
-          {casas.map((c, i) => {
-            const p = paineis[i];
-            return (
-              <li key={c.id} className="rounded-xl border border-sage-200 bg-white p-4" data-testid="desempenho-casa">
-                <Link href={`/dashboard/imoveis/${c.id}/desempenho`} className="flex min-h-11 items-center gap-3">
-                  <span className="min-w-0 flex-1 font-title text-base font-semibold text-ink">{c.title}</span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden />
-                </Link>
-                {p ? (
-                  <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {p.metricas.slice(0, 3).map((m) => (
-                      <div key={m.chave}>
-                        <dt className="text-xs text-muted">{m.rotulo}</dt>
-                        <dd className="font-title text-lg font-semibold tabular-nums text-ink">{fmt(m.valor, m.unidade)}</dd>
+        <>
+          <ul className="space-y-3" data-testid="desempenho-casas">
+            {casas.map((c, i) => {
+              const p = paineis[i];
+              const numeros = blocoDesempenho(
+                p
+                  ? {
+                      visualizacoes:
+                        p.metricas.find((m) => m.chave === "visualizacoes")
+                          ?.valor ?? null,
+                      candidaturas:
+                        p.metricas.find((m) => m.chave === "candidaturas")
+                          ?.valor ?? null,
+                      nota: p.nota,
+                    }
+                  : null,
+                pedidos ? (pedidos.get(c.id) ?? null) : null,
+              );
+              return (
+                <li
+                  key={c.id}
+                  className="rounded-xl border border-sage-200 bg-white p-4"
+                  data-testid="desempenho-casa"
+                >
+                  <Link
+                    href={`/dashboard/imoveis/${c.id}/desempenho`}
+                    className="flex min-h-11 items-center gap-3"
+                  >
+                    <span className="min-w-0 flex-1 font-title text-base font-semibold text-ink">
+                      {c.title}
+                    </span>
+                    <ChevronRight
+                      className="h-5 w-5 shrink-0 text-muted"
+                      aria-hidden
+                    />
+                  </Link>
+                  <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {numeros.map((n) => (
+                      <div key={n.rotulo} data-testid="desempenho-numero">
+                        <dt className="text-xs text-muted">{n.rotulo}</dt>
+                        <dd className="font-title text-lg font-semibold tabular-nums text-ink">
+                          {n.valor}
+                        </dd>
                       </div>
                     ))}
                   </dl>
-                ) : (
-                  <p className="mt-2 text-sm text-muted" data-testid="desempenho-casa-indisponivel">
-                    Não conseguimos ler os números deste anúncio agora.
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+          <ButtonLink
+            href={HREF_MEUS_IMOVEIS}
+            variant="secondary"
+            className="mt-4 w-full"
+          >
+            {CTA_DESEMPENHO}
+          </ButtonLink>
+        </>
       )}
     </div>
   );
