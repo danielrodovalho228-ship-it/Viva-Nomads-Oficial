@@ -57,10 +57,11 @@ test("PERTO-B: até 3 por categoria, os mais próximos primeiro; sem nome fica d
     { ...perto(0.05), tags: { amenity: "hospital", name: "Muito longe" } },
   ];
   const r = escolherProximidades({ elements: elementos }, ORIGEM);
-  // Saúde (3, mais perto primeiro), Educação, Trabalho, Mercado (3), Transporte.
+  // E1434: a ordem do mockup — Saúde (3, mais perto primeiro), Educação, Mercado (3), Corpo e bem-estar (a academia saiu
+  // da Saúde), Trabalho e serviços, Transporte. Sem a academia, o Hospital X entra nos 3 da Saúde.
   assert.deepEqual(
     r.map((l) => l.nome),
-    ["Farmácia Perto", "Farmácia Longe", "Academia Z", "Universidade Y", "Cowork W", "Mercado A", "Mercado B", "Mercado C", "Parada de ônibus"],
+    ["Farmácia Perto", "Farmácia Longe", "Hospital X", "Universidade Y", "Mercado A", "Mercado B", "Mercado C", "Academia Z", "Cowork W", "Parada de ônibus"],
   );
   assert.equal(MAX_POR_CATEGORIA, 3);
   assert.ok(!r.some((l) => l.nome === "Muito longe"));
