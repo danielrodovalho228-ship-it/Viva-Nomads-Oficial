@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { codigoConfere, quemSouEuParaDinheiro } from "@/lib/seguranca/confirmacao-dinheiro-servidor";
-import { MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
+import { exigirCodigoDinheiro, MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
 import { erroBancoPT } from "@/lib/erros-banco";
 import { ehTipoChavePix, mascararChavePix, normalizarChavePix, rotuloTipoChavePix, type ChavePix } from "@/lib/conta/chave-pix";
 
@@ -50,7 +50,7 @@ export async function salvarChavePix(tipo: string, chave: string, codigo: string
   if (!r.ok) return { ok: false, error: r.erro };
   const user = await quemSouEuParaDinheiro(await createClient());
   if (!user) return { ok: false, error: "Entre para salvar a chave." };
-  if (!(await codigoConfere(user, codigo))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
+  if (!(await exigirCodigoDinheiro(user, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Sem conexão com o banco." };
   const { error } = await admin
@@ -63,7 +63,7 @@ export async function salvarChavePix(tipo: string, chave: string, codigo: string
 export async function removerChavePix(codigo: string): Promise<Resultado> {
   const user = await quemSouEuParaDinheiro(await createClient());
   if (!user) return { ok: false, error: "Entre para remover a chave." };
-  if (!(await codigoConfere(user, codigo))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
+  if (!(await exigirCodigoDinheiro(user, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Sem conexão com o banco." };
   const { error } = await admin.from("recebimento_pix").delete().eq("user_id", user.id);

@@ -42,3 +42,27 @@ export async function confirmarCodigoDaPessoa(
   if (data?.session) await anon.auth.signOut({ scope: "local" }).catch(() => undefined);
   return !error && data?.user?.id === eu.id;
 }
+
+/** Quem confere o código no Auth (no servidor: codigoConfere). */
+export type ConferirCodigoDinheiro = (eu: { id: string; email: string }, codigo: string) => Promise<boolean>;
+
+/**
+ * Cura da Pista 3 (#4719) — a guarda ÚNICA do código nas ações de dinheiro (chave Pix, documento, nota fiscal).
+ * false sem chamar o conferir quando falta a pessoa, o id, o e-mail ou um código completo; false quando o conferir diz
+ * não, lança ou responde algo que não seja o booleano true. Só o true do conferir deixa a ação gravar.
+ */
+export async function exigirCodigoDinheiro(
+  eu: { id: string; email: string | null | undefined } | null | undefined,
+  codigoBruto: unknown,
+  conferir: ConferirCodigoDinheiro,
+): Promise<boolean> {
+  if (!eu || !eu.id || !eu.email) return false;
+  if (typeof codigoBruto !== "string") return false;
+  const codigo = normalizarCodigo(codigoBruto);
+  if (!codigoCompleto(codigo)) return false;
+  try {
+    return (await conferir({ id: eu.id, email: eu.email.toLowerCase() }, codigo)) === true;
+  } catch {
+    return false;
+  }
+}
