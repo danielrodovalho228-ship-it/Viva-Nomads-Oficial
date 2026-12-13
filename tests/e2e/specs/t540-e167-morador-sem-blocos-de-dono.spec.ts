@@ -17,11 +17,12 @@ const sufixo = novoSufixo();
 const conta = { email: `dupla.t540.${sufixo}@lab.vivanomads.test`, nome: "Duda Dupla", role: "owner" as const };
 const outro = { email: `dono.t540.${sufixo}@lab.vivanomads.test`, nome: "Otto Outro", role: "owner" as const };
 const ids: Record<string, string> = {};
-const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
+// ASSERÇÃO ALTERADA (E1404, já na main): a barra do site no celular tem a 6.ª aba Conta e, com 6 abas, os nomes curtos (Chat, Interesse).
+const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"];
 const DE_DONO = ["Anúncios", "Interessados", "Contratos", "Ganhos", "Agenda", "Ferramentas", "Meus imóveis"];
 
 const barraDeBaixo = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
-const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.trim());
+const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim()); // E1404: a Conta traz o número dos avisos
 
 test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (modelo de abas)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -57,13 +58,13 @@ test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (model
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
       let abas: string[];
       if (w === 1280) {
-        // As abas do morador provam que o papel ativo é o de morador (senão o teste não diz nada sobre o E167).
-        const topo = page.getByTestId("abas-morador");
-        await expect(topo).toBeVisible({ timeout: 30_000 });
-        await expect(page.getByTestId("abas-dono")).toHaveCount(0);
+        // O topo do morador prova que o papel ativo é o de morador (senão o teste não diz nada sobre o E167).
+        // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram (tudo no ≡); a lista das abas é a
+        // da barra de baixo, lida a 390.
+        await expect(page.getByTestId("topo-morador")).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByTestId("topo-dono")).toHaveCount(0);
         await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
-        await expect(topo.locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
-        abas = (await topo.locator("a").allInnerTexts()).map((t) => t.trim());
+        abas = [];
       } else {
         await expect.poll(() => rotulosDaBarra(page), { timeout: 30_000 }).toEqual(MORADOR_5);
         abas = await rotulosDaBarra(page);

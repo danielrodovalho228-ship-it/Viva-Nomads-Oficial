@@ -1,3 +1,4 @@
+import { abrirMenuUnico } from "../fixtures/menu-unico";
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
@@ -62,11 +63,9 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
         await p.waitForTimeout(2500);
         const vistos = [...new Set(await p.evaluate(() => (window as unknown as { __papeis: string[] }).__papeis))];
         expect(vistos.filter((v) => !v.endsWith("parceiro") && !v.endsWith("parceiro-celular")), `${rota}: cabeçalho de outro papel`).toEqual([]);
-        // Menu Conta: abre pelo avatar e anota os itens.
-        const id = w === 768 ? "conta-parceiro-celular" : "conta-parceiro";
-        const botao = w === 768 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
-        await botao.click();
-        menus.push(await p.getByTestId(`menu-${id}`).getByRole("menuitem").allInnerTexts());
+        // ASSERÇÃO ALTERADA (E1427, menu único): o "Conta ▾" saiu; o ≡ abre o menu único e anota os itens de primeiro nível.
+        const menu = await abrirMenuUnico(p, w === 768 ? p.getByTestId("topo-celular") : p.getByTestId("topo-parceiro"));
+        menus.push(await menu.locator(":scope li > * span.block.font-semibold").allInnerTexts());
         await p.keyboard.press("Escape");
         await p.screenshot({ path: `tests/laboratorio/saida/t886${rota.replace(/\//g, "-")}-${w}.png` });
       }

@@ -190,16 +190,17 @@ test.describe("T69 — header e botões padronizados", () => {
     await page.screenshot({ path: "tests/laboratorio/saida/t69-proprietarios-390.png" });
   });
 
-  test.describe("0ee6d5f6 — header logado: 'Meu painel' com avatar, logo à esquerda e respiro", () => {
+  // ASSERÇÃO ALTERADA (E1427, menu único): o "Meu painel" saiu; logado, o topo tem a faixa (sino · foto · ≡).
+  test.describe("0ee6d5f6 — header logado: a faixa da sessão com a foto, logo à esquerda e respiro", () => {
     test.use({ storageState: authFile("proprietario") });
     for (const largura of [1280, 1440, 1920]) {
       test(`logado a ${largura}px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 900 });
         await page.goto("/", { waitUntil: "networkidle" });
-        const painel = page.locator("header").getByTestId("nav-meu-painel");
+        const painel = page.locator("header").getByTestId("faixa-sessao");
         await expect(painel).toBeVisible({ timeout: 15_000 });
-        await expect(painel).toContainText("Meu painel");
-        await expect(painel.locator("img, span[aria-hidden]").first(), "avatar (foto ou iniciais)").toBeVisible();
+        await expect(painel.getByTestId("abrir-menu-unico")).toBeVisible();
+        await expect(painel.getByTestId("faixa-foto").locator("img, span").first(), "avatar (foto ou iniciais)").toBeVisible();
         const m = await medirHeader(page);
         expect(m.logoDir - 0, "logo perto da borda esquerda").toBeLessThanOrEqual(260);
         // Prompt 47 (grade de 4 px): o respiro do cabeçalho é gap-8 (32 px) até 1440 px e gap-12 (48 px) a partir de 1536 px.

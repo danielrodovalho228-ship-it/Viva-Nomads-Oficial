@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 
 /**
@@ -12,9 +12,16 @@ import { authFile } from "../fixtures/auth";
  * na ordem, e cada item, com todos os grupos abertos, abrindo DENTRO da casca.
  */
 
-// MENUS-5: o dono navega pelas abas do topo (fonte única config/abas-painel.ts), sem barra lateral.
+// ASSERÇÃO ALTERADA (E1427, menu único): o dono navega pelo ≡ do menu único (lib/menu-unico/menu-unico.ts); as abas do topo
+// saíram. Os grupos de trabalho do dono, na ordem; cada destino abre dentro da casca.
 const PUBLICAS_FORA_DA_CASCA = ["/buscar", "/pedidos/novo"];
-const OWNER_MENU = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
+const ASSISTENTE_FORA_DA_CASCA = ["/dashboard/imoveis/novo"];
+const OWNER_MENU = ["Início", "Meus imóveis", "Contratos e dinheiro", "Mensagens"];
+const painel = (page: Page) => page.locator("[data-testid='menu-unico-painel']:visible");
+async function abrirMenu(page: Page) {
+  await page.getByTestId("topo-dono").getByTestId("abrir-menu-unico").click();
+  await expect(painel(page)).toBeVisible();
+}
 
 // E595/E596 (05/11): /socios e /decisao foram eliminadas (o acesso direto redireciona — t908).
 const PAGINAS_INTERNAS = ["/simulacao", "/roi", "/modelodenegocio"];
@@ -27,8 +34,8 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     const topo = page.getByTestId("topo-dono");
     await expect(topo).toBeVisible(); // o menu carregou (sem isso, "não contém" passaria no vazio)
     await expect(topo).not.toContainText(/Admin|Moderar/);
-    await page.getByTestId("conta-dono").click();
-    await expect(page.getByTestId("menu-conta-dono")).not.toContainText(/Admin|Moderar/);
+    await abrirMenu(page);
+    await expect(painel(page)).not.toContainText(/Admin|Moderar|Área da equipe/);
     // Não-admin recebe 404 de verdade (a área de admin não revela que existe): sem redirect, a URL fica em /admin.
     const resposta = await page.goto("/admin", { waitUntil: "domcontentloaded" });
     expect(resposta?.status()).toBe(404);
@@ -45,27 +52,36 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     }
   });
 
-  test("menu do proprietário: as abas do topo, na ordem (MENUS-5)", async ({ page }) => {
+  test("menu do proprietário: os grupos do ≡, na ordem (E1427)", async ({ page }) => {
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("abas-dono").locator("a")).toHaveText(OWNER_MENU, { timeout: 30_000 });
+    await expect(page.getByTestId("topo-dono")).toBeVisible({ timeout: 30_000 });
+    await abrirMenu(page);
+    const nomes = await painel(page).getByTestId("menu-unico-trabalho").locator(":scope > li > * span.block.font-semibold").allTextContents();
+    expect(nomes.slice(0, OWNER_MENU.length)).toEqual(OWNER_MENU);
   });
 
-  test("cada aba e subaba abre dentro da casca (topo presente)", async ({ page }) => {
+  test("cada destino do menu do dono abre dentro da casca (topo presente)", async ({ page }) => {
     test.setTimeout(240_000);
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    const abas = page.getByTestId("abas-dono").locator("a");
-    await expect(abas).toHaveCount(5, { timeout: 30_000 });
-    const hrefs = new Set<string>(await abas.evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!)));
-    for (const aba of [...hrefs]) {
-      await page.goto(aba, { waitUntil: "domcontentloaded" });
-      const sub = page.getByTestId("subabas-dono").locator("a");
-      if (await sub.count()) for (const h of await sub.evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!))) hrefs.add(h);
+    await expect(page.getByTestId("topo-dono")).toBeVisible({ timeout: 30_000 });
+    await abrirMenu(page);
+    const p = painel(page);
+    const hrefs = new Set<string>(await p.locator("[data-testid='menu-unico-item']").evaluateAll((as) => as.map((a) => a.getAttribute("href")!)));
+    // Os grupos do dono (o acordeão abre um de cada vez).
+    for (const g of ["imoveis", "dinheiro", "ferramentas"]) {
+      await p.getByTestId(`menu-unico-grupo-${g}`).click();
+      for (const h of await p.getByTestId(`menu-unico-filhos-${g}`).locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))) hrefs.add(h);
     }
-    expect(hrefs.size).toBeGreaterThanOrEqual(7); // MENUS-5: 5 abas + subabas
+    expect(hrefs.size).toBeGreaterThanOrEqual(7);
     // Páginas públicas (fora da casca), como /buscar e /pedidos/novo, não contam.
     for (const href of [...hrefs].filter((h) => !PUBLICAS_FORA_DA_CASCA.includes(h))) {
       await page.goto(href, { waitUntil: "domcontentloaded" });
-      await expect(page.getByTestId("topo-dono"), `casca ausente em ${href}`).toBeVisible();
+      // E1427: "Anunciar outro imóvel" leva ao assistente de cadastro, que tem moldura própria (E89), não a casca.
+      if (ASSISTENTE_FORA_DA_CASCA.includes(href)) {
+        await expect(page.getByTestId("moldura-assistente"), `moldura do assistente ausente em ${href}`).toBeVisible();
+        continue;
+      }
+      await expect(page.locator("[data-testid^='topo-']:visible").first(), `casca ausente em ${href}`).toBeVisible();
     }
   });
 });

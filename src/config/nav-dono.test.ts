@@ -73,7 +73,7 @@ test("MENUS-5: fora do /admin, todo papel navega pelo topo (sem barra lateral); 
   assert.match(s, /<TopoPainel papel=\{papelTopo\}/);
   assert.match(s, /<SubabasPainel papel=\{papelTopo\}/);
   assert.match(s, /modo: mode === "owner" \? "owner" : "tenant"/);
-  // Celular: a barra de baixo (da mesma fonte) e a Conta no avatar do topo.
+  // Celular: a barra de baixo (da mesma fonte). ASSERÇÃO ALTERADA (E1427): a Conta saiu do avatar para o ≡ do menu único.
   assert.match(s, /<MobileTabBar [^>]*comContrato=\{comContrato\}/);
-  assert.match(s, /<MenuConta [^>]*compacto \/>/);
+  assert.match(s, /<FaixaDaSessao px=\{`\$\{prefixoPapel\(papelTopo\)\}-celular`\}/);
 });

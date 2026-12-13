@@ -28,3 +28,27 @@ export function useSair() {
     router.replace("/app/boas-vindas");
   };
 }
+
+/**
+ * E1427: o mesmo Sair, a partir do menu único nas páginas do SITE (cabeçalho público com sessão): no fim volta à página
+ * inicial, como o Sair da casca do painel (as boas-vindas são só do app).
+ */
+export function useSairDoSite() {
+  const router = useRouter();
+  const { signOut } = useAuthStore();
+  return async function sairDoSite() {
+    try {
+      const t = localStorage.getItem("vn-push-token");
+      if (t) {
+        removerPushToken(t).catch(() => {});
+        localStorage.removeItem("vn-push-token");
+      }
+    } catch {
+      /* segue */
+    }
+    const supabase = createClient();
+    if (supabase) await sairDeFacto(supabase.auth);
+    signOut();
+    router.push("/");
+  };
+}

@@ -22,7 +22,8 @@ test("a casca do painel e o topo do site passam ao avatar o nome completo (a mes
   const casca = readFileSync("src/components/layout/dashboard-shell.tsx", "utf8");
   assert.match(casca, /const nomeAvatar = nomeAvatarExibicao\(displayUser\);/);
   const topo = readFileSync("src/components/layout/navbar.tsx", "utf8");
-  assert.match(topo, /<MeuPainel nome=\{nomeAvatar\}/);
+  // ASSERÇÃO ALTERADA (E1427): o "Meu painel" saiu; a foto do topo é a da faixa do menu único, com o mesmo nome.
+  assert.match(topo, /<FaixaDaSessao px="publico" nome=\{nomeAvatar\}/);
   assert.match(topo, /const nomeAvatar = nomeAvatarExibicao\(user\);/);
   const perfil = readFileSync("src/components/account/perfil-tela.tsx", "utf8");
   assert.match(perfil, /<Avatar name=\{nomeParaAvatar\(nome\)\}/);

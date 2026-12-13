@@ -41,7 +41,10 @@ import { PapelAtivo, SeloEquipe } from "@/components/layout/papel-ativo";
 import { papelDaBarra } from "@/lib/nav-mobile";
 import { ProvedorContaDaCasca } from "@/components/account/conta-da-casca";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
-import { MenuConta, Sino, SubabasPainel, TopoPainel, prefixoPapel } from "@/components/layout/topo-dono";
+import { SubabasPainel, TopoPainel, prefixoPapel } from "@/components/layout/topo-dono";
+import { FaixaDaSessao } from "@/components/menu-unico/faixa-sessao";
+import { contaDoMenu } from "@/lib/menu-unico/conta-do-menu";
+import { PROGRAMA_INDICACAO } from "@/lib/flags";
 import { abasDoPapelPainel, itensDaEquipe, type ItemConta } from "@/config/abas-painel";
 import { contaDaCasca } from "@/lib/conta/menu-conta-casca";
 import { cn } from "@/lib/utils";
@@ -347,11 +350,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   ) : (
     <SeloEquipe nome={nomeAvatar} foto={fotoNav} itens={itensDaEquipe()} onAcao={aoAcaoConta} />
   );
+  // E1427 + E1423 (menu único, forma aprovada a 11/12): um menu só para tudo. A faixa de quem tem sessão — sino com o
+  // contador, a foto (leva ao Perfil; não abre o menu) e o ≡ à direita — é a mesma no computador, no celular e no app; o
+  // "Conta ▾" do avatar saiu (os itens dele estão no ≡).
+  const contaMenu = contaDoMenu({ temImovel, parceiroAprovado, admin: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO });
   const contaCelular = papelTopo ? (
-    <div className="flex items-center gap-1">
-      <Sino px={`${prefixoPapel(papelTopo)}-celular`} />
-      <MenuConta px={prefixoPapel(papelTopo)} nome={nomeAvatar} foto={fotoNav} itens={itensConta} onAcao={aoAcaoConta} compacto />
-    </div>
+    <FaixaDaSessao px={`${prefixoPapel(papelTopo)}-celular`} nome={nomeAvatar} foto={fotoNav} conta={contaMenu} contadores={contadores} onSair={handleSignOut} />
   ) : null;
 
   const sidebar = (
@@ -431,7 +435,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <AppHeader direita={<>{contaCelular ?? papelChip}{chipModo}</>} abas={abasTopo} />
 
         {papelTopo && (
-          <TopoPainel papel={papelTopo} abas={abasTopo} pathname={pathname} nome={nomeAvatar} foto={fotoNav} itensConta={itensConta} onAcao={aoAcaoConta} />
+          <TopoPainel papel={papelTopo} nome={nomeAvatar} foto={fotoNav} conta={contaMenu} contadores={contadores} onSair={handleSignOut} />
         )}
         <div className={cn("web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden", papelTopo && "lg:hidden")} data-testid="topo-celular">
           {/* E1046: `min-h-11` dá os 44 px à própria âncora (eram 32); o símbolo e o nome ficam centrados nela, e a barra

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirMenuUnico, painelMenu } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -9,6 +10,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
    2. Conta: cada destino com UM nome só. Juntando as abas do topo, o menu da Conta no avatar, o menu lateral da Conta
       (1280) e os cartões da Conta (390), nenhum endereço aparece com dois nomes diferentes.
   As listas lidas vão nas anotações e no log (a evidência quando falha).
+  ASSERÇÕES ALTERADAS (E1427, menu único): no computador as abas do topo e o "Conta ▾" saíram — tudo está no ≡. O item 1
+  passa a ser: no máximo 5 destinos de trabalho na barra de baixo, e cada um alcançável no ≡ (a mesma fonte); o item 2 lê
+  o ≡ inteiro (todos os grupos) no lugar das abas e do menu do avatar.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -26,18 +30,30 @@ async function links(page: Page, raiz: string): Promise<[string, string][]> {
   );
 }
 
-async function topoEBarra(browser: import("@playwright/test").Browser, email: string, testidAbas: string) {
+/** Todos os links do ≡ (itens e as folhas de cada grupo, um grupo de cada vez). */
+async function linksDoMenu(page: Page): Promise<[string, string][]> {
+  const p = await abrirMenuUnico(page);
+  const ler = (l: import("@playwright/test").Locator) => l.evaluateAll((els) => els.map((e) => [e.getAttribute("href") ?? "", (e as HTMLElement).innerText] as [string, string]));
+  const pares = await ler(p.locator("[data-testid='menu-unico-item']"));
+  for (const g of await p.locator("[data-testid^='menu-unico-grupo-']").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")!.replace("menu-unico-grupo-", "")))) {
+    await p.getByTestId(`menu-unico-grupo-${g}`).click();
+    pares.push(...(await ler(p.getByTestId(`menu-unico-filhos-${g}`).locator("a"))));
+  }
+  await page.keyboard.press("Escape");
+  await expect(painelMenu(page)).toHaveCount(0);
+  return pares;
+}
+
+async function menuEBarra(browser: import("@playwright/test").Browser, email: string) {
   const p = await entrar(browser, email, senha);
   await p.setViewportSize({ width: 1280, height: 900 });
   await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-  const topo = p.getByTestId(testidAbas);
-  await expect(topo).toBeVisible({ timeout: 30_000 });
-  const noTopo = (await topo.locator("a").allInnerTexts()).map(primeiraLinha);
+  const noMenu = (await linksDoMenu(p)).map(([h]) => caminho(h));
   await p.setViewportSize({ width: 390, height: 844 });
   await expect(barraDeBaixo(p).locator("a").first()).toBeVisible({ timeout: 15_000 });
-  const naBarra = (await barraDeBaixo(p).locator("a").allInnerTexts()).map(primeiraLinha);
+  const naBarra = (await barraDeBaixo(p).locator("a").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))).map(caminho).filter((c) => c !== "/dashboard/conta");
   await p.context().close();
-  return { noTopo, naBarra };
+  return { noMenu, naBarra };
 }
 
 test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por destino", () => {
@@ -55,21 +71,21 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     await apagarContas([ids.morador, ids.dono]);
   });
 
-  test("1. no máximo 5 destinos por papel e a mesma lista no topo e na barra de baixo", async ({ browser }) => {
+  test("1. no máximo 5 destinos de trabalho na barra de baixo, e cada um alcançável no ≡ (fonte única)", async ({ browser }) => {
     const menus = {
-      morador: await topoEBarra(browser, morador.email, "abas-morador"),
-      proprietario: await topoEBarra(browser, dono.email, "abas-dono"),
+      morador: await menuEBarra(browser, morador.email),
+      proprietario: await menuEBarra(browser, dono.email),
     };
     test.info().annotations.push({ type: "menus", description: JSON.stringify(menus) });
     console.log(`t542 menus ${JSON.stringify(menus)}`);
-    for (const [papel, { noTopo, naBarra }] of Object.entries(menus)) {
-      expect(noTopo.length, `${papel}: abas do topo ${JSON.stringify(noTopo)}`).toBeGreaterThan(0);
-      expect(noTopo.length, `${papel}: abas do topo ${JSON.stringify(noTopo)}`).toBeLessThanOrEqual(5);
-      expect(naBarra, `${papel}: a barra de baixo é a mesma lista do topo (fonte única)`).toEqual(noTopo);
+    for (const [papel, { noMenu, naBarra }] of Object.entries(menus)) {
+      expect(naBarra.length, `${papel}: barra ${JSON.stringify(naBarra)}`).toBeGreaterThan(0);
+      expect(naBarra.length, `${papel}: barra ${JSON.stringify(naBarra)}`).toBeLessThanOrEqual(5);
+      expect(naBarra.filter((c) => !noMenu.includes(c)), `${papel}: destinos da barra fora do ≡`).toEqual([]);
     }
   });
 
-  test("2. Conta: cada destino com um nome só (abas, menu da Conta no avatar, menu lateral e cartões)", async ({ browser }) => {
+  test("2. Conta: cada destino com um nome só (menu único, menu lateral e cartões)", async ({ browser }) => {
     // E85 resolvido pelo E176 (D2): o avatar virou atalho curto (Minha conta · Modo · Ajuda · Sair) e não espelha mais a
     // Conta — "Pagamentos" tem um nome só.
     const nomes = new Map<string, Set<string>>();
@@ -86,12 +102,7 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     const page = await entrar(browser, morador.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/dashboard/conta/notificacoes", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("abas-morador")).toBeVisible({ timeout: 30_000 });
-    somar(await links(page, '[data-testid="abas-morador"]'), "abas do topo");
-    await page.getByTestId("conta-morador").click();
-    await expect(page.getByTestId("menu-conta-morador")).toBeVisible();
-    somar(await links(page, '[data-testid="menu-conta-morador"]'), "menu da Conta no avatar");
-    await page.keyboard.press("Escape");
+    somar(await linksDoMenu(page), "menu único");
     await expect(page.getByTestId("conta-menu-lateral")).toBeVisible({ timeout: 20_000 });
     somar(await links(page, '[data-testid="conta-menu-lateral"]'), "menu lateral da Conta");
     await page.setViewportSize({ width: 390, height: 844 });

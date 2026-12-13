@@ -12,6 +12,7 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPa
    S6  a jornada: home como visitante → painel → entrada com o aviso → entra → volta ao painel;
    SR  sem rede para o Auth (Failed to fetch no logout) → a sessão termina na mesma.
   Conta própria (e um dono para o anúncio). 1280 px (o cabeçalho com o "Meu painel"). Só no laboratório.
+  ASSERÇÃO ALTERADA (E1427, menu único): o "Meu painel" do topo saiu; a marca da sessão no topo é a faixa (sino · foto · ≡).
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -48,7 +49,7 @@ async function semSessaoDeFacto(ctx: BrowserContext, page: Page, onde: string) {
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
   if (!new URL(page.url()).pathname.startsWith("/auth")) {
     await expect(page.getByTestId("nav-entrar"), `${onde}: ao recarregar continua visitante`).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("nav-meu-painel")).toHaveCount(0);
+    await expect(page.getByTestId("topo-publico").getByTestId("faixa-sessao")).toHaveCount(0);
   }
   expect(await cookiesDaSessao(ctx), `${onde}: o recarregar não devolveu a sessão`).toEqual([]);
 }
@@ -70,7 +71,7 @@ test.describe("T2266 — E1315/E1319: a sessão que vence termina de facto, e a 
     for (const caminho of ["/buscar", `/imoveis/${ids.imovel}`]) {
       const { ctx, page } = await comSessao(browser);
       await abrir(page, caminho);
-      await expect(page.getByTestId("nav-meu-painel")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("topo-publico").getByTestId("faixa-sessao")).toBeVisible({ timeout: 15_000 });
       await page.clock.fastForward(PASSAM_24H);
       await expect(page.getByTestId("nav-entrar")).toBeVisible({ timeout: 15_000 });
       expect(new URL(page.url()).pathname, `${caminho}: sem navegação`).toBe(caminho);
@@ -96,12 +97,12 @@ test.describe("T2266 — E1315/E1319: a sessão que vence termina de facto, e a 
   test("S4 + S6: na home a saída é em silêncio e de facto; no painel vai à entrada com o aviso (uma vez), entra e volta", async ({ browser }) => {
     const { ctx, page } = await comSessao(browser);
     await abrir(page, "/");
-    await expect(page.getByTestId("nav-meu-painel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("topo-publico").getByTestId("faixa-sessao")).toBeVisible({ timeout: 15_000 });
 
     await page.clock.fastForward(PASSAM_24H);
 
     await expect(page.getByTestId("nav-entrar")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("nav-meu-painel")).toHaveCount(0);
+    await expect(page.getByTestId("topo-publico").getByTestId("faixa-sessao")).toHaveCount(0);
     expect(new URL(page.url()).pathname, "sem navegação: continua na página inicial").toBe("/");
     await expect(page.getByText(AVISO)).toHaveCount(0);
     await semSessaoDeFacto(ctx, page, "/");
@@ -143,7 +144,7 @@ test.describe("T2266 — E1315/E1319: a sessão que vence termina de facto, e a 
       });
     });
     await abrir(page, "/");
-    await expect(page.getByTestId("nav-meu-painel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("topo-publico").getByTestId("faixa-sessao")).toBeVisible({ timeout: 15_000 });
     await page.clock.fastForward(PASSAM_24H);
     await expect(page.getByTestId("nav-entrar")).toBeVisible({ timeout: 15_000 });
     expect(new URL(page.url()).pathname).toBe("/");
@@ -156,7 +157,7 @@ test.describe("T2266 — E1315/E1319: a sessão que vence termina de facto, e a 
       const { ctx, page } = await comSessao(browser);
       const onde = caminho === "/" ? "/" : `/imoveis/${ids.imovel}`;
       await abrir(page, onde);
-      await expect(page.getByTestId("nav-meu-painel")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("topo-publico").getByTestId("faixa-sessao")).toBeVisible({ timeout: 15_000 });
       let cortados = 0;
       await ctx.route("**/auth/v1/logout**", (r) => {
         cortados += 1;

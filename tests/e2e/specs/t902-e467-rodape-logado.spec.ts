@@ -30,8 +30,8 @@ for (const w of [1280, 390] as const) {
       test("o rodapé não oferece entrar; 'Meu painel' fica", async ({ page }) => {
         for (const rota of ROTAS) {
           await page.goto(rota, { waitUntil: "domcontentloaded" });
-          // No computador o cabeçalho mostra "Meu painel"; no celular ele fica dentro do menu.
-          if (w === 1280) await expect(page.locator("header").getByText("Meu painel").first(), `${rota}: cabeçalho logado`).toBeVisible({ timeout: 20_000 });
+          // ASSERÇÃO ALTERADA (E1427, menu único): o "Meu painel" do cabeçalho saiu; logado, o cabeçalho tem a faixa da sessão.
+          if (w === 1280) await expect(page.locator("header").getByTestId("faixa-sessao").first(), `${rota}: cabeçalho logado`).toBeVisible({ timeout: 20_000 });
           const rodape = page.locator("footer");
           // O servidor desenha o estado deslogado; com a sessão lida no navegador, o link sai.
           await expect(rodape.getByTestId("rodape-entrar"), rota).toHaveCount(0, { timeout: 20_000 });

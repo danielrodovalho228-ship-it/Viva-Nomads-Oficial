@@ -15,7 +15,8 @@ const senha = novaSenha();
 const sufixo = novoSufixo();
 const conta = { email: `mor.t594.${sufixo}@lab.vivanomads.test`, nome: "Iara Rascunho", role: "tenant" as const };
 const ids: Record<string, string> = {};
-const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
+// ASSERÇÃO ALTERADA (E1404, já na main): a barra do site no celular tem a 6.ª aba Conta e, com 6 abas, os nomes curtos (Chat, Interesse).
+const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"];
 const SAIDA = "tests/laboratorio/saida";
 
 const papel = (preferred_mode: "tenant" | "owner", papel_ativo: "morador" | "proprietario") =>
@@ -47,11 +48,12 @@ test.describe("T594 — E167: morador com rascunho de anúncio, Início e navega
       const page = await abrirInicio(browser, w);
       await expect(page.getByTestId("inicio-so-morador")).toBeVisible({ timeout: 30_000 });
       if (w === 1280) {
-        await expect(page.getByTestId("abas-morador").locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
-        await expect(page.getByTestId("abas-dono")).toHaveCount(0);
+        // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram; o topo é o do morador.
+        await expect(page.getByTestId("topo-morador")).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByTestId("topo-dono")).toHaveCount(0);
       } else {
         const barra = page.getByRole("navigation", { name: "Navegação principal" });
-        await expect.poll(async () => (await barra.locator("a").allInnerTexts()).map((t) => t.trim()), { timeout: 30_000 }).toEqual(MORADOR_5);
+        await expect.poll(async () => (await barra.locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim()), { timeout: 30_000 }).toEqual(MORADOR_5);
       }
       await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
       await expect(page.getByText("Para publicar seu anúncio")).toHaveCount(0);

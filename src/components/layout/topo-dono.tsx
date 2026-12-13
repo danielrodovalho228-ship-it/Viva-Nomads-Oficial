@@ -2,71 +2,49 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { FileiraRolavel } from "@/components/ui/fileira-rolavel";
 import { Logo } from "@/components/ui/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
+import { FaixaDaSessao } from "@/components/menu-unico/faixa-sessao";
+import type { ContaDoMenu } from "@/lib/menu-unico/menu-unico";
 import { SinoAvisos } from "@/components/painel/sino-avisos";
-import { HREF_LOGO_PAINEL, abaAtivaPainel, ancorasDasAbas, subabaAtivaPainel, type AbaPainel, type ItemConta, type PapelAbas } from "@/config/abas-painel";
+import { HREF_LOGO_PAINEL, abaAtivaPainel, subabaAtivaPainel, type AbaPainel, type ItemConta, type PapelAbas } from "@/config/abas-painel";
 
 /**
- * Topo do painel no computador. PROP-1 (dono, mockup painel-proprietario-desktop) e MENUS-5/MORADOR-NAV (morador e
- * parceiro): logo, as abas do papel (fonte única config/abas-painel.ts, as mesmas da barra de baixo do celular), o
- * sino e "Conta ▾". Sem barra lateral. Só no computador (lg+); no celular, a barra de baixo e o avatar do topo.
+ * Topo do painel no computador. E1427 + E1423 (menu único, forma aprovada a 11/12): a faixa curta — logo, a busca à vista,
+ * e à direita o sino, a foto (leva ao Perfil) e o ≡ do menu único. As abas do papel e o "Conta ▾" saíram do topo: tudo
+ * está no ≡ (o mesmo painel do celular). As subabas da tela continuam (SubabasPainel). Só no computador (lg+).
  */
 
 /** Prefixo dos test ids por papel (o do dono segue "dono", como no PROP-1). */
 export const prefixoPapel = (papel: PapelAbas) => (papel === "proprietario" ? "dono" : papel);
 
-const AREA: Record<PapelAbas, string> = { proprietario: "Áreas do proprietário", morador: "Áreas do morador", parceiro: "Áreas do parceiro" };
-
 export function TopoPainel(p: {
   papel: PapelAbas;
-  abas: readonly AbaPainel[];
-  pathname: string;
   nome: string;
   foto: string | null;
-  notificacoes?: number;
-  itensConta: readonly ItemConta[];
-  onAcao: (acao: NonNullable<ItemConta["acao"]>) => void;
+  conta: ContaDoMenu;
+  contadores: { propostasAguardando: number };
+  onSair: () => void;
 }) {
-  // E340: nas abas-âncora (parceiro), a acesa acompanha a seção visível.
-  const ancoras = ancorasDasAbas(p.abas);
-  const secao = useSecaoAncora(ancoras?.rota ?? "", ancoras?.ids ?? [], p.pathname);
-  const ativa = abaAtivaPainel(p.abas, p.pathname, secao);
   const px = prefixoPapel(p.papel);
   return (
     <header className="web-only hidden border-b border-line bg-white lg:block print:hidden" data-testid={`topo-${px}`} data-papel={p.papel}>
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-8">
-        {/* Varredura 01/11: o Logo já é um link — antes ficava dentro de outro <Link> (<a> dentro de <a>: erro de hidratação). E443: ele é a saída do painel (página inicial); o "Início" da aba leva ao painel. */}
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-8">
+        {/* Varredura 01/11: o Logo já é um link (nada de <a> dentro de <a>). E443: ele é a saída do painel (página inicial). */}
         <Logo href={HREF_LOGO_PAINEL} prefetch={false} className="shrink-0" />
-        <nav aria-label={AREA[p.papel]} className="flex h-full min-w-0 flex-1 items-stretch gap-6" data-testid={`abas-${px}`}>
-          {p.abas.map((a) => {
-            const on = ativa?.id === a.id;
-            return (
-              <Link
-                key={a.id}
-                href={a.href}
-                aria-current={on ? "page" : undefined}
-                data-testid={`aba-${px}-${a.id}`}
-                className={cn(
-                  "inline-flex items-center whitespace-nowrap border-b-2 text-sm font-semibold transition-colors",
-                  on ? "border-forest text-forest" : "border-transparent text-ink hover:text-forest"
-                )}
-              >
-                {a.rotulo}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="flex shrink-0 items-center gap-2">
-          {/* E464: o sino fica em TODAS as telas do painel, inclusive as da Conta (o E185 o escondia ali e o cabeçalho
-              mudava de uma tela para outra). Desde o E444 ele abre o painel dos avisos — não repete o link do menu lateral. */}
-          <Sino px={px} notificacoes={p.notificacoes} />
-          <MenuConta px={px} nome={p.nome} foto={p.foto} itens={p.itensConta} onAcao={p.onAcao} />
-        </div>
+        <Link
+          href="/buscar"
+          className="mr-auto flex h-10 w-full max-w-sm items-center gap-2 rounded-full border border-line px-4 text-sm text-muted hover:border-forest hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+          data-testid={`topo-${px}-buscar`}
+        >
+          <Search className="h-4 w-4 shrink-0" aria-hidden />
+          Buscar por cidade ou bairro
+        </Link>
+        {/* E464: o sino fica em TODAS as telas do painel, inclusive as da Conta. */}
+        <FaixaDaSessao px={px} nome={p.nome} foto={p.foto} conta={p.conta} contadores={p.contadores} onSair={p.onSair} />
       </div>
     </header>
   );

@@ -1,3 +1,4 @@
+import { irPeloMenu } from "../fixtures/menu-unico";
 import { test, expect, type Browser, type Page, type Request } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -210,7 +211,8 @@ test.describe("T266 — Painel do Prompt 42", () => {
       // a aba do topo (computador) ou da barra de baixo (celular). Sempre navegação do cliente, sem recarregar.
       const topoDono = page.getByTestId("topo-dono");
       const aba = async () => {
-        if (largura !== 390 && (await topoDono.isVisible())) await page.getByTestId("aba-dono-contratos").click();
+        // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram; Contratos vai pelo ≡.
+        if (largura !== 390 && (await topoDono.isVisible())) await irPeloMenu(page, "Contratos", "dinheiro");
         else await page.locator('nav[aria-label="Navegação principal"] a[href="/dashboard/contratos"]:visible').first().click();
       };
       for (const [id, rota] of rotas) {

@@ -133,6 +133,7 @@ function corpoDe(fonte: string, inicio: string): string {
 for (const [nome, ficheiro, inicio, navegar] of [
   ["L1 menu da Conta (useSair)", "src/components/account/use-sair.ts", "return async function sair()", 'router.replace("/app/boas-vindas")'],
   ["L2 casca do painel", "src/components/layout/dashboard-shell.tsx", "async function handleSignOut()", 'router.push("/")'],
+  ["L3 menu único no site (useSairDoSite)", "src/components/account/use-sair.ts", "return async function sairDoSite()", 'router.push("/")'],
 ] as const) {
   test(`${nome}: espera pela saída de facto ANTES da store e da navegação; não chama o signOut direto; não engole o erro`, () => {
     const fonte = ler(ficheiro);

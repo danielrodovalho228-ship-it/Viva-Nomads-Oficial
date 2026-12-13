@@ -105,7 +105,10 @@ test("E185 + E312: 'Ajuda' tem um destino só e 'Sair' aparece UMA vez no total 
 test("E185 (resíduo 31/10) revisto pelo E464: o sino fica também nas telas da Conta; o menu lateral segue com Notificações", async () => {
   const { readFileSync } = await import("node:fs");
   const topo = readFileSync(new URL("../components/layout/topo-dono.tsx", import.meta.url), "utf8");
-  assert.match(topo, /<Sino px=\{px\} notificacoes=\{p\.notificacoes\} \/>/);
+  // ASSERÇÃO ALTERADA (E1427): o sino vem na faixa do menu único (SinoAvisos), em todas as telas com sessão, Conta incluída.
+  assert.match(topo, /<FaixaDaSessao px=\{px\}/);
+  const faixa = readFileSync(new URL("../components/menu-unico/faixa-sessao.tsx", import.meta.url), "utf8");
+  assert.match(faixa, /<SinoAvisos px=\{px\} \/>/);
   assert.doesNotMatch(topo, /secaoDaRota\(p\.pathname\) === null && <Sino/);
   assert.match(topo, /<header className="web-only hidden border-b border-line bg-white lg:block/, "o topo só existe do lg para cima");
   const casca = readFileSync(new URL("../components/account/casca-conta.tsx", import.meta.url), "utf8");

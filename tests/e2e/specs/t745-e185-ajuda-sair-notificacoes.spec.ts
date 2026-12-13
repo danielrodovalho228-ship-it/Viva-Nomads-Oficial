@@ -1,3 +1,4 @@
+import { abrirMenuUnico } from "../fixtures/menu-unico";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -14,12 +15,9 @@ const sufixo = novoSufixo();
 const morador = { email: `mor.t745.${sufixo}@lab.vivanomads.test`, nome: "Rita Menus", role: "tenant" as const };
 const ids: { morador?: string } = {};
 
-async function abrirAvatar(p: Page, largura: number) {
-  const id = largura === 390 ? "conta-morador-celular" : "conta-morador";
-  const botao = largura === 390 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
-  await expect(botao).toBeVisible({ timeout: 30_000 });
-  await botao.click();
-  return p.getByTestId(`menu-${id}`);
+// ASSERÇÃO ALTERADA (E1427, menu único): o "Conta ▾" do avatar saiu; a Ajuda e o Sair estão no ≡ (um só no ecrã).
+async function abrirMenu(p: Page) {
+  return abrirMenuUnico(p, p.getByTestId("topo-morador"));
 }
 
 test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações uma página", () => {
@@ -60,18 +58,19 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
         return;
       }
 
-      // Fora da Ajuda: os itens do D2, com "Sair"; o "Ajuda" leva à Ajuda da Conta.
-      let menu = await abrirAvatar(p, largura);
-      await expect(menu.getByRole("menuitem")).toHaveText(["Minha conta", "Ajuda", "Sair"]);
-      await expect(menu.getByRole("menuitem", { name: "Ajuda" })).toHaveAttribute("href", "/dashboard/conta/ajuda");
-      await menu.getByRole("menuitem", { name: "Ajuda" }).click();
+      // Fora da Ajuda: o ≡ tem a Ajuda (a da Conta) e "Sair".
+      let menu = await abrirMenu(p);
+      const ajuda = menu.getByTestId("menu-unico-pessoal").getByRole("link", { name: /^Ajuda/ });
+      await expect(ajuda).toHaveAttribute("href", "/dashboard/conta/ajuda");
+      await expect(menu.getByRole("button", { name: /Sair/ })).toBeVisible();
+      await ajuda.click();
       await expect(p).toHaveURL(/\/dashboard\/conta\/ajuda/, { timeout: 30_000 });
       await expect(p.getByTestId("tela-ajuda")).toBeVisible();
       await expect(p.getByTestId("ajuda-sair")).toHaveCount(0);
 
       // Na Ajuda: o "Sair" é o do menu da Conta — uma vez só na tela.
-      menu = await abrirAvatar(p, largura);
-      await expect(menu.getByRole("menuitem")).toHaveText(["Minha conta", "Ajuda", "Sair"]);
+      menu = await abrirMenu(p);
+      await expect(menu.getByRole("button", { name: /Sair/ })).toBeVisible();
       await expect(p.getByText(/^Sair( da conta)?$/).filter({ visible: true })).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t745-ajuda-avatar-${largura}.png` });
       await p.keyboard.press("Escape");
