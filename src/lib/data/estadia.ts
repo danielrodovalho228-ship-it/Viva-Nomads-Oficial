@@ -119,6 +119,9 @@ export async function periodoComPrazos(admin: NonNullable<ReturnType<typeof crea
     // E1230 (ORDENS-DUET 1207 e 1300): a hora de entrada é a do leitor único (a mesma da âncora); o morador só a vê
     // depois das duas assinaturas.
     checkinAfter: horaParaQuemVe({ hora: janela.hora, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
+    // E1240, fatia 2: a hora de saída das instruções do contrato, pela mesma porta (o dono sempre; o morador depois das
+    // duas assinaturas).
+    horaSaida: horaParaQuemVe({ hora: janela.horaSaida, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
     prazoEntradaEm: prazoDaJanela("entrada", datas, janela.gravado.entrada)?.toISOString() ?? null,
     prazoSaidaEm: prazoDaJanela("saida", datas, janela.gravado.saida)?.toISOString() ?? null,
   };

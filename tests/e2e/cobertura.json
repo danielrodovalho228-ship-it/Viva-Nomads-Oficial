@@ -1494,6 +1494,20 @@
         "t1453-varredura-bloco519"
       ]
     },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",
