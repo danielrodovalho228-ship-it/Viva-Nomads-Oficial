@@ -40,7 +40,8 @@ test("E242/E1328: a coluna do formulário abre no título — sem selo, link ou 
   assert.equal(antes, "", `algo antes do título: ${antes.slice(0, 80)}`);
   assert.match(
     fonteSemComentarios(NOVO.slice(c, j + 40)),
-    /^<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/,
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só; o subtítulo "Comodidades · N de 3" morreu): subtitulo={null}.
+    /^<CabecalhoPasso\s+subtitulo=\{null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/,
   );
   assert.doesNotMatch(NOVO, /data-testid="cadastro-linha-selo"|data-testid="cadastro-modo"/);
 });

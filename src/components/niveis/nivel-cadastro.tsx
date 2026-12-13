@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import { ROTULO_AREA, ROTULO_NIVEL, rotuloItem } from "@/config/niveis";
 import { VERSAO_CONFORTO } from "@/config/conforto-minimo";
 import { nivelAgoraEFalta, type ItemQueFalta } from "@/lib/niveis/exibicao";
+import { nivelDoImovel } from "@/lib/niveis/regras";
+import { resumoDoNivelPasso4 } from "@/lib/niveis/resumo-passo4";
 import { entradaNivelDoCadastro, type EntradaNivelCadastro } from "@/lib/data/nivel-cadastro-actions";
 import { faltaSemSugestao } from "@/lib/fotos/deteccao";
 import { ProvaNaHora } from "@/components/niveis/camera-prova";
@@ -103,15 +106,18 @@ export function NivelNoCadastro({
     );
 
   const base = entrada ?? { itens: [], medidas: [], ruido: null, bloqueadas: [], fotos: [] };
-  const { nivel, proximo, falta: faltaTudo } = nivelAgoraEFalta({
+  const entradaNivel = {
     declaracoesConforto: conforto.map((chave) => ({ chave, confirmado: true, versao_lista: VERSAO_CONFORTO })),
     itens: base.itens,
     medidas: base.medidas,
     ruido: base.ruido,
     bloqueadas: base.bloqueadas,
     agora: new Date(),
-  });
+  };
+  const { nivel, proximo, falta: faltaTudo } = nivelAgoraEFalta(entradaNivel);
   const falta = faltaSemSugestao(faltaTudo, new Set(sugeridas));
+  // E1436 (fatia central): o porquê, "Como chegar ao …" numerado, a linha do Premium e área a área (mockup, Etapa 4).
+  const resumo = resumoDoNivelPasso4({ nivel, proximo, porArea: nivelDoImovel(entradaNivel).porArea, falta });
   const recusa = new Map(base.fotos.filter((f) => f.status === "recusada").map((f) => [f.chave, f.motivo]));
 
   const recebida = (m: string) => {
@@ -127,20 +133,35 @@ export function NivelNoCadastro({
 
   return (
     <section id={ANCORA_NIVEL_CADASTRO} className="scroll-mt-24 rounded-xl border border-sage-200 p-4" data-testid="nivel-cadastro" data-nivel={nivel}>
-      <h3 className="text-base font-semibold text-ink">Nível do anúncio</h3>
+      <h3 className="text-base font-semibold text-ink">Nível do seu anúncio</h3>
       <p className="mt-1 text-sm text-ink" data-testid="nivel-cadastro-agora" data-nivel={nivel}>
-        {nivel === "em_adequacao" ? (
-          "Abaixo do Essencial: confirme os itens do padrão mínimo acima."
-        ) : (
-          <>
-            Agora: <strong>{ROTULO_NIVEL[nivel]}</strong>
-            {proximo ? "" : ". É o nível mais alto."}
-          </>
-        )}
+        O nível conquista-se, e vale o da área mais fraca.{" "}
+        <span className="font-semibold" data-testid="nivel-cadastro-porque">
+          {resumo.frase}
+        </span>
+        {nivel !== "em_adequacao" && !proximo ? ` ${ROTULO_NIVEL[nivel]} é o nível mais alto.` : ""}
       </p>
       <p className="mt-1 text-xs text-muted" data-testid="nivel-cadastro-declarado">
         {TEXTO_ESSENCIAL_DECLARADO}
       </p>
+      <p className="mt-1 text-xs text-muted">
+        Cada item conta com a sua declaração e a prova: a foto tirada no imóvel pelo celular e revista pela Viva, ou a medição da internet feita no imóvel. O morador confere tudo na entrada. O que não confere deixa de contar até ser corrigido.
+      </p>
+      {resumo.comoChegarTitulo && resumo.comoChegar.length > 0 && (
+        <div className="mt-3">
+          <p className="text-sm font-semibold text-ink">{resumo.comoChegarTitulo}</p>
+          <ol className="mt-1 list-inside list-decimal space-y-1 text-sm text-ink" data-testid="nivel-como-chegar">
+            {resumo.comoChegar.map((passo) => (
+              <li key={passo}>{passo}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {resumo.premium && (
+        <p className="mt-2 text-sm text-ink" data-testid="nivel-premium">
+          {resumo.premium}
+        </p>
+      )}
       {proximo && proximo !== "essencial" && falta.length > 0 && (
         <div id="nivel-cadastro-falta" className="mt-3 scroll-mt-24" data-testid="nivel-cadastro-falta" data-proximo={proximo}>
           <p className="text-sm font-semibold text-ink" data-testid="nivel-cadastro-subir">
@@ -191,6 +212,22 @@ export function NivelNoCadastro({
           </ul>
         </div>
       )}
+      <p className="mt-4 text-sm text-ink">
+        Prefere que um avaliador da Viva vá ao imóvel e comprove o nível por você?{" "}
+        <Link href="/ajuda/fale-com-a-viva" className="font-semibold text-forest underline underline-offset-2" data-testid="nivel-avaliador">
+          Fale com a Viva
+        </Link>
+      </p>
+      <div className="mt-3">
+        <p className="text-xs font-semibold text-muted">Área a área:</p>
+        <ul className="mt-1 grid gap-x-4 gap-y-0.5 text-sm text-ink sm:grid-cols-2" data-testid="nivel-por-area">
+          {resumo.areas.map((a) => (
+            <li key={a.area} data-area={a.area}>
+              {a.texto}
+            </li>
+          ))}
+        </ul>
+      </div>
       {msg && (
         <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "mt-3 text-sm text-ink" : "mt-3 text-sm text-red-700"} data-testid="nivel-cadastro-msg">
           {msg.t}

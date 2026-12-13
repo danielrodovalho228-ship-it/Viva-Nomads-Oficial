@@ -118,3 +118,9 @@ export function etapaPedida(etapa: string | null, qualificacao: string | null): 
   if (daUrl !== null) return daUrl;
   return qualificacao === "1" ? ETAPA.detalhes : null;
 }
+
+/** Fatia central (E1436, Passo 4): a contagem do padrão mínimo, à vista ("9 de 12 confirmadas. Faltam 3."). */
+export function textoContagemPadrao(confirmadas: number, total: number): string {
+  const faltam = Math.max(0, total - confirmadas);
+  return `${confirmadas} de ${total} confirmadas.${faltam === 0 ? "" : faltam === 1 ? " Falta 1." : ` Faltam ${faltam}.`}`;
+}

@@ -48,7 +48,8 @@ test("o checklist fica no passo Comodidades, e o 'Resolver' do portão leva até
   const comodidades = pg.slice(pg.indexOf("{step === ETAPA.comodidades && ("), pg.indexOf("{step === ETAPA.regras && ("));
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no assistente, o padrão mínimo é a vista do
   // protótipo (5.2), sobre os mesmos itens e a mesma gravação (conf.alterar, 59-C1).
-  assert.match(comodidades, /parteComodidades === 2 &&[\s\S]{0,300}data-testid="conforto-checklist"[\s\S]{0,200}<PadraoMinimoVista\s+marcados=\{new Set\(conforto\)\}/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só, na ordem do mockup e1436): o padrão mínimo abre a secção v2-parte-2, à vista.
+  assert.match(comodidades, /data-testid="v2-parte-2">[\s\S]{0,300}data-testid="conforto-checklist"[\s\S]{0,200}<PadraoMinimoVista\s+marcados=\{new Set\(conforto\)\}/);
   assert.match(comodidades, /aoAlternar=\{\(k\) => conf\.alterar\(/);
   const p = prontidaoAnuncio({
     enderecoOk: true, detalhesOk: true, periodoOk: true, fotos: 8, titulo: "Studio", descricao: "x".repeat(80), comodidades: 5, preco: 3000,

@@ -15,7 +15,8 @@ const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 test("Passo 5: o toggle de estrutura fica no FIM do passo (depois do nível) e também no editar", () => {
   const novo = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   const passo5 = novo.slice(novo.indexOf("{step === ETAPA.comodidades && ("), novo.indexOf("{step === ETAPA.regras && ("));
-  assert.ok(passo5.indexOf("<NivelNoCadastro") > 0 && passo5.indexOf("<EstruturaAcessibilidade") > passo5.indexOf("<NivelNoCadastro"));
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só, na ordem do mockup e1436): a acessibilidade vem ANTES do nível, aberta.
+  assert.ok(passo5.indexOf("<EstruturaAcessibilidade") > 0 && passo5.indexOf("<NivelNoCadastro") > passo5.indexOf("<EstruturaAcessibilidade"));
   const editar = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
   assert.match(editar, /<SecaoEstrutura propertyId=\{property\.id\} \/>/);
   const comp = ler("src/components/anuncio/estrutura-acessibilidade.tsx");

@@ -130,7 +130,7 @@ import { CabecalhoPasso } from "@/components/cadastro-v2/cabecalho-passo";
 import { chavePinoEndereco, pinoDoRascunho, type PinoEndereco } from "@/lib/cadastro-v2/pino-endereco";
 import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
-import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
+import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
 import { COMODIDADES, ERRO_DA_ETAPA, REGRAS_GRUPOS, TIPO, TITULO, TITULO_GRUPOS } from "@/lib/prototipos/cadastro/textos";
 import { EtapaRegras } from "./etapa-regras";
 import { EtapaTitulo, SugestaoDescricao } from "./etapa-titulo";
@@ -145,7 +145,7 @@ import { avisoTipoDasFotos, linhasDoImovel, sobeAoTopo, totalDeCamas } from "@/l
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
 import { caucaoDoAnuncio, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
-import { ETAPAS_E1436, GUARDADO_AUTOMATICAMENTE, SALVAR_E_SAIR, etapaPedida, textoEtapaTopo, textoPilula } from "@/lib/anuncio/cadastro-e1436";
+import { ETAPAS_E1436, GUARDADO_AUTOMATICAMENTE, SALVAR_E_SAIR, etapaPedida, textoContagemPadrao, textoEtapaTopo, textoPilula } from "@/lib/anuncio/cadastro-e1436";
 import { cn } from "@/lib/utils";
 
 /** E1328: o bloco do Passo 10 que resolve cada seção (o "Resolver" e o motivo descem até ele). */
@@ -249,16 +249,20 @@ export default function NewPropertyPage() {
   const [parteComodidades, setParteComodidades] = useState<ParteComodidades>(1);
   // 5.1: a escolha do tipo aberta (coordenador, 06/12: "Adicionar outra cama" abre a escolha; o sistema não escolhe).
   const [escolhaCama, setEscolhaCama] = useState<EscolhaCama | null>(null);
-  // 5.3: o link do nível no rascunho (destinoNivel: …&etapa=comodidades#nivel-cadastro) abre os opcionais com o nível.
-  const [abrirNivel, setAbrirNivel] = useState(false);
   useEffect(() => {
     // E1436 (fatia central): o link antigo da qualificação (?qualificacao=1) abre o nível, como o link do nível.
     if (!(paramsIniciais.get("qualificacao") === "1" || window.location.hash === `#${ANCORA_NIVEL_CADASTRO}`)) return;
     // O hash só existe no navegador: abrir a 5.3 e o nível depois de montar evita a diferença entre servidor e cliente.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setParteComodidades(3);
-    setAbrirNivel(true);
   }, []);
+  // E1436 (fatia central): o Passo 4 é uma tela só; a "parte" pedida (Resolver, link do nível) é a secção onde rolar.
+  useEffect(() => {
+    if (step !== ETAPA.comodidades || parteComodidades === 1) return;
+    const alvo = parteComodidades;
+    const t = setTimeout(() => document.querySelector(`[data-testid="v2-parte-${alvo}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+    return () => clearTimeout(t);
+  }, [step, parteComodidades]);
   function irPara(i: number, parte?: ParteComodidades) {
     setEtapaMax((m) => etapaMaisAvancada(m, step, i));
     if (i === ETAPA.comodidades) setParteComodidades(parteAoEntrar(parte));
@@ -683,15 +687,6 @@ export default function NewPropertyPage() {
   function avancarEtapa() {
     const e = validarEtapa(step);
     setErros(e);
-    if (step === ETAPA.comodidades && Object.keys(e).length === 0) {
-      // E1328 (etapa D): o "Continuar" das partes 1 e 2 leva à parte seguinte; só o da 3.ª deixa o passo.
-      const d = parteDepois(parteComodidades, "continuar");
-      if (!d.sai) {
-        setParteComodidades(d.parte);
-        if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-    }
     if (Object.keys(e).length === 0) {
       confirmar(...confirmadosAoContinuar(step));
       setPendenciaSaida(pendenciaAoSair(conferencia.itens, step));
@@ -708,16 +703,8 @@ export default function NewPropertyPage() {
   function voltarEtapa() {
     setErros({});
     setPendenciaSaida(null);
-    if (step === ETAPA.comodidades) {
-      const d = parteDepois(parteComodidades, "voltar");
-      if (!d.sai) {
-        setParteComodidades(d.parte);
-        if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-    }
-    // Pelo "Voltar" do Passo 6, o Passo 5 abre na última parte (os extras); de qualquer outro lado, na primeira.
-    irPara(Math.max(0, step - 1), step - 1 === ETAPA.comodidades ? 3 : undefined);
+    // E1436 (fatia central): o Passo 4 é uma tela só — o "Voltar" sai dele como de qualquer outro passo.
+    irPara(Math.max(0, step - 1));
   }
 
   useEffect(() => {
@@ -2195,7 +2182,7 @@ export default function NewPropertyPage() {
           {/* E1436 (fatia 1): o cabeçalho de cada etapa é o do mockup — o título e a linha do porquê. Na etapa 4, as
               comodidades seguem com as suas três partes ("Comodidades · N de 3"), por baixo dos detalhes. */}
           <CabecalhoPasso
-            subtitulo={step === ETAPA.detalhes ? COMODIDADES.parte(parteComodidades) : null}
+            subtitulo={null}
             pergunta={ETAPAS_E1436[pos].titulo}
             ajuda={ETAPAS_E1436[pos].porque}
             testidPergunta="passo-titulo"
@@ -2385,39 +2372,36 @@ export default function NewPropertyPage() {
               </div>
             )}
 
-            {step === ETAPA.detalhes && parteComodidades === 1 && (
-              // E1328 (etapa D, Passo 4): o bloco do protótipo aprovado (DetalhesVista). E1436 (fatia 1): detalhes e
-              // comodidades são uma etapa só — os detalhes abrem a primeira parte, com as comodidades por baixo.
-              <div className="mb-8 space-y-6" data-testid="v2-bloco-detalhes">
-                <EtapaDetalhes
-                  bedrooms={bedrooms}
-                  setBedrooms={setBedrooms}
-                  bathrooms={bathrooms}
-                  setBathrooms={setBathrooms}
-                  areaM2={areaM2}
-                  setAreaM2={setAreaM2}
-                  maxGuests={maxGuests}
-                  setMaxGuests={setMaxGuests}
-                  parkingSpots={parkingSpots}
-                  setParkingSpots={setParkingSpots}
-                  sugerido={sugerido}
-                  tirarSugestao={tirarSugestao}
-                  daMatricula={daMatricula}
-                  erros={{ banheiros: erros.banheiros, area: erros.area, pessoas: erros.capacidade }}
-                />
-                {/* TIPO-CHACARA-B: acesso, tipo de internet e o ponto no mapa (obrigatórios para publicar este tipo). */}
-                {ehChacara(propertyType) && (
-                  <CamposChacara valor={chacara} onChange={setChacara} centro={UBERLANDIA_CENTER} pontoGravado={chacaraPontoGravado} />
-                )}
-              </div>
-            )}
-
             {step === ETAPA.comodidades && (
-              // E1328 (etapa D) — o Passo 5 inteiro é o do protótipo (E1325), com as mesmas peças, e a t2295 compara-o
-              // todo com as capturas. Regra W-1 (coordenador, 06/12): os obrigatórios para publicar (padrão mínimo,
-              // internet, privacidade) na 5.2; os opcionais na 5.3, em grupos fechados; nada fica de fora da comparação.
-              <div data-testid="v2-conteudo" data-parte={parteComodidades}>
-                {parteComodidades === 1 && (
+              // E1436 (fatia central, mockup e1436 Etapa 4): Detalhes e comodidades são UMA tela, na ordem do mockup —
+              // os detalhes e as camas, as comodidades, o padrão mínimo (com a contagem) com a internet e as câmeras, a
+              // acessibilidade e o nível do anúncio, ABERTO (a avaliação do nível vive aqui; a qualificação separada
+              // morreu). As secções v2-parte-N são os destinos do "Resolver" (parteDoItem). O passo inteiro fica na zona
+              // comparada (v2-conteudo).
+              <div data-testid="v2-conteudo" className="space-y-8">
+                <section className="space-y-6" data-testid="v2-parte-1">
+                  <div className="space-y-6" data-testid="v2-bloco-detalhes">
+                    <EtapaDetalhes
+                      bedrooms={bedrooms}
+                      setBedrooms={setBedrooms}
+                      bathrooms={bathrooms}
+                      setBathrooms={setBathrooms}
+                      areaM2={areaM2}
+                      setAreaM2={setAreaM2}
+                      maxGuests={maxGuests}
+                      setMaxGuests={setMaxGuests}
+                      parkingSpots={parkingSpots}
+                      setParkingSpots={setParkingSpots}
+                      sugerido={sugerido}
+                      tirarSugestao={tirarSugestao}
+                      daMatricula={daMatricula}
+                      erros={{ banheiros: erros.banheiros, area: erros.area, pessoas: erros.capacidade }}
+                    />
+                    {/* TIPO-CHACARA-B: acesso, tipo de internet e o ponto no mapa (obrigatórios para publicar este tipo). */}
+                    {ehChacara(propertyType) && (
+                      <CamposChacara valor={chacara} onChange={setChacara} centro={UBERLANDIA_CENTER} pontoGravado={chacaraPontoGravado} />
+                    )}
+                  </div>
                   <QuartosECamasVista
                     quartos={camasDaFicha(fichaDentro)}
                     erro={erroDaParte(1, { faltasFicha: mostrarFaltasFicha, falhaConforto: false, falhaRascunho: false })}
@@ -2436,9 +2420,21 @@ export default function NewPropertyPage() {
                       setFichaDentro((f) => mudarTipoCama(f, q, k, t));
                     }}
                   />
-                )}
-                {parteComodidades === 2 && (
-                  <>
+                </section>
+                <section data-testid="passo4-comodidades">
+                  <ExtrasVista
+                    grupos={comodidadesDoTipo(propertyType)}
+                      escolhidos={new Set(Object.keys(amenityKeys).filter((k) => amenityKeys[k]))}
+                      erro={erroDaParte(3, { faltasFicha: false, falhaConforto: false, falhaRascunho: saveStatus === "error" })}
+                      aoAlternar={(k) => {
+                        editouRef.current = true;
+                        // E603: "Mobiliado completo" é o interruptor de mobiliado (uma fonte só), como nos grupos de antes.
+                        if (k === "mobiliado") setFurnished((v) => !v);
+                        else setAmenityKeys((a) => ({ ...a, [k]: !a[k] }));
+                      }}
+                    />
+                </section>
+                <section className="space-y-6" data-testid="v2-parte-2">
                     {/* Prompt 59-A: o padrão mínimo da Viva é confirmado junto das comodidades; grava sozinho (59-C1). */}
                     <div data-testid="conforto-checklist" data-faltam={ITENS_CONFORTO.filter((i) => !conforto.includes(i.chave)).length}>
                       <PadraoMinimoVista
@@ -2447,6 +2443,10 @@ export default function NewPropertyPage() {
                         erro={erroDaParte(2, { faltasFicha: false, falhaConforto: conf.salvamento?.estado === "erro", falhaRascunho: false })}
                         aoAlternar={(k) => conf.alterar(conforto.includes(k) ? conforto.filter((x) => x !== k) : [...conforto, k])}
                       />
+                      {/* E1436 (fatia central): a contagem do padrão mínimo, à vista, como no mockup. */}
+                      <p className="mt-3 text-sm text-ink" data-testid="conforto-contagem">
+                        {textoContagemPadrao(ITENS_CONFORTO.filter((i) => conforto.includes(i.chave)).length, ITENS_CONFORTO.length)}
+                      </p>
                       {conf.salvamento && (
                         <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="conforto-salvamento" data-estado={conf.salvamento.estado} role={conf.salvamento.estado === "erro" ? "alert" : "status"}>
                           <p className={conf.salvamento.estado === "erro" ? "text-sm text-red-700" : "text-sm text-ink"}>
@@ -2481,35 +2481,24 @@ export default function NewPropertyPage() {
                       }}
                       mostrarFaltasFicha={mostrarFaltasFicha}
                     />
-                  </>
-                )}
-                {parteComodidades === 3 && (
-                  <>
-                    <ExtrasVista
-                      grupos={comodidadesDoTipo(propertyType)}
-                      escolhidos={new Set(Object.keys(amenityKeys).filter((k) => amenityKeys[k]))}
-                      erro={erroDaParte(3, { faltasFicha: false, falhaConforto: false, falhaRascunho: saveStatus === "error" })}
-                      aoAlternar={(k) => {
-                        editouRef.current = true;
-                        // E603: "Mobiliado completo" é o interruptor de mobiliado (uma fonte só), como nos grupos de antes.
-                        if (k === "mobiliado") setFurnished((v) => !v);
-                        else setAmenityKeys((a) => ({ ...a, [k]: !a[k] }));
-                      }}
-                    />
-                    {/* W-1: só os opcionais em grupos fechados (o nível abre pelo link do nível, #nivel-cadastro). */}
-                    <GruposFechados
-                      grupos={[
-                        {
-                          id: "nivel",
-                          titulo: COMODIDADES.grupos.nivel,
-                          aberto: abrirNivel,
-                          conteudo: (
-                            // Adendo 59.1: o nível que o imóvel atinge agora e o que falta para o próximo, item a item, com foto.
-                            <div className="pb-4">
-                              <NivelNoCadastro propertyId={imovelId} conforto={conforto} sugeridas={sugeridasFotos} recarregar={nivelVersao} />
-                            </div>
-                          ),
-                        },
+                </section>
+                <div className="space-y-8" data-testid="v2-parte-3">
+                  {/* E225-A: a estrutura de acessibilidade (opcional; vira lista no anúncio, sem selo), aberta; precisa do rascunho salvo. */}
+                  {imovelId && (
+                    <section data-testid="passo4-acessibilidade">
+                      <h3 className="text-base font-semibold text-ink">{COMODIDADES.grupos.acessibilidade}</h3>
+                      <div className="mt-3">
+                        <EstruturaAcessibilidade propertyId={imovelId} />
+                      </div>
+                    </section>
+                  )}
+                  <section data-testid="passo4-nivel">
+                    {/* Adendo 59.1 + E1436: o nível que o imóvel atinge agora, o porquê e como subir, item a item, com foto. */}
+                    <NivelNoCadastro propertyId={imovelId} conforto={conforto} sugeridas={sugeridasFotos} recarregar={nivelVersao} />
+                  </section>
+                  {/* W-1: o que há perto (opcional) segue num grupo fechado. */}
+                  <GruposFechados
+                    grupos={[
                         {
                           id: "perto",
                           titulo: COMODIDADES.grupos.perto,
@@ -2519,18 +2508,9 @@ export default function NewPropertyPage() {
                             </div>
                           ),
                         },
-                        {
-                          id: "acessibilidade",
-                          titulo: COMODIDADES.grupos.acessibilidade,
-                          conteudo: (
-                            // E225-A: a estrutura de acessibilidade (opcional; vira lista no anúncio, sem selo).
-                            <div className="pb-4">{imovelId && <EstruturaAcessibilidade propertyId={imovelId} />}</div>
-                          ),
-                        },
-                      ]}
-                    />
-                  </>
-                )}
+                    ]}
+                  />
+                </div>
               </div>
             )}
 

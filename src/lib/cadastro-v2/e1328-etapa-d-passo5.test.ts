@@ -33,7 +33,8 @@ test("ao entrar no Passo 5: na parte pedida, ou na 1.ª; só o Voltar do Passo 6
   assert.equal(parteAoEntrar(2), 2);
   assert.equal(parteAoEntrar(3), 3);
   const s = ler(NOVO);
-  assert.match(s, /irPara\(Math\.max\(0, step - 1\), step - 1 === ETAPA\.comodidades \? 3 : undefined\)/, "o Voltar do Passo 6 abre os extras");
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): o "Voltar" do passo seguinte volta ao passo 4 como a qualquer outro, sem pedir parte.
+  assert.match(s, /irPara\(Math\.max\(0, step - 1\)\);/, "o Voltar volta ao passo anterior");
   assert.match(s, /if \(i === ETAPA\.comodidades\) setParteComodidades\(parteAoEntrar\(parte\)\);/, "irPara escolhe a parte ao entrar");
   assert.match(s, /irPara\(ETAPA\.comodidades, parteDaFichaRecusada\(fichaParaPublicar\)\);/, "a ficha recusada no Publicar abre a parte do que falta");
 });
@@ -112,36 +113,39 @@ test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protó
   assert.match(s, /from "@\/components\/cadastro-v2\/etapa-comodidades"/);
   assert.match(s, /from "@\/components\/cadastro-v2\/cabecalho-passo"/);
   // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (título e porquê de ETAPAS_E1436); PERGUNTA/AJUDA ficam no protótipo. As três partes das comodidades seguem no subtítulo.
-  assert.match(s, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só; o subtítulo "Comodidades · N de 3" morreu): subtitulo={null}.
+  assert.match(s, /<CabecalhoPasso\s+subtitulo=\{null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
   for (const v of ["QuartosECamasVista", "PadraoMinimoVista", "ObrigatoriosVista", "ExtrasVista", "GruposFechados"]) assert.match(s, new RegExp(`<${v}\\b`), `${v} no assistente`);
-  assert.match(s, /parteComodidades === 1 &&[\s\S]{0,200}<QuartosECamasVista/);
-  assert.match(s, /parteComodidades === 2 &&[\s\S]{0,400}<PadraoMinimoVista/);
-  assert.match(s, /parteComodidades === 3 &&[\s\S]{0,400}<ExtrasVista/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): as três secções seguem como destinos do "Resolver" (v2-parte-N),
+  // todas à vista, sem "parteComodidades === N &&".
+  assert.doesNotMatch(s, /parteComodidades === [123] &&/);
+  assert.match(s, /data-testid="v2-parte-1">[\s\S]{0,6000}<QuartosECamasVista/);
+  assert.match(s, /data-testid="v2-parte-2">[\s\S]{0,400}<PadraoMinimoVista/);
   // 5.3: os grupos do tipo do imóvel (E111-A), não o catálogo inteiro.
   assert.match(s, /<ExtrasVista\s+grupos=\{comodidadesDoTipo\(propertyType\)\}/);
   // Coordenador (06/12, regra W-1): o passo INTEIRO fica na zona comparada (v2-conteudo); nada abaixo dela, fora da comparação.
   const passo = s.slice(s.indexOf("{step === ETAPA.comodidades && ("), s.indexOf("{step === ETAPA.regras && ("));
-  assert.match(passo, /^\{step === ETAPA\.comodidades && \(\s*(?:\/\/[^\n]*\n\s*)*<div data-testid="v2-conteudo" data-parte=\{parteComodidades\}>/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): a zona comparada já não leva a parte.
+  assert.match(passo, /^\{step === ETAPA\.comodidades && \(\s*(?:\/\/[^\n]*\n\s*)*<div data-testid="v2-conteudo" className="space-y-8">/);
   assert.doesNotMatch(s, /comodidades-complementos/);
   // 5.2: a internet e a privacidade (obrigatórias para publicar) ao lado do padrão mínimo, sobre o rascunho de verdade.
   assert.match(passo, /<ObrigatoriosVista\s+mbps=\{internetMbps\}[\s\S]{0,200}setInternetMbps\(v\);[\s\S]{0,80}semInternet=\{semInternet\}\s+privacidade=\{privacidade\}[\s\S]{0,200}setPrivacidade\(v\);/);
   // 5.3: os opcionais em grupos fechados — o nível (abre pelo link), perto, acessibilidade.
   // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha saiu do grupo fechado para a 5.2 (e1328-etapa-d-passo5-decisoes).
   assert.doesNotMatch(passo, /id: "dentro"/);
-  assert.match(passo, /id: "nivel",[\s\S]{0,160}aberto: abrirNivel,/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): o nível está ABERTO no passo (já não é grupo fechado).
+  assert.doesNotMatch(passo, /id: "nivel"/);
+  assert.match(passo, /data-testid="passo4-nivel">[\s\S]{0,300}<NivelNoCadastro /);
   assert.match(passo, /id: "perto",[\s\S]{0,200}<EtapaEncontramos parte="comodidades" \{\.\.\.camposImovel\} comodidadesDetectadas=\{comodidadesDetectadas\} soPerto \/>/);
-  assert.match(passo, /id: "acessibilidade",[\s\S]{0,300}<EstruturaAcessibilidade propertyId=\{imovelId\} \/>/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): a acessibilidade está ABERTA no passo, como no mockup.
+  assert.match(passo, /data-testid="passo4-acessibilidade">[\s\S]{0,300}<EstruturaAcessibilidade propertyId=\{imovelId\} \/>/);
   assert.doesNotMatch(passo, /<ProntoParaTrabalhar|<LegendaObrigatorio/, "a internet e a legenda moram na vista da 5.2");
   // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): o link antigo ?qualificacao=1 abre o nível como o #nivel-cadastro.
-  assert.match(s, /if \(!\(paramsIniciais\.get\("qualificacao"\) === "1" \|\| window\.location\.hash === `#\$\{ANCORA_NIVEL_CADASTRO\}`\)\) return;[\s\S]{0,250}setParteComodidades\(3\);\s*setAbrirNivel\(true\);/);
-  // O Continuar e o Voltar do rodapé passam pelas partes.
-  for (const acao of ["continuar", "voltar"]) {
-    assert.match(
-      s,
-      new RegExp(`if \\(step === ETAPA\\.comodidades[^{]*\\{\\s*(?://[^\\n]*\\n\\s*)*const d = parteDepois\\(parteComodidades, "${acao}"\\);\\s*if \\(!d\\.sai\\) \\{\\s*setParteComodidades\\(d\\.parte\\);[\\s\\S]{0,160}?return;`),
-      `o ${acao} das partes troca a parte e fica no passo`,
-    );
-  }
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só e o nível está aberto): já não há setAbrirNivel; a parte 3 é o ponto onde rolar.
+  assert.match(s, /if \(!\(paramsIniciais\.get\("qualificacao"\) === "1" \|\| window\.location\.hash === `#\$\{ANCORA_NIVEL_CADASTRO\}`\)\) return;[\s\S]{0,250}setParteComodidades\(3\);\s*\}, \[\]\);/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): o Continuar e o Voltar do rodapé já não
+  // passam pelas partes — saem do passo como em qualquer outro.
+  assert.doesNotMatch(s, /parteDepois\(/, "o rodapé não anda por partes");
   // Os dados de cada parte: as camas da ficha (E660), o padrão mínimo gravado (59-C1), as comodidades do rascunho.
   assert.match(s, /<QuartosECamasVista\s+quartos=\{camasDaFicha\(fichaDentro\)\}\s+erro=\{erroDaParte\(1, \{ faltasFicha: mostrarFaltasFicha,/);
   assert.match(s, /setFichaDentro\(\(f\) => mudarCama\(f, q, k, n\)\)/);

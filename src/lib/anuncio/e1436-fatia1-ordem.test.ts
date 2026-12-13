@@ -132,7 +132,8 @@ test("5. a tela: cabeçalho, rodapé (Voltar, Salvar e sair, Continuar), a faixa
   assert.match(pagina, /step === ETAPA\.documentos && \(/);
   assert.match(pagina, /<EtapaDocumentos\b/);
   // Na etapa 4, os detalhes abrem a primeira parte (com as comodidades por baixo).
-  assert.match(pagina, /step === ETAPA\.detalhes && parteComodidades === 1 && \(/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só, na ordem do mockup e1436): os detalhes abrem a secção v2-parte-1.
+  assert.match(pagina, /data-testid="v2-parte-1">\s*<div className="space-y-6" data-testid="v2-bloco-detalhes">\s*<EtapaDetalhes\b/);
 });
 
 test("6. verificar a identidade mora na etapa 9, ao lado do documento (o documento só se confere com a identidade confirmada)", () => {
