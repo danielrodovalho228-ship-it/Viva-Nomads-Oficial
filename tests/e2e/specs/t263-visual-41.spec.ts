@@ -143,9 +143,14 @@ test.describe("T263 — Regressão visual do Prompt 41", () => {
         await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => undefined); // o painel mantém conexão aberta
           const barra = page.locator(largura === 1280 ? 'nav[aria-label="Abas do app"]' : 'nav[aria-label="Navegação principal"]');
           await expect(barra).toBeVisible();
-          // MENUS-5: até 5 abas; o morador sem contrato não tem "Estadia" (4).
+          // MENUS-5: até 5 abas do papel; o morador sem contrato não tem "Estadia" (4).
+          // Asserção alterada (barra decidida — E1404, 11/12; E1461, 12/12): no site (390) a barra tem, além das abas do
+          // papel, a "Conta" no fim (até 6); no app (1280) a barra segue só com as abas do papel (até 5; o app tem o seu cabeçalho).
+          // Asserção alterada (E1427, menu único, Daniel 11/12): com sessão, no site e no app, só os botões de trabalho do
+          // papel (até 5), sem a "Conta" no fim (a Conta mora no ≡ da faixa). Antes (E1404/E1461): no site, até 6 com a Conta.
           await expect(barra.getByRole("link").nth(3)).toBeVisible();
           expect(await barra.getByRole("link").count()).toBeLessThanOrEqual(5);
+          await expect(barra.locator('a[href="/dashboard/conta"]')).toHaveCount(0);
           await pronta(page);
           const nome = papel === "inquilino" ? "morador" : "proprietario";
           await expect(barra).toHaveScreenshot(`${n}-barra-${nome}-${largura}${largura === 1280 ? "-app" : ""}.png`, { mask: mascaras(page) });

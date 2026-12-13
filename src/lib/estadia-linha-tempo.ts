@@ -41,6 +41,8 @@ export function montarLinhaDoTempo(p: {
   fim: string | null;
   /** E1230: a hora de entrada já resolvida (as instruções do contrato, e a porta das duas assinaturas). */
   checkinAfter: string | null;
+  /** E1240, fatia 2: a hora de saída já resolvida (as instruções do contrato, pela mesma porta). Vazio: a combinar. */
+  horaSaida?: string | null;
   /**
    * E1238 (ORDEM-DUET 1207): o prazo de cada conferência vem PRONTO do servidor (o gravado quando ela nasceu, ou a mesma
    * regra com a hora das instruções de entrada — janela-conferencia.ts). Sem ele, a regra sem hora (23:59).
@@ -61,7 +63,7 @@ export function montarLinhaDoTempo(p: {
       prazo: prazo?.toISOString(),
     },
     // E1089: a etapa "Saída" é o dia da SAÍDA (o dia seguinte à última noite gravada), a mesma data da proposta.
-    { chave: "saida", titulo: "Saída", dia: saidaPeloFim(p.fim) || p.fim, horario: HORARIO_SAIDA_A_COMBINAR },
+    { chave: "saida", titulo: "Saída", dia: saidaPeloFim(p.fim) || p.fim, horario: HORA_RE.test((p.horaSaida ?? "").trim()) ? horario(p.horaSaida, "até as") : HORARIO_SAIDA_A_COMBINAR },
     // Prompt 56: a conferência de saída também tem prazo (48 h depois da saída), da fonte única prazoConferenciaSaida.
     {
       chave: "conferencia_saida",

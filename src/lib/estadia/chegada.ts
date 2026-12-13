@@ -2,12 +2,12 @@
   Check-in, tela 1 (mockup checkin-checkout-completo, "A sua chegada"; ordem do Gerente de 12/12/2026). PURO.
    - botoesDeNavegacao: Waze e Google Maps a partir do link do mapa que a página já tem (o mesmo endereço exato, que só
      existe com as duas assinaturas). Sem busca no link, nenhum botão.
-   - aoChegar: o bloco "Ao chegar" para quem chega, com o prazo da conferência de entrada da fonte única (o prazo que o
-     servidor já calcula, as 48 horas) e a entrada para a conferência, que mora no contrato da estadia (#conferencia).
+   - aoChegar: o bloco "Ao chegar" para quem chega, com o prazo da vistoria de entrada da fonte única (o prazo que o
+     servidor já calcula, as 48 horas) e a entrada para a vistoria, pela abertura dela (tela 2).
   Modelo actual (Option B, Prompt 35B): as duas partes registam; aqui só se lembra e se leva lá.
 */
 import { JANELA_ENTRADA_HORAS, textoPrazoConferencia } from "../conferencia.ts";
-import { HREF_ESTADIA } from "./estadia.ts";
+import { HREF_ABERTURA_CONFERENCIA } from "./abertura-conferencia.ts";
 
 export interface BotaoNavegacao {
   rotulo: "Waze" | "Google Maps";
@@ -31,7 +31,7 @@ export function botoesDeNavegacao(mapa: string): BotaoNavegacao[] {
 }
 
 export const TITULO_AO_CHEGAR = "Ao chegar";
-export const ROTULO_IR_CONFERENCIA = "Ir para a conferência de entrada";
+export const ROTULO_IR_CONFERENCIA = "Ir para a vistoria de entrada";
 
 export interface BlocoAoChegar {
   texto: string;
@@ -50,7 +50,8 @@ export function aoChegar(
   const prazo = new Date(p.prazoEntradaEm);
   if (Number.isNaN(prazo.getTime()) || agora.getTime() > prazo.getTime()) return null;
   return {
-    texto: `Faça a conferência de entrada em até ${JANELA_ENTRADA_HORAS} horas depois da entrada (${textoPrazoConferencia(prazo)}). É ela que registra como o imóvel estava quando você entrou.`,
-    href: `${HREF_ESTADIA(p.contratoId)}/contrato#conferencia`,
+    texto: `Faça a vistoria de entrada em até ${JANELA_ENTRADA_HORAS} horas depois da entrada (${textoPrazoConferencia(prazo)}). É ela que registra como o imóvel estava quando você entrou.`,
+    // Tela 2: a entrada leva à abertura da conferência de entrada (que leva à captura).
+    href: HREF_ABERTURA_CONFERENCIA(p.contratoId, "entrada"),
   };
 }

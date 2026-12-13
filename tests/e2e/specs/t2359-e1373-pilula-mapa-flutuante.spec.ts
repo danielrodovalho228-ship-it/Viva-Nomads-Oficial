@@ -92,6 +92,15 @@ test.describe("T2359 — E1373: pílula flutuante Mapa | N imóveis", () => {
       const page = await ctx.newPage();
       await page.goto("/buscar", { waitUntil: "networkidle" });
       await expect(page.getByTestId("busca-lista")).toBeVisible();
+      // Asserção alterada (E1461, Daniel 12/12, com o E1405): o topo público voltou ao celular, o primeiro cartão desce
+      // 72 px e, num ecrã de 800 px, a pílula taparia-o na carga — o E1405 esconde-a até o cartão passar. A pílula
+      // confere-se depois de o primeiro cartão subir acima dela (como na t2393); antes, logo na carga.
+      const mostrarPilula = async () => {
+        const c = (await page.getByTestId("card-resultado").first().boundingBox())!;
+        await page.evaluate((fim) => window.scrollBy(0, Math.ceil(fim)), c.y + c.height);
+        await expect(page.getByTestId("pilula-mapa-flutuante")).toHaveAttribute("data-escondida", "0");
+      };
+      await mostrarPilula();
       const { caixa: antes } = await conferirPilula(page, largura);
       await page.screenshot({ path: `${SAIDA}/t2359-pilula-${largura}.png` });
 
@@ -104,6 +113,7 @@ test.describe("T2359 — E1373: pílula flutuante Mapa | N imóveis", () => {
 
       await fimDaPaginaLivre(page, largura);
       await page.evaluate(() => window.scrollTo(0, 0));
+      await mostrarPilula();
       await page.getByTestId("pilula-mapa-flutuante").tap();
       await expect(page.getByTestId("folha-mapa")).toBeVisible();
       await expect(page.getByTestId("busca-lista")).toBeHidden();

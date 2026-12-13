@@ -1,11 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { barraDoPapel, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 // Regressão dos merges #1472–#1479 (Pista C, 29/10): a suíte completa estoura o tempo antes de chegar aqui; roda no portão do PR.
 /*
   T603 — E190 (fila da vigia 29/10): a troca de papel acontece num clique só, nos DOIS sentidos, a partir da home
   (/dashboard) — o QA viu o 1º clique só recarregar a home do morador. Dois formatos de conta: dono com anúncio ativo e
-  cadastro de morador com um rascunho (o formato da conta do QA). Cada troca é UM clique no item do menu da Conta, e o
+  cadastro de morador com um rascunho (o formato da conta do QA). Cada troca é UM clique no "Usar este" da Conta (E1427:
+  aberta pelo menu único), e o
   papel novo se mantém (a leitura do perfil e a guarda não desfazem a troca).
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -18,34 +20,22 @@ const contas = {
 const ids: Record<string, string> = {};
 
 type Papel = "morador" | "dono";
+const NO_DOM: Record<Papel, string> = { morador: "morador", dono: "proprietario" };
 
-function abas(p: Page, largura: number, papel: Papel) {
-  return largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }) : p.getByTestId(`abas-${papel}`);
-}
-
-/** Papel visível agora (pelas abas: só o dono tem "Anúncios"; só o morador tem "Pedidos"). */
-async function esperarPapel(p: Page, largura: number, papel: Papel) {
-  const rotulo = papel === "dono" ? "Anúncios" : "Pedidos";
-  const outro = papel === "dono" ? "Pedidos" : "Anúncios";
-  const nav = abas(p, largura, papel);
-  await expect(nav.locator("a").filter({ hasText: rotulo })).toHaveCount(1, { timeout: 30_000 });
+/**
+ * Asserção alterada (E1427, menu único, 11/12): o topo de abas do computador e o menu do avatar saíram. O papel visível é
+ * o da barra de baixo (data-papel, no DOM em todas as larguras); a troca é pelo menu (≡ → Conta → Como você usa a Viva).
+ */
+async function esperarPapel(p: Page, papel: Papel) {
+  await expect(barraDoPapel(p)).toHaveAttribute("data-papel", NO_DOM[papel], { timeout: 30_000 });
   // Continua no papel novo (a leitura do perfil e a guarda chegam depois do recarregamento).
   await p.waitForTimeout(2_500);
-  await expect(abas(p, largura, papel).locator("a").filter({ hasText: rotulo })).toHaveCount(1);
-  await expect(abas(p, largura, papel).locator("a").filter({ hasText: outro })).toHaveCount(0);
+  await expect(barraDoPapel(p)).toHaveAttribute("data-papel", NO_DOM[papel]);
 }
 
-/** UM clique: abre a Conta e toca no item de troca. */
-async function trocarUmClique(p: Page, largura: number, de: Papel, item: "modo-proprietario" | "modo-morador") {
-  // Asserção alterada (E1404, 11/12): no celular o avatar do topo saiu; a aba Conta abre a tela Conta, onde a troca de
-  // modo é um clique (nos Atalhos).
-  const id = `conta-${de}`;
-  const botao = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ }) : p.getByTestId(id);
-  await expect(botao).toBeVisible({ timeout: 30_000 });
-  await botao.click();
-  if (largura === 390) await p.getByTestId("conta-menu").getByRole("button", { name: item === "modo-morador" ? /Modo morador/ : /Modo proprietário/ }).click();
-  else await p.getByTestId(`${id}-${item}`).click();
-  await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+/** UM clique no "Usar este" da Conta (aberta pelo menu). */
+async function trocarUmClique(p: Page, para: Papel) {
+  await trocarPapelPeloMenu(p, NO_DOM[para] as "morador" | "proprietario");
 }
 
 test.describe("T603 — E190: troca de papel num clique, nos dois sentidos", () => {
@@ -69,15 +59,15 @@ test.describe("T603 — E190: troca de papel num clique, nos dois sentidos", () 
         const p = await entrar(browser, contas[conta].email, senha);
         await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
         await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-        await esperarPapel(p, largura, "morador");
+        await esperarPapel(p, "morador");
 
-        await trocarUmClique(p, largura, "morador", "modo-proprietario");
-        await esperarPapel(p, largura, "dono");
+        await trocarUmClique(p, "dono");
+        await esperarPapel(p, "dono");
         await p.screenshot({ path: `${SAIDA}/t603-${conta}-proprietario-${largura}.png` });
         expect((await adm().from("profiles").select("papel_ativo").eq("id", ids[conta]).single()).data?.papel_ativo).toBe("proprietario");
 
-        await trocarUmClique(p, largura, "dono", "modo-morador");
-        await esperarPapel(p, largura, "morador");
+        await trocarUmClique(p, "morador");
+        await esperarPapel(p, "morador");
         await p.screenshot({ path: `${SAIDA}/t603-${conta}-morador-${largura}.png` });
         expect((await adm().from("profiles").select("papel_ativo").eq("id", ids[conta]).single()).data?.papel_ativo).toBe("morador");
         await p.context().close();
