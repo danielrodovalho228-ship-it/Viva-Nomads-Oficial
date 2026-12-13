@@ -52,11 +52,12 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
     if (await porto.garantirDocumentoAprovado(pid, ids[im.dono])) log(`✓ documento aprovado: ${im.titulo}`);
     if (im.contratoCom) {
       const existente = await porto.acharContrato(pid);
-      const contrato = existente ?? (await porto.criarContrato(pid, ids[im.contratoCom], { inicioEmDias: im.inicioEmDias }));
+      const contrato = existente ?? (await porto.criarContrato(pid, ids[im.contratoCom], { inicioEmDias: im.inicioEmDias, ...(im.assinado ? { assinado: true } : {}) }));
       if (contrato) log(`✓ contrato de ${im.titulo}: VN-CT-${String(contrato).slice(0, 8).toUpperCase()}`);
       // Risco 3 (ORDEM-DUET 1581, opção i): o contrato de entrada futura que já existe renova a janela enquanto estiver
       // por assinar. Só os imóveis com inicioEmDias: o contrato do Imóvel 1 nunca é escrito.
-      if (existente && im.inicioEmDias != null) {
+      // A estadia que nasce assinada (Z-067) nunca é renovada: as datas de um contrato assinado não mudam.
+      if (existente && im.inicioEmDias != null && !im.assinado) {
         const renovou = await porto.renovarContrato(existente, { inicioEmDias: im.inicioEmDias });
         log(renovou ? `✓ datas renovadas: entrada daqui a ${im.inicioEmDias} dias (${im.titulo})` : `· contrato de ${im.titulo} já assinado (ou não ativo): as datas ficam`);
       }

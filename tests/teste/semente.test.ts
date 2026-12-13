@@ -154,8 +154,9 @@ test("S3 — a semente corrida duas vezes: o mesmo estado; nada apagado nem dupl
   assert.equal(b.contas.length, ELENCO.length);
   assert.equal(b.imoveis.length, IMOVEIS_DA_SEMENTE.length);
   // ORDEM-DUET 1576: dois contratos — o de 20/11 (entrada passada) e o de entrada futura (Paulo Essencial ↔ Ana Souza).
+  // ASSERÇÃO ALTERADA (preparação da Z-067): três — mais a estadia assinada do Zeus no Imóvel 7 (antes, 2).
   assert.equal(b.contratos.length, IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length);
-  assert.equal(b.contratos.length, 2);
+  assert.equal(b.contratos.length, 3);
   assert.ok(IMOVEIS_DA_SEMENTE.every((i) => i.titulo.startsWith("[semente] ")), "chave natural [semente]");
   assert.equal(b.totp.size, 1, "só a equipe inscreve o TOTP, uma vez");
   // A segunda corrida só actualiza (senha e marcas); não cria nada.
@@ -326,7 +327,9 @@ test("F-BX4 — se o createBucket devolve erro, garantirCaixaCom rejeita a falar
 
 // ORDEM-DUET 1576 — a prova do E1277 em UAT precisa de um contrato que ainda se possa assinar: a entrada no futuro.
 test("o segundo contrato da semente: Paulo Essencial (dono) e Ana Souza (moradora), com a entrada ~10 dias à frente; o de 20/11 fica igual", async () => {
-  const futuro = IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom && (i.inicioEmDias ?? -10) > 0);
+  // ASSERÇÃO ALTERADA (preparação Z-067): o contrato de entrada futura POR ASSINAR continua um só; a estadia do Zeus
+  // (Imóvel 7) também tem a entrada futura, mas nasce assinada. Antes, o filtro não olhava para `assinado`.
+  const futuro = IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom && (i.inicioEmDias ?? -10) > 0 && !i.assinado);
   assert.equal(futuro.length, 1);
   assert.equal(futuro[0].dono, `paulo.essencial@${DOMINIO_TESTE}`);
   assert.equal(futuro[0].contratoCom, `ana.souza@${DOMINIO_TESTE}`);

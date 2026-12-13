@@ -81,7 +81,8 @@ export async function urlsDasFotos(admin) {
  * @param {{ inicioEmDias?: number }} [opcoes] o início do bloco em dias a partir de hoje (por omissão −10: a estadia já
  *   começou, como o laboratório sempre fez; a semente UAT usa +10 para um contrato que ainda se possa assinar).
  */
-export async function criarContrato(admin, propertyId, tenantId, { inicioEmDias = -10 } = {}) {
+/** Com `assinado`, o contrato nasce com as duas assinaturas (a mesma hora), no próprio insert. */
+export async function criarContrato(admin, propertyId, tenantId, { inicioEmDias = -10, assinado = false } = {}) {
   const aluguel = 3200;
   const pct = 0.08; // Essencial (config/planos)
   const hoje = new Date();
@@ -103,6 +104,7 @@ export async function criarContrato(admin, propertyId, tenantId, { inicioEmDias 
       qtd_ocupantes: 1,
       status: "ativo",
       garantia: "caucao",
+      ...(assinado ? { assinado_proprietario_em: hoje.toISOString(), assinado_inquilino_em: hoje.toISOString() } : {}),
     })
     .select("id")
     .single();
