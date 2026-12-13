@@ -3,12 +3,15 @@
   alertas_busca_envios), para o número do admin.
    - "cortado": o interruptor "Avisos por e-mail" cortou o envio (cortado_em preenchido, 0384) — o alerta chegou só ao sino.
    - "enviado": enviado_em preenchido e cortado_em vazio.
+   - "descartado": o aviso foi descartado na fila (V3, descartado_em, 0408) — ninguém foi avisado; fora das duas contas.
    - "pendente": ainda sem enviado_em — fora das duas contas.
 */
-export type EstadoDoAlertaBusca = "enviado" | "cortado" | "pendente";
-export type LinhaDoAlertaBusca = { enviado_em: string | null; cortado_em: string | null };
+export type EstadoDoAlertaBusca = "enviado" | "cortado" | "descartado" | "pendente";
+/** descartado_em é opcional: as linhas lidas antes da 0408 aplicada não a trazem. */
+export type LinhaDoAlertaBusca = { enviado_em: string | null; cortado_em: string | null; descartado_em?: string | null };
 
 export function estadoDoAlertaBusca(l: LinhaDoAlertaBusca): EstadoDoAlertaBusca {
+  if (l.descartado_em) return "descartado";
   if (l.cortado_em) return "cortado";
   if (l.enviado_em) return "enviado";
   return "pendente";
