@@ -3,7 +3,7 @@
   Só desenham o que as contas puras (lib/ferramentas/decidir.ts) devolvem — nenhum número nasce aqui.
 */
 import { formatBRL } from "@/lib/utils";
-import type { CurvaMobilia, EscadaDaTaxa as Escada, MesDoAno } from "@/lib/ferramentas/decidir";
+import type { CurvaMobilia, EscadaDaTaxa as Escada, MesDoAno, RetornoSimplesMobilia } from "@/lib/ferramentas/decidir";
 
 /** O ano mês a mês: 12 colunas; o mês vazio aparece como coluna tracejada com "mês vazio" (nunca some). */
 export function GraficoAnoMesAMes({ meses }: { meses: MesDoAno[] }) {
@@ -97,6 +97,42 @@ export function CurvaDaMobilia({ curva }: { curva: CurvaMobilia }) {
         <span>mês 0 · {formatBRL(curva.pontos[0]?.acumulado ?? 0)}</span>
         <span>mês {ultimo}</span>
       </div>
+    </figure>
+  );
+}
+
+/**
+ * Cura da Pista 4 (ronda 7, tela 3): quando a mobília se paga, em barras — o aluguel a mais acumulado mês a mês, a
+ * linha do custo da mobília e a barra escura no mês em que se paga.
+ */
+export function BarrasDaMobilia({ r }: { r: RetornoSimplesMobilia }) {
+  const topo = Math.max(r.custo, ...r.barras.map((b) => b.acumulado)) || 1;
+  const linha = Math.round((r.custo / topo) * 100);
+  return (
+    <figure className="rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-barras" data-paga-no-mes={r.pagaNoMes}>
+      <figcaption className="mb-3 font-title font-semibold text-ink">Quando a mobília se paga</figcaption>
+      <div className="relative h-40">
+        <ol className="grid h-full items-end gap-px" style={{ gridTemplateColumns: `repeat(${r.barras.length}, minmax(0, 1fr))` }} aria-label="Aluguel a mais acumulado, mês a mês">
+          {r.barras.map((b) => (
+            <li key={b.mes} className="flex h-full items-end" data-testid="mobilia-barra" data-mes={b.mes} data-paga={b.paga ? "sim" : "nao"}>
+              <span className={b.paga ? "w-full rounded-lg bg-forest" : "w-full rounded-lg bg-sage-200"} style={{ height: `${Math.max(2, Math.round((b.acumulado / topo) * 100))}%` }} aria-hidden />
+              <span className="sr-only">
+                Mês {b.mes}: {formatBRL(b.acumulado)}
+                {b.paga ? " — a mobília paga-se aqui" : ""}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <span className="pointer-events-none absolute inset-x-0 border-t-2 border-red-600" style={{ bottom: `${linha}%` }} data-testid="mobilia-linha-custo" aria-hidden />
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-apoio">
+        <span>mês 1</span>
+        <span>mês {r.barras.length}</span>
+      </div>
+      <p className="mt-2 text-xs text-apoio">
+        Cada barra é o valor mensal a mais acumulado, mês a mês. A linha vermelha é o custo da mobília, {formatBRL(r.custo)}: a barra escura, no mês {r.pagaNoMes}, é quando ela se
+        paga. Daí para a frente é ganho.
+      </p>
     </figure>
   );
 }
