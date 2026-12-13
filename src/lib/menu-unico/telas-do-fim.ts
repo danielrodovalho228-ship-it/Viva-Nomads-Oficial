@@ -60,3 +60,10 @@ export const LINHAS_CONFIGURACOES: readonly LinhaConfiguracoes[] = [
 
 /** A jornada de apagar a conta que já existe (E1349). */
 export const APAGAR_CONTA = { rotulo: "Apagar a minha conta", apoio: "apaga os teus dados; contratos em curso seguem até ao fim", href: "/dashboard/conta/apagar", valor: "Apagar" } as const;
+
+/* Tela 18 — Sair: o último item do menu, com a confirmação antes de sair. */
+
+export const HREF_TELA_SAIR = "/dashboard/sair";
+export const TITULO_SAIR = "Sair da Viva?";
+export const TEXTO_SAIR = "Os teus rascunhos, pedidos e buscas salvas ficam guardados na tua conta. Ao entrares outra vez, está tudo no mesmo lugar.";
+export const TEXTO_SO_ESTE_APARELHO = "Sair fecha só esta sessão neste aparelho. As tuas casas, contratos e conversas não mudam.";

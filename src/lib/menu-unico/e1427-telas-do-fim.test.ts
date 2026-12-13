@@ -116,3 +116,27 @@ test("tela 17 — Configurações: idioma, privacidade, acessibilidade, sobre a 
   // Guardar: sem nada para guardar (idioma e acessibilidade ainda sem escolha), fica desligado.
   assert.match(fonte, /<Button[^>]*disabled[^>]*>\s*Guardar\s*<\/Button>/);
 });
+
+test("tela 18 — Sair: a confirmação antes de sair; Ficar na Viva volta; Sair faz a saída de sempre (sairDaCasca)", () => {
+  assert.equal(T.HREF_TELA_SAIR, "/dashboard/sair");
+  confereTela(pagina(T.HREF_TELA_SAIR), "tela-sair");
+  assert.equal(T.TITULO_SAIR, "Sair da Viva?");
+  assert.equal(T.TEXTO_SAIR, "Os teus rascunhos, pedidos e buscas salvas ficam guardados na tua conta. Ao entrares outra vez, está tudo no mesmo lugar.");
+  assert.equal(T.TEXTO_SO_ESTE_APARELHO, "Sair fecha só esta sessão neste aparelho. As tuas casas, contratos e conversas não mudam.");
+  const pag = fonteSemComentarios(ler(pagina(T.HREF_TELA_SAIR)));
+  assert.match(pag, /centro/);
+  assert.match(pag, /<ConfirmarSaida\b/);
+  const acao = "src/components/menu-unico/confirmar-saida.tsx";
+  assert.deepEqual(violacoesEstilo(ler(acao)), [], acao);
+  const fonte = fonteSemComentarios(ler(acao));
+  // Sair: a MESMA saída do resto da casa (token de push deste aparelho, saída de facto, store, página inicial).
+  assert.match(fonte, /sairDaCasca\(signOut, \(href\) => router\.push\(href\)\)/);
+  assert.match(fonte, /data-testid="sair-confirmar"/);
+  assert.match(fonte, />\s*Sair\s*</);
+  // Ficar na Viva: volta para onde a pessoa estava (ou o Início), sem sair.
+  assert.match(fonte, /data-testid="sair-ficar"/);
+  assert.match(fonte, /Ficar na Viva/);
+  assert.match(fonte, /veioDeDentroDoSite\(/);
+  // Um toque só: o botão desliga enquanto sai.
+  assert.match(fonte, /disabled=\{saindo\}/);
+});
