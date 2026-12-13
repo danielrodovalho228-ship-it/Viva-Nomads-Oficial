@@ -98,9 +98,10 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await page.screenshot({ path: `${SAIDA}/t464-inicio-sem-anuncio-${w}.png`, fullPage: true });
       // Cura da Pista 3 (#4662): sem casa, o Início e "Todas as ferramentas" mostram só as de decidir (como o menu).
       const atalhos = page.getByTestId("inicio-dono-atalhos").locator("li");
-      // Pista 4, ronda 7: a Análise da carteira só com casa (tela 11) — sem casa, as 3 de decidir da tela 11
-      // (Simulador, Retorno da mobília, Impostos).
-      await expect(atalhos).toHaveCount(3);
+      // Pista 4, ronda 7: a Análise da carteira só com casa (tela 11). Desde a F5 o Início tem só os 4 atalhos curtos
+      // (Simulador, Ganhos, Agenda, Recibos — ATALHOS_DO_INICIO): sem casa, fica o Simulador. As 3 de decidir da tela 11
+      // são conferidas logo abaixo, em "Todas as ferramentas".
+      await expect(atalhos).toHaveCount(1);
       await expect(page.getByTestId("inicio-dono-atalho-simulador")).toBeVisible();
       for (const id of ["ganhos", "agenda", "recibos"]) await expect(page.getByTestId(`inicio-dono-atalho-${id}`)).toHaveCount(0);
       await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
