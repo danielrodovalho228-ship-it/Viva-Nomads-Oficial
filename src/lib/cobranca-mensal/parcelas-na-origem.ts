@@ -17,13 +17,19 @@ export interface ParcelaComDivisao extends Omit<Parcela, "taxaViva"> {
 
 const centavos = (n: number) => Math.round(Number(n) * 100);
 
+/**
+ * Resposta 4 do Gerente ao #4728: o plano vale para TODAS as estadias da Viva, de 30 a 180 dias, como a forma de
+ * pagamento do dono (E647). O padrão da E641 (91 dias) não muda para o resto do cronograma.
+ */
+export const MIN_DIAS_DO_PLANO = 30;
+
 export function parcelasComDivisaoNaOrigem(
   f: Parameters<typeof cronogramaMensal>[0],
-  opcoes: Parameters<typeof cronogramaMensal>[1] = {},
+  opcoes: Parameters<typeof cronogramaMensal>[1] = { minDias: MIN_DIAS_DO_PLANO },
   ativa: boolean = DIVISAO_NA_ORIGEM_ATIVA,
 ): { ok: true; dias: number; parcelas: ParcelaComDivisao[] } | { ok: false; motivo: string } | null {
   if (!ativa) return null;
-  const c = cronogramaMensal(f, opcoes);
+  const c = cronogramaMensal(f, { minDias: MIN_DIAS_DO_PLANO, ...opcoes });
   if (!c.ok) return c;
   const parcelas = c.parcelas.map(({ taxaViva, ...p }) => ({
     ...p,

@@ -129,7 +129,7 @@ test("(c) chave desligada: não há plano (null)", () => {
 
 test("(c) reaproveita o cronograma da E641 parcela a parcela (mesmas datas, valores e taxa)", () => {
   const plano = parcelasComDivisaoNaOrigem(contrato, {}, true);
-  const c = cronogramaMensal(contrato);
+  const c = cronogramaMensal(contrato, { minDias: 30 });
   assert.ok(plano && plano.ok && c.ok);
   assert.deepEqual(plano.parcelas.map((p) => [p.numero, p.venceEm, p.tipo, p.valor, p.parteViva]), c.parcelas.map((p) => [p.numero, p.venceEm, p.tipo, p.valor, p.taxaViva]));
 });
@@ -152,11 +152,24 @@ test("(c) a parte do proprietário é exata ao centavo, sem resto de vírgula fl
   assert.equal(plano.parcelas[0].parteProprietario, 3802.56);
 });
 
-test("(c) a recusa do cronograma passa igual, e a opção de dias mínimos também", () => {
+// ASSERÇÃO ALTERADA (resposta 4 do Gerente ao #4728): o plano das parcelas vale para TODAS as estadias, de 30 a 180 dias,
+// como a forma de pagamento do dono (E647). Antes, uma estadia de 50 dias era recusada como no padrão da E641 (91).
+test("(c) o plano vale a partir de 30 dias (como a E647), não só de 91 a 180", () => {
   const curto = { ...contrato, checkout: "2027-03-01" };
-  assert.deepEqual(parcelasComDivisaoNaOrigem(curto, {}, true), cronogramaMensal(curto));
-  const p = parcelasComDivisaoNaOrigem(curto, { minDias: 30 }, true);
-  assert.ok(p && p.ok);
+  const p = parcelasComDivisaoNaOrigem(curto, {}, true);
+  assert.ok(p && p.ok, "uma estadia de 50 dias tem plano");
+  assert.deepEqual(p, parcelasComDivisaoNaOrigem(curto, { minDias: 30 }, true));
+  const trinta = parcelasComDivisaoNaOrigem({ ...contrato, checkout: "2027-02-09" }, {}, true);
+  assert.ok(trinta && trinta.ok, "30 dias tem plano");
+  assert.deepEqual(parcelasComDivisaoNaOrigem({ ...contrato, checkout: "2027-02-08" }, {}, true), cronogramaMensal({ ...contrato, checkout: "2027-02-08" }, { minDias: 30 }));
+  assert.equal(cronogramaMensal(curto).ok, false, "o padrão da E641 (91) não mudou");
+});
+
+test("(c) a recusa do cronograma passa igual (acima do teto de 180 dias)", () => {
+  const longo = { ...contrato, checkout: "2027-12-31" };
+  const r = parcelasComDivisaoNaOrigem(longo, {}, true);
+  assert.ok(r && !r.ok);
+  assert.deepEqual(r, cronogramaMensal(longo, { minDias: 30 }));
 });
 
 // ── nada de dinheiro novo ─────────────────────────────────────────────────────────────────
