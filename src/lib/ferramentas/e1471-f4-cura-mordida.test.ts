@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { precoJustoDaCasa, telaComparar, deveLerPrecoJusto, TRACO_SEM_LEITURA } from "./comparar.ts";
+import { precoJustoDaCasa, telaComparar, deveLerPrecoJusto, lerPrecoJustoParaTela, TRACO_SEM_LEITURA } from "./comparar.ts";
 import { lerEntradasPrecoJusto } from "../comparador-airbnb/entradas-preco-justo.ts";
 import type { EntradaSelo } from "../comparador-airbnb/comparacao.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
@@ -125,7 +125,10 @@ test("T5 o selo só na casa em que o motor deu o selo; as outras dizem o seu est
 
 test("T6 a página usa as decisões da função pura (nenhuma decisão própria na tela)", () => {
   const t = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/comparar-casas/page.tsx"));
-  assert.match(t, /deveLerPrecoJusto\(PRECO_JUSTO_COMPARADOR, casas\.length\)/);
+  // ASSERÇÃO ALTERADA (remordida do #4676, G2/G3): a página não monta a leitura; quem a monta é lerPrecoJustoParaTela
+  // (G1–G3 abaixo correm a rotina real), com a chave da página e os ids das casas.
+  assert.match(t, /const leitura = await lerPrecoJustoParaTela\(PRECO_JUSTO_COMPARADOR, casas\.map\(\(c\) => c\.id\), lerDoServidor\)/);
+  assert.doesNotMatch(t, /let leitura/);
   assert.match(t, /const tela = telaComparar\(casas, leitura, agora\)/);
   assert.match(t, /\{tela\.vazio \? \(/);
   assert.match(t, /\{tela\.aviso && \(/);
@@ -158,4 +161,51 @@ test("C9/C12 os textos de 'não confere' e 'sem dado', travados", () => {
   assert.equal(precoJustoDaCasa({ ...justo, conferencia: "diverge" }, AGORA).texto, "O anúncio do Airbnb não confere com esta casa (cidade ou quartos). Confira o link na edição do anúncio.");
   assert.equal(precoJustoDaCasa({ ...justo, total30: null, consultadoEm: null }, AGORA).texto, "Ainda sem a comparação: a consulta ao Airbnb está pendente ou o calendário de lá não tem 30 noites livres.");
   assert.equal(precoJustoDaCasa(null, AGORA).texto, "Sem o link do anúncio no Airbnb: cole-o na edição do anúncio para comparar.");
+});
+
+// Remordida do #4676 (veredito 7671478979): G2 e G3 eram a ligação da página à função pura. Agora a leitura da tela é
+// uma rotina testada com um leitor falso: a falha vira "falhou" (o aviso, nunca "sem link") e a chave desligada vira
+// "desligada" (sem coluna), sem ler nada.
+function leitorFalso(r: Map<string, EntradaSelo> | Error) {
+  const chamadas: string[][] = [];
+  const ler = async (ids: string[]) => {
+    chamadas.push(ids);
+    if (r instanceof Error) throw r;
+    return r;
+  };
+  return { ler, chamadas };
+}
+
+test("G2 a leitura que lança vira 'falhou': a tela dá o aviso e '—' em cada casa, nunca 'Sem o link…'", async () => {
+  const { ler, chamadas } = leitorFalso(new Error("rede"));
+  const leitura = await lerPrecoJustoParaTela(true, ["a", "b"], ler);
+  assert.equal(leitura, "falhou");
+  assert.deepEqual(chamadas, [["a", "b"]]);
+  const t = telaComparar([casa("a"), casa("b")], leitura, AGORA);
+  assert.equal(t.aviso, true);
+  for (const l of t.linhas) {
+    assert.equal(l.pj!.estado, "indisponivel");
+    assert.doesNotMatch(l.pj!.texto, /Sem o link/);
+  }
+});
+
+test("G3 com a chave desligada: 'desligada', nada lido, e a tela sem a coluna (nenhum 'Sem o link…')", async () => {
+  const { ler, chamadas } = leitorFalso(new Map([["a", justo]]));
+  const leitura = await lerPrecoJustoParaTela(false, ["a", "b"], ler);
+  assert.equal(leitura, "desligada");
+  assert.deepEqual(chamadas, []);
+  const t = telaComparar([casa("a"), casa("b")], leitura, AGORA);
+  assert.equal(t.colunaPJ, false);
+  for (const l of t.linhas) assert.equal(l.pj, null);
+});
+
+test("G1 com a chave ligada: lê só os ids das casas e devolve o mapa; sem casas, não lê", async () => {
+  const m = new Map([["a", justo]]);
+  const { ler, chamadas } = leitorFalso(m);
+  assert.equal(await lerPrecoJustoParaTela(true, ["a"], ler), m);
+  assert.deepEqual(chamadas, [["a"]]);
+  const vazio = leitorFalso(m);
+  const r = await lerPrecoJustoParaTela(true, [], vazio.ler);
+  assert.ok(r instanceof Map && r.size === 0);
+  assert.deepEqual(vazio.chamadas, []);
 });

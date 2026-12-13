@@ -76,6 +76,24 @@ export function deveLerPrecoJusto(chave: boolean, nCasas: number): boolean {
 }
 
 /**
+ * A leitura do Preço justo como a tela a recebe (remordida do #4676, G2/G3): com a chave desligada, "desligada" e nada é
+ * lido; sem casas, o mapa vazio sem ler; uma leitura que lança vira "falhou" (o aviso), nunca o mapa vazio (= "sem link").
+ */
+export async function lerPrecoJustoParaTela(
+  chave: boolean,
+  ids: string[],
+  ler: (ids: string[]) => Promise<ReadonlyMap<string, EntradaSelo>>,
+): Promise<LeituraPrecoJusto> {
+  if (!chave) return "desligada";
+  if (!deveLerPrecoJusto(chave, ids.length)) return new Map();
+  try {
+    return await ler(ids);
+  } catch {
+    return "falhou";
+  }
+}
+
+/**
  * Todas as decisões da tela Comparar casas (a página só desenha): sem casas, uma casa, a coluna do Preço justo (só com a
  * chave), o aviso de leitura que falhou (cada casa com o traço, sem selo) e, lida, o estado do motor em cada casa.
  */
