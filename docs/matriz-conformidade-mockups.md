@@ -877,3 +877,42 @@ Mockup: o ramo `mockups` foi buscado de novo. A cabeça é `139ae1d3`; a última
 - A tela 11 do F5 (#4682) continua por ver: a página do F5 usa outra regra de "tem casa" (`casasParaComparar`), que o #4688 cura.
 - O #4685, na cabeça `ec666585`, já troca as quatro âncoras mortas da ronda 5 por páginas próprias. O "Resumo do mês" ganhou página, mas ainda sem os números do mês. O "Preço Justo" ganhou página, mas no modo demonstração mostra "ainda não está ligada".
 - A nota "calcula, conecta e documenta", na página das ferramentas, parte-se em 3 colunas a 390. Já acontece na `main`.
+
+## Pista 4 — ronda 8 (13/12): pedido de moradia, Minha conta F1, anúncio e painel
+
+**Mockups:** o ramo `mockups` foi buscado de novo e a cabeça continua a ser a `139ae1d3`. O pedido está em `135ee7f8`. A Minha conta está em `65c75e6b`, onde só mudou o texto dos dados fiscais.
+
+**Como foi visto:** na demonstração local (`?demo=1`), sem conta de teste. O que depende de sessão logada fica marcado como **NÃO PROVADO**.
+
+**Cartões de aprovação:** nenhum apareceu nesta ronda.
+
+| PR | Cabeça revista | Telas | Estado |
+|---|---|---|---|
+| #4647 E1418 F1 | `0ee4557c` (vista na pilha `3fabda16`) | Pedido 1–5 · d1 | Não conforme |
+| #4668 E1418 F2 | `68b2c4d1` (vista na pilha `3fabda16`) | Pedido 6, 7, 10–12 · d2 | NÃO PROVADO: precisa de sessão. Na tela 10 só se viu o estado vazio da demonstração |
+| #4670 E1418 F3 | `3fabda16` | Pedido 8 · 9 | 8: parcial. 9: NÃO PROVADO (só o estado vazio da demonstração) |
+| #4678 Minha conta F1 | `d4fcc4f4` | Conta 1, 2, 6 · d1 | Não conforme na forma. O conteúdo do perfil fica NÃO PROVADO |
+| #4586 E1454 fatia 1 | `78345b36` (a mesma cabeça revista a 12/12) | Anúncio | Linhas 8 e 9 mantêm-se |
+| #4640 E1467 | `cabd854a` (merge da `main` sobre `4121638d`) | Painel: Meus imóveis, Interessados | Igual pixel a pixel à ronda 2. Linhas 10 e 11 mantêm-se |
+
+### Defeitos novos, para o Gerente numerar
+
+| Cabeça | Pista dona | Defeito |
+|---|---|---|
+| #4647@`0ee4557c` | E1418 F1 | Pedido, todos os passos: a faixa verde com foto "Deixe os imóveis virem até você" aparece em cada passo. O mockup não tem herói |
+| #4647@`0ee4557c` | E1418 F1 | Pedido, todos os passos: o aviso de pré-lançamento e o rodapé público repetem-se. A página tem cerca de 3 000 px a 390, contra cerca de 500 no mockup |
+| #4647@`0ee4557c` | E1418 F1 | Pedido, passo 1: os rótulos ficam por fora, quando o mockup usa cartões com o rótulo dentro. Há um seletor "Por quanto tempo" e "Bairros preferidos" a mais, e falta "As datas são flexíveis" (o PR diz que isto precisa de decisão) |
+| #4647@`0ee4557c` | E1418 F1 | Pedido, passo 2: falta a linha "quem vai morar · pets" com o pet da conta |
+| #4647@`0ee4557c` | E1418 F1 | Pedido, passo 5 "Rever": há "Alterar" em cada linha, falta a linha "Datas flexíveis" e não aparece o aviso âmbar |
+| #4647@`0ee4557c` | E1418 F1 | Pedido, computador (d1): o real é passo a passo com foto de herói. O mockup é uma página única, com o formulário e o cartão "É isto que os proprietários veem" |
+| `main`@`7a983e5e`, também no #4647 | dona do `CampoDestino` (o comportamento confirma-o a Pista 3) | Causa da linha 7: no passo 2, o `CampoDestino` (`src/components/busca/campo-destino.tsx:303`, "Outro local") abre um `<form>` dentro do `<form>` do pedido, o que dá 2 erros de hidratação na consola |
+| #4670@`3fabda16` | E1418 F3 | Pedido, tela 8 (`/cidades/sao-paulo`): os botões são pequenos e à esquerda, em vez de largura total. Há ilustração e caminho de navegação em vez de "← Voltar". Os cartões "Entre na lista" e "Enquanto isso" estão certos |
+| #4678@`d4fcc4f4` | Minha conta | Conta, tela 1: o h1 diz "Conta" e não "Minha conta". Faltam o cabeçalho de quem é (foto, nome, "Na Viva desde", selo de identidade) e a troca Morador/Proprietário. A lista é plana, com 12 itens com ícone e nomes diferentes ("Perfil", "Dados", "Pagamentos", "Ajuda", "Painel admin", "Sair"), em vez dos dois grupos do mockup (o PR declara que a lista não foi reorganizada) |
+| #4678@`d4fcc4f4` | Minha conta | Conta, telas 2 e 6: o título vem centrado e grande ("Perfil", e "Como os outros me veem" em 3 linhas), com "‹" ou "← Perfil". O mockup alinha à esquerda, usa "← Voltar" e o título "O meu perfil" |
+| #4678@`d4fcc4f4` | Minha conta | Conta, computador (d1): à esquerda há só o menu "CONTA", sem o cartão de quem é. A coluna da direita fica vazia na demonstração (NÃO PROVADO) |
+
+**Notas:**
+- A 390 não há estouro horizontal em nenhuma rota desta ronda.
+- O emblema laranja "N · 1 Insight" é a ferramenta de desenvolvimento do Next e não conta.
+- A barra de baixo, na demonstração de administrador, tem 6 entradas ("Chat" em vez de "Mensagens", mais "Conta"). O mockup tem 5. Fica para a varredura menu → destino (#4618 e #4688).
+- NÃO PROVADO, por falta de sessão: pedido 6, 7, 9 a 12 e d2; o conteúdo das telas 2 e 6 da conta (a tela 6 diz "Não foi possível ler seu perfil agora" na demonstração).
