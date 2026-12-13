@@ -153,7 +153,8 @@ test.describe("T232 — pedido de moradia completo", () => {
     await expect(meu).toContainText("R$ 2.500 a R$ 3.500");
     await expect(page.locator("main")).not.toContainText("WhatsApp");
     await meu.getByTestId("pedido-editar").click();
-    await expect(page.getByRole("heading", { name: "Editar seu pedido" })).toBeVisible();
+    // E1418 F1: "Editar seu pedido" é o rótulo por cima do título do passo (já não é heading). Pista 3, #4668.
+    await expect(page.getByText("Editar seu pedido", { exact: true })).toBeVisible();
     await expect(page.getByText("Carregando o pedido…")).toHaveCount(0, { timeout: 45_000 });
     await expect(page.getByTestId("pedido-orcamento")).toHaveValue("3.500", { timeout: 20_000 });
     await page.getByTestId("pedido-orcamento").fill("4000");

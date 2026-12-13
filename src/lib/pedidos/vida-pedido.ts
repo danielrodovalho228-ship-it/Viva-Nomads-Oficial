@@ -19,7 +19,7 @@ export const TEXTO_O_QUE_ACONTECE =
 export const TEXTO_EDITAR_AVISA =
   "Editar o orçamento ou as datas avisa só os proprietários que passam a combinar com a edição. Ninguém é avisado duas vezes do mesmo pedido.";
 export const TEXTO_LIMITE = `Pode ter até ${MAX_PEDIDOS_ATIVOS} pedidos ativos ao mesmo tempo.`;
-export const TEXTO_LIMITE_CHEIO = `Já tem ${MAX_PEDIDOS_ATIVOS} pedidos. Para publicar outro, encerre ou conclua um deles. Pedidos pausados não contam para o limite enquanto estiverem pausados há mais de ${DIAS_PAUSA_CONTA} dias.`;
+export const TEXTO_LIMITE_CHEIO = `Já tem ${MAX_PEDIDOS_ATIVOS} pedidos. Para publicar outro, encerre ou conclua um deles. Um pedido pausado conta nos primeiros ${DIAS_PAUSA_CONTA} dias da pausa.`;
 export const TEXTO_SEM_RESPOSTA_FAZER =
   "Subir o orçamento ou alargar as datas costuma destravar respostas em poucos dias. Editar avisa só quem passa a combinar com a edição.";
 export const TEXTO_SEM_RESPOSTA_CONTINUA =
@@ -123,6 +123,12 @@ export function resumoDoPedido(p: PedidoParaResumo): {
 export function textoRespostas(n: number): string {
   if (n <= 0) return "Ainda sem respostas.";
   return `${n} ${n === 1 ? "proprietário respondeu" : "proprietários responderam"}. As conversas estão em Mensagens, ligadas a este pedido.`;
+}
+
+/** A mediana do aluguel das casas da cidade: a do meio (com número par, a de baixo), só com preços válidos; sem casas, null. */
+export function medianaDoAluguel(precos: readonly number[]): number | null {
+  const v = precos.filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+  return v.length ? v[Math.floor((v.length - 1) / 2)] : null;
 }
 
 /** "O que costuma travar", pelos números da cidade (casas ativas e a mediana do aluguel); nunca a culpa da pessoa. */

@@ -3,6 +3,7 @@
   Roda: node --test --experimental-strip-types src/lib/pedidos/os-lados.test.ts
 */
 import { test } from "node:test";
+import { createHmac } from "node:crypto";
 import assert from "node:assert/strict";
 import { motivosParaOsDonos, textoMotivosParaDono } from "./motivos-pedido.ts";
 import {
@@ -196,4 +197,26 @@ test("OL-7 o e-mail do aviso: a cidade com o estado, o link da cidade e a saída
   assert.match(e.text, /só para este aviso/i);
   assert.match(TEXTO_LISTA_TITULO, /lista de interessados/);
   assert.match(TEXTO_LISTA_PARA_ISTO, /não é usado para mais nada/);
+});
+
+// Pista 3 (#4670): S3, S2, I6 e I7.
+test("OL-8 a assinatura: segredo vazio e id fora do formato nunca valem, mesmo assinados assim; o prefixo é deste link", () => {
+  const id = "11111111-2222-3333-4444-555555555555";
+  assert.equal(conferirSaidaInteressado(id, assinarSaidaInteressado(id, ""), ""), false);
+  assert.equal(conferirSaidaInteressado("x", assinarSaidaInteressado("x", "segredo"), "segredo"), false);
+  assert.equal(
+    assinarSaidaInteressado(id, "segredo"),
+    createHmac("sha256", "segredo").update(`interessados-cidade:${id}`).digest("base64url"),
+  );
+});
+
+test("OL-9 o anúncio sem estado não abre a cidade (não se adivinha)", () => {
+  const lista = [{ id: "1", email: "a@b.co", cidade: "Bom Jesus", uf: "GO" }];
+  assert.deepEqual(interessadosParaAvisar(lista, [{ city: "Bom Jesus", state: null }]), []);
+  assert.deepEqual(interessadosParaAvisar(lista, [{ city: "Bom Jesus", state: "  " }]), []);
+});
+
+test("OL-10 o e-mail escapa as aspas dos links", () => {
+  const e = emailDoAvisoDaCidade({ cidade: "Goiânia", uf: "GO", linkCidade: 'https://x.co/?a="b"', linkSair: "https://x.co/s" });
+  assert.match(e.html, /href="https:\/\/x\.co\/\?a=&quot;b&quot;"/);
 });
