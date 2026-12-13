@@ -77,7 +77,10 @@ test("Q5 o menu: nenhuma ferramenta escondida (cada tela das 20 está no menu) e
 test("Q6 a página: os quatro grupos da fonte, a frase de que nada fica escondido, e a tela 11 sem casas", () => {
   const p = ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx");
   assert.match(p, /GRUPOS_FERRAMENTAS\.map\(\(g\) =>/);
-  assert.match(p, /FERRAMENTAS_DONO\.filter\(\(f\) => f\.grupo === g\.id\)/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): os grupos filtram a fonte pela regra do contexto; a tela 11 sai da
+  // leitura do menu (temImovelAnunciado).
+  assert.match(p, /ferramentasVisiveis\(\{ temImovel \}\)\.filter\(\(f\) => f\.grupo === g\.id\)/);
+  assert.match(p, /const temImovel = await temImovelAnunciado\(\{ exigir: true \}\)\.catch\(\(\) => true\);/);
   assert.doesNotMatch(p, /const TAMBEM\b|const OPERAR\b/);
   assert.match(p, /Nenhuma ferramenta fica escondida: o que está aqui está também no menu, no grupo Ferramentas\./);
   assert.match(p, /data-testid="ferramentas-sem-casa"/);

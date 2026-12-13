@@ -97,6 +97,9 @@ test("P7 Todas as ferramentas sem casa: as de decidir, o aviso do dia a dia e o 
   assert.match(t, /data-testid="ferramentas-sem-casa"/);
   assert.match(t, /\{SEM_CASA_DIA\}/);
   assert.match(t, /ferramentasVisiveis\(\{ temImovel: false \}\)/);
-  assert.match(t, /FERRAMENTAS_DONO\.filter\(\(f\) => f\.grupo === g\.id\)/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): a tela 11 sai da leitura do menu (temImovelAnunciado), e os grupos
+  // filtram a fonte pela regra do contexto.
+  assert.match(t, /const semCasa = !temImovel;/);
+  assert.match(t, /ferramentasVisiveis\(\{ temImovel \}\)\.filter\(\(f\) => f\.grupo === g\.id\)/);
   assert.match(SEM_CASA_DIA, /primeira casa/);
 });
