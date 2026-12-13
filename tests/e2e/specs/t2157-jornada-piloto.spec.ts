@@ -527,6 +527,7 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await expect(pd.getByTestId("montagem-proposta"), "abre a montagem da proposta para o candidato").toBeVisible({ timeout: 20_000 });
     await pd.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await pd.getByTestId("proposta-validade").selectOption("7");
+    await pd.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
     await pd.getByTestId("enviar-proposta").click();
     await pd.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     jornada.proposta = pd.url().split("/").pop()!;
@@ -559,6 +560,7 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await pd2.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(pd2.getByTestId("proposta-aceitar"), "o dono pode aceitar a contraproposta").toBeVisible({ timeout: 20_000 });
     await pd2.getByTestId("proposta-aceitar").click();
+    await pd2.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect
       .poll(async () => (await adm().from("propostas").select("status").eq("id", jornada.proposta!).single()).data?.status, { timeout: 20_000, message: "o aceite grava" })
       .toBe("aceita");

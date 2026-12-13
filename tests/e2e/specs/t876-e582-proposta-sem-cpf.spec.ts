@@ -41,7 +41,9 @@ test.describe("T876 — E582: proposta sem CPF fala no formulário", () => {
       await expect(trava).toContainText("Antes de enviar a proposta, informe seu CPF");
       await expect(trava.getByRole("link", { name: "Informar meu CPF" })).toHaveAttribute("href", "/dashboard/conta/dados#documento");
 
-      await page.getByTestId("enviar-proposta").click();
+      // Proposta e contrato, fatia 1: o envio passa pela prévia; sem CPF, a trava fala antes dela e a prévia não abre.
+      await page.getByTestId("ver-previa").click();
+      await expect(page.getByTestId("proposta-previa")).toHaveCount(0);
       const erro = page.getByTestId("proposta-erro");
       await expect(erro).toBeVisible();
       await expect(erro).toContainText("Antes de enviar a proposta, informe seu CPF");
