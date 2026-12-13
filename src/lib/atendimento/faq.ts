@@ -175,7 +175,7 @@ export const FAQ: Pergunta[] = [
     // E887 (lacuna A-276): como conferir um documento — os mesmos textos da página /conferir (fonte única em fiscal/conferir).
     id: "conferir-documento",
     pergunta: "Como confiro se um documento da Viva é verdadeiro?",
-    resposta: `Todo documento gerado pela Viva Nomads (recibo, contrato, laudo, conferência do imóvel) traz no rodapé um código de conferência de 32 letras e números, depois de "com o código". Abra a página Conferir documento e digite o código (ou use o link impresso no documento). O número do documento sozinho não confere nada. ${fraseConferenciaDevolve()} ${CONFERENCIA_PARTES} ${CONFERENCIA_VALIDADE}`,
+    resposta: `Todo documento gerado pela Viva Nomads (recibo, contrato, laudo, vistoria do imóvel) traz no rodapé um código de conferência de 32 letras e números, depois de "com o código". Abra a página Conferir documento e digite o código (ou use o link impresso no documento). O número do documento sozinho não confere nada. ${fraseConferenciaDevolve()} ${CONFERENCIA_PARTES} ${CONFERENCIA_VALIDADE}`,
     termos: ["conferir", "verificar", "autenticidade", "verdadeiro", "falso", "codigo de conferencia", "recibo", "documento", "validade"],
     links: [{ rotulo: "Conferir um documento", href: "/conferir" }],
   },

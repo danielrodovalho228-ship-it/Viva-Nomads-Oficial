@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /**
  * T1645 — re-provas (ORDEM-DUET-019/020), sem login, a 390 px (guarda visual) e a 1280 px:
  *  - E916 a 404 tem a casca completa: cabeçalho padrão com a navegação (Imóveis · Anunciar · Empresas · Parceiros ·
@@ -24,15 +26,8 @@ for (const largura of [390, 1280]) {
       const r = await page.goto("/pagina-que-nao-existe-e916", { waitUntil: "networkidle" });
       expect(r?.status()).toBe(404);
       const topo = page.getByTestId("topo-publico");
-      // Asserção alterada (E1404, 11/12): no celular a 404 não tem barra do topo — a navegação é a barra de baixo, com o
-      // Entrar (antes: o topo e o menu ☰ com o Entrar, a 390 px).
-      if (largura < 768) {
-        await expect(topo).toBeHidden();
-        await expect(page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Entrar" })).toBeVisible();
-      } else await expect(topo).toBeVisible();
-      if (largura < 768) {
-        // (sem topo: nada a abrir)
-      } else if (largura >= 1024) {
+      await expect(topo).toBeVisible();
+      if (largura >= 1024) {
         await expect(page.getByTestId("nav-links")).toBeVisible();
         await expect(page.getByTestId("nav-entrar")).toBeVisible();
       } else {
