@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useHoje } from "@/lib/use-client-state";
 import Link from "next/link";
 import { CalendarDays, Check, Loader2, CircleAlert } from "lucide-react";
@@ -8,12 +8,14 @@ import type { Property } from "@/lib/types";
 import {
   inicioEfetivo,
   estadoDiaCalendario,
-  mesesCalendario,
   estadiaLabel,
   validarReserva,
   expandirBloqueios,
   type Bloqueio,
+  type MesRef,
 } from "@/lib/availability";
+import { MESES_A_VISTA, mesesDaEpoca } from "@/lib/anuncio/abre-fecha";
+import { AbreFecha } from "@/components/ui/abre-fecha";
 import { solicitarReserva } from "@/lib/data/reservas-actions";
 import { getDatasIndisponiveis } from "@/lib/data/blocks-actions";
 import { useAuthStore } from "@/lib/store";
@@ -74,6 +76,7 @@ export function AvailabilityCalendar({
   onSelecao,
   onDisponivelDesde,
   haReal,
+  aposTitulo,
 }: {
   property: Property;
   selecao: SelecaoEstadia;
@@ -82,6 +85,8 @@ export function AvailabilityCalendar({
   onDisponivelDesde?: (iso: string | null) => void;
   /** E1294: há imóvel real publicado? Sem nenhum, o exemplo explica sem oferecer "Ver imóveis reais". */
   haReal: boolean;
+  /** E1454 fatia 1: o que a página põe logo debaixo do título (a frase "Disponível a partir de …"). */
+  aposTitulo?: ReactNode;
 }) {
   const user = useAuthStore((s) => s.user);
   const today = useHoje();
@@ -137,7 +142,11 @@ export function AvailabilityCalendar({
   // O calendário nunca começa no passado: âncora = o MAIOR entre o início do
   // anúncio e hoje. (Um `availableFrom` já vencido mostrava meses passados.)
   const anchorStr = from && today ? (from > today ? from : today) : from || today;
-  const meses = useMemo(() => (anchorStr ? mesesCalendario(anchorStr, 3) : []), [anchorStr]);
+  // E1454 fatia 2: a época toda (até o "disponível até" ou a estadia máxima); dois meses à vista, o resto no botão.
+  const meses = useMemo(
+    () => (anchorStr ? mesesDaEpoca(anchorStr, { ate: property.availableUntil, maxDias: property.maxPeriodDays }) : []),
+    [anchorStr, property.availableUntil, property.maxPeriodDays]
+  );
 
   if (!anchorStr) return null;
 
@@ -180,11 +189,74 @@ export function AvailabilityCalendar({
     else setErroEnvio(r.error ?? "Não foi possível enviar as datas.");
   }
 
+  // E1454 fatia 2: um mês do calendário (os dois à vista e os da época toda usam o mesmo desenho).
+  const desenharMes = (mes: MesRef) => {
+      const y = mes.year;
+      const m = mes.month;
+      const primeiroDiaSemana = new Date(y, m, 1).getDay();
+      const diasNoMes = new Date(y, m + 1, 0).getDate();
+      const celulas: (number | null)[] = [
+        ...Array(primeiroDiaSemana).fill(null),
+        ...Array.from({ length: diasNoMes }, (_, i) => i + 1),
+      ];
+      return (
+        <div key={`${y}-${m}`} className="rounded-xl border border-sage-200 p-3">
+          {/* E310: mês minúsculo, como se escreve em português ("novembro de 2026"). */}
+          <p className="mb-2 text-center text-sm font-semibold text-ink">
+            {MESES[m]} de {y}
+          </p>
+          <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
+            {DIAS.map((d, i) => (
+              <span key={i}>{d}</span>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {celulas.map((dia, i) => {
+              if (dia === null) return <span key={i} />;
+              const iso = ymd(new Date(y, m, dia));
+              const estado = estadoDia(iso);
+              const podeSelecionar = estado === "disponivel";
+              const isHoje = today === iso;
+              const isIn = checkIn === iso;
+              const isOut = checkOut === iso;
+              const noIntervalo =
+                checkIn && checkOut && iso > checkIn && iso < checkOut;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={!podeSelecionar}
+                  onClick={() => clicarDia(iso)}
+                  aria-label={`${dia} de ${MESES[m]}${estado === "indisponivel" ? (ocupSet.has(iso) ? " (ocupado: já reservado)" : " (bloqueado pelo proprietário)") : ""}`}
+                  data-estado-dia={estado}
+                  data-tipo-dia={estado === "indisponivel" ? (ocupSet.has(iso) ? "ocupado" : "bloqueado") : undefined}
+                  data-dia={iso}
+                  className={cn(
+                    "grid aspect-square place-items-center rounded-lg text-xs transition-colors",
+                    estado === "passado" && "cursor-not-allowed text-muted/40",
+                    estado === "indisponivel" && cn("cursor-not-allowed text-muted line-through", ocupSet.has(iso) ? COR_DIA.ocupado : COR_DIA.bloqueado),
+                    podeSelecionar && "text-forest hover:bg-sage-200",
+                    podeSelecionar && !isIn && !isOut && !noIntervalo && cn(COR_DIA.disponivel, "font-medium"),
+                    noIntervalo && "bg-sage-200 font-medium",
+                    (isIn || isOut) && "bg-forest font-semibold text-white",
+                    isHoje && !isIn && !isOut && "ring-2 ring-champagne"
+                  )}
+                >
+                  {dia}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+  };
+
   return (
     <section aria-labelledby="disp-title">
       <h2 id="disp-title" className="flex items-center gap-2 font-title text-2xl font-semibold text-ink">
         <CalendarDays className="h-6 w-6 text-forest" /> Disponibilidade
       </h2>
+      {aposTitulo}
       <p className="mt-2 text-ink/90">
         {from ? (
           <>
@@ -218,68 +290,18 @@ export function AvailabilityCalendar({
         </div>
       )}
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {meses.map((mes) => {
-          const y = mes.year;
-          const m = mes.month;
-          const primeiroDiaSemana = new Date(y, m, 1).getDay();
-          const diasNoMes = new Date(y, m + 1, 0).getDate();
-          const celulas: (number | null)[] = [
-            ...Array(primeiroDiaSemana).fill(null),
-            ...Array.from({ length: diasNoMes }, (_, i) => i + 1),
-          ];
-          return (
-            <div key={`${y}-${m}`} className="rounded-xl border border-sage-200 p-3">
-              {/* E310: mês minúsculo, como se escreve em português ("novembro de 2026"). */}
-              <p className="mb-2 text-center text-sm font-semibold text-ink">
-                {MESES[m]} de {y}
-              </p>
-              <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
-                {DIAS.map((d, i) => (
-                  <span key={i}>{d}</span>
-                ))}
-              </div>
-              <div className="mt-1 grid grid-cols-7 gap-1">
-                {celulas.map((dia, i) => {
-                  if (dia === null) return <span key={i} />;
-                  const iso = ymd(new Date(y, m, dia));
-                  const estado = estadoDia(iso);
-                  const podeSelecionar = estado === "disponivel";
-                  const isHoje = today === iso;
-                  const isIn = checkIn === iso;
-                  const isOut = checkOut === iso;
-                  const noIntervalo =
-                    checkIn && checkOut && iso > checkIn && iso < checkOut;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={!podeSelecionar}
-                      onClick={() => clicarDia(iso)}
-                      aria-label={`${dia} de ${MESES[m]}${estado === "indisponivel" ? (ocupSet.has(iso) ? " (ocupado: já reservado)" : " (bloqueado pelo proprietário)") : ""}`}
-                      data-estado-dia={estado}
-                      data-tipo-dia={estado === "indisponivel" ? (ocupSet.has(iso) ? "ocupado" : "bloqueado") : undefined}
-                      data-dia={iso}
-                      className={cn(
-                        "grid aspect-square place-items-center rounded-lg text-xs transition-colors",
-                        estado === "passado" && "cursor-not-allowed text-muted/40",
-                        estado === "indisponivel" && cn("cursor-not-allowed text-muted line-through", ocupSet.has(iso) ? COR_DIA.ocupado : COR_DIA.bloqueado),
-                        podeSelecionar && "text-forest hover:bg-sage-200",
-                        podeSelecionar && !isIn && !isOut && !noIntervalo && cn(COR_DIA.disponivel, "font-medium"),
-                        noIntervalo && "bg-sage-200 font-medium",
-                        (isIn || isOut) && "bg-forest font-semibold text-white",
-                        isHoje && !isIn && !isOut && "ring-2 ring-champagne"
-                      )}
-                    >
-                      {dia}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {/* E1454 fatia 2 (mockup aprovado): dois meses à vista; "Ver mais meses" abre a época toda ali mesmo. */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">{meses.slice(0, MESES_A_VISTA).map(desenharMes)}</div>
+      {meses.length > MESES_A_VISTA && (
+        <AbreFecha
+          className="mt-2"
+          titulo="Ver mais meses"
+          resumo="O calendário abre a época toda. Dois meses ficam à vista."
+          testidBotao="calendario-mais-meses"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">{meses.slice(MESES_A_VISTA).map(desenharMes)}</div>
+        </AbreFecha>
+      )}
 
       {/* E527 (D13): amostras com a cor dos dias (COR_DIA) e sem risco na palavra "Indisponível". */}
       <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted" data-testid="calendario-legenda">

@@ -45,7 +45,7 @@ const BENEFICIOS = [
 ];
 
 /** E770: a taxa, pela regra das superfícies comerciais aprovadas (a taxa é do proprietário; quem vem morar não paga). */
-const TAXA_EMPRESAS = "A taxa da Viva é do proprietário, por contrato fechado; quem vem morar não paga taxa à plataforma, e não há mensalidade.";
+const TAXA_EMPRESAS = "A taxa da Viva é do proprietário, cobrada à parte, uma vez por contrato e uma vez por renovação; quem vem morar não paga taxa à plataforma, e não há mensalidade.";
 
 const FAQ_EMPRESAS = [
   { p: "Como a empresa recebe o recibo?", r: "O proprietário emite o recibo mensal da estadia em nome dele. A Viva Nomads não emite nota para a empresa e não cobra nada de quem vem morar." },
