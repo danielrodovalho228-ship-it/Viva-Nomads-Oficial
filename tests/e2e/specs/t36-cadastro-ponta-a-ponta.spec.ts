@@ -18,6 +18,7 @@ import {
   publicarPeloEditor,
   statusDoImovel,
 } from "../fixtures/laboratorio";
+import { comCodigoDoEmail } from "../fixtures/confirmacao-dinheiro";
 
 /**
  * T36 — CADASTRO COMPLETO DE PONTA A PONTA (laboratório). Contas NOVAS.
@@ -73,7 +74,8 @@ test.describe("T36 — Cadastro completo, do CPF ao fechamento", () => {
     await donoPage.goto("/dashboard/conta#documento", { waitUntil: "networkidle" });
     const secao = donoPage.locator("#documento");
     await secao.getByLabel("CPF").fill(CPF_DONO);
-    await secao.getByRole("button", { name: "Salvar documento" }).click();
+    // Segurança F2b: o documento pede o código da confirmação extra.
+    await comCodigoDoEmail(secao, "documento", dono.email, () => secao.getByRole("button", { name: "Salvar documento" }).click());
     await expect(donoPage.getByTestId("documento-cadastrado")).toBeVisible({ timeout: 15_000 });
     await expect(donoPage.getByTestId("documento-cadastrado").getByLabel("CPF")).toHaveValue(CPF_MASCARADO);
 
