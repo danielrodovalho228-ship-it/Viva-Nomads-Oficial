@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { vistaDoFechamento } from "@/lib/fechamento/vista";
+import { vistaDoFechamento, voltarDoAssistente } from "@/lib/fechamento/vista";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { useDashDemo } from "@/lib/demo/demo-mode";
@@ -58,7 +58,7 @@ export function ClosingClient({ realCtx, fechos = null, pedido = false }: { real
   // E1472 (7): lista OU detalhe, nunca empilhados (antes a lista ficava por cima do assistente). O `?c=` pedido abre o
   // detalhe; sem ele, com dois fechamentos ou mais, a lista; com um só, o detalhe.
   const linhas = fechos?.linhas.length ?? 0;
-  const vista = vistaDoFechamento({ pedido, linhas, naoEncontrado: fechos?.naoEncontrado ?? false, temContexto: Boolean(realCtx) });
+  const vista = vistaDoFechamento({ pedido, linhas, naoEncontrado: fechos?.naoEncontrado ?? false, temContexto: Boolean(realCtx), listaPrimeiro: pathname.startsWith("/dashboard/ferramentas/") });
 
   if (vista === "detalhe" && realCtx)
     return (
@@ -71,7 +71,7 @@ export function ClosingClient({ realCtx, fechos = null, pedido = false }: { real
         {/* E1201: uma instância por estadia (candidatura + proposta). "Abrir fechamento" na lista navega no cliente
             para a mesma página; sem a key, o estado do fecho anterior (a data de início, que vai ao contrato, o prazo,
             os ocupantes, o passo, o "gerado"…) atravessava para o novo. */}
-        <ClosingFlow key={`${realCtx.leadId}:${realCtx.proposta?.id ?? ""}`} ctx={realCtx} demo={false} />
+        <ClosingFlow key={`${realCtx.leadId}:${realCtx.proposta?.id ?? ""}`} ctx={realCtx} demo={false} voltar={voltarDoAssistente(pathname)} />
       </>
     );
   if (vista === "lista" && fechos)

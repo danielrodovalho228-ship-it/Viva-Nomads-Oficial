@@ -9,9 +9,13 @@
 */
 export type VistaDoFechamento = "lista" | "detalhe" | "vazio";
 
-export function vistaDoFechamento(i: { pedido: boolean; linhas: number; naoEncontrado: boolean; temContexto: boolean }): VistaDoFechamento {
+/**
+ * E1475 (tela 15): `listaPrimeiro` — dentro de Ferramentas, sem pedido, a lista (o cartão por contrato e "Ver o
+ * fechamento") abre mesmo com um fechamento só.
+ */
+export function vistaDoFechamento(i: { pedido: boolean; linhas: number; naoEncontrado: boolean; temContexto: boolean; listaPrimeiro?: boolean }): VistaDoFechamento {
   if (i.naoEncontrado && i.linhas > 0) return "lista";
-  if (i.temContexto && (i.pedido || i.linhas <= 1)) return "detalhe";
+  if (i.temContexto && (i.pedido || (i.linhas <= 1 && !i.listaPrimeiro))) return "detalhe";
   if (i.linhas > 0) return "lista";
   return i.temContexto ? "detalhe" : "vazio";
 }
@@ -20,4 +24,9 @@ export function vistaDoFechamento(i: { pedido: boolean; linhas: number; naoEncon
 export function porqueDoPassoFechado(i: number, maxReached: number, steps: readonly string[]): string {
   const falta = Math.min(Math.max(maxReached, 0), Math.max(i - 1, 0));
   return `Abre depois de concluir o passo ${falta + 1}, ${steps[falta]}.`;
+}
+
+/** E1475: o voltar do assistente. Dentro de Ferramentas já há o "← Voltar" das ferramentas: nenhum segundo voltar. */
+export function voltarDoAssistente(pathname: string): { href: string; rotulo: string } | null {
+  return pathname.startsWith("/dashboard/ferramentas/") ? null : { href: "/dashboard/leads", rotulo: "Interessados" };
 }

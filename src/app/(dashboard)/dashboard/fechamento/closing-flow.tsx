@@ -91,7 +91,16 @@ const SERVICOS_VISIVEIS = servicosVisiveis();
  * imóvel, partes e valores vêm do `ctx`, e a comissão é a CONGELADA no aceite
  * (regra anti-relâmpago). Reteste QA item 2 — portão do KYC SUAVE.
  */
-export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: boolean }) {
+export function ClosingFlow({
+  ctx,
+  demo,
+  voltar = { href: "/dashboard/leads", rotulo: "Interessados" },
+}: {
+  ctx: FechamentoContexto;
+  demo: boolean;
+  /** E1475: o voltar do topo; null dentro de Ferramentas (o "← Voltar" das ferramentas já está lá). */
+  voltar?: { href: string; rotulo: string } | null;
+}) {
   // Imóvel, partes e valores herdados do contexto (candidatura aceita / exemplo).
   const PROPERTY_FULL = ctx.property;
   // Prompt 17: com proposta aceita, o fechamento abre com o valor mensal, os meses e a data ACORDADOS (sem redigitar).
@@ -416,7 +425,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
 
   return (
     <div>
-      <VoltarLista href="/dashboard/leads" rotulo="Interessados" />
+      {voltar && <VoltarLista href={voltar.href} rotulo={voltar.rotulo} />}
       <PageTitle
         title="Fechamento"
         subtitle={
