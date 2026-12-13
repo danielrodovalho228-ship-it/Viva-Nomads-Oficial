@@ -32,8 +32,8 @@ export const TELAS_PAINEL = [
   "/dashboard/ferramentas",
   "/dashboard/garantias",
   "/dashboard/imoveis",
+  "/dashboard/imoveis/editar", // E1425: a escolha da casa em "Editar anúncio"
   "/dashboard/imoveis/novo",
-  "/dashboard/imoveis/editar", // E1427 produção: rota da tela 6 do menu (por construir; encaminha)
   "/dashboard/indicacoes",
   "/dashboard/leads",
   "/dashboard/locacoes",
@@ -114,6 +114,8 @@ export const ROTAS_COM_PARAMETRO: Record<string, readonly string[]> = {
   "/dashboard/visitas/[id]": [],
   "/dashboard/estadia/[contratoId]": [],
   "/dashboard/estadia/[contratoId]/alteracao": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": [],
   "/dashboard/estadia/[contratoId]/confirmada": [],
   "/dashboard/estadia/[contratoId]/encerrar": [],
   "/dashboard/estadia/[contratoId]/ocupantes": [],

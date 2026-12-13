@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
-import { ALIAS_SECAO } from "../conta/secoes.ts";
+import { ALIAS_SECAO, itemDaSecao, secaoDaRota } from "../conta/secoes.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -69,11 +69,13 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
   assert.equal(href("meus-imoveis"), d.meusImoveis);
   assert.equal(href("favoritos"), d.favoritos);
   assert.equal(href("buscas"), d.buscas);
+  // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): as quatro folhas na ordem do mockup, cada uma com o
+  // nome da página que abre (antes, os nomes do mockup). Os destinos seguem os do mapa.
   assert.deepEqual(m.itens.find((i) => i.id === "conta")!.filhos!.map((f) => [f.rotulo, f.href, !!f.saida]), [
-    ["Assinaturas e pagamentos", d.taxasEPagamentos, true],
+    ["Pagamentos", d.taxasEPagamentos, true],
     ["Notificações", d.notificacoes, true],
-    ["Documentos e verificação", d.documentosEVerificacao, false],
-    ["Dados fiscais", d.dadosFiscais, false],
+    ["Segurança e verificações", d.documentosEVerificacao, false],
+    ["Dados", d.dadosFiscais, false],
   ]);
   assert.equal(href("anunciar"), d.anunciar);
   assert.equal(href("fale"), d.fale);
@@ -126,11 +128,13 @@ test("as duas Visões gerais: o Início de cada papel (a casca grava o modo, com
   assert.match(casca, /const alvo = modoDaVisaoGeral\(`\$\{window\.location\.pathname\}\$\{window\.location\.search\}`\);\s*if \(alvo\) void irParaModo\(alvo\);[\s\S]{0,120}\}, \[\]\);/);
 });
 
+// Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): a tela 6 saiu das lacunas — com um anúncio, direto à
+// edição; com vários, a tela de escolha, agora feita neste PR e provada em e1427-escolher-casa.test.ts (a decisão, as
+// linhas e a página). Antes: lacuna, e a rota só encaminhava (sem tela). As três da Conta seguem como lacunas.
 test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página inventada das outras áreas", () => {
   assert.deepEqual(
     LACUNAS_DO_MAPA.map((l) => [l.tela, l.rota]),
     [
-      [6, DESTINOS_DO_MAPA.editarAnuncio],
       [10, DESTINOS_DO_MAPA.taxasEPagamentos],
       [12, DESTINOS_DO_MAPA.documentosEVerificacao],
       [13, DESTINOS_DO_MAPA.dadosFiscais],
@@ -141,10 +145,30 @@ test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página in
   assert.equal(ALIAS_SECAO["taxas-e-pagamentos"], "pagamentos");
   assert.equal(ALIAS_SECAO["documentos-e-verificacao"], "seguranca");
   assert.equal(ALIAS_SECAO["dados-fiscais"], "dados");
-  // A tela 6: só um encaminhamento (sem tela própria), para o editor do anúncio único ou para Meus imóveis.
+  // Asserção alterada (decisão do Gerente de 21:40 CST, mockup aprovado da tela 6): antes exigia ali o redirect de um
+  // anúncio só, que deixava de mostrar uma tela; agora exige a lista de escolha ligada ao menu — o "Editar anúncio" aponta
+  // para a rota, a página existe, não encaminha para lado nenhum e desenha as linhas da escolha. Vale para a página deste
+  // PR e para a da Code 6 (#4687), que é a final quando os dois se juntarem.
   const editar = "src/app/(dashboard)/dashboard/imoveis/editar/page.tsx";
+  const hrefsEditar = menuUnico(PAULO).itens.flatMap((i) => [i, ...(i.filhos ?? [])]).filter((i) => i.rotulo === "Editar anúncio").map((i) => i.href);
+  assert.deepEqual(hrefsEditar, [DESTINOS_DO_MAPA.editarAnuncio]);
+  assert.equal(DESTINOS_DO_MAPA.editarAnuncio, "/dashboard/imoveis/editar");
   assert.ok(existsSync(join(RAIZ, editar)));
-  const fonte = fonteSemComentarios(ler(editar));
-  assert.match(fonte, /redirect\(id \? `\/dashboard\/imoveis\/\$\{id\}\/editar` : "\/dashboard\/imoveis"\)/);
-  assert.doesNotMatch(fonte, /<[A-Za-z]/, "nenhuma tela desenhada aqui: a tela 6 é de outra área");
+  const fonteEditar = fonteSemComentarios(ler(editar));
+  assert.doesNotMatch(fonteEditar, /redirect\(/, "a lista aparece sempre, mesmo com um só anúncio");
+  assert.match(fonteEditar, /linhasDaEscolha\(/);
+  assert.match(fonteEditar, /escolher-casa-linha/);
+});
+
+// Gerente, 12/12 (respostas às dúvidas 7–11): cada folha da Conta tem o nome da página que abre. A página sai da própria
+// rota (secaoDaRota, com os apelidos do mapa), e o nome é o da Conta (secoes.ts, a fonte única) — nunca escrito à mão.
+test("cada folha da Conta tem o nome da página que abre (secoes.ts)", () => {
+  for (const c of [PAULO, { ...PAULO, proprietario: false }]) {
+    for (const f of menuUnico(c).itens.find((i) => i.id === "conta")!.filhos!) {
+      const secao = secaoDaRota(f.href!);
+      assert.ok(secao, `${f.href}: a rota abre uma seção da Conta`);
+      const s = itemDaSecao(secao);
+      assert.equal(f.rotulo, s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
+    }
+  }
 });

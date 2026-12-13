@@ -5,7 +5,7 @@ import { PASTA_CAPTURAS, capturasDoPrototipo } from "../../../src/lib/prototipos
 import { TOLERANCIA_FIDELIDADE, diferencaDePixels } from "../../../src/lib/cadastro-v2/fidelidade";
 
 /*
-  t2401 — E1427 (menu único) @E1427: a rota do protótipo comparada com as capturas de referência (docs/capturas/
+  t2472 — E1427 (menu único) @E1427: a rota do protótipo comparada com as capturas de referência (docs/capturas/
   e1427-menu-unico, as 20 da t2400), na tela, a 390 e 1280, menu fechado e aberto. Diferença tolerada: 0,5% (a mesma
   conta da trava de fidelidade do cadastro e da F1). O texto visível, EXATO (o .txt da t2400): uma palavra trocada mexe
   em menos de 0,5% dos píxeis e passaria só pela imagem. Na construção (16/12), a casca real compara-se com estas capturas.
@@ -18,7 +18,7 @@ async function rgba(png: Buffer | string) {
   return { data: new Uint8Array(data), largura: info.width, altura: info.height };
 }
 
-test.describe("t2401 — o protótipo do menu único × as capturas de referência (20, 0,5%) @E1427", () => {
+test.describe("t2472 — o protótipo do menu único × as capturas de referência (20, 0,5%) @E1427", () => {
   for (const c of capturasDoPrototipo()) {
     test(`protótipo: ${c.arquivo}`, async ({ page }) => {
       await page.setViewportSize({ width: c.largura, height: c.altura });

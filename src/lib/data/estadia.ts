@@ -119,6 +119,9 @@ export async function periodoComPrazos(admin: NonNullable<ReturnType<typeof crea
     // E1230 (ORDENS-DUET 1207 e 1300): a hora de entrada é a do leitor único (a mesma da âncora); o morador só a vê
     // depois das duas assinaturas.
     checkinAfter: horaParaQuemVe({ hora: janela.hora, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
+    // E1240, fatia 2: a hora de saída das instruções do contrato, pela mesma porta (o dono sempre; o morador depois das
+    // duas assinaturas).
+    horaSaida: horaParaQuemVe({ hora: janela.horaSaida, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
     prazoEntradaEm: prazoDaJanela("entrada", datas, janela.gravado.entrada)?.toISOString() ?? null,
     prazoSaidaEm: prazoDaJanela("saida", datas, janela.gravado.saida)?.toISOString() ?? null,
   };
@@ -501,10 +504,11 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
       instrucoesPreenchidas: instrucoesPreenchidas(instrucoes),
       aditivo: a ? { status: a.status, propostoPorMim: a.proposto_por === user.id, euAssinei: (a.contrato_aditivo_assinaturas ?? []).some((s) => s.papel === papel) } : null,
     });
-    // E1467, fatia 3: o cartão da estadia a chegar (morador, antes da entrada, com o dia marcado). A conferência que não
-    // foi lida não vira "Ainda não começou": sem ela, sem o cartão (o Início segue com a lista).
+    // E1467, fatia 3: o cartão da estadia a chegar (antes da entrada, com o dia marcado). A conferência que não foi lida
+    // não vira "Ainda não começou": sem ela, sem o cartão (o Início segue com a lista). Cura da ronda de produção
+    // (12/12): também para o proprietário — o Início dele não tinha a estadia a chegar; o dele traz as instruções.
     let aChegar: CartaoAChegar | null = null;
-    if (papel === "inquilino" && topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
+    if (topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
       const conf = confs.find((x) => x.contrato_id === c.id);
       const pagos = (c.pagamentos_bloco ?? []).filter((p) => p.tipo === "aluguel" && !p.anulado_em);
       aChegar = cartaoAChegar({
@@ -518,8 +522,9 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
           conferencia: conf ? (conf.conferencia_respostas ?? []) : null,
           prazoConferencia: prazoDaConferencia(periodo),
           ocupantesPreenchidos: ((ocup ?? []) as { contrato_id: string }[]).filter((o) => o.contrato_id === c.id).length,
-          instrucoesPublicadas: false,
+          instrucoesPublicadas: papel === "proprietario" ? instrucoesPreenchidas(instrucoes) : false,
         }),
+        papel,
       });
     }
     out.push({ contratoId: c.id, paraUsuario: user.id, papel, imovel: c.properties?.title ?? "Imóvel", local: localDaEstadia(c), topo: topo.texto, decisoes, acoes: acoesDaFolhaDaEstadia(c.id, papel), aChegar });

@@ -44,9 +44,26 @@ export function CartaoDoFim({ titulo, children, className, testId }: { titulo?: 
 }
 
 /** Uma linha de cartão que leva a uma página (nome, apoio e o valor ou a seta à direita). */
-export function LinhaDoFim({ href, rotulo, apoio, valor, perigo = false, testId }: { href: string; rotulo: string; apoio?: string; valor?: string; perigo?: boolean; testId?: string }) {
+export function LinhaDoFim({
+  href,
+  rotulo,
+  apoio,
+  valor,
+  perigo = false,
+  testId,
+  imovel,
+}: {
+  href: string;
+  rotulo: string;
+  apoio?: string;
+  valor?: string;
+  perigo?: boolean;
+  testId?: string;
+  /** A casa da linha (data-imovel), quando a linha é de uma casa: as specs acham-na pelo id. */
+  imovel?: string;
+}) {
   return (
-    <Link href={href} className="flex min-h-12 items-center gap-3 border-b border-divisor py-3 last:border-b-0" data-testid={testId}>
+    <Link href={href} className="flex min-h-12 items-center gap-3 border-b border-divisor py-3 last:border-b-0" data-testid={testId} data-imovel={imovel}>
       <span className="min-w-0 flex-1">
         <span className="block text-base font-semibold text-ink">{rotulo}</span>
         {apoio && <span className="block text-sm text-muted">{apoio}</span>}

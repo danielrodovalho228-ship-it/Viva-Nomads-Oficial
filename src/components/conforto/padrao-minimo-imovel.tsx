@@ -1,6 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import { ITENS_CONFORTO } from "@/config/conforto-minimo";
 import { TEXTO_PADRAO_CONFIRMADO } from "@/lib/conforto/exibicao";
+import { AbreFecha } from "@/components/ui/abre-fecha";
 
 /**
  * Prompt 59-A, item 4 — na página do imóvel, junto do "Bom saber": "Padrão mínimo da Viva: confirmado pelo
@@ -22,10 +23,15 @@ export function PadraoMinimoImovel({ confirmado }: { confirmado: boolean }) {
           </span>
         </li>
       </ul>
-      {/* E1351: "O que é o padrão mínimo" aberto na página, sem folha (regra H15). */}
-      <div className="mt-3 ml-8" data-testid="padrao-minimo-o-que-e">
-        <h3 className="text-sm font-semibold text-ink">O que é o padrão mínimo</h3>
-        <p className="mt-1 text-sm text-muted">
+      {/* E1351 abria "O que é o padrão mínimo" na página (regra H15). E1454 fatia 2 (mockup aprovado): "Os N itens do padrão
+          mínimo" fica FECHADO, com a frase-resumo; a explicação e cada item abrem ali mesmo e continuam no HTML. */}
+      <AbreFecha
+        className="mt-2 ml-8"
+        testid="padrao-minimo-o-que-e"
+        titulo={`Os ${ITENS_CONFORTO.length} itens do padrão mínimo`}
+        resumo="O que todo imóvel da Viva tem, item a item"
+      >
+        <p className="text-sm text-muted">
           Os {ITENS_CONFORTO.length} itens que todo imóvel da Viva tem. O proprietário confirma cada um ao anunciar, e você confere na entrada.
           O que não conferir vira pendência com prazo para o proprietário corrigir.
         </p>
@@ -37,7 +43,7 @@ export function PadraoMinimoImovel({ confirmado }: { confirmado: boolean }) {
             </li>
           ))}
         </ul>
-      </div>
+      </AbreFecha>
     </section>
   );
 }

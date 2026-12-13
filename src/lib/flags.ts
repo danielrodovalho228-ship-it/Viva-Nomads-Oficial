@@ -136,6 +136,22 @@ export const PRE_ACEITACAO_72H_ATIVA = process.env.NEXT_PUBLIC_PRE_ACEITACAO_72H
 export const COBRANCA_MENSAL_ATIVA = process.env.NEXT_PUBLIC_COBRANCA_MENSAL_ATIVA === "on";
 
 /**
+ * Mapa da transformação do modelo do dinheiro, passo 1 (docs/mapa-transformacao-modelo-do-dinheiro.md): a caução guardada
+ * e devolvida no check-out pelo termo do acerto. DESLIGADA por padrão: o lugar da cláusula "Caução: custódia e devolução" e a
+ * ordem de libertação (só como estado, sem mover dinheiro) existem, nada age. Só liga com o parecer jurídico da forma de
+ * custódia (item 77). Só o valor "on" liga.
+ */
+export const CAUCAO_CUSTODIA_ATIVA = process.env.NEXT_PUBLIC_CAUCAO_CUSTODIA_ATIVA === "on";
+
+/**
+ * Mapa da transformação do modelo do dinheiro, passo 1: o pagamento pela plataforma com a divisão na origem no Asaas.
+ * DESLIGADA por padrão: o lugar da cláusula "Pagamento pela plataforma e divisão na origem" e o plano das parcelas com a
+ * divisão (o cronograma da E641 reaproveitado, sem cobrar) existem, nada age. Nenhuma chamada ao Asaas. Só liga com o CNPJ
+ * (a conta da Viva e as subcontas) e os pareceres. Só o valor "on" liga.
+ */
+export const DIVISAO_NA_ORIGEM_ATIVA = process.env.NEXT_PUBLIC_DIVISAO_NA_ORIGEM_ATIVA === "on";
+
+/**
  * TRAVA FORMA_PAGAMENTO_DONO (E647, Daniel, 06/11/2026): a forma de pagamento (bloco completo, mensal ou ambos, nas faixas de
  * 30–90 e 91–180 dias) é ESCOLHA DO DONO no anúncio; a Viva não impõe. DESLIGADA por padrão e só a parte NEUTRA existe: o campo
  * no editor, o texto ao morador e o cronograma conforme a escolha. Nada de atraso, inadimplência, encargos ou notificação formal
