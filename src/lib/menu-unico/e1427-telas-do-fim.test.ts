@@ -86,3 +86,33 @@ test("tela 16 — Avalie o aplicativo: as estrelas, o convite e Avaliar agora, q
   assert.match(fonte, /Array\.from\(\{ length: 5 \}/);
   assert.match(fonte, /aria-hidden/);
 });
+
+test("tela 17 — Configurações: idioma, privacidade, acessibilidade, sobre a Viva, apagar a conta e a versão", () => {
+  assert.equal(T.HREF_TELA_CONFIGURACOES, "/dashboard/configuracoes");
+  confereTela(pagina(T.HREF_TELA_CONFIGURACOES), "tela-configuracoes");
+  // As linhas do mockup, na ordem; cada uma leva a uma página que já existe (a acessibilidade não existe: "em breve").
+  assert.deepEqual(
+    T.LINHAS_CONFIGURACOES.map((l) => [l.id, l.rotulo, l.apoio, l.href ?? null]),
+    [
+      ["idioma", "Idioma", "o idioma do aplicativo", null],
+      ["privacidade", "Privacidade", "o que o teu perfil mostra e os teus dados", "/dashboard/conta/privacidade"],
+      ["acessibilidade", "Acessibilidade", "texto maior e contraste", null],
+      ["sobre", "Sobre a Viva", "quem somos, termos e privacidade", "/sobre"],
+    ],
+  );
+  assert.deepEqual(T.APAGAR_CONTA, { rotulo: "Apagar a minha conta", apoio: "apaga os teus dados; contratos em curso seguem até ao fim", href: "/dashboard/conta/apagar", valor: "Apagar" });
+  for (const href of ["/dashboard/conta/privacidade", "/sobre", "/dashboard/conta/apagar"]) {
+    const p = href.startsWith("/dashboard") ? `src/app/(dashboard)${href}/page.tsx` : `src/app/(public)${href}/page.tsx`;
+    assert.ok(existsSync(join(RAIZ, p)) || existsSync(join(RAIZ, "src/app/(dashboard)/dashboard/conta/[secao]/page.tsx")), href);
+  }
+  const fonte = fonteSemComentarios(ler(pagina(T.HREF_TELA_CONFIGURACOES)));
+  // O idioma: o português marcado e o inglês "em breve" (o seletor que já existe, PUBLICO-A) — nada muda de idioma.
+  assert.match(fonte, /IDIOMA_PADRAO\.nome/);
+  assert.match(fonte, /<SeletorIdioma celular/);
+  // A acessibilidade ainda não existe em produção: a linha diz "em breve" e não leva a lado nenhum.
+  assert.match(fonte, /ROTULO_EM_BREVE/);
+  // A versão é a do site (a mesma do fim do menu).
+  assert.match(fonte, /Versão \{VERSAO_DA_VIVA\}/);
+  // Guardar: sem nada para guardar (idioma e acessibilidade ainda sem escolha), fica desligado.
+  assert.match(fonte, /<Button[^>]*disabled[^>]*>\s*Guardar\s*<\/Button>/);
+});

@@ -37,3 +37,26 @@ export const TEXTO_AVALIE = "A tua avaliação ajuda outros moradores e propriet
 export const TEXTO_LOJA = "Ao tocar em Avaliar agora, a loja do teu celular abre na página da Viva. Nada é publicado sem passares por lá.";
 /** A loja do aplicativo: a mesma da faixa "Abrir no app" (components/app/links-do-app.tsx). */
 export const HREF_LOJA_DA_VIVA = "https://play.google.com/store/apps/details?id=br.com.vivanomads.app";
+
+/* Tela 17 — Configurações: a conta e o aplicativo, num lugar só. */
+
+export const HREF_TELA_CONFIGURACOES = "/dashboard/configuracoes";
+
+export interface LinhaConfiguracoes {
+  id: "idioma" | "privacidade" | "acessibilidade" | "sobre";
+  rotulo: string;
+  apoio: string;
+  /** Sem href: a linha não leva a outra página (o idioma abre por dentro; a acessibilidade ainda não existe). */
+  href?: string;
+}
+
+export const LINHAS_CONFIGURACOES: readonly LinhaConfiguracoes[] = [
+  { id: "idioma", rotulo: "Idioma", apoio: "o idioma do aplicativo" },
+  { id: "privacidade", rotulo: "Privacidade", apoio: "o que o teu perfil mostra e os teus dados", href: "/dashboard/conta/privacidade" },
+  // Lacuna (relatada ao Gerente): o texto maior e o contraste ainda não existem em produção.
+  { id: "acessibilidade", rotulo: "Acessibilidade", apoio: "texto maior e contraste" },
+  { id: "sobre", rotulo: "Sobre a Viva", apoio: "quem somos, termos e privacidade", href: "/sobre" },
+];
+
+/** A jornada de apagar a conta que já existe (E1349). */
+export const APAGAR_CONTA = { rotulo: "Apagar a minha conta", apoio: "apaga os teus dados; contratos em curso seguem até ao fim", href: "/dashboard/conta/apagar", valor: "Apagar" } as const;
