@@ -51,12 +51,16 @@ test.describe("T2356 — E1371/E1427: o caminho para o painel do parceiro está 
         await p.waitForTimeout(1500); // a leitura da parceria volta: o grupo não pode aparecer nem sumir depois dela
         const painel = await abrirMenu(p);
         await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: um grupo do avaliador`).toHaveCount(1);
-        // No mesmo lugar: o trabalho (lista de cima), antes de Mensagens.
-        const ids = await painel.getByTestId("mu-lista-trabalho").locator(':scope > li > [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid") + "|" + (e.getAttribute("data-href") ?? "")));
+        // No mesmo lugar. Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, na lista de
+        // trabalho e antes de Mensagens (que saiu do menu: é da barra de baixo). Agora, na lista única, depois de "Buscas
+        // salvas" e antes do grupo "Conta" — o mesmo lugar em todas as páginas.
+        const ids = await painel.getByTestId("mu-lista").locator(':scope > li > [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid") + "|" + (e.getAttribute("data-href") ?? "")));
         const iAval = ids.indexOf("mu-grupo-avaliador|");
-        const iMsg = ids.findIndex((x) => x.endsWith("|/dashboard/mensagens"));
+        const iBuscas = ids.findIndex((x) => x.endsWith("|/dashboard/buscas"));
+        const iConta = ids.indexOf("mu-grupo-conta|");
         expect(iAval, `${rota}: ${ids.join(" · ")}`).toBeGreaterThan(-1);
-        expect(iAval, `${rota}: antes de Mensagens`).toBeLessThan(iMsg);
+        expect(iAval, `${rota}: depois de Buscas salvas`).toBeGreaterThan(iBuscas);
+        expect(iAval, `${rota}: antes da Conta`).toBeLessThan(iConta);
         const filhos = await abrirGrupo(p, "avaliador");
         await expect(filhos.locator("[data-href]"), `${rota}: os destinos do painel do parceiro`).toHaveText(["Pedidos", "Agenda", "Ganhos"]);
         for (const a of ["pedidos", "agenda", "ganhos"]) await expect(filhos.locator(`[data-href="/dashboard/parceiro#${a}"]`), `${rota}: ${a}`).toHaveCount(1);

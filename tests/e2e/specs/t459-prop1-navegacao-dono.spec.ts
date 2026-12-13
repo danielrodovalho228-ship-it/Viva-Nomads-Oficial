@@ -41,18 +41,21 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await expect(page.getByTestId("topo-dono")).toHaveCount(0);
     await expect(faixa(page).getByTestId("sino-faixa")).toBeVisible();
     // Item 4 (nenhum item de morador à vista): com o menu fechado, nada de morador na tela; aberto, os destinos do morador
-    // ficam dentro do grupo "Minha moradia", fechado e depois dos grupos do dono.
+    // ficam dentro do grupo "Ferramentas do morador", fechado (E1427 atualizado).
     for (const t of ["Buscar imóveis", "Buscas salvas", "Favoritos & comparações", "Meus pedidos", "Candidaturas", "Locações", "Conferência de entrada"]) {
       await expect(page.getByRole("link", { name: t, exact: true }).filter({ visible: true }), t).toHaveCount(0);
     }
     await page.screenshot({ path: `${SAIDA}/t459-inicio-1280.png` });
     const painel = await abrirMenu(page);
-    const grupos = await painel.getByTestId("mu-lista-trabalho").locator('[data-testid^="mu-grupo-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-    expect(grupos.indexOf("mu-grupo-imoveis")).toBe(0);
-    expect(grupos.indexOf("mu-grupo-dinheiro")).toBe(1);
-    expect(grupos.indexOf("mu-grupo-moradia")).toBeGreaterThan(grupos.indexOf("mu-grupo-dinheiro"));
-    await expect(painel.getByTestId("mu-grupo-moradia")).toHaveAttribute("aria-expanded", "false");
-    await expect(painel.getByTestId("mu-filhos-moradia")).toHaveCount(0);
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, os grupos do dono (Meus imóveis,
+    // Contratos e dinheiro) primeiro e "Minha moradia" depois, fechado. Agora a ordem do mockup: Ferramentas do morador e
+    // Ferramentas do proprietário, lado a lado; o que é de morador (Meus pedidos, A minha estadia…) continua dentro de um
+    // grupo FECHADO ao abrir o menu — nenhum destino de morador à vista sem pedir.
+    const grupos = await painel.getByTestId("mu-lista").locator('[data-testid^="mu-grupo-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+    expect(grupos.indexOf("mu-grupo-ferramentas-morador")).toBe(0);
+    expect(grupos.indexOf("mu-grupo-ferramentas-proprietario")).toBe(1);
+    await expect(painel.getByTestId("mu-grupo-ferramentas-morador")).toHaveAttribute("aria-expanded", "false");
+    await expect(painel.getByTestId("mu-filhos-ferramentas-morador")).toHaveCount(0);
     await page.screenshot({ path: `${SAIDA}/t459-menu-1280.png` });
     await page.keyboard.press("Escape");
     await expect(painel).toBeHidden();

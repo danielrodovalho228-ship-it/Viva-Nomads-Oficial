@@ -36,6 +36,7 @@ test("resposta completa vira os contadores; o formato é fechado (sem campo a ma
     estadiaAtiva: true,
     observadorQa: true,
     mensagensRecebidas: 5,
+    anuncioUnico: "0b5c3e1a-1111-4222-8333-944455556666",
     extra: "não passa",
   });
   assert.deepEqual(c, {
@@ -49,6 +50,7 @@ test("resposta completa vira os contadores; o formato é fechado (sem campo a ma
     estadiaAtiva: true,
     observadorQa: true,
     mensagensRecebidas: 5,
+    anuncioUnico: "0b5c3e1a-1111-4222-8333-944455556666",
   });
 });
 
@@ -166,4 +168,13 @@ test("E216: observadorQa chega só como true explícito e nunca sai para quem n�
   assert.equal(CONTADORES_VAZIOS.observadorQa, false);
   assert.equal(contadoresVisiveis({ ...CONTADORES_VAZIOS, observadorQa: true }, false).observadorQa, false);
   assert.equal(contadoresVisiveis({ ...CONTADORES_VAZIOS, observadorQa: true }, true).observadorQa, true);
+});
+
+// E1427 atualizado (menu sobre os prints do Furnished Finder, 12/12): o "Editar anúncio" do menu abre o editor do anúncio
+// único do dono. O campo só aceita um uuid: qualquer outra coisa vira null e o item sai do menu.
+test("E1427: anuncioUnico só passa como uuid; o resto vira null", () => {
+  assert.equal(normalizarContadores({}).anuncioUnico, null);
+  assert.equal(normalizarContadores({ anuncioUnico: "../admin" }).anuncioUnico, null);
+  assert.equal(normalizarContadores({ anuncioUnico: 42 }).anuncioUnico, null);
+  assert.equal(normalizarContadores({ anuncioUnico: "0B5C3E1A-1111-4222-8333-944455556666" }).anuncioUnico, "0B5C3E1A-1111-4222-8333-944455556666");
 });

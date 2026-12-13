@@ -32,7 +32,7 @@ export const PESSOAS: Record<PessoaId, PessoaDoEnsaio> = {
     nome: "Paulo Mendes",
     iniciais: "PM",
     papeis: "Proprietário e morador",
-    conta: { ...BASE, proprietario: true, imoveisAtivos: 3 },
+    conta: { ...BASE, proprietario: true, imoveisAtivos: 3, anuncioUnico: "00000000-0000-4000-8000-000000000001" },
     modo: "owner",
     parceiroAprovado: false,
   },
@@ -48,7 +48,9 @@ export function pessoaValida(v: string): PessoaDoEnsaio | null {
 }
 
 /** O grupo que a captura do menu aberto mostra aberto (o primeiro grupo de trabalho de cada pessoa). */
-export const GRUPO_ABERTO: Record<PessoaId, string | null> = { visitante: null, morador: "moradia", proprietario: "imoveis", avaliador: "avaliador", equipe: "moradia" };
+// E1427 atualizado (mockups de 12/12): o proprietário abre as Ferramentas do proprietário (captura 2 do mockup), o morador as
+// do morador (captura 3); o avaliador o seu grupo; a equipe a Conta.
+export const GRUPO_ABERTO: Record<PessoaId, string | null> = { visitante: null, morador: "ferramentas-morador", proprietario: "ferramentas-proprietario", avaliador: "avaliador", equipe: "conta" };
 
 export const PASTA_CAPTURAS = "docs/capturas/e1427-menu-unico";
 export const LARGURAS_CAPTURA = [

@@ -17,8 +17,23 @@ import { abrirMenu, barraDeBaixo, enderecosDoMenu, faixa } from "../fixtures/men
 const FORA_DA_CASCA = ["/buscar", "/pedidos/novo", "/dashboard/imoveis/novo"];
 // A barra de baixo do dono (celular): os botões de trabalho, na ordem (fonte única config/abas-painel.ts).
 const OWNER_MENU = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
-// O menu do dono (conta única: também mora) — o trabalho na ordem v3.1.
-const ORDEM_DO_MENU = ["mu-item:/dashboard", "mu-grupo-imoveis", "mu-grupo-dinheiro", "mu-item:/dashboard/mensagens", "mu-grupo-ferramentas", "mu-grupo-moradia"];
+// Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o trabalho na ordem v3.1
+// (Início, Meus imóveis, Contratos e dinheiro, Mensagens, Ferramentas, Minha moradia). Agora a lista inteira do mockup, na
+// ordem, com Sair no fim. "Editar anúncio" só aparece com UM anúncio (depende da conta de teste) e sai da comparação.
+const ORDEM_DO_MENU = [
+  "mu-item:/dashboard/pedidos-cidade",
+  "mu-grupo-ferramentas-morador",
+  "mu-grupo-ferramentas-proprietario",
+  "mu-item:/dashboard/imoveis",
+  "mu-item:/dashboard/favoritos",
+  "mu-item:/dashboard/buscas",
+  "mu-grupo-conta",
+  "mu-item:/dashboard/imoveis/novo",
+  "mu-item:/ajuda/fale-com-a-viva",
+  "mu-item:https://play.google.com/store/apps/details?id=br.com.vivanomads.app",
+  "mu-item:/dashboard/conta",
+  "mu-sair",
+];
 
 // E595/E596 (05/11): /socios e /decisao foram eliminadas (o acesso direto redireciona — t908).
 const PAGINAS_INTERNAS = ["/simulacao", "/roi", "/modelodenegocio"];
@@ -30,7 +45,7 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(faixa(page)).toBeVisible(); // a casca carregou (sem isso, "não contém" passaria no vazio)
     const painel = await abrirMenu(page);
-    await expect(painel.getByTestId("mu-lista-trabalho")).toBeVisible();
+    await expect(painel.getByTestId("mu-lista")).toBeVisible(); // E1427 atualizado: uma lista só (antes, mu-lista-trabalho)
     await expect(painel).not.toContainText(/Admin|Moderar|Área da equipe/);
     // Não-admin recebe 404 de verdade (a área de admin não revela que existe): sem redirect, a URL fica em /admin.
     const resposta = await page.goto("/admin", { waitUntil: "domcontentloaded" });
@@ -54,10 +69,10 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(OWNER_MENU, { timeout: 30_000 });
     await page.setViewportSize({ width: 1280, height: 900 });
     const painel = await abrirMenu(page);
-    const ordem = await painel.getByTestId("mu-lista-trabalho").locator(":scope > li > :first-child").evaluateAll((els) =>
+    const ordem = await painel.getByTestId("mu-lista").locator(":scope > li > :first-child").evaluateAll((els) =>
       els.map((e) => (e.getAttribute("data-testid") === "mu-item" ? `mu-item:${e.getAttribute("data-href")}` : e.getAttribute("data-testid")!)),
     );
-    expect(ordem).toEqual(ORDEM_DO_MENU);
+    expect(ordem.filter((x) => !/^mu-item:\/dashboard\/imoveis\/[^/]+\/editar$/.test(x))).toEqual(ORDEM_DO_MENU);
   });
 
   test("cada destino do menu abre dentro da casca (faixa presente)", async ({ page }) => {
@@ -65,8 +80,10 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
     const hrefs = await enderecosDoMenu(page);
-    expect(hrefs.length).toBeGreaterThanOrEqual(20); // início, mensagens, ajuda + as folhas dos grupos
-    for (const href of hrefs.filter((h) => !FORA_DA_CASCA.includes(h.split(/[?#]/)[0]))) {
+    expect(hrefs.length).toBeGreaterThanOrEqual(20); // os itens da lista + as folhas dos grupos (E1427 atualizado)
+    // E1427 atualizado: "Avalie o aplicativo" leva à loja (fora do site, noutra aba) e não conta.
+    const doSite = hrefs.filter((h) => !/^https?:/.test(h));
+    for (const href of doSite.filter((h) => !FORA_DA_CASCA.includes(h.split(/[?#]/)[0]))) {
       await page.goto(href, { waitUntil: "domcontentloaded" });
       await expect(faixa(page), `casca ausente em ${href}`).toBeVisible();
     }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpenText, FileText, MessageSquareText, ShieldCheck } from "lucide-react";
+import { BookOpenText, FileText, MessageSquareText, ShieldCheck, Users } from "lucide-react";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,6 +22,9 @@ const DOCUMENTOS = [
   { href: "/termos", rotulo: "Termos de uso", descricao: "As regras da plataforma", Icone: FileText },
   { href: "/privacidade", rotulo: "Política de privacidade", descricao: "Seus dados, suas regras", Icone: ShieldCheck },
 ] as const;
+
+/** E1427 atualizado (Gerente, 12/12/2026): "Quem somos" vive dentro da Ajuda e leva a /sobre, a página que já existe. */
+const QUEM_SOMOS = { href: "/sobre", rotulo: "Quem somos", descricao: "Quem é a Viva Nomads e onde estamos", Icone: Users } as const;
 
 /**
  * E84 — Central de ajuda (mockups ajuda-central-desktop/mobile): página inteira com a foto no topo, o cartão "Fale com a
@@ -108,6 +111,25 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
                   </Link>
                 </li>
               ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="ajuda-quem-somos-titulo">
+            <h2 id="ajuda-quem-somos-titulo" className="font-title text-xl font-semibold text-forest">
+              Sobre a Viva
+            </h2>
+            <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              <li>
+                <Link href={QUEM_SOMOS.href} className="flex h-full min-h-16 items-center gap-4 rounded-xl border border-line bg-white p-4 text-ink hover:border-forest" data-testid="ajuda-quem-somos">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-sage-100 text-forest" aria-hidden>
+                    <QUEM_SOMOS.Icone className="h-6 w-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{QUEM_SOMOS.rotulo}</span>
+                    <span className="block text-sm text-muted">{QUEM_SOMOS.descricao}</span>
+                  </span>
+                </Link>
+              </li>
             </ul>
           </section>
 

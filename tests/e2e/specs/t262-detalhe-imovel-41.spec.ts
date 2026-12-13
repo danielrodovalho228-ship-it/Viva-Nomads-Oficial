@@ -2,7 +2,7 @@ import { test, expect, type Page, type Browser } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, liberarLimiteLogin, liberarLimiteLoginIp, novaSenha, novoSufixo, tornarContratoVigente, cnpjAleatorio } from "../fixtures/laboratorio";
-import { abrirConta } from "../fixtures/menu-unico";
+import { abrirConta, painelDoMenu } from "../fixtures/menu-unico";
 import { SERVICOS_ESCONDIDOS, comServicos } from "../fixtures/servicos-publicos";
 
 /*
@@ -198,8 +198,12 @@ const abaConta = (page: Page) => page.locator('nav[aria-label="Navegação princ
 /** E1427: sem aba Conta na barra; a Conta (com o Perfil) está no ≡. */
 async function contaNoMenu(page: Page) {
   await expect(abaConta(page)).toHaveCount(0);
-  const conta = await abrirConta(page);
-  await expect(conta.locator('[data-href="/dashboard/conta/perfil"]')).toBeVisible();
+  // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o Perfil
+  // era uma folha do grupo Conta; agora é o cartão do perfil no topo do ≡ ("Ver perfil"), com o mesmo endereço, e o
+  // grupo Conta continua no ≡.
+  await abrirConta(page);
+  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toBeVisible();
+  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toHaveAttribute("href", "/dashboard/conta/perfil");
   await page.keyboard.press("Escape");
 }
 

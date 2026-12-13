@@ -39,6 +39,8 @@ export interface ContadoresPainel {
   observadorQa: boolean;
   /** E445 item 6: mensagens recebidas pela conta (a casca toca o som discreto quando o número sobe). */
   mensagensRecebidas: number;
+  /** E1427 atualizado: o anúncio do dono quando ele tem UM só ("Editar anúncio" no menu abre o editor dele); senão null. */
+  anuncioUnico: string | null;
   /**
    * E1093: os campos do CONTEXTO que o servidor não conseguiu ler nesta resposta ("não li" não é "não tem"). Nesses
    * campos a casca mantém o que já sabia e repete a leitura logo. Ausente = tudo lido.
@@ -68,7 +70,13 @@ export const CONTADORES_VAZIOS: ContadoresPainel = Object.freeze({
   estadiaAtiva: false,
   observadorQa: false,
   mensagensRecebidas: 0,
+  anuncioUnico: null,
 });
+
+/** Um id de anúncio (uuid); qualquer outra coisa vira null — o menu nunca monta um endereço de editor com lixo. */
+function idDeAnuncio(v: unknown): string | null {
+  return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : null;
+}
 
 function contagem(v: unknown): number {
   const n = typeof v === "number" ? v : Number.NaN;
@@ -95,6 +103,7 @@ export function normalizarContadores(json: unknown, anterior?: ContadoresPainel)
     estadiaAtiva: o.estadiaAtiva === true,
     observadorQa: o.observadorQa === true,
     mensagensRecebidas: contagem(o.mensagensRecebidas),
+    anuncioUnico: idDeAnuncio(o.anuncioUnico),
   };
 }
 

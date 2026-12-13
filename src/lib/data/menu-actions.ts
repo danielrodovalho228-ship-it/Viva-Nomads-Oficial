@@ -23,6 +23,21 @@ export async function temImovelAnunciado(opcoes: { exigir?: boolean } = {}): Pro
   return (count ?? 0) > 0;
 }
 
+/**
+ * E1427 atualizado (menu sobre os prints do Furnished Finder, 12/12): o anúncio da conta quando ela tem UM só (qualquer
+ * status, como temImovelAnunciado) — o "Editar anúncio" do menu abre o editor dele. Com nenhum, vários ou falha: null
+ * (o item sai do menu; "Meus imóveis" lista todos). Só lê dois ids; a RLS de properties limita ao próprio dono.
+ */
+export async function anuncioUnicoDoDono(): Promise<string | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const user = await usuarioDaLeitura(supabase, {});
+  if (!user) return null;
+  const { data, error } = await supabase.from("properties").select("id").eq("owner_id", user.id).limit(2);
+  if (error || !data || data.length !== 1) return null;
+  return String(data[0].id);
+}
+
 const MSG_IMOVEIS_DO_MENU_NAO_LIDOS = "Não foi possível conferir os seus imóveis agora.";
 
 const MSG_ATIVOS_NAO_CARREGARAM = "Não foi possível contar os seus imóveis ativos agora.";

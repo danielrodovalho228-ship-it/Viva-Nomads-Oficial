@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { abrirMenu, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirGrupo, abrirMenu, painelDoMenu } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -54,7 +54,12 @@ async function conferirInicioDeDona(page: Page, w: number, quando: string) {
     for (const aba of ["Anúncios", "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
   } else {
     const painel = await abrirMenu(page);
-    for (const g of ["imoveis", "dinheiro"]) await expect(painel.getByTestId(`mu-grupo-${g}`), `${quando}: grupo ${g} no menu`).toBeVisible();
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, os grupos
+    // "Meus imóveis" e "Contratos e dinheiro" (saíram). Os dois grupos de ferramentas aparecem para toda a conta, por isso
+    // o que só a conta com imóvel tem é o item "Meus imóveis" (e o grupo do proprietário traz os Contratos e os Ganhos).
+    await expect(painel.locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]'), `${quando}: Meus imóveis no menu`).toBeVisible();
+    const ferramentas = await abrirGrupo(page, "ferramentas-proprietario");
+    for (const h of ["/dashboard/contratos", "/dashboard/ganhos"]) await expect(ferramentas.locator(`[data-href="${h}"]`), `${quando}: ${h} nas ferramentas do proprietário`).toBeVisible();
     await painel.getByTestId("mu-fechar").click();
   }
 }
@@ -119,7 +124,9 @@ test.describe("T1745 — E1093: as secções do painel do dono continuam lá dep
       await p.unroute(ROTA);
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
       const botao = p.getByTestId("mu-abrir-menu");
-      const modoProprietario = painelDoMenu(p).getByTestId("mu-grupo-imoveis");
+      // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o grupo
+      // "Meus imóveis" (mu-grupo-imoveis, saiu); agora o item "Meus imóveis", que o menu só mostra a quem tem imóvel.
+      const modoProprietario = painelDoMenu(p).locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]');
       const abrirConta = async () => {
         if (!(await painelDoMenu(p).isVisible())) await botao.click();
         await expect(painelDoMenu(p)).toBeVisible();

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirConta, abrirMenu, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, abrirMenu, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 // E563: "Planos" só aparece com a página de preços religada (NEXT_PUBLIC_PRECOS_VISIVEL=1).
 // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
@@ -63,8 +63,14 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
       await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
       await expect.poll(async () => (await barraDoPapel(p).locator("[data-rotulo]").allInnerTexts().catch(() => [] as string[])).map((t) => t.trim()), { timeout: 30_000 }).toEqual(MORADOR_5);
       const painel = await abrirMenu(p);
-      await expect(painel.getByTestId("mu-lista-pessoal").locator('[data-testid="mu-grupo-conta"], [data-testid="mu-item"]')).toHaveText([/Conta/, /Ajuda/]);
-      await expect(painel.getByTestId("mu-lista-sair").getByTestId("mu-sair")).toHaveText(/Sair/);
+      // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, a lista pessoal
+      // [Conta, Ajuda] e a lista "Sair" à parte. Agora, na lista única: o grupo Conta, "Fale com a Viva" (o antigo Ajuda),
+      // Configurações, e "Sair" como o último item da mesma lista.
+      const lista = painel.getByTestId("mu-lista");
+      await expect(lista.getByTestId("mu-grupo-conta")).toHaveText(/Conta/);
+      await expect(lista.locator('[data-testid="mu-item"][data-href="/ajuda/fale-com-a-viva"]')).toHaveText(/Fale com a Viva/);
+      await expect(lista.locator('[data-testid="mu-item"][data-href="/dashboard/conta"]')).toHaveText(/Configurações/);
+      await expect(lista.locator(":scope > li").last().getByTestId("mu-sair")).toHaveText(/Sair/);
       await expect(p.getByText("Sair", { exact: true })).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t489-avatar-morador-${largura}.png` });
       await p.keyboard.press("Escape");
@@ -94,12 +100,17 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     await p.screenshot({ path: `${SAIDA}/t489-ganhos-1280.png` });
     // Asserção alterada (E1427, menu único, Daniel 11/12): antes, o avatar curto do dono (Minha conta · Modo morador ·
     // Ajuda · Sair). Agora o ≡: Conta (com "Como você usa a Viva", onde se troca o modo), Ajuda e Sair no fim.
-    const conta = await abrirConta(p);
-    await expect(conta.locator('[data-href="/dashboard/conta/papeis"]')).toBeVisible();
-    await expect(painelDoMenu(p).locator('[data-href="/dashboard/conta/ajuda"]')).toBeVisible();
-    await expect(painelDoMenu(p).getByTestId("mu-lista-sair").getByTestId("mu-sair")).toHaveText(/Sair/);
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, Conta → "Como
+    // você usa a Viva" no menu, Ajuda (/dashboard/conta/ajuda) e a lista "Sair". Agora o grupo Conta só tem pagamentos,
+    // avisos, segurança e dados; "Fale com a Viva" é o item de ajuda e "Sair" fecha a lista única; a troca de modo mora em
+    // Configurações (≡ → Configurações → "Como você usa a Viva"), provada logo abaixo, depois da foto do menu.
+    await abrirConta(p);
+    await expect(painelDoMenu(p).locator('[data-href="/ajuda/fale-com-a-viva"]')).toBeVisible();
+    await expect(painelDoMenu(p).getByTestId("mu-lista").locator(":scope > li").last().getByTestId("mu-sair")).toHaveText(/Sair/);
     await p.screenshot({ path: `${SAIDA}/t489-avatar-dono-1280.png` });
     await p.keyboard.press("Escape");
+    await abrirConfiguracoes(p);
+    await expect(p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
     await p.goto(`/dashboard/fechamento?c=${ids.lead}`, { waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("voltar-lista")).toHaveText(/Interessados/, { timeout: 30_000 });
     await expect(p.getByTestId("voltar-lista")).toHaveAttribute("href", "/dashboard/leads");

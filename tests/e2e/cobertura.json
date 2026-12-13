@@ -3172,8 +3172,8 @@
         "t2400-e1427-menu-unico-capturas",
         "t2401-e1427-menu-unico-fidelidade",
         "t2402-e1427-menu-unico-uso"
-        ]
-      },
+      ]
+    },
     "/dashboard/estadia/[contratoId]/chamados": {
       "personas": [
         "inquilino",
@@ -6002,6 +6002,15 @@
       ],
       "specs": [
         "t195-matricula-caf"
+      ]
+    },
+    "src/lib/data/menu-actions.ts#anuncioUnicoDoDono": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2404-e1427-casca-real-igual-ao-mockup",
+        "t81-menu-cascata"
       ]
     },
     "src/lib/data/menu-actions.ts#imoveisAtivosDoDono": {

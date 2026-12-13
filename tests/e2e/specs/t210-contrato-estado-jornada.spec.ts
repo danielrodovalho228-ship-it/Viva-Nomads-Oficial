@@ -135,7 +135,11 @@ test.describe("T210 — estado real do contrato, Contratos do inquilino e jornad
     // topo; o caminho é o ≡ › Minha moradia › Contrato, e ali está o "Assinar" do contrato que falta.
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, "/dashboard");
-    await irPeloMenu(page, "/dashboard/contratos", "moradia");
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): ≡ › Minha moradia › Contrato → ≡ ›
+    // Ferramentas do morador › A minha estadia e a subaba "Contrato" da página (o menu novo não tem Contrato no grupo do
+    // morador). Prova o mesmo: no computador, o contrato a assinar acha-se a partir do ≡, pelo lado do morador.
+    await irPeloMenu(page, "/dashboard/locacoes", "ferramentas-morador");
+    await page.locator('nav[data-testid^="subabas-"] a[href="/dashboard/contratos"]').filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/dashboard\/contratos$/, { timeout: 20_000 });
     await expect(page.locator('[data-testid="contrato-inquilino"][data-chave="aguardando_assinatura"]').getByTestId("contrato-inquilino-assinar")).toBeVisible({ timeout: 20_000 });
     await page.context().close();

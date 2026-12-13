@@ -3,11 +3,12 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPa
 import { abrirMenu, barraDeBaixo, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
-  t2404 — E1427 (menu único, Daniel 11/12) @E1427: a casca REAL fica igual aos mockups aprovados, lado a lado.
+  t2404 — E1427 (menu único, Daniel 11/12; referência atualizada pelo Gerente em 12/12 com os mockups sobre os prints
+  do Furnished Finder) @E1427: a casca REAL fica igual aos mockups aprovados, lado a lado.
   O mockup é o protótipo aprovado (/laboratorio/prototipos/menu-unico/<papel>); a tela real é o /dashboard (e a /buscar)
   de uma conta do laboratório com o mesmo papel. Compara-se, a 390 e a 1280 px: a faixa (altura, fundo, borda, o ≡ no
   canto direito com 44 px, o sino e a foto), o painel (pela direita, a mesma largura, a altura toda, o cartão da pessoa
-  no topo, os grupos fechados que abrem por dentro, Sair no fim) e a barra de baixo (a mesma altura e os mesmos 5
+  no topo, a lista plana item a item com a marca de saída, os grupos fechados que abrem por dentro, Sair e a versão no fim) e a barra de baixo (a mesma altura e os mesmos 5
   botões de trabalho, sem aba Conta). A foto NÃO abre o menu. A faixa está também na busca com sessão. As capturas
   ficam lado a lado em test-results/t2404 (mockup-… e real-…) para a comparação do PR.
 */
@@ -54,7 +55,15 @@ async function medirPainel(p: Page, largura: number) {
   const primeiro = await painel.locator('[data-testid="mu-cartao-perfil"], [data-testid^="mu-grupo-"], [data-testid="mu-item"]').first().getAttribute("data-testid");
   const gruposAbertos = await painel.locator('[data-testid^="mu-grupo-"][aria-expanded="true"]').count();
   const ultimo = await painel.locator('[data-testid="mu-sair"]').count();
+  // E1427 atualizado (mockups de 12/12 sobre os prints do Furnished Finder): a lista plana, item a item, com a marca de
+  // saída, e a versão no fim — iguais no protótipo e na casca real.
+  const itens = (await painel.getByTestId("mu-lista").locator(":scope > li > :first-child").evaluateAll((els) =>
+    els.map((e) => `${(e.textContent ?? "").trim()}${e.querySelector('[data-testid="mu-saida"]') ? " ↗" : ""}`),
+  )) as string[];
+  const versao = await painel.getByTestId("mu-versao").innerText();
   return {
+    itens,
+    versao,
     encostaADireita: Math.round(caixa.x + caixa.width) === largura,
     largura: Math.round(caixa.width),
     alturaToda: Math.round(caixa.height) >= (await p.evaluate(() => window.innerHeight)) - 1,

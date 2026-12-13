@@ -62,9 +62,11 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
         await p.waitForTimeout(2500);
         const vistos = [...new Set(await p.evaluate(() => (window as unknown as { __papeis: string[] }).__papeis))];
         expect(vistos.filter((v) => !v.endsWith("parceiro")), `${rota}: barra de outro papel`).toEqual([]);
-        // O menu: abre pelo ≡ e anota os itens (trabalho e pessoa).
+        // O menu: abre pelo ≡ e anota os itens.
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, as linhas
+        // das listas "trabalho" e "pessoa"; agora as da lista única (as mesmas linhas, mais o Sair), igual em todas as telas.
         const painel = await abrirMenu(p);
-        menus.push(await painel.locator('[data-testid="mu-lista-trabalho"] > li, [data-testid="mu-lista-pessoal"] > li').allInnerTexts());
+        menus.push(await painel.locator('[data-testid="mu-lista"] > li').allInnerTexts());
         await p.keyboard.press("Escape");
         await expect(painel).toBeHidden();
         await p.screenshot({ path: `tests/laboratorio/saida/t886${rota.replace(/\//g, "-")}-${w}.png` });

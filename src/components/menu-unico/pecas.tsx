@@ -3,30 +3,37 @@
 import { forwardRef } from "react";
 import Link from "next/link";
 import {
+  ArrowUpRight,
   BadgeCheck,
   Bell,
+  BriefcaseBusiness,
   Building2,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   CircleHelp,
   ClipboardList,
+  FilePenLine,
+  FolderSearch,
+  Heart,
   House,
-  KeyRound,
+  HousePlus,
   LogOut,
   Menu,
-  MessageSquare,
-  Plus,
+  Phone,
   Search,
+  SearchCheck,
+  Settings,
   ShieldCheck,
+  Star,
   UserRound,
   Users,
-  Wallet,
-  Wrench,
   X,
 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FotoDoAvatar } from "@/components/ui/foto-do-avatar";
 import { rostoDoAvatar } from "@/lib/avatar";
-import { ENTRAR_VISITANTE, MENU_VISITANTE, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
+import { ENTRAR_VISITANTE, MENU_VISITANTE, ehExterno, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
 import { cn } from "@/lib/utils";
 
 /*
@@ -39,16 +46,18 @@ import { cn } from "@/lib/utils";
 */
 
 export const ICONES_MENU_UNICO: Record<IconeMenuUnico, React.ComponentType<{ className?: string }>> = {
-  inicio: House,
-  moradia: KeyRound,
-  imoveis: Building2,
-  dinheiro: Wallet,
-  avaliador: BadgeCheck,
-  mensagens: MessageSquare,
-  ferramentas: Wrench,
-  anunciar: Plus,
+  pedidosMoradia: SearchCheck,
+  ferramentas: BriefcaseBusiness,
+  editar: FilePenLine,
+  imoveis: House,
+  favoritos: Heart,
+  buscas: FolderSearch,
   conta: UserRound,
-  ajuda: CircleHelp,
+  anunciar: HousePlus,
+  fale: Phone,
+  avaliar: Star,
+  configuracoes: Settings,
+  avaliador: BadgeCheck,
   equipe: ShieldCheck,
   sair: LogOut,
   buscar: Search,
@@ -56,6 +65,7 @@ export const ICONES_MENU_UNICO: Record<IconeMenuUnico, React.ComponentType<{ cla
   proprietarios: Building2,
   avaliadores: BadgeCheck,
   comoFunciona: Users,
+  ajuda: CircleHelp,
 };
 
 export interface Tela {
@@ -83,6 +93,13 @@ const Destino = forwardRef<
         <button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={() => irPara(tela)} className={className} {...resto}>
           {children}
         </button>
+      );
+    // Fora do site (a loja do aplicativo): abre noutra aba.
+    if (ehExterno(tela.href))
+      return (
+        <a ref={ref as React.Ref<HTMLAnchorElement>} href={tela.href} target="_blank" rel="noopener noreferrer" onClick={onNavegar} className={className} {...resto}>
+          {children}
+        </a>
       );
     return (
       <Link ref={ref as React.Ref<HTMLAnchorElement>} href={tela.href} prefetch={false} onClick={onNavegar} className={className} {...resto}>
@@ -206,9 +223,11 @@ export const CLASSE_SINO_FAIXA = "relative grid size-11 place-items-center round
 export const CLASSE_CONTAGEM_SINO_FAIXA = "absolute right-1 top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white";
 
 /**
- * O PAINEL lateral: abre pela direita, por cima da tela esmaecida, o mesmo no celular e no computador. Cartão da pessoa
- * no topo (foto, nome, "Ver perfil · papéis": leva ao Perfil), os grupos que abrem no sítio (um de cada vez), a Conta e a
- * Ajuda, e Sair. Sem sessão: o menu do visitante e "Entrar ou criar conta".
+ * O PAINEL lateral: abre pela direita, por cima da tela esmaecida, o mesmo no celular e no computador. Desenho do E1427
+ * atualizado (mockups de 12/12 sobre os prints do Furnished Finder): painel branco; no topo o cartão do perfil (foto,
+ * nome na cor da marca, "Ver perfil"); a lista PLANA com ícones escuros e texto grande, sem cartões de grupo; os grupos
+ * abrem por dentro (um de cada vez), com os filhos alinhados com o texto e sem ícones; a marca de saída (↗) onde o mockup
+ * a tem; Sair no fim e a versão centrada por baixo de tudo. Sem sessão: o menu do visitante e "Entrar ou criar conta".
  */
 export function PainelMenuUnico({
   pessoa,
@@ -236,30 +255,48 @@ export function PainelMenuUnico({
   return (
     <>
       {aberto && <div className="fixed inset-0 z-50 bg-ink/40 print:hidden" onClick={fechar} aria-hidden data-testid="mu-veu" />}
-      <div id="mu-painel" role="dialog" aria-modal="true" aria-label="Menu" hidden={!aberto} className="fixed inset-y-0 right-0 z-[60] w-5/6 max-w-sm overflow-y-auto bg-surface print:hidden" data-testid="mu-painel">
-        <div className="flex justify-end p-2">
-          <button ref={fecharRef} type="button" onClick={fechar} aria-label="Fechar o menu" className="grid size-11 place-items-center rounded-lg text-ink" data-testid="mu-fechar">
+      <div
+        id="mu-painel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        hidden={!aberto}
+        className="fixed inset-y-0 right-0 z-[60] flex w-5/6 max-w-sm flex-col overflow-hidden bg-white shadow-flutuante print:hidden"
+        data-testid="mu-painel"
+      >
+        <div className="flex justify-end px-2 pt-2">
+          <button ref={fecharRef} type="button" onClick={fechar} aria-label="Fechar o menu" className="grid size-11 place-items-center rounded-lg text-forest" data-testid="mu-fechar">
             <X className="h-6 w-6" aria-hidden />
           </button>
         </div>
-        <div className="grid gap-3 px-3 pb-6">
-          {pessoa && menu ? (
-            <>
-              <Destino tela={{ rotulo: "Perfil", href: menu.perfil }} irPara={irPara} onNavegar={fechar} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-line bg-white p-3 text-left" data-testid="mu-cartao-perfil">
-                <Bolinha pessoa={pessoa} tamanho={48} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink">{pessoa.nome}</span>
-                  <span className="block text-sm text-muted">Ver perfil · {pessoa.papeis}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted" aria-hidden />
-              </Destino>
-              <Grupo itens={menu.trabalho} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} testId="mu-lista-trabalho" />
-              <Grupo itens={menu.pessoal} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} testId="mu-lista-pessoal" />
-              <Grupo itens={[menu.sair]} aberto={null} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} onSair={onSair} testId="mu-lista-sair" />
-            </>
-          ) : (
-            <>
-              <Grupo itens={MENU_VISITANTE} aberto={null} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} testId="mu-lista-visitante" />
+        {pessoa && menu ? (
+          <>
+            <Destino
+              tela={{ rotulo: "Perfil", href: menu.perfil }}
+              irPara={irPara}
+              onNavegar={fechar}
+              className="mx-3 mb-2 flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-line bg-surface-3 px-3 py-3 text-left"
+              data-testid="mu-cartao-perfil"
+            >
+              <Bolinha pessoa={pessoa} tamanho={48} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-lg font-semibold text-forest">{pessoa.nome}</span>
+                <span className="block text-sm text-ink">Ver perfil</span>
+              </span>
+              <ChevronRight className="h-5 w-5 text-muted" aria-hidden />
+            </Destino>
+            {/* Como no mockup: o cartão fica preso em cima e a versão em baixo; só a lista rola. */}
+            <div className="min-h-0 flex-1 overflow-y-auto" data-testid="mu-rolagem">
+              <Lista itens={[...menu.itens, menu.sair]} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} onSair={onSair} testId="mu-lista" />
+            </div>
+            <p className="shrink-0 px-4 pb-4 pt-3 text-center text-sm text-ink" data-testid="mu-versao">
+              {menu.versao}
+            </p>
+          </>
+        ) : (
+          <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto pb-6">
+            <Lista itens={MENU_VISITANTE} aberto={null} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} testId="mu-lista-visitante" />
+            <div className="px-4">
               {irPara ? (
                 <Button type="button" onClick={() => irPara({ rotulo: "Entrar", href: ENTRAR_VISITANTE.href })} className="w-full" data-testid="mu-entrar-menu">
                   {ENTRAR_VISITANTE.rotulo}
@@ -269,17 +306,24 @@ export function PainelMenuUnico({
                   {ENTRAR_VISITANTE.rotulo}
                 </ButtonLink>
               )}
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
 }
 
-const CLASSE_LINHA = "flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left";
+/** Uma linha da lista: ícone escuro de 24 px, texto grande, e à direita a marca de saída ou a seta do grupo. */
+const CLASSE_LINHA = "flex min-h-12 w-full items-center gap-4 px-4 py-3 text-left text-base font-semibold text-ink";
+/** Um filho de grupo: alinhado com o texto das linhas (o lugar do ícone fica vazio), sem ícone. */
+const CLASSE_FILHO = "flex min-h-11 w-full items-center gap-4 px-4 py-2 text-left text-base font-medium text-ink";
 
-function Grupo({
+function Selo({ n }: { n: number }) {
+  return n > 0 ? <span className="rounded-full bg-sage-100 px-2 text-xs font-semibold text-forest">{n}</span> : null;
+}
+
+function Lista({
   itens,
   aberto,
   alternar,
@@ -299,21 +343,22 @@ function Grupo({
   testId: string;
 }) {
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white" data-testid={testId}>
+    <ul className="flex-1" data-testid={testId}>
       {itens.map((i) => {
         const Icone = ICONES_MENU_UNICO[i.icone];
         const temFilhos = !!i.filhos?.length;
         const estaAberto = temFilhos && aberto === i.id;
-        const n = numero(i.contador);
+        const Seta = estaAberto ? ChevronUp : ChevronDown;
         const conteudo = (
           <>
-            <Icone className={cn("h-5 w-5 shrink-0", i.acao === "sair" ? "text-red-700" : "text-forest")} aria-hidden />
+            <Icone className="h-6 w-6 shrink-0 text-ink" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className={cn("block font-semibold", i.acao === "sair" ? "text-red-700" : "text-ink")}>{i.rotulo}</span>
-              {i.descricao && <span className="block text-sm text-muted">{i.descricao}</span>}
+              <span className="block">{i.rotulo}</span>
+              {i.descricao && <span className="block text-sm font-normal text-muted">{i.descricao}</span>}
             </span>
-            {n > 0 && <span className="rounded-full bg-sage-100 px-2 text-xs font-semibold text-forest">{n}</span>}
-            {i.acao !== "sair" && <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted", estaAberto && "rotate-90")} aria-hidden />}
+            <Selo n={numero(i.contador)} />
+            {i.saida && <ArrowUpRight className="h-5 w-5 shrink-0 text-muted" aria-label="abre a página" data-testid="mu-saida" />}
+            {temFilhos && <Seta className="h-5 w-5 shrink-0 text-muted" aria-hidden />}
           </>
         );
         return (
@@ -334,18 +379,17 @@ function Grupo({
               </Destino>
             )}
             {estaAberto && (
-              <ul className="divide-y divide-line border-t border-line bg-surface" data-testid={`mu-filhos-${i.id}`}>
-                {i.filhos!.map((f) => {
-                  const nf = numero(f.contador);
-                  return (
-                    <li key={f.id}>
-                      <Destino tela={{ rotulo: f.rotulo, href: f.href }} irPara={irPara} onNavegar={fechar} className="flex min-h-11 w-full items-center gap-3 py-2 pl-12 pr-3 text-left text-ink" data-testid="mu-folha" data-href={f.href}>
-                        <span className="min-w-0 flex-1">{f.rotulo}</span>
-                        {nf > 0 && <span className="rounded-full bg-sage-100 px-2 text-xs font-semibold text-forest">{nf}</span>}
-                      </Destino>
-                    </li>
-                  );
-                })}
+              <ul data-testid={`mu-filhos-${i.id}`}>
+                {i.filhos!.map((f) => (
+                  <li key={f.id}>
+                    <Destino tela={{ rotulo: f.rotulo, href: f.href }} irPara={irPara} onNavegar={fechar} className={CLASSE_FILHO} data-testid="mu-folha" data-href={f.href}>
+                      <span className="w-6 shrink-0" aria-hidden />
+                      <span className="min-w-0 flex-1">{f.rotulo}</span>
+                      <Selo n={numero(f.contador)} />
+                      {f.saida && <ArrowUpRight className="h-5 w-5 shrink-0 text-muted" aria-label="abre a página" data-testid="mu-saida" />}
+                    </Destino>
+                  </li>
+                ))}
               </ul>
             )}
           </li>

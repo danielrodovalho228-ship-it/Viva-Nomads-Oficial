@@ -1,25 +1,32 @@
 /*
-  E1427 — o MENU ÚNICO (v3.1 do coordenador, forma aprovada pelo Daniel em 11/12 sobre os prints do Furnished Finder).
-  PURO (node --test). A mesma lista serve o celular e o computador: um menu só, que abre pela direita no ≡.
+  E1427 — o MENU ÚNICO. PURO (node --test). A mesma lista serve o celular e o computador: um menu só, que abre pela
+  direita no ≡.
 
-  - Sem troca de modo ("Ver como" saiu): o menu mostra de uma vez tudo o que a conta tem. Quem é morador e proprietário
-    vê "Minha moradia" e os grupos do proprietário no mesmo menu. A barra de baixo segue a área da tela aberta (a regra
-    do papel ativo, lib/papel/papel-ativo.ts) e não muda aqui.
-  - Os nomes vêm da fonte única: as abas e subabas do painel (config/abas-painel.ts, o E1421 unificou-os) e as seções
-    da Conta (lib/conta/secoes.ts). Só os nomes dos GRUPOS (Minha moradia, Meus imóveis…) são do menu, porque não são
-    destino de nada.
-  - Cada destino aparece num só lugar do menu (a trava confere em todas as pessoas do ensaio).
-  - Fora do menu, de propósito: os serviços de parceiros escondidos (E1368: /dashboard/servicos e as páginas
-    /parceiros/* que a flag esconde) e o plano gestor (E1375: /plano-gestor, /precos#carteiras, /dashboard/assinatura).
-    A equipe vê só a porta "Área da equipe" (o admin mantém a sua estrutura, config/menu-admin.ts).
+  Referência ATUAL (correcção do Gerente, 12/12/2026, "E1427 atualizado"): o Daniel mandou 7 prints reais do menu do
+  aplicativo do Furnished Finder ("quero um menu igual") e o Gerente refez os mockups sobre eles —
+  docs/mockups/menus-laterais-celular.html e menus-laterais-desktop.html, no ramo `mockups`. A estrutura que vale:
+  - no topo, o cartão do perfil (foto, nome na cor da marca, "Ver perfil"), que leva ao Perfil;
+  - uma lista PLANA de itens com ícone escuro e texto grande, sem cartões de grupo;
+  - "Ferramentas do morador" e "Ferramentas do proprietário": dois grupos que abrem por dentro, no mesmo menu, para
+    toda a conta (o interruptor "Ver como" caiu: os dois vivem juntos, como no aplicativo deles);
+  - "Conta", que abre por dentro;
+  - a marca de saída (↗) onde o deles tem;
+  - Sair no fim e a versão centrada por baixo de tudo.
+  Os NOMES são os do mockup (substituem, só no menu, os da fonte única do E1421). Cada nome leva a uma página que já
+  existe: nenhum destino inventado. A tabela nome → página está no PR #4618.
+
+  Fica como antes: fora do menu os serviços de parceiros escondidos (E1368) e o plano gestor (E1375); a equipe vê a
+  porta "Área da equipe"; o avaliador mantém o seu grupo (o mockup não o desenha).
 */
-import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_AJUDA_CONTA, HREF_SINO, type AbaPainel, type ItemAba } from "../../config/abas-painel.ts";
-import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
+import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPainel } from "../../config/abas-painel.ts";
+import { SECOES_CONTA, itemDaSecao } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
+import { HREF_FALE_COM_A_VIVA } from "../ajuda/rotas.ts";
 
 export type IconeMenuUnico =
-  | "inicio" | "moradia" | "imoveis" | "dinheiro" | "avaliador" | "mensagens" | "ferramentas" | "anunciar" | "conta"
-  | "ajuda" | "equipe" | "sair" | "buscar" | "pedir" | "proprietarios" | "avaliadores" | "comoFunciona";
+  | "pedidosMoradia" | "ferramentas" | "editar" | "imoveis" | "favoritos" | "buscas" | "conta" | "anunciar" | "fale"
+  | "avaliar" | "configuracoes" | "avaliador" | "equipe" | "sair" | "buscar" | "pedir" | "proprietarios" | "avaliadores"
+  | "comoFunciona" | "ajuda";
 
 /** Chave do número ao lado de uma folha (o mesmo contador da barra e do sino). */
 export type ContadorMenu = "mensagens" | "interessados" | "avisos" | "propostas" | "pedidos" | "contratos";
@@ -29,19 +36,23 @@ export interface FolhaMenu {
   rotulo: string;
   href: string;
   contador?: ContadorMenu;
+  /** A marca de saída (↗), onde o mockup a tem. */
+  saida?: boolean;
 }
 
 export interface ItemMenuUnico {
   id: string;
   rotulo: string;
   icone: IconeMenuUnico;
-  /** Linha de apoio debaixo do nome (só nos grupos e nas portas que precisam de explicação). */
+  /** Linha de apoio debaixo do nome (só no menu do visitante). */
   descricao?: string;
   /** Folha direta (sem grupo). */
   href?: string;
-  /** Grupo que abre no sítio (acordeão). */
+  /** Grupo que abre por dentro. */
   filhos?: FolhaMenu[];
   contador?: ContadorMenu;
+  /** A marca de saída (↗), onde o mockup a tem. */
+  saida?: boolean;
   acao?: "sair";
 }
 
@@ -51,156 +62,136 @@ export interface ContaDoMenu {
   proprietario: boolean;
   avaliador: boolean;
   equipe: boolean;
-  /** Estadia ativa: revela "Solicitações" (como no menu de hoje). */
+  /** Estadia ativa: revela "Chamados" (a página das solicitações, como no menu de antes). */
   estadiaAtiva: boolean;
   /** Imóveis ativos do dono: a "Análise da carteira" abre a partir de MIN_IMOVEIS_ANALISE_CARTEIRA. */
   imoveisAtivos: number;
   /** A chave do programa de indicação (lib/flags.ts, PROGRAMA_INDICACAO). */
   indicacoes: boolean;
+  /** O anúncio do dono quando ele tem UM só: "Editar anúncio" abre o editor dele. Com vários (ou sem leitura), o item sai. */
+  anuncioUnico?: string | null;
 }
 
 export interface MenuUnico {
   /** O cartão do topo do painel (foto, nome, "Ver perfil"): leva ao Perfil. */
   perfil: string;
-  /** Trabalho: o que a pessoa faz na Viva. */
-  trabalho: ItemMenuUnico[];
-  /** A pessoa: Conta e Ajuda. */
-  pessoal: ItemMenuUnico[];
+  /** A lista plana, na ordem do mockup (os grupos abrem por dentro). */
+  itens: ItemMenuUnico[];
   sair: ItemMenuUnico;
+  /** A versão, centrada no fim do painel. */
+  versao: string;
 }
 
-const sub = (abas: readonly AbaPainel[], aba: string, id: string): ItemAba => {
-  const item = abas.find((a) => a.id === aba)?.subabas?.find((s) => s.id === id);
-  if (!item) throw new Error(`menu único: subaba ${aba}/${id} não existe em abas-painel`);
-  return item;
+/** A versão do site (a do package.json; a trava confere que as duas andam juntas). */
+export const VERSAO_DA_VIVA = "0.1.0";
+
+/** A loja do aplicativo (a mesma da faixa "Abrir no app", components/app/links-do-app.tsx). */
+export const HREF_AVALIE_O_APLICATIVO = "https://play.google.com/store/apps/details?id=br.com.vivanomads.app";
+
+const sub = (abas: readonly AbaPainel[], aba: string, id: string) =>
+  abas.find((a) => a.id === aba)?.subabas?.find((s) => s.id === id) ?? null;
+const hrefDaAba = (abas: readonly AbaPainel[], id: string): string => {
+  const a = abas.find((x) => x.id === id);
+  if (!a) throw new Error(`menu único: aba ${id} não existe em abas-painel`);
+  return a.href;
 };
-const aba = (abas: readonly AbaPainel[], id: string): AbaPainel => {
-  const item = abas.find((a) => a.id === id);
-  if (!item) throw new Error(`menu único: aba ${id} não existe em abas-painel`);
-  return item;
+const hrefDaSub = (abas: readonly AbaPainel[], aba: string, id: string): string => {
+  const s = sub(abas, aba, id);
+  if (!s) throw new Error(`menu único: subaba ${aba}/${id} não existe em abas-painel`);
+  return s.href;
 };
-const folha = (i: { id: string; rotulo: string; href: string }, contador?: ContadorMenu): FolhaMenu => ({ id: i.id, rotulo: i.rotulo, href: i.href, ...(contador ? { contador } : {}) });
 
-/** Páginas fora das abas: o nome é o título da página (o H1 dela). */
-export const PAGINAS_FORA_DAS_ABAS = {
-  publicarPedido: { id: "publicar-pedido", rotulo: "Publicar pedido de moradia", href: "/pedidos/novo" },
-  anunciarOutro: { id: "anunciar-outro", rotulo: "Anunciar outro imóvel", href: "/dashboard/imoveis/novo" },
-  anunciar: { id: "anunciar", rotulo: "Anunciar meu imóvel", href: "/dashboard/imoveis/novo" },
-  agenda: { id: "agenda", rotulo: "Agenda", href: "/dashboard/agenda" },
-  simulador: { id: "simulador", rotulo: "Simulador do imóvel", href: "/dashboard/simulador" },
-  carteira: { id: "carteira", rotulo: "Análise da carteira", href: "/dashboard/carteira" },
-  indicacoes: { id: "indicacoes", rotulo: "Programa de indicação", href: "/dashboard/indicacoes" },
-  equipe: { id: "equipe", rotulo: "Área da equipe", href: "/admin" },
-} as const;
+/** O Início (a mesma página nos dois grupos: abre o Início do papel ativo; não há endereço próprio de cada Início). */
+export const HREF_VISAO_GERAL = hrefDaAba(ABAS_MORADOR, "inicio");
 
-/** A ordem da Conta no menu (v3.1): Perfil, Como você usa a Viva, Dados, Privacidade, Segurança, Notificações, Pagamentos, Avaliações. */
-export const ORDEM_CONTA: readonly SecaoConta[] = ["perfil", "papeis", "dados", "privacidade", "seguranca", "notificacoes", "pagamentos", "avaliacoes"];
-
-function minhaMoradia(c: ContaDoMenu): ItemMenuUnico {
+function ferramentasDoMorador(c: ContaDoMenu): ItemMenuUnico {
   const M = ABAS_MORADOR;
-  const filhos: FolhaMenu[] = [
-    folha({ ...sub(M, "buscar", "buscar"), rotulo: aba(M, "buscar").rotulo }),
-    folha(sub(M, "buscar", "favoritos")),
-    folha(sub(M, "buscar", "buscas")),
-    folha(sub(M, "pedidos", "pedidos"), "pedidos"),
-    folha(PAGINAS_FORA_DAS_ABAS.publicarPedido),
-    folha(sub(M, "pedidos", "candidaturas")),
-    folha(sub(M, "pedidos", "propostas"), "propostas"),
-    folha(sub(M, "pedidos", "visitas")),
-    // Quem também é proprietário já tem "Contratos" no grupo do dinheiro (a mesma página mostra as duas seções): um lugar só.
-    ...(c.proprietario ? [] : [folha(sub(M, "estadia", "contrato"))]),
-    folha(sub(M, "estadia", "estadia")),
-    ...(c.estadiaAtiva ? [folha(sub(M, "estadia", "solicitacoes"))] : []),
-    // E1368: "Serviços" (/dashboard/servicos, serviços de parceiros) fica fora do menu.
-  ];
-  return { id: "moradia", rotulo: "Minha moradia", icone: "moradia", descricao: "Buscar, pedidos, candidaturas e a sua estadia", filhos };
-}
-
-function meusImoveis(): ItemMenuUnico {
-  const P = ABAS_PROPRIETARIO;
   return {
-    id: "imoveis",
-    rotulo: "Meus imóveis",
-    icone: "imoveis",
-    descricao: "Anúncios, interessados e pedidos da cidade",
+    id: "ferramentas-morador",
+    rotulo: "Ferramentas do morador",
+    icone: "ferramentas",
     filhos: [
-      folha(aba(P, "anuncios")),
-      folha(sub(P, "interessados", "interessados"), "interessados"),
-      folha(sub(P, "interessados", "propostas")),
-      folha(sub(P, "interessados", "fechamento")),
-      folha(sub(P, "interessados", "pedidos-cidade")),
-      folha({ ...sub(P, "interessados", "visitas"), id: "visitas-dono" }),
-      folha(PAGINAS_FORA_DAS_ABAS.agenda),
-      folha(PAGINAS_FORA_DAS_ABAS.anunciarOutro),
+      { id: "morador-visao-geral", rotulo: "Visão geral", href: HREF_VISAO_GERAL },
+      { id: "meus-pedidos", rotulo: "Meus pedidos", href: hrefDaSub(M, "pedidos", "pedidos"), contador: "pedidos" },
+      { id: "minha-estadia", rotulo: "A minha estadia", href: hrefDaSub(M, "estadia", "estadia") },
+      ...(c.estadiaAtiva ? [{ id: "chamados", rotulo: "Chamados", href: hrefDaSub(M, "estadia", "solicitacoes") }] : []),
+      { id: "verificacoes", rotulo: "As minhas verificações", href: "/dashboard/verificacao?como=inquilino" },
     ],
   };
 }
 
-function contratosEDinheiro(): ItemMenuUnico {
+function ferramentasDoProprietario(c: ContaDoMenu): ItemMenuUnico {
   const P = ABAS_PROPRIETARIO;
+  const ganhos = sub(P, "contratos", "ganhos");
   return {
-    id: "dinheiro",
-    rotulo: "Contratos e dinheiro",
-    icone: "dinheiro",
-    descricao: "Contratos, ganhos, caução e recibos",
-    filhos: (aba(P, "contratos").subabas ?? []).map((s) => folha({ ...s, id: s.id === "contratos" ? "contratos-dono" : s.id }, s.id === "contratos" ? "contratos" : undefined)),
+    id: "ferramentas-proprietario",
+    rotulo: "Ferramentas do proprietário",
+    icone: "ferramentas",
+    filhos: [
+      { id: "proprietario-visao-geral", rotulo: "Visão geral", href: HREF_VISAO_GERAL },
+      { id: "todas-as-ferramentas", rotulo: "Todas as ferramentas", href: "/dashboard/ferramentas" },
+      ...(ganhos ? [{ id: "ganhos", rotulo: "Ganhos", href: ganhos.href }] : []),
+      { id: "simulador", rotulo: "Simulador do imóvel", href: "/dashboard/simulador" },
+      ...(c.imoveisAtivos >= MIN_IMOVEIS_ANALISE_CARTEIRA ? [{ id: "carteira", rotulo: "Análise da carteira", href: "/dashboard/carteira" }] : []),
+      { id: "contratos", rotulo: "Contratos e blocos", href: hrefDaAba(P, "contratos"), contador: "contratos" as const, saida: true },
+      { id: "recibos", rotulo: "Recibos e documentos", href: hrefDaSub(P, "contratos", "recibos"), saida: true },
+      { id: "agenda", rotulo: "Agenda e calendário", href: "/dashboard/agenda" },
+      ...(c.indicacoes ? [{ id: "indicacoes", rotulo: "Programa de indicação", href: "/dashboard/indicacoes" }] : []),
+    ],
+  };
+}
+
+// A Conta do mockup (12/12): quatro folhas na ordem dele; o nome de cada uma é o da página que abre (fonte única,
+// secoes.ts; E85: um destino, um nome), não o rótulo do mockup ("Assinaturas e pagamentos", "Documentos e
+// verificação", "Dados fiscais"), que diria outra coisa do que a página tem.
+function conta(): ItemMenuUnico {
+  return {
+    id: "conta",
+    rotulo: "Conta",
+    icone: "conta",
+    filhos: [
+      { id: "pagamentos", rotulo: itemDaSecao("pagamentos").rotulo, href: itemDaSecao("pagamentos").href, saida: true },
+      { id: "notificacoes", rotulo: itemDaSecao("notificacoes").rotulo, href: itemDaSecao("notificacoes").href, contador: "avisos", saida: true },
+      { id: "seguranca", rotulo: itemDaSecao("seguranca").rotulo, href: itemDaSecao("seguranca").href },
+      { id: "dados", rotulo: itemDaSecao("dados").rotulo, href: itemDaSecao("dados").href },
+    ],
   };
 }
 
 function trabalhoDoAvaliador(): ItemMenuUnico {
-  const A = ABAS_PARCEIRO;
   return {
     id: "avaliador",
     rotulo: "Meu trabalho de avaliador",
     icone: "avaliador",
-    descricao: "Pedidos, agenda e ganhos das avaliações",
-    filhos: ["pedidos", "agenda", "ganhos"].map((id) => folha({ ...aba(A, id), id: `avaliador-${id}` })),
+    filhos: ["pedidos", "agenda", "ganhos"].map((id) => {
+      const a = ABAS_PARCEIRO.find((x) => x.id === id)!;
+      return { id: `avaliador-${id}`, rotulo: a.rotulo, href: a.href };
+    }),
   };
 }
 
-function ferramentas(c: ContaDoMenu): ItemMenuUnico {
-  const F = PAGINAS_FORA_DAS_ABAS;
-  return {
-    id: "ferramentas",
-    rotulo: "Ferramentas",
-    icone: "ferramentas",
-    descricao: "Simulador e análise da carteira",
-    filhos: [folha(F.simulador), ...(c.imoveisAtivos >= MIN_IMOVEIS_ANALISE_CARTEIRA ? [folha(F.carteira)] : []), ...(c.indicacoes ? [folha(F.indicacoes)] : [])],
-  };
-}
-
-/** O menu da conta com sessão. A mesma lista no celular e no computador. */
+/** O menu da conta com sessão: a lista do mockup (12/12), a mesma no celular e no computador. */
 export function menuUnico(c: ContaDoMenu): MenuUnico {
-  const inicio: ItemMenuUnico = { id: "inicio", rotulo: aba(ABAS_MORADOR, "inicio").rotulo, icone: "inicio", href: aba(ABAS_MORADOR, "inicio").href };
-  const mensagens: ItemMenuUnico = { id: "mensagens", rotulo: aba(ABAS_MORADOR, "mensagens").rotulo, icone: "mensagens", href: aba(ABAS_MORADOR, "mensagens").href, contador: "mensagens" };
-  const soMorador = c.morador && !c.proprietario && !c.avaliador;
-  const trabalho: ItemMenuUnico[] = [inicio];
-  if (c.morador && soMorador) trabalho.push(minhaMoradia(c));
-  if (c.proprietario) trabalho.push(meusImoveis(), contratosEDinheiro());
-  if (c.avaliador) trabalho.push(trabalhoDoAvaliador());
-  trabalho.push(mensagens);
-  if (c.proprietario) trabalho.push(ferramentas(c));
-  if (!c.proprietario) trabalho.push({ ...PAGINAS_FORA_DAS_ABAS.anunciar, icone: "anunciar", descricao: "Para quem ainda não anunciou" });
-  if (c.morador && !soMorador) trabalho.push(minhaMoradia(c));
-  if (c.equipe) trabalho.push({ ...PAGINAS_FORA_DAS_ABAS.equipe, icone: "equipe" });
-
-  const conta: ItemMenuUnico = {
-    id: "conta",
-    rotulo: "Conta",
-    icone: "conta",
-    descricao: "Perfil, dados, segurança e notificações",
-    filhos: ORDEM_CONTA.map((id) => folha(itemDaSecao(id), id === "notificacoes" ? "avisos" : undefined)),
-  };
-  const ajuda = itemDaSecao("ajuda");
-  return {
-    perfil: itemDaSecao("perfil").href,
-    trabalho,
-    pessoal: [conta, { id: "ajuda", rotulo: ajuda.rotulo, icone: "ajuda", href: HREF_AJUDA_CONTA, descricao: "Central de ajuda, termos e privacidade" }],
-    sair: { id: "sair", rotulo: "Sair", icone: "sair", acao: "sair" },
-  };
+  const itens: ItemMenuUnico[] = [
+    { id: "pedidos-moradia", rotulo: "Pedidos de moradia", icone: "pedidosMoradia", href: hrefDaSub(ABAS_PROPRIETARIO, "interessados", "pedidos-cidade"), saida: true },
+    ferramentasDoMorador(c),
+    ferramentasDoProprietario(c),
+    ...(c.proprietario && c.anuncioUnico ? [{ id: "editar-anuncio", rotulo: "Editar anúncio", icone: "editar" as const, href: `/dashboard/imoveis/${c.anuncioUnico}/editar` }] : []),
+    ...(c.proprietario ? [{ id: "meus-imoveis", rotulo: "Meus imóveis", icone: "imoveis" as const, href: hrefDaAba(ABAS_PROPRIETARIO, "anuncios") }] : []),
+    { id: "favoritos", rotulo: "Imóveis favoritos", icone: "favoritos", href: hrefDaSub(ABAS_MORADOR, "buscar", "favoritos") },
+    { id: "buscas", rotulo: "Buscas salvas", icone: "buscas", href: hrefDaSub(ABAS_MORADOR, "buscar", "buscas") },
+    ...(c.avaliador ? [trabalhoDoAvaliador()] : []),
+    ...(c.equipe ? [{ id: "equipe", rotulo: "Área da equipe", icone: "equipe" as const, href: "/admin" }] : []),
+    conta(),
+    { id: "anunciar", rotulo: "Anuncie o seu imóvel", icone: "anunciar", href: "/dashboard/imoveis/novo", saida: true },
+    { id: "fale", rotulo: "Fale com a Viva", icone: "fale", href: HREF_FALE_COM_A_VIVA, saida: true },
+    { id: "avaliar", rotulo: "Avalie o aplicativo", icone: "avaliar", href: HREF_AVALIE_O_APLICATIVO, saida: true },
+    { id: "configuracoes", rotulo: "Configurações", icone: "configuracoes", href: "/dashboard/conta" },
+  ];
+  return { perfil: itemDaSecao("perfil").href, itens, sair: { id: "sair", rotulo: "Sair", icone: "sair", acao: "sair" }, versao: VERSAO_DA_VIVA };
 }
 
-/** O menu de quem não entrou (sem barra de baixo: tudo pelo ≡), com Entrar e Criar conta embaixo. */
+/** O menu de quem não entrou, com "Entrar ou criar conta" embaixo (o mockup de 12/12 não o redesenha: muda só o estilo). */
 export const MENU_VISITANTE: readonly ItemMenuUnico[] = [
   { id: "v-buscar", rotulo: "Buscar imóveis", icone: "buscar", href: "/buscar" },
   { id: "v-pedir", rotulo: "Pedir moradia", icone: "pedir", href: "/pedidos/novo", descricao: "Publique o que procura" },
@@ -214,8 +205,11 @@ export const ENTRAR_VISITANTE = { rotulo: "Entrar ou criar conta", href: "/auth"
 
 /** Todos os destinos de um menu, na ordem (grupos abertos). O cartão do Perfil fica de fora: é o topo do painel. */
 export function destinosDoMenu(m: MenuUnico): string[] {
-  return [...m.trabalho, ...m.pessoal].flatMap((i) => (i.filhos ? i.filhos.map((f) => f.href) : i.href ? [i.href] : []));
+  return m.itens.flatMap((i) => (i.filhos ? i.filhos.map((f) => f.href) : i.href ? [i.href] : []));
 }
+
+/** Um endereço fora do site (a loja do aplicativo): abre noutra aba. */
+export const ehExterno = (href: string): boolean => /^https?:\/\//.test(href);
 
 /** Os destinos da faixa de cima (fora do menu): o sino e a foto. */
 export const FAIXA = { sino: HREF_SINO, foto: itemDaSecao("perfil").href } as const;
@@ -244,7 +238,7 @@ export function linhaDosPapeis(c: ContaDoMenu): string {
  */
 export function tituloDaFaixa(pathname: string, tituloDaCasca: string, ancora?: string | null): string {
   const p = pathname.replace(/\/+$/, "") || "/";
-  if (p === aba(ABAS_MORADOR, "inicio").href) return aba(ABAS_MORADOR, "inicio").rotulo;
+  if (p === HREF_VISAO_GERAL) return ABAS_MORADOR.find((a) => a.id === "inicio")!.rotulo;
   // O painel do parceiro é uma página só com seções-âncora (Início · Pedidos · Agenda · Ganhos): a faixa diz o nome da
   // aba acesa na barra, como no mockup aprovado (avaliador: "Início" ao abrir) — nunca o "Viva Nomads" genérico.
   const daPagina = ABAS_PARCEIRO.filter((a) => a.href.split("#")[0] === p);

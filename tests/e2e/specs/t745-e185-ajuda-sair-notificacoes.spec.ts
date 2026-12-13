@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirMenu, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirMenu, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
   T745 — E185 (vigia, 31/10), pacote de menus aprovado (docs/e176-menus-spec.md), morador a 1280 e 390:
@@ -35,17 +35,24 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
       await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
 
-      // 1. "Ajuda": um destino no menu, a Ajuda da Conta.
+      // 1. "Ajuda": um destino no menu.
+      // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o item
+      // "Ajuda" (a Ajuda da Conta, /dashboard/conta/ajuda), uma vez. Agora a ajuda do menu é "Fale com a Viva"
+      // (/ajuda/fale-com-a-viva), uma vez, e a Ajuda da Conta não é uma segunda porta no menu (contagem 0).
       let painel = await abrirMenu(p);
-      const ajuda = painel.locator('[data-href="/dashboard/conta/ajuda"]');
+      const ajuda = painel.locator('[data-href="/ajuda/fale-com-a-viva"]');
       await expect(ajuda).toHaveCount(1);
-      await expect(painel.getByText(/^Ajuda$/)).toHaveCount(1);
+      await expect(painel.getByText(/^Fale com a Viva$/)).toHaveCount(1);
+      await expect(painel.locator('[data-href="/dashboard/conta/ajuda"]')).toHaveCount(0);
       // 3. Notificações: um destino só no menu (a folha da Conta), a página única.
       await painel.getByTestId("mu-grupo-conta").click();
       await expect(destinoDoMenu(p, "/dashboard/notificacoes")).toHaveCount(1);
       await ajuda.click();
-      await expect(p).toHaveURL(/\/dashboard\/conta\/ajuda/, { timeout: 30_000 });
-      await expect(p.getByTestId("tela-ajuda")).toBeVisible();
+      // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, a tela
+      // /dashboard/conta/ajuda (tela-ajuda, sem ajuda-sair); agora a página Fale com a Viva — também sem "Sair" próprio,
+      // provado logo abaixo (nenhum "Sair" visível antes de abrir o ≡).
+      await expect(p).toHaveURL(/\/ajuda\/fale-com-a-viva/, { timeout: 30_000 });
+      await expect(p.getByTestId("fale-com-a-viva")).toBeVisible();
       await expect(p.getByTestId("ajuda-sair")).toHaveCount(0);
       await expect(painelDoMenu(p)).toBeHidden();
 
@@ -58,6 +65,10 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       await p.keyboard.press("Escape");
       await expect(painel).toBeHidden();
 
+      // Asserção alterada (E1427 atualizado, Gerente 12/12): a Ajuda do menu é agora Fale com a Viva, página pública sem o
+      // menu lateral da Conta; a prova do link da Conta para Notificações passa para Configurações (/dashboard/conta), a
+      // tela da Conta que o menu abre — mesma contagem (1 no computador, 0 no celular).
+      await abrirConfiguracoes(p);
       // E444 item 3: o sino é BOTÃO na faixa (abre o painel dos avisos, com "Ver todas" para a página) — não é link.
       // E464: o sino fica também nas telas da Conta. No computador, o menu lateral da Conta tem o seu link para a página.
       await expect(faixa(p).getByTestId("sino-faixa")).toBeVisible();

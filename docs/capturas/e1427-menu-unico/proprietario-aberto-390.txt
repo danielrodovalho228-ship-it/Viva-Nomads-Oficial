@@ -15,29 +15,28 @@ Mensagens
 2
 PM
 Paulo Mendes
-Ver perfil · Proprietário e morador
-Início
+Ver perfil
+Pedidos de moradia
+Ferramentas do morador
+Ferramentas do proprietário
+Visão geral
+Todas as ferramentas
+Ganhos
+Simulador do imóvel
+Análise da carteira
+Contratos e blocos
+1
+Recibos e documentos
+Agenda e calendário
+Editar anúncio
 Meus imóveis
-Anúncios, interessados e pedidos da cidade
-Anúncios
-Interessados
-3
-Orçamentos
-Fechamento
-Pedidos na cidade
-Visitas
-Agenda
-Anunciar outro imóvel
-Contratos e dinheiro
-Contratos, ganhos, caução e recibos
-Mensagens
-2
-Ferramentas
-Simulador e análise da carteira
-Minha moradia
-Buscar, pedidos, candidaturas e a sua estadia
+Imóveis favoritos
+Buscas salvas
 Conta
-Perfil, dados, segurança e notificações
-Ajuda
-Central de ajuda, termos e privacidade
+Anuncie o seu imóvel
+Fale com a Viva
+Avalie o aplicativo
+Configurações
 Sair
+
+0.1.0

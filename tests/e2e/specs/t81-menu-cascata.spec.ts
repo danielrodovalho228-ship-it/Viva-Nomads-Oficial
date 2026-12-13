@@ -36,7 +36,9 @@ test.describe("T81 — dono (já anunciou)", () => {
     // é um grupo do ≡ (sem Ferramentas) e Ferramentas é um grupo de trabalho próprio.
     const conta = await abrirConta(page);
     await expect(conta).not.toContainText("Ferramentas");
-    await expect(painelDoMenu(page).getByTestId("mu-grupo-ferramentas")).toBeVisible();
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): o grupo "Ferramentas" → "Ferramentas do
+    // proprietário" (o nome do mockup); continua fora da Conta.
+    await expect(painelDoMenu(page).getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("inicio-dono-todas-ferramentas")).toHaveAttribute("href", "/dashboard/ferramentas");
   });
@@ -55,7 +57,14 @@ test.describe("T81 — quem nunca anunciou", () => {
     for (const r of ["Anúncios", "Interessados", "Ferramentas"]) await expect(abas.filter({ hasText: r })).toHaveCount(0);
     const conta = await abrirConta(page);
     await expect(conta).not.toContainText(/Ferramentas|Anunciar/);
-    await expect(painelDoMenu(page).getByTestId("mu-grupo-ferramentas")).toHaveCount(0);
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, quem nunca anunciou não via o
+    // grupo Ferramentas. Agora os dois grupos de ferramentas vivem juntos para toda a conta (caiu o "Ver como", como no
+    // aplicativo deles); "nada do dono" prova-se nos itens que só o dono tem: Meus imóveis e Editar anúncio ficam fora.
+    const painel = painelDoMenu(page);
+    await expect(painel.getByTestId("mu-grupo-ferramentas-morador")).toBeVisible();
+    await expect(painel.getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
+    for (const h of ["/dashboard/imoveis"]) await expect(painel.locator(`[data-testid="mu-item"][data-href="${h}"]`)).toHaveCount(0);
+    await expect(painel.locator('[data-testid="mu-item"][data-href$="/editar"]')).toHaveCount(0);
     await page.screenshot({ path: "tests/laboratorio/saida/t79-menu-sem-imovel-1440.png" });
   });
 

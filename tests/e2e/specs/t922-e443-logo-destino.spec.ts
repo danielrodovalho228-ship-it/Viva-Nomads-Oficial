@@ -58,8 +58,10 @@ test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
           await expect(p.getByRole("heading", { level: 1 })).toContainText("Imóveis mobiliados", { timeout: 30_000 });
         }
         // O "Início" do menu leva ao painel.
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, um item
+        // direto do ≡; agora a "Visão geral" de "Ferramentas do morador" (o mesmo /dashboard, para os dois papéis).
         await p.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
-        await irPeloMenu(p, "/dashboard");
+        await irPeloMenu(p, "/dashboard", "ferramentas-morador");
         await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
         await p.screenshot({ path: `tests/laboratorio/saida/t922-${papel}-${w}.png` });
         await ctx.close();

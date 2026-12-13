@@ -225,6 +225,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     imoveisAtivos,
     parceiro,
     estadiaAtiva,
+    anuncioUnico,
   } = contadores;
 
   const menu = menuDoPainel({ temImovel, admin: display.role === "admin", estadiaAtiva, plano: plan, imoveisAtivos, parceiro, modo: mode === "owner" ? "owner" : "tenant" });
@@ -338,7 +339,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <MenuUnicoDaCasca
       nome={nomeAvatar}
       foto={fotoNav}
-      conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
+      conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO, anuncioUnico }}
       titulo={tituloDaTelaApp(pathname, abasTopo)}
       contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
       onSair={handleSignOut}

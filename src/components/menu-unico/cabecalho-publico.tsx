@@ -79,7 +79,7 @@ function FaixaComSessao() {
     <MenuUnicoDaCasca
       nome={nomeAvatarExibicao(user)}
       foto={foto}
-      conta={{ morador: true, proprietario: c.temImovel, avaliador: parceiroAprovado, equipe: user?.role === "admin", estadiaAtiva: c.estadiaAtiva, imoveisAtivos: c.imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
+      conta={{ morador: true, proprietario: c.temImovel, avaliador: parceiroAprovado, equipe: user?.role === "admin", estadiaAtiva: c.estadiaAtiva, imoveisAtivos: c.imoveisAtivos, indicacoes: PROGRAMA_INDICACAO, anuncioUnico: c.anuncioUnico }}
       titulo={tituloDaTelaApp(pathname)}
       contagens={{ propostas: c.propostasAguardando, contratos: c.contratosParaAssinar }}
       onSair={() => void sairDaCasca(signOut, (href) => router.push(href))}

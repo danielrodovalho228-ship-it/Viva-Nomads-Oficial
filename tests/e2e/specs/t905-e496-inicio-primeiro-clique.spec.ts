@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirConta, abrirMenu, contagemDoSino, destinoDoMenu, faixa } from "../fixtures/menu-unico";
+import { abrirConta, abrirGrupo, abrirMenu, contagemDoSino, destinoDoMenu, faixa } from "../fixtures/menu-unico";
 
 /*
   T905 — E496 (guarda, sessão real): vindo de /dashboard/notificacoes#avisos, o PRIMEIRO toque em "Início" leva ao
@@ -34,7 +34,12 @@ test.describe("T905 — E496: Início navega no primeiro clique vindo dos avisos
       const umCliqueNoInicio = async (via: string) => {
         await expect(p.locator("#avisos")).toBeVisible({ timeout: 30_000 });
         // Asserção alterada (E1427): no computador, o Início do ≡ (o topo de abas saiu); no celular, o da barra de baixo.
-        if (w === 1280) await abrirMenu(p);
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o
+        // Início era um item direto do ≡; agora é a "Visão geral" dentro de "Ferramentas do morador" (o mesmo /dashboard).
+        if (w === 1280) {
+          await abrirMenu(p);
+          await abrirGrupo(p, "ferramentas-morador");
+        }
         const inicio = w === 1280 ? destinoDoMenu(p, "/dashboard").first() : p.getByRole("link", { name: "Início", exact: true }).locator("visible=true").first();
         await expect(inicio).toHaveAttribute("href", "/dashboard");
         if (w === 390) await inicio.tap();

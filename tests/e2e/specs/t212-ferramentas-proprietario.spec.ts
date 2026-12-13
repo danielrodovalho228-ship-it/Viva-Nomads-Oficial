@@ -208,8 +208,12 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       await expect(t.getByTestId("aviso-proposta").first()).toContainText("Você recebeu uma proposta");
       // MENUS-5 (#1392): sem menu lateral. E1427 (menu único): no computador a proposta acha-se pelo ≡ › Minha moradia ›
       // Propostas (antes, as abas do topo, Pedidos › Propostas).
+      // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): o ≡ › Minha moradia › Propostas → o ≡ ›
+      // Ferramentas do morador › Meus pedidos e a subaba "Propostas" da página (o menu novo não tem Propostas; a página
+      // dos pedidos tem). Prova o mesmo: no computador, a proposta acha-se a partir do ≡.
       if (largura === 1280) {
-        await irPeloMenu(t, "/dashboard/propostas", "moradia");
+        await irPeloMenu(t, "/dashboard/pedidos", "ferramentas-morador");
+        await t.locator('nav[data-testid^="subabas-"] a[href="/dashboard/propostas"]').filter({ visible: true }).first().click();
         await expect(t).toHaveURL(/\/dashboard\/propostas$/, { timeout: 20_000 });
         // E189: a mesma conta aberta da tabela e do detalhe.
         await expect(t.getByTestId("proposta-inquilino-conta").first()).toHaveText(/^4 × R\$\s?[\d.]+(,\d{2})?( \+ .+)? = R\$\s?[\d.]+(,\d{2})?$/, { timeout: 25_000 });

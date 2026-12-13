@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
-import { abrirConta, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   T672 — E190, regressão permanente da troca de modo pelo menu do avatar (QA ao vivo do coordenador aprovou em 30/10).
@@ -41,18 +41,27 @@ async function rotulosDaBarra(p: Page, papel: Papel): Promise<string[]> {
   return (await barraDoPapel(p).locator("[data-rotulo]").allTextContents()).map((t) => t.trim());
 }
 
-/** Abre o ≡ e a Conta; devolve os rótulos da parte da pessoa (Conta · Ajuda) e confirma a troca de papel e o Sair. */
+/**
+ * Abre o ≡ e a Conta; devolve os rótulos da parte da pessoa e confirma a troca de papel e o Sair.
+ * Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, a lista pessoal
+ * [Conta, Ajuda], "Como você usa a Viva" dentro da Conta e a lista "Sair" à parte. Agora a parte da pessoa é o fim da
+ * lista única (Conta · Anuncie o seu imóvel · Fale com a Viva · Avalie o aplicativo · Configurações), "Sair" é o último
+ * item da mesma lista e a troca de modo mora em Configurações — provada aí, o mesmo para os dois papéis.
+ */
 async function abrirMenu(p: Page): Promise<string[]> {
   await expect(faixa(p)).toBeVisible({ timeout: 20_000 });
-  const conta = await abrirConta(p);
-  await expect(conta.locator('[data-href="/dashboard/conta/papeis"]')).toBeVisible();
-  await expect(painelDoMenu(p).getByTestId("mu-lista-sair").getByTestId("mu-sair")).toHaveText(/Sair/);
-  const pessoal = painelDoMenu(p).getByTestId("mu-lista-pessoal").locator(':scope > li > [data-testid="mu-grupo-conta"], :scope > li > [data-testid="mu-item"]');
-  const nomes = await pessoal.evaluateAll((els) => els.map((e) => ((e as HTMLElement).innerText || "").split("\n")[0].trim()));
+  await abrirConta(p);
+  const lista = painelDoMenu(p).getByTestId("mu-lista");
+  await expect(lista.locator(":scope > li").last().getByTestId("mu-sair")).toHaveText(/Sair/);
+  const linhas = lista.locator(':scope > li > [data-testid="mu-grupo-conta"], :scope > li > [data-testid="mu-item"]');
+  const todos = await linhas.evaluateAll((els) => els.map((e) => ((e as HTMLElement).innerText || "").split("\n")[0].trim()));
+  const nomes = todos.slice(todos.indexOf("Conta"));
   await p.keyboard.press("Escape");
+  await abrirConfiguracoes(p);
+  await expect(p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   return nomes;
 }
-const MENU_DA_PESSOA = ["Conta", "Ajuda"];
+const MENU_DA_PESSOA = ["Conta", "Anuncie o seu imóvel", "Fale com a Viva", "Avalie o aplicativo", "Configurações"];
 
 async function trocarPara(p: Page, largura: number, para: Papel) {
   // Asserção alterada (E1427): antes, o "Modo <papel>" do avatar (ou dos Atalhos da Conta, no celular); agora o "Usar este"

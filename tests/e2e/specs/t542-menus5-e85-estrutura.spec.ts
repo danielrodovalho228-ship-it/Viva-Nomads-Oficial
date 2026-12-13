@@ -42,12 +42,13 @@ async function barraEMenu(browser: import("@playwright/test").Browser, email: st
   const hrefsComputador = await comp.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
   const noMenu = await enderecosDoMenu(p);
   await p.keyboard.press("Escape");
+  const hrefBusca = await faixa(p).getByTestId("mu-busca").getAttribute("href");
   await p.setViewportSize({ width: 390, height: 844 });
   await expect(barraDeBaixo(p).locator("a").first()).toBeVisible({ timeout: 15_000 });
   const naBarra = (await barraDeBaixo(p).locator("[data-rotulo]").allInnerTexts()).map((t) => t.trim());
   const hrefsBarra = await barraDeBaixo(p).locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
   await p.context().close();
-  return { noComputador, naBarra, hrefsComputador, hrefsBarra, noMenu };
+  return { noComputador, naBarra, hrefsComputador, hrefsBarra, noMenu, hrefBusca };
 }
 
 test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por destino", () => {
@@ -75,14 +76,20 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404/E1461) a barra de baixo era a lista do topo + a
     // "Conta", com os nomes curtos. O topo de abas saiu: a barra do computador (no DOM) e a do celular são a mesma lista
     // de 5 (fonte única), com os nomes inteiros e sem a Conta; e cada destino da barra também se alcança pelo ≡.
-    for (const [papel, { noComputador, naBarra, hrefsComputador, hrefsBarra, noMenu }] of Object.entries(menus)) {
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, todo destino
+    // da barra também estava no ≡ (lista vazia de faltas). O ≡ novo não repete a barra: Buscar é a busca da faixa, e
+    // Mensagens (e Interessados, do dono) moram só na barra de baixo. Agora a lista de faltas é exatamente essa, e a
+    // Busca prova-se na faixa — nenhum destino da barra fica sem segunda porta além dos que o mockup tirou do ≡.
+    const SO_NA_BARRA: Record<string, string[]> = { morador: ["/buscar", "/dashboard/mensagens"], proprietario: ["/dashboard/leads", "/dashboard/mensagens"] };
+    for (const [papel, { noComputador, naBarra, hrefsComputador, hrefsBarra, noMenu, hrefBusca }] of Object.entries(menus)) {
       expect(naBarra.length, `${papel}: abas ${JSON.stringify(naBarra)}`).toBeGreaterThan(0);
       expect(naBarra.length, `${papel}: abas ${JSON.stringify(naBarra)}`).toBeLessThanOrEqual(5);
       expect(hrefsBarra, `${papel}: a mesma lista no computador e no celular (fonte única)`).toEqual(hrefsComputador);
       expect(naBarra, `${papel}: os nomes da barra de baixo`).toEqual(noComputador);
       expect(hrefsBarra, `${papel}: sem Conta na barra`).not.toContain("/dashboard/conta");
       expect(naBarra.filter((n) => n === "Chat" || n === "Interesse" || n === "Conta"), `${papel}: nomes inteiros`).toEqual([]);
-      expect(hrefsBarra.filter((h) => !noMenu.includes(h)), `${papel}: destinos da barra que o ≡ não tem`).toEqual([]);
+      expect(hrefsBarra.filter((h) => !noMenu.includes(h)).sort(), `${papel}: destinos da barra que o ≡ não tem`).toEqual(SO_NA_BARRA[papel]);
+      expect(hrefBusca, `${papel}: a Busca na faixa`).toBe("/buscar");
     }
   });
 
@@ -107,7 +114,10 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     // Conta mora no ≡: juntam-se as suas linhas e o Ajuda (a parte da pessoa do menu).
     await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
     await abrirConta(page);
-    somar(await links(page, '[data-testid="mu-lista-pessoal"]'), "Conta no ≡");
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, as linhas da
+    // lista pessoal (Conta · Ajuda). A lista pessoal saiu: leem-se as folhas do grupo Conta aberto (os mesmos destinos
+    // /dashboard de antes; a ajuda do ≡ agora é "Fale com a Viva", fora do /dashboard, e não entrava na conta).
+    somar(await links(page, '[data-testid="mu-filhos-conta"]'), "Conta no ≡");
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("conta-menu-lateral")).toBeVisible({ timeout: 20_000 });
     somar(await links(page, '[data-testid="conta-menu-lateral"]'), "menu lateral da Conta");

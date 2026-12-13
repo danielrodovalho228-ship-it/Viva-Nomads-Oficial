@@ -8,30 +8,25 @@ Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, 
 
 MC
 Marina Costa
-Ver perfil · Moradora
-Início
-Minha moradia
-Buscar, pedidos, candidaturas e a sua estadia
-Buscar
-Favoritos
-Buscas salvas
+Ver perfil
 Pedidos de moradia
+Ferramentas do morador
+Visão geral
+Meus pedidos
 1
-Publicar pedido de moradia
-Candidaturas
-Propostas
-2
-Visitas
-Contrato
-Minha estadia
-Solicitações
-Mensagens
-2
-Anunciar meu imóvel
-Para quem ainda não anunciou
+A minha estadia
+Chamados
+As minhas verificações
+Ferramentas do proprietário
+Imóveis favoritos
+Buscas salvas
 Conta
-Perfil, dados, segurança e notificações
-Ajuda
-Central de ajuda, termos e privacidade
+Anuncie o seu imóvel
+Fale com a Viva
+Avalie o aplicativo
+Configurações
 Sair
+
+0.1.0
+
 Fale com a Viva

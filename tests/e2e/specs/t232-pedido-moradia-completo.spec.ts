@@ -294,7 +294,9 @@ test.describe("T232 — pedido de moradia completo", () => {
     await inquilino.goto("/dashboard", { waitUntil: "domcontentloaded" });
     // MENUS-5 (#1392): sem menu lateral. E1427 (menu único): no computador a porta é o ≡ › Minha moradia › Pedidos de
     // moradia (antes, a aba Pedidos do topo), com "Novo pedido" (→ /pedidos/novo).
-    await irPeloMenu(inquilino, "/dashboard/pedidos", "moradia");
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): ≡ › Minha moradia › Pedidos de moradia → ≡ ›
+    // Ferramentas do morador › Meus pedidos (o mesmo endereço, no grupo novo).
+    await irPeloMenu(inquilino, "/dashboard/pedidos", "ferramentas-morador");
     await expect(inquilino).toHaveURL(/\/dashboard\/pedidos$/, { timeout: 20_000 });
     // Asserção alterada (E1391 D9, 11/12): o pedido deste inquilino foi excluído no passo 4 — com a lista vazia, a aba
     // Pedidos tem UMA porta para o pedido novo (a do bloco vazio), não o "Novo pedido" do título repetindo a mesma ação.

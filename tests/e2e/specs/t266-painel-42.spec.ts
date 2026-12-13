@@ -211,7 +211,9 @@ test.describe("T266 — Painel do Prompt 42", () => {
       // a aba do topo (computador) ou da barra de baixo (celular). Sempre navegação do cliente, sem recarregar.
       // E1427 (menu único): no computador não há abas no topo — Contratos abre pelo ≡ › Contratos e dinheiro › Contratos.
       const aba = async () => {
-        if (largura !== 390) await irPeloMenu(page, "/dashboard/contratos", "dinheiro");
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): ≡ › Contratos e dinheiro › Contratos → ≡ ›
+        // Ferramentas do proprietário › Contratos e blocos (o mesmo endereço, no grupo novo).
+        if (largura !== 390) await irPeloMenu(page, "/dashboard/contratos", "ferramentas-proprietario");
         else await page.locator('nav[aria-label="Navegação principal"] a[href="/dashboard/contratos"]:visible').first().click();
       };
       for (const [id, rota] of rotas) {

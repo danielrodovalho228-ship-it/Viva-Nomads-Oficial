@@ -71,9 +71,15 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await expect(p.getByTestId("subaba-morador-candidaturas")).toHaveAttribute("aria-current", "page");
     await p.screenshot({ path: `${SAIDA}/t480-morador-pedidos-1280.png` });
 
-    // O menu do ≡: sem Ferramentas (são do dono); Conta e Ajuda na parte da pessoa; Sair no fim.
+    // O menu do ≡: Conta e Sair no fim.
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o morador não via Ferramentas (são do
+    // dono). Agora os dois grupos de ferramentas vivem juntos para toda a conta (caiu o "Ver como"); "nada do dono"
+    // prova-se nos itens só do dono: Meus imóveis e Editar anúncio ficam fora do menu do morador.
     const painel = await abrirMenu(p);
-    await expect(painel.getByTestId("mu-grupo-ferramentas")).toHaveCount(0);
+    await expect(painel.getByTestId("mu-grupo-ferramentas-morador")).toBeVisible();
+    await expect(painel.getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
+    await expect(painel.locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]')).toHaveCount(0);
+    await expect(painel.locator('[data-testid="mu-item"][data-href$="/editar"]')).toHaveCount(0);
     await expect(painel.getByTestId("mu-grupo-conta")).toBeVisible();
     await expect(painel.getByTestId("mu-sair")).toHaveText(/Sair/);
     await p.screenshot({ path: `${SAIDA}/t480-morador-menu-1280.png` });
@@ -105,7 +111,9 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
       expect(caixa.height).toBeGreaterThanOrEqual(44);
       await p.screenshot({ path: `${SAIDA}/t480-morador-inicio-${w}.png` });
       const painel = await abrirMenu(p);
-      await expect(painel.locator('[data-href="/dashboard/conta/ajuda"]')).toBeVisible();
+      // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): a Ajuda do menu (/dashboard/conta/ajuda) →
+      // "Fale com a Viva" (o item de ajuda do mockup), que tem de estar à vista no celular.
+      await expect(painel.locator('[data-href="/ajuda/fale-com-a-viva"]')).toBeVisible();
       await p.screenshot({ path: `${SAIDA}/t480-morador-menu-${w}.png` });
       await p.context().close();
     });
@@ -130,7 +138,9 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await expect(rotulos(p)).toHaveText(DONO_5, { timeout: 30_000 });
     await expect(p.getByTestId("inicio-dono-todas-ferramentas")).toBeVisible();
     const painel = await abrirMenu(p);
-    await expect(painel.getByTestId("mu-grupo-ferramentas")).toBeVisible();
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): o grupo "Ferramentas" → "Ferramentas do
+    // proprietário"; continua fora da Conta.
+    await expect(painel.getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
     await painel.getByTestId("mu-grupo-conta").click();
     await expect(painel.getByTestId("mu-filhos-conta")).not.toContainText("Ferramentas");
     await p.screenshot({ path: `${SAIDA}/t480-dono-1280.png` });
@@ -144,7 +154,7 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await expect(barraDeBaixo(p).locator("[data-rotulo]")).toHaveText(DONO_5, { timeout: 30_000 });
     await p.screenshot({ path: `${SAIDA}/t480-dono-390.png` });
 
-    // Modo morador pela Conta (≡ → Conta → Como você usa a Viva): o Início é só do morador.
+    // Modo morador pela Conta (≡ → Configurações → Como você usa a Viva): o Início é só do morador.
     await trocarPapelPeloMenu(p, "morador");
     await expect(p.getByTestId("inicio-so-morador")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("inicio-proprietario")).toHaveCount(0);

@@ -4,7 +4,7 @@ import { countDocumentosPendentes } from "@/lib/data/documentos-admin";
 import { contarContratosParaAssinar, getMinhasLocacoes } from "@/lib/data/contratos-actions";
 import { contarPropostasAguardando } from "@/lib/data/propostas-actions";
 import { contarAprovacoesPendentes } from "@/lib/data/agentes-actions";
-import { imoveisAtivosDoDono, temImovelAnunciado } from "@/lib/data/menu-actions";
+import { anuncioUnicoDoDono, imoveisAtivosDoDono, temImovelAnunciado } from "@/lib/data/menu-actions";
 import { temPapelParceiro } from "@/lib/parceiros/painel-actions";
 import { ehObservadorQa } from "@/lib/qa/observador";
 import { CONTADORES_VAZIOS, contadoresVisiveis, type CampoDeContexto, type ContadoresPainel } from "@/lib/painel/contadores";
@@ -33,7 +33,7 @@ export async function contadoresDoPainel(): Promise<ContadoresPainel | "sem-sess
       naoLidos.push(campo);
       return vazio;
     });
-  const [contratosParaAssinar, propostasAguardando, documentosPendentes, aprovacoesPendentes, temImovel, imoveisAtivos, parceiro, locacoes, observadorQa, mensagensRecebidas] =
+  const [contratosParaAssinar, propostasAguardando, documentosPendentes, aprovacoesPendentes, temImovel, imoveisAtivos, parceiro, locacoes, observadorQa, mensagensRecebidas, anuncioUnico] =
     await Promise.all([
       contarContratosParaAssinar().catch(() => 0),
       contarPropostasAguardando().catch(() => 0),
@@ -49,6 +49,7 @@ export async function contadoresDoPainel(): Promise<ContadoresPainel | "sem-sess
       Promise.resolve(supabase.from("messages").select("id", { count: "exact", head: true }).eq("receiver_id", user.id))
         .then((r) => (r.error ? 0 : (r.count ?? 0)))
         .catch(() => 0),
+      anuncioUnicoDoDono().catch(() => null),
     ]);
   const c: ContadoresPainel = {
     contratosParaAssinar,
@@ -61,6 +62,7 @@ export async function contadoresDoPainel(): Promise<ContadoresPainel | "sem-sess
     estadiaAtiva: locacoes.some((l) => l.status === "ativo"),
     observadorQa,
     mensagensRecebidas,
+    anuncioUnico,
     ...(naoLidos.length ? { naoLidos } : {}),
   };
   return contadoresVisiveis(c, admin);

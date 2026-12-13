@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarAdmin, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirGrupo, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /**
  * T403 — NAV-A (24/10): a barra verde é a única navegação de trabalho; a Conta é só a pessoa. 390 e 1280.
@@ -79,8 +79,15 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
         // E444: o sino é um botão que abre o painel de avisos ("Ver todas" leva às Notificações) — não um link. Um só.
         expect(await faixa(p).locator('button[aria-label^="Notificações"]').count(), `${quem}: o sino`).toBe(1);
         const destinos = await enderecosDoMenu(p);
-        // MENUS-5, item 3: as Ferramentas antigas (/dashboard/ferramentas) não são destino da navegação.
-        expect(destinos.filter((h) => h === "/dashboard/ferramentas"), `${quem}: sem Ferramentas antigas na navegação`).toEqual([]);
+        // MENUS-5, item 3: as Ferramentas antigas (/dashboard/ferramentas) não eram destino da navegação.
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, nenhuma
+        // ocorrência de /dashboard/ferramentas no menu. O mockup traz "Todas as ferramentas" dentro de "Ferramentas do
+        // proprietário" (grupo de toda a conta). Agora: exatamente uma ocorrência, e só como essa folha do grupo — nunca um
+        // item solto "Ferramentas" na lista.
+        expect(destinos.filter((h) => h === "/dashboard/ferramentas"), `${quem}: Todas as ferramentas, uma vez`).toEqual(["/dashboard/ferramentas"]);
+        await expect(painelDoMenu(p).locator('[data-testid="mu-item"][data-href="/dashboard/ferramentas"]'), `${quem}: sem item solto de Ferramentas`).toHaveCount(0);
+        const doDono = await abrirGrupo(p, "ferramentas-proprietario");
+        await expect(doDono.locator('[data-href="/dashboard/ferramentas"]'), `${quem}: a folha do grupo`).toContainText("Todas as ferramentas");
         // Cada destino aparece uma vez só no menu.
         expect(destinos.length, `${quem}: destinos repetidos`).toBe(new Set(destinos).size);
         const doAdmin = [destinos.filter((h) => h === "/admin").length, destinos.filter((h) => h === "/admin/agentes#aprovacoes").length];

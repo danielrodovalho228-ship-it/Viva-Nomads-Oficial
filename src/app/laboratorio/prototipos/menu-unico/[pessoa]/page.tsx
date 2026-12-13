@@ -21,7 +21,7 @@ export default async function PrototipoMenuUnico({ params, searchParams }: { par
   const p = pessoaValida(id);
   if (!p) notFound();
   const menu = p.conta ? menuUnico(p.conta) : null;
-  const grupos = new Set([...(menu?.trabalho ?? []), ...(menu?.pessoal ?? [])].filter((i) => i.filhos).map((i) => i.id));
+  const grupos = new Set((menu?.itens ?? []).filter((i) => i.filhos).map((i) => i.id));
   const telaInicial = !p.conta ? { rotulo: "Página inicial", href: "/" } : p.id === "avaliador" ? { rotulo: "Início", href: "/dashboard/parceiro#inicio" } : { rotulo: "Início", href: "/dashboard" };
   return (
     <CascaMenuUnico

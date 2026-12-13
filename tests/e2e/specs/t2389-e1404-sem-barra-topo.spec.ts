@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, entrarNaPagina } from "../fixtures/laboratorio";
-import { abrirConta, barraDeBaixo, faixa, painelDoMenu, sinoDaFaixa } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, barraDeBaixo, faixa, painelDoMenu, sinoDaFaixa } from "../fixtures/menu-unico";
 
 /*
   T2389 — E1404 (Daniel, 11/12): no celular a barra do topo sai; a página abre direto no conteúdo. A 6.ª aba da barra de baixo
@@ -99,9 +99,13 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
         await expect(barra(page).getByRole("link", { name: /Conta$/ })).toHaveCount(0);
         const conta = await abrirConta(page);
         await expect(conta.locator('[data-href="/dashboard/notificacoes"]')).toBeVisible();
-        await expect(conta.locator('[data-href="/dashboard/conta/papeis"]')).toBeVisible();
-        await expect(painelDoMenu(page).locator('[data-href="/dashboard/conta/ajuda"]')).toBeVisible();
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, "Como
+        // você usa a Viva" (/dashboard/conta/papeis) na Conta do ≡ e o item Ajuda (/dashboard/conta/ajuda). Agora a ajuda do
+        // ≡ é "Fale com a Viva" e a troca de modo mora em Configurações — provada lá, logo a seguir.
+        await expect(painelDoMenu(page).locator('[data-href="/ajuda/fale-com-a-viva"]')).toBeVisible();
         await page.keyboard.press("Escape");
+        await abrirConfiguracoes(page);
+        await expect(page.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
         // No /dashboard do site, no computador, a mesma faixa (56 px) — o topo de abas saiu (E1427).
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto("/dashboard");
