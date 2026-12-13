@@ -65,6 +65,10 @@ test.describe("T477 — Passo 5: comodidades, nível opcional, por perto", () =>
   for (const w of [390, 1280] as const) {
     test(`1–2, 4–5. a ${w} px`, async ({ browser }) => {
       let chamadas = 0;
+      // E1436 fatia central (13/12): as duas larguras partilham o rascunho, e o autosave da largura anterior guarda a lista
+      // achada no "Tentar de novo". Cada largura volta a partir da lista vazia guardada (o caso do E145).
+      const { data: atual } = await adm().from("properties").select("draft_data").eq("id", ids.rascunho!).single();
+      await adm().from("properties").update({ draft_data: { ...((atual?.draft_data as Record<string, unknown>) ?? {}), proxOsm: [], proxChave: null } }).eq("id", ids.rascunho!);
       // 1ª chamada: o provedor não respondeu; a 2ª ("Tentar de novo") acha um lugar.
       const p = await abrir(browser, w, async (r) => {
         chamadas++;

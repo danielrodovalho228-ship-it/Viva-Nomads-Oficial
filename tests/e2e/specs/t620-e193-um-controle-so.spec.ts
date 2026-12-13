@@ -26,7 +26,9 @@ const inventario = (p: Page) =>
     const radioAprovado = (el: Element) =>
       // Asserção alterada (E1436 fatia central, 13/12): o Passo 4 é uma tela só, e as linhas aprovadas dos extras e do
       // padrão mínimo (v2-extra-*, v2-padrao-*, desenho E1328) ficam à vista em ?etapa=detalhes/comodidades; são o desenho.
-      !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data], [data-testid^=v2-operacao-], [data-testid^=v2-declaracao-], [data-testid^=v2-extra-], [data-testid^=v2-padrao-]");
+      // Asserção alterada (E1436 fatia central, 13/12): no Passo 8, as duas linhas de rádio do consumo são o desenho
+      // aprovado do E2330 (a t2388 exige o rádio nativo em consumo-fixed e consumo-real).
+      !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data], [data-testid^=v2-operacao-], [data-testid^=v2-declaracao-], [data-testid^=v2-extra-], [data-testid^=v2-padrao-], [data-testid=consumo-fixed], [data-testid=consumo-real]");
     const visivel = (el: Element) => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
