@@ -1,5 +1,5 @@
 import { test, expect, devices } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, entrar, entrarNaPagina, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, entrarNaPagina, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T2474 — Segurança F2c (0419): o alerta de aparelho novo e o caminho "Não fui eu".
@@ -8,6 +8,9 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, entrarNaPagina, lerSa
   do Daniel, opção a): enquanto a verificação de identidade não estiver ativa, o "Não fui eu" NÃO trava o dinheiro —
   nada de "dinheiro parado" e a chave Pix segue mudável com o código. Unitários: src/lib/seguranca/aparelho-novo.test.ts. VERMELHO PENDENTE DE
   LABORATÓRIO.
+  Cura do laboratório (Pista 3, #4720): o bloco da chave Pix (conta-pix) só aparece para o papel "proprietario", e
+  papeisDaConta só dá esse papel com imoveis > 0. Por isso a conta nasce com um imóvel ativo (como o t362);
+  apagarContas apaga os imóveis da conta no fim.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -24,6 +27,7 @@ test.describe("T2474 — Segurança F2c: aparelho novo, Fui eu / Não fui eu", (
 
   test.beforeAll(async () => {
     ids.conta = await criarConta(conta, senha);
+    ids.imovel = await criarImovelPronto(ids.conta, `Casa do Aparelho ${sufixo}`, { ativo: true, preco: 2900 });
   });
   test.afterAll(async () => {
     await apagarContas([ids.conta]);
