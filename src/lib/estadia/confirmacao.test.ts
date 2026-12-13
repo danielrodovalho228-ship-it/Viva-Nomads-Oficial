@@ -67,7 +67,9 @@ test("página da estadia: a hora de entrada das instruções do contrato na linh
   assert.doesNotMatch(estadia, /checkoutBefore/);
   // e.periodo vem do leitor único (periodoComPrazos: horaParaQuemVe sobre a hora da janela) — nunca das colunas do anúncio.
   assert.match(ler("lib/estadia/estadia.ts"), /return \{ \.\.\.p, checkinAfter: horaEntrada \};/);
-  assert.match(estadia, /<LinhaDoTempoEstadia etapas=\{etapas\} semMensagens \/>/);
+  // ASSERÇÃO ALTERADA (Zeus, item 4): a linha do tempo recebe também as ligações das vistorias (hrefPorEtapa); as
+  // etapas continuam as do leitor único, e nenhuma outra hora entra pela página.
+  assert.match(estadia, /<LinhaDoTempoEstadia etapas=\{etapas\} semMensagens hrefPorEtapa=\{hrefsDaVistoriaNaEstadia\([^)]*\)\} \/>/);
 });
 
 test("página da estadia: endereço exato só com o contrato assinado pelas duas partes; antes, região aproximada", () => {

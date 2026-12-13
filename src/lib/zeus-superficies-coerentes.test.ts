@@ -164,3 +164,32 @@ test("Z4: a linha do tempo da estadia diz Vistoria de entrada e Vistoria de saí
   );
   assert.ok(!etapas.some((e) => /Conferência/.test(e.titulo)));
 });
+
+test("Z4: a página da estadia leva às vistorias — cada etapa à sua abertura, só nos estados em que ela abre", async () => {
+  const { hrefsDaVistoriaNaEstadia, HREF_ABERTURA_CONFERENCIA } = await import("./estadia/abertura-conferencia.ts");
+  const id = "c-1";
+  // Assinado pelas duas e ativo: as duas etapas abrem a sua vistoria.
+  assert.deepEqual(hrefsDaVistoriaNaEstadia({ contratoId: id, assinadoPorAmbos: true, status: "ativo" }), {
+    conferencia: HREF_ABERTURA_CONFERENCIA(id, "entrada"),
+    conferencia_saida: HREF_ABERTURA_CONFERENCIA(id, "saida"),
+  });
+  // Depois do fim: só a saída (como aberturaDaConferencia).
+  for (const status of ["concluido", "encerrado_sem_renovacao"]) {
+    assert.deepEqual(hrefsDaVistoriaNaEstadia({ contratoId: id, assinadoPorAmbos: true, status }), { conferencia_saida: HREF_ABERTURA_CONFERENCIA(id, "saida") });
+  }
+  // Sem as duas assinaturas, ou antes de ativo: nenhuma ligação (a página da vistoria recusaria).
+  assert.deepEqual(hrefsDaVistoriaNaEstadia({ contratoId: id, assinadoPorAmbos: false, status: "ativo" }), {});
+  assert.deepEqual(hrefsDaVistoriaNaEstadia({ contratoId: id, assinadoPorAmbos: true, status: "aguardando_assinatura" }), {});
+  assert.deepEqual(hrefsDaVistoriaNaEstadia({ contratoId: id, assinadoPorAmbos: true, status: "cancelado" }), {});
+});
+
+test("Z4: a página da estadia passa as ligações das vistorias à linha do tempo, e a linha do tempo liga cada etapa à sua", () => {
+  const pagina = fonteSemComentarios(readFileSync(new URL("../app/(dashboard)/dashboard/estadia/[contratoId]/page.tsx", import.meta.url), "utf8"));
+  assert.match(pagina, /hrefsDaVistoriaNaEstadia\(\{\s*contratoId:\s*e\.id,\s*assinadoPorAmbos:\s*e\.assinadoPorAmbos,\s*status:\s*e\.status\s*\}\)/);
+  assert.match(pagina, /<LinhaDoTempoEstadia etapas=\{etapas\} semMensagens hrefPorEtapa=\{/);
+  const linha = fonteSemComentarios(readFileSync(new URL("../components/contrato/linha-do-tempo-estadia.tsx", import.meta.url), "utf8"));
+  assert.match(linha, /hrefPorEtapa\?\.\[e\.chave\]\s*\?\?\s*\(/);
+  // O detalhe do contrato continua com a sua âncora (#conferencia), como antes.
+  const detalhe = fonteSemComentarios(readFileSync(new URL("../components/contrato/contrato-detalhe.tsx", import.meta.url), "utf8"));
+  assert.match(detalhe, /hrefConferencia=\{conferencia \? "#conferencia" : undefined\}/);
+});
