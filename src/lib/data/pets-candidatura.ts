@@ -1,5 +1,7 @@
 "use server";
 
+import { estadoVacinacao, linhaDoPet, type EstadoVacinacao } from "@/lib/anuncio/ficha-pet-vacina";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BUCKET_FOTOS_PET, caminhoFotoPetValido } from "@/lib/anuncio/ficha-pet-fotos";
@@ -32,6 +34,9 @@ export interface FichaPetDono {
   fotos: string[];
   carteira: string | null;
   conferencia: { ok: boolean; texto: string };
+  /** E1464: "Cão · porte pequeno · 6 kg" e o estado da vacina (a validade é a informada pelo morador). */
+  linha: string;
+  vacinacao: EstadoVacinacao;
 }
 
 export interface FichaPetsCandidatura {
@@ -41,7 +46,7 @@ export interface FichaPetsCandidatura {
 }
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
-type LinhaPet = { nome: string; especie: EspeciePet; porte: PortePet; raca: string | null; observacoes: string | null; fotos: string[] | null; carteira_vacina: string | null };
+type LinhaPet = { nome: string; especie: EspeciePet; porte: PortePet; raca: string | null; observacoes: string | null; fotos: string[] | null; carteira_vacina: string | null; peso_kg?: number | string | null; vacinas_em_dia?: boolean | null; carteira_valida_ate?: string | null };
 interface Candidatura {
   id: string;
   tenantId: string;
@@ -83,7 +88,7 @@ async function candidaturaDoDono(alvo: { leadId: string } | { propertyId: string
 async function petsDoInquilino(admin: Admin, tenantId: string): Promise<LinhaPet[]> {
   const { data } = await admin
     .from("pets_inquilino")
-    .select("nome, especie, porte, raca, observacoes, fotos, carteira_vacina")
+    .select("nome, especie, porte, raca, observacoes, fotos, carteira_vacina, peso_kg, vacinas_em_dia, carteira_valida_ate")
     .eq("user_id", tenantId)
     .order("criado_em");
   return (data ?? []) as LinhaPet[];
@@ -126,17 +131,24 @@ export async function fichaPetsDaCandidatura(leadId: string): Promise<FichaPetsC
     const { data: assinadas } = await admin.storage.from(BUCKET_FOTOS_PET).createSignedUrls(caminhos, PRAZO_LINK_FICHA_PET_S);
     for (const a of assinadas ?? []) if (a.path && a.signedUrl) urls.set(a.path, a.signedUrl);
   }
+  const hoje = hojeEmBrasilia();
   return {
-    pets: linhas.map((l) => ({
+    pets: linhas.map((l) => {
+      const carteira = l.carteira_vacina ? (urls.get(l.carteira_vacina) ?? null) : null;
+      return {
       nome: l.nome,
       especie: ROTULO_ESPECIE[l.especie],
       porte: PORTE_CURTO[l.porte],
       raca: (l.raca ?? "").trim(),
       observacoes: (l.observacoes ?? "").trim(),
       fotos: (l.fotos ?? []).map((p) => urls.get(p)).filter((u): u is string => !!u),
-      carteira: l.carteira_vacina ? (urls.get(l.carteira_vacina) ?? null) : null,
+      carteira,
       conferencia: conferenciaPetComRegras(petsAllowed, regras, l),
-    })),
+      linha: linhaDoPet({ especie: l.especie, porte: l.porte, pesoKg: l.peso_kg == null ? null : Number(l.peso_kg) }),
+      // Sem o link da carteira (leitura falhou), não se afirma carteira: o estado cai na declaração da ficha.
+      vacinacao: estadoVacinacao({ vacinasEmDia: l.vacinas_em_dia === true, temCarteira: !!carteira, validaAte: l.carteira_valida_ate ?? null, hoje }),
+      };
+    }),
     quantidade: conferenciaQuantidade(petsAllowed, regras, linhas.length),
   };
 }

@@ -3,6 +3,7 @@
  * Puro: o servidor valida com esta função; a tela só repete para avisar cedo.
  */
 import { ESPECIES_PET, MAX_PETS, PORTES_PET, type EspeciePet, type PortePet } from "./pets-regras.ts";
+import { validarPesoPet } from "./ficha-pet-vacina.ts";
 
 export const MAX_OBSERVACOES_PET = 200;
 export const MAX_NOME_PET = 40;
@@ -19,6 +20,8 @@ export interface FichaPet {
   castrado: boolean;
   vacinasEmDia: boolean;
   observacoes: string;
+  /** E1464: peso em kg, opcional (null = não informado). */
+  pesoKg: number | null;
 }
 
 function limpar(v: unknown, max: number): string | null {
@@ -46,7 +49,9 @@ export function validarFichaPet(raw: unknown): { ok: true; ficha: FichaPet } | {
   if (observacoes === null) return { ok: false, error: "Observações: até 200 letras." };
   if (typeof r.castrado !== "boolean" || typeof r.vacinasEmDia !== "boolean")
     return { ok: false, error: "Diga se o pet é castrado e se as vacinas estão em dia." };
-  return { ok: true, ficha: { nome, especie, porte, idadeAnos: idade, raca, castrado: r.castrado, vacinasEmDia: r.vacinasEmDia, observacoes } };
+  const peso = validarPesoPet(r.pesoKg);
+  if (!peso.ok) return peso;
+  return { ok: true, ficha: { nome, especie, porte, idadeAnos: idade, raca, castrado: r.castrado, vacinasEmDia: r.vacinasEmDia, observacoes, pesoKg: peso.pesoKg } };
 }
 
 /** Cabe mais um pet na conta? (limite de 3, igual ao do anúncio). */

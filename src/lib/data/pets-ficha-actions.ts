@@ -12,6 +12,8 @@ import {
 import { PHOTO_MAX_BYTES, tipoRealFotoPorMagicBytes } from "@/lib/upload-limits";
 import { reconverterFotoParaWebp } from "@/lib/foto-reconversao";
 import { consumirLimite, DIA } from "@/lib/limites";
+import { estadoVacinacao, validarValidadeCarteira, type EstadoVacinacao } from "@/lib/anuncio/ficha-pet-vacina";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,6 +27,9 @@ export interface PetSalvo extends FichaPet {
   id: string;
   fotos: ImagemPet[];
   carteira: ImagemPet | null;
+  /** E1464: a validade da carteira informada pelo morador (ISO), e o estado da vacina lido no servidor. */
+  validaAte: string | null;
+  vacinacao: EstadoVacinacao;
 }
 
 type Linha = {
@@ -39,13 +44,15 @@ type Linha = {
   observacoes: string;
   fotos: string[] | null;
   carteira_vacina: string | null;
+  peso_kg: number | string | null;
+  carteira_valida_ate: string | null;
 };
 
-const COLUNAS = "id, nome, especie, porte, idade_anos, raca, castrado, vacinas_em_dia, observacoes, fotos, carteira_vacina";
+const COLUNAS = "id, nome, especie, porte, idade_anos, raca, castrado, vacinas_em_dia, observacoes, fotos, carteira_vacina, peso_kg, carteira_valida_ate";
 
 type Cliente = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
-function paraPet(l: Linha, urls: Map<string, string>): PetSalvo {
+function paraPet(l: Linha, urls: Map<string, string>, hoje: string = hojeEmBrasilia()): PetSalvo {
   const imagem = (c: string): ImagemPet | null => (urls.has(c) ? { caminho: c, url: urls.get(c)! } : null);
   return {
     id: l.id,
@@ -59,6 +66,9 @@ function paraPet(l: Linha, urls: Map<string, string>): PetSalvo {
     observacoes: l.observacoes,
     fotos: (l.fotos ?? []).map(imagem).filter((i): i is ImagemPet => !!i),
     carteira: l.carteira_vacina ? imagem(l.carteira_vacina) : null,
+    pesoKg: l.peso_kg == null ? null : Number(l.peso_kg),
+    validaAte: l.carteira_valida_ate ?? null,
+    vacinacao: estadoVacinacao({ vacinasEmDia: l.vacinas_em_dia, temCarteira: !!l.carteira_vacina, validaAte: l.carteira_valida_ate ?? null, hoje }),
   };
 }
 
@@ -105,6 +115,7 @@ export async function salvarPet(raw: unknown): Promise<{ ok: true; pets: PetSalv
     castrado: f.castrado,
     vacinas_em_dia: f.vacinasEmDia,
     observacoes: f.observacoes,
+    peso_kg: f.pesoKg,
   }).select(COLUNAS).single();
   if (error || !nova) return { ok: false, error: "Não foi possível salvar o pet. Tente de novo." };
   // O pet salvo entra na lista na hora (com as linhas de foto e carteira), sem depender de uma nova leitura.
@@ -189,9 +200,29 @@ export async function removerImagemPet(petId: string, caminho: string): Promise<
   if (!dono || !caminhoFotoPetValido(caminho, dono.uid)) return { ok: false, error: "Imagem não encontrada." };
   const ehCarteira = dono.carteira === caminho;
   if (!ehCarteira && !dono.fotos.includes(caminho)) return { ok: false, error: "Imagem não encontrada." };
-  const mudanca = ehCarteira ? { carteira_vacina: null } : { fotos: dono.fotos.filter((c) => c !== caminho) };
+  // E1464: a validade é da carteira — sem a foto, a validade sai junto.
+  const mudanca = ehCarteira ? { carteira_vacina: null, carteira_valida_ate: null } : { fotos: dono.fotos.filter((c) => c !== caminho) };
   const { error } = await supabase.from("pets_inquilino").update(mudanca).eq("id", petId).eq("user_id", dono.uid);
   if (error) return { ok: false, error: "Não foi possível remover." };
   await supabase.storage.from(BUCKET_FOTOS_PET).remove([caminho]);
+  return { ok: true, pets: (await meusPets()) ?? [] };
+}
+
+/**
+ * E1464: a validade da carteira de vacinação (informada pelo morador). Só com a foto da carteira já enviada, pelo dono
+ * do pet, validada aqui (data real, de 2 anos atrás a 3 anos à frente, no dia de Brasília). Vazio limpa a validade.
+ */
+export async function salvarValidadeCarteira(petId: string, validaAte: string): Promise<{ ok: true; pets: PetSalvo[] } | { ok: false; error: string }> {
+  if (typeof petId !== "string" || !UUID_RE.test(petId)) return { ok: false, error: "Pet inválido." };
+  const v = validarValidadeCarteira(validaAte, hojeEmBrasilia());
+  if (!v.ok) return v;
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Sem conexão com o banco." };
+  const dono = await donoDoPet(supabase, petId);
+  if (dono === "falhou") return { ok: false, error: MSG_PET_SEM_LEITURA };
+  if (!dono) return { ok: false, error: "Pet não encontrado na sua conta." };
+  if (!dono.carteira) return { ok: false, error: "Envie primeiro a foto da carteira." };
+  const { error } = await supabase.from("pets_inquilino").update({ carteira_valida_ate: v.validaAte }).eq("id", petId).eq("user_id", dono.uid);
+  if (error) return { ok: false, error: "Não foi possível salvar a validade. Tente de novo." };
   return { ok: true, pets: (await meusPets()) ?? [] };
 }

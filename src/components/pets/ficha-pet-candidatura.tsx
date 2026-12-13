@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PawPrint, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fichaPetsDaCandidatura, resumoFichaPets, type FichaPetsCandidatura } from "@/lib/data/pets-candidatura";
+import { TEXTO_VALIDADE_PARA_O_DONO } from "@/lib/anuncio/ficha-pet-vacina";
 
 type Alvo = { leadId: string } | { propertyId: string; tenantId: string };
 
@@ -80,6 +81,8 @@ export function FichaPetCandidatura({ alvo, resumo: resumoInicial, className }: 
                   <p className="font-medium text-ink">
                     {p.nome} <span className="font-normal text-muted">({p.especie}, porte {p.porte})</span>
                   </p>
+                  {/* E1464: a linha com o peso e o estado da vacina, com a nota de que a validade é a informada pelo morador. */}
+                  <p className="text-[13px] text-muted" data-testid="ficha-pet-linha">{p.linha}</p>
                   <p
                     className={p.conferencia.ok ? "mt-1 text-[13px] font-medium text-forest" : "mt-1 text-[13px] font-medium text-amber-800"}
                     data-testid="ficha-pet-conferencia"
@@ -105,6 +108,13 @@ export function FichaPetCandidatura({ alvo, resumo: resumoInicial, className }: 
                         </a>
                       ))}
                     </div>
+                  )}
+                  <p className="mt-2 text-[13px]" data-testid="ficha-pet-vacinacao" data-estado={p.vacinacao.chave}>
+                    <span className={p.vacinacao.ok ? "font-medium text-forest" : "font-medium text-ink"}>{p.vacinacao.rotulo}</span>
+                    <span className="text-muted"> · {p.vacinacao.detalhe}</span>
+                  </p>
+                  {(p.vacinacao.chave === "valida" || p.vacinacao.chave === "a_vencer" || p.vacinacao.chave === "vencida") && (
+                    <p className="text-xs text-muted">{TEXTO_VALIDADE_PARA_O_DONO}</p>
                   )}
                   <p className="mt-2 text-[13px]">
                     {p.carteira ? (

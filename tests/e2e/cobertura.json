@@ -6612,6 +6612,14 @@
         "t73-pets-ficha"
       ]
     },
+    "src/lib/data/pets-ficha-actions.ts#salvarValidadeCarteira": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2469-minha-conta-f4-pets"
+      ]
+    },
     "src/lib/data/planos-actions.ts#definirAccountType": {
       "personas": [
         "proprietario",
