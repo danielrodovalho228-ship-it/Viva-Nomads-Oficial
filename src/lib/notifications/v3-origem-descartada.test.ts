@@ -182,7 +182,11 @@ test("V6 a migração 0408 acrescenta descartado_em, com aplicar idempotente e r
   assert.match(aplicar, /'0408_alerta_busca_descartado_v3'/);
   assert.match(aplicar, /where not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000408'\)/);
   assert.match(readFileSync("supabase/producao/rollback/0408_rollback.sql", "utf8"), /drop column if exists descartado_em/);
-  // Renumerada de 0395 para 0408 (ordem do Gerente: a 0395 fica com o #4591; a 0396 está no #4610). Nada da 0395 fica.
-  for (const velho of ["supabase/migrations/0395_alerta_busca_descartado_v3.sql", "supabase/producao/aplicar-0395.sql", "supabase/producao/rollback/0395_rollback.sql"])
-    assert.ok(!existsSync(velho), velho);
+  // Renumerada de 0395 para 0408 (ordem do Gerente: a 0395 fica com o #4591; a 0396 está no #4610). Nada da V3 fica na 0395.
+  // ASSERÇÃO ALTERADA (junção com a principal 4cd91a9d8): a 0395 do #4591 (E1434) já está na principal, com o seu aplicar e
+  // o seu rollback; o que se exige agora é que a migração da V3 não exista com o número velho e que nenhum ficheiro da 0395
+  // toque no descartado_em.
+  assert.ok(!existsSync("supabase/migrations/0395_alerta_busca_descartado_v3.sql"), "0395_alerta_busca_descartado_v3.sql");
+  for (const f of ["supabase/producao/aplicar-0395.sql", "supabase/producao/rollback/0395_rollback.sql"])
+    if (existsSync(f)) assert.doesNotMatch(readFileSync(f, "utf8"), /descartado_em/, f);
 });
