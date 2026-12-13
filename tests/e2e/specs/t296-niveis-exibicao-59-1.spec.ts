@@ -213,7 +213,8 @@ test.describe("T296 — Adendo 59.1, Parte A: níveis na tela", () => {
       await page.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=comodidades#nivel-cadastro`, { waitUntil: "domcontentloaded" });
       const bloco = page.getByTestId("nivel-cadastro");
       await expect(bloco.getByTestId("nivel-cadastro-agora")).toHaveAttribute("data-nivel", "essencial", { timeout: 30_000 });
-      await expect(bloco.getByTestId("nivel-cadastro-agora")).toContainText("Agora: Essencial");
+      // Asserção alterada (E1436 fatia central, 13/12: o porquê do nível nos textos do mockup e1436).
+      await expect(bloco.getByTestId("nivel-cadastro-agora")).toContainText("Hoje o seu anúncio está em Essencial");
       await expect(bloco.getByTestId("nivel-cadastro-falta")).toHaveAttribute("data-proximo", "conforto");
       // E141: subir de nível é opcional (antes, "Para chegar a Conforto").
       await expect(bloco).toContainText("Subir para Conforto · opcional");

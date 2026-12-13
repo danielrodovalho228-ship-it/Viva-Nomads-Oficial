@@ -210,7 +210,8 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       // O "Resolver" da linha volta ao bloco; completo, o padrão mínimo sai da lista.
       await page.getByTestId("conferencia-resolver-detalhes").click();
       // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre a parte 2.
-      await expect(page.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
+      // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só; o "Resolver" leva à parte do padrão mínimo).
+      await expect(page.getByTestId("v2-parte-2")).toBeInViewport({ timeout: 20_000 });
       await confirmarPadraoMinimo(page);
       await continuarAte(page, "comodidades", "revisao");
       // Completo: a linha do padrão mínimo some; o que ainda falta no rascunho de teste continua listado ao lado.

@@ -51,7 +51,8 @@ test.describe("T705 — E263-A: condições de pets do dono", () => {
       if ((await toggle.getAttribute("aria-checked")) === "true") await toggle.click();
       await expect(toggle).toHaveAttribute("aria-checked", "false");
       await expect(p.getByTestId("pets-regras")).toHaveCount(0);
-      await expect(p.getByTestId("v2-grupo-pets")).toHaveCount(0);
+      // Asserção alterada (E1436 fatia central, 13/12: as condições abrem logo abaixo da regra, v2-junto-pets, sem grupo).
+      await expect(p.getByTestId("v2-junto-pets")).toHaveCount(0);
       await toggle.click();
       await abrirGrupoRegras(p, "pets");
       const bloco = p.getByTestId("pets-regras");

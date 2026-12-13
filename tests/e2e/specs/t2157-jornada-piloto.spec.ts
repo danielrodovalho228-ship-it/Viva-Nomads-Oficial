@@ -221,7 +221,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await p.getByTestId("cadastro-banheiros").fill("1");
     await p.getByTestId("cadastro-capacidade").fill("2");
     await p.getByTestId("cadastro-area").fill("40");
-    await continuar.click();
+    // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só: os detalhes e as comodidades são a mesma tela; o "Continuar"
+    // só sai dela no fim, para as Regras).
 
     // Passo 5: Comodidades — internet, declaração das câmeras, padrão mínimo e a ficha "O que tem dentro".
     await noPasso(p, "comodidades");

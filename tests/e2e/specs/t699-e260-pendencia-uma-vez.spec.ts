@@ -205,7 +205,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       await p.getByTestId("conferencia-resolver-detalhes").click();
       // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2)
       // e os 12 itens marcam-se um a um (o "Confirmo todos" saiu com o protótipo); cada marca grava sozinha.
-      await expect(p.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
+      // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só; o "Resolver" leva à parte do padrão mínimo).
+      await expect(p.getByTestId("v2-parte-2")).toBeInViewport({ timeout: 20_000 });
       await confirmarPadraoMinimo(p);
       await expect(p.getByTestId("conforto-salvamento")).toHaveAttribute("data-estado", "salvo", { timeout: 20_000 });
       await expect.poll(() => confirmadosNoBanco(id), { timeout: 20_000 }).toBe(CHAVES_CONFORTO.length);

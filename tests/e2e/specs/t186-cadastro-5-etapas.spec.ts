@@ -192,8 +192,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox").click();
       await expect(page.getByTestId("v2-sugerida-mesa_trabalho")).toHaveCount(0);
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o aviso dos metadados mora no grupo fechado "Leitura das fotos" (W-1).
-      await page.getByTestId("v2-grupo-ia").locator(":scope > summary").click();
-      await expect(page.getByTestId("aviso-metadados")).toBeVisible();
+      // Asserção alterada (E1436 fatia central, 13/12: a análise das fotos está aberta no passo, como no mockup e1436).
+      await expect(page.getByTestId("fotos-analise").getByTestId("aviso-metadados")).toBeVisible();
       // Q7: a frase dos metadados é uma linha de texto só (não vira colunas).
       expect(await page.getByTestId("aviso-metadados").evaluate((el) => getComputedStyle(el).display)).toBe("block");
       await semRolagemLateral(page);
@@ -219,7 +219,7 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await camposDentroDoCartao(page, "v2-detalhes");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-4-detalhes-${largura}.png`, fullPage: true });
-      await continuar.click();
+      // Asserção alterada (E1436 fatia central, 13/12: detalhes e comodidades são uma tela só no Passo 4; não há Continuar entre eles).
 
       // ── Passo 5: Comodidades ────────────────────────────────────────────
       await noPasso(page, "comodidades");

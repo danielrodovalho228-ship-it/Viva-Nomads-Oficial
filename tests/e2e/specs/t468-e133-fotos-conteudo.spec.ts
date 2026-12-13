@@ -177,7 +177,8 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await abrirPassoFotos(p);
-    await p.getByTestId("v2-grupo-video").locator("summary").click();
+    // Asserção alterada (E1436 fatia central, 13/12: o vídeo é uma secção aberta do Passo 3, sem grupo para abrir).
+    await p.getByTestId("bloco-video").scrollIntoViewIfNeeded();
     const link = p.getByTestId("video-link");
     const erro = p.getByTestId("video-link-erro");
     await link.fill("https://example.com/video.mp4");
