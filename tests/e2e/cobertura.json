@@ -1123,6 +1123,15 @@
         "t1460-varredura-bloco522"
       ]
     },
+    "/dashboard/anunciar": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t183-telas-logadas-390",
+        "t2478-menu-destinos"
+      ]
+    },
     "/dashboard/assinatura": {
       "personas": [
         "proprietario"
