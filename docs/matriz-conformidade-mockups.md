@@ -818,3 +818,16 @@ Referências: `menus-laterais-celular.html` e `menu-destinos-celular.html`, apro
 - já existem: `/dashboard/favoritos`, `/dashboard/buscas`, `/dashboard/imoveis`, `/dashboard/pedidos`, `/dashboard/verificacao`, `/dashboard/notificacoes`, `/dashboard/assinatura`;
 - a vigiar: `/favoritos` existe também na área pública, o que pode dar destino duplicado;
 - sem rota: Configurações, Avalie o aplicativo e Dados fiscais.
+
+## Pista 4 — ronda 5 (13/12): ferramentas F3, F4 e F5 (mockup actual `9ccb6fc4` + `65c75e6b`)
+
+**Correcção:** a ronda 4 usou a versão `052c8193` das ferramentas. A tela 1 mudou depois (4 grupos e 20 ferramentas), por isso o veredito da tela 1 passa para o #4682. As telas 2 e 3 do mockup não mudaram. A tela 4 só mudou na largura das barras, e o veredito do #4665 mantém-se.
+
+| Mockup | Telas | PR | Estado |
+|---|---|---|---|
+| `ferramentas-proprietario-celular` | 5–8 (Ganhos, Agenda, Recibos, Resumo do mês) | #4674 (F3) | Não conforme |
+| `ferramentas-proprietario-celular` / `-desktop` | 9, 10, 11 · d4, d5 (Comparar, Preço Justo, sem casas) | #4676 (F4) | Não conforme |
+| `ferramentas-proprietario-celular` / `-desktop` | 1, 11 · d1 (os quatro grupos) | #4682 (F5) | Parcial: grupos, nomes e ordem certos; forma e fotos não |
+| `ferramentas-proprietario-celular` | 12–22 · d6–d8 | sem PR revisto | Por rever |
+
+Quatro entradas da fonte das ferramentas apontam para âncoras que não existem (`#preco-justo`, `#resumo`, `#desempenho`, `#mensagens-programadas`). Isto dá destinos duplicados, e a varredura menu → destino tem de o apanhar.
