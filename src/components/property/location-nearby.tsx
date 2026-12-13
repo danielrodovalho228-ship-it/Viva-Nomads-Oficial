@@ -142,7 +142,7 @@ export function LocationNearby({ property }: { property: Property }) {
           </div>
           {/* E1454 fatia 3: a linha do motivo (tocar para trocar); a troca reordena o bloco na hora. */}
           {motivo.pronto && (
-            <MotivoDoPerto motivos={motivo.motivos} saudeConsentida={motivo.saudeConsentida} logado={motivo.logado} onGuardar={motivo.guardar} />
+            <MotivoDoPerto motivos={motivo.motivos} saudeConsentida={motivo.saudeConsentida} logado={motivo.logado} aparelho={motivo.aparelho} onGuardar={motivo.guardar} />
           )}
           {categorias.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoria" data-testid="perto-filtros">

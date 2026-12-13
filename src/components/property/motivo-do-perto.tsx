@@ -17,12 +17,15 @@ export function MotivoDoPerto({
   motivos,
   saudeConsentida,
   logado,
+  aparelho = true,
   onGuardar,
 }: {
   motivos: readonly string[] | null;
   saudeConsentida: boolean;
   logado: boolean;
-  onGuardar: (motivos: string[], consentimentoSaude: boolean) => Promise<{ ok: boolean; erro?: string }>;
+  /** Sem sessão: o navegador guarda a escolha? (defeito do Zeus, 14/12: a promessa só quando é verdade). */
+  aparelho?: boolean;
+  onGuardar: (motivos: string[], consentimentoSaude: boolean) => Promise<{ ok: boolean; erro?: string; soNestaVisita?: boolean }>;
 }) {
   const base = useId();
   const inicial = Array.from({ length: MAX_MOTIVOS }, (_, n) => motivos?.[n] ?? "");
@@ -31,10 +34,15 @@ export function MotivoDoPerto({
   const [erro, setErro] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const [soNestaVisita, setSoNestaVisita] = useState(false);
 
   const rotulo = rotuloDosMotivos(motivos);
   const titulo = rotulo ? `Motivo da estadia: ${rotulo}` : "Qual é o motivo da estadia?";
-  const resumo = logado ? "Tocar para trocar. A troca muda o bloco e vale no perfil." : "Tocar para trocar. A troca muda o bloco e fica neste aparelho.";
+  const resumo = logado
+    ? "Tocar para trocar. A troca muda o bloco e vale no perfil."
+    : aparelho
+      ? "Tocar para trocar. A troca muda o bloco e fica neste aparelho."
+      : "Tocar para trocar. Este navegador não deixa guardar a escolha: a troca vale só nesta visita.";
   const temSaude = escolhas.includes("tratamento_medico");
 
   const escolher = (n: number, valor: string) => {
@@ -56,7 +64,10 @@ export function MotivoDoPerto({
     const r = await onGuardar(lista, temSaude && consentimento).catch(() => ({ ok: false, erro: "Não foi possível salvar agora. Tente de novo." }));
     setGuardando(false);
     if (!r.ok) setErro(r.erro ?? "Não foi possível salvar agora. Tente de novo.");
-    else setGuardado(true);
+    else {
+      setSoNestaVisita("soNestaVisita" in r && r.soNestaVisita === true);
+      setGuardado(true);
+    }
   };
 
   return (
@@ -106,7 +117,7 @@ export function MotivoDoPerto({
           )}
           {guardado && !erro && (
             <p role="status" className="text-sm text-forest" data-testid="motivo-guardado">
-              Motivo salvo. O bloco já está na ordem nova.
+              {soNestaVisita ? "O bloco já está na ordem nova, só nesta visita: este navegador não deixa guardar a escolha." : "Motivo salvo. O bloco já está na ordem nova."}
             </p>
           )}
           <div>
