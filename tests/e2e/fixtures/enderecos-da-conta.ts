@@ -32,6 +32,11 @@ export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   { rota: "/dashboard/conta/ajuda", destino: "/dashboard/conta/ajuda", h1: "Ajuda", menu: null, decisao: "E493: a Ajuda tem tela, mas não entra na lista da Conta" },
   { rota: "/dashboard/conta/excluir", destino: "/dashboard/conta/excluir", h1: "Sair da Viva", menu: "privacidade", decisao: "A8: subtela de Privacidade, no endereço de antes" },
   { rota: "/dashboard/conta/plano", destino: "/dashboard/conta/plano", h1: "Pagamentos", menu: "pagamentos", decisao: "E224: Conta › Plano mora em Pagamentos" },
+  // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13, que ainda não existem em produção
+  // (LACUNAS_DO_MAPA). Até chegarem, abrem a seção que faz o papel.
+  { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Pagamentos", menu: "pagamentos", decisao: "E1427 produção: tela 10 do mapa, por construir; mostra Pagamentos" },
+  { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/seguranca", h1: "Segurança e verificações", menu: "seguranca", decisao: "E1427 produção: tela 12 do mapa, por construir; vai a Segurança e verificações" },
+  { rota: "/dashboard/conta/dados-fiscais", destino: "/dashboard/conta/dados-fiscais", h1: "Meus dados", menu: "dados", decisao: "E1427 produção: tela 13 do mapa, por construir; mostra Meus dados" },
 ];
 
 /** Endereço que não é seção nem apelido: a tela de "Página não encontrada" do painel. */

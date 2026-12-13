@@ -30,6 +30,8 @@ export const CHAVES_AMBIENTE: readonly ChaveAmbiente[] = [
   { nome: "COBRANCA_MENSAL_ATIVA", rotulo: "Cobrança mensal de contratos de 91 a 180 dias: cronograma, livro e lembretes (só com o parecer da Dra. Beatriz)", variavel: "NEXT_PUBLIC_COBRANCA_MENSAL_ATIVA" },
   { nome: "FORMA_PAGAMENTO_DONO_ATIVA", rotulo: "Forma de pagamento (bloco, mensal ou ambos) escolhida pelo dono no anúncio, nas faixas de 30–90 e 91–180 dias (só a parte neutra; atraso e encargos seguem travados até o parecer da Dra. Beatriz)", variavel: "NEXT_PUBLIC_FORMA_PAGAMENTO_DONO_ATIVA" },
   { nome: "CAUCAO_PRAZOS_ATIVA", rotulo: "Prazos da caução: parecer em 7 dias, devolução em 30 (só com o parecer da Dra. Beatriz)", variavel: "NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA" },
+  { nome: "CAUCAO_CUSTODIA_ATIVA", rotulo: "Caução guardada e devolvida pelo termo do acerto: lugar da cláusula e ordem de libertação (só com o parecer jurídico)", variavel: "NEXT_PUBLIC_CAUCAO_CUSTODIA_ATIVA" },
+  { nome: "DIVISAO_NA_ORIGEM_ATIVA", rotulo: "Pagamento pela plataforma com divisão na origem: lugar da cláusula e plano das parcelas (só com o CNPJ e os pareceres)", variavel: "NEXT_PUBLIC_DIVISAO_NA_ORIGEM_ATIVA" },
   { nome: "PRE_ACEITACAO_72H_ATIVA", rotulo: "Pré-aceitação de 72 horas para concluir o contrato (lembretes, expiração sem punição, até 2 reaberturas)", variavel: "NEXT_PUBLIC_PRE_ACEITACAO_72H_ATIVA" },
   { nome: "VISTORIA_PARECER_14", rotulo: "Parecer jurídico do item 14 (avaliação do imóvel)", variavel: "NEXT_PUBLIC_VISTORIA_PARECER_14" },
   { nome: "LINKEDIN_CONECTAR_ATIVO", rotulo: "Conectar LinkedIn (selo de confiança)", variavel: "NEXT_PUBLIC_LINKEDIN_CONECTAR_ATIVO" },

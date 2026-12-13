@@ -12,9 +12,8 @@ const STUBS = {
   "server-only": `export {};`,
   "@/lib/supabase/server": `export async function createClient() { return globalThis.__e1425Sessao ?? null; }`,
   "@/lib/supabase/admin": `export function createAdminClient() { return globalThis.__e1425Admin ?? null; }`,
-  "@/components/brand-image": H + `export const BrandImage = ({ src, alt, className }) => h("img", { src, alt, className });`,
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
-  "lucide-react": `export const Wallet = () => null; export const ArrowRight = () => null; export const CalendarDays = () => null; export const ChevronRight = () => null; export const Plus = () => null;`,
+  "lucide-react": `export const Wallet = () => null; export const ArrowRight = () => null; export const CalendarDays = () => null; export const ChevronRight = () => null;`,
 };
 
 export async function resolve(spec, ctx, next) {

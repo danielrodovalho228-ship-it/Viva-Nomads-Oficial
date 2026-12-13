@@ -8,20 +8,15 @@
    • EP2 a escolha conta a qualificação do rascunho, como Meus imóveis (E498);
    • T2 cada linha da escolha leva ao destino DAQUELA casa.
   Roda: node --test src/lib/painel/e4687-destinos-pista3.test.ts
+  Junção com a main pós-#4618 (decisão do Gerente, opção B, 13/12): a tela 6 fica a da main (lib/menu-unico/escolher-casa);
+  as travas da escolha da casa deste ficheiro saíram com o módulo do #4687. Ficam as da tela 7.
 */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { register } from "node:module";
 import { test } from "node:test";
-import { createElement as h } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { hrefPassoDoRascunho } from "../anuncio/destino-pendencia.ts";
 import { linhaDaOcupacao } from "./ocupacao-meus-imoveis.ts";
-import { linhasDaEscolha, type CasaDaEscolha } from "./escolher-casa.ts";
 
-register("./e1425-harness/loader.mjs", import.meta.url);
-const { EscolherCasa } = await import("../../components/painel/escolher-casa.tsx");
 
 const HOJE = new Date("2026-12-12T15:00:00Z");
 const casa = { availableFrom: "2026-01-01", minPeriodDays: 30 };
@@ -51,16 +46,4 @@ test("P3-P2/P3: Meus imóveis lê desde o dia de Brasília e passa as faixas daq
   assert.match(fonte, /const desde = new Intl\.DateTimeFormat\("en-CA", \{ timeZone: "America\/Sao_Paulo",/);
   assert.match(fonte, /lerOcupacao\([^;]*\{ desde \}\)/);
   assert.match(fonte, /linhaDaOcupacao\(p, faixas\.get\(p\.id\) \?\? \[\], hoje\)/);
-});
-
-test("P3-EP2: a escolha conta a qualificação do rascunho, como Meus imóveis", () => {
-  const fonte = fonteSemComentarios(readFileSync("src/app/(dashboard)/dashboard/imoveis/editar/page.tsx", "utf8"));
-  assert.match(fonte, /prontidaoDosImoveis\(supabase, user\.id, rascunhos, \{ qualificacaoDoRascunho: true \}\)/);
-});
-
-test("P3-T2: cada linha da escolha leva ao destino daquela casa", () => {
-  const c = (x: Partial<CasaDaEscolha> & { id: string }): CasaDaEscolha => ({ title: "Casa", status: "active", totalPorMes: 3600, ...x });
-  const html = renderToStaticMarkup(h(EscolherCasa, { linhas: linhasDaEscolha([c({ id: "a1" }), c({ id: "r1", status: "draft" })], {}) }));
-  const hrefs = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]).filter((a) => a.includes('data-testid="escolher-casa-linha"')).map((a) => /href="([^"]+)"/.exec(a)?.[1]);
-  assert.deepEqual(hrefs, ["/dashboard/imoveis/a1/editar", hrefPassoDoRascunho("r1")]);
 });

@@ -19,7 +19,8 @@ test("E391 (1): cada saída da conta passa o escopo (nenhum signOut() sem argume
   // E1321: o "Sair" (menu da Conta e casca do painel) passou para a saída de facto do E1319 (sairDeFacto), que leva o
   // escopo do Sair; E1319: a das 24h também (terminarSessaoPorTempo, escopo das 24h). Uma sequência, o escopo de cada um.
   assert.match(ler("src/components/account/use-sair.ts"), /await sairDeFacto\(supabase\.auth\)/);
-  assert.match(ler("src/components/layout/dashboard-shell.tsx"), /await sairDeFacto\(supabase\.auth\)/);
+  // Asserção alterada (E1427): a saída da casca mora em lib/sessao/sair-da-casca.ts (painel e páginas públicas com sessão).
+  assert.match(ler("src/lib/sessao/sair-da-casca.ts"), /await sairDeFacto\(supabase\.auth\)/);
   const saida = ler("src/lib/sessao/terminar-sessao.ts");
   assert.match(saida, /auth\.signOut\(\{ scope: escopo \}\)/);
   assert.match(saida, /return terminarDeFacto\(auth, ESCOPO_EXPIRACAO_24H, doc\);/);
