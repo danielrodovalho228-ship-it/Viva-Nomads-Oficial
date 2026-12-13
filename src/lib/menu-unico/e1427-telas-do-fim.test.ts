@@ -66,3 +66,23 @@ test("tela 15 — Fale com a Viva: os quatro temas, a equipe com os prazos da fo
   assert.match(fonte, /Emergência de verdade/);
   assert.match(fonte, /Enviar mensagem à equipe/);
 });
+
+test("tela 16 — Avalie o aplicativo: as estrelas, o convite e Avaliar agora, que abre a loja noutra aba", () => {
+  assert.equal(T.HREF_TELA_AVALIE, "/dashboard/avalie-o-aplicativo");
+  confereTela(pagina(T.HREF_TELA_AVALIE), "tela-avalie");
+  assert.equal(T.TITULO_AVALIE, "Gostas da Viva?");
+  assert.equal(T.TEXTO_AVALIE, "A tua avaliação ajuda outros moradores e proprietários a encontrarem a Viva.");
+  assert.equal(T.TEXTO_LOJA, "Ao tocar em Avaliar agora, a loja do teu celular abre na página da Viva. Nada é publicado sem passares por lá.");
+  // A loja é a mesma da faixa "Abrir no app".
+  assert.equal(T.HREF_LOJA_DA_VIVA, "https://play.google.com/store/apps/details?id=br.com.vivanomads.app");
+  assert.ok(ler("src/components/app/links-do-app.tsx").includes(T.HREF_LOJA_DA_VIVA));
+  const fonte = fonteSemComentarios(ler(pagina(T.HREF_TELA_AVALIE)));
+  assert.match(fonte, /href=\{HREF_LOJA_DA_VIVA\}/);
+  assert.match(fonte, /target="_blank"/);
+  assert.match(fonte, /rel="noopener noreferrer"/);
+  assert.match(fonte, /Avaliar agora/);
+  assert.match(fonte, /centro/, "título e convite centrados, como no mockup");
+  // Cinco estrelas, só desenho (nada é avaliado aqui).
+  assert.match(fonte, /Array\.from\(\{ length: 5 \}/);
+  assert.match(fonte, /aria-hidden/);
+});

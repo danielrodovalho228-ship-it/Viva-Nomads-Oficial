@@ -28,3 +28,12 @@ export const TEXTO_EMERGENCIA = "Gás, fogo ou perigo: liga 193 ou 190 primeiro.
 
 /** "Enviar mensagem à equipe": a conversa e o chamado que já existem (Fale com a Viva, E84). */
 export const HREF_ENVIAR_MENSAGEM = HREF_FALE_COM_A_VIVA;
+
+/* Tela 16 — Avalie o aplicativo: o item do fim do menu deles, na versão da Viva. */
+
+export const HREF_TELA_AVALIE = "/dashboard/avalie-o-aplicativo";
+export const TITULO_AVALIE = "Gostas da Viva?";
+export const TEXTO_AVALIE = "A tua avaliação ajuda outros moradores e proprietários a encontrarem a Viva.";
+export const TEXTO_LOJA = "Ao tocar em Avaliar agora, a loja do teu celular abre na página da Viva. Nada é publicado sem passares por lá.";
+/** A loja do aplicativo: a mesma da faixa "Abrir no app" (components/app/links-do-app.tsx). */
+export const HREF_LOJA_DA_VIVA = "https://play.google.com/store/apps/details?id=br.com.vivanomads.app";
