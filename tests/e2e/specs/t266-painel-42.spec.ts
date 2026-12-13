@@ -173,10 +173,11 @@ test.describe("T266 — Painel do Prompt 42", () => {
       // E292-bis: o simulador PF × PJ saiu do hub (a Viva não calcula imposto com regra própria).
       await expect(page.locator('main a[href="/dashboard/simulador"]').first()).toBeVisible({ timeout: 25_000 });
       await expect(page.locator('main a[href="/dashboard/tributacao"]')).toHaveCount(0);
-      // Grades de caixas com número par em cada grupo. Exceção desde o E495 (Recibos e notas saiu de Ferramentas):
-      // Análise & cálculo, o 1º grupo, tem 3.
+      // Grades de caixas com número par em cada grupo. Asserção alterada (E1467, #4640, já na main: o cartão "Ganhos" entrou
+      // em Análise & cálculo e a grade voltou a 2×2; a main não varreu esta spec): a exceção do E495 (o 1º grupo com 3)
+      // acabou, e o 1º grupo passa a ter 4, exato; os outros seguem pares.
       const porGrupo = await page.getByTestId("ferramentas-grupo").evaluateAll((gs) => gs.map((g) => g.querySelectorAll('[data-testid="ferramenta-card"]').length));
-      expect(porGrupo[0]).toBe(3);
+      expect(porGrupo[0]).toBe(4);
       for (const n of porGrupo.slice(1)) expect(n % 2).toBe(0);
       await semRolagemLateral(page);
       await page.context().close();
