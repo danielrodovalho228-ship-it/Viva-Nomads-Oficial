@@ -15,7 +15,8 @@ const ids: Record<string, string> = {};
 
 /** Rótulo e href da aba acesa (aria-current=page) no menu visível do parceiro. */
 async function acesa(page: Page, largura: number): Promise<{ rotulo: string; href: string }[]> {
-  const menu = largura === 1280 ? page.getByTestId("abas-parceiro") : page.getByRole("navigation", { name: "Navegação principal" });
+  void largura;
+  const menu = page.getByRole("navigation", { name: "Navegação principal" });
   return menu.locator('a[aria-current="page"]').evaluateAll((as) => as.filter((a) => (a as HTMLElement).offsetParent).map((a) => ({ rotulo: (a.textContent ?? "").trim(), href: a.getAttribute("href") ?? "" })));
 }
 
@@ -38,7 +39,9 @@ test.describe("T900 — menu do parceiro: Início certo e a área atual acesa", 
     await apagarContas([ids.pessoa]);
   });
 
-  for (const w of [1280, 390] as const) {
+  // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram (tudo no ≡); a aba acesa só existe na barra
+  // de baixo do celular.
+  for (const w of [390] as const) {
     test(`a ${w} px`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
@@ -53,7 +56,7 @@ test.describe("T900 — menu do parceiro: Início certo e a área atual acesa", 
       await expect.poll(() => acesa(p, w), { timeout: 15_000 }).toEqual([{ rotulo: "Início", href: "/dashboard/parceiro#inicio" }]);
 
       // E459: o Início leva ao topo do painel do parceiro, não ao /dashboard do dono.
-      const menu = w === 1280 ? p.getByTestId("abas-parceiro") : p.getByRole("navigation", { name: "Navegação principal" });
+      const menu = p.getByRole("navigation", { name: "Navegação principal" });
       await menu.locator(`a[href="/dashboard/parceiro#inicio"]`).first().click();
       await expect(p).toHaveURL(/\/dashboard\/parceiro#inicio$/);
       await expect(p.locator("#inicio")).toBeInViewport();

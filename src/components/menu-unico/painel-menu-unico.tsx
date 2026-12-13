@@ -128,7 +128,7 @@ export function PainelMenuUnico({
         aria-label="Abrir o menu"
         aria-haspopup="dialog"
         aria-expanded={aberto}
-        aria-controls={idPainel}
+        aria-controls={aberto ? idPainel : undefined}
         className="grid size-11 place-items-center rounded-lg text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
         data-testid="abrir-menu-unico"
       >
@@ -136,22 +136,15 @@ export function PainelMenuUnico({
       </button>
 
       {montado &&
+        aberto &&
         createPortal(
           <>
-            {aberto && (
-              <div
-                className="fixed inset-0 z-[60] bg-ink/40"
-                onClick={() => setAberto(false)}
-                aria-hidden
-                data-testid="menu-unico-veu"
-              />
-            )}
+            <div className="fixed inset-0 z-[60] bg-ink/40" onClick={() => setAberto(false)} aria-hidden data-testid="menu-unico-veu" />
             <div
               id={idPainel}
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              hidden={!aberto}
               className="fixed inset-y-0 right-0 z-[70] w-5/6 max-w-sm overflow-y-auto overscroll-contain bg-surface pb-[env(safe-area-inset-bottom)] text-left"
               data-testid="menu-unico-painel"
             >

@@ -1,3 +1,4 @@
+import { abrirMenuUnico, painelMenu } from "../fixtures/menu-unico";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -33,7 +34,6 @@ async function gravarModo(conta: string, modo: "owner" | "tenant") {
   const { error } = await adm().from("profiles").update({ preferred_mode: modo, papel_ativo: modo === "owner" ? "proprietario" : "morador" }).eq("id", conta);
   if (error) throw error;
 }
-const barraDoDono = (page: Page, w: number) => (w === 390 ? page.getByRole("navigation", { name: "Navegação principal" }) : page.getByTestId("abas-dono"));
 
 /** O Início de quem tem anúncios: o bloco leva aos anúncios, a barra é a do dono, nada de "primeiro imóvel" nem de aviso. */
 async function conferirInicioDeDona(page: Page, w: number, quando: string) {
@@ -43,9 +43,16 @@ async function conferirInicioDeDona(page: Page, w: number, quando: string) {
   await expect(bloco, `${quando}: nunca "primeiro imóvel" para quem tem imóveis`).not.toContainText("Anuncie seu primeiro imóvel");
   await expect(page.getByTestId("inicio-sem-leitura"), `${quando}: sem aviso de leitura falhada`).toHaveCount(0);
   await expect(page.getByTestId("inicio-so-morador"), `${quando}: não é o Início do morador`).toHaveCount(0);
-  const barra = barraDoDono(page, w);
-  // Asserção alterada (E1404, 11/12): a 390 a barra de baixo tem 6 abas (a Conta) e usa o nome curto "Interesse".
-  for (const aba of ["Anúncios", w === 390 ? "Interesse" : "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
+  if (w === 390) {
+    const barra = page.getByRole("navigation", { name: "Navegação principal" });
+    // Asserção alterada (E1404, 11/12): a 390 a barra de baixo tem 6 abas (a Conta) e usa o nome curto "Interesse".
+    for (const aba of ["Anúncios", "Interesse", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
+    return;
+  }
+  // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram; as secções do dono são os grupos do ≡.
+  const menu = await abrirMenuUnico(page, page.getByTestId("topo-dono"));
+  for (const g of ["imoveis", "dinheiro"]) await expect(menu.getByTestId(`menu-unico-grupo-${g}`), `${quando}: grupo ${g}`).toHaveCount(1);
+  await page.keyboard.press("Escape");
 }
 
 async function conferirCartaoDaAvaliacao(page: Page, quando: string) {
@@ -102,23 +109,23 @@ test.describe("T1745 — E1093: as secções do painel do dono continuam lá dep
     await gravarModo(ids.dona, "tenant");
     const p = await entrar(browser, dona.email, senha);
     for (const w0 of LARGURAS) {
-      // Asserção alterada (E1404, 11/12): o avatar do topo (com a troca de modo) saiu do celular; a 390 a troca mora nos
-      // Atalhos da tela Conta. O menu do avatar do celular lê-se a 768, onde o topo segue.
+      // Asserção alterada (E1404, 11/12): o avatar do topo (com a troca de modo) saiu do celular. O menu do celular lê-se
+      // a 768, onde o topo segue.
+      // ASSERÇÃO ALTERADA (E1427, menu único): o "Conta ▾" (com "Modo proprietário") saiu; o que a casca sabe da conta lê-se
+      // no ≡: o grupo "Meus imóveis" só aparece a quem tem imóvel (o mesmo temImovel).
       const w = w0 === 390 ? 768 : w0;
       await largura(p, w);
       await p.unroute(ROTA);
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-      const id = w === 768 ? "conta-morador-celular" : "conta-morador";
-      const botao = w === 768 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
-      const modoProprietario = p.getByTestId(`${id}-modo-proprietario`);
+      const topo = w === 768 ? p.getByTestId("topo-celular") : p.getByTestId("topo-morador");
+      const modoProprietario = painelMenu(p).getByTestId("menu-unico-grupo-imoveis");
       const abrirConta = async () => {
-        if (!(await p.getByTestId(`menu-${id}`).isVisible())) await botao.click();
-        await expect(p.getByTestId(`menu-${id}`)).toBeVisible();
+        if (!(await painelMenu(p).count())) await abrirMenuUnico(p, topo);
       };
       const fecharConta = async () => {
-        if (await p.getByTestId(`menu-${id}`).isVisible()) await botao.click();
+        if (await painelMenu(p).count()) await p.keyboard.press("Escape");
       };
-      await expect(botao).toBeVisible({ timeout: 30_000 });
+      await expect(topo.getByTestId("abrir-menu-unico")).toBeVisible({ timeout: 30_000 });
       // A massa, antes da falha: a casca sabe que a conta tem imóvel.
       await abrirConta();
       await expect(modoProprietario, `a ${w} px, antes da falha`).toBeVisible({ timeout: 15_000 });

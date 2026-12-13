@@ -1,3 +1,4 @@
+import { abrirGrupo, abrirMenuUnico, gruposDoMenu, painelMenu } from "../fixtures/menu-unico";
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -27,15 +28,15 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await apagarContas([ids.dono]);
   });
 
-  test("1–2. computador: abas no topo, Conta ▾, sem barra lateral e sem itens de morador; aba ativa nas subrotas", async ({ browser }) => {
+  // ASSERÇÕES ALTERADAS (E1427, menu único): no computador as abas do topo e o "Conta ▾" saíram — os grupos estão no ≡.
+  test("1–2. computador: faixa com o ≡, sem barra lateral e sem itens de morador à vista; subaba ativa nas subrotas", async ({ browser }) => {
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     const topo = page.getByTestId("topo-dono");
     await expect(topo).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("barra-lateral")).toBeHidden();
-    await expect(topo.getByTestId("abas-dono").locator("a")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
-    await expect(topo.getByTestId("aba-dono-inicio")).toHaveAttribute("aria-current", "page");
+    await expect(topo.getByTestId("abas-dono")).toHaveCount(0);
     await expect(topo.getByTestId("sino-dono")).toBeVisible();
     // Item 4 vale para a NAVEGAÇÃO (topo e barra). O conteúdo da Início (checklist de ativação por papel, Prompt 43) é
     // do PROP-6.
@@ -45,24 +46,24 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     }
     await page.screenshot({ path: `${SAIDA}/t459-inicio-1280.png` });
 
-    await topo.getByTestId("conta-dono").click();
-    const menu = page.getByTestId("menu-conta-dono");
-    await expect(menu.getByRole("menuitem")).toHaveText(["Minha conta", "Modo morador", "Ajuda", "Sair"]); // E176 (D2): o avatar é um atalho curto
+    const menu = await abrirMenuUnico(page, topo);
+    expect((await gruposDoMenu(page)).slice(0, 4)).toEqual(["Início", "Meus imóveis", "Contratos e dinheiro", "Mensagens"]);
+    await expect(await abrirGrupo(page, "imoveis")).toContainText("Anúncios");
+    await expect(menu.getByText(/Modo morador|Ver como/)).toHaveCount(0);
+    await expect(menu.getByRole("button", { name: /Sair/ })).toBeVisible();
     await page.screenshot({ path: `${SAIDA}/t459-conta-1280.png` });
     await page.keyboard.press("Escape");
-    await expect(menu).toHaveCount(0);
+    await expect(painelMenu(page)).toHaveCount(0);
 
     await page.goto("/dashboard/orcamentos", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("aba-dono-interessados")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     const subInteressados = page.getByTestId("subabas-dono");
     // E211 (#1460) pôs "Visitas" nas subabas de Interessados (src/config/nav-dono.test.ts já pede as cinco).
-    await expect(subInteressados.locator("a")).toHaveText(["Interessados", "Orçamentos", "Fechamento", "Pedidos na cidade", "Visitas"]);
+    await expect(subInteressados.locator("a")).toHaveText(["Interessados", "Orçamentos", "Fechamento", "Pedidos na cidade", "Visitas"], { timeout: 30_000 });
     await expect(page.getByTestId("subaba-dono-propostas")).toHaveAttribute("aria-current", "page");
     await page.screenshot({ path: `${SAIDA}/t459-interessados-1280.png` });
 
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("aba-dono-contratos")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-    await expect(page.getByTestId("subabas-dono").locator("a")).toHaveText(["Contratos", "Ganhos", "Caução", "Recibos e notas"]);
+    await expect(page.getByTestId("subabas-dono").locator("a")).toHaveText(["Contratos", "Ganhos", "Caução", "Recibos e notas"], { timeout: 30_000 });
     await expect(page.getByTestId("subaba-dono-caucao")).toHaveAttribute("aria-current", "page");
     await page.screenshot({ path: `${SAIDA}/t459-contratos-1280.png` });
     await page.context().close();

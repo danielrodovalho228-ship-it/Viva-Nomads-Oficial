@@ -1,3 +1,4 @@
+import { abrirMenuUnico, gruposDoMenu, painelMenu } from "../fixtures/menu-unico";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -23,7 +24,6 @@ const sufixo = novoSufixo();
 const dono = { email: `dono.t489.${sufixo}@lab.vivanomads.test`, nome: "Dora Menus", role: "owner" as const };
 const morador = { email: `morador.t489.${sufixo}@lab.vivanomads.test`, nome: "Mara Menus", role: "tenant" as const };
 const ids: Record<string, string> = {};
-const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
 const MORADOR_BAIXO = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"]; // E1404: 6 abas, nomes curtos
 
 // A troca de modo salva e recarrega o painel (E190): a leitura da barra no meio da recarga volta vazia e o poll tenta de novo.
@@ -52,9 +52,11 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
       if (largura === 1280) {
-        await expect(p.getByTestId("abas-morador").locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
-        await p.getByTestId("conta-morador").click();
-        await expect(p.getByTestId("menu-conta-morador").getByRole("menuitem")).toHaveText(["Minha conta", "Ajuda", "Sair"]);
+        // ASSERÇÃO ALTERADA (E1427, menu único): as abas e o "Conta ▾" do topo saíram; o ≡ tem os grupos, a Conta, a Ajuda e Sair.
+        await abrirMenuUnico(p, p.getByTestId("topo-morador"));
+        expect(await gruposDoMenu(p)).toEqual(["Início", "Minha moradia", "Mensagens", "Anunciar meu imóvel"]);
+        await expect(painelMenu(p).getByTestId("menu-unico-pessoal").getByRole("link")).toHaveText([/Ajuda/]);
+        await expect(painelMenu(p).getByRole("button", { name: /Sair/ })).toBeVisible();
       } else {
         // Asserção alterada (E1404, 11/12): no celular o topo saiu; a barra de baixo tem a 6ª aba (Conta, com nome curto
         // "Chat" ao lado) e a tela Conta absorveu o menu do avatar — para o morador puro, os Atalhos são só "Ajuda".
@@ -90,8 +92,10 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     await expect(p.getByTestId("ganhos")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByRole("heading", { level: 1, name: "Ganhos" })).toBeVisible();
     await p.screenshot({ path: `${SAIDA}/t489-ganhos-1280.png` });
-    await p.getByTestId("conta-dono").click();
-    await expect(p.getByTestId("menu-conta-dono").getByRole("menuitem")).toHaveText(["Minha conta", "Modo morador", "Ajuda", "Sair"]);
+    // ASSERÇÃO ALTERADA (E1427, menu único): o "Conta ▾" saiu; o ≡ do dono tem os dois lados da conta, sem "Modo morador".
+    await abrirMenuUnico(p, p.getByTestId("topo-dono"));
+    expect((await gruposDoMenu(p)).slice(0, 4)).toEqual(["Início", "Meus imóveis", "Contratos e dinheiro", "Mensagens"]);
+    await expect(painelMenu(p).getByText(/Modo morador/)).toHaveCount(0);
     await p.screenshot({ path: `${SAIDA}/t489-avatar-dono-1280.png` });
     await p.keyboard.press("Escape");
     await p.goto(`/dashboard/fechamento?c=${ids.lead}`, { waitUntil: "domcontentloaded" });

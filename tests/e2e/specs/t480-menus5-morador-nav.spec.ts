@@ -1,3 +1,4 @@
+import { abrirGrupo, abrirMenuUnico } from "../fixtures/menu-unico";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
 
@@ -16,8 +17,6 @@ const morador = { email: `morador.t480.${sufixo}@lab.vivanomads.test`, nome: "Ma
 const semContrato = { email: `semcontrato.t480.${sufixo}@lab.vivanomads.test`, nome: "Sérgio Simples", role: "tenant" as const };
 const ids: Record<string, string> = {};
 
-const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
-const DONO_5 = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 // Asserção alterada (E1404, 11/12): no celular a barra de baixo ganhou a 6ª aba (Conta, no lugar do avatar do topo, que
 // saiu) e, com mais de cinco abas, os nomes curtos ("Chat", "Interesse"). O topo do computador segue com as 5 de sempre.
 const MORADOR_BAIXO = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"];
@@ -55,39 +54,34 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await apagarContas([ids.dono, ids.morador, ids.semContrato]);
   });
 
-  test("morador com contrato, 1280 px: 5 abas no topo, sem barra lateral; subabas acendem a aba certa; Conta ▾ sem Ferramentas", async ({ browser }) => {
+  // ASSERÇÕES ALTERADAS (E1427, menu único): no computador as abas do topo e o "Conta ▾" saíram — tudo no ≡.
+  test("morador com contrato, 1280 px: o ≡ com Minha moradia, sem barra lateral; subabas acendem; a Conta do ≡ sem Ferramentas", async ({ browser }) => {
     const p = await entrar(browser, morador.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    const abas = p.getByTestId("abas-morador");
-    await expect(abas).toBeVisible({ timeout: 30_000 });
-    await expect(abas.locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
+    await expect(p.getByTestId("topo-morador")).toBeVisible({ timeout: 30_000 });
+    await expect(p.getByTestId("abas-morador")).toHaveCount(0);
     await expect(p.getByTestId("barra-lateral")).toHaveCount(0);
     await expect(p.getByTestId("inicio-proprietario")).toHaveCount(0);
     await p.screenshot({ path: `${SAIDA}/t480-morador-inicio-1280.png` });
 
     await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("aba-morador-buscar")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-    await expect(p.getByTestId("subabas-morador").locator("a")).toHaveText(["Buscar", "Favoritos", "Buscas salvas"]);
+    await expect(p.getByTestId("subabas-morador").locator("a")).toHaveText(["Buscar", "Favoritos", "Buscas salvas"], { timeout: 30_000 });
     await p.goto("/dashboard/candidaturas", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("aba-morador-pedidos")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-    await expect(p.getByTestId("subaba-morador-candidaturas")).toHaveAttribute("aria-current", "page");
+    await expect(p.getByTestId("subaba-morador-candidaturas")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await p.screenshot({ path: `${SAIDA}/t480-morador-pedidos-1280.png` });
 
-    await p.getByTestId("conta-morador").click();
-    const menu = p.getByTestId("menu-conta-morador");
-    await expect(menu).toBeVisible();
-    // E176 (D2): atalho curto — Minha conta · Modo · Ajuda · Sair.
-    await expect(menu).toContainText("Minha conta");
-    await expect(menu).not.toContainText("Ferramentas");
-    await expect(menu.getByRole("menuitem").last()).toHaveText("Sair");
+    const menu = await abrirMenuUnico(p, p.getByTestId("topo-morador"));
+    await expect(await abrirGrupo(p, "moradia")).toContainText("Candidaturas");
+    await expect(menu.getByTestId("menu-unico-grupo-ferramentas")).toHaveCount(0);
+    await expect(await abrirGrupo(p, "conta")).not.toContainText("Ferramentas");
+    await expect(menu.getByRole("button", { name: /Sair/ })).toBeVisible();
     await p.screenshot({ path: `${SAIDA}/t480-morador-conta-1280.png` });
 
     // E167: Contratos no modo morador falam como quem mora (nada de "registrar recebimento").
     await p.goto("/dashboard/contratos", { waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("contratos-modo-morador")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("registrar-recebimento")).toHaveCount(0);
-    await expect(p.getByTestId("aba-morador-estadia")).toHaveAttribute("aria-current", "page");
     await p.context().close();
   });
 
@@ -125,8 +119,10 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     const p = await entrar(browser, semContrato.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("abas-morador").locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
+    await abrirMenuUnico(p, p.getByTestId("topo-morador"));
+    await expect(await abrirGrupo(p, "moradia")).toContainText("Estadia");
     await p.screenshot({ path: `${SAIDA}/t480-sem-contrato-1280.png` });
+    await p.keyboard.press("Escape");
     await p.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toEqual(MORADOR_BAIXO); // Asserção alterada (E1404, 11/12)
     await p.screenshot({ path: `${SAIDA}/t480-sem-contrato-390.png` });
@@ -137,14 +133,13 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("abas-dono").locator("a")).toHaveText(DONO_5, { timeout: 30_000 });
-    await expect(p.getByTestId("inicio-dono-todas-ferramentas")).toBeVisible();
-    await p.getByTestId("conta-dono").click();
-    await expect(p.getByTestId("menu-conta-dono")).not.toContainText("Ferramentas");
+    await expect(p.getByTestId("inicio-dono-todas-ferramentas")).toBeVisible({ timeout: 30_000 });
+    await abrirMenuUnico(p, p.getByTestId("topo-dono"));
+    await expect(await abrirGrupo(p, "conta")).not.toContainText("Ferramentas");
     await p.screenshot({ path: `${SAIDA}/t480-dono-1280.png` });
     await p.keyboard.press("Escape");
     await p.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("aba-dono-contratos")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+    await expect(p.getByTestId("subaba-dono-caucao")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
 
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
@@ -161,12 +156,13 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).not.toContain("Anúncios");
     await p.screenshot({ path: `${SAIDA}/t480-dono-em-modo-morador-390.png` });
     await p.setViewportSize({ width: 1280, height: 900 });
-    await expect(p.getByTestId("abas-morador")).toBeVisible();
+    await expect(p.getByTestId("topo-morador")).toBeVisible();
     await p.screenshot({ path: `${SAIDA}/t480-dono-em-modo-morador-1280.png` });
-    // Volta ao modo dono (para não deixar a conta de teste no modo morador).
-    await p.getByTestId("conta-morador").click();
-    await p.getByTestId("conta-morador-modo-proprietario").click();
-    await expect(p.getByTestId("abas-dono")).toBeVisible({ timeout: 30_000 });
+    // Volta ao modo dono (para não deixar a conta de teste no modo morador), pelos Atalhos da tela Conta.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await barraDeBaixo(p).getByRole("link", { name: /Conta$/ }).click();
+    await p.getByTestId("conta-menu").getByRole("button", { name: /Modo proprietário/ }).click();
+    await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toContain("Anúncios");
     await p.context().close();
   });
 });

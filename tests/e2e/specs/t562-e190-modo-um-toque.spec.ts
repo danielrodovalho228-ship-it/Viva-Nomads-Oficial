@@ -31,18 +31,25 @@ test.describe("T562 — E190: Modo proprietário em 1 toque", () => {
       await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
       // Asserção alterada (E1404, 11/12): no celular o avatar do topo saiu; a aba Conta abre a tela Conta, onde o
       // "Modo proprietário" é um toque (nos Atalhos).
-      const id = "conta-morador";
-      const botao = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ }) : p.getByTestId(id);
-      await expect(botao).toBeVisible({ timeout: 30_000 });
-      await botao.click();
-      if (largura === 390) await p.getByTestId("conta-menu").getByRole("button", { name: /Modo proprietário/ }).click();
-      else await p.getByTestId(`${id}-modo-proprietario`).click();
+      // ASSERÇÃO ALTERADA (E1427, menu único): no computador o "Conta ▾" saiu (o ≡ não tem "Ver como"); a troca é o
+      // interruptor Morador | Proprietário do Início (E1467), a um toque do Início.
+      if (largura === 390) {
+        const conta = p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ });
+        await expect(conta).toBeVisible({ timeout: 30_000 });
+        await conta.click();
+        await p.getByTestId("conta-menu").getByRole("button", { name: /Modo proprietário/ }).click();
+      } else {
+        await expect(p.getByTestId("topo-morador")).toBeVisible({ timeout: 30_000 });
+        await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+        await p.getByTestId("inicio-modo-proprietario").click();
+      }
       await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-      const abasDono = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }) : p.getByTestId("abas-dono");
-      await expect(abasDono.locator("a").filter({ hasText: "Anúncios" })).toHaveCount(1, { timeout: 30_000 });
+      const abasDono = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }) : p.getByTestId("topo-dono");
+      const marca = largura === 390 ? abasDono.locator("a").filter({ hasText: "Anúncios" }) : abasDono;
+      await expect(marca).toHaveCount(1, { timeout: 30_000 });
       // E continua proprietário (a guarda não desfaz a troca).
       await p.waitForTimeout(2_000);
-      await expect(abasDono.locator("a").filter({ hasText: "Anúncios" })).toHaveCount(1);
+      await expect(marca).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t562-modo-proprietario-${largura}.png` });
       await p.context().close();
     });

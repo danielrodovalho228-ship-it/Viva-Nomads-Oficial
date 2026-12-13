@@ -1,3 +1,4 @@
+import { irPeloMenu } from "../fixtures/menu-unico";
 import { test, expect, type Page, type Browser } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
@@ -292,7 +293,8 @@ test.describe("T232 — pedido de moradia completo", () => {
     await inquilino.setViewportSize({ width: 1280, height: 900 });
     await inquilino.goto("/dashboard", { waitUntil: "domcontentloaded" });
     // MENUS-5 (#1392): sem menu lateral; a porta no painel é a aba Pedidos, com "Novo pedido" (→ /pedidos/novo).
-    await inquilino.getByTestId("aba-morador-pedidos").click();
+    // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram; os pedidos vão pelo ≡ (Minha moradia).
+    await irPeloMenu(inquilino, "Pedidos de moradia", "moradia");
     await expect(inquilino).toHaveURL(/\/dashboard\/pedidos$/, { timeout: 20_000 });
     // Asserção alterada (E1391 D9, 11/12): o pedido deste inquilino foi excluído no passo 4 — com a lista vazia, a aba
     // Pedidos tem UMA porta para o pedido novo (a do bloco vazio), não o "Novo pedido" do título repetindo a mesma ação.

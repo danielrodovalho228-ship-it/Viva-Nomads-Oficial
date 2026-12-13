@@ -1,3 +1,4 @@
+import { irPeloMenu } from "../fixtures/menu-unico";
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { authFile } from "../fixtures/auth";
@@ -208,8 +209,8 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       // MENUS-5 (#1392): sem menu lateral; a proposta se acha pelas abas, Pedidos › Propostas (subaba sem contador:
       // no modelo de abas só Mensagens e Interessados têm número).
       if (largura === 1280) {
-        await t.getByTestId("aba-morador-pedidos").click();
-        await t.getByTestId("subaba-morador-propostas").click();
+        // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram; Propostas vai pelo ≡ (Minha moradia).
+        await irPeloMenu(t, "Propostas", "moradia");
         await expect(t).toHaveURL(/\/dashboard\/propostas$/, { timeout: 20_000 });
         // E189: a mesma conta aberta da tabela e do detalhe.
         await expect(t.getByTestId("proposta-inquilino-conta").first()).toHaveText(/^4 × R\$\s?[\d.]+(,\d{2})?( \+ .+)? = R\$\s?[\d.]+(,\d{2})?$/, { timeout: 25_000 });

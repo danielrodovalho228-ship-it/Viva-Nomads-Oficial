@@ -57,13 +57,13 @@ test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (model
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
       let abas: string[];
       if (w === 1280) {
-        // As abas do morador provam que o papel ativo é o de morador (senão o teste não diz nada sobre o E167).
-        const topo = page.getByTestId("abas-morador");
-        await expect(topo).toBeVisible({ timeout: 30_000 });
-        await expect(page.getByTestId("abas-dono")).toHaveCount(0);
+        // O topo do morador prova que o papel ativo é o de morador (senão o teste não diz nada sobre o E167).
+        // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram (tudo no ≡); a lista das abas é a
+        // da barra de baixo, lida a 390.
+        await expect(page.getByTestId("topo-morador")).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByTestId("topo-dono")).toHaveCount(0);
         await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
-        await expect(topo.locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
-        abas = (await topo.locator("a").allInnerTexts()).map((t) => t.trim());
+        abas = [];
       } else {
         await expect.poll(() => rotulosDaBarra(page), { timeout: 30_000 }).toEqual(MORADOR_5);
         abas = await rotulosDaBarra(page);

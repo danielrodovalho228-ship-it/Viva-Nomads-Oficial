@@ -79,7 +79,8 @@ test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("abas-dono")).toBeVisible({ timeout: 30_000 });
+    // ASSERÇÃO ALTERADA (E1427, menu único): no computador as abas do topo saíram; o topo do dono (com o ≡) fica.
+    await expect(page.getByTestId("topo-dono")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeHidden();
     await page.context().close();
   });

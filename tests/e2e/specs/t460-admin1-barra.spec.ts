@@ -1,3 +1,4 @@
+import { abrirMenuUnico } from "../fixtures/menu-unico";
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
@@ -45,10 +46,10 @@ test.describe("T460 — ADMIN-1: barra do admin", () => {
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     const topoDono = page.getByTestId("topo-dono");
     if (await topoDono.isVisible()) {
-      await topoDono.getByTestId("conta-dono").click();
-      const conta = topoDono.getByTestId("menu-conta-dono");
-      await expect(conta.locator('a[href="/admin"]')).toHaveText("Painel admin");
-      expect(await topoDono.locator('a[href^="/admin/"]').count()).toBe(0);
+      // ASSERÇÃO ALTERADA (E1427, menu único): o "Conta ▾" saiu; a porta da equipe é o item "Área da equipe" do ≡.
+      const conta = await abrirMenuUnico(page, topoDono);
+      await expect(conta.locator('a[href="/admin"]')).toContainText("Área da equipe");
+      expect(await conta.locator('a[href^="/admin/"]').count()).toBe(0);
     } else {
       const menuUsuario = page.getByTestId("menu-cascata").filter({ visible: true });
       await expect(menuUsuario.locator('a[href="/admin"]')).toHaveCount(1, { timeout: 30_000 });
