@@ -85,6 +85,24 @@ test("rascunhos repetidos: só o mais recente (o 1.º da lista)", () => {
   assert.deepEqual(ls.map((l) => l.id), ["novo"]);
 });
 
+test("a foto da casa (mockup 12/12): só uma foto de verdade (http(s) ou do site); sem foto, nenhuma moldura", () => {
+  const ls = linhasDaEscolha(
+    [
+      casa({ id: "f1", foto: "https://cdn.exemplo/casa.jpg" }),
+      casa({ id: "f2", foto: "/fotos/casa.jpg" }),
+      casa({ id: "f3", foto: "" }),
+      casa({ id: "f4", foto: "data:image/png;base64,xx" }),
+      casa({ id: "f5" }),
+      casa({ id: "f6", status: "draft", foto: "https://cdn.exemplo/rascunho.jpg" }),
+    ],
+    {},
+  );
+  assert.deepEqual(
+    ls.map((l) => l.foto),
+    ["https://cdn.exemplo/casa.jpg", "/fotos/casa.jpg", null, null, null, "https://cdn.exemplo/rascunho.jpg"],
+  );
+});
+
 const desenhar = (linhas: ReturnType<typeof linhasDaEscolha>) => renderToStaticMarkup(h(EscolherCasa, { linhas }));
 
 test("a tela: título 'Editar anúncio', uma linha por casa com a ação, e 'Anunciar outra casa' no fim", () => {
@@ -97,6 +115,13 @@ test("a tela: título 'Editar anúncio', uma linha por casa com a ação, e 'Anu
   assert.match(html, new RegExp(`href="${HREF_ANUNCIAR_OUTRA}"[^>]*>[^<]*Anunciar outra casa|Anunciar outra casa`));
   assert.equal(HREF_ANUNCIAR_OUTRA, "/dashboard/imoveis/novo");
   assert.match(html, /data-testid="escolher-casa-anunciar"/);
+});
+
+test("a tela: a casa com foto mostra a foto no cartão (com o nome como texto alternativo); sem foto, nada no lugar", () => {
+  const html = desenhar(linhasDaEscolha([casa({ id: "a1", title: "Casa no Tibery", foto: "https://cdn.exemplo/t.jpg" }), casa({ id: "a2", title: "Apto no Centro" })], {}));
+  const fotos = [...html.matchAll(/data-testid="escolher-casa-foto"/g)];
+  assert.equal(fotos.length, 1);
+  assert.match(html, /<img[^>]*src="https:\/\/cdn\.exemplo\/t\.jpg"[^>]*alt="Casa no Tibery"|<img[^>]*alt="Casa no Tibery"[^>]*src="https:\/\/cdn\.exemplo\/t\.jpg"/);
 });
 
 test("sem casa nenhuma: o convite para anunciar a primeira, sem lista vazia", () => {
@@ -115,6 +140,7 @@ test("a rota: /dashboard/imoveis/editar lê as casas do dono e a prontidão dos 
   assert.match(fonte, /prontidaoDosImoveis\(/);
   assert.match(fonte, /pendenciasParaPublicar\(/);
   assert.match(fonte, /precoDoImovel\(/);
+  assert.match(fonte, /foto:\s*p\.photos\?\.\[0\]/);
   assert.match(fonte, /<EscolherCasa\b/);
 });
 

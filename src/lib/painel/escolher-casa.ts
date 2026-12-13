@@ -20,6 +20,8 @@ export interface CasaDaEscolha {
   city?: string | null;
   neighborhood?: string | null;
   bedrooms?: number | null;
+  /** A 1.ª foto do anúncio (mockup 12/12: o cartão da casa com a foto). Só URL de verdade; o resto não vira moldura. */
+  foto?: string | null;
 }
 
 /** O que falta no rascunho, da MESMA conta de Meus imóveis (pendenciasParaPublicar). Sem leitura, não entra no mapa. */
@@ -34,7 +36,11 @@ export interface LinhaDaEscolha {
   estado: string;
   acao: "Editar" | "Continuar";
   href: string;
+  foto: string | null;
 }
+
+/** A mesma regra de Meus imóveis (hasPhoto): http(s) ou caminho do site. Sem foto, nada (t622: nenhuma moldura vazia). */
+const fotoDe = (s?: string | null) => (typeof s === "string" && (/^https?:\/\//.test(s) || s.startsWith("/")) ? s : null);
 
 const ROTULO_PUBLICADA = { active: "Anúncio ativo", paused: "Anúncio pausado" } as const;
 
@@ -46,7 +52,7 @@ export function linhasDaEscolha(casas: readonly CasaDaEscolha[], pendencias: Rea
   return [
     ...publicadas.map((c): LinhaDaEscolha => {
       const preco = typeof c.totalPorMes === "number" && mostrarPrecoNoCartao(c.totalPorMes) ? ` · ${formatBRL(c.totalPorMes)}/mês` : "";
-      return { id: c.id, nome: tituloDoCartao(c.title), estado: `${ROTULO_PUBLICADA[c.status as "active" | "paused"]}${preco}`, acao: "Editar", href: `/dashboard/imoveis/${c.id}/editar` };
+      return { id: c.id, nome: tituloDoCartao(c.title), estado: `${ROTULO_PUBLICADA[c.status as "active" | "paused"]}${preco}`, acao: "Editar", href: `/dashboard/imoveis/${c.id}/editar`, foto: fotoDe(c.foto) };
     }),
     ...rascunhos.map((c): LinhaDaEscolha => {
       const pend = pendencias[c.id];
@@ -56,6 +62,7 @@ export function linhasDaEscolha(casas: readonly CasaDaEscolha[], pendencias: Rea
         estado: pend ? `Rascunho · ${textoFaltamItens(pend.total)}` : "Rascunho",
         acao: "Continuar",
         href: pend ? hrefContinuarRascunho(pend, c.id) : hrefPassoDoRascunho(c.id),
+        foto: fotoDe(c.foto),
       };
     }),
   ];

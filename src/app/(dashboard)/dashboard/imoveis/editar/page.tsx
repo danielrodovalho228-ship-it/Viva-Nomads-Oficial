@@ -41,6 +41,7 @@ export default async function EscolherCasaPage() {
       city: p.city,
       neighborhood: p.neighborhood,
       bedrooms: p.bedrooms,
+      foto: p.photos?.[0] ?? null,
     })),
     pendencias,
   );
