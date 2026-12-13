@@ -65,7 +65,7 @@ test.describe("T2463 — E1418 F2: a vida do pedido", () => {
       orcamento_mensal: 3200,
       qtd_ocupantes: 1,
     });
-    // Pausado agora: o banco carimba pausado_em (0408).
+    // Pausado agora: o banco carimba pausado_em (0410).
     const { error } = await adm()
       .from("pedidos_moradia")
       .update({ status: "pausado" })

@@ -64,7 +64,7 @@ type Pedido = {
   apresentacao: string | null;
   status: string;
   expira_em: string;
-  /** E1418 F2 (0408): quando foi pausado (o pausado conta para o limite nos primeiros 7 dias). */
+  /** E1418 F2 (0410): quando foi pausado (o pausado conta para o limite nos primeiros 7 dias). */
   pausado_em?: string | null;
   bairros?: string[] | null;
   quartos_min?: number | null;
