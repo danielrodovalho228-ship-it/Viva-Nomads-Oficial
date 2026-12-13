@@ -102,6 +102,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(decidir.getByTestId("ferramenta-card").first()).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('[data-testid="ferramentas-grupo"][data-grupo="dia"] [data-testid="ferramenta-card"]')).toHaveCount(0);
       await expect(page.locator('a[href="/dashboard/ganhos"][data-testid="ferramenta-card"]')).toHaveCount(0);
+      // E1471 F4: no lugar dos cartões do dia a dia, o aviso e o convite a anunciar.
+      await expect(page.getByTestId("ferramentas-sem-casa")).toBeVisible();
       await page.context().close();
     });
   }
