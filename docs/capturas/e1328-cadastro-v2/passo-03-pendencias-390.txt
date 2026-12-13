@@ -25,17 +25,28 @@ Sair
 . Revisão — falta algo para publicar
 Onde fica o imóvel?
 
-O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.
+Digite o CEP ou o começo do endereço. A Viva preenche o resto para você.
 
-Buscar pelo CEP ou pela rua
-CEP
+Seu endereço exato fica protegido. Ele não aparece no anúncio. Só compartilhamos o endereço com o morador depois que você aceita a candidatura ou confirma uma visita presencial.
+
+CEP ou endereço
 Rua
 Número
 Complemento
+CEP
 Bairro
 Cidade
+Estado
 
-Arraste o pino até a entrada do prédio.
+O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.
+
+Como o anúncio aparece
+
+Uberlândia, MG
+
+Localização aproximada: bairro Santa Mônica. O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.
+
+É assim que todos veem o seu imóvel: o bairro e a região, nunca a rua e o número.
 
 Ver prévia
 Voltar

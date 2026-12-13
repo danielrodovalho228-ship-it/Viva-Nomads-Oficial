@@ -26,7 +26,8 @@ export interface AmenityGroup {
 }
 
 /** Categorias de proximidades úteis para o público profissional. */
-export type ProximityCategory = "saude" | "educacao" | "trabalho" | "mercado" | "transporte";
+/** E1434: as categorias do "O que há perto", na ordem do mockup (src/lib/proximidades/osm.ts, ORDEM_CATEGORIAS). */
+export type ProximityCategory = "saude" | "educacao" | "mercado" | "comer_beber" | "bem_estar" | "trabalho" | "transporte" | "lazer";
 
 export interface Proximity {
   category: ProximityCategory;

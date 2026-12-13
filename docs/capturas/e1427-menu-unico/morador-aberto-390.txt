@@ -1,0 +1,37 @@
+4
+
+Início
+
+MC
+Início
+
+Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
+
+Início
+Buscar
+Pedidos
+Mensagens
+2
+Estadia
+MC
+Marina Costa
+Ver perfil
+Pedidos de moradia
+Ferramentas do morador
+Visão geral
+Meus pedidos
+1
+A minha estadia
+Chamados
+As minhas verificações
+Ferramentas do proprietário
+Imóveis favoritos
+Buscas salvas
+Conta
+Anuncie o seu imóvel
+Fale com a Viva
+Avalie o aplicativo
+Configurações
+Sair
+
+0.1.0

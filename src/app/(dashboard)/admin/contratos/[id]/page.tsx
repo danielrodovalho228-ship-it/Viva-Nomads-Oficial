@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ehAdmin } from "@/lib/data/admin-guard";
 import { logModeracao } from "@/lib/data/moderacao-log";
 import { carregarContratoAdmin, type ConferenciaAdmin } from "@/lib/data/contrato-admin";
+import { ROTULO_ESTADO_DOCUMENTO } from "@/lib/fiscal/estado-documento";
 import { ROTULO_ESTADO_CONFERENCIA, textoPrazoConferencia } from "@/lib/conferencia";
 import { linhaPagamentoCentral, linhasAditivos } from "@/lib/contrato-provas";
 import { refContratoVN } from "@/lib/fiscal/fila-falhas";
@@ -116,6 +117,13 @@ export default async function AdminContratoPage({ params }: { params: Promise<{ 
                   {linhaPagamentoCentral(p)} —{" "}
                   {p.anuladoEm ? "" : p.confirmadoEm ? `confirmado pelo inquilino em ${dataHoraBRT(p.confirmadoEm, { semEtiqueta: true })}` : "aguardando confirmação do inquilino"}
                   {p.anuladoEm && `registro anulado em ${dataHoraBRT(p.anuladoEm, { semEtiqueta: true })}${p.anuladoMotivo ? ` (${p.anuladoMotivo})` : ""}`}
+                  {/* E1460 fatia 6: só o estado do documento (gerado, em falta ou erro), nunca o conteúdo nem o PDF. */}
+                  {c.estadosDocumento[i] && (
+                    <span className="text-muted" data-testid="admin-pagamento-documento" data-estado={c.estadosDocumento[i]!}>
+                      {" "}
+                      · {ROTULO_ESTADO_DOCUMENTO[c.estadosDocumento[i]!]}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

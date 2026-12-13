@@ -2,6 +2,7 @@ import { Award } from "lucide-react";
 import { NIVEIS, ROTULO_NIVEL } from "@/config/niveis";
 import { CRITERIO_NIVEL, textoDiferenciais, textoExtras, textoRuido, tituloNivel } from "@/lib/niveis/exibicao";
 import type { NivelNaFicha } from "@/lib/data/exibicao-59";
+import { AbreFecha } from "@/components/ui/abre-fecha";
 
 /**
  * Adendo 59.1, Parte A — bloco "Nível Conforto" na página do imóvel, junto do "Bom saber": o critério em uma frase, as
@@ -50,10 +51,15 @@ export function NivelImovel({ dados, comodidades = [] }: { dados: NivelNaFicha |
           )}
         </dl>
       )}
-      {/* E1351: "Como funcionam os níveis" aberto na página, sem folha (regra H15). */}
-      <div className="mt-4 ml-8" data-testid="nivel-como-funciona">
-        <h3 className="text-sm font-semibold text-ink">Como funcionam os níveis</h3>
-        <ul className="mt-2 divide-y divide-line">
+      {/* E1351 abria "Como funcionam os níveis" na página (regra H15). E1454 fatia 2 (mockup aprovado): fica FECHADO, com a
+          frase-resumo e o botão de abrir e fechar; o texto todo abre ali mesmo e continua no HTML. */}
+      <AbreFecha
+        className="mt-2 ml-8 border-t border-line"
+        testid="nivel-como-funciona"
+        titulo="Como funcionam os níveis"
+        resumo="Essencial, Conforto e Premium em três frases"
+      >
+        <ul className="divide-y divide-line">
           {NIVEIS.map((n) => (
             <li key={n} className="py-2 text-sm" data-testid={`nivel-como-funciona-${n}`}>
               <span className="block font-semibold text-ink">{ROTULO_NIVEL[n]}</span>
@@ -67,7 +73,7 @@ export function NivelImovel({ dados, comodidades = [] }: { dados: NivelNaFicha |
           <li>O morador confere os itens na entrada. Item que não confere tira o nível até o proprietário corrigir.</li>
           <li>O nível não muda a ordem da busca.</li>
         </ul>
-      </div>
+      </AbreFecha>
     </section>
   );
 }

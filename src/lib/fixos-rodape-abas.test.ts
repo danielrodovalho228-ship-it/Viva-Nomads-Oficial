@@ -18,14 +18,16 @@ function tsx(dir: string): string[] {
   });
 }
 
-test("item 6: --altura-abas bate com a altura real da barra de abas (min-h-14 = 56 px; ícone 20 px + gap + texto 11 px)", () => {
+// Asserção alterada (E1427, menu único): a barra é a BarraMenuUnico das capturas aprovadas (components/menu-unico/pecas.tsx)
+// — 1 px de borda, pt-1, linha min-h-12 (ícone 24 px + gap + rótulo de 12 px), pb-2: 61 px. Antes: min-h-14 = 56 px.
+test("item 6: --altura-abas bate com a altura real da barra de abas (1 + 4 + 48 + 8 = 61 px)", () => {
   const abas = readFileSync(join(RAIZ, "components/layout/mobile-tab-bar.tsx"), "utf8");
-  assert.match(css, /--altura-abas:\s*3\.5rem/);
-  assert.match(abas, /min-h-14/);
-  assert.match(abas, /py-2/);
-  assert.match(abas, /h-5 w-5/);
-  assert.match(abas, /gap-1/);
-  assert.match(abas, /text-\[11px\]/);
+  const pecas = readFileSync(join(RAIZ, "components/menu-unico/pecas.tsx"), "utf8");
+  assert.match(css, /--altura-abas:\s*3\.8125rem/);
+  assert.match(abas, /<BarraMenuUnico/);
+  assert.match(pecas, /border-t border-line bg-white px-1 pb-2 pt-1/);
+  assert.match(pecas, /relative flex min-h-12 flex-col items-center justify-center gap-1 text-xs/);
+  assert.match(pecas, /<Icone className="h-6 w-6" aria-hidden \/>/);
 });
 
 test("item 4: só a barra de abas usa fixed + bottom-* direto; os demais fixos de rodapé usam classes vn-*", () => {
