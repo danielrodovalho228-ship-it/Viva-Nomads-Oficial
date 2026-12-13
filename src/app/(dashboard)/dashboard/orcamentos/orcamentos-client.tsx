@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Plus } from "lucide-react";
-import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
+import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PlatformLegalNotice } from "@/components/legal-notice";
 import { FILTROS_STATUS, type StatusProposta } from "@/lib/propostas/regras";
@@ -12,6 +12,7 @@ import type { InteressadoParaProposta, PropostaResumo } from "@/lib/data/propost
 import { cn, dataBR, formatBRL } from "@/lib/utils";
 import { ROTULO_MENSAL, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { StatusChip } from "@/components/propostas/status-chip";
+import { EscolherInteressado } from "@/components/propostas/escolher-interessado";
 import { useAuthStore } from "@/lib/store";
 import { VAZIOS_ONBOARDING } from "@/lib/onboarding/vazios";
 
@@ -19,7 +20,6 @@ export function OrcamentosClient({ propostas, interessados }: { propostas: Propo
   const router = useRouter();
   const [filtro, setFiltro] = useState<"todas" | StatusProposta>("todas");
   const [escolhendo, setEscolhendo] = useState(false);
-  const [escolhido, setEscolhido] = useState("");
   // E307 (QA 31/10): na área do dono (modo proprietário) a tela é do dono mesmo sem interessado nem proposta ainda —
   // antes o papel vinha só dos dados e o dono novo via o texto do morador.
   const modoDono = useAuthStore((s) => s.activeMode) === "owner";
@@ -42,42 +42,7 @@ export function OrcamentosClient({ propostas, interessados }: { propostas: Propo
         }
       />
 
-      {escolhendo && (
-        <Panel title="Para qual interessado?" className="mb-4" data-testid="escolher-interessado">
-          {livres.length === 0 ? (
-            <p className="text-sm text-muted">
-              Nenhum interessado sem proposta em andamento. Os interessados chegam em{" "}
-              <Link href="/dashboard/leads" className="font-medium text-forest underline">
-                Interessados
-              </Link>
-              .
-            </p>
-          ) : (
-            <form
-              className="flex flex-col gap-3 sm:flex-row sm:items-end"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (escolhido) router.push(`/dashboard/orcamentos/nova?interessado=${escolhido}`);
-              }}
-            >
-              <label className="block min-w-0 flex-1">
-                <span className="mb-2 block text-sm font-medium text-ink">Interessado</span>
-                <select value={escolhido} onChange={(e) => setEscolhido(e.target.value)} className="input" data-testid="interessado-select" required>
-                  <option value="">Selecione</option>
-                  {livres.map((i) => (
-                    <option key={i.leadId} value={i.leadId}>
-                      {i.nome} · {i.imovel.titulo}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button type="submit" disabled={!escolhido}>
-                Montar proposta
-              </Button>
-            </form>
-          )}
-        </Panel>
-      )}
+      {escolhendo && <EscolherInteressado livres={livres} />}
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por status">
         {FILTROS_STATUS.map((f) => {
