@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mockup — E-mails do pedido de moradia (padrão novo, sem a barra verde)</title>
+<style>
+  body { margin:0; background:#EEF3F2; font-family:'Segoe UI', Helvetica, Arial, sans-serif; color:#17323F; }
+  .pagina { max-width:1340px; margin:0 auto; padding:28px 18px 48px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .nota { font-size:14px; color:#47606B; max-width:900px; line-height:1.55; margin:0 0 26px; }
+  .nota b { color:#0F766E; }
+  .linha { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .coluna { flex:1 1 600px; max-width:640px; }
+  .rotulo { font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#0F766E; margin:0 0 10px; }
+  /* ===== o e-mail em si (600px, tabelas e estilos inline na construção real) ===== */
+  .email { background:#ffffff; border:1px solid #DCE7E4; border-radius:14px; overflow:hidden; box-shadow:0 6px 24px rgba(23,50,63,.08); }
+  .email .foto { height:170px; background:url('https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=80') center/cover no-repeat; position:relative; }
+  .email .foto .marca { position:absolute; left:22px; bottom:16px; background:rgba(255,255,255,.94); color:#0F766E; font-weight:800; font-size:19px; padding:7px 14px; border-radius:9px; letter-spacing:.01em; }
+  .email .corpo { padding:26px 30px 8px; }
+  .email h2 { font-size:21px; line-height:1.3; margin:0 0 10px; color:#17323F; }
+  .email p { font-size:15px; line-height:1.6; color:#33505E; margin:0 0 14px; }
+  .resumo { border:1px solid #DCE7E4; border-radius:12px; padding:16px 18px 6px; margin:0 0 20px; background:#FBFDFD; }
+  .resumo table { width:100%; border-collapse:collapse; }
+  .resumo td { padding:0 0 10px; vertical-align:top; }
+  .resumo .campo { font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#7A929E; width:38%; }
+  .resumo .valor { font-size:15px; font-weight:600; color:#17323F; }
+  .botao { display:inline-block; background:#0F766E; color:#ffffff !important; text-decoration:none; font-size:15px; font-weight:700; padding:13px 26px; border-radius:8px; }
+  .depois { font-size:13.5px; color:#7A929E; margin:14px 0 22px; }
+  .pedido-mini { border-top:1px solid #E7EFED; padding:14px 0 4px; }
+  .pedido-mini:first-of-type { border-top:none; padding-top:2px; }
+  .pedido-mini .t { font-size:15.5px; font-weight:700; margin:0 0 3px; }
+  .pedido-mini .d { font-size:14px; color:#33505E; margin:0 0 8px; }
+  .pedido-mini a { color:#0F766E; font-weight:700; font-size:14px; text-decoration:none; }
+  .rodape { background:#F6FAF9; border-top:1px solid #E7EFED; padding:18px 30px 22px; font-size:12.5px; line-height:1.65; color:#7A929E; }
+  .rodape a { color:#0F766E; text-decoration:none; font-weight:600; }
+  .rodape .logo { font-size:17px; font-weight:800; color:#0F766E; letter-spacing:.01em; margin:0 0 8px; }
+  .rodape .sociais { margin:0 0 12px; }
+  .rodape .sociais a { display:inline-block; margin-right:10px; }
+  .rodape .sociais svg { width:26px; height:26px; display:block; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <h1>E-mails do pedido de moradia — padrão novo</h1>
+  <p class="nota">O que muda em relação ao e-mail actual: <b>a foto bonita fica</b>; <b>a barra verde do meio sai</b> — o resumo do pedido vai numa caixa limpa, de fundo quase branco e borda fina, com os rótulos pequenos por cima de cada valor. O verde-azulado da marca aparece só onde deve: no nome, no botão e nos links. Fonte e textos na voz da casa (moradia, estadia — nunca "aluguel" nem "comissão"). Os dois modelos seguem o mesmo padrão: o aviso individual e o resumo diário. Textos novos = PROPOSTA DE TEXTO. O rodapé leva a identificação da empresa — <b>o número do CNPJ entra quando for emitido</b> (no mockup está um número de exemplo, só para mostrar o lugar). As redes sociais seguem o padrão das empresas profissionais: uma fila pequena de ícones na cor da marca, logo abaixo do logótipo, só com as redes que a Viva tem — <b>Instagram e YouTube</b> (o endereço do canal do YouTube entra na construção).</p>
+
+  <div class="linha">
+    <div class="coluna">
+      <p class="rotulo">Modelo 1 — Aviso individual (na hora)</p>
+      <div class="email">
+        <div class="foto"><span class="marca">Viva Nomads</span></div>
+        <div class="corpo">
+          <h2>Um pedido novo combina com o seu imóvel</h2>
+          <p>Olá, Paulo. Uma pessoa publicou um pedido de moradia que combina com o seu imóvel em Uberlândia. Veja o resumo:</p>
+          <div class="resumo">
+            <table>
+              <tr><td class="campo">Cidade</td><td class="valor">Uberlândia, MG</td></tr>
+              <tr><td class="campo">Período</td><td class="valor">5 de janeiro a 5 de março de 2027 · 2 meses</td></tr>
+              <tr><td class="campo">Orçamento</td><td class="valor">Até R$ 3.500 por mês</td></tr>
+              <tr><td class="campo">Quartos</td><td class="valor">2 ou mais</td></tr>
+            </table>
+          </div>
+          <a class="botao" href="#">Ver o pedido</a>
+          <p class="depois">O nome e o contacto de quem pediu aparecem quando você abre o pedido na Viva.</p>
+        </div>
+        <div class="rodape">
+          <p class="logo">Viva Nomads</p>
+          <p class="sociais"><a href="https://instagram.com/vivanomads" aria-label="Instagram da Viva Nomads"><svg viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="#0F766E" stroke="none"/></svg></a><a href="#" aria-label="YouTube da Viva Nomads"><svg viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.2 9.3v5.4l4.8-2.7z" fill="#0F766E" stroke="none"/></svg></a></p>
+          Você recebeu este e-mail porque tem um imóvel publicado na Viva Nomads que combina com este pedido.<br>
+          Como quer receber estes avisos? <a href="#">Na hora e no resumo</a> · <a href="#">Só o resumo diário</a> · <a href="#">Desligar</a><br>
+          Viva Nomads · Moradias mobiliadas de 30 a 180 dias<br>
+          Viva Nomads LTDA · CNPJ 00.000.000/0001-00
+        </div>
+      </div>
+    </div>
+
+    <div class="coluna">
+      <p class="rotulo">Modelo 2 — Resumo diário</p>
+      <div class="email">
+        <div class="foto"><span class="marca">Viva Nomads</span></div>
+        <div class="corpo">
+          <h2>3 pedidos novos combinam com os seus imóveis</h2>
+          <p>Olá, Paulo. Estes pedidos chegaram hoje e combinam com os seus imóveis publicados:</p>
+          <div class="resumo">
+            <table>
+              <tr><td class="campo">Cidade</td><td class="valor">Uberlândia, MG</td></tr>
+              <tr><td class="campo">Período</td><td class="valor">5 de janeiro a 5 de março de 2027 · 2 meses</td></tr>
+              <tr><td class="campo">Orçamento</td><td class="valor">Até R$ 3.500 por mês</td></tr>
+              <tr><td class="campo">Quartos</td><td class="valor">2 ou mais</td></tr>
+            </table>
+            <a href="#" style="color:#0F766E;font-weight:700;font-size:14px;text-decoration:none;">Ver o pedido</a>
+          </div>
+          <div class="resumo">
+            <table>
+              <tr><td class="campo">Cidade</td><td class="valor">Uberlândia, MG</td></tr>
+              <tr><td class="campo">Período</td><td class="valor">1 de fevereiro a 1 de maio de 2027 · 3 meses</td></tr>
+              <tr><td class="campo">Orçamento</td><td class="valor">Até R$ 4.200 por mês</td></tr>
+              <tr><td class="campo">Quartos</td><td class="valor">1 ou mais</td></tr>
+            </table>
+            <a href="#" style="color:#0F766E;font-weight:700;font-size:14px;text-decoration:none;">Ver o pedido</a>
+          </div>
+          <div class="resumo">
+            <table>
+              <tr><td class="campo">Cidade</td><td class="valor">Uberlândia, MG</td></tr>
+              <tr><td class="campo">Período</td><td class="valor">10 de janeiro a 10 de fevereiro de 2027 · 1 mês</td></tr>
+              <tr><td class="campo">Orçamento</td><td class="valor">Até R$ 2.800 por mês</td></tr>
+            </table>
+            <a href="#" style="color:#0F766E;font-weight:700;font-size:14px;text-decoration:none;">Ver o pedido</a>
+          </div>
+          <p style="margin-top:18px;"><a class="botao" href="#">Ver todos os pedidos</a></p>
+          <p class="depois">O nome e o contacto de quem pediu aparecem quando você abre o pedido na Viva.</p>
+        </div>
+        <div class="rodape">
+          <p class="logo">Viva Nomads</p>
+          <p class="sociais"><a href="https://instagram.com/vivanomads" aria-label="Instagram da Viva Nomads"><svg viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="#0F766E" stroke="none"/></svg></a><a href="#" aria-label="YouTube da Viva Nomads"><svg viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.2 9.3v5.4l4.8-2.7z" fill="#0F766E" stroke="none"/></svg></a></p>
+          Você recebeu este resumo porque tem imóveis publicados na Viva Nomads.<br>
+          Como quer receber estes avisos? <a href="#">Na hora e no resumo</a> · <a href="#">Só o resumo diário</a> · <a href="#">Desligar</a><br>
+          Viva Nomads · Moradias mobiliadas de 30 a 180 dias<br>
+          Viva Nomads LTDA · CNPJ 00.000.000/0001-00
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
