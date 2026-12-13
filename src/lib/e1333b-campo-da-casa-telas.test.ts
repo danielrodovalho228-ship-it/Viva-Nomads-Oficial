@@ -247,7 +247,9 @@ function caixasAVolta(fonte: string, nomes: readonly string[]): { campo: El; cai
 test("K1 a edição do imóvel: todo campo (texto, número, data, reais, caixas de texto) traz a classe da casa, nada à mão", () => {
   const fonte = ler(EDITAR);
   const campos = tags(fonte, CAMPOS).filter((t) => !NAO_CAMPO.test(t.txt));
-  assert.ok(campos.length >= 10, `os campos da edição: ${campos.length}`);
+  // ASSERÇÃO ALTERADA (E2408): 10 → 8. A estadia mínima e a máxima deixaram de ser campos de número livres e passaram aos
+  // cartões do assistente (CamposPrazo); os outros campos da edição continuam todos aqui.
+  assert.ok(campos.length >= 8, `os campos da edição: ${campos.length}`);
   for (const t of campos) campoDaCasa(EDITAR, t, false);
 });
 

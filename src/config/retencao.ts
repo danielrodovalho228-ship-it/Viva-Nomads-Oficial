@@ -78,6 +78,9 @@ export const INVENTARIO: ItemInventario[] = [
   // E445 item 5: foto ou PDF enviado no chat (bucket privado; só as partes abrem, por URL assinada de 10 min).
   i("mensagens-anexos", "bucket:mensagens-anexos", "foto ou PDF enviado no chat", "conversa entre as partes", DISPUTA),
   i("mensagens_anexos", "public.mensagens_anexos", "caminho, tipo, tamanho e hash do anexo do chat", "ligar o arquivo à mensagem", DISPUTA),
+  // E1470 F1 (0406): as fotos do chamado da estadia (bucket privado; só as duas partes abrem, por URL assinada de 10 min).
+  i("chamados-fotos", "bucket:chamados-fotos", "foto do problema enviada no chamado da estadia", "o proprietário ver o problema e o acerto da saída", DISPUTA),
+  i("service_order_fotos", "public.service_order_fotos", "caminho, tipo e tamanho da foto do chamado e quem a enviou", "ligar a foto ao chamado", DISPUTA),
   i("service_order_messages", "public.service_order_messages", "mensagens de ordem de serviço", "conversa do serviço", DISPUTA),
   i("conferencia", "bucket:conferencia", "fotos e laudo da conferência de entrada e saída", "prova da conferência", DISPUTA),
   i("conferencia_itens", "public.conferencia_itens", "descrição e caminho da foto da conferência", "prova da conferência", DISPUTA),
@@ -241,6 +244,7 @@ export const JSONB_PROPRIO: Record<string, string> = {
   "avaliadores_credenciamento.criterios_decisao": "critérios do momento da decisão automática do sistema sobre o avaliador (só nossos: sim/não por critério e a fonte real ou simulada, sem dado pessoal)",
   "parceiro_avaliacoes.notas_categorias": "notas que a pessoa deu em cada critério do serviço",
   "chamado_mensagens.anexos": "caminhos dos anexos do chamado (arquivo no bucket inventariado)",
+  "valores_do_aceite.limpeza_estadia": "o pacote de limpeza do anúncio copiado no aceite da candidatura (quantidade por mês, o texto curto do que inclui e o valor; nada da pessoa) (ORDEM-2403 adendo, 0390)",
   "simulacoes_compartilhadas.folha": "a folha da simulação calculada pelo servidor a partir dos números digitados (rótulos fixos e valores; nada da pessoa) (E1362)",
   "chaves_plataforma.valor": "valor de configuração da plataforma",
   "contas_apagadas.contagens": "contagens do que a conta apagada tinha (E1349): só números, sem dado pessoal",

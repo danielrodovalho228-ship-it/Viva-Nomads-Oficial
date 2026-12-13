@@ -8,6 +8,7 @@ import type { NivelOuAdequacao } from "@/config/niveis";
 import { diasDaCandidaturaParaContrato } from "@/lib/contrato-prazo-dias";
 import { cepValido } from "@/lib/proximidades/osm";
 import { camposDaCandidatura, MSG_CANDIDATURA_JA_RESPONDIDA, MSG_CANDIDATURA_NAO_ATUALIZOU } from "@/lib/candidatura/campos";
+import { diasDoPeriodo, erroLimitesDoContrato, erroPrazoDoPedido } from "@/lib/estadia/prazo-do-pedido";
 import { AVISO_OFENSA, termoOfensivo } from "@/lib/messages/ofensas";
 import { registrarOfensa } from "@/lib/messages/ofensas-servidor";
 import { moradorNoEmail } from "@/lib/notifications/morador-email-servidor";
@@ -16,6 +17,7 @@ import { rascunhoCarimbado, rascunhoComHoraConhecida } from "@/lib/anuncio/salvo
 import { verificarLinkVideo } from "@/lib/data/video-link";
 import { gravarProximidades, proximidadesParaGravar, type EnderecoDoAnuncio } from "@/lib/data/proximidades-gravar";
 import { MSG_DISPONIVEL_ATE_ANTES, erroJanelaDisponivel, periodoDisponivelValido } from "@/lib/anuncio/periodo-disponivel";
+import { erroPrazoDoAnuncio } from "@/lib/anuncio/prazo-anuncio";
 import { gravarMarca } from "@/lib/marcas/servidor";
 import { perfilDonoCompleto, MSG_PERFIL_DONO_INCOMPLETO, MSG_PERFIL_SEM_LEITURA } from "@/lib/anuncio/perfil-dono";
 import { atualizarRascunhoDoDono, rascunhoVazioRecente } from "@/lib/data/rascunho-dono";
@@ -36,6 +38,7 @@ import { textoEmail, textoPlano } from "@/lib/notifications/texto-seguro";
 import { corpoMensagemNova } from "@/lib/notifications/corpo-e267-restante";
 import { registrarIntencaoDeAnunciar } from "@/lib/data/intencao-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recusaDeCoerenciaDasFotos, recusaDeCoerenciaDoAnuncio } from "@/lib/fotos/coerencia-servidor";
 import { registrarAtivacao } from "@/lib/ativacao/servidor";
 import type { EligibilityState, QualityState } from "@/lib/qualification";
 import {
@@ -85,6 +88,10 @@ import { REF_COOKIE } from "@/lib/cartoes/compartilhar";
 import type { Prontidao } from "@/lib/anuncio/prontidao";
 import { guardContactInfo, DOCUMENTO_BLOQUEADO } from "@/lib/messages/contact-guard";
 import { isExemplo, EXEMPLO_SEM_CONTATO } from "@/lib/demo-listing";
+import { blocoConfianca, decidirPergunta, type CaminhoPergunta, type MotivoPergunta } from "@/lib/pergunta/regra";
+import { confiancaDoInteressado, identidadeDoProprietario, identidadesDaPergunta, tectosDaPergunta } from "@/lib/pergunta/servidor";
+import { taparContactosDaPergunta } from "@/lib/pergunta/tapar";
+import { urlEntrada as urlEntrar } from "@/lib/auth/entrada";
 import { conversationId as idConversa } from "@/lib/messages/conversation-id";
 import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
 import { SITE_URL } from "@/lib/site";
@@ -118,6 +125,7 @@ import { validarGarantia, type GarantiaContrato } from "@/lib/guarantees";
 import { PROPOSTA_FORA_DO_FECHAMENTO, marcarPropostaEmContrato, preAceiteExpiradoDoLead, propostaDoFechamentoDoLead } from "@/lib/data/propostas-servidor";
 import { contratoDoFechamentoDoLead } from "@/lib/data/fechamento-servidor";
 import { MSG_PRE_ACEITE_EXPIRADO } from "@/lib/data/pre-aceite-fechamento";
+import { AceiteSemCopia, aluguelSemProposta, tratarAceiteSemCopia } from "@/lib/contrato/valores-do-aceite-servidor";
 import { MSG_VALORES_SEM_CONFERIR, taxaDoLeadDoDono } from "@/lib/data/taxa-dono-servidor";
 import { conflitoNoImovel } from "@/lib/data/periodo-servidor";
 import { ERRO_SOBREPOSICAO_PG } from "@/lib/contrato-periodo";
@@ -813,6 +821,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
   const input = aplicarPontoChacara(entrada);
   // E429: o nome do bairro não é recusado no servidor ("Minas Gerais" é bairro oficial de Uberlândia).
   // E137: janela de datas menor que a duração mínima = imóvel impossível de alugar.
+  // E2408: a estadia do anúncio fica nos 30 a 180 dias da plataforma (a máxima vazia = sem limite escrito).
+  const erroPrazo = erroPrazoDoAnuncio(input.minPeriodDays, input.maxPeriodDays);
+  if (erroPrazo) return { ok: false, error: erroPrazo };
   const janelaCurta = erroJanelaDisponivel(input.availableFrom, input.availableUntil, input.minPeriodDays);
   if (janelaCurta) return { ok: false, error: janelaCurta };
   // E263-A: as condições de pets (todas opcionais) são validadas aqui; a tela só repete os limites.
@@ -1086,15 +1097,8 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     };
   }
   revalidarAnuncio(data.id as string, revalidatePath);
-  // Publicado agora: avisa os pedidos ativos que ele atende (dono e inquilino).
-  if (!input.asDraft) {
-    try {
-      await avisarPedidosDoImovel(data.id as string);
-      await avisarBuscasDoImovel(data.id as string);
-    } catch {
-      /* best-effort */
-    }
-  }
+  // Publicado agora: avisa os pedidos ativos que ele atende (dono e inquilino) e as buscas salvas.
+  if (!input.asDraft) await avisarPublicacao(data.id as string);
 
   await gravarNegociacao(supabase, user.id, data.id, input);
   return { ok: true, id: data.id };
@@ -1112,6 +1116,9 @@ export async function loadPropertyForEdit(id: string): Promise<Property | null> 
  * (comodidades, proximidades, fotos) apagando e regravando. Best-effort nas
  * tabelas de enriquecimento — migração ausente não derruba a edição base.
  */
+/** #4572: a recusa de coerência num anúncio ativo chega antes de qualquer gravação. */
+const MSG_COERENCIA_NADA_GRAVADO = "Nada foi alterado: o anúncio continua com as fotos de antes.";
+
 export async function updateProperty(id: string, entrada: PropertyInput): Promise<ActionResult> {
   // TIPO-CHACARA-B: o ponto marcado pelo dono vale no lugar da geocodificação do endereço.
   const input = aplicarPontoChacara(entrada);
@@ -1120,6 +1127,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   }
   // E429: o nome do bairro não é recusado no servidor ("Minas Gerais" é bairro oficial de Uberlândia).
   // E137: janela de datas menor que a duração mínima = imóvel impossível de alugar.
+  // E2408: a estadia do anúncio fica nos 30 a 180 dias da plataforma (a máxima vazia = sem limite escrito).
+  const erroPrazo = erroPrazoDoAnuncio(input.minPeriodDays, input.maxPeriodDays);
+  if (erroPrazo) return { ok: false, error: erroPrazo };
   const janelaCurta = erroJanelaDisponivel(input.availableFrom, input.availableUntil, input.minPeriodDays);
   if (janelaCurta) return { ok: false, error: janelaCurta };
   // E263-A: as condições de pets (todas opcionais) são validadas aqui; a tela só repete os limites.
@@ -1181,6 +1191,14 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   if (linkVideo && linkVideo !== (antes as { video_url?: string | null } | null)?.video_url) {
     const v = await verificarLinkVideo(linkVideo);
     if (!v.ok) return { ok: false, error: v.erro };
+  }
+
+  // E1436 (#4572, mordida da Pista 3): num anúncio ATIVO as fotos gravadas em property_photos ficam públicas na hora —
+  // no "Publicar" e no "Salvar sem publicar" (que não despublica). A trava de coerência julga as fotos PEDIDAS antes de
+  // qualquer gravação: recusou, nada muda e o anúncio continua com as fotos de antes.
+  if (antes?.status === "active") {
+    const misturadasAoVivo = await recusaDeCoerenciaDasFotos(createAdminClient(), id, user.id, input.photoUrls ?? []);
+    if (misturadasAoVivo) return { ok: false, id, error: `${misturadasAoVivo} ${MSG_COERENCIA_NADA_GRAVADO}` };
   }
 
   // Fotos ANTES do status: o banco só deixa publicar com 8 fotos gravadas em
@@ -1392,6 +1410,10 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
+    // E1436: o conjunto de fotos julgado misturado (fotos_coerencia) só publica com a confirmação do dono de que são do
+    // mesmo imóvel; a recusa nomeia as fotos e diz o que fazer. Sem veredito, coerente ou confirmado: segue.
+    const misturadas = await recusaDeCoerenciaDoAnuncio(createAdminClient(), id, user.id);
+    if (misturadas) return { ok: false, id, error: `${misturadas} Suas alterações foram salvas.` };
     if (antes?.status !== "active") {
       const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);
       if (semAceite) return { ok: false, id, error: `${semAceite} Suas alterações foram salvas.` };
@@ -1418,12 +1440,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   revalidarAnuncio(id, revalidatePath);
 
   if (input.asDraft === false && antes?.status !== "active") {
-    try {
-      await avisarPedidosDoImovel(id);
-      await avisarBuscasDoImovel(id);
-    } catch {
-      /* best-effort */
-    }
+    await avisarPublicacao(id);
     // Cartão do anúncio (cartões compartilháveis, T2): nasce ao publicar e fica em Meus imóveis → Cartão.
     const adm = createAdminClient();
     if (adm) await garantirCartao(adm, { tipo: "ownercard", usuarioId: user.id, propertyId: id }).catch(() => null);
@@ -1558,10 +1575,19 @@ export async function registrarContrato(
 
   const { data: imovel } = await admin
     .from("properties")
-    .select("monthly_price, owner_id")
+    .select("monthly_price, owner_id, min_period_days, max_period_days")
     .eq("id", lead.property_id)
     .maybeSingle();
-  const aluguel = acordada ? acordada.valorMensal : Number(imovel?.monthly_price);
+  // ORDEM-2403, adendo: sem proposta, o aluguel é o da cópia guardada no aceite da candidatura (0390); sem cópia
+  // (candidatura aceite antes da regra), o do anúncio, como antes. Sem conseguir ler a cópia, nada se grava.
+  // #4563, ponto 8: aceite DEPOIS da 0390 sem a cópia → nenhum contrato; pede-se o aceite outra vez e alerta-se o admin.
+  let aluguel: number;
+  try {
+    aluguel = acordada ? acordada.valorMensal : await aluguelSemProposta(admin, lead.id as string, Number(imovel?.monthly_price));
+  } catch (e) {
+    if (e instanceof AceiteSemCopia) return { ok: false, error: await tratarAceiteSemCopia(admin, lead.id as string, e) };
+    return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
+  }
   if (!imovel || imovel.owner_id !== user.id || !(aluguel > 0)) {
     return { ok: false, error: "Imóvel sem valor de aluguel." };
   }
@@ -1598,6 +1624,9 @@ export async function registrarContrato(
   const tamanho = Math.min(3, Math.max(1, Math.round(Number(input.tamanhoBlocoMeses ?? MESES_POR_BLOCO_PADRAO))));
   // E562: pela proposta, blocos de até 90 dias contados em dias (valor, caução e taxa proporcionais aos dias).
   const resumo = diasExatos != null ? resumoContratoEmDias(diasExatos, aluguel, rate, tamanho) : resumoContrato(prazo, aluguel, rate, tamanho);
+  // E1453: o contrato também respeita a estadia mínima e a máxima PRÓPRIAS do imóvel (os 30 ao teto já se conferiram acima).
+  const foraDoImovel = erroLimitesDoContrato(resumo.prazoTotalDias, imovel.min_period_days, imovel.max_period_days);
+  if (foraDoImovel) return { ok: false, error: foraDoImovel };
   // Garantia única: o servidor confere a escolha (fiança só ligada e na faixa de prazo).
   const garantia: GarantiaContrato = input.garantia === "seguro_fianca" ? "seguro_fianca" : "caucao";
   const okGarantia = validarGarantia(garantia, resumo.prazoTotalDias);
@@ -1753,7 +1782,9 @@ export async function requestLead(
   fimDesejado?: string,
   // E1454 fatia 3 (adenda): a marca "Enviar o meu motivo" deste pedido. Sem ela (ou diferente de true), vai sem motivo.
   enviarMotivo?: boolean
-): Promise<ActionResult & { needsAuth?: boolean; selfOwned?: boolean; exemplo?: boolean }> {
+): Promise<
+  ActionResult & { needsAuth?: boolean; selfOwned?: boolean; exemplo?: boolean; pergunta?: { motivo: MotivoPergunta; caminho: CaminhoPergunta | null } }
+> {
   // T9: anúncio de EXEMPLO não tem dono — nada de candidatura, contato nem e-mail
   // (antes ia o nome do inquilino para um e-mail pessoal de fallback).
   if (isExemplo(propertyId)) return { ok: false, exemplo: true, error: EXEMPLO_SEM_CONTATO };
@@ -1764,7 +1795,20 @@ export async function requestLead(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, needsAuth: true, error: "Entre para falar com o proprietário." };
+  if (!user) {
+    // E1455: a pergunta devolve também o caminho que a tela mostra (entrar e voltar a este anúncio). Cerca 1: com o
+    // proprietário sem a CAF (ou sem leitura), não há pergunta possível — e entrar não o desbloquearia (sem needsAuth).
+    if (kind === "duvida") {
+      const { data: prop } = await supabase.from("properties").select("owner_id").eq("id", propertyId).maybeSingle();
+      const dono = (prop?.owner_id as string | undefined) ?? null;
+      const adm = dono ? createAdminClient() : null;
+      const proprietario = adm && dono ? await identidadeDoProprietario(adm, dono) : null;
+      const d = decidirPergunta({ logado: false, urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`), proprioAnuncio: false, proprietario });
+      const motivo = d.motivo ?? "identidade_sem_leitura";
+      return { ok: false, ...(motivo === "sem_sessao" ? { needsAuth: true } : {}), error: d.mensagem ?? undefined, pergunta: { motivo, caminho: d.caminho } };
+    }
+    return { ok: false, needsAuth: true, error: "Entre para falar com o proprietário." };
+  }
 
   // Dono do imóvel: owner_id da linha; contato só pela RPC (service role).
   let ownerId: string | null = null;
@@ -1773,13 +1817,17 @@ export async function requestLead(
   let ownerName: string | null = null;
   let propertyTitle = "seu imóvel";
   let capacidadeImovel: number | null = null;
+  let minimoImovel: unknown = null;
+  let maximoImovel: unknown = null;
   {
     const { data: prop } = await supabase
       .from("properties")
-      .select("owner_id, title, max_guests")
+      .select("owner_id, title, max_guests, min_period_days, max_period_days")
       .eq("id", propertyId)
       .maybeSingle();
     ownerId = (prop?.owner_id as string | undefined) ?? null;
+    minimoImovel = prop?.min_period_days ?? null;
+    maximoImovel = prop?.max_period_days ?? null;
     capacidadeImovel = (prop?.max_guests as number | null | undefined) ?? null;
     propertyTitle = ((prop?.title as string | undefined) ?? "").trim() || propertyTitle;
     if (ownerId) {
@@ -1808,6 +1856,30 @@ export async function requestLead(
 
   // O próprio dono abrindo seu anúncio: não gera lead para si mesmo.
   if (ownerId && ownerId === user.id) return { ok: true, selfOwned: true };
+
+  // E1455 (regra do Daniel): a PERGUNTA só com a identidade confirmada pela CAF dos DOIS lados — decidida aqui, antes de
+  // qualquer leitura de contagem e de qualquer escrita. A candidatura e a visita seguem os degraus de sempre (Prompt 49).
+  let confiancaDaPergunta: { html: string; texto: string } | null = null;
+  if (kind === "duvida") {
+    const adm = createAdminClient();
+    const identidades = adm ? await identidadesDaPergunta(adm, ownerId, user.id) : null;
+    const d = decidirPergunta({
+      logado: true,
+      urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`),
+      proprioAnuncio: false,
+      proprietario: identidades?.proprietario ?? null,
+      quemPergunta: identidades?.quemPergunta ?? null,
+    });
+    if (!d.pode || !adm || !identidades) {
+      return { ok: false, error: d.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: d.motivo ?? "identidade_sem_leitura", caminho: d.caminho } };
+    }
+    // Cerca 4: os tectos — só para a pergunta que a regra deixa passar (uma recusa não gasta o tecto); falha fechada.
+    const tecto = await tectosDaPergunta(user.id, propertyId);
+    if (tecto) return { ok: false, error: tecto.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: tecto.motivo!, caminho: tecto.caminho } };
+    // O estado de confiança de quem pergunta vai junto ao proprietário — só sinais, nenhum contacto.
+    const confianca = await confiancaDoInteressado(adm, user, identidades.quemPergunta).catch(() => null);
+    confiancaDaPergunta = confianca ? blocoConfianca(confianca) : null;
+  }
 
   // Identidade do interessado (perfil próprio — permitido pela RLS).
   // Só o nome: o aviso ao dono mostra o PRIMEIRO nome (contato nunca sai).
@@ -1876,6 +1948,12 @@ export async function requestLead(
       motivo: motivoLead,
       ocupantes: ocupantes.valor ?? null,
     });
+    // E1453: o período que se GRAVA (entrada e saída válidas) fica nos 30 ao teto e no mínimo e no máximo do imóvel — a regra da
+    // tela, aqui no servidor, antes de qualquer escrita (lead, conversa, marca, aviso). Sem saída: a combinar, como antes.
+    if (campos.inicio_desejado && campos.fim_desejado) {
+      const erroPrazo = erroPrazoDoPedido({ dias: diasDoPeriodo(campos.inicio_desejado, campos.fim_desejado), minPeriodDays: minimoImovel, maxPeriodDays: maximoImovel });
+      if (erroPrazo) return { ok: false, error: erroPrazo };
+    }
     const camposDoInsert = Object.fromEntries(Object.entries(campos).filter(([, v]) => v != null));
 
     const conversationId = idConversa(user.id, ownerId, propertyId);
@@ -1883,8 +1961,11 @@ export async function requestLead(
     // com contato mascarado (regra de ouro — nada de telefone/e-mail no chat
     // antes do aceite); sem texto, cai na mensagem padrão da ação.
     const abrirConversa = async () => {
+      // E1455, cerca 2: na PERGUNTA, também os contactos disfarçados ("arroba", "[at]", rede + nome, número por extenso).
       const corpo = note && note.trim()
-        ? guardContactInfo(note.trim().slice(0, 1000)).text
+        ? kind === "duvida"
+          ? taparContactosDaPergunta(note.trim().slice(0, 1000))
+          : guardContactInfo(note.trim().slice(0, 1000)).text
         : LEAD_KIND_MSG[kind](propertyTitle);
       const { error: msgErr } = await supabase.from("messages").insert({
         conversation_id: conversationId,
@@ -1917,8 +1998,21 @@ export async function requestLead(
       await abrirConversa();
     }
 
+    // E1455, cerca 4: a pergunta seguinte ao mesmo anúncio (conversa já aberta) chega à conversa — antes perdia-se calada
+    // (ok sem escrita nenhuma). Só com texto escrito; o tecto por anúncio já a contou. O e-mail não se repete.
+    if (existing && kind === "duvida" && note && note.trim()) await abrirConversa();
+
     if (!existing) {
-      const { data: novo, error: leadErr } = await supabase
+      // E1455 (#4585, porta dos leads, decisão do Gerente): o lead nasce pelo acesso de serviço — a 0413 tirou a
+      // permissão de o inquilino criar lead pela sessão (com ele, o caso (a) de "enviar mensagem" deixava-o escrever ao
+      // dono fora da regra da pergunta). O servidor faz aqui o que a política fazia: anúncio ATIVO, deste dono, lead
+      // 'new' em nome de quem tem a sessão, sem decisão nem contacto.
+      const adm = createAdminClient();
+      if (!adm) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      const { data: alvo, error: erroAlvo } = await adm.from("properties").select("owner_id, status").eq("id", propertyId).maybeSingle();
+      if (erroAlvo) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      if (alvo?.status !== "active" || alvo?.owner_id !== ownerId) return { ok: false, error: "Imóvel não encontrado ou indisponível." };
+      const { data: novo, error: leadErr } = await adm
         .from("leads")
         .insert({
           property_id: propertyId,
@@ -1936,8 +2030,7 @@ export async function requestLead(
       }
       // Cartões compartilháveis: a visita veio de um QR/link assinado deste imóvel? O lead guarda a atribuição.
       if (!leadErr) {
-        const adm = createAdminClient();
-        if (adm) await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
+        await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
         // Prompt 50: o 1º pedido enviado ativa o morador (1× por papel).
         await registrarAtivacao(user.id, "morador", new Date(), adm);
       }
@@ -1980,8 +2073,10 @@ export async function requestLead(
         ? { tituloAviso: tituloAvisoCandidatura({ candidato: primeiroNome(me?.full_name), imovel: propertyTitle }), refId: leadId, papelAviso: "dono" as const }
         : {}),
       ...(corpo ? { body: corpo.body } : {}),
-      detailsHtml: pessoa ? pessoa.html + (detailsHtml ?? "") : detailsHtml,
-      detailsText: pessoa ? [pessoa.texto, detailsText ?? ""].filter(Boolean).join("\n") : detailsText,
+      detailsHtml: (pessoa ? pessoa.html + (detailsHtml ?? "") : detailsHtml) + (confiancaDaPergunta?.html ?? ""),
+      detailsText: [pessoa ? [pessoa.texto, detailsText ?? ""].filter(Boolean).join("\n") : detailsText, confiancaDaPergunta?.texto]
+        .filter(Boolean)
+        .join("\n\n"),
     });
     // E202 (candidatura): a confirmação de envio ao morador, com os mesmos dados (antes: nenhum e-mail).
     if (adm && leadId) {
@@ -2490,6 +2585,17 @@ export async function pausarAnuncio(id: string): Promise<ResultadoPausa> {
 }
 
 /**
+ * E1450: os avisos de um anúncio que passa a estar na busca — criado publicado, rascunho publicado ou pausado reactivado:
+ * os moradores com pedido compatível (e o dono, pelos pedidos que o anúncio atende) e os moradores com busca salva. Um
+ * caminho só para as três portas; a guarda dos 30 dias por morador e anúncio está nos dois avisos
+ * (src/lib/notifications/aviso-do-anuncio.ts). Best-effort: a falha de um canal não cala o outro nem a acção.
+ */
+async function avisarPublicacao(id: string): Promise<void> {
+  await avisarPedidosDoImovel(id).catch((e) => console.error("[avisarPublicacao] pedidos:", e instanceof Error ? e.message : e));
+  await avisarBuscasDoImovel(id).catch((e) => console.error("[avisarPublicacao] buscas:", e instanceof Error ? e.message : e));
+}
+
+/**
  * Reativar (dono): só o que ELE pausou, e pela MESMA porta da publicação — cidade aberta, prontidão (documento, fotos,
  * padrão mínimo…) e aceite do termo de IA quando a descrição veio da IA (E233-A: sem vaga no plano). Faltando algo: a lista do que falta, cada item com o link para resolver. Os gatilhos do banco conferem de novo.
  */
@@ -2512,13 +2618,18 @@ export async function reativarAnuncio(id: string): Promise<ResultadoPausa> {
     const { count } = await supabase.from("anuncio_aceites_ia").select("id", { count: "exact", head: true }).eq("property_id", id).eq("versao_termo", TERMO_IA_VERSAO);
     if (!count) faltas.push({ rotulo: "Aceite do termo da IA (confira o texto e aceite na etapa Revisar)", href: editar });
   }
+  // E1436 (#4572, mordida da Pista 3): reativar põe as fotos gravadas de volta em público — a mesma trava de coerência
+  // da publicação, antes da mudança de estado.
+  const misturadas = await recusaDeCoerenciaDoAnuncio(createAdminClient(), id, userId);
+  if (misturadas) faltas.push({ rotulo: misturadas, href: editar });
   if (faltas.length) return { ok: false, erro: "Para reativar, falta:", faltas };
   // Pela sessão do dono: os gatilhos de publicação do banco (documento, fotos, padrão mínimo, laudo, IA) valem aqui.
   const { data, error } = await supabase.from("properties").update({ status: "active" }).eq("id", id).eq("owner_id", userId).eq("status", "paused").select("id");
   // Auditoria de erros (achado nº 2): nada de texto cru do banco na tela. As mensagens dos gatilhos de publicação
   // (em português, nossas) passam; o resto vira a frase em português (erroBancoPT).
   if (error || !data?.length) return { ok: false, erro: erroBancoPT(error, MSG_REATIVAR_FALHOU) };
-  await avisarBuscasDoImovel(id).catch(() => null);
+  // E1450: o MESMO caminho de avisos da publicação (antes só as buscas salvas; os pedidos compatíveis ficavam de fora).
+  await avisarPublicacao(id);
   revalidarPausa(id);
   return { ok: true, mensagem: "Anúncio reativado: ele voltou para a busca." };
 }

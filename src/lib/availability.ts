@@ -5,6 +5,8 @@
   Trabalha com datas ISO (yyyy-mm-dd) e é determinística — o componente resolve
   "hoje" e passa como início efetivo quando o anúncio não tem data de início.
 */
+import { diasMaxEstadiaVigente } from "./estadia-em-dias.ts";
+import { maximoDoImovel, minimoDoImovel } from "./estadia/prazo-do-pedido.ts";
 
 /**
  * ms de uma data ISO (yyyy-mm-dd) à meia-noite UTC. E1318: nunca à meia-noite LOCAL do processo — num servidor em
@@ -61,11 +63,11 @@ export function mesesCalendario(anchorISO: string, n = 3): MesRef[] {
   });
 }
 
-/** Texto "de N a M dias" da estadia (com padrões 30/180). */
-export function estadiaLabel(min?: number | null, max?: number | null): string {
-  const mn = min && min > 0 ? min : 30;
-  const mx = max && max > 0 ? max : 180;
-  return `${mn} a ${mx} dias`;
+/** Texto "de N a M dias" da estadia: os limites que o Reservar e o servidor aplicam (E1453), com o teto em vigor. */
+export function estadiaLabel(min?: number | null, max?: number | null, faixa91a180Ativa?: boolean): string {
+  const teto = diasMaxEstadiaVigente(faixa91a180Ativa);
+  const mn = minimoDoImovel(min, teto);
+  return `${mn} a ${maximoDoImovel(max, mn, teto)} dias`;
 }
 
 /** Nº de dias entre duas datas ISO (checkOut − checkIn). Negativo se invertido. */
@@ -109,6 +111,8 @@ export interface ReservaInput {
   minDias?: number | null;
   maxDias?: number | null;
   bloqueados?: string[]; // dias ISO fechados pelo proprietário
+  /** E1453: a trava FAIXA_91_180 (padrão: a do ambiente). Desligada, o teto é 90 — o mesmo do servidor. */
+  faixa91a180Ativa?: boolean;
 }
 
 export interface ReservaResultado {
@@ -136,8 +140,10 @@ export function abaixoDaEstadiaMinima(dias: number | null | undefined, minDias?:
  * motivo em texto (pronto para exibir).
  */
 export function validarReserva(i: ReservaInput): ReservaResultado {
-  const min = estadiaMinimaDias(i.minDias);
-  const max = i.maxDias && i.maxDias > 0 ? i.maxDias : 180;
+  // E1453: o mínimo e o máximo lidos pela MESMA regra do servidor (prazo-do-pedido), com o teto em vigor — nunca 180 fixo.
+  const teto = diasMaxEstadiaVigente(i.faixa91a180Ativa);
+  const min = minimoDoImovel(i.minDias, teto);
+  const max = maximoDoImovel(i.maxDias, min, teto);
   const dias = diasEntre(i.checkIn, i.checkOut);
 
   if (dias <= 0) return { ok: false, dias, motivo: "A saída deve ser depois da entrada." };

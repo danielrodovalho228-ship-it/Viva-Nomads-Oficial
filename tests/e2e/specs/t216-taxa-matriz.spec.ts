@@ -71,12 +71,15 @@ async function enviar(page: Page, c: Cenario, pctEsperado: string, taxaEsperada:
   await page.getByTestId("proposta-data").fill(emDias(10));
   // E562 (telas): sem "Número de meses" — a estadia vem em dias; 4 meses = saída 120 dias depois da entrada.
   await page.getByTestId("proposta-saida").fill(emDias(130));
-  await page.getByLabel("Consumo estimado (R$/mês)").fill("200");
+  // ASSERÇÃO ALTERADA no #4563, item 9 (decisão do coordenador): o campo "Consumo estimado (R$/mês)" passa a
+  // "Contas (valor fixo por mês)", palavra por palavra.
+  await page.getByLabel("Contas (valor fixo por mês)").fill("200");
   await page.getByLabel("Limpeza de preparação (R$, única)").fill("450");
   await page.getByTestId("proposta-validade").selectOption("7");
   await expect(page.getByTestId("resumo-total-contrato")).toContainText("14.050");
   const rotulo = `Taxa de serviço: ${pctEsperado} sobre o valor mensal × meses (R$ 3.200 × 4 = R$ 12.800) = ${taxaEsperada}`;
   await expect(page.getByTestId("proposta-taxa-dono")).toContainText(rotulo);
+  await page.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
   await page.getByTestId("enviar-proposta").click();
   await page.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 20_000 });
   const id = page.url().split("/").pop()!;
@@ -110,6 +113,7 @@ async function moradorAceita(browser: Browser, c: Cenario, id: string, largura: 
   await expect(t.getByTestId("proposta-aceitar")).toBeVisible({ timeout: 20_000 });
   await expect(t.getByTestId("proposta-taxa")).toHaveCount(0);
   await t.getByTestId("proposta-aceitar").click();
+  await t.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
   await expect.poll(async () => (await taxaGravada(id)).taxa_congelada, { timeout: 20_000 }).not.toBeNull();
   await t.reload({ waitUntil: "domcontentloaded" });
   await t.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});

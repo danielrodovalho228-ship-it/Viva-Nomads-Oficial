@@ -519,7 +519,11 @@ test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje
   ]);
 });
 
-test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 39 linhas)", () => {
+// ASSERÇÃO ALTERADA (E1436): mais uma linha com await no atualizar — a LEITURA do veredito da coerência das fotos
+// (recusaDeCoerenciaDoAnuncio, antes do aceite da IA). Não escreve no banco; a lista passa de 39 para 40 linhas.
+// ASSERÇÃO ALTERADA (#4572, mordida da Pista 3): mais uma LEITURA do veredito — a das fotos pedidas num anúncio ativo
+// (recusaDeCoerenciaDasFotos), antes de sincronizarFotos. Não escreve no banco; a lista passa de 40 para 41 linhas.
+test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 41 linhas)", () => {
   assert.deepEqual(escritasAoBanco("updateProperty"), [
     "const supabase = await createClient();",
     "if (!supabase) return { ok: true, demo: true };",
@@ -528,6 +532,7 @@ test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de 
     "const { data: perfil, error: ePerfil } = await supabase.from(\"profiles\").select(\"full_name, phone\").eq(\"id\", user.id).maybeSingle();",
     "const q = await qualificacaoDoImovel(supabase, user.id, id);",
     "const { data: antes, error: erroAntes } = await supabase.from(\"properties\").select(\"status, owner_id, video_url\").eq(\"id\", id).maybeSingle();",
+    "const misturadasAoVivo = await recusaDeCoerenciaDasFotos(createAdminClient(), id, user.id, input.photoUrls ?? []);",
     "await sincronizarFotos(supabase, id, user.id, input.photoUrls ?? []);",
     "const { error } = await supabase",
     ".update({",
@@ -554,6 +559,7 @@ test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de 
     "const fechada = await cidadeFechada(supabase, user.id, input.city);",
     "const leitura = antes?.status === \"draft\" ? await lerRascunhoDoDonoComErro(supabase, id) : { rascunho: null, erro: null };",
     "const falta = await faltaParaPublicar(supabase, user.id, id);",
+    "const misturadas = await recusaDeCoerenciaDoAnuncio(createAdminClient(), id, user.id);",
     "const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);",
     "const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);",
     "const { error: pubErr } = await supabase",

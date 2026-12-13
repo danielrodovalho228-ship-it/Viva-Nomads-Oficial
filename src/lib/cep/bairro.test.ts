@@ -9,12 +9,25 @@ import { avisoDoBairro } from "./bairro.ts";
 
 const ler = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 
-test("E429 — CEP 38402-288: o bairro 'Minas Gerais' do CEP entra no campo e não gera aviso nem erro", () => {
+test("E429 → E1432 — CEP 38402-288: o 'Minas Gerais' do CEP entra no campo, nunca é erro, e o número decide", () => {
   const r = { tipo: "rua" as const, rua: "Avenida Comendador Alexandrino Garcia", bairro: "Minas Gerais", cidade: "Uberlândia", uf: "MG" };
   const a = aplicarResultadoCep(r, { rua: "", bairro: "", cidade: "" }, new Set());
-  assert.equal(a.bairro, "Minas Gerais");
-  assert.equal(avisoDoBairro("Minas Gerais", { bairroDoCep: "Minas Gerais", cidade: "Uberlândia" }), null);
-  assert.equal(avisoDoBairro("minas gerais", { bairroDoCep: "Minas Gerais", cidade: "Uberlândia" }), null, "mesma coisa, sem acento/caixa");
+  assert.equal(a.bairro, "Minas Gerais", "o CEP ainda preenche (reserva); o bairro do número vem depois e vence");
+  // E1432: o bairro do número confirmou "Minas Gerais" (é bairro oficial de Uberlândia): nada a dizer.
+  assert.equal(avisoDoBairro("Minas Gerais", { bairroDoCep: "Minas Gerais", cidade: "Uberlândia", uf: "MG", bairroDoNumero: "Minas Gerais" }), null);
+  assert.equal(avisoDoBairro("minas gerais", { bairroDoCep: "Minas Gerais", cidade: "Uberlândia", uf: "MG", bairroDoNumero: "Minas Gerais" }), null, "sem acento/caixa");
+});
+
+test("E1432 — só o CEP disse 'Minas Gerais' (o nome do próprio estado) e o número não confirmou: AVISO, nunca erro", () => {
+  const esperado = "Confira o bairro: “Minas Gerais” veio do CEP e também é o nome do estado. Se estiver certo, pode continuar.";
+  assert.equal(avisoDoBairro("Minas Gerais", { bairroDoCep: "Minas Gerais", cidade: "Uberlândia", uf: "MG" }), esperado, "sem resposta do número");
+  assert.equal(avisoDoBairro("Minas Gerais", { bairroDoCep: "Minas Gerais", cidade: "Uberlândia", uf: "MG", bairroDoNumero: null }), esperado);
+  // O número disse Cazeca e o campo já é Cazeca: nada (o divergente sem nome de lugar não avisa).
+  assert.equal(avisoDoBairro("Cazeca", { bairroDoCep: "Minas Gerais", cidade: "Uberlândia", uf: "MG", bairroDoNumero: "Cazeca" }), null);
+  // Nome de OUTRO estado vindo do CEP (ex.: bairro São Paulo em Uberlândia): não é o caso do E1432, segue o E429.
+  assert.equal(avisoDoBairro("São Paulo", { bairroDoCep: "São Paulo", cidade: "Uberlândia", uf: "MG" }), null);
+  // Digitado à mão sem CEP: nada para comparar (t476).
+  assert.equal(avisoDoBairro("Minas Gerais", { uf: "MG" }), null);
 });
 
 test("E429 — outros bairros com nome de estado ou país, vindos do CEP, também valem", () => {

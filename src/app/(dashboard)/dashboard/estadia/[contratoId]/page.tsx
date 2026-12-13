@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { carregarEstadia } from "@/lib/data/estadia";
 import { HREF_ESTADIA, textoEntrada, textoSaida } from "@/lib/estadia/estadia";
+import { HREF_CHAMADOS, TEXTO_PORTA, portaDosChamados } from "@/lib/chamados-estadia/regras";
 import { acoesDaEstadia, encerrarDaEstadia, mensagemDaEstadia, type ContratoDaEstadia } from "@/lib/estadia/acoes";
 import { lembretesDeEntrega } from "@/lib/estadia/lembretes-entrega";
 import { InstrucoesEmBlocos } from "@/components/estadia/instrucoes-em-blocos";
@@ -22,11 +23,15 @@ import { marcasDaEstadia, mesesDaEstadia } from "@/lib/calendario/grade";
 import Link from "next/link";
 import { LinhaDoTempoEstadia } from "@/components/contrato/linha-do-tempo-estadia";
 import { LocalEstadia } from "@/components/estadia/local-estadia";
+import { AoChegar } from "@/components/estadia/ao-chegar";
+import { aoChegar } from "@/lib/estadia/chegada";
 import { montarLinhaDoTempo } from "@/lib/estadia-linha-tempo";
 import { HREF_CONFIRMADA } from "@/lib/estadia/confirmacao";
 import { aditivoEmTela } from "@/lib/estadia/aditivo-em-tela";
 import { localDaEstadia } from "@/lib/data/estadia-local";
 import { VoltarLista } from "@/components/ui/voltar-lista";
+import { AbrirVistoriaNoApp } from "@/components/estadia/abrir-vistoria-no-app";
+import { contaDoPilotoDaVistoriaNaSessao } from "@/lib/vistoria-guiada/ponte-app-servidor";
 
 export const metadata: Metadata = {
   title: "Estadia",
@@ -77,6 +82,9 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
   ]);
   // E1230 (ORDENS-DUET 1207 e 1300): a linha do tempo com a hora de entrada das instruções do contrato (o leitor único,
   // a mesma da âncora do E1238; o morador só a vê depois das duas assinaturas); a saída sem hora. Nada recalculado aqui.
+  // Vistoria guiada (teste do piloto): o pedido ao app só com a chave do piloto (VISTORIA_CONTAS_PILOTO, a mesma do app).
+  // Sem a chave, null e nada novo se desenha.
+  const contaVistoria = await contaDoPilotoDaVistoriaNaSessao();
   const etapas = montarLinhaDoTempo({
     inicio: e.periodo.inicio,
     fim: e.periodo.fim,
@@ -85,6 +93,9 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
     prazoEntradaEm: e.periodo.prazoEntradaEm ?? null,
     prazoSaidaEm: e.periodo.prazoSaidaEm ?? null,
   });
+
+  // Check-in, tela 1: o bloco "Ao chegar" (o prazo da conferência de entrada, do servidor, e a entrada para ela).
+  const chegada = aoChegar({ papel: e.papel, assinadoPorAmbos: e.assinadoPorAmbos, status: e.status, contratoId: e.id, prazoEntradaEm: e.periodo.prazoEntradaEm ?? null }, new Date());
 
   return (
     <div data-testid="pagina-estadia" data-papel={e.papel} className="space-y-4">
@@ -119,6 +130,10 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
       </Panel>
 
       <LinhaDoTempoEstadia etapas={etapas} semMensagens />
+
+      {chegada && <AoChegar bloco={chegada} />}
+
+      {contaVistoria && <AbrirVistoriaNoApp conta={contaVistoria} />}
 
       {(e.periodo.inicio || e.periodo.fim) && (
         // Prompt 43, item 4: o calendário da estadia usa a mesma grade do calendário do imóvel e da agenda do parceiro.
@@ -250,6 +265,23 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
           <ValorDiretoAoProprietario className="mt-3 text-sm text-muted" />
         </Panel>
       </div>
+
+      {/* E1470 F1: a porta dos chamados — só com a estadia a decorrer (antes da entrada, Mensagens e a vistoria). */}
+      {portaDosChamados({ fase: e.topo.fase, papel: e.papel }).aberta && (
+        <Panel title="Chamados" data-testid="estadia-chamados">
+          <p className="text-sm text-ink">{TEXTO_PORTA[e.papel]}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {e.papel === "inquilino" && (
+              <ButtonLink href={`${HREF_CHAMADOS(e.id)}/novo`} variant="secondary" size="sm" data-testid="estadia-abrir-chamado">
+                Abrir chamado
+              </ButtonLink>
+            )}
+            <ButtonLink href={HREF_CHAMADOS(e.id)} variant="tertiary" size="sm" data-testid="estadia-ver-chamados">
+              {e.papel === "inquilino" ? "Meus chamados" : "Ver chamados"}
+            </ButtonLink>
+          </div>
+        </Panel>
+      )}
 
       <Panel title="Instruções de chegada" id="instrucoes" data-testid="estadia-instrucoes">
         {dono ? (

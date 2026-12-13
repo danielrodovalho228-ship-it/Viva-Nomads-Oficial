@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { MapPin, Maximize2, X } from "lucide-react";
-import type { Property } from "@/lib/types";
+import type { ProximityCategory, Property } from "@/lib/types";
 import type { MapMarker } from "@/components/property-map";
 import { PropertyMap } from "@/components/property-map-lazy";
-import { proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
+import { ROTULO_CATEGORIA, categoriasPresentes, proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
 import { PertoCategorias } from "@/components/property/perto-categorias";
 import { MotivoDoPerto } from "@/components/property/motivo-do-perto";
 import { useMotivosEstadia } from "@/components/property/use-motivos-estadia";
@@ -13,6 +13,7 @@ import { ServicosPorPerto } from "@/components/property/servicos-por-perto";
 import { TempoAte } from "@/components/property/tempo-ate";
 import { mapaSemBase } from "@/lib/mapa-base";
 import { MapaZona, LEGENDA_ZONA } from "@/components/property/mapa-zona";
+
 
 /**
  * Localização: mapa da REGIÃO aproximada (endereço exato só após o aceite — regra
@@ -41,6 +42,10 @@ export function LocationNearby({ property }: { property: Property }) {
   const hasProximities = proximities.length > 0;
   // Mapa em tela cheia (ordem d943f893): mesma área aproximada, maior; Esc ou × fecha.
   const [cheio, setCheio] = useState(false);
+  // E1434 (Tela 3): o filtro por categoria; null = "Tudo".
+  const [filtro, setFiltro] = useState<ProximityCategory | null>(null);
+  const categorias = categoriasPresentes(proximities);
+  const filtradas = filtro && categorias.includes(filtro) ? proximities.filter((p) => p.categoria === filtro) : proximities;
   const semBase = mapaSemBase();
   useEffect(() => {
     if (!cheio) return;
@@ -129,13 +134,41 @@ export function LocationNearby({ property }: { property: Property }) {
 
       {hasProximities && (
         <>
-          <h3 className="mt-6 text-sm font-semibold text-forest">O que tem por perto</h3>
+          {/* E1434 (mockup aprovado em 11/12/2026, Tela 3): a nota, os filtros e a frase das distâncias. */}
+          <div className="mt-6 rounded-xl border border-sage-200 bg-sage-100 px-4 py-3" data-testid="perto-nota">
+            <p className="text-sm text-forest">
+              <strong>O que há perto.</strong> Quem fica de 30 a 180 dias vive o bairro. Estas são as referências a até 2 km do imóvel.
+            </p>
+          </div>
           {/* E1454 fatia 3: a linha do motivo (tocar para trocar); a troca reordena o bloco na hora. */}
           {motivo.pronto && (
             <MotivoDoPerto motivos={motivo.motivos} saudeConsentida={motivo.saudeConsentida} logado={motivo.logado} onGuardar={motivo.guardar} />
           )}
-          {/* PERTO-A (agrupado por categoria), E1454 fatia 2 (seis linhas à vista, o resto no botão) e fatia 3 (por motivo). */}
-          <PertoCategorias itens={proximities} motivos={motivo.motivos} />
+          {categorias.length > 1 && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoria" data-testid="perto-filtros">
+              {[null, ...categorias].map((c) => {
+                const ativo = (filtro && categorias.includes(filtro) ? filtro : null) === c;
+                return (
+                  <button
+                    key={c ?? "tudo"}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => setFiltro(c)}
+                    className={`min-h-9 rounded-full px-3 text-xs font-semibold ${ativo ? "bg-forest text-white" : "bg-surface-2 text-muted hover:text-ink"}`}
+                    data-testid={`perto-filtro-${c ?? "tudo"}`}
+                  >
+                    {c ? ROTULO_CATEGORIA[c] : "Tudo"}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {/* PERTO-A (agrupado por categoria), E1454 fatia 2 (seis linhas à vista, o resto no botão) e fatia 3 (por motivo),
+              sobre a lista do filtro do E1434. */}
+          <PertoCategorias itens={filtradas} motivos={motivo.motivos} />
+          <p className="mt-2 text-xs text-muted" data-testid="perto-distancias">
+            Distâncias medidas a partir do endereço do imóvel, conferidas pelo proprietário.
+          </p>
           {ocultos > 0 && (
             <p className="mt-2 text-xs text-muted">
               +{ocultos} ponto(s) de interesse revelados após o aceite da candidatura.

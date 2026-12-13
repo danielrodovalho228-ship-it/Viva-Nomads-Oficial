@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { paginaInstitucional } from "@/lib/seo/estruturados";
-import { SITE_URL, SUPORTE_EMAIL } from "@/lib/site";
+import { SITE_URL, CONTATO_EMAIL } from "@/lib/site";
 import { CONTATO_NUNCA_TROCADO, PROMESSA_ESTADIA } from "@/config/textos-regulados";
 import { SITUACAO_VIVA } from "@/config/situacao-viva";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
@@ -71,8 +71,8 @@ export default function SobrePage() {
                 Fale com a Viva
               </Link>{" "}
               ou escreva para{" "}
-              <a href={`mailto:${SUPORTE_EMAIL}`} className="font-semibold text-forest underline underline-offset-4">
-                {SUPORTE_EMAIL}
+              <a href={`mailto:${CONTATO_EMAIL}`} className="font-semibold text-forest underline underline-offset-4">
+                {CONTATO_EMAIL}
               </a>
               .
             </p>

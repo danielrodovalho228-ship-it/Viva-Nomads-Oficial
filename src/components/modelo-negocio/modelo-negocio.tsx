@@ -5,7 +5,7 @@ import Link from "next/link";
 import styles from "./modelo-negocio.module.css";
 import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, pctTexto, comissaoSobreContrato as taxaSobreContrato, TEXTO_RENOVACAO_COMISSAO } from "@/lib/cobranca/regra";
 import { COMPARE_REFERENCIA, linhasPublicas } from "@/config/compare-precos";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { CONTATO_EMAIL } from "@/lib/site";
 import { TEXTO_CARTEIRAS } from "@/lib/planos/gestor";
 
 // ── REGRA ÚNICA (ordens bd296d53 e 2f80c58a; fonte: src/lib/cobranca/regra.ts) ──────────────
@@ -208,7 +208,7 @@ export function ModeloNegocio() {
           </div>
           <p className={styles.note}>
             Imóvel ativo = publicado e aprovado. {TEXTO_CARTEIRAS}{" "}
-            <a href={`mailto:${SUPORTE_EMAIL}?subject=Carteira%20de%20im%C3%B3veis`}>Escreva para a Viva.</a>
+            <a href={`mailto:${CONTATO_EMAIL}?subject=Carteira%20de%20im%C3%B3veis`}>Escreva para a Viva.</a>
           </p>
         </div>
 
@@ -219,7 +219,7 @@ export function ModeloNegocio() {
             Muitos condomínios fecharam a porta para o Airbnb, e o STJ deve definir uma regra nacional (julgamento em andamento).
           </p>
           <p>
-            A Viva é diferente: estadias de meses, sem entra e sai, identidade verificada e proteção antifraude.
+            A Viva é diferente: estadias de meses, sem entra e sai, e proteção antifraude. A verificação de identidade está em preparação.
           </p>
           <p>
             <strong>Nossa meta:</strong> trabalhar para que a Viva seja aceita em condomínios que hoje fecharam a porta para o Airbnb.

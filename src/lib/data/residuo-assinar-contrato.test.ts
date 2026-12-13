@@ -26,8 +26,14 @@ test("as leituras vivas têm modo estrito que lança em vez de 0 / null", () => 
 test("prepararParaAssinar: congelamento e valores vivos só no modo estrito, com erro de gravação conferido", () => {
   const p = corpo("prepararParaAssinar");
   assert.match(p, /contarPetsDoInquilino\(c\.tenant_id, true\)/);
-  assert.equal((p.match(/lerLimpezaViva\(c\.property_id, true\)/g) ?? []).length, 2);
-  assert.equal((p.match(/lerOutrosCustosVivos\(c\.property_id, true\)/g) ?? []).length, 2);
+  // ASSERÇÃO ALTERADA (ORDEM-2403, adendo: os valores fixam-se na aceitação): as duas escritas do congelado leem os
+  // extras pelo extrasDoContrato em modo estrito (o aceite; o anúncio só no contrato anterior à regra), e ele passa o
+  // estrito aos dois leitores do anúncio e relança a falha.
+  assert.equal((p.match(/extrasDoContrato\(c, true\)/g) ?? []).length, 2);
+  const extras = corpo("extrasDoContrato");
+  assert.match(extras, /lerOutrosCustosVivos\(c\.property_id, estrito\)/);
+  assert.match(extras, /lerLimpezaViva\(c\.property_id, estrito\)/);
+  assert.match(extras, /if \(estrito\) throw/);
   assert.match(p, /if \(erroCongela\) throw/);
   assert.match(p, /if \(erroPacote\) throw/);
   assert.match(p, /completarPets\(c, true\)/);

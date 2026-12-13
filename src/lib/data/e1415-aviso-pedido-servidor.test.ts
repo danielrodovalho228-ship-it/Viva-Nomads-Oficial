@@ -7,6 +7,8 @@
    S3 o orçamento corta a 100% pelo total do CARTÃO lido do imóvel: 105% não avisa; a limpeza durante a estadia conta;
    S4 o dono com os avisos de pedidos desligados não é avisado (nem linha em pedido_avisos);
    S5 o imóvel publicado avisa o dono com a lista de TODOS os imóveis dele que combinam com o pedido.
+   S7/S8 (E1450) a guarda dos 30 dias no canal dos pedidos: o morador avisado deste anúncio há 10 dias (pelo pedido ou
+      pela busca salva) não é avisado de novo; avisado há 31 dias, é.
   Roda: node --test src/lib/data/e1415-aviso-pedido-servidor.test.ts
 */
 import { register } from "node:module";
@@ -170,4 +172,35 @@ test("S6 (Pista 3). sem as preferências dos donos lidas, ninguém é avisado ag
     assert.equal(avisos(d).length, 0, `${d}: sem linha`);
     assert.equal(fila(d).length, 0, `${d}: sem e-mail na fila`);
   }
+});
+
+// ── E1450: a guarda dos 30 dias no canal dos pedidos (o mesmo morador, o mesmo anúncio) ─────────────────────────────
+const haDias = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+const jaAvisado = (evento: string, dias: number): Linha => ({
+  usuario_id: MORADOR, evento, ref_id: "novo", chave: `proativo:${evento}:${MORADOR}:novo`, criado_em: haDias(dias), enviado_em: haDias(dias), descartado_em: null,
+});
+
+test("S7 (E1450). o morador avisado deste anúncio há 10 dias não é avisado de novo (pelo pedido ou pela busca salva)", async () => {
+  pares = [par("novo", DONO, "Novo", 60)];
+  tabelas.properties = [imovel("novo", 3000)];
+  for (const evento of ["pedido_imovel_novo", "saved_search_match"]) {
+    tabelas.emails_proativos = [jaAvisado(evento, 10)];
+    g.__e1415Fila = [];
+    await avisarPedidosDoImovel("novo");
+    assert.equal(fila(MORADOR).length, 0, `${evento} há 10 dias: não avisa`);
+  }
+});
+
+test("S8 (E1450). avisado há 31 dias: o morador é avisado; nunca avisado: também (controlo)", async () => {
+  pares = [par("novo", DONO, "Novo", 60)];
+  tabelas.properties = [imovel("novo", 3000)];
+  tabelas.emails_proativos = [jaAvisado("pedido_imovel_novo", 31)];
+  await avisarPedidosDoImovel("novo");
+  assert.equal(fila(MORADOR).length, 1, "há 31 dias: avisa");
+  assert.equal(fila(MORADOR)[0].evento, "pedido_imovel_novo");
+  assert.equal(fila(MORADOR)[0].refId, "novo");
+  tabelas.emails_proativos = [];
+  g.__e1415Fila = [];
+  await avisarPedidosDoImovel("novo");
+  assert.equal(fila(MORADOR).length, 1, "nunca avisado: avisa");
 });

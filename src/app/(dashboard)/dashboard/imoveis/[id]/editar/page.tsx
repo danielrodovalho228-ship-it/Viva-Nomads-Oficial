@@ -4,10 +4,13 @@ import { emCadastro, hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia
 import { loadPropertyForEdit } from "@/lib/data/actions";
 import { instrucaoSaidaParaEditar } from "@/lib/data/estadia";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { contarAceitesPorAssinar } from "@/lib/contrato/valores-do-aceite-servidor";
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { lerRascunhoDoDonoComRepeticao } from "@/lib/anuncio/rascunho-do-dono";
 import { chavesDeRespostaDoRascunho } from "@/lib/anuncio/nada-nasce-decidido";
+import { acoesDoAnuncio } from "@/lib/painel/imoveis-e-interessados";
 import { EditarImovelClient } from "./editar-client";
 
 /**
@@ -58,6 +61,9 @@ export default async function EditarImovelPage({
   let rascunhoDasRespostas: Record<string, unknown> | null = null;
   // ORDEM-DUET-1907: a leitura que falha (duas vezes) não vira "respondido" em silêncio — a prontidão sabe que falhou.
   let rascunhoIlegivel = false;
+  // ORDEM-2403, adendo: as propostas (e candidaturas) aceites ainda por assinar — o editor avisa que mudar um valor vale
+  // só para novos pedidos. Sem conseguir contar, avisa (o aviso é verdadeiro de qualquer forma).
+  let aceitesPorAssinar = 0;
   const supabase = await createClient();
   if (supabase) {
     const {
@@ -77,6 +83,9 @@ export default async function EditarImovelPage({
         rascunhoIlegivel = !!leitura.erro;
         rascunhoDasRespostas = chavesDeRespostaDoRascunho(leitura.rascunho);
       }
+      // O imóvel já é do dono (loadPropertyForEdit); a contagem lê pelo servidor (valores_do_aceite é só do servidor).
+      const admin = createAdminClient();
+      aceitesPorAssinar = admin ? await contarAceitesPorAssinar(admin, id).catch(() => 1) : 1;
       const { data: priv, error: erroPriv } = await supabase.rpc("property_private_details", { prop_id: id });
       if (erroPriv) throw new Error("Não foi possível ler o endereço do anúncio agora.");
       const linha = (Array.isArray(priv) ? priv[0] : priv) as { exact_address?: string | null } | null;
@@ -93,6 +102,21 @@ export default async function EditarImovelPage({
           <EstadoDoAnuncio id={id} status={property.status} motivo={pausaMotivo} />
         </div>
       )}
+      {/* E1467, fatia 2 (painéis, 12/12): as ações que saíram do cartão de Meus imóveis vivem aqui, dentro do anúncio. */}
+      {!demo && property.status !== "draft" && (
+        <nav aria-label="Neste anúncio" className="mb-4 rounded-xl border border-sage-200 bg-white p-3" data-testid="neste-anuncio">
+          <p className="text-xs font-medium text-muted">Neste anúncio</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {acoesDoAnuncio({ id, status: property.status }).map((a) => (
+              <li key={a.id}>
+                <Link href={a.href} className="inline-flex min-h-9 items-center rounded-lg border border-sage-200 px-3 text-sm font-medium text-forest hover:bg-sage-100" data-testid={a.testid}>
+                  {a.rotulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       {/* P0 (30/10): rascunho que caiu aqui por um link antigo volta ao passo a passo (fotos no Passo 2). */}
       {!demo && emCadastro(property.status) && (
         <p className="mb-3 rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink" role="status" data-testid="editor-rascunho-assistente">
@@ -104,7 +128,7 @@ export default async function EditarImovelPage({
       )}
       {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu (página vazia no lançamento). Volta com os
           convites, quando os parceiros de serviços voltarem (com a chave de ligar). */}
-      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} />
+      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} aceitesPorAssinar={aceitesPorAssinar} />
     </>
   );
 }

@@ -7,6 +7,8 @@
     V4  um build de testes (o NEXT_PUBLIC_SITE_URL de testes) sem PRODUCAO_SUPABASE_HOST → recusa;
     V9  a simulação com o NEXT_PUBLIC_SITE_URL no domínio de produção → recusa;
     V10 o NEXT_PUBLIC_SITE_URL de testes sem CADASTRO_FECHADO=on ou sem INTEGRACOES_SIMULADAS=on → recusa;
+    O1  no site de testes: a Apple ligada → recusa; o Google ligado só passa com o Supabase de testes (E1420, lista de
+        permissão);
     V5/V6 o noindex (X-Robots-Tag em /:path* e o robots.txt fechado) num ambiente da Vercel que não é produção; em
     produção e no laboratório local, igual a hoje.
   Roda: node --test src/config/e1271-ambiente-de-testes.test.ts
@@ -123,9 +125,62 @@ test("F-U3 — o ficheiro das regras do robots não lê VERCEL_ENV de forma nenh
   assert.doesNotMatch(fonteSemComentarios(readFileSync("src/lib/seo/robots-regras.ts", "utf8")), /VERCEL_ENV/);
 });
 
-// E1271 PR 3 (peça 2, P3.6): Google e Apple ficam desligados no site de testes até haver clientes próprios.
-test("O1 — o site de testes com o login do Google ou da Apple ligado: recusa", () => {
-  assert.ok(tem({ ...teste, NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO: "on" }, /Google/));
+// E1271 PR 3 (peça 2, P3.6): a Apple fica desligada no site de testes.
+// ASSERÇÃO ALTERADA (E1420, ORDEM-DUET-2388): o Google sai deste teste — o caso (a) abaixo passa a abri-lo no site de
+// testes com o projeto de testes; a Apple continua recusada, com a mensagem verdadeira.
+test("O1 — o site de testes com o login da Apple ligado: recusa", () => {
   assert.ok(tem({ ...teste, NEXT_PUBLIC_LOGIN_APPLE_ATIVO: "on" }, /Apple/));
-  assert.deepEqual(recusasDoBuild({ ...producao, NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO: "on" }), [], "produção: a decisão é a de hoje");
+  assert.ok(tem({ ...teste, NEXT_PUBLIC_LOGIN_APPLE_ATIVO: "on" }, /no site de testes, a Apple fica desligada/));
+  assert.deepEqual(recusasDoBuild({ ...producao, NEXT_PUBLIC_LOGIN_APPLE_ATIVO: "on" }), [], "produção: a decisão é a de hoje");
+});
+
+/*
+  E1420 (ORDEM-DUET-2388) — a O1 do Google por LISTA DE PERMISSÃO: só abre no site de testes quando o Supabase da
+  construção é EXACTAMENTE o projeto de testes. Um mutante por caso (ver o PR).
+    (a) endereço de testes + Supabase de testes + Google ligado → passa;
+    (b) endereço de testes + Supabase de produção + Google ligado → recusa (e qualquer outro projeto que não seja o de
+        testes: "não é produção" não chega);
+    (c) endereço de produção → nada muda.
+*/
+const GOOGLE = { NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO: "on" };
+const recusaGoogle = (env: Record<string, string | undefined>) => recusasDoBuild(env).filter((m) => /Google/.test(m));
+
+test("E1420 (a) — endereço de testes + Supabase de testes + Google ligado: o build passa", () => {
+  assert.deepEqual(recusasDoBuild({ ...teste, ...GOOGLE }), []);
+  assert.deepEqual(recusasDoBuild({ ...teste, ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${SUPABASE_TESTE_HOST.toUpperCase()}/` }), [], "o host lê-se sem caixa");
+});
+
+test("E1420 (b) — endereço de testes + Supabase de produção (ou outro qualquer) + Google ligado: recusa, com a mensagem verdadeira", () => {
+  const MSG = "o site de testes com o login do Google ligado num projeto Supabase que não é o de testes (no site de testes, o Google só abre com o projeto de testes).";
+  assert.deepEqual(recusaGoogle({ ...teste, ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` }), [MSG]);
+  // Lista de permissão, não de negação: um projeto que não é o de produção também é recusado.
+  for (const url of ["https://outroprojeto99.supabase.co", `https://${SUPABASE_TESTE_HOST}.exemplo.com`, `https://x${SUPABASE_TESTE_HOST}`, "http://127.0.0.1:54321", "nao-e-url", undefined]) {
+    assert.deepEqual(recusaGoogle({ ...teste, ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: url }), [MSG], String(url));
+  }
+  // A mensagem diz o que a guarda confere (o endereço e o projeto), nunca um cliente que o código não vê; e não imprime hosts.
+  assert.doesNotMatch(MSG, /cliente/i);
+  assert.ok(!MSG.includes(SUPABASE_TESTE_HOST) && !MSG.includes(PROD_HOST));
+});
+
+test("E1420 (c) — endereço de produção: nada muda (com ou sem o Google, com qualquer Supabase)", () => {
+  assert.deepEqual(recusasDoBuild({ ...producao, ...GOOGLE }), []);
+  assert.deepEqual(recusaGoogle({ ...producao, ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${SUPABASE_TESTE_HOST}` }), [], "a O1 só olha para o site de testes");
+  assert.deepEqual(recusasDoBuild({ ...producao, ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${SUPABASE_TESTE_HOST}` }), ["a produção com o Supabase de testes."], "a V3 continua igual");
+  assert.deepEqual(recusaGoogle({ VERCEL_ENV: "preview", ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` }), [], "uma prévia normal");
+  assert.deepEqual(recusaGoogle({ VERCEL_ENV: "production", ...GOOGLE }), [], "produção sem NEXT_PUBLIC_SITE_URL (o ápice)");
+});
+
+// Pista 3 (mordida do #4559, E1420): só "on" liga o Google — a chave com outro valor num projeto de fora não é
+// recusada pela O1; e o caso (b) inteiro, sem filtro: a O1 dá UMA recusa, ao lado da V2 que já existia.
+test("E1420 (Pista 3) — só a chave \"on\" conta: \"off\" ou vazia num projeto de fora não acende a O1", () => {
+  for (const v of ["off", "", "ON", "1", "true"]) {
+    assert.deepEqual(recusaGoogle({ ...teste, NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO: v, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` }), [], JSON.stringify(v));
+  }
+});
+
+test("E1420 (Pista 3) — (b) sem filtro: a lista inteira é a V2 de antes e uma recusa do Google, nada mais", () => {
+  const sem = recusasDoBuild({ ...teste, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` });
+  const com = recusasDoBuild({ ...teste, ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` });
+  assert.equal(com.length, sem.length + 1);
+  assert.deepEqual(com.filter((m) => !sem.includes(m)), ["o site de testes com o login do Google ligado num projeto Supabase que não é o de testes (no site de testes, o Google só abre com o projeto de testes)."]);
 });

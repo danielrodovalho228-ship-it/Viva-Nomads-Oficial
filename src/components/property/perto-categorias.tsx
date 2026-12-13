@@ -1,34 +1,23 @@
 "use client";
 
-import { HeartPulse, GraduationCap, Briefcase, ShoppingCart, Bus } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { ProximityCategory } from "@/lib/types";
-import { ORDEM_CATEGORIAS_PAGINA, type ItemPerto } from "@/lib/anuncio/proximidades";
+import { ROTULO_CATEGORIA, categoriasPresentes, type ItemPerto } from "@/lib/anuncio/proximidades";
+import { ICONE_CATEGORIA } from "@/components/property/icone-categoria";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
 import { PERTO_A_VISTA, dividir, resumoPertoFechado } from "@/lib/anuncio/abre-fecha";
 import { AbreFecha } from "@/components/ui/abre-fecha";
 import { ROTULO_MAPA, categoriaDoMapa, ordenarPertoPorMotivos } from "@/lib/anuncio/perto-motivo";
 
-const PROXIMITY_META: Record<ProximityCategory, { label: string; icon: LucideIcon }> = {
-  saude: { label: "Saúde", icon: HeartPulse },
-  educacao: { label: "Educação", icon: GraduationCap },
-  trabalho: { label: "Trabalho", icon: Briefcase },
-  mercado: { label: "Mercado", icon: ShoppingCart },
-  transporte: { label: "Transporte", icon: Bus },
-};
-
-/** PERTO-A: agrupado pelas 5 categorias, na ordem fixa (Saúde, Educação, Trabalho, Mercado, Transporte). */
+/** PERTO-A: agrupado por categoria, na ordem fixa da fonte única (E1434: as 8 categorias do mockup, com os ícones dele). */
 function Grupos({ itens, testid }: { itens: ItemPerto[]; testid?: string }) {
   return (
     <div className="mt-3 grid gap-4 sm:grid-cols-2" data-testid={testid}>
-      {ORDEM_CATEGORIAS_PAGINA.filter((c) => itens.some((p) => p.categoria === c)).map((c) => {
-        const meta = PROXIMITY_META[c];
-        const Icon = meta.icon;
+      {categoriasPresentes(itens).map((c) => {
+        const Icon = ICONE_CATEGORIA[c];
         return (
-          <section key={c} aria-label={meta.label} data-testid={`perto-cat-${c}`}>
+          <section key={c} aria-label={ROTULO_CATEGORIA[c]} data-testid={`perto-cat-${c}`}>
             <h4 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Icon className={CLASSE_ICONE_LISTA} strokeWidth={TRACO_ICONE_LISTA} aria-hidden />
-              {meta.label}
+              {ROTULO_CATEGORIA[c]}
             </h4>
             <ul className="mt-2 divide-y divide-line rounded-xl border border-sage-200">
               {itens
