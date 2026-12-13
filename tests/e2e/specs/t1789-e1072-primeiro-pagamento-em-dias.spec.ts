@@ -9,7 +9,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   250,00); a proposta e o Fechamento diziam "1º pagamento R$ 3.050,00" (um mês cheio + a limpeza).
    1. O dono envia a proposta de 31 dias: o detalhe diz "1º pagamento R$ 3.143,33", com a conta por extenso.
    2. A interessada vê o mesmo número a 390 px e aceita.
-   3. O Fechamento, na etapa do contrato: o quadro "O morador vê no 1º pagamento" fecha em R$ 3.143, com a mesma conta.
+   3. O Fechamento, na etapa do contrato: o quadro "O primeiro pagamento" fecha em R$ 3.143, com a mesma conta.
    4. (caso combinado E1141×#4084, ORDEM-DUET-1094) A estadia de 31 dias passa a ser a ANTERIOR: a mesma candidatura ganha
       uma proposta mais nova, de meses cheios, com contrato assinado (a forma da t1787). O assistente da estadia anterior
       (`?c=<candidatura>&p=<proposta de 31 dias>`, o E1141) abre com os valores DELA, e o quadro do 1º pagamento continua
@@ -114,7 +114,7 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     await pi.context().close();
   });
 
-  test("3. o Fechamento: o quadro 'O morador vê no 1º pagamento' fecha em R$ 3.143, com a mesma conta", async ({ browser }) => {
+  test("3. o Fechamento: o quadro 'O primeiro pagamento' fecha em R$ 3.143, com a mesma conta", async ({ browser }) => {
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, `/dashboard/fechamento?c=${ids.lead}`);
@@ -131,7 +131,8 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     await page.getByRole("button", { name: /Seguir sem seguro patrimonial/ }).click();
     await continuar.click();
 
-    const quadro = page.getByText("O morador vê no 1º pagamento", { exact: true }).locator("xpath=..");
+    // Proposta e contrato, fatia 3: o quadro ganhou o título do mockup ("O primeiro pagamento") e um testid.
+    const quadro = page.getByTestId("fecho-primeiro-pagamento");
     await expect(quadro).toBeVisible({ timeout: 15_000 });
     const total = quadro.getByText("1º pagamento", { exact: true }).locator("xpath=..");
     await expect(total, "o quadro fecha no 1º bloco inteiro").toContainText(/R\$\s?3\.143(?!\d)/);
@@ -193,7 +194,8 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     await page.getByRole("button", { name: /Seguir sem seguro patrimonial/ }).click();
     await continuar.click();
 
-    const quadro = page.getByText("O morador vê no 1º pagamento", { exact: true }).locator("xpath=..");
+    // Proposta e contrato, fatia 3: o quadro ganhou o título do mockup ("O primeiro pagamento") e um testid.
+    const quadro = page.getByTestId("fecho-primeiro-pagamento");
     await expect(quadro).toBeVisible({ timeout: 15_000 });
     const total = quadro.getByText("1º pagamento", { exact: true }).locator("xpath=..");
     await expect(total, "o 1º pagamento é o da estadia anterior: o 1º bloco inteiro em dias").toContainText(/R\$\s?3\.143(?!\d)/);
