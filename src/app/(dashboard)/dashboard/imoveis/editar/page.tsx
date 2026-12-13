@@ -16,8 +16,8 @@ export const metadata = { title: "Editar anúncio", robots: { index: false } };
 /**
  * E1427 produção — "Editar anúncio" do menu, a tela 6 do mapa. Decisão do Gerente de 21:40 CST (12/12/2026, colisão
  * #4618 × #4687): a lista de escolha do mockup aprovado aparece sempre, mesmo com um só anúncio; sem anúncios, a mesma tela
- * diz que ainda não há casa. Quando os dois PRs se juntarem, a página final é a da Code 6 (#4687); os testids já são os
- * dela. As linhas são do módulo puro (lib/menu-unico/escolher-casa); a leitura é a de Meus imóveis (E498).
+ * diz que ainda não há casa. Na junção com o #4687 (decisão do Gerente, opção B, 13/12/2026) ficou esta página e este
+ * módulo; os testids são os do #4687. As linhas são do módulo puro (lib/menu-unico/escolher-casa); a leitura é a de Meus imóveis (E498).
  */
 export default async function EditarAnuncioPage() {
   const [imoveis, supabase] = await Promise.all([listMyProperties({ exigir: true }), createClient()]);

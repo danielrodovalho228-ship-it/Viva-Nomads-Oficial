@@ -1,7 +1,7 @@
 /*
   E1427 produção — "Editar anúncio" do menu (tela 6 do mapa). PURO (node --test). Decisão do Gerente de 21:40 CST
-  (12/12/2026): a lista de escolha do mockup aparece sempre, mesmo com um só anúncio. Quando este PR e o #4687 se juntarem,
-  fica o módulo da Code 6 (lib/painel/escolher-casa) e este passa a duplicação a limpar. As peças são as de Meus imóveis (lib/anuncio): o título do cartão, a contagem do que falta (E1331) e as cópias de
+  (12/12/2026): a lista de escolha do mockup aparece sempre, mesmo com um só anúncio. Na junção com o #4687 (decisão do Gerente,
+  opção B, 13/12/2026) ficou este módulo; o da Code 6 (lib/painel/escolher-casa) saiu, sem duplicação. As peças são as de Meus imóveis (lib/anuncio): o título do cartão, a contagem do que falta (E1331) e as cópias de
   rascunho repetidas (E383), que não contam como casa.
 */
 import { gruposRascunhosDuplicados } from "../anuncio/rascunhos-duplicados.ts";
