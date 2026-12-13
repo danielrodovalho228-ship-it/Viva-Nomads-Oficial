@@ -50,6 +50,7 @@ import type { Medicao } from "@/lib/internet-medida";
 import { privacidadeDaLinha, type PrivacidadeLinha } from "@/lib/anuncio/privacidade";
 import { nomeCurto } from "@/lib/perfil/perfil-publico";
 import { normalizarFicha } from "@/lib/ficha-dentro/ficha-dentro";
+import { visivelPublicamente } from "@/lib/anuncio/visibilidade-publica";
 
 /**
  * Perfil PÚBLICO do dono de um anúncio ativo. SERVER-ONLY: a função é SECURITY DEFINER e,
@@ -463,6 +464,9 @@ export async function listProperties(opcoes: { incluirTeste?: boolean } = {}): P
     await attachNegociacao(supabase, mapped); // "Aceita negociação": selo do cartão e filtro da busca (E439; best-effort)
     // E574/E579: dono PJ que declarou emitir nota fiscal da locação (filtro da busca; best-effort). O dono sai das linhas.
     await attachNotaDono(mapped, donoPorImovelDasLinhas(data as unknown as PropertyRow[]));
+    // Adequação silenciosa: a regra única de visibilidade pública, depois do nível (attachNivel). Esta lista alimenta a
+    // busca, a home, as páginas de cidade, o "perto de", o comparar, o sitemap e a API pública.
+    mapped.splice(0, mapped.length, ...mapped.filter(visivelPublicamente));
     return withDemos(mapped);
   } catch (e) {
     // Falha de rede/consulta → só os demos (ou vazio, se desligados), nunca 500.
@@ -557,6 +561,9 @@ async function getPropertySemCache(id: string): Promise<Property | undefined> {
     await attachPrecoJusto(supabase, [base]);
     // Pista 3 (ORDEM-DUET-2302): o alerta da busca salva e o resumo semanal leem o anúncio por aqui (filtro "?acess=").
     await attachAcessibilidade(supabase, [base]);
+    // Adequação silenciosa: o nível vem junto — a página direta e o alerta da busca salva decidem a visibilidade pela
+    // regra única (visibilidadePublica), como a lista.
+    await attachNivel(supabase, [base]);
     base.ownerId = base.ownerId ?? (data as { owner_id?: string }).owner_id ?? undefined;
     await attachNotaDono([base]); // E574: o motivo de denúncia "Não emitiu a nota fiscal declarada" só com a declaração
     return enrichProperty(supabase, base, (data as { owner_id?: string }).owner_id ?? null);

@@ -8,7 +8,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CHAVE_RUIDO_CONFERENCIA, ROTULO_AREA, ROTULO_NIVEL, ROTULO_RUIDO, ROTULO_RUIDO_CONFERENCIA, rotuloItem, type ClasseRuido, type NivelOuAdequacao } from "@/config/niveis";
 import { classeRuido, itensDaConferencia, nivelDoImovel, pendenciaBloqueia, type EntradaNivel, type ItemDeclarado, type MedidaPonto, type ResultadoNivel, type RespostasRuido, type StatusFoto } from "./regras";
-import { avisarNivel } from "./avisos";
+import { avisarForaDaBusca, avisarNivel } from "./avisos";
+import { saiuDaBuscaAgora } from "@/lib/anuncio/visibilidade-publica";
 import { validadeLaudo } from "@/lib/vistoria/laudo";
 import { imovelComStrike } from "@/lib/vistoria/strikes";
 
@@ -129,6 +130,12 @@ export async function recalcularNivel(admin: Admin, propertyId: string, agora = 
         corrigir: corrigir.length ? corrigir : areas,
       }).catch(() => null);
     }
+    // Adequação silenciosa: caiu para "em adequação" (a queda acima não avisa este caso) — sai da busca pela regra única.
+    // Uma notificação só, na transição; o anúncio que já estava em adequação não é avisado de novo.
+    // Sem ler o nível anterior não se sabe se é a transição: não avisa (nunca duas vezes). Sem "antes", confere de novo
+    // se é o primeiro cálculo (nenhuma linha) ou uma leitura que falhou.
+    const antesLido = antes !== null || (await nivelGravado(admin, propertyId).then(() => true, () => false));
+    if (antesLido && saiuDaBuscaAgora(antes, resultado.nivel)) await avisarForaDaBusca(admin, propertyId).catch(() => null);
     return { antes, resultado };
   } catch (e) {
     console.error("[recalcularNivel]", e);

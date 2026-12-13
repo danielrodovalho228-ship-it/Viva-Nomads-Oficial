@@ -7,12 +7,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/notifications";
 import { textoEmail } from "@/lib/notifications/texto-seguro";
 import { destinoNivel } from "@/lib/niveis/destino-nivel";
+import { MOTIVOS_FORA_DA_BUSCA, TEXTO_ANUNCIO_INDISPONIVEL } from "@/lib/anuncio/visibilidade-publica";
 
 type Db = SupabaseClient;
 
-async function avisarDono(db: Db, propertyId: string, texto: (titulo: string) => string, cta: string, event: "conforto_pendencia" | "nivel_prova_vencida" = "conforto_pendencia"): Promise<void> {
+async function avisarDono(
+  db: Db,
+  propertyId: string,
+  texto: (titulo: string) => string,
+  cta: string,
+  event: "conforto_pendencia" | "nivel_prova_vencida" = "conforto_pendencia",
+  soNoAr = false,
+): Promise<void> {
   const { data: p } = await db.from("properties").select("owner_id, title, status").eq("id", propertyId).maybeSingle();
   if (!p?.owner_id) return;
+  if (soNoAr && p.status !== "active") return;
   const { data: perfil } = await db.from("profiles").select("email, full_name").eq("id", p.owner_id).maybeSingle();
   if (!perfil) return;
   const titulo = textoEmail((p.title as string) ?? "seu anúncio", 80);
@@ -57,5 +66,22 @@ export async function avisarProvaVencida(db: Db, propertyId: string, itens: stri
     (titulo) => `a foto de ${lista} em ${titulo} era anterior à regra e não foi refeita pela câmera no prazo. ${itens.length === 1 ? "O item deixou" : "Os itens deixaram"} de contar e o nível foi recalculado. Fotografe agora pela câmera para voltar a contar.`,
     "Fotografar agora",
     "nivel_prova_vencida",
+  );
+}
+
+/**
+ * Adequação silenciosa (cura): o anúncio no ar acabou de sair da busca pela regra única (abaixo do padrão mínimo). Uma
+ * notificação só (sino e e-mail, a mesma do nível), com o motivo e a ligação para resolver. Quem chama garante que é a
+ * transição (saiuDaBuscaAgora); o anúncio que não está no ar não recebe nada.
+ */
+export async function avisarForaDaBusca(db: Db, propertyId: string): Promise<void> {
+  const m = MOTIVOS_FORA_DA_BUSCA.em_adequacao;
+  await avisarDono(
+    db,
+    propertyId,
+    (titulo) => `${titulo} saiu da busca: ${m.motivo.charAt(0).toLowerCase()}${m.motivo.slice(1)} Quem tem o link vê "${TEXTO_ANUNCIO_INDISPONIVEL}". Complete o padrão mínimo para o anúncio voltar a aparecer.`,
+    m.acao,
+    "conforto_pendencia",
+    true,
   );
 }

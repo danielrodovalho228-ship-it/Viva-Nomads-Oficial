@@ -7,11 +7,12 @@
 */
 import { ITENS_CONFORTO } from "../../config/conforto-minimo.ts";
 import type { NivelOuAdequacao } from "../../config/niveis.ts";
+import { visivelPublicamente } from "../anuncio/visibilidade-publica.ts";
 
 /** Linha da folha de filtros, no lugar dos chips Wi-Fi e Cozinha equipada. */
 export const TEXTO_GARANTIA_MINIMA = `Padrão mínimo Viva em todos os imóveis: internet Wi-Fi, cozinha equipada e mais ${ITENS_CONFORTO.length - 2} itens.`;
 
-/** O anúncio pode aparecer nos resultados? Em adequação (abaixo do mínimo) nunca. */
+/** O anúncio pode aparecer nos resultados? Em adequação (abaixo do mínimo) nunca. Delega na regra única. */
 export function cumpreGarantiaMinima(p: { nivel?: NivelOuAdequacao | null }): boolean {
-  return p.nivel !== "em_adequacao";
+  return visivelPublicamente({ nivel: p.nivel });
 }
