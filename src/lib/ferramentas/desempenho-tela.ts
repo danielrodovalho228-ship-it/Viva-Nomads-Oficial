@@ -1,7 +1,7 @@
 /*
   E1473 (Pista 4, ronda 6 sobre a F0, tela 13 "Desempenho do anúncio"). PURO. O bloco de cada casa: Visitas ·
   Interessados · Nota de qualidade · Pedidos recebidos, dos últimos 30 dias. Os números vêm do painel do Prompt 54
-  (visualizações, candidaturas e a nota do ranking) e dos pedidos de visita da casa. O que não se leu diz "—", nunca 0.
+  (visualizações, candidaturas e a nota do ranking, dita em palavras pelas faixas) e dos pedidos de visita da casa. O que não se leu diz "—", nunca 0.
 */
 
 export const CTX_DESEMPENHO =
@@ -16,6 +16,15 @@ export interface NumerosDoPainel {
   nota: number | null;
 }
 
+/** Faixas da nota de qualidade aprovadas pelo Gerente (13/12): Boa 70–100 (o corte do destaque), Média 40–69, Baixa 0–39. */
+export const FAIXAS_NOTA = { boa: 70, media: 40 } as const;
+export type TomNota = "boa" | "media" | "baixa";
+const PALAVRA_NOTA: Record<TomNota, string> = { boa: "Boa", media: "Média", baixa: "Baixa" };
+
+export function tomDaNota(nota: number): TomNota {
+  return nota >= FAIXAS_NOTA.boa ? "boa" : nota >= FAIXAS_NOTA.media ? "media" : "baixa";
+}
+
 const num = (v: number | null | undefined) =>
   v == null ? "—" : v.toLocaleString("pt-BR");
 
@@ -23,14 +32,13 @@ const num = (v: number | null | undefined) =>
 export function blocoDesempenho(
   painel: NumerosDoPainel | null,
   pedidos: number | null,
-): { rotulo: string; valor: string }[] {
+): { rotulo: string; valor: string; tom?: TomNota }[] {
   return [
     { rotulo: "Visitas", valor: num(painel?.visualizacoes) },
     { rotulo: "Interessados", valor: num(painel?.candidaturas) },
-    {
-      rotulo: "Nota de qualidade",
-      valor: painel?.nota == null ? "—" : `${num(painel.nota)} de 100`,
-    },
+    painel?.nota == null
+      ? { rotulo: "Nota de qualidade", valor: "—" }
+      : { rotulo: "Nota de qualidade", valor: PALAVRA_NOTA[tomDaNota(painel.nota)], tom: tomDaNota(painel.nota) },
     { rotulo: "Pedidos recebidos", valor: num(pedidos) },
   ];
 }

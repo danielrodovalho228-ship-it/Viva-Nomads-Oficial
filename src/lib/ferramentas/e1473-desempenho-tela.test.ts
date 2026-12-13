@@ -4,7 +4,8 @@
   dados reais: o que não se leu diz "—", nunca 0.
    - Visitas = aberturas da página do anúncio (as visualizações do painel do Prompt 54);
    - Interessados = candidaturas enviadas (cada uma é um interessado na aba Interessados);
-   - Nota de qualidade = a nota do ranking (0 a 100), "N de 100";
+   - Nota de qualidade = a nota do ranking (0 a 100) em palavras, pelas faixas aprovadas pelo Gerente (13/12):
+     Boa 70–100, Média 40–69, Baixa 0–39 (antes "N de 100"; asserções de D1 e D2 alteradas por essa decisão);
    - Pedidos recebidos = pedidos de visita recebidos na casa (visitas_video), nos mesmos 30 dias.
 */
 import { test } from "node:test";
@@ -17,6 +18,7 @@ import {
   CTA_DESEMPENHO,
   HREF_MEUS_IMOVEIS,
 } from "./desempenho-tela.ts";
+import { FAIXAS_NOTA } from "./desempenho-tela.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const ler = (p: string) => readFileSync(p, "utf8");
@@ -29,7 +31,7 @@ test("D1 os quatro números da tela 13, na ordem e com os rótulos do mockup", (
   assert.deepEqual(b, [
     { rotulo: "Visitas", valor: "412" },
     { rotulo: "Interessados", valor: "18" },
-    { rotulo: "Nota de qualidade", valor: "81 de 100" },
+    { rotulo: "Nota de qualidade", valor: "Boa", tom: "boa" },
     { rotulo: "Pedidos recebidos", valor: "3" },
   ]);
   assert.equal(
@@ -39,8 +41,15 @@ test("D1 os quatro números da tela 13, na ordem e com os rótulos do mockup", (
   );
   assert.equal(
     blocoDesempenho({ visualizacoes: 5, candidaturas: 0, nota: 0 }, 0)[2].valor,
-    "0 de 100",
+    "Baixa",
   );
+});
+
+test("D1b as faixas aprovadas, nas fronteiras: Boa 70–100, Média 40–69, Baixa 0–39", () => {
+  const faixa = (nota: number) => blocoDesempenho({ visualizacoes: 1, candidaturas: 1, nota }, 0)[2];
+  assert.deepEqual([100, 70, 69, 40, 39, 0].map((n) => faixa(n).valor), ["Boa", "Boa", "Média", "Média", "Baixa", "Baixa"]);
+  assert.deepEqual([70, 40, 39].map((n) => faixa(n).tom), ["boa", "media", "baixa"]);
+  assert.deepEqual(FAIXAS_NOTA, { boa: 70, media: 40 });
 });
 
 test("D2 o que não se leu diz '—', nunca 0: o painel inteiro, a nota sem sinais, ou os pedidos", () => {
@@ -60,7 +69,7 @@ test("D2 o que não se leu diz '—', nunca 0: o painel inteiro, a nota sem sina
       { visualizacoes: null, candidaturas: null, nota: 50 },
       0,
     ).map((x) => x.valor),
-    ["—", "—", "50 de 100", "0"],
+    ["—", "—", "Média", "0"],
   );
 });
 
@@ -107,6 +116,7 @@ test("D5 a página: um bloco por casa com os quatro números, a nota do painel, 
   assert.match(t, /pedidosDeVisitaPorCasa\(/);
   assert.match(t, /data-testid="desempenho-casa"/);
   assert.match(t, /data-testid="desempenho-numero"/);
+  assert.match(t, /n\.tom \? COR_TOM_NOTA\[n\.tom\] : "text-ink"/);
   assert.match(t, /href=\{HREF_MEUS_IMOVEIS\}[^>]*className="[^"]*w-full/);
   assert.match(t, /\{CTA_DESEMPENHO\}/);
   assert.doesNotMatch(t, /Não conseguimos ler os números deste anúncio agora/);
