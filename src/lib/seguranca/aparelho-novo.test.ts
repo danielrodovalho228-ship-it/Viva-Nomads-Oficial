@@ -74,9 +74,13 @@ test("AN-5 o servidor: a entrada lê a sessão atual, decide e alerta só no apa
   assert.match(s, /^"use server";/);
   assert.match(s, /export async function registrarEntrada\(\)/);
   assert.match(s, /\.rpc\("minhas_sessoes"\)/);
-  assert.match(s, /decidirEntrada\(/);
-  const novo = s.slice(s.indexOf('if (decisao === "novo")'));
-  assert.ok(s.includes('if (decisao === "novo")'));
+  // Asserção alterada (remordida da Pista 3, #4720): a decisão e o alerta moram em registrar-entrada-servidor.ts (as rotas
+  // de login também o chamam); a ação só acha a sessão atual e delega, com o aparelho do pedido.
+  assert.match(s, /registrarEntradaDe\(/);
+  const nucleo = ler("src/lib/seguranca/registrar-entrada-servidor.ts");
+  assert.match(nucleo, /decidirEntrada\(/);
+  const novo = nucleo.slice(nucleo.indexOf('if (decisao === "novo")'));
+  assert.ok(nucleo.includes('if (decisao === "novo")'));
   assert.match(novo, /from\("alertas_aparelho"\)\s*\.upsert\(/);
   assert.match(novo, /onConflict: "user_id,sessao_id", ignoreDuplicates: true/);
   assert.match(novo, /emailAparelhoNovo\(/);

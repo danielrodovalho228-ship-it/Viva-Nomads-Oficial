@@ -74,3 +74,25 @@ test("SL-4 a tela: lista ordenada, Fechar e Não fui eu só nas outras, link par
   assert.match(p, /<SessoesAparelhos \/>/);
   assert.ok(p.indexOf("<SessoesAparelhos />") < p.indexOf("<FecharOutrasSessoes />") || !p.includes("<FecharOutrasSessoes />"));
 });
+
+// Pista 3 (#4716, M7 e M6): a função só diz true quando apagou exatamente a linha; a lista não mostra sessões vencidas.
+test("SL-5 o SQL: fechar só devolve true com uma linha apagada; a lista sem sessões vencidas", () => {
+  for (const f of [MIG, APL]) {
+    const m = ler(f);
+    const corpo = m.slice(m.indexOf("create or replace function public.fechar_minha_sessao"));
+    const fim = corpo.slice(0, corpo.indexOf("$$;", corpo.indexOf("as $$") + 5));
+    assert.match(fim, /get diagnostics n = row_count;\s*return n = 1;/, f);
+    assert.doesNotMatch(fim, /return true;/, f);
+    assert.equal((fim.match(/return /g) ?? []).length, 2, `${f}: só o false sem pessoa e o n = 1`);
+    const lista = m.slice(m.indexOf("create or replace function public.minhas_sessoes"));
+    assert.match(lista.slice(0, lista.indexOf("$$;", lista.indexOf("as $$") + 5)), /and \(s\.not_after is null or s\.not_after > now\(\)\)/, f);
+  }
+});
+
+// Pista 3 (#4716, A2, A4, A5): as actions passam pelas decisões puras (sessoes.ts, SA-6 e SA-7).
+test("SL-6 as actions usam fechoConfirmado e sessoesDaResposta", () => {
+  const a = ler("src/lib/data/sessoes-actions.ts");
+  assert.match(a, /if \(!fechoConfirmado\(await supabase\.rpc\("fechar_minha_sessao", \{ p_id: id \}\)\)\) return \{ ok: false, erro: MSG_FECHAR_FALHOU \};/);
+  assert.match(a, /const sessoes = sessoesDaResposta\(data\);/);
+  assert.match(a, /if \(error \|\| !sessoes\) return \{ ok: false \};/);
+});
