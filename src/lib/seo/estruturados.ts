@@ -59,7 +59,7 @@ export function faqPage(ids?: readonly string[], nome = "Perguntas frequentes") 
   };
 }
 
-/** /precos: a regra única como oferta (anunciar grátis; 12% sobre o valor total do contrato fechado). */
+/** /precos: a regra única como oferta (anunciar grátis; de 12% a 6% sobre o valor mensal × os meses do período, por contrato e por renovação). */
 export function ofertaRegraUnica(siteUrl: string) {
   return {
     "@context": "https://schema.org",
