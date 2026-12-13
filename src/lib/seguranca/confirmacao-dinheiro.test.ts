@@ -57,7 +57,8 @@ test("CD-4 a ação da chave Pix: código conferido antes; escrita pelo admin s�
   for (const nome of ["salvarChavePix", "removerChavePix"]) {
     const f = a.slice(a.indexOf(`export async function ${nome}(`));
     const corpo = f.slice(0, f.indexOf("\n}\n"));
-    const iCod = corpo.indexOf("await codigoConfere(");
+    // Cura da Pista 3 (#4719): a guarda única; a recusa é provada por comportamento em codigo-guarda-acoes.test.ts.
+    const iCod = corpo.indexOf("await exigirCodigoDinheiro(");
     const iAdm = corpo.indexOf("createAdminClient()");
     assert.ok(iCod > 0 && iAdm > iCod, `${nome}: o código antes do admin`);
     assert.match(corpo, /return \{ ok: false, error: MSG_CODIGO_DINHEIRO \}/, nome);
@@ -67,7 +68,7 @@ test("CD-4 a ação da chave Pix: código conferido antes; escrita pelo admin s�
   assert.match(a, /export async function removerChavePix\(codigo: string\)/);
   // A chave inválida é recusada antes de gastar o código.
   const s = a.slice(a.indexOf("export async function salvarChavePix("));
-  assert.ok(s.indexOf("normalizarChavePix(") < s.indexOf("codigoConfere("));
+  assert.ok(s.indexOf("normalizarChavePix(") < s.indexOf("exigirCodigoDinheiro("));
 });
 
 test("CD-5 o envio do código: pela sessão, com o limitador que já existe (avaliarEnvioCodigo)", () => {

@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/notifications/email";
 import { htmlDoTexto } from "@/lib/conta/apagar-conta-servidor";
 import { aparelhoDoUserAgent, quandoEmBrasilia } from "@/lib/seguranca/sessoes";
-import { decidirEntrada, emailAparelhoNovo, TEXTOS_ALERTA } from "@/lib/seguranca/aparelho-novo";
+import { decidirEntrada, emailAparelhoNovo, TEXTOS_ALERTA, type ResultadoTrava } from "@/lib/seguranca/aparelho-novo";
 import { estadoDaTrava, travarDinheiro } from "@/lib/seguranca/trava-dinheiro-servidor";
 
 /*
@@ -65,7 +65,7 @@ export async function meusAlertasDeAparelho(): Promise<{ ok: true; alertas: Aler
   return { ok: true, alertas: (data as { id: string; aparelho: string; criado_em: string }[]).map((a) => ({ id: a.id, aparelho: a.aparelho, quando: quandoEmBrasilia(a.criado_em) })) };
 }
 
-export async function responderAlerta({ id, resposta }: { id: string; resposta: "fui_eu" | "nao_fui_eu" }): Promise<{ ok: true; aviso: string } | { ok: false; erro: string }> {
+export async function responderAlerta({ id, resposta }: { id: string; resposta: "fui_eu" | "nao_fui_eu" }): Promise<{ ok: true; resposta: "fui_eu"; aviso: string } | { ok: true; resposta: "nao_fui_eu"; trava: ResultadoTrava } | { ok: false; erro: string }> {
   if (resposta !== "fui_eu" && resposta !== "nao_fui_eu") return { ok: false, erro: "Resposta inválida." };
   const eu = await quemSouEu();
   const admin = createAdminClient();
@@ -80,12 +80,14 @@ export async function responderAlerta({ id, resposta }: { id: string; resposta: 
     .maybeSingle();
   if (error || !alerta) return { ok: false, erro: "Este alerta já foi respondido ou não existe." };
   if (resposta === "nao_fui_eu") {
-    if (!(await travarDinheiro(admin, eu.id, id))) return { ok: false, erro: "Não foi possível parar as mudanças de dinheiro agora. Fale com a Viva." };
+    // Trava desligada enquanto a verificação de identidade não está ativa ("desligada"); ligada, a falha recusa.
+    const trava = await travarDinheiro(admin, eu.id, id);
+    if (trava === "falhou") return { ok: false, erro: "Não foi possível parar as mudanças de dinheiro agora. Fale com a Viva." };
     // A sessão do alerta fecha (se for a deste aparelho, a função recusa: para ela há o Sair); as outras, a tela fecha.
     await eu.supabase.rpc("fechar_minha_sessao", { p_id: alerta.sessao_id });
-    return { ok: true, aviso: TEXTOS_ALERTA.depoisNaoFuiEu };
+    return { ok: true, resposta: "nao_fui_eu", trava };
   }
-  return { ok: true, aviso: TEXTOS_ALERTA.depoisFuiEu };
+  return { ok: true, resposta: "fui_eu", aviso: TEXTOS_ALERTA.depoisFuiEu };
 }
 
 export async function minhaTravaDeDinheiro(): Promise<{ ativa: boolean }> {

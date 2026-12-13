@@ -1,8 +1,8 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { MSG_FECHAR_FALHOU, MSG_NAO_FUI_EU, type SessaoDaConta } from "@/lib/seguranca/sessoes";
-import { TEXTOS_ALERTA } from "@/lib/seguranca/aparelho-novo";
+import { MSG_FECHAR_FALHOU, type SessaoDaConta } from "@/lib/seguranca/sessoes";
+import type { ResultadoTrava } from "@/lib/seguranca/aparelho-novo";
 import { travarDinheiroDaSessao } from "@/lib/seguranca/trava-dinheiro-servidor";
 
 /*
@@ -30,13 +30,15 @@ export async function minhasSessoes(): Promise<{ ok: true; sessoes: SessaoDaCont
   };
 }
 
-export async function fecharSessao({ id, naoFuiEu }: { id: string; naoFuiEu: boolean }): Promise<{ ok: true; aviso: string | null } | { ok: false; erro: string }> {
+export async function fecharSessao({ id, naoFuiEu }: { id: string; naoFuiEu: boolean }): Promise<{ ok: true; trava: ResultadoTrava | null } | { ok: false; erro: string }> {
   if (!UUID.test(id)) return { ok: false, erro: MSG_FECHAR_FALHOU };
   const supabase = await createClient();
   if (!supabase) return { ok: false, erro: MSG_FECHAR_FALHOU };
   const { data, error } = await supabase.rpc("fechar_minha_sessao", { p_id: id });
   if (error || data !== true) return { ok: false, erro: MSG_FECHAR_FALHOU };
-  // Segurança F2c: o "Não fui eu" da lista segue o mesmo caminho do alerta — trava o dinheiro.
-  if (naoFuiEu) await travarDinheiroDaSessao((await supabase.auth.getUser()).data.user?.id ?? "");
-  return { ok: true, aviso: naoFuiEu ? `${MSG_NAO_FUI_EU} ${TEXTOS_ALERTA.depoisNaoFuiEu}` : null };
+  // Segurança F2c: o "Não fui eu" da lista segue o mesmo caminho do alerta. A trava está desligada enquanto a verificação
+  // de identidade não está ativa ("desligada"); o resultado vai para a tela, que só promete o que a rotina confirmou.
+  const uid = naoFuiEu ? ((await supabase.auth.getUser()).data.user?.id ?? null) : null;
+  const trava = naoFuiEu ? await travarDinheiroDaSessao(uid) : null;
+  return { ok: true, trava };
 }

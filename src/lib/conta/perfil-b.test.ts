@@ -69,7 +69,8 @@ test("ações do Pix: validam no servidor; leem pela SESSÃO; gravam só depois 
   // ser pelo admin, só na linha da própria pessoa e só depois do código da confirmação extra — a sessão já não escreve.
   const leitura = acoes.slice(acoes.indexOf("export async function minhaChavePix"), acoes.indexOf("export async function salvarChavePix"));
   assert.doesNotMatch(leitura, /createAdminClient/);
-  assert.match(acoes, /await codigoConfere\(user, codigo\)\)\) return \{ ok: false, error: MSG_CODIGO_DINHEIRO \};\n  const admin = createAdminClient\(\);/);
+  // Cura da Pista 3 (#4719): o código passa pela guarda única (exigirCodigoDinheiro, provada em codigo-guarda*.test.ts).
+  assert.match(acoes, /await exigirCodigoDinheiro\(user, codigo, codigoConfere\)\)\) return \{ ok: false, error: MSG_CODIGO_DINHEIRO \};\n  const admin = createAdminClient\(\);/);
   assert.match(acoes, /onConflict: "user_id"/);
 });
 
