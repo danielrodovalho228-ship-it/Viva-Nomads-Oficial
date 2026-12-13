@@ -1,5 +1,5 @@
 import { test, expect, devices } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, entrar, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, apagarContas, criarConta, entrar, entrarNaPagina, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T2474 — Segurança F2c (0419): o alerta de aparelho novo e o caminho "Não fui eu".
@@ -38,10 +38,9 @@ test.describe("T2474 — Segurança F2c: aparelho novo, Fui eu / Não fui eu", (
 
     const ctxIphone = await browser.newContext({ ...devices["iPhone 13"] });
     const iphone = await ctxIphone.newPage();
-    await iphone.goto("/auth", { waitUntil: "domcontentloaded" });
-    await iphone.getByLabel(/e-mail/i).first().fill(conta.email);
-    await iphone.getByLabel(/senha/i).first().fill(senha);
-    await iphone.getByRole("button", { name: /^Entrar$/ }).first().click();
+    // Remordida da Pista 3: /auth abre a entrada por código (sem campo de senha). O iPhone entra como o t82 e o
+    // entrar() da fixture: /auth?senha=1, input[name="email"] e input[name="password"], até sair para o painel.
+    await entrarNaPagina(iphone, conta.email, senha);
     await expect.poll(() => new URL(iphone.url()).pathname.startsWith("/auth"), { timeout: 30_000 }).toBe(false);
 
     await expect

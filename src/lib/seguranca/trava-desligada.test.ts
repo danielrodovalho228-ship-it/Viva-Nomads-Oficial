@@ -88,3 +88,26 @@ test("TD-6 as ações devolvem o resultado da trava (sem prometer): a lista e o 
   assert.match(r, /const trava = await travarDinheiro\(admin, eu\.id, id\);\s*if \(trava === "falhou"\) return \{ ok: false, erro:/);
   assert.match(r, /return \{ ok: true, resposta: "nao_fui_eu", trava \};/);
 });
+
+// Remordida da Pista 3 (C3, C6): as duas decisões das telas, em funções puras com comportamento provado.
+test("TD-7 depois do Não fui eu: o painel de dinheiro parado só com a trava confirmada; a lista só esvazia o que fechou", async () => {
+  const { travadoDepoisDoNaoFuiEu, listaDepoisDoNaoFuiEu } = await import("./aparelho-novo.ts");
+  assert.equal(travadoDepoisDoNaoFuiEu("travado"), true);
+  for (const r of ["desligada", "falhou", null] as const) assert.equal(travadoDepoisDoNaoFuiEu(r), false, String(r));
+  const lista = [
+    { id: "a", atual: true },
+    { id: "b", atual: false },
+    { id: "c", atual: false },
+  ];
+  assert.deepEqual(listaDepoisDoNaoFuiEu(lista, "b", true).map((x) => x.id), ["a"], "as outras fecharam: só este aparelho fica");
+  assert.deepEqual(listaDepoisDoNaoFuiEu(lista, "b", false).map((x) => x.id), ["a", "c"], "o signOut falhou: só sai a sessão fechada");
+});
+
+test("TD-8 as telas usam as decisões puras (sem setTravado(true) solto, sem esvaziar a lista à mão)", () => {
+  const a = ler("src/components/seguranca/alertas-aparelho.tsx");
+  assert.match(a, /setTravado\(\(t\) => t \|\| travadoDepoisDoNaoFuiEu\(r\.trava\)\);/);
+  assert.doesNotMatch(a, /setTravado\(true\)/);
+  const s = ler("src/components/seguranca/sessoes-aparelhos.tsx");
+  assert.match(s, /setLista\(\(l\) => \(l \? listaDepoisDoNaoFuiEu\(l, id, outrasFechadas\) : l\)\);/);
+  assert.doesNotMatch(s, /filter\(\(x\) => x\.atual\)/);
+});

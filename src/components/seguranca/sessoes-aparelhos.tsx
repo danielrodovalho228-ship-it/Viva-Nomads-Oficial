@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
-import { FRASES_NAO_FUI_EU, avisoDepoisDoNaoFuiEu, fecharAsOutras } from "@/lib/seguranca/aparelho-novo";
+import { FRASES_NAO_FUI_EU, avisoDepoisDoNaoFuiEu, fecharAsOutras, listaDepoisDoNaoFuiEu } from "@/lib/seguranca/aparelho-novo";
 import { fecharSessao, minhasSessoes } from "@/lib/data/sessoes-actions";
 import { MSG_FECHAR_FALHOU, TEXTOS_SESSOES, linhaDaSessao, ordenarSessoes, type SessaoDaConta } from "@/lib/seguranca/sessoes";
 
@@ -49,7 +49,7 @@ export function SessoesAparelhos() {
     if (naoFuiEu) {
       const sb = createClient();
       const outrasFechadas = sb ? await fecharAsOutras((o) => sb.auth.signOut(o)) : false;
-      setLista((l) => (l ? l.filter((x) => (outrasFechadas ? x.atual : x.id !== id)) : l));
+      setLista((l) => (l ? listaDepoisDoNaoFuiEu(l, id, outrasFechadas) : l));
       setAviso(`${FRASES_NAO_FUI_EU.essaSessao} ${avisoDepoisDoNaoFuiEu({ outrasFechadas, trava: r.trava })}`);
     } else {
       setLista((l) => (l ? l.filter((x) => x.id !== id) : l));

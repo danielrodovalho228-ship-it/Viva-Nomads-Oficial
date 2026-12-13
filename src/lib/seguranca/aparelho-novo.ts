@@ -63,6 +63,16 @@ export function avisoDepoisDoNaoFuiEu(r: { outrasFechadas: boolean; trava: Resul
   return partes.join(" ");
 }
 
+/** Depois do "Não fui eu", o painel "dinheiro parado" só aparece com a trava confirmada (nunca com ela desligada). */
+export function travadoDepoisDoNaoFuiEu(trava: ResultadoTrava | null): boolean {
+  return trava === "travado";
+}
+
+/** A lista depois do "Não fui eu": só esvazia as outras sessões se o signOut delas confirmou; senão, sai só a fechada. */
+export function listaDepoisDoNaoFuiEu<T extends { id: string; atual: boolean }>(lista: readonly T[], id: string, outrasFechadas: boolean): T[] {
+  return lista.filter((x) => (outrasFechadas ? x.atual : x.id !== id));
+}
+
 /** Fecha as outras sessões (este aparelho fica). Só um signOut sem erro conta como fechado. */
 export async function fecharAsOutras(signOut: (o: { scope: "others" }) => Promise<{ error: unknown }>): Promise<boolean> {
   try {

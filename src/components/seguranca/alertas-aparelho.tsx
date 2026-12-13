@@ -5,7 +5,7 @@ import { Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { meusAlertasDeAparelho, minhaTravaDeDinheiro, responderAlerta, type AlertaAparelho } from "@/lib/data/aparelho-novo-actions";
-import { MSG_DINHEIRO_PARADO, TEXTOS_ALERTA, avisoDepoisDoNaoFuiEu, fecharAsOutras } from "@/lib/seguranca/aparelho-novo";
+import { MSG_DINHEIRO_PARADO, TEXTOS_ALERTA, avisoDepoisDoNaoFuiEu, fecharAsOutras, travadoDepoisDoNaoFuiEu } from "@/lib/seguranca/aparelho-novo";
 
 /**
  * Segurança F2c — no topo de Conta › Segurança: cada entrada num aparelho novo, com "Fui eu" e "Não fui eu"; e, com a
@@ -45,7 +45,7 @@ export function AlertasAparelho() {
       // Só se promete o que se confirmou: o fecho das outras sessões e a trava (se ligada) vêm do resultado.
       const sb = createClient();
       const outrasFechadas = sb ? await fecharAsOutras((o) => sb.auth.signOut(o)) : false;
-      if (r.trava === "travado") setTravado(true);
+      setTravado((t) => t || travadoDepoisDoNaoFuiEu(r.trava));
       texto = avisoDepoisDoNaoFuiEu({ outrasFechadas, trava: r.trava });
     } else texto = r.aviso;
     setOcupado(null);
