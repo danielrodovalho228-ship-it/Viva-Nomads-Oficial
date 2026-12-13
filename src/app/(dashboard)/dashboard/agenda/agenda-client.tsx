@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { AVISO_LINK_NA_AGENDA } from "@/lib/ferramentas/dia-a-dia";
+import { AVISO_LINK_NA_AGENDA, estaSemana, precisaDeDecisao } from "@/lib/ferramentas/dia-a-dia";
 import { BedDouble, CalendarDays, ChevronLeft, ChevronRight, List, LogIn, LogOut, Lock, MapPin, Video } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Avatar } from "@/components/ui/avatar";
@@ -25,10 +25,14 @@ import { cn } from "@/lib/utils";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const ocupado = "border-blue-200 bg-blue-50";
+const PONTO: Record<ItemAgenda["tipo"], string> = { visita: "bg-emerald-500", entrada: "bg-blue-500", saida: "bg-amber-500", bloqueio: "bg-slate-400" };
 
+// Pista 4, ronda 7 (tela 6 do mockup): verde nas visitas e vistorias, azul nos dias ocupados (a estadia, da entrada à
+// saída) e um ponto vermelho no que precisa da decisão do proprietário (a visita pedida).
 const TOM: Record<ItemAgenda["tipo"], string> = {
-  visita: "bg-blue-50 text-blue-800",
-  entrada: "bg-emerald-100 text-emerald-800",
+  visita: "bg-emerald-100 text-emerald-800",
+  entrada: "bg-blue-100 text-blue-800",
   saida: "bg-amber-100 text-amber-900",
   bloqueio: "bg-slate-200 text-muted",
 };
@@ -108,6 +112,7 @@ export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { 
   const semanas = gradeDoMes(cursor.ano, cursor.mes);
   const prefixoMes = `${cursor.ano}-${String(cursor.mes).padStart(2, "0")}`;
   const proximos = [...porDia.entries()].filter(([d]) => d >= hoje);
+  const semana = useMemo(() => estaSemana(filtrarPorImovel(itens, imovel || null), hoje), [itens, imovel, hoje]);
 
   return (
     <div className="space-y-4" data-testid="agenda">
@@ -166,6 +171,17 @@ export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { 
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
+          <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" data-testid="agenda-legenda">
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden /> Visitas e vistorias
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-lg border border-blue-200 bg-blue-50" aria-hidden /> Dias ocupados
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden /> Precisa da sua decisão
+            </li>
+          </ul>
           <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase text-muted">
             {SEMANA.map((s) => (
               <span key={s}>{s}</span>
@@ -183,18 +199,21 @@ export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { 
                   data-testid={`agenda-dia-${dia}`}
                   data-qtd={doDia.length}
                   data-estadia={estadia.length || undefined}
-                  aria-label={`${dataLonga(dia)}: ${doDia.length} ${doDia.length === 1 ? "item" : "itens"}${estadia.length ? " · em estadia" : ""}`}
+                  aria-label={`${dataLonga(dia)}: ${doDia.length} ${doDia.length === 1 ? "item" : "itens"}${estadia.length ? " · em estadia" : ""}${doDia.some(precisaDeDecisao) ? " · precisa da sua decisão" : ""}`}
                   className={cn(
                     "min-h-14 min-w-0 rounded-lg border p-1 text-left align-top sm:min-h-24",
-                    doMes ? (estadia.length ? "border-emerald-200 bg-emerald-50" : "border-sage-200 bg-white") : "border-transparent bg-surface-2 text-muted",
+                    doMes ? (estadia.length ? ocupado : "border-sage-200 bg-white") : "border-transparent bg-surface-2 text-muted",
                     dia === diaAberto && "ring-2 ring-forest",
                   )}
                 >
-                  <span className={cn("block text-xs font-semibold", dia === hoje && "text-forest underline")}>{Number(dia.slice(8, 10))}</span>
+                  <span className="flex items-center justify-between gap-1">
+                    <span className={cn("block text-xs font-semibold", dia === hoje && "text-forest underline")}>{Number(dia.slice(8, 10))}</span>
+                    {doDia.some(precisaDeDecisao) && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" data-testid="agenda-dia-decisao" aria-hidden />}
+                  </span>
                   {/* Celular: pontos coloridos; computador: até 3 linhas curtas. */}
                   <span className="mt-1 flex flex-wrap gap-1 sm:hidden">
                     {doDia.slice(0, 4).map((i) => (
-                      <span key={i.id} className={cn("h-1.5 w-1.5 rounded-full", i.tipo === "visita" ? "bg-blue-500" : i.tipo === "entrada" ? "bg-emerald-500" : i.tipo === "saida" ? "bg-amber-500" : "bg-slate-400")} />
+                      <span key={i.id} className={cn("h-1.5 w-1.5 rounded-full", PONTO[i.tipo])} />
                     ))}
                   </span>
                   <span className="mt-1 hidden space-y-1 sm:block">
@@ -217,7 +236,7 @@ export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { 
               .filter((e) => !e.ponta)
               .map((e) => (
                 <p key={e.contrato} className="mt-1 flex items-center gap-2 text-sm text-ink" data-testid="agenda-estadia-andamento">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800">
                     <BedDouble className="h-3.5 w-3.5" aria-hidden />
                   </span>
                   Estadia em andamento · {e.imovel}
@@ -258,12 +277,51 @@ export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { 
         </Panel>
       )}
 
+      {/* Pista 4, ronda 7 (tela 6 do mockup): "Esta semana", de hoje a 6 dias. */}
+      <Panel title="Esta semana" data-testid="agenda-esta-semana">
+        {semana.length === 0 ? (
+          <p className="text-sm text-muted">Nada marcado para os próximos 7 dias.</p>
+        ) : (
+          <ul className="divide-y divide-sage-100">
+            {semana.map((i) => (
+              <li key={`semana-${i.id}`} className="flex items-center justify-between gap-3 py-2 text-sm" data-testid="agenda-semana-item" data-tipo={i.tipo}>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-ink">
+                    {dataLonga(diaBrasilia(i.quando) ?? i.quando.slice(0, 10))}
+                    {horaBrasilia(i.quando) ? ` · ${horaBrasilia(i.quando)}` : ""} · {rotulo(i)}
+                  </span>
+                  <span className="block truncate text-xs text-muted">{i.imovel}</span>
+                </span>
+                {precisaDeDecisao(i) && (
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-red-700">
+                    <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden /> Decidir
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      {/* Pista 4, ronda 7 (tela 6 do mockup): o cartão do calendário ligado, com o aviso do link novo (E2411) à vista. */}
+      <section className="rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="agenda-calendario-ligado">
+        <h2 className="font-title text-base font-semibold text-ink">O seu calendário, ligado</h2>
+        <p className="mt-1 text-sm text-muted">
+          A Viva lê de hora em hora o calendário de fora que ligar a cada imóvel (Airbnb, Booking) e bloqueia os dias ocupados. {AVISO_LINK_NA_AGENDA}
+        </p>
+        {imovel && (
+          <Link href={`/dashboard/imoveis/${imovel}/editar`} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-forest underline underline-offset-4" data-testid="agenda-gerir-ligacao">
+            Gerir a ligação
+          </Link>
+        )}
+      </section>
+
       {/* AGENDA-A + E44: o link .ics de exportação (o mesmo da edição do imóvel) também mora aqui, por imóvel. */}
       {imovel ? (
         <ExportarCalendario key={imovel} propertyId={imovel} />
       ) : (
         <p className="text-sm text-muted" data-testid="agenda-exportar-escolha">
-          Para exportar o calendário (.ics) para o Airbnb ou o Booking, escolha um imóvel acima. {AVISO_LINK_NA_AGENDA}
+          Para exportar o calendário (.ics) para o Airbnb ou o Booking, ou gerir a ligação, escolha um imóvel acima. {AVISO_LINK_NA_AGENDA}
         </p>
       )}
     </div>
