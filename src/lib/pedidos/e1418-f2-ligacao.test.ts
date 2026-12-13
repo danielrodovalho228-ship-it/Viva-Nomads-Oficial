@@ -38,12 +38,20 @@ test("F2-2: o limite único — publicar, reativar e renovar passam por temVagaD
   assert.match(vaga, /\.filter\(\(p\) => p\.id !== exceto\)/);
   assert.match(vaga, /pausadoEm: p\.pausado_em/);
   const criar = trecho(a, "export async function criarPedido(", "\n}\n");
-  assert.ok(criar.indexOf("const vaga = await temVagaDePedido(supabase, user.id);") < criar.indexOf('.from("pedidos_moradia")\n    .insert('), "confere antes de gravar");
+  // Pista 3 (A6/A2): a chamada TEM de existir (indexOf -1 passava o "antes de") e vem antes de gravar.
+  const antesDe = (t: string, chamada: string, gravar: string) => {
+    const i = t.indexOf(chamada);
+    assert.ok(i >= 0, `falta: ${chamada}`);
+    assert.ok(t.indexOf(gravar) > i, `${chamada} tem de vir antes de ${gravar}`);
+  };
+  antesDe(criar, "const vaga = await temVagaDePedido(supabase, user.id);", '.from("pedidos_moradia")\n    .insert(');
   assert.match(criar, /if \(!vaga\) return \{ ok: false, error: TEXTO_LIMITE_CHEIO \};/);
   const pausar = trecho(a, "export async function pausarPedido(", "\n}\n");
   assert.match(pausar, /if \(!pausar\) \{[\s\S]*const vaga = await temVagaDePedido\(supabase, user\.id, pedidoId\);[\s\S]*if \(!vaga\) return \{ ok: false, error: TEXTO_LIMITE_CHEIO \};/);
   const renovar = trecho(a, "export async function renovarPedido(", "\n}\n");
-  assert.ok(renovar.indexOf("temVagaDePedido(supabase, user.id, pedidoId)") < renovar.indexOf('.update({ renovado_em'));
+  antesDe(renovar, "const vaga = await temVagaDePedido(supabase, user.id, pedidoId);", ".update({ renovado_em");
+  antesDe(renovar, "if (!vaga) return { ok: false, error: TEXTO_LIMITE_CHEIO };", ".update({ renovado_em");
+  antesDe(pausar, "const vaga = await temVagaDePedido(supabase, user.id, pedidoId);", "return setPedidoStatus(");
 });
 
 test("F2-3: 'O meu pedido' — só a dona (getMeuPedido), a fase pelas respostas, o travão só sem resposta", () => {
@@ -60,6 +68,8 @@ test("F2-3: 'O meu pedido' — só a dona (getMeuPedido), a fase pelas respostas
   assert.match(cli, /href=\{`\/dashboard\/pedidos\/novo\?de=\$\{id\}&rever=1`\}/);
   assert.match(cli, /href=\{`\/dashboard\/pedidos\/novo\?de=\$\{id\}`\}/);
   assert.match(cli, /onClick=\{\(\) =>\s+void rodar\(\(\) => excluirPedido\(id\), "\/dashboard\/pedidos"\)\s+\}/);
+  // Pista 3 (A7): a mediana sai da função pura, sobre os preços das casas ativas da cidade.
+  assert.match(a, /const mediana = medianaDoAluguel\(\(\(casas \?\? \[\]\) as \{ monthly_price: number \| null \}\[\]\)\.map\(\(c\) => Number\(c\.monthly_price\)\)\);/);
 });
 
 test("F2-4: 'Pedir de novo' — ?de= lê um pedido meu e publica um NOVO (criarPedido); a edição continua só com ?editar=", () => {
@@ -84,8 +94,9 @@ test("F2-6: a migração 0410 — pausado_em carimbado pelo banco; aplicar idemp
   assert.equal(existsSync(new URL("../../../supabase/migrations/0408_pausa_do_pedido_e1418.sql", import.meta.url)), false);
   assert.equal(existsSync(new URL("../../../supabase/producao/aplicar-0408.sql", import.meta.url)), false);
   assert.match(m, /add column if not exists pausado_em timestamptz;/);
-  assert.match(m, /if new\.status = 'pausado' and \(tg_op = 'INSERT' or old\.status is distinct from 'pausado'\) then\n\s+new\.pausado_em := now\(\);\n\s+elsif new\.status is distinct from 'pausado' then\n\s+new\.pausado_em := null;/);
-  assert.match(m, /before insert or update of status on public\.pedidos_moradia/);
+  // Carimba ao trocar de estado; sem troca, fica a data do banco (Pista 3: o cliente não edita pausado_em).
+  assert.match(m, /if tg_op = 'INSERT' or new\.status is distinct from old\.status then\n\s+new\.pausado_em := case when new\.status = 'pausado' then now\(\) else null end;\n\s+else\n(\s+--.*\n)*\s+new\.pausado_em := old\.pausado_em;\n\s+end if;/);
+  assert.match(m, /before insert or update on public\.pedidos_moradia\n/);
   const a = ler("supabase/producao/aplicar-0410.sql");
   assert.match(a, /\nbegin;\n/);
   assert.ok(a.includes(m.slice(m.indexOf("alter table")).trim()));
