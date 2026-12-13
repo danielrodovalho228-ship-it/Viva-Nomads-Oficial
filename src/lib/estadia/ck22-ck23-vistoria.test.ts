@@ -19,11 +19,9 @@ import { textoConferenciaVazia } from "../conferencia.ts";
 import { subabasNaRota } from "../../config/abas-painel.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
-// Sem comentários de nenhum tipo (também os do fim da linha): o que sobra é código e texto.
-const ler = (p: string) =>
-  fonteSemComentarios(readFileSync(join(RAIZ, p), "utf8"))
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+const ler = (p: string) => fonteSemComentarios(readFileSync(join(RAIZ, p), "utf8"));
+// As linhas de código e texto que dizem "conferência" (o comentário no fim de uma linha não conta).
+const comConferencia = (f: string) => ler(f).split("\n").map((l) => l.split(" // ")[0]).filter((l) => /onferênc/i.test(l));
 
 const ARQUIVOS_DAS_TELAS = [
   "src/lib/estadia/chegada.ts",
@@ -36,7 +34,7 @@ const ARQUIVOS_DAS_TELAS = [
 
 test("CK-22: nenhum texto visível das telas de check-in e check-out diz 'conferência'", () => {
   for (const f of ARQUIVOS_DAS_TELAS) {
-    const achados = ler(f).split("\n").filter((l) => /onferênc/i.test(l));
+    const achados = comConferencia(f);
     assert.deepEqual(achados, [], `${f} ainda diz "conferência" em texto visível`);
   }
 });
