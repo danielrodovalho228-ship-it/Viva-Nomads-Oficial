@@ -52,7 +52,11 @@ test("SL-3 as actions: pela sessão (nunca admin), id validado, Não fui eu mand
   assert.match(a, /\.rpc\("minhas_sessoes"\)/);
   assert.match(a, /\.rpc\("fechar_minha_sessao", \{ p_id: id \}\)/);
   assert.match(a, /if \(!UUID\.test\(id\)\) return \{ ok: false, erro: MSG_FECHAR_FALHOU \};/);
-  assert.match(a, /naoFuiEu \? MSG_NAO_FUI_EU : null/);
+  // Asserção alterada (cura #4720): a action devolve o resultado da trava, e a tela compõe o aviso só com o que se
+  // confirmou — "Fechamos essa sessão." + o resultado do signOut das outras + "Troque a senha agora…".
+  assert.match(a, /return \{ ok: true, trava \};/);
+  const c = ler("src/components/seguranca/sessoes-aparelhos.tsx");
+  assert.match(c, /`\$\{FRASES_NAO_FUI_EU\.essaSessao\} \$\{avisoDepoisDoNaoFuiEu\(\{ outrasFechadas, trava: r\.trava \}\)\}`/);
 });
 
 test("SL-4 a tela: lista ordenada, Fechar e Não fui eu só nas outras, link para trocar a senha", () => {

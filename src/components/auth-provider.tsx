@@ -12,6 +12,7 @@ import { modoAnotadoDoServidor, trocaDaPessoaNoMeio } from "@/lib/papel/modo-do-
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
 import { marcarSessaoVencida, relogioDoNavegadorVencido, saidaPorTempo } from "@/lib/auth/sessao-vencida";
 import { usuarioDaSessaoBase, usuarioDoPerfil, type BaseSessao } from "@/lib/auth/usuario-do-perfil";
+import { registrarEntrada } from "@/lib/data/aparelho-novo-actions";
 
 /**
  * E1315 — a saída pelas 24 horas, igual em qualquer aba: a sessão termina SEMPRE; depois a regra única
@@ -212,6 +213,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === "SIGNED_IN" || event === "PASSWORD_RECOVERY") {
         useAuthStore.getState().startSession();
       }
+      // Segurança F2c: cada login registra o aparelho; num aparelho novo, o servidor alerta (e-mail + Conta › Segurança).
+      if (event === "SIGNED_IN") void registrarEntrada().catch(() => undefined);
       // Link de recuperação que caiu fora de /auth/reset (ex.: redirecionamento
       // não autorizado no Supabase → home): leva para a tela de nova senha.
       if (

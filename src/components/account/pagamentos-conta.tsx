@@ -4,6 +4,10 @@ import { useEffect, useState, useTransition } from "react";
 import { BellRing, Check, Copy, CreditCard } from "lucide-react";
 import { usePapeisDaConta } from "@/components/papel/use-troca-papel";
 import { minhaChavePix, removerChavePix, salvarChavePix, type MinhaChavePix } from "@/lib/data/recebimento-actions";
+import { enviarCodigoDeDinheiro } from "@/lib/data/confirmacao-dinheiro-actions";
+import { TEXTOS_CONFIRMAR_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
+import { normalizarChavePix } from "@/lib/conta/chave-pix";
+import { normalizarCodigo } from "@/lib/seguranca/codigo-acesso";
 import { TIPOS_CHAVE_PIX, type TipoChavePix } from "@/lib/conta/chave-pix";
 import {
   AVISE_CARTAO,
@@ -54,6 +58,9 @@ export function PagamentosConta() {
   const [chave, setChave] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  // Segurança F2a: salvar e remover a chave pedem o código da confirmação extra (enviado ao e-mail antes).
+  const [confirmando, setConfirmando] = useState<"salvar" | "remover" | null>(null);
+  const [codigo, setCodigo] = useState("");
   const [pendente, comecar] = useTransition();
   const parceiro = useParceiroAprovado();
   const interesseCartao = useLocalStorageBruto("vivanomads-cartao-interesse");
@@ -76,23 +83,39 @@ export function PagamentosConta() {
     };
   }, [dono, tentativa]);
 
-  const salvar = () =>
+  const pedirCodigo = (acao: "salvar" | "remover") =>
     comecar(async () => {
       setErro(null);
-      const r = await semQuedaDeRede(salvarChavePix(tipo, chave));
-      if (!r.ok) return setErro(r.error ?? "Não foi possível salvar.");
-      // A chave já foi salva; se a releitura cair, a tela segue (a chave aparece no próximo carregamento).
-      await minhaChavePix().then(setPix, () => null);
-      setEditando(false);
-      setChave("");
+      const r = await semQuedaDeRede(enviarCodigoDeDinheiro());
+      if (!r.ok) return setErro(("erro" in r && r.erro) || "Não foi possível enviar o código agora.");
+      setCodigo("");
+      setConfirmando(acao);
     });
-  const remover = () =>
+  const salvar = () => {
+    // A chave inválida é dita antes de gastar um código.
+    const v = normalizarChavePix(tipo, chave);
+    if (!v.ok) return setErro(v.erro);
+    pedirCodigo("salvar");
+  };
+  const remover = () => pedirCodigo("remover");
+  const confirmar = () =>
     comecar(async () => {
       setErro(null);
-      const r = await semQuedaDeRede(removerChavePix());
-      if (!r.ok) return setErro(r.error ?? "Não foi possível remover.");
-      setPix(null);
-      setCopiado(false);
+      if (confirmando === "salvar") {
+        const r = await semQuedaDeRede(salvarChavePix(tipo, chave, codigo));
+        if (!r.ok) return setErro(r.error ?? "Não foi possível salvar.");
+        // A chave já foi salva; se a releitura cair, a tela segue (a chave aparece no próximo carregamento).
+        await minhaChavePix().then(setPix, () => null);
+        setEditando(false);
+        setChave("");
+      } else if (confirmando === "remover") {
+        const r = await semQuedaDeRede(removerChavePix(codigo));
+        if (!r.ok) return setErro(r.error ?? "Não foi possível remover.");
+        setPix(null);
+        setCopiado(false);
+      }
+      setConfirmando(null);
+      setCodigo("");
     });
   const copiar = async () => {
     if (!pix) return;
@@ -182,6 +205,34 @@ export function PagamentosConta() {
                   {DICA_SALVAR_CHAVE}
                 </p>
               )}
+            </div>
+          )}
+          {confirmando && (
+            <div className="mt-4 grid gap-3 rounded-xl border border-line p-4" data-testid="conta-pix-confirmacao">
+              <p className="text-base font-semibold text-ink">{TEXTOS_CONFIRMAR_DINHEIRO.titulo}</p>
+              <p className="text-sm text-ink">{TEXTOS_CONFIRMAR_DINHEIRO.explicacao}</p>
+              <label className="grid gap-1 text-xs text-muted">
+                {TEXTOS_CONFIRMAR_DINHEIRO.rotuloCodigo}
+                <input
+                  className={campo}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={codigo}
+                  onChange={(e) => setCodigo(normalizarCodigo(e.target.value))}
+                  data-testid="conta-pix-codigo"
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="primary" size="sm" onClick={confirmar} disabled={pendente || codigo.length < 6} data-testid="conta-pix-confirmar">
+                  {TEXTOS_CONFIRMAR_DINHEIRO.confirmar}
+                </Button>
+                <Button type="button" variant="secondary" size="sm" onClick={() => pedirCodigo(confirmando)} disabled={pendente} data-testid="conta-pix-outro-codigo">
+                  {TEXTOS_CONFIRMAR_DINHEIRO.outroCodigo}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmando(null)} data-testid="conta-pix-cancelar">
+                  {TEXTOS_CONFIRMAR_DINHEIRO.cancelar}
+                </Button>
+              </div>
             </div>
           )}
           {erro && (
