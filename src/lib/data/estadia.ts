@@ -511,6 +511,10 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
     if (topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
       const conf = confs.find((x) => x.contrato_id === c.id);
       const pagos = (c.pagamentos_bloco ?? []).filter((p) => p.tipo === "aluguel" && !p.anulado_em);
+      // Jornadas do Zeus (Z1): o prazo da vistoria de entrada vem da MESMA fonte da estadia, da confirmação e do
+      // contrato — o período com os prazos do servidor (a hora das instruções de entrada, ou o prazo já gravado).
+      // Antes, o período sem prazos caía na regra sem hora e o Início dizia 23:59 onde as outras diziam 14:00.
+      const comPrazos = await periodoComPrazos(admin, c, papel);
       aChegar = cartaoAChegar({
         dias: topo.dias,
         inicio: periodo.inicio,
@@ -520,7 +524,7 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
         valorCaucao: blocosOrdenados(c).filter((b) => b.status !== "nao_aceito").reduce((t, b) => t + (Number(b.caucao) || 0), 0),
         checklist: checklistDoContrato(c, papel, {
           conferencia: conf ? (conf.conferencia_respostas ?? []) : null,
-          prazoConferencia: prazoDaConferencia(periodo),
+          prazoConferencia: prazoDaConferencia(comPrazos),
           ocupantesPreenchidos: ((ocup ?? []) as { contrato_id: string }[]).filter((o) => o.contrato_id === c.id).length,
           instrucoesPublicadas: papel === "proprietario" ? instrucoesPreenchidas(instrucoes) : false,
         }),

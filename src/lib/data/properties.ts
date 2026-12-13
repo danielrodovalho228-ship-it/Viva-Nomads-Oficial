@@ -1,3 +1,4 @@
+import { camposDePrecoDoRascunho } from "@/lib/anuncio/preco-do-rascunho";
 import { lerProximidades } from "@/lib/data/proximidades";
 import { cache } from "react";
 import { chegadaEPedidoDaLinha, type LinhaChegadaEPedido } from "@/lib/anuncio/chegada-e-pedido";
@@ -954,14 +955,22 @@ export async function listMyProperties(opcoes: { exigir?: boolean } = {}): Promi
   // a 1ª foto do draft_data cujo arquivo existe. O draft_data vem pela RPC do dono (coluna sensível fora do SELECT).
   // E513 (D-S2-09 A): vale para TODO anúncio sem capa — o pausado cuja linha em property_photos apontava para arquivo
   // apagado ficava sem foto, embora o draft_data tivesse a foto real.
-  const semCapa = lista.filter((p) => !(p.photos ?? []).some(ehUrlDeImagem));
+  // Jornadas do Zeus (Z3): o RASCUNHO mostra o total por mês do que o dono preencheu (o draft_data, o mesmo da revisão
+  // do assistente), não o das colunas, que só se gravam ao publicar. O publicado e o pausado leem as colunas.
+  const semCapa = new Set(lista.filter((p) => !(p.photos ?? []).some(ehUrlDeImagem)).map((p) => p.id));
   await Promise.all(
-    semCapa.map(async (p) => {
-      const { data: priv } = await supabase.rpc("property_private_details", { prop_id: p.id });
-      const row = (Array.isArray(priv) ? priv[0] : priv) as { draft_data?: unknown } | null;
-      const capa = capaDoDraftData(row?.draft_data ?? null, user.id, existentes);
-      if (capa) p.photos = [capa];
-    }),
+    lista
+      .filter((p) => semCapa.has(p.id) || p.status === "draft")
+      .map(async (p) => {
+        const { data: priv } = await supabase.rpc("property_private_details", { prop_id: p.id });
+        const row = (Array.isArray(priv) ? priv[0] : priv) as { draft_data?: unknown } | null;
+        const draft = row?.draft_data && typeof row.draft_data === "object" ? (row.draft_data as Record<string, unknown>) : null;
+        if (semCapa.has(p.id)) {
+          const capa = capaDoDraftData(row?.draft_data ?? null, user.id, existentes);
+          if (capa) p.photos = [capa];
+        }
+        if (p.status === "draft" && draft) Object.assign(p, camposDePrecoDoRascunho(draft));
+      }),
   );
   // PROP-2: o pacote de limpeza entra no total do mês (sem ele, o Anúncios mostrava menos que a página do imóvel).
   if (lista.length) {
