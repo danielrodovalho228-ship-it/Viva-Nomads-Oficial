@@ -5,7 +5,7 @@ import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives"
 import { ButtonLink } from "@/components/ui/button";
 import { getMeusContratos } from "@/lib/data/contratos-actions";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
-import { REGRAS_PROGRAMADAS } from "@/lib/ferramentas/paginas";
+import { CTA_PROGRAMADAS, CTX_PROGRAMADAS, HREF_CONTRATOS, NOTA_PROGRAMADAS, SECAO_PROGRAMADAS, linhasProgramadas } from "@/lib/ferramentas/programadas-tela";
 
 export const metadata: Metadata = { title: "Mensagens programadas", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -18,20 +18,25 @@ export default async function MensagensProgramadasFerramentaPage() {
   const contratos = await getMeusContratos({ exigir: true });
   return (
     <div data-testid="ferramenta-mensagens-programadas">
-      <PageTitle title="Mensagens programadas" />
-      <Panel className="mb-6">
-        <p className="text-sm text-ink">{REGRAS_PROGRAMADAS}</p>
+      <PageTitle title="Mensagens programadas" subtitle={CTX_PROGRAMADAS} />
+      {/* E1480 (tela 22): a tabela das três mensagens, sempre à vista, com ou sem estadia. */}
+      <Panel title={SECAO_PROGRAMADAS} className="mb-4" data-testid="programadas-tabela">
+        <dl className="divide-y divide-divisor text-sm">
+          {linhasProgramadas().map((l) => (
+            <div key={l.quando} className="flex items-baseline justify-between gap-3 py-2">
+              <dt className="text-muted">{l.quando}</dt>
+              <dd className="text-right font-semibold text-ink">{l.assunto}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-xs text-muted">{NOTA_PROGRAMADAS}</p>
       </Panel>
       {contratos.length === 0 ? (
         <EmptyState
           ilustracao="contrato"
           title="Nenhuma estadia ainda"
           text="As mensagens programadas nascem com o contrato de cada estadia."
-          action={
-            <ButtonLink href="/dashboard/leads" variant="secondary" size="sm">
-              Ver interessados
-            </ButtonLink>
-          }
+          action={null}
         />
       ) : (
         <ul className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="programadas-estadias">
@@ -48,6 +53,9 @@ export default async function MensagensProgramadasFerramentaPage() {
           ))}
         </ul>
       )}
+      <ButtonLink href={HREF_CONTRATOS} variant="secondary" className="mt-4 w-full">
+        {CTA_PROGRAMADAS}
+      </ButtonLink>
     </div>
   );
 }
