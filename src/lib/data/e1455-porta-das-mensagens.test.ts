@@ -38,8 +38,11 @@ test("PM-1: a 0413 tira o caso (c) da permissão e mantém os caminhos próprios
 
 // Mapa de colisões (Gerente, 12/12): o 0395 é do #4591; esta migração passou a 0413.
 test("PM-0: não sobra nenhum arquivo 0395 desta migração", () => {
-  for (const f of ["supabase/migrations/0395_mensagens_sem_primeiro_contato_e1455.sql", "supabase/producao/aplicar-0395.sql", "supabase/producao/rollback/0395_rollback.sql"]) {
-    assert.equal(existsSync(new URL(`../../../${f}`, import.meta.url)), false, f);
+  assert.equal(existe("supabase/migrations/0395_mensagens_sem_primeiro_contato_e1455.sql"), false);
+  // ASSERÇÃO ALTERADA (Pista 3, 13/12): o 0395 é do #4591 (E1434), já na principal com aplicar-0395 e 0395_rollback.
+  // Os dois nomes existem por direito; o que não pode sobrar é o conteúdo DESTA migração dentro deles.
+  for (const f of ["supabase/producao/aplicar-0395.sql", "supabase/producao/rollback/0395_rollback.sql"]) {
+    if (existe(f)) assert.doesNotMatch(ler(f), /E1455|public\.messages|mensagens_sem_primeiro_contato/i, f);
   }
 });
 
