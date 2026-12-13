@@ -35,7 +35,8 @@ test("seções de dono só para quem já anunciou; quem nunca anunciou não vê 
   const contratos = folhas(com.filter((i) => i.id === "contratos")).map((i) => i.rotulo);
   // Prompt 39-B1: "Recibos e notas" é subitem da área de Ganhos do dono.
   // PROP-1: "Conferência de entrada" saiu do menu (vai para dentro do contrato no PROP-5).
-  assert.deepEqual(contratos, ["Contratos & blocos", "Caução e garantias", "Recibos e notas"]);
+  // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): Ganhos entra no menu — o mesmo caminho da subaba.
+  assert.deepEqual(contratos, ["Contratos & blocos", "Ganhos", "Caução e garantias", "Recibos e notas"]);
   assert.equal(ANUNCIAR.href, "/dashboard/imoveis/novo");
 });
 

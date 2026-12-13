@@ -12,6 +12,7 @@ import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fisc
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
 import { contemContato } from "@/lib/pedidos/pedidos";
 import { camposDosMeusDados } from "@/lib/conta-validacao";
+import { motivosGuardados, validarMotivosEstadia } from "@/lib/anuncio/perto-motivo";
 import { validarPorQueNaCidade, type PorQueNaCidade } from "@/lib/perfil/por-que-na-cidade";
 import { validarEspacoTrabalho, type EspacoTrabalho } from "@/lib/perfil/espaco-trabalho";
 import { itemTelefoneNoMedidor, pedeProfissao, validarBio, validarCidade, validarIdiomas } from "@/lib/perfil/perfil-publico";
@@ -264,6 +265,59 @@ export async function salvarMeusDados(input: {
   }
   revalidatePath("/dashboard/conta");
   return { ok: true, dados };
+}
+
+/**
+ * E1454 fatia 3: os motivos da estadia que ordenam o "O que tem por perto" (até 3, por ordem de importância). Sem sessão,
+ * `logado: false` (a página guarda a escolha no aparelho). Falha de leitura (ex.: antes da 0412): sem motivo, sem lançar.
+ */
+export async function lerMeusMotivos(): Promise<{ logado: boolean; motivos: string[] | null; saudeConsentida: boolean }> {
+  const supabase = await createClient();
+  if (!supabase) return { logado: false, motivos: null, saudeConsentida: false };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { logado: false, motivos: null, saudeConsentida: false };
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("motivos_estadia, motivo_saude_consentido_em, motivo_estadia")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (error) {
+    console.error("[lerMeusMotivos]", error.code, error.message);
+    return { logado: true, motivos: null, saudeConsentida: false };
+  }
+  return { logado: true, motivos: motivosGuardados(data ?? null), saudeConsentida: !!data?.motivo_saude_consentido_em };
+}
+
+/**
+ * E1454 fatia 3: grava os motivos (a troca no bloco do perto vale no perfil e nos outros anúncios). Regra única
+ * (validarMotivosEstadia): até 3, chaves reais, sem repetir; saúde só com o consentimento expresso, que fica com a data;
+ * sem saúde na lista, o consentimento sai. O motivo principal também vai para motivo_estadia (pré-preenche o pedido).
+ */
+export async function salvarMotivosEstadia(input: { motivos: unknown; consentimentoSaude: unknown }): Promise<Result & { motivos?: string[] }> {
+  const r = validarMotivosEstadia(input);
+  if (!r.ok) return { ok: false, error: r.erro };
+  const v = r.valor;
+  const supabase = await createClient();
+  if (!supabase) return { ok: true, motivos: v.motivos_estadia };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sessão expirada. Entre de novo." };
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      motivos_estadia: v.motivos_estadia,
+      motivo_estadia: v.motivo_estadia,
+      motivo_saude_consentido_em: v.saude ? new Date().toISOString() : null,
+    })
+    .eq("id", user.id);
+  if (error) {
+    console.error("[salvarMotivosEstadia]", error.code, error.message);
+    return { ok: false, error: "Não foi possível salvar agora. Tente de novo." };
+  }
+  return { ok: true, motivos: v.motivos_estadia };
 }
 
 export interface MeuDocumento {

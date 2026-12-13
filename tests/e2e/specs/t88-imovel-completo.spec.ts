@@ -3,8 +3,12 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaS
 
 /** Build sem base de mapa (sem chave): o quadro mostra o aviso do E419 e "Ampliar mapa" não aparece. */
 async function semBaseDeMapa(page: Page) {
+  // Asserção alterada (E1454 fatia 1, 12/12): sem base de mapa, a página mostra o mapa da ZONA (desenho do mockup) no lugar
+  // do quadro do E419; o "Ampliar mapa" continua só com o mapa real.
+  const zona = page.getByTestId("mapa-zona");
   const quadro = page.getByTestId("mapa-imovel").first();
-  await quadro.waitFor({ state: "attached", timeout: 30_000 }).catch(() => {});
+  await zona.or(quadro).first().waitFor({ state: "attached", timeout: 30_000 }).catch(() => {});
+  if (await zona.count()) return true;
   return (await quadro.getAttribute("data-mapa-base").catch(() => null)) === "sem-chave";
 }
 

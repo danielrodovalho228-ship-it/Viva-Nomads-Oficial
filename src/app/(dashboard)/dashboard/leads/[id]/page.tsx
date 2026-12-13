@@ -37,6 +37,11 @@ export default async function PerfilCandidatoPage({ params }: { params: Promise<
         </p>
         {l.moradorVerificado && <p className="mt-2 text-sm font-semibold text-forest">{l.moradorVerificado}</p>}
         {l.motivo && <p className="mt-2 text-sm text-ink">Motivo da estadia: {l.motivo}</p>}
+        {l.motivo && l.oQueImporta?.length ? (
+          <p className="mt-1 text-sm text-muted" data-testid="lead-o-que-importa">
+            O que importa: {l.oQueImporta.join(", ")}
+          </p>
+        ) : null}
       </Panel>
       {(l.selos?.length || l.reputacao) && (
         <Panel title="Selos e avaliações" className="mb-4">
