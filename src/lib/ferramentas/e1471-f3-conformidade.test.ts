@@ -172,3 +172,12 @@ test("C10 a subaba e o cabeçalho do app dizem o mesmo nome da tela (E1421)", ()
   assert.match(readFileSync("src/config/abas-painel.ts", "utf8"), /rotulo: "Recibos e documentos", href: "\/dashboard\/recibos"/);
   assert.match(readFileSync("src/lib/nav-mobile.ts", "utf8"), /\[\/\^\\\/dashboard\\\/recibos\/, "Recibos e documentos"\]/);
 });
+
+// Pista 4, ronda 7 do #4674 (Dúvida 5 da F3): o nome da tela é o mesmo na fonte única das ferramentas (hub, Início e menu).
+test("C11 Agenda e calendário e Recibos e documentos também na fonte única, com o texto da tela 1 do mockup", async () => {
+  const { FERRAMENTAS_DONO } = await import("../../config/ferramentas-dono.ts");
+  const de = (id: string) => FERRAMENTAS_DONO.find((f) => f.id === id)!;
+  assert.equal(de("agenda").rotulo, "Agenda e calendário");
+  assert.equal(de("recibos").rotulo, "Recibos e documentos");
+  assert.equal(de("recibos").descricao, "O recibo de cada pagamento, os contratos e os seus dados fiscais.");
+});

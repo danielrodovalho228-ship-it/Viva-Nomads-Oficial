@@ -115,13 +115,14 @@ test("D5 o simulador desenha o ano mês a mês e a escada da taxa dita", () => {
   assert.match(g, /mês vazio/);
 });
 
-test("D6 a tela do retorno da mobília existe, usa a conta do simulador e desenha a curva", () => {
+// ASSERÇÃO ALTERADA (Pista 4, ronda 7: a tela 3 do mockup é o nível, o custo e o aluguel a mais, com barras
+// acumuladas — não a comparação completa com o tradicional, que segue no Simulador; a curva continua em graficos.tsx).
+test("D6 a tela do retorno da mobília existe, faz a conta do retorno e desenha as barras acumuladas", () => {
   const p = "src/app/(dashboard)/dashboard/mobilia/page.tsx";
   assert.ok(existsSync(new URL(p, RAIZ)), "falta a tela /dashboard/mobilia");
   const t = ler(p) + ler("src/app/(dashboard)/dashboard/mobilia/mobilia-client.tsx");
-  assert.match(t, /calcularImovel\(/);
-  assert.match(t, /curvaDaMobilia\(calc\.comparacao, /);
-  assert.match(t, /<CurvaDaMobilia /);
+  assert.match(t, /retornoSimplesDaMobilia\(/);
+  assert.match(t, /<BarrasDaMobilia /);
   assert.match(ler("src/components/ferramentas/graficos.tsx"), /data-testid="curva-mobilia"/);
 });
 

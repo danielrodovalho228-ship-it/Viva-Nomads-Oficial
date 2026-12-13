@@ -25,6 +25,8 @@ export interface FerramentaDoDono {
   grupo: GrupoFerramenta;
   /** As do dia a dia só existem com a primeira casa (as de decidir funcionam sem casa). */
   soComCasa: boolean;
+  /** Pista 4, ronda 7 (tela 11): a descrição para quem ainda não tem casa (só as que funcionam sem casa). */
+  textoSemCasa?: string;
 }
 
 export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
@@ -36,24 +38,27 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     href: "/dashboard/simulador",
     grupo: "decidir",
     soComCasa: false,
+    textoSemCasa: "Faça a conta com os valores da casa que quer anunciar.",
   },
   {
     id: "mobilia",
     rotulo: "Retorno da mobília",
     texto: "Em que mês a mobília se paga",
-    descricao: "Com os seus números: a curva do dinheiro posto na mobília, mês a mês, até o mês em que se paga.",
+    descricao: "Quanto custa mobiliar e em quantos meses a renda paga a mobília.",
     href: "/dashboard/mobilia",
     grupo: "decidir",
     soComCasa: false,
+    textoSemCasa: "Veja se vale a pena mobiliar antes de anunciar.",
   },
   {
     id: "impostos",
-    rotulo: "Impostos PF ou PJ",
+    rotulo: "Impostos: PF ou PJ?",
     texto: "Pessoa física ou empresa, em estimativa",
-    descricao: "Uma estimativa do imposto no ano recebendo como pessoa física ou por uma empresa, em tabela e barras. Confirme com o seu contador.",
+    descricao: "A mesma renda como pessoa física e como empresa, lado a lado, em estimativa.",
     href: "/dashboard/tributacao",
     grupo: "decidir",
     soComCasa: false,
+    textoSemCasa: "A estimativa com a renda que espera receber.",
   },
   {
     id: "carteira",
@@ -62,7 +67,8 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     descricao: "Com 3 imóveis ativos ou mais: ocupação, receita e vencimentos de todos juntos.",
     href: "/dashboard/carteira",
     grupo: "decidir",
-    soComCasa: false,
+    // Pista 4, ronda 7: a tela 11 do mockup não a mostra sem casa (abre com 3 imóveis ativos ou mais).
+    soComCasa: true,
   },
   {
     id: "ganhos",
@@ -75,7 +81,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
   },
   {
     id: "agenda",
-    rotulo: "Agenda",
+    rotulo: "Agenda e calendário",
     texto: "Veja visitas e manutenções",
     descricao: "Visitas, entradas, saídas e datas bloqueadas de todos os imóveis num calendário só.",
     href: "/dashboard/agenda",
@@ -84,9 +90,9 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
   },
   {
     id: "recibos",
-    rotulo: "Recibos e notas",
+    rotulo: "Recibos e documentos",
     texto: "Emissão e histórico de comprovantes",
-    descricao: "Os comprovantes de cada pagamento, o resumo do mês e o informe anual.",
+    descricao: "O recibo de cada pagamento, os contratos e os seus dados fiscais.",
     href: "/dashboard/recibos",
     grupo: "dia",
     soComCasa: true,
@@ -97,3 +103,6 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
 export function ferramentasVisiveis(ctx: { temImovel: boolean }): FerramentaDoDono[] {
   return FERRAMENTAS_DONO.filter((f) => !f.soComCasa || ctx.temImovel);
 }
+
+/** Pista 4, ronda 7 (tela 11 do mockup): o bloco do dia a dia para quem ainda não tem casa. */
+export const SEM_CASA_DIA = "Ganhos, agenda, recibos e o resumo do mês aparecem aqui quando a primeira casa entrar no ar.";

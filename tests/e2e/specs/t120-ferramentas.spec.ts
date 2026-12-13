@@ -17,27 +17,26 @@ test.use({ storageState: authFile("proprietario") });
 const CARDS_POR_GRUPO = [4, 3];
 
 for (const largura of [1440, 390]) {
-  test(`Ferramentas: 2 grupos (4+3) cards uniformes com foto — ${largura}px`, async ({ page }) => {
+  // Asserção alterada (Pista 4, ronda 7 do #4662): as entradas são as linhas compactas do mockup — ícone num quadrado
+  // verde-claro, título, descrição e "›", 2 colunas no computador e 1 no celular, cada linha com a altura do seu texto e
+  // sem fotografia de banco a abrir o grupo.
+  test(`Ferramentas: 2 grupos (4+3) em linhas compactas, sem foto — ${largura}px`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: largura > 500 ? 900 : 844 });
     await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
     const grupos = page.getByTestId("ferramentas-grupo");
     await expect(grupos).toHaveCount(2);
     await expect(grupos.nth(1).locator('a[href="/dashboard/ganhos"]')).toBeVisible();
+    await expect(page.locator("main img")).toHaveCount(0);
     for (let i = 0; i < 2; i++) {
       const g = grupos.nth(i);
-      const foto = g.locator("img").first();
-      await foto.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => foto.evaluate((im: HTMLImageElement) => im.complete && im.naturalWidth > 0), { timeout: 15_000 })
-        .toBe(true);
       const cards = g.getByTestId("ferramenta-card");
       await expect(cards).toHaveCount(CARDS_POR_GRUPO[i]);
-      const alturas = await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
       const cols = await cards.first().evaluate((el) => getComputedStyle(el.parentElement!).gridTemplateColumns.split(" ").length);
       expect(cols).toBe(largura > 500 ? 2 : 1);
-      // Mesma altura só na grade 2×2. Em 1 coluna (celular) cada cartão tem a altura do próprio texto:
-      // dv-pacote.test.ts proíbe esticar as linhas ali (auto-rows-fr só a partir de sm).
-      if (cols > 1) expect(Math.max(...alturas) - Math.min(...alturas), `grupo ${i}: alturas ${alturas}`).toBeLessThanOrEqual(1);
+      // Linha compacta: a altura é a do texto. A 390 px a descrição mais longa (a do Simulador, 4 linhas também no mockup)
+      // dá ~139 px; o cartão com foto de antes passava de 160 px.
+      const alturas = await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+      expect(Math.max(...alturas), `grupo ${i}: alturas ${alturas}`).toBeLessThanOrEqual(150);
     }
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra).toBeLessThanOrEqual(1);
