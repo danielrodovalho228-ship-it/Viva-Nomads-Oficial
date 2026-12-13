@@ -58,7 +58,7 @@ import { Button } from "@/components/ui/button";
 import { type PhotoItem } from "@/components/photo-uploader";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
 import { DOC_AUTORIZACAO, operacaoValida, type Operacao, exigeAutorizacao, tipoDocValido } from "@/lib/anuncio/operacao";
-import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho, tipoSugeridoParaAplicar } from "@/lib/anuncio/nada-nasce-decidido";
+import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho } from "@/lib/anuncio/nada-nasce-decidido";
 import { MIN_PHOTOS } from "@/lib/listing";
 import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/anuncio/periodo-disponivel";
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
@@ -143,9 +143,10 @@ import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { EtapaDetalhes } from "./etapa-detalhes";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
 import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
+import { avisoTipoDasFotos, linhasDoImovel, sobeAoTopo, totalDeCamas } from "@/lib/anuncio/revisao-etapa10";
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
-import { motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
+import { caucaoDoAnuncio, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
 import { TELAS_ASSISTENTE } from "@/lib/anuncio/assistente-telas";
 import { TITULO_PASSO_CADASTRO } from "@/lib/conta/visual-mockup";
 
@@ -267,7 +268,8 @@ export default function NewPropertyPage() {
     setStep(i);
     // E1328 (etapa D, Passo 4), W-3: o "Pessoas" vazio já não vira a sugestão ao chegar ao passo (E259 6). O desenho
     // aprovado mostra o vazio como 0, em tinta, e o campo continua não preenchido até o dono escolher.
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    // Etapa 10 (coordenador, 11/12): o "Resolver" de um item da própria revisão não sobe ao topo — desce até o bloco dele.
+    if (typeof window !== "undefined" && sobeAoTopo(i, step)) window.scrollTo({ top: 0, behavior: "smooth" });
   }
   // IA das fotos (prompt 10): roda sozinha ao terminar o envio; uma vez por rascunho.
   const [iaEstado, setIaEstado] = useState<EstadoIaFotos>("parada");
@@ -315,6 +317,8 @@ export default function NewPropertyPage() {
   const [title, setTitle] = useState("");
   // E1328 (etapa D, Passo 1, W-3 — nada nasce decidido): o cadastro novo começa sem tipo; o "Continuar" pede a escolha.
   const [propertyType, setPropertyType] = useState("");
+  /** O tipo que a leitura das fotos viu (só para o aviso de "O seu imóvel"; nunca se aplica sozinho a um tipo escolhido). */
+  const [tipoDasFotos, setTipoDasFotos] = useState<string | null>(null);
   // TIPO-CHACARA-B: acesso, tipo de internet e o ponto marcado pelo dono (só do tipo chácara/sítio).
   const [chacara, setChacara] = useState<ValorChacara>({});
   const [chacaraPontoGravado, setChacaraPontoGravado] = useState(false);
@@ -543,6 +547,8 @@ export default function NewPropertyPage() {
         videoUrl, videoArquivo, internetMbps, photos, manualProximities, fichaDentro,
         // E1322: as respostas explícitas (a mesma leitura que o servidor faz do draft_data).
         sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, modoConsumoRespondido: utilitiesMode !== null, utilitiesEstimate,
+        // E1435: o tipo entra no mesmo leitor do cartão — vazio (ou só sugerido), o Passo 1 fica pendente.
+        propertyType,
         ...(confirmados ? { confirmados } : {}),
         ...(chegada.tipoEntrada ? { tipoEntrada: chegada.tipoEntrada } : {}),
       },
@@ -585,6 +591,9 @@ export default function NewPropertyPage() {
   function resolverItem(item: ItemProntidao) {
     // A ficha (decisão do #4425): as camas na 5.1, o resto na 5.2 (aberto, ao lado do padrão mínimo).
     irPara(item.etapa, item.etapa === ETAPA.comodidades ? (item.key === "ficha" ? parteDaFichaRecusada(fichaDentro) : parteDoItem(item.key)) : undefined);
+    // Etapa 10 (coordenador, 11/12): um "Resolver" por item — o aceite e quem opera também descem até o bloco deles.
+    if (item.key === "aceite_ia" || item.key === "operacao")
+      setTimeout(() => document.querySelector(`[data-testid="${item.key === "aceite_ia" ? "aceite-ia" : "v2-revisao-operacao"}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
     if (item.key === "conforto") setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 50);
     // 65-B: "Para melhorar: Vídeo do imóvel" leva ao bloco de vídeo do passo Fotos.
     // E1357: e o grupo do vídeo abre (fechado, a rolagem chegava a um bloco escondido).
@@ -1176,6 +1185,8 @@ export default function NewPropertyPage() {
     if (respostas.limparConsumo) setUtilitiesEstimate(0);
     setConsumoSugestaoAntiga(respostas.sugestaoConsumo);
     setSugeridos(respostas.sugeridos as CampoSugerido[]);
+    // E1435: o tipo gravado só como sugestão da análise (a regra antiga) volta vazio: o dono escolhe-o no Passo 1.
+    if (respostas.limparTipo) setPropertyType("");
     if (typeof d.subleaseAuthorized === "boolean") setSubleaseAuthorized(d.subleaseAuthorized);
     if (Array.isArray(d.photos)) setPhotos(d.photos as PhotoItem[]);
     if (Array.isArray(d.subleaseDoc)) setSubleaseDoc(d.subleaseDoc as PhotoItem[]);
@@ -1880,14 +1891,9 @@ export default function NewPropertyPage() {
     setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid="cadastro-cep"]')?.focus(), 0);
   }
 
+  // E1435 (classe B): a análise nunca escreve o tipo — ele só nasce da escolha do dono no Passo 1 (ou da correcção).
   function aplicarSugestao(d: SugestaoFotos, analisadas: string[]) {
     const marcados: CampoSugerido[] = [];
-    // Só no tipo vazio (W-3): o tipo escolhido pelo dono, também "Apartamento", nunca é trocado pela foto.
-    const tipoDaFoto = tipoSugeridoParaAplicar(propertyType, d.tipo, PROPERTY_TYPES.map((t) => t.value));
-    if (tipoDaFoto) {
-      setPropertyType(tipoDaFoto);
-      marcados.push("tipo");
-    }
     if (d.quartos !== undefined && !bedrooms) {
       setBedrooms(String(d.quartos));
       marcados.push("quartos");
@@ -1903,7 +1909,7 @@ export default function NewPropertyPage() {
     // W-3 (coordenador, decisão do #4425): nada fica marcado por causa da foto. As comodidades e o mobiliado que a
     // leitura vê viram sugestões POR MARCAR na 5.3 ("Pela sua foto, parece que o imóvel tem isto…"); só o toque marca.
     // E111-A: a IA não sugere comodidade que o tipo do imóvel não mostra (ex.: elevador numa chácara).
-    const tipoEfetivo = marcados.includes("tipo") ? d.tipo : propertyType;
+    const tipoEfetivo = propertyType;
     const daFoto = [...(d.comodidades ?? []), ...(d.mobiliado === true ? ["mobiliado"] : [])];
     if (daFoto.length) setComodidadesSugeridas((s) => porMarcar([...s, ...daFoto], marcado, (k) => comodidadeValeParaTipo(k, tipoEfetivo)));
     if (d.titulo && !title.trim()) {
@@ -1953,7 +1959,12 @@ export default function NewPropertyPage() {
       analisar: analisarFotosDaIa,
       lerAnalisadas: () => iaAnalisadasRef.current,
       aoAnalisadas: setIaAnalisadas,
-      aoSugestao: (d, escolhidas) => aplicarSugestaoRef.current(d, escolhidas),
+      aoSugestao: (d, escolhidas) => {
+        // Etapa 10 (coordenador, 11/12): o tipo que as fotos viram fica guardado só para o aviso da revisão; não muda
+        // nada. Fora do aplicarSugestao (E1435: a análise nunca escreve nem lê o tipo ao aplicar — ele só nasce do dono).
+        setTipoDasFotos(d.tipo ?? null);
+        aplicarSugestaoRef.current(d, escolhidas);
+      },
       aoEstado: (estado, falha) => {
         setIaFalha(falha);
         setIaEstado(estado);
@@ -2889,11 +2900,15 @@ export default function NewPropertyPage() {
               // E1328 (etapa D, Passo 10): a Revisão do protótipo (RevisaoVista), com os dados do rascunho.
               <div data-testid="v2-conteudo">
                 <EtapaRevisar
-                  pendencias={pendencias.etapas}
-                  total={pendencias.total}
-                  completude={completude}
+                  pendencias={pendencias}
                   onResolver={resolverItem}
-                  melhorar={prontidao.opcionais.filter((o) => !o.ok)}
+                  tipo={propertyType}
+                  onTipo={escolherTipo}
+                  avisoTipo={avisoTipoDasFotos(propertyType, tipoDasFotos)}
+                  dados={linhasDoImovel({ bairro: neighborhood, cidade: city, quartos: bedrooms, camas: totalDeCamas(fichaDentro), banheiros: bathrooms, pessoas: maxGuests, mobiliado: furnished })}
+                  onAlterar={(l) => irPara(l.etapa, l.parte)}
+                  convencaoNaoSei={tipoEmCondominio(propertyType) && declaracoes.convencao === "unknown"}
+                  caucao={caucaoDoAnuncio(Number(monthlyPrice) || 0, Number(minPeriod) || 30)}
                   operacao={ownershipType}
                   setOperacao={setOwnershipType}
                   documentoOperacao={
@@ -3017,7 +3032,8 @@ export default function NewPropertyPage() {
           ) : (
             // E1328 (etapa D, Passo 10): o "Publicar anúncio" mora no rodapé em todas as larguras, como no protótipo.
             <Button size="lg" onMouseDown={(e) => e.preventDefault()} onClick={() => publish(false)} disabled={publishing || !podePublicar} title={motivoTravado ?? undefined} className="shrink-0" data-testid="publicar-anuncio">
-              {publishing ? "Salvando..." : editingId ? "Salvar alterações" : "Publicar anúncio"}
+              {/* Etapa 10 (coordenador, 11/12): um só botão de guardar ("Salvar e sair", na revisão); o principal é "Publicar anúncio". */}
+              {publishing ? "Salvando..." : "Publicar anúncio"}
             </Button>
           )
         }

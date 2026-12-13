@@ -117,7 +117,7 @@ test.describe("T55 — Ordem de manutenção: prazo, dois lados, histórico e r�
     const ordem = page.getByTestId("ordem-manutencao").filter({ hasText: descricao });
     await expect(ordem).toBeVisible({ timeout: 20_000 });
     await expect(ordem.getByTestId("prazo-ordem")).toContainText(/Responder até .+ \(horário de Brasília\) · prazo de 4 h/);
-    await expect(ordem.getByTestId("status-ordem")).toHaveText("Aberta");
+    await expect(ordem.getByTestId("status-ordem")).toHaveText("Aberto") // E1470: o chamado — Aberto, Em atendimento, Resolvido, Encerrado;
     await semRolagemLateral(page, 360);
     await page.screenshot({ path: "tests/laboratorio/saida/t55-1-inquilino-abriu-360.png", fullPage: true });
     await page.context().close();
@@ -158,11 +158,11 @@ test.describe("T55 — Ordem de manutenção: prazo, dois lados, histórico e r�
     await ordem.getByRole("button", { name: "Enviar mensagem" }).click();
     await expect(ordem.getByTestId("mensagens-ordem")).toContainText("Combinado, estarei em casa.");
     await ordem.getByRole("button", { name: "Marcar como resolvida" }).click();
-    await expect(ordem.getByTestId("status-ordem")).toHaveText("Resolvida", { timeout: 15_000 });
+    await expect(ordem.getByTestId("status-ordem")).toHaveText("Resolvido", { timeout: 15_000 });
     const historico = ordem.getByTestId("historico-ordem");
     await expect(historico.locator("li")).toHaveCount(3, { timeout: 15_000 });
     for (const li of await historico.locator("li").all()) await expect(li).toHaveText(DATA_HORA);
-    await expect(historico).toContainText("Inquilino mudou para Resolvida");
+    await expect(historico).toContainText("Inquilino mudou para Resolvido");
     await page.screenshot({ path: "tests/laboratorio/saida/t55-3-resolvida-390.png", fullPage: true });
     await page.context().close();
 
@@ -192,7 +192,7 @@ test.describe("T55 — Ordem de manutenção: prazo, dois lados, histórico e r�
     const r = await page.goto("/dashboard/notificacoes", { waitUntil: "networkidle" });
     expect(r?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Notificações", level: 1 })).toBeVisible();
-    await expect(page.getByTestId("avisos-manutencao")).toContainText("Inquilino mudou para Resolvida");
+    await expect(page.getByTestId("avisos-manutencao")).toContainText("Inquilino mudou para Resolvido");
     // E176 (parte 2): Notificações é a página única — o canal de e-mail do cartão Canais (perfil-06), ligado por padrão.
     // E1310: o canal chama-se agora "Avisos por e-mail" (o rótulo do E1161, PR #4323).
     await expect(page.getByRole("switch", { name: "Avisos por e-mail" })).toBeChecked({ timeout: 15_000 });

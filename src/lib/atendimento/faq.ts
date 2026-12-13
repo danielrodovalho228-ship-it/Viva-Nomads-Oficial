@@ -79,7 +79,7 @@ export const FAQ: Pergunta[] = [
     id: "como-ser-avaliador",
     pergunta: "Como ser avaliador credenciado",
     resposta:
-      "O avaliador credenciado avalia o imóvel pelo checklist da Viva antes de o anúncio ganhar o selo. É independente: a Viva sugere os avaliadores da cidade, o dono escolhe quem quer e o avaliador define o próprio valor e prazo. Para pedir o credenciamento, abra a página Seja avaliador credenciado (em Parceiros) e toque em Pedir credenciamento: é um só pedido, mesmo para quem ainda não é parceiro. A Viva pede a identidade verificada, CNPJ válido (CPF não é aceito), experiência comprovada, o aceite do código de conduta e uma avaliação de teste revisada antes da primeira real.",
+      "O avaliador credenciado avalia o imóvel pelo checklist da Viva antes de o anúncio ganhar o selo. É independente: a Viva sugere os avaliadores da cidade, o dono escolhe quem quer e o avaliador define o próprio valor e prazo. Para pedir o credenciamento, abra a página Seja avaliador credenciado (em Parceiros) e toque em Pedir credenciamento: é um só pedido, mesmo para quem ainda não é parceiro. A Viva pede a identidade verificada, quando a verificação estiver disponível (está em preparação), CNPJ válido (CPF não é aceito), experiência comprovada, o aceite do código de conduta e uma avaliação de teste revisada antes da primeira real.",
     termos: ["avaliador", "avaliador credenciado", "credenciamento", "avaliacao de imovel", "avaliar imoveis", "laudo"],
   },
   // E1368 (Gerente, 09/12): saiu o artigo "Taxa de serviço dos parceiros" (taxa-parceria). Descrevia publicamente o
@@ -103,7 +103,7 @@ export const FAQ: Pergunta[] = [
   {
     id: "prazo",
     pergunta: "Qual o prazo mínimo e máximo da estadia?",
-    resposta: `Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias, de ${REGRAS_CONTRATO.prazoMinMeses} a ${REGRAS_CONTRATO.prazoMaxMeses} meses.`,
+    resposta: `Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias.`,
     termos: ["prazo", "minimo", "maximo", "meses", "dias", "duracao"],
   },
   {
@@ -164,10 +164,10 @@ export const FAQ: Pergunta[] = [
   },
   {
     id: "golpe",
-    pergunta: "Pediram para eu pagar por fora (Pix direto). É seguro?",
+    pergunta: "Pediram para eu pagar algo fora do contrato. É seguro?",
     resposta:
       // E861: o golpe declara a prioridade E o prazo do canal suporte (frase p1 do atendimento).
-      `Não pague nada fora do que está no contrato assinado pela plataforma. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
+      `O valor mensal e a caução são pagos direto ao proprietário, como está no contrato assinado pela plataforma: isso é o normal. Não pague nada que não esteja no contrato nem que tenha sido combinado fora da conversa da Viva, como um sinal para segurar o imóvel antes de assinar. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
     termos: ["golpe", "pix", "por fora", "fraude", "pagamento"],
     links: [LINK_SEGURANCA],
   },
