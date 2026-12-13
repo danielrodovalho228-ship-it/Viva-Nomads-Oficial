@@ -123,6 +123,8 @@ test("CK-23 (tela 3): o voltar do roteiro e o da captura dizem '← Voltar', par
   assert.match(f, /<VoltarLista href=\{HREF_ABERTURA_CONFERENCIA\(e\.id, tipo\)\} rotulo="Voltar" \/>/);
   assert.match(f, /<VoltarLista href=\{captura\.voltar\} rotulo="Voltar" \/>/);
   assert.equal((f.match(/<VoltarLista /g) ?? []).length, (f.match(/rotulo="Voltar"/g) ?? []).length, "todo voltar diz Voltar");
+});
+
 test("CK-22: na página do contrato, a secção da vistoria (o destino de 'Conferir e responder') chama-se Vistoria de entrada e saída", () => {
   const f = ler("src/components/contrato/contrato-detalhe.tsx");
   assert.match(f, /<h2 className="font-title text-base font-semibold text-ink">Vistoria de entrada e saída<\/h2>/);
