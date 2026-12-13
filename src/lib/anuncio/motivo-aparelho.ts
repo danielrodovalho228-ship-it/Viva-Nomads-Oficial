@@ -48,3 +48,21 @@ export function lerMotivosDoAparelho(s: Storage | null): { motivos: string[] | n
     return { motivos: null, saudeConsentida: false };
   }
 }
+
+/** Folga entre o botão e a barra fixa, em px. */
+const FOLGA_BARRA = 12;
+
+/**
+ * Z-070 (prova do Zeus, 13/12): quanto rolar para o "Salvar o motivo" ficar acima da barra fixa do celular (ou do fim da
+ * janela, sem barra). 0 quando já está à vista ou quando está fora da janela (não puxa a página de quem lê outra parte).
+ */
+export function deslocamentoAcimaDaBarra(botao: { topo: number; fundo: number }, alturaJanela: number, topoBarra: number | null): number {
+  if (botao.topo >= alturaJanela || botao.fundo <= 0) return 0;
+  const limite = Math.min(alturaJanela, topoBarra !== null && topoBarra > 0 ? topoBarra : alturaJanela) - FOLGA_BARRA;
+  return botao.fundo > limite ? botao.fundo - limite : 0;
+}
+
+/** Z-070: a escolha mostrada (por ordem) é diferente da salva? Então a tela diz "Escolha ainda não salva.". */
+export function escolhaNaoSalva(escolhas: readonly string[], salvos: readonly string[] | null): boolean {
+  return escolhas.filter(Boolean).join("|") !== (salvos ?? []).filter(Boolean).join("|");
+}

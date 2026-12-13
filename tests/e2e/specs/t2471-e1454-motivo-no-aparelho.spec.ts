@@ -9,6 +9,9 @@ import { abrirAbreFecha } from "../fixtures/abre-fecha";
  *   1. Armazenamento normal (a sequência do Zeus): saúde + autorização, Salvar, recarregar, reabrir — continua saúde.
  *   2. Armazenamento bloqueado: a frase não promete o aparelho ("vale só nesta visita"), a confirmação diz o mesmo e,
  *      ao recarregar, a frase continua honesta (texto e comportamento concordam).
+ *   3. O Z-070 (390 px): escolher saúde faz aparecer a autorização e empurra o "Salvar o motivo" para baixo das barras
+ *      fixas (aviso, preço, abas); o toque no sítio do botão caía na barra — sem mensagem, nada salvo. Agora o botão sobe
+ *      para a zona livre, o toque chega ao botão e há sempre resposta; enquanto não salva, a linha diz que não salvou.
  */
 const SAIDA = "tests/laboratorio/saida";
 
@@ -43,6 +46,50 @@ test.describe("T2471 — o motivo fica neste aparelho (ou a frase diz que não)"
     await p.getByTestId("motivo-guardar").click();
     await expect(p.getByTestId("motivo-guardado")).toBeVisible();
   }
+
+  test("3. a 390 px: o Z-070 — com saúde escolhida, o toque no Salvar chega ao botão e nunca fica em silêncio", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.goto(`/imoveis/${ids.imovel}`, { waitUntil: "domcontentloaded" });
+    await abrirAbreFecha(p.getByTestId("motivo-do-perto-botao"));
+    const salvar = p.getByTestId("motivo-guardar");
+    // Como quem desce até ao botão: ele fica logo acima das barras fixas (livre), antes de escolher.
+    await salvar.evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+    await p.evaluate(() => {
+      const barra = document.querySelector('[data-testid="barra-fixa-imovel"]')!.getBoundingClientRect().top;
+      const b = document.querySelector('[data-testid="motivo-guardar"]')!.getBoundingClientRect();
+      window.scrollBy({ top: b.bottom - barra + 8, behavior: "instant" });
+    });
+    // A escolha de saúde faz aparecer a autorização (o painel cresce).
+    await p.getByTestId("motivo-escolha-1").selectOption("tratamento_medico");
+    await expect(p.getByTestId("motivo-consentimento-saude")).toBeVisible();
+    await expect(p.getByTestId("motivo-nao-salvo")).toHaveText("Escolha ainda não salva.");
+    await p.waitForTimeout(400);
+    // O toque no SÍTIO do botão (dedo): o que está por cima do centro tem de ser o próprio botão.
+    const centro = async () =>
+      salvar.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const q = document.elementFromPoint(x, y);
+        return { x, y, livre: !!q && el.contains(q), por: q?.closest("[data-testid]")?.getAttribute("data-testid") ?? q?.tagName ?? null };
+      });
+    const c1 = await centro();
+    await p.screenshot({ path: `${SAIDA}/t2471-z070-escolhido-390.png` });
+    expect(c1.livre, `o centro do Salvar está tapado por ${c1.por}`).toBe(true);
+    await p.mouse.click(c1.x, c1.y);
+    await expect(p.getByTestId("motivo-erro")).toHaveText("Para guardar um motivo de saúde, marque a autorização.");
+    await expect(p.getByTestId("motivo-escolha-1")).toHaveValue("tratamento_medico");
+    // Com a autorização, o mesmo toque salva e a linha do "não salva" sai.
+    await p.getByTestId("motivo-consentimento-saude").check();
+    const c2 = await centro();
+    expect(c2.livre, `o centro do Salvar está tapado por ${c2.por}`).toBe(true);
+    await p.mouse.click(c2.x, c2.y);
+    await expect(p.getByTestId("motivo-guardado")).toHaveText("Motivo salvo. O bloco já está na ordem nova.");
+    await expect(p.getByTestId("motivo-nao-salvo")).toHaveCount(0);
+    await p.reload({ waitUntil: "domcontentloaded" });
+    await expect(p.getByTestId("motivo-do-perto-botao")).toContainText("Motivo da estadia: Tratamento de saúde", { timeout: 30_000 });
+    await ctx.close();
+  });
 
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: armazenamento normal — saúde salva sobrevive ao recarregar`, async ({ browser }) => {
