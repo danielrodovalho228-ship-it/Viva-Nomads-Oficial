@@ -39,6 +39,7 @@ test("página do imóvel: agrupada pelas categorias, na mesma ordem; continua no
   assert.match(g, /ORDEM_CATEGORIAS_PAGINA\.filter\(\(c\) => itens\.some\(\(p\) => p\.categoria === c\)\)/);
   assert.match(g, /data-testid=\{`perto-cat-\$\{c\}`\}/);
   // Asserção alterada (E1454 fatia 3, 12/12): o bloco também recebe o motivo da estadia (até 3, por ordem de importância), que o ordena.
-  assert.match(p, /<PertoCategorias itens=\{proximities\} motivos=\{motivo\.motivos\} \/>/);
+  // Asserção alterada (E1454 fatia 4, 12/12): a página passa também a isca (a barreira de quem não está logado).
+  assert.match(p, /<PertoCategorias itens=\{proximities\} motivos=\{motivo\.motivos\} isca=\{isca\} \/>/);
   assert.match(p, /const MAX_POIS_PUBLICOS = 4;/);
 });

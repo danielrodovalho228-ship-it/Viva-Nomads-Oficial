@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T1702 — E1061: a caução que a proposta mostra é a do contrato, da estadia toda — o mesmo número no formulário do dono,
@@ -81,6 +81,9 @@ test.describe("T1702 — E1061: a caução da proposta é a do contrato (90 dias
 
   test("0. na página do imóvel, com 31 dias escolhidos, a caução é a do contrato para essa estadia", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
+    // Asserção alterada (E1454 fatia 4, 12/12): sem sessão, os dias do calendário ficam atrás do login (a isca); a pessoa
+    // entra antes de escolher as datas no calendário. O que se confere (o total segue as datas) não muda.
+    await entrarNaPagina(page, inq.email, senha);
     await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
     const caucao = page.locator('#cartao-preco [data-taxa="caucao"]');
     await expect(caucao).toContainText("Caução do 1º bloco (1 mês)", { timeout: 20_000 });

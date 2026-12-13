@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T1716 — E1076 @E1076: o texto-regra da caução diz a regra decidida no E1061.
@@ -19,6 +19,7 @@ const REGRA_ANTIGA = /% do valor de cada bloco|% de cada bloco/;
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.t1716.${sufixo}@lab.vivanomads.test`, nome: "Dora Regra Sobrenome", role: "owner" as const };
+const inq = { email: `inq.t1716.${sufixo}@lab.vivanomads.test`, nome: "Ines Regra", role: "tenant" as const };
 const ids: { dono?: string; imovel?: string } = {};
 
 const maisDias = (iso: string, n: number) => {
@@ -29,6 +30,8 @@ const maisDias = (iso: string, n: number) => {
 /** A linha "Caução" do cartão de preço: o rótulo, o valor e a nota por baixo. */
 const linhaCaucao = (page: Page) => page.locator("#cartao-preco li").filter({ hasText: /^\s*Caução/ }).first();
 
+let inqId: string | undefined;
+
 test.describe("T1716 — E1076: o texto-regra da caução diz '50% do aluguel da estadia' @E1076", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial" });
@@ -36,10 +39,11 @@ test.describe("T1716 — E1076: o texto-regra da caução diz '50% do aluguel da
 
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
+    inqId = await criarConta(inq, senha);
     ids.imovel = await criarImovelPronto(ids.dono, `[TESTE QA] Studio regra ${sufixo}`, { ativo: true, preco: 2500 });
   });
   test.afterAll(async () => {
-    await apagarContas([ids.dono]);
+    await apagarContas([ids.dono, inqId]);
   });
 
   test("1. página do imóvel, sem datas: a nota da caução diz a regra decidida", async ({ page }) => {
@@ -63,6 +67,9 @@ test.describe("T1716 — E1076: o texto-regra da caução diz '50% do aluguel da
 
   test("2. com 31 dias escolhidos: o valor é o da estadia e a nota diz a mesma regra", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
+    // Asserção alterada (E1454 fatia 4, 12/12): sem sessão, os dias do calendário ficam atrás do login (a isca); a pessoa
+    // entra antes de escolher as datas no calendário. O que se confere (o total segue as datas) não muda.
+    await entrarNaPagina(page, inq.email, senha);
     await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
     const livres = page.locator('#disponibilidade button[data-estado-dia="disponivel"]');
     await expect(livres.first()).toBeVisible({ timeout: 20_000 });

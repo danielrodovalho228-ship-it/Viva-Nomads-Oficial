@@ -7,6 +7,11 @@ import { ComoFuncionamAvaliacoes } from "@/components/avaliacoes/como-funcionam-
 import { linhaAutorAvaliacao } from "@/lib/avaliacoes-exibicao";
 import { AbreFecha } from "@/components/ui/abre-fecha";
 import { maisRecentesPrimeiro } from "@/lib/anuncio/abre-fecha";
+import { AVALIACOES_ABERTAS, resumoAvaliacoesFechadas } from "@/lib/anuncio/isca";
+import { BarreiraLogin } from "@/components/ui/barreira-login";
+
+/** E1454 fatia 4: sem login, a mais recente fica aberta e as outras ficam desfocadas atrás de "Entrar…". */
+export type IscaAvaliacoes = { href: string } | null;
 
 /** "abr. 2026" a partir de uma data ISO. */
 const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
@@ -21,7 +26,7 @@ function reviewDate(iso?: string): string | null {
  * Avaliações reais dos inquilinos. Sem avaliações ainda: estado vazio honesto e
  * convidativo (ordem d943f893) — nada inventado; só avalia quem morou no imóvel.
  */
-export function Reviews({ property }: { property: Property }) {
+export function Reviews({ property, isca = null }: { property: Property; isca?: IscaAvaliacoes }) {
   const reviews: Review[] = property.reviews ?? [];
   if (reviews.length === 0)
     return (
@@ -66,18 +71,46 @@ export function Reviews({ property }: { property: Property }) {
 
       {/* E1454 fatia 2 (mockup aprovado): as duas mais recentes à vista; as outras abrem em "Ver todas as avaliações".
           Grade par (varredura 04/11): com número ímpar, a última avaliação ocupa a linha inteira. */}
-      <GradeAvaliacoes reviews={aVista} />
-      {resto.length > 0 && (
-        <AbreFecha
-          className="mt-2"
-          titulo="Ver todas as avaliações"
-          resumo="As duas mais recentes ficam à vista. As outras abrem aqui."
-          testidBotao="avaliacoes-ver-todas"
-        >
-          <GradeAvaliacoes reviews={resto} />
-        </AbreFecha>
+      {isca ? (
+        <IscaDasAvaliacoes isca={isca} ordenadas={[...aVista, ...resto]} />
+      ) : (
+        <>
+          <GradeAvaliacoes reviews={aVista} />
+          {resto.length > 0 && (
+            <AbreFecha
+              className="mt-2"
+              titulo="Ver todas as avaliações"
+              resumo="As duas mais recentes ficam à vista. As outras abrem aqui."
+              testidBotao="avaliacoes-ver-todas"
+            >
+              <GradeAvaliacoes reviews={resto} />
+            </AbreFecha>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+function IscaDasAvaliacoes({ isca, ordenadas }: { isca: { href: string }; ordenadas: Review[] }) {
+  const abertas = ordenadas.slice(0, AVALIACOES_ABERTAS);
+  const fechadas = ordenadas.slice(AVALIACOES_ABERTAS);
+  return (
+    <>
+      <GradeAvaliacoes reviews={abertas} />
+      {fechadas.length > 0 && (
+        <div className="mt-2">
+          <BarreiraLogin
+            href={isca.href}
+            titulo="Entrar para ler as avaliações"
+            resumo={resumoAvaliacoesFechadas(fechadas.length)}
+            testid="barreira-avaliacoes"
+          >
+            <GradeAvaliacoes reviews={fechadas} />
+          </BarreiraLogin>
+        </div>
+      )}
+    </>
   );
 }
 

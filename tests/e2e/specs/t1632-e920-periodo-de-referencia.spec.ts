@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 import { SAMPLE_PROPERTIES } from "../../../src/lib/properties";
 import { modeloDoCartao } from "../../../src/lib/cartao-modelo";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T1632 — E920 (âncora da Família 3; medido pelo Gerente em produção) e E890 (Phoenix, RELATORIO-032).
@@ -87,7 +88,8 @@ test.describe("T1632 — E920: a página abre e fica no período de referência"
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.t1632.${sufixo}@lab.vivanomads.test`, nome: "Dora Referência", role: "owner" as const };
-const ids: { dono?: string; imovel?: string } = {};
+const inq = { email: `inq.t1632.${sufixo}@lab.vivanomads.test`, nome: "Ines Referência", role: "tenant" as const };
+const ids: { dono?: string; inq?: string; imovel?: string } = {};
 
 test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as datas", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (anúncio real, com calendário livre).");
@@ -95,16 +97,20 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
 
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
+    ids.inq = await criarConta(inq, senha);
     ids.imovel = await criarImovelPronto(ids.dono, `Referência T1632 ${sufixo}`, { ativo: true });
   });
   test.afterAll(async () => {
-    if (NO_LABORATORIO) await apagarContas([ids.dono]);
+    if (NO_LABORATORIO) await apagarContas([ids.dono, ids.inq]);
   });
 
   for (const largura of LARGURAS) {
     test(`a ${largura} px: fica em "Total por 1 mês" ao assentar; escolher 60 dias no calendário muda o total; limpar as datas volta à referência`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: largura, height: altura(largura) });
+      // Asserção alterada (E1454 fatia 4, 12/12): sem sessão, os dias do calendário ficam atrás do login (a isca); a pessoa
+      // entra antes de escolher as datas no calendário. O que se confere (o total segue as datas) não muda.
+      await entrarNaPagina(page, inq.email, senha);
       await guardar(page, { inicio: "", meses: 6, pessoas: 0 });
       await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
@@ -115,6 +121,9 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
       const referencia = vistos[0];
 
       // Ação explícita: entrada e saída no calendário (60 dias).
+      // Asserção alterada (E1454 fatia 2/4, 12/12): dois meses ficam à vista; os outros abrem em "Ver mais meses" (60 dias
+      // cruzam para o 3.º mês). Abre-se antes de escolher, como faria a pessoa.
+      await abrirAbreFecha(page.getByTestId("calendario-mais-meses"));
       const livres = page.locator('#disponibilidade button[data-estado-dia="disponivel"]');
       await expect(livres.first()).toBeVisible({ timeout: 20_000 });
       const todos = await livres.evaluateAll((els) => els.map((e) => e.getAttribute("data-dia") ?? ""));

@@ -15,6 +15,8 @@ import {
   type MesRef,
 } from "@/lib/availability";
 import { MESES_A_VISTA, mesesDaEpoca } from "@/lib/anuncio/abre-fecha";
+import { BarreiraLogin } from "@/components/ui/barreira-login";
+import { TEXTOS_ISCA } from "@/lib/anuncio/isca";
 import { AbreFecha } from "@/components/ui/abre-fecha";
 import { solicitarReserva } from "@/lib/data/reservas-actions";
 import { getDatasIndisponiveis } from "@/lib/data/blocks-actions";
@@ -77,6 +79,7 @@ export function AvailabilityCalendar({
   onDisponivelDesde,
   haReal,
   aposTitulo,
+  isca = null,
 }: {
   property: Property;
   selecao: SelecaoEstadia;
@@ -87,6 +90,8 @@ export function AvailabilityCalendar({
   haReal: boolean;
   /** E1454 fatia 1: o que a página põe logo debaixo do título (a frase "Disponível a partir de …"). */
   aposTitulo?: ReactNode;
+  /** E1454 fatia 4: sem login, os dias livres e ocupados ficam desfocados atrás de "Entrar para ver as datas". O preço total fica sempre à vista (no cartão do preço). */
+  isca?: { href: string } | null;
 }) {
   const user = useAuthStore((s) => s.user);
   const today = useHoje();
@@ -291,8 +296,19 @@ export function AvailabilityCalendar({
       )}
 
       {/* E1454 fatia 2 (mockup aprovado): dois meses à vista; "Ver mais meses" abre a época toda ali mesmo. */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">{meses.slice(0, MESES_A_VISTA).map(desenharMes)}</div>
-      {meses.length > MESES_A_VISTA && (
+      {isca ? (
+        <BarreiraLogin
+          href={isca.href}
+          titulo="Entrar para ver as datas"
+          resumo={TEXTOS_ISCA.calendario}
+          testid="barreira-calendario"
+        >
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">{meses.slice(0, MESES_A_VISTA).map(desenharMes)}</div>
+        </BarreiraLogin>
+      ) : (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">{meses.slice(0, MESES_A_VISTA).map(desenharMes)}</div>
+      )}
+      {!isca && meses.length > MESES_A_VISTA && (
         <AbreFecha
           className="mt-2"
           titulo="Ver mais meses"

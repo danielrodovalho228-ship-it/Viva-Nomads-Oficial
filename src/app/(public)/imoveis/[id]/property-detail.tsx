@@ -92,6 +92,8 @@ import { OwnerCard } from "@/components/property/owner-card";
 import { DenunciarAnuncio } from "@/components/anuncio/denunciar-anuncio";
 import type { PerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { Reviews } from "@/components/property/reviews";
+import { CartaoSuave } from "@/components/property/cartao-suave";
+import { CHAVE_CARTAO_FECHADO, CHAVE_VISTOS, mostrarCartaoSuave, registrarAnuncioVisto, urlEntrarVoltandoAqui } from "@/lib/anuncio/isca";
 import { CampoData } from "@/components/ui/campo-data";
 import { AvaliacoesExemplo } from "@/components/property/avaliacoes-exemplo";
 import { FaixaProprietario } from "@/components/property/faixa-proprietario";
@@ -257,6 +259,37 @@ export function PropertyDetail({
       vivo = false;
     };
   }, [usuarioId, property]);
+
+  // E1454 fatia 4: sem sessão, este aparelho conta os anúncios abertos; ao 3.º aparece o cartão suave. "Agora não" cala-o
+  // por 30 dias. Só neste aparelho (localStorage), nada vai ao servidor.
+  const [cartaoSuave, setCartaoSuave] = useState(false);
+  useEffect(() => {
+    if (!semLogin) return;
+    try {
+      const ls = window.localStorage;
+      let antes: unknown = null;
+      try {
+        antes = JSON.parse(ls.getItem(CHAVE_VISTOS) ?? "null");
+      } catch {
+        antes = null;
+      }
+      const vistos = registrarAnuncioVisto(antes, property.id);
+      ls.setItem(CHAVE_VISTOS, JSON.stringify(vistos));
+      const fechado = Number(ls.getItem(CHAVE_CARTAO_FECHADO));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- lê o localStorage só no navegador (SSR não tem)
+      setCartaoSuave(mostrarCartaoSuave(vistos, Number.isFinite(fechado) && fechado > 0 ? fechado : null, Date.now()));
+    } catch {
+      /* localStorage bloqueado: sem cartão */
+    }
+  }, [semLogin, property.id]);
+  const fecharCartaoSuave = () => {
+    setCartaoSuave(false);
+    try {
+      window.localStorage.setItem(CHAVE_CARTAO_FECHADO, String(Date.now()));
+    } catch {
+      /* sem localStorage: fecha só agora */
+    }
+  };
 
   // Marca "Visto" (ordem 8302024d): só logado grava; deslogado/exemplo ignoram em silêncio.
   const marcarVistoLocal = useMarcasStore((s) => s.marcarVistoLocal);
@@ -1027,6 +1060,12 @@ export function PropertyDetail({
               <DestaquesImovel property={property} />
             </div>
           </header>
+          {/* E1454 fatia 4: ao 3.º anúncio aberto sem sessão, o cartão suave no fluxo da página (não é modal, não tapa o preço). */}
+          {semLogin && cartaoSuave && (
+            <div className="mt-6">
+              <CartaoSuave href={urlEntrarVoltandoAqui(property.id)} onFechar={fecharCartaoSuave} />
+            </div>
+          )}
 
           {/* Vídeo enviado pelo dono: miniatura com play, só baixa no clique (ordem 8681ae95) */}
           {video.tipo === "arquivo" && (
@@ -1052,7 +1091,7 @@ export function PropertyDetail({
 
           {/* Mapa aproximado (endereço exato só após o aceite). E1355 (ORDEM-DUET-2167): sobe para logo a seguir à Visão geral. */}
           <div id="localizacao" className="scroll-mt-36 space-y-12">
-            <LocationNearby property={property} />
+            <LocationNearby property={property} isca={semLogin ? { href: urlEntrarVoltandoAqui(property.id, "localizacao") } : null} />
             <GoogleProximities property={property} />
           </div>
           <div id="disponibilidade" className="scroll-mt-36">
@@ -1063,7 +1102,7 @@ export function PropertyDetail({
             )}
             {/* E1454 fatia 1: "Disponível a partir de 11 de dezembro." logo debaixo do título Disponibilidade (a mesma data do cartão de preço). */}
             <CaminhoReserva />
-            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} aposTitulo={
+            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} isca={semLogin ? { href: urlEntrarVoltandoAqui(property.id, "disponibilidade") } : null} aposTitulo={
               fraseDisponivel && (
                 <p className="mt-2 text-base text-ink" data-testid="disponivel-a-partir">
                   {fraseDisponivel}
@@ -1084,7 +1123,7 @@ export function PropertyDetail({
             <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} />
           </div>
           <div id="avaliacoes" className="scroll-mt-36">
-            {avaliacoesExemplo.length > 0 ? <AvaliacoesExemplo avaliacoes={avaliacoesExemplo} /> : <Reviews property={property} />}
+            {avaliacoesExemplo.length > 0 ? <AvaliacoesExemplo avaliacoes={avaliacoesExemplo} /> : <Reviews property={property} isca={semLogin ? { href: urlEntrarVoltandoAqui(property.id, "avaliacoes") } : null} />}
           </div>
           <div id="proprietario" className="scroll-mt-36 empty:hidden">
             <OwnerCard

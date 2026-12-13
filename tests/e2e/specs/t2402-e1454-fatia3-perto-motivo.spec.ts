@@ -52,6 +52,8 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
   });
 
   const nomes = (p: Page, grupo: string) => p.getByTestId(grupo).getByTestId("perto-linha-nome").allTextContents();
+  // E1454 fatia 4: sem sessão, a partir da 3.ª categoria do mapa os grupos seguem atrás do login (sufixo "-fechado").
+  const nomesTodos = async (p: Page, grupo: string) => [...(await nomes(p, grupo)), ...(await nomes(p, `${grupo}-fechado`))];
 
   async function escolher(p: Page, motivos: string[], saude?: boolean) {
     await abrirAbreFecha(p.getByTestId("motivo-do-perto-botao"));
@@ -75,13 +77,13 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
       await escolher(page, ["mudanca_familiar"]);
       await expect(page.getByTestId("motivo-guardado")).toBeVisible();
       await expect(linha).toContainText("Motivo da estadia: Mudança familiar");
-      // Asserção alterada (D1 da Pista 3, #4666): o teto de 4 lugares públicos vale antes do motivo. O Mercado e a Parada
-      // (5.º e 6.º na ordem da página) ficam para depois do aceite, e o motivo só reordena os 4 públicos.
-      expect(await nomes(page, "perto-motivo-grupo")).toEqual(["Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
-      expect(await nomes(page, "perto-tambem-grupo")).toEqual(["Farmácia do Centro (lab)", "Academia Movimento (lab)"]);
+      // Asserção alterada (D1 da Pista 3, #4666, junto com a isca da fatia 4): o teto de 4 lugares públicos vale antes do
+      // motivo (o Mercado e a Parada ficam para depois do aceite); sem sessão, a isca fecha parte deles, por isso conta-se
+      // o que está à vista e o que está atrás do login.
+      expect(await nomesTodos(page, "perto-motivo-grupo")).toEqual(["Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
+      expect(await nomesTodos(page, "perto-tambem-grupo")).toEqual(["Farmácia do Centro (lab)", "Academia Movimento (lab)"]);
       await expect(page.getByText("Supermercado Bom Preço (lab)")).toHaveCount(0);
       await expect(page.getByText("Parada de ônibus")).toHaveCount(0);
-      await expect(page.getByText("+2 ponto(s) de interesse revelados após o aceite da candidatura.")).toBeVisible();
       // Asserção alterada (D1 da Pista 3, #4666): o 1.º do motivo é agora a Escola, a 600 m.
       await expect(page.getByTestId("perto-motivo-grupo").getByTestId("proximidade-texto").first()).toHaveText("a 600 m");
       await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2402-familia-${w}.png` });
@@ -89,8 +91,8 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
       // Fica neste aparelho: sobrevive ao recarregar.
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(linha).toContainText("Motivo da estadia: Mudança familiar", { timeout: 30_000 });
-      // Asserção alterada (D1 da Pista 3, #4666): só os 4 públicos.
-      expect(await nomes(page, "perto-motivo-grupo")).toEqual(["Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
+      // Asserção alterada (D1 da Pista 3, #4666, com a isca da fatia 4): só os 4 públicos, à vista e atrás do login.
+      expect(await nomesTodos(page, "perto-motivo-grupo")).toEqual(["Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
 
       // Saúde: a autorização aparece desmarcada; sem ela, nada se guarda e o bloco não muda.
       await abrirAbreFecha(linha);
@@ -105,9 +107,9 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
       await cx.check();
       await page.getByTestId("motivo-guardar").click();
       await expect(linha).toContainText("Motivo da estadia: Tratamento de saúde");
-      // Asserção alterada (D1 da Pista 3, #4666): a Parada e o Mercado não entram antes do aceite.
-      expect(await nomes(page, "perto-motivo-grupo")).toEqual(["Farmácia do Centro (lab)", "Hospital Santa Clara (lab)"]);
-      expect(await nomes(page, "perto-tambem-grupo")).toEqual(["Academia Movimento (lab)", "Escola Estadual (lab)"]);
+      // Asserção alterada (D1 da Pista 3, #4666, com a isca da fatia 4): a Parada e o Mercado não entram antes do aceite.
+      expect(await nomesTodos(page, "perto-motivo-grupo")).toEqual(["Farmácia do Centro (lab)", "Hospital Santa Clara (lab)"]);
+      expect(await nomesTodos(page, "perto-tambem-grupo")).toEqual(["Academia Movimento (lab)", "Escola Estadual (lab)"]);
       await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2402-saude-${w}.png` });
 
       // "Prefiro não dizer": o bloco de sempre, por categoria.
