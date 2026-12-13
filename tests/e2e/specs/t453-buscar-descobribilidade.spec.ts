@@ -19,27 +19,21 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await page.setViewportSize({ width: largura, height: altura });
     });
 
-    test("1. 'Publicar pedido' na linha da contagem, como texto (sem 2º primário)", async ({ page }) => {
+    // Asserção alterada (E1417, 13/12): a Sugestão A tirou o "Publicar pedido" da linha da contagem; o pedido é o cartão do fim da
+    // lista, com a cidade da busca, e leva ao formulário. A linha da contagem continua sem primário.
+    test("1. 'Publicar pedido' é o cartão do fim da lista, com a cidade (sem 2º primário na linha)", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
       const linha = page.getByTestId("linha-contagem");
-      const pedido = linha.getByTestId("linha-publicar-pedido");
-      await expect(pedido).toBeVisible({ timeout: 30_000 });
+      await expect(linha).toBeVisible({ timeout: 30_000 });
+      await expect(linha.getByTestId("linha-publicar-pedido")).toHaveCount(0);
+      const pedido = page.getByTestId("busca-cartao-pedido-ir");
       await expect(pedido).toHaveText("Publicar pedido");
-      // A cidade entra no link quando a busca assenta (a URL é lida depois da hidratação).
       await expect
         .poll(async () => new URLSearchParams(((await pedido.getAttribute("href")) ?? "").split("?")[1] ?? "").get("cidade"), { timeout: 15_000 })
         .toBe("Uberlândia");
-      // Texto como as outras ações da linha: sem fundo, sublinhado, na mesma altura do "Descrever o que procuro".
-      expect(await pedido.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
-      expect(await pedido.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
-      const p = (await pedido.boundingBox())!;
-      const d = (await linha.getByTestId("abrir-descrever").boundingBox())!;
-      // No computador, na mesma linha das outras ações; no celular as três ações quebram dentro da linha da contagem
-      // (a altura de um toque abaixo, no máximo), sem virar um bloco à parte.
-      if (largura === 1280) expect(Math.abs(p.y - d.y), "na mesma linha das outras ações").toBeLessThanOrEqual(2);
-      else expect(Math.abs(p.y - d.y), "no grupo de ações da linha da contagem").toBeLessThanOrEqual(48);
-      // Um primário só na tela de cima (nenhum botão verde novo na linha).
+      // Um primário só na tela de cima (nenhum botão verde na linha da contagem).
       expect(await linha.locator('[data-cta="primary"]').count()).toBe(0);
+      await pedido.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t453-linha-pedido-${largura}.png`, fullPage: false });
       await pedido.click();
       await expect(page).toHaveURL(/\/pedidos\/novo\?.*cidade=Uberl/);

@@ -50,10 +50,12 @@ test("E91: a linha da contagem substitui o título grande", () => {
   assert.equal(contagemDaBusca({ n: 7 }), "7 imóveis");
   assert.equal(contagemDaBusca({ n: 0, local: "Uberlândia" }), "Nenhum imóvel com estes filtros");
   const linha = busca.slice(busca.indexOf('data-testid="linha-contagem"'), busca.indexOf("{descreverAberto && ("));
-  assert.match(linha, /<h1 className="text-base font-semibold tabular-nums text-ink" data-testid="titulo-busca">/);
+  // Asserção alterada (E1417, 13/12): a contagem da Sugestão A é discreta (texto pequeno, text-sm), sozinha na linha.
+  assert.match(linha, /<h1 className="text-sm font-semibold tabular-nums text-ink" data-testid="titulo-busca">/);
   // Asserção alterada (E1390, 10/12): o "Salvar busca" saiu da linha da contagem para o botão redondo da barra.
   assert.doesNotMatch(linha, /<SalvarBusca versao=\{versaoBusca\} \/>/);
-  assert.match(linha, /data-testid="abrir-descrever"[^>]*>\s*Descrever o que procuro/);
+  // Asserção alterada (E1417, 13/12): "Descrever o que procuro" saiu da linha (o bloco inteiro saiu, Sugestão A).
+  assert.doesNotMatch(linha, /data-testid="abrir-descrever"|Descrever o que procuro/);
   assert.doesNotMatch(busca, /<TituloBusca|BannerBusca|text-3xl/);
   assert.doesNotMatch(ler("app/(public)/buscar/page.tsx"), /TituloBusca|<Banner/);
 });
@@ -70,8 +72,10 @@ test("E82-A: 'Onde você vai trabalhar ou estudar?' e a caixa 'Descreva o lugar 
   // Asserção alterada (E1395, 11/12): o mockup aprovado do E1390 não tem a descrição no topo da folha Filtros — ela ficava
   // duplicada (folha e página). Fica uma porta só, a linha "Descrever o que procuro" sob o título da página.
   assert.doesNotMatch(busca, /data-testid="folha-descreva"/);
-  assert.equal((busca.match(/setDescreverAberto\(true\)/g) ?? []).length, 1);
-  assert.match(busca, /onClick=\{\(\) => setDescreverAberto\(true\)\}[^>]*data-testid="abrir-descrever"/);
+  // Asserção alterada (E1417, 13/12): a Sugestão A tirou a porta "Descrever o que procuro" de baixo do título; a folha
+  // fica no código, mas nada a abre na tela (ver as Dúvidas do PR do E1417).
+  assert.equal((busca.match(/setDescreverAberto\(true\)/g) ?? []).length, 0);
+  assert.doesNotMatch(busca, /data-testid="abrir-descrever"/);
 });
 
 test("E95: a bolha 'Fale com a Viva' não cobre a busca; a ajuda fica como link no fim", () => {
@@ -125,9 +129,11 @@ test("E105: 'Limpar tudo' é botão de contorno, por baixo do 'Mostrar N imóvei
 
 test("E106: 'Publicar pedido' na linha da contagem, como texto secundário (o cartão do fim da lista fica)", () => {
   const linha = busca.slice(busca.indexOf('data-testid="linha-contagem"'), busca.indexOf("{descreverAberto && ("));
-  assert.match(linha, /<Link href=\{pedidoHref\} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest" data-testid="linha-publicar-pedido">\s*Publicar pedido/);
+  // Asserção alterada (E1417, 13/12): o "Publicar pedido" da linha saiu (Sugestão A): o pedido é o cartão do fim da lista,
+  // que passa a aparecer sempre que há resultados. A linha da contagem continua sem botão nenhum.
+  assert.doesNotMatch(linha, /data-testid="linha-publicar-pedido"/);
   assert.doesNotMatch(linha, /buttonClasses\(/, "nenhum botão (muito menos um 2º primário) na linha da contagem");
-  assert.match(busca, /data-testid="busca-cartao-pedido"/);
+  assert.match(busca, /testId="busca-cartao-pedido"/);
 });
 
 test("E106: o 'Tempo máximo até o trabalho' aparece ao abrir o Local, desabilitado com a dica até haver destino", () => {

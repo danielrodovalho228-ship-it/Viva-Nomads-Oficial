@@ -273,14 +273,17 @@ test.describe("T232 — pedido de moradia completo", () => {
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await page.goto("/buscar?local=Patos%20de%20Minas", { waitUntil: "domcontentloaded" });
       const cartao = page.getByTestId("busca-cartao-pedido");
-      await expect(cartao).toContainText("Não achou? Publique um pedido e os proprietários vêm até você");
-      const href = (await cartao.locator("a").getAttribute("href")) ?? "";
-      expect(new URLSearchParams(href.split("?")[1] ?? "").get("cidade")).toBe("Patos de Minas");
+      // Asserção alterada (E1417, 13/12): o texto do cartão é o do coordenador.
+      await expect(cartao).toContainText("Não achou o que procurava?");
+      await expect(cartao).toContainText("Publique seu pedido e avisamos os proprietários com imóveis compatíveis.");
+      // Asserção alterada (E1417, 13/12): o cartão passou a aparecer sempre que há resultados, já no 1.º desenho; a cidade
+      // entra no link quando a busca assenta (a URL é lida depois da hidratação), por isso espera-se por ela.
+      await expect
+        .poll(async () => new URLSearchParams(((await cartao.locator("a").getAttribute("href")) ?? "").split("?")[1] ?? "").get("cidade"), { timeout: 15_000 })
+        .toBe("Patos de Minas");
       await expect(cartao.locator("a")).toBeVisible();
-      // E106: "Publicar pedido" também na linha da contagem, como texto (entrada secundária), com a mesma cidade.
-      const linha = page.getByTestId("linha-publicar-pedido");
-      await expect(linha).toHaveText("Publicar pedido");
-      expect(new URLSearchParams(((await linha.getAttribute("href")) ?? "").split("?")[1] ?? "").get("cidade")).toBe("Patos de Minas");
+      // Asserção alterada (E1417, 13/12): o "Publicar pedido" da linha da contagem saiu (Sugestão A); o cartão é a porta.
+      await expect(page.getByTestId("linha-publicar-pedido")).toHaveCount(0);
       await expect(page.locator('[data-testid="card-resultado"]')).toHaveCount(1);
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t232-busca-${largura}.png`, fullPage: true });

@@ -15,5 +15,8 @@ test("E723: a /buscar avisa no topo quando só há exemplos (e o aviso não prom
   const s = readFileSync("src/app/(public)/buscar/search-client.tsx", "utf8");
   assert.match(s, /soHaExemplos\(results, \(p\) => isExemplo\(p\.id\)\) && !exemplosForcados/);
   assert.match(s, /data-testid="busca-so-exemplos"/);
-  assert.match(TEXTO_VITRINE_SO_EXEMPLOS, /Ainda não há imóveis reais publicados/);
+  // Asserção alterada (E1417, 13/12): a nota passou à linha única da Sugestão A ("Anúncios de exemplo, para você ver como
+  // a Viva funciona."); continua a dizer que são exemplos e a não prometer imóvel real.
+  assert.match(TEXTO_VITRINE_SO_EXEMPLOS, /^Anúncios de exemplo/);
+  assert.doesNotMatch(TEXTO_VITRINE_SO_EXEMPLOS, /imóveis reais disponíveis|veja os imóveis/i);
 });

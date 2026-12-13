@@ -77,12 +77,11 @@ test.describe("T71 — topo da /buscar", () => {
     await painel.getByRole("button", { name: "Fechar" }).click();
     await expect(painel).toHaveCount(0);
 
-    // A linha da contagem: "· R$ 0 de taxa para você" + Salvar busca + "Descrever o que procuro", na mesma linha.
-    const total = page.getByTestId("complemento-busca");
-    await expect(total).toContainText("R$ 0 de taxa para você");
+    // Asserção alterada (E1417, 13/12): a Sugestão A do Daniel tirou o bloco de cima — sem a taxa, sem "Descrever o que procuro"; a
+    // linha da contagem fica só com a contagem (o "Salvar busca" já estava na barra).
+    await expect(page.getByTestId("complemento-busca")).toHaveCount(0);
     const salvar = page.getByTestId("salvar-busca").filter({ visible: true });
     await expect(salvar).toHaveText(/Salvar busca/);
-    const tBox = (await total.boundingBox())!;
     const sBox = (await salvar.boundingBox())!;
     // Asserção alterada (E1390, 10/12): fechar o painel alto devolve a barra para baixo do cabeçalho (a página pode ter
     // rolado); a contagem mede-se de novo, no mesmo estado de rolagem do complemento.
@@ -93,9 +92,9 @@ test.describe("T71 — topo da /buscar", () => {
     await expect(page.getByTestId("linha-contagem").getByTestId("salvar-busca")).toHaveCount(0);
     const bBox = (await page.getByTestId("barra-busca").boundingBox())!;
     expect(Math.abs(sBox.y + sBox.height / 2 - (bBox.y + bBox.height / 2)), "Salvar busca na linha da barra").toBeLessThanOrEqual(12);
-    expect(Math.abs(tBox.y + tBox.height / 2 - (h1Depois.y + h1Depois.height / 2)), "complemento na linha da contagem").toBeLessThanOrEqual(12);
-    expect(tBox.x).toBeGreaterThan(h1Depois.x);
-    await expect(page.getByTestId("linha-contagem").getByTestId("abrir-descrever")).toBeVisible();
+    // Asserção alterada (E1417, 13/12): sem o complemento, a contagem é o único texto da linha.
+    expect(h1Depois.height).toBeGreaterThan(0);
+    await expect(page.getByTestId("linha-contagem").getByTestId("abrir-descrever")).toHaveCount(0);
     expect(await semRolagem(page)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: "tests/laboratorio/saida/t71-topo-1440.png" });
 

@@ -49,7 +49,8 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       expect(await contagem.evaluate((el) => el.tagName)).toBe("H1");
       expect(Number.parseFloat(await contagem.evaluate((el) => getComputedStyle(el).fontSize))).toBeLessThanOrEqual(16);
       await expect(page.getByTestId("salvar-busca").filter({ visible: true })).toHaveCount(1);
-      await expect(page.getByTestId("abrir-descrever")).toHaveText("Descrever o que procuro");
+      // Asserção alterada (E1417, 13/12): a Sugestão A tirou "Descrever o que procuro" de baixo da contagem (saiu o bloco inteiro).
+      await expect(page.getByTestId("abrir-descrever")).toHaveCount(0);
 
       // Entre a linha de controles e o 1º cartão não há mais nada (banner, título grande, caixas).
       const fimControles = (await page.getByTestId("linha-contagem").boundingBox())!;
@@ -99,12 +100,9 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
 
     test("4. 'Descrever o que procuro' abre a folha; 'Mais filtros' abre a folha SEM repetir a descrição", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "networkidle" });
-      await page.getByTestId("abrir-descrever").click();
-      const folha = page.getByTestId("folha-descrever");
-      await expect(folha).toBeVisible();
-      await page.screenshot({ path: `tests/laboratorio/saida/t436-folha-descrever-${largura}.png` });
-      await page.keyboard.press("Escape");
-      await expect(folha).toBeHidden();
+      // Asserção alterada (E1417, 13/12): a Sugestão A tirou a porta "Descrever o que procuro" da página; nada abre a folha.
+      await expect(page.getByTestId("abrir-descrever")).toHaveCount(0);
+      await expect(page.getByTestId("folha-descrever")).toHaveCount(0);
 
       await page.getByTestId("pilula-mais").click();
       const filtros = page.getByRole("dialog", { name: "Filtros" });
@@ -116,8 +114,8 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await page.screenshot({ path: `tests/laboratorio/saida/t436-folha-filtros-${largura}.png` });
       await page.keyboard.press("Escape");
       await expect(filtros).toBeHidden();
-      await page.getByTestId("abrir-descrever").click();
-      await expect(page.getByTestId("folha-descrever")).toBeVisible();
+      // Asserção alterada (E1417, 13/12): sem a porta da página, a descrição também não volta a abrir.
+      await expect(page.getByTestId("folha-descrever")).toHaveCount(0);
     });
 
     test("5. sem a bolha 'Fale com a Viva' por cima dos cartões; a ajuda fica como link no fim", async ({ page }) => {
@@ -132,6 +130,8 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await expect(page.getByTestId("titulo-busca")).toHaveText("Nenhum imóvel com estes filtros");
       await expect(page.getByTestId("complemento-busca")).toHaveCount(0);
       await expect(page.getByTestId("busca-vazia")).toBeVisible();
+      // Asserção alterada (E1417, 13/12): o pedido do vazio é o cartão do topo (busca-vazia-pedido é o link dele).
+      await expect(page.getByTestId("busca-vazia-cartao-pedido")).toBeVisible();
       await expect(page.getByTestId("busca-vazia-pedido")).toBeVisible();
       expect(await semRolagem(page)).toBeLessThanOrEqual(1);
       await page.screenshot({ path: `tests/laboratorio/saida/t436-vazio-${largura}.png` });

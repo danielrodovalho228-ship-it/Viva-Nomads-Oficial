@@ -69,7 +69,8 @@ for (const largura of [390, 1280] as const) {
 
     test("4. Descreva uma vez só: fora da folha Filtros, na página", async ({ page }) => {
       await abrirBusca(page, largura);
-      await expect(page.getByTestId("abrir-descrever")).toBeVisible();
+      // Asserção alterada (E1417, 13/12): a Sugestão A tirou "Descrever o que procuro" da página; a folha Filtros continua sem a repetir.
+      await expect(page.getByTestId("abrir-descrever")).toHaveCount(0);
       const folha = await abrirFolhaFiltros(page);
       await expect(folha.getByText("Descreva com suas palavras")).toHaveCount(0);
       await expect(page.getByTestId("folha-descreva")).toHaveCount(0);

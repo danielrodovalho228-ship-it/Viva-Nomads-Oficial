@@ -16,19 +16,11 @@ test.describe("T732 — conformidade da busca", () => {
       const p = await ctx.newPage();
       const respostas = escutarImagens(p);
       await p.goto("/buscar", { waitUntil: "domcontentloaded" });
-      const complemento = p.getByTestId("complemento-busca");
-      await expect(complemento).toBeVisible({ timeout: 30_000 });
-      const texto = (await complemento.innerText()).trim();
-      const h1 = (await p.getByTestId("titulo-busca").boundingBox())!;
-      const c = (await complemento.boundingBox())!;
-      if (largura === 390) {
-        expect(texto, "no celular, sem o separador").toBe("R$ 0 de taxa para você");
-        expect(c.y, "na linha de baixo da contagem").toBeGreaterThan(h1.y + h1.height - 2);
-        expect(Math.round(c.x)).toBe(Math.round(h1.x));
-      } else {
-        expect(texto).toBe("· R$ 0 de taxa para você");
-        expect(Math.abs(c.y + c.height / 2 - (h1.y + h1.height / 2)), "na linha da contagem").toBeLessThanOrEqual(12);
-      }
+      // Asserção alterada (E1417, 13/12): a Sugestão A tirou o complemento da taxa da busca (fica no resumo do anúncio); a linha da
+      // contagem fica só com a contagem, sem separador solto em largura nenhuma.
+      await expect(p.getByTestId("titulo-busca")).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId("complemento-busca")).toHaveCount(0);
+      expect((await p.getByTestId("linha-contagem").innerText()).trim()).not.toMatch(/^·|·$/);
       await p.screenshot({ path: `${SAIDA}/t732-busca-${largura}.png` });
       await p.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       const achados = await varrerPagina(p, respostas);
