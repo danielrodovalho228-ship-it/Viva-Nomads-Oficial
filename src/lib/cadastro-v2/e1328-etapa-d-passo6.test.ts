@@ -38,7 +38,7 @@ test("o cabeçalho do desenho, sem ajuda; o passo dentro de v2-conteudo, com a v
   assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
   // Asserção alterada (E1436 fatia central, 13/12: no Passo 5 do mockup e1436 as condições dos pets abrem logo abaixo de "Aceita pets", visitas e silêncio ficam à vista e a nota do subaluguel fecha o bloco):
   // a zona comparada abre na vista partilhada e leva também a convivência e a nota.
-  assert.match(conteudo(), /^<div data-testid="v2-conteudo">\s*<EtapaRegras\b[^]*?\/>\s*\{\/\*[^]*?\*\/\}\s*<div className="mt-8" data-testid="cadastro-regras-casa">[^]*data-testid="regras-subalugar"[^]*<\/p>\s*<\/div>\s*$/);
+  assert.match(conteudo(), /^<div data-testid="v2-conteudo">\s*<EtapaRegras\b[^]*?\/>\s*\{\/\*[^]{0,200}\*\/\}\s*<div className="mt-8" data-testid="cadastro-regras-casa">[^]*data-testid="regras-subalugar"[^]*<\/p>\s*<\/div>\s*$/);
   assert.match(PROTO, /export function EtapaRegras\([^]*?<RegrasVista\b/);
   assert.match(TELA, /<RegrasVista\b/);
   assert.doesNotMatch(blocoPasso6(), /EtapaEncontramos|parte="regras"/, "os cartões antigos saíram");
