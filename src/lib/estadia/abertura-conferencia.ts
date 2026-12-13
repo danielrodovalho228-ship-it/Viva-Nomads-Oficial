@@ -92,8 +92,8 @@ export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia |
     regra: TEXTO_REGRA_OPCAO_B,
     botao: {
       rotulo: estado === "confirmada" ? "Ver a vistoria" : meus > 0 ? "Continuar a vistoria" : "Começar a vistoria",
-      // Até a tela 3 (o roteiro por cômodo) chegar, a captura é a de sempre, dentro do contrato.
-      href: `${HREF_ESTADIA(p.contratoId)}/contrato#conferencia`,
+      // Tela 3: o roteiro por cômodo (que, no fim, leva à resposta de sempre, dentro do contrato).
+      href: `${HREF_ABERTURA_CONFERENCIA(p.contratoId, p.tipo)}/roteiro`,
     },
   };
 }

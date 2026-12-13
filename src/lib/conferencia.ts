@@ -312,6 +312,8 @@ export type ItemTela = {
   criadoEm: string;
   /** Prompt 38: o dono marca na conferência de SAÍDA; vira o pedido de manutenção quando ela fecha. */
   precisaReparo?: boolean;
+  /** Check-in, tela 3: o estado do item (conferencia_itens.estado, 0414); nulo nos itens antigos. */
+  estado?: string | null;
 };
 
 /**

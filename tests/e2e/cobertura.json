@@ -1501,6 +1501,13 @@
       ],
       "specs": []
     },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",

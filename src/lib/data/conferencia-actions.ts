@@ -35,6 +35,7 @@ import { pendenciasDaConferencia, validarSecaoConforto } from "@/lib/conforto/re
 import { adicionaisDaConferencia, recalcularNivel } from "@/lib/niveis/servidor";
 import { avisarPendenciaConforto } from "@/lib/conforto/avisos";
 import { ERRO_SAIDA_NAO_ABERTA, STATUS_DAS_CHAVES, validarDataDasChaves } from "@/lib/estadia/chaves";
+import { estadoItemValido } from "@/lib/estadia/roteiro-conferencia";
 import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 
 /*
@@ -126,6 +127,8 @@ export async function registrarItemConferencia(input: {
   descricao: string;
   fotoPath?: string | null;
   precisaReparo?: boolean;
+  /** Check-in, tela 3: o estado do item (os seis achados); o formulário de sempre grava sem. */
+  estado?: string | null;
 }): Promise<Resultado> {
   if (input.tipo !== "entrada" && input.tipo !== "saida") return erro("Tipo de vistoria inválido.");
   const ctx = await parteDoContrato(input.contratoId);
@@ -134,6 +137,7 @@ export async function registrarItemConferencia(input: {
   if (input.fotoPath && !input.fotoPath.startsWith(`${ctx.uid}/`)) return erro("Foto inválida.");
   const v = validarItem({ comodo: input.comodo, descricao: input.descricao, fotoPath: input.fotoPath ?? null });
   if (!v.ok) return erro(v.erro);
+  if (input.estado != null && !estadoItemValido(input.estado)) return erro("Escolha o estado do item.");
   if (janelaEncerrada(input.tipo, ctx.entrada, new Date(), ctx.gravado[input.tipo])) {
     return erro(`O prazo de 48 horas para a vistoria de ${input.tipo === "entrada" ? "entrada" : "saída"} já passou.`);
   }
@@ -164,6 +168,7 @@ export async function registrarItemConferencia(input: {
       foto_path: input.fotoPath ?? null,
       // Só o dono, só na saída (Prompt 38). Depois do fechamento nada muda (a trava acima e a do banco).
       precisa_reparo: input.tipo === "saida" && ctx.parte === "proprietario" && input.precisaReparo === true,
+      estado: input.estado ?? null,
     })
     .select("id, criado_em")
     .single();
@@ -172,7 +177,7 @@ export async function registrarItemConferencia(input: {
   revalidatePath("/dashboard/contratos");
   // E640 (c): a foto sai pelo link protegido (login, expira, sem download, marca com o nome de quem vê), não pela URL do armazenamento.
   const fotoUrl = linkProtegidoDe(input.fotoPath, ctx.uid);
-  const item: ItemTela = { id: data.id as string, parte: ctx.parte, comodo: input.comodo.trim(), descricao: input.descricao.trim(), fotoUrl, criadoEm: String(data.criado_em), precisaReparo: input.tipo === "saida" && ctx.parte === "proprietario" && input.precisaReparo === true };
+  const item: ItemTela = { id: data.id as string, parte: ctx.parte, comodo: input.comodo.trim(), descricao: input.descricao.trim(), fotoUrl, criadoEm: String(data.criado_em), precisaReparo: input.tipo === "saida" && ctx.parte === "proprietario" && input.precisaReparo === true, estado: input.estado ?? null };
   return { ok: true, id: item.id, item };
 }
 
@@ -285,7 +290,7 @@ export interface ConferenciaView {
   id: string;
   tipo: TipoConferencia;
   estado: ReturnType<typeof estadoConferencia>;
-  itens: { id: string; parte: ParteConferencia; comodo: string; descricao: string; fotoUrl: string | null; criadoEm: string }[];
+  itens: { id: string; parte: ParteConferencia; comodo: string; descricao: string; fotoUrl: string | null; criadoEm: string; estado?: string | null }[];
   respostas: (RespostaConferencia & { decididoEm: string })[];
   /** Laudo de parceiro independente (PDF); quando existe, prevalece sobre as fotos. */
   laudo: { url: string | null; parte: ParteConferencia; criadoEm: string } | null;
@@ -453,7 +458,7 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
   if (!confs?.length) return { minhaParte: ctx?.parte ?? null, prazoEntradaEm, janelaEntradaEncerrada, prazoSaidaEm, janelaSaidaEncerrada, propertyId: ctx?.propertyId ?? null, conferencias: [], confortoAdicionais, avisoFoto };
   const ids = confs.map((c) => c.id as string);
   const [{ data: itens }, { data: respostas }, { data: laudos }, { data: conforto }] = await Promise.all([
-    supabase.from("conferencia_itens").select("id, conferencia_id, parte, comodo, descricao, foto_path, criado_em, precisa_reparo").in("conferencia_id", ids).order("criado_em"),
+    supabase.from("conferencia_itens").select("id, conferencia_id, parte, comodo, descricao, foto_path, criado_em, precisa_reparo, estado").in("conferencia_id", ids).order("criado_em"),
     supabase.from("conferencia_respostas").select("conferencia_id, parte, decisao, motivo, decidido_em").in("conferencia_id", ids),
     supabase.from("conferencia_laudos").select("conferencia_id, path, parte, criado_em").in("conferencia_id", ids),
     supabase.from("conferencia_conforto").select("conferencia_id, chave, confere, texto, foto_path, respondido_em").in("conferencia_id", ids),
@@ -472,7 +477,7 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
         itens: await Promise.all(
           (itens ?? [])
             .filter((i) => i.conferencia_id === c.id)
-            .map(async (i) => ({ id: i.id as string, parte: i.parte as ParteConferencia, comodo: i.comodo as string, descricao: i.descricao as string, fotoUrl: await assinar((i.foto_path as string) ?? null), criadoEm: i.criado_em as string, precisaReparo: i.precisa_reparo === true })),
+            .map(async (i) => ({ id: i.id as string, parte: i.parte as ParteConferencia, comodo: i.comodo as string, descricao: i.descricao as string, fotoUrl: await assinar((i.foto_path as string) ?? null), criadoEm: i.criado_em as string, precisaReparo: i.precisa_reparo === true, estado: (i.estado as string | null) ?? null })),
         ),
         respostas: rs.map((r) => ({ parte: r.parte, decisao: r.decisao, motivo: r.motivo, decididoEm: r.decidido_em })),
         laudo: laudo ? { url: await assinar(laudo.path as string), parte: laudo.parte as ParteConferencia, criadoEm: laudo.criado_em as string } : null,

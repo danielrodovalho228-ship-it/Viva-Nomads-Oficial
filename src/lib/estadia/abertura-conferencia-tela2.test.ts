@@ -53,7 +53,7 @@ test("abertura: título, imóvel, estado verdadeiro, prazo da fonte única e a e
   assert.equal(a.momento.rotulo, "Entrada");
   assert.equal(a.momento.texto, "Você tem 48 horas depois da entrada para registrar: até 12/12 às 14:00, horário de Brasília.");
   assert.equal(a.botao.rotulo, "Começar a vistoria");
-  assert.equal(a.botao.href, `/dashboard/estadia/${ID}/contrato#conferencia`, "até a tela 3 (roteiro) chegar, a captura é a de sempre");
+  assert.equal(a.botao.href, `/dashboard/estadia/${ID}/conferencia/entrada/roteiro`, "tela 3: o roteiro por cômodo");
   assert.equal(a.antes, TEXTO_ANTES_DE_COMECAR);
   assert.equal(a.regra, TEXTO_REGRA_OPCAO_B);
   assert.equal(aberturaDaConferencia({ ...BASE, imovel: { titulo: "Casa", cidade: null } })!.subtitulo, "Casa");
@@ -152,7 +152,7 @@ test("render: a abertura mostra o que a função diz, com um só primário", asy
     assert.ok(html.includes(t), `falta: ${t}`);
   }
   assert.ok(html.includes(a.momento.texto!.replace(/:/g, ":")), "o prazo");
-  assert.ok(html.includes(`href="/dashboard/estadia/${ID}/contrato#conferencia"`));
+  assert.ok(html.includes(`href="/dashboard/estadia/${ID}/conferencia/entrada/roteiro"`));
   assert.equal((html.match(/data-testid="conferencia-abertura-comecar"/g) ?? []).length, 1);
   assert.equal((html.match(/data-testid="conferencia-abertura-voce"/g) ?? []).length, 1, "a marca 'Você' só em quem lê");
   assert.doesNotMatch(html, /raio|invent[aá]rio|tempo estimado/i);
