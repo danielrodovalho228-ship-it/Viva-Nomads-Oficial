@@ -43,12 +43,26 @@ type Copiavel = {
   videoArquivo?: unknown;
   autorizacaoAnexada?: unknown;
   subleaseDocTipo?: unknown;
+  subleaseAuthorized?: unknown;
+  detalhesAnuncio?: unknown;
   neighborhood?: unknown;
   proximities?: unknown;
   googlePlaces?: unknown;
 };
 
-/** O anúncio original sem o que é da casa de lá (fotos, vídeo, documento, bairro e lugares por perto). */
+/** O grupo da chácara sem o ponto no mapa (e sem a distância calculada dele): o ponto é da casa de lá. */
+function semPontoDaChacara(d: unknown): unknown {
+  if (!d || typeof d !== "object") return d;
+  const ch = (d as { chacara?: unknown }).chacara;
+  if (!ch || typeof ch !== "object") return d;
+  const { pontoMarcado: _ponto, distanciaCidadeKm: _km, ...resto } = ch as Record<string, unknown>;
+  return { ...(d as Record<string, unknown>), chacara: resto };
+}
+
+/**
+ * O anúncio original sem o que é da casa de lá (fotos, vídeo, documento e a declaração de sublocação autorizada, bairro,
+ * lugares por perto e o ponto da chácara no mapa).
+ */
 export function semCercasDaCopia<T extends Copiavel>(origem: T): T {
   return {
     ...origem,
@@ -57,6 +71,8 @@ export function semCercasDaCopia<T extends Copiavel>(origem: T): T {
     videoArquivo: "",
     autorizacaoAnexada: false,
     subleaseDocTipo: "",
+    subleaseAuthorized: false,
+    detalhesAnuncio: semPontoDaChacara(origem.detalhesAnuncio),
     neighborhood: "",
     proximities: [],
     googlePlaces: [],
