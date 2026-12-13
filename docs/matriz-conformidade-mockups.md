@@ -831,3 +831,33 @@ Referências: `menus-laterais-celular.html` e `menu-destinos-celular.html`, apro
 | `ferramentas-proprietario-celular` | 12–22 · d6–d8 | sem PR revisto | Por rever |
 
 Quatro entradas da fonte das ferramentas apontam para âncoras que não existem (`#preco-justo`, `#resumo`, `#desempenho`, `#mensagens-programadas`). Isto dá destinos duplicados, e a varredura menu → destino tem de o apanhar.
+
+## Pista 4 — ronda 6 (13/12): ferramentas, telas 12–22 e d6–d8
+
+Mockup: o ramo `mockups` foi buscado de novo no início da ronda. A cabeça é `139ae1d3`; a última mudança nas ferramentas continua a ser a `65c75e6b`, a mesma da ronda 5.
+
+| Telas | PR | Cabeça revista | Estado |
+|---|---|---|---|
+| 12 · d6 Análise da carteira | **sem PR** (o #4685 diz que a carteira mantém a página) | — | Por rever quando houver PR |
+| 13 Desempenho do anúncio | #4685 (E1472 F0) | `ec666585` | Não conforme |
+| 14 Orçamentos | #4685 | `ec666585` | Não conforme |
+| 15 Fechamento | #4685 | `ec666585` | Não conforme |
+| 16 · d7 Contratos e blocos | #4685 | `ec666585` | Só o estado vazio foi visto (demo) |
+| 17 · d8 Garantia locatícia | #4685 | `ec666585` | Não conforme |
+| 18 Verificação de identidade | #4685 | `ec666585` | Estado diferente; não comparável por inteiro |
+| 19 Solicitações de manutenção | #4685 | `ec666585` | Não conforme |
+| 20 Seguro incêndio | #4685 | `ec666585` | Não conforme (falta "Avisem-me quando abrir") |
+| 21 Respostas rápidas | #4685 | `ec666585` | Não conforme |
+| 22 Mensagens programadas | #4685 | `ec666585` | Não conforme |
+
+### Cabeças revistas nas ferramentas (todas as rondas)
+
+| PR | Cabeça revista | Ronda | Cabeça em 13/12, ronda 6 |
+|---|---|---|---|
+| #4662 F1 | `f7f32b5e` (pilha do F2) | 4; corrigida na 5 | `699ce644`: mudou depois da revisão |
+| #4665 F2 | `f7f32b5e` | 4 | `8186a457`: mudou depois da revisão |
+| #4674 F3 | `e810dcc7` (pilha do F5) | 5 | `f25d37ea`: mudou depois da revisão |
+| #4676 F4 | `e810dcc7` (pilha do F5) | 5 | `2e02316c` |
+| #4682 F5 | `e810dcc7` | 5 | `e810dcc7` |
+| #4685 E1472 F0 | `ec666585` | 6 | `ec666585` |
+| #4688 menu = página | não revisto (é do menu e entra na varredura menu → destino) | — | `24a92dc3` |
