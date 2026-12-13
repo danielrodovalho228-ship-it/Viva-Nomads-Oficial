@@ -88,6 +88,7 @@ export function ImportarAnuncio({ onAplicar, abertoInicial = false }: { onAplica
           </p>
           <Button
             size="sm"
+            variant="secondary"
             className="mt-3"
             onClick={() => { onAplicar(r); setAplicado(true); }}
             data-testid="importar-aplicar"

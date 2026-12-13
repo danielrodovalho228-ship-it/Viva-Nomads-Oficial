@@ -21,3 +21,9 @@ test("'Organizar' (Importar de outro site) é secundário", () => {
 test("'Enviar pedido' (Pedir ajuda para publicar) é secundário", () => {
   assert.equal(variante(ler("./ajuda-publicar.tsx"), "ajuda-publicar-enviar"), "secondary");
 });
+
+// Pista 3 (mordida do #4737): com a revisão do importar aberta, "Aplicar ao meu anúncio" é a acção do grupo — secundária;
+// o principal da tela segue o "Continuar" do rodapé. Antes, sem variant, era o primário por omissão (dois à vista).
+test("'Aplicar ao meu anúncio' (revisão do importar) é secundário", () => {
+  assert.equal(variante(ler("./importar-anuncio.tsx"), "importar-aplicar"), "secondary");
+});
