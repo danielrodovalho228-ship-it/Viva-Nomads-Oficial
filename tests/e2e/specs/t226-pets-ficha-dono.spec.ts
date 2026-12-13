@@ -122,6 +122,11 @@ test.describe("T226 — ficha do pet para o dono da candidatura", () => {
       await expect(painel.getByTestId("ficha-pet-conferencia")).toHaveText("Dentro das regras: aceita cão de porte médio", { timeout: 20_000 });
       await expect(painel.getByTestId("ficha-pet-raca")).toHaveText("Vira-lata");
       await expect(painel.getByTestId("ficha-pet-observacoes")).toHaveText(OBS);
+      // E1464 (Minha conta F4): a carteira foi enviada sem validade — o dono lê "Carteira enviada · Validade não
+      // informada", nunca "Vacinação em dia".
+      await expect(painel.getByTestId("ficha-pet-vacinacao")).toHaveAttribute("data-estado", "sem_validade");
+      await expect(painel.getByTestId("ficha-pet-vacinacao")).toContainText("Validade não informada");
+      await expect(painel.getByTestId("ficha-pet-vacinacao")).not.toContainText("Vacinação em dia");
       const fotos = painel.getByTestId("ficha-pet-fotos").locator("img");
       await expect(fotos).toHaveCount(3);
       for (let i = 0; i < 3; i++) {
