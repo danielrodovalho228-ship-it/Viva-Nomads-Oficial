@@ -81,8 +81,9 @@ test("078: os textos da escada saem da regra — 16–19 = 6%, 'até 6%', e a li
   assert.equal(regra.escadaTaxasCurta(), "1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%");
   // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes /menor a taxa \(até 6%\)/ e /até 6%/; a menor taxa continua 6%,
   // agora dita "de 12% a 6% … pela faixa de imóveis ativos".
-  assert.match(TEXTO_REGRA_UNICA, /de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos/);
-  assert.match(DESCRICAO_PRECOS, /de 12% a 6% do contrato fechado, pela faixa de imóveis ativos/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos/ e /de 12% a 6% do contrato fechado, pela faixa de imóveis ativos/.
+  assert.match(TEXTO_REGRA_UNICA, /de 12% a 6% sobre o valor mensal × os meses do período, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação/);
+  assert.match(DESCRICAO_PRECOS, /de 12% a 6% do valor mensal × meses, por contrato e renovação, pela faixa de imóveis ativos/);
   for (const t of [TEXTO_REGRA_UNICA, DESCRICAO_PRECOS]) assert.doesNotMatch(t, /quanto mais imóveis, menor|menor com mais imóveis(?! ativos)/i);
   assert.equal(FRASE_ESCADA_TAXAS, `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${planos.TEXTO_CARTEIRAS}`);
   for (const t of [TEXTO_REGRA_UNICA, DESCRICAO_PRECOS, FRASE_ESCADA_TAXAS, escadaTaxasTexto()]) {
