@@ -1,8 +1,8 @@
 /*
   E1479 (Pista 4, ronda 6 sobre a F0, tela 21 "Respostas rápidas"): a lista das respostas salvas primeiro (cada uma com
   "1 toque"), "Nova resposta rápida" contornado em largura total, e o formulário (com os modelos) só quando se pede, se
-  edita, ou ainda não há nenhuma salva. O "Salvar" sai do preto fora da paleta para o botão da casa. O limite (20 no
-  código, 25 no mockup) é decisão do Gerente: fica 20, lido de LIMITE_RESPOSTAS.
+  edita, ou ainda não há nenhuma salva. O "Salvar" sai do preto fora da paleta para o botão da casa. O limite é o do
+  mockup aprovado, 25 (decisão do Gerente de 13/12), lido de LIMITE_RESPOSTAS.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";

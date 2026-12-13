@@ -26,7 +26,7 @@ test("filtro de contato ao SALVAR: telefone, e-mail, WhatsApp, @ e CPF bloqueiam
   assert.deepEqual(ok, { ok: true, valor: { titulo: "Chegada", texto: "O check-in é a partir das 14h, CEP 38400-000." } });
 });
 
-test("até 20 respostas salvas; editar uma não conta como nova", () => {
+test("até LIMITE_RESPOSTAS (25) respostas salvas; editar uma não conta como nova", () => {
   assert.deepEqual(validarResposta({ titulo: "A", texto: "B" }, LIMITE_RESPOSTAS), { ok: false, erro: MSG_LIMITE_RESPOSTAS });
   assert.equal(validarResposta({ titulo: "A", texto: "B" }, LIMITE_RESPOSTAS, true).ok, true);
   assert.equal(validarResposta({ titulo: "", texto: "B" }, 0).ok, false);

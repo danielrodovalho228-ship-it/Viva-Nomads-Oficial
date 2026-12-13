@@ -1,7 +1,7 @@
 /*
   Prompt 55-E2 — respostas rápidas e mensagens programadas do dono. PURO (node --test src/lib/respostas/regras.test.ts).
 
-  Respostas rápidas: até 20 por dono (título + texto), inseridas na conversa com 1 toque. O filtro de contato vale para
+  Respostas rápidas: até 25 por dono (título + texto; 20 até à decisão do Gerente de 13/12, migração 0420), inseridas na conversa com 1 toque. O filtro de contato vale para
   o texto salvo: telefone, e-mail, link de mensageria, rede social ou documento BLOQUEIAM ao salvar e ao enviar (não
   mascaram — a resposta salva é reutilizada muitas vezes). A "mensagem para quem vai pedir" do anúncio (61-B) entra como
   a primeira resposta, com o mesmo filtro.
@@ -15,7 +15,7 @@ import { guardContactInfo } from "../messages/contact-guard.ts";
 import { emSilencio, proximoEnvioPermitido } from "../notifications/silencio.ts";
 import { saidaPeloFim } from "../texto-do-periodo.ts";
 
-export const LIMITE_RESPOSTAS = 20;
+export const LIMITE_RESPOSTAS = 25;
 export const TITULO_MAX = 60;
 export const TEXTO_MAX = 1000;
 

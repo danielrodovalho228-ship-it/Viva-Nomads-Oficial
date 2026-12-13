@@ -1,6 +1,6 @@
 /*
   E1479 (Pista 4, ronda 6 sobre a F0, tela 21 "Respostas rápidas"). PURO. Os textos da tela e quando o formulário
-  aparece. O limite vem de LIMITE_RESPOSTAS (20 no código; o mockup diz 25 — decisão do Gerente, não daqui).
+  aparece. O limite vem de LIMITE_RESPOSTAS (25, o do mockup aprovado — decisão do Gerente de 13/12).
 */
 import { LIMITE_RESPOSTAS } from "../respostas/regras.ts";
 
