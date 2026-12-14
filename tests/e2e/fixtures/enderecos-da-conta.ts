@@ -36,7 +36,7 @@ export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   // (LACUNAS_DO_MAPA). Até chegarem, abrem a seção que faz o papel.
   { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Pagamentos", menu: "pagamentos", decisao: "E1427 produção: tela 10 do mapa, por construir; mostra Pagamentos" },
   { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/seguranca", h1: "Segurança e verificações", menu: "seguranca", decisao: "E1427 produção: tela 12 do mapa, por construir; vai a Segurança e verificações" },
-  { rota: "/dashboard/conta/dados-fiscais", destino: "/dashboard/conta/dados-fiscais", h1: "Meus dados", menu: "dados", decisao: "E1427 produção: tela 13 do mapa, por construir; mostra Meus dados" },
+  { rota: "/dashboard/conta/dados-fiscais", destino: "/dashboard/conta/dados-fiscais", h1: "Dados fiscais", menu: "dados", decisao: "Menu, tela 13: a página própria (a Conta acende Meus dados)" },
 ];
 
 /** Endereço que não é seção nem apelido: a tela de "Página não encontrada" do painel. */

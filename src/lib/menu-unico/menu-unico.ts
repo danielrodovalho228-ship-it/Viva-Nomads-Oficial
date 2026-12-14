@@ -26,6 +26,7 @@ import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPain
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
+import { HREF_DADOS_FISCAIS, TITULO_DADOS_FISCAIS } from "../conta/tela-dados-fiscais.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 
 export type IconeMenuUnico =
@@ -121,7 +122,7 @@ export const DESTINOS_DO_MAPA = {
   taxasEPagamentos: "/dashboard/conta/taxas-e-pagamentos", // 10 (lacuna)
   notificacoes: itemDaSecao("notificacoes").href, // 11
   documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12 (lacuna)
-  dadosFiscais: "/dashboard/conta/dados-fiscais", // 13 (lacuna)
+  dadosFiscais: HREF_DADOS_FISCAIS, // 13: a tela própria (menu, tela 13)
   anunciar: HREF_ENTRADA_ANUNCIAR, // 14: a entrada do Anuncie, que começa o cadastro direto no passo 1 (#4691)
   fale: HREF_TELA_FALE, // 15
   avalie: HREF_TELA_AVALIE, // 16
@@ -142,7 +143,6 @@ export interface LacunaDoMapa {
 export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [
   { tela: 10, rota: DESTINOS_DO_MAPA.taxasEPagamentos, hoje: "a seção Pagamentos da Conta (o plano e para onde vai o valor)", falta: "o cartão das taxas, a última taxa por contrato e o extrato" },
   { tela: 12, rota: DESTINOS_DO_MAPA.documentosEVerificacao, hoje: "a seção Segurança e verificações da Conta", falta: "os documentos de cada casa, com o estado (em dia, falta enviar)" },
-  { tela: 13, rota: DESTINOS_DO_MAPA.dadosFiscais, hoje: "a seção Dados da Conta (nome, contato e documento)", falta: "o tipo (pessoa física ou jurídica) e o endereço fiscal do recibo" },
 ];
 
 /** O papel de uma Visão geral do menu (a casca grava-o antes de abrir o Início); qualquer outro endereço: null. */
@@ -205,7 +205,8 @@ function conta(): ItemMenuUnico {
       { id: "taxas-e-pagamentos", rotulo: nomeDaPagina("pagamentos"), href: D.taxasEPagamentos, saida: true },
       { id: "notificacoes", rotulo: nomeDaPagina("notificacoes"), href: D.notificacoes, contador: "avisos", saida: true },
       { id: "documentos-e-verificacao", rotulo: nomeDaPagina("seguranca"), href: D.documentosEVerificacao },
-      { id: "dados-fiscais", rotulo: nomeDaPagina("dados"), href: D.dadosFiscais },
+      // Menu, tela 13: a página própria (Dados fiscais), com o nome dela.
+      { id: "dados-fiscais", rotulo: TITULO_DADOS_FISCAIS, href: D.dadosFiscais },
     ],
   };
 }

@@ -166,6 +166,7 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/notificacoes/, "Notificações"],
   [/^\/dashboard\/conta\/ajuda/, "Ajuda e contato"],
   [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
+  [/^\/dashboard\/conta\/dados-fiscais/, "Dados fiscais"], // menu, tela 13
   [/^\/dashboard\/conta/, "Conta"],
   [/^\/dashboard\/verificacao/, "Verificação"],
   [/^\/dashboard\/ferramentas/, "Ferramentas"],

@@ -166,7 +166,7 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
       ["Pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
       ["Notificações", "/dashboard/notificacoes"],
       ["Segurança e verificações", "/dashboard/conta/documentos-e-verificacao"],
-      ["Dados", "/dashboard/conta/dados-fiscais"],
+      ["Dados fiscais", "/dashboard/conta/dados-fiscais"], // asserção alterada (menu, tela 13): a página própria
     ]);
     assert.ok(m.itens.some((i) => i.id === "configuracoes" && i.href === "/dashboard/configuracoes"));
     // Sem "Ver como": os dois grupos de ferramentas para toda a conta.
@@ -204,7 +204,7 @@ test("E1427 atualizado: a lista do mockup de 12/12, na ordem, com a marca de sa�
   // Asserção alterada (E1427 produção, Gerente 12/12): os nomes do mockup na Conta; o cartão "Ver perfil" leva ao perfil
   // como os outros o veem (tela 1), não ao Perfil para editar (esse fica na foto da faixa).
   // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): o nome da página que cada folha abre.
-  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Segurança e verificações", "Dados"]);
+  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Segurança e verificações", "Dados fiscais"]); // asserção alterada (menu, tela 13)
   assert.equal(paulo.sair.rotulo, "Sair");
   assert.equal(paulo.perfil, "/dashboard/conta/perfil-publico");
   // A versão é a do site.

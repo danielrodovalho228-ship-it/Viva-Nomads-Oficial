@@ -56,6 +56,7 @@ export const ALIAS_SECAO: Readonly<Record<string, SecaoConta>> = {
   // produção (LACUNAS_DO_MAPA em lib/menu-unico/menu-unico.ts). Até chegarem, abrem a seção que faz esse papel.
   "taxas-e-pagamentos": "pagamentos",
   "documentos-e-verificacao": "seguranca",
+  // Menu, tela 13: a 13 tem página própria (conta/dados-fiscais); o apelido fica para a Conta acender Meus dados nela.
   "dados-fiscais": "dados",
 };
 
