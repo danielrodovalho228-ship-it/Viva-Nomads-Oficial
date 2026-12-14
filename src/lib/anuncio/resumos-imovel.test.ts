@@ -157,7 +157,8 @@ test("Cancelamento: nada é cobrado antes do contrato; Caução e saída antecip
 test("gavetas do Bom saber sem palavra proibida — base e os 15 anúncios de exemplo (t118 não abre gavetas)", () => {
   for (const p of [base, ...SAMPLE_PROPERTIES]) {
     for (const l of linhasBomSaber(p)) {
-      const texto = [l.titulo, l.resumo, ...l.detalhe].join("\n");
+      // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a única "vistoria" aceite aqui.
+      const texto = [l.titulo, l.resumo, ...l.detalhe].join("\n").replace(/[Vv]istoria de entrada/g, "");
       assert.deepEqual(achadosNoTexto(texto, { termos: true, vocabulario: true }), [], `${p.id ?? "base"} · ${l.chave}`);
     }
   }
@@ -186,5 +187,6 @@ test("ube-005: a internet aparece só como 'Internet fibra' (sem 'Internet boa')
 
 test("texto não promete cancelamento nem chama de temporada/art. 48", () => {
   const todos = linhasBomSaber(base).map((x) => x.resumo + x.detalhe.join(" ")).join(" ");
-  assert.doesNotMatch(todos, /temporada|art\. ?48|8\.245|apartamento|vistoria/i);
+  // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a única "vistoria" aceite aqui.
+  assert.doesNotMatch(todos.replace(/[Vv]istoria de entrada/g, ""), /temporada|art\. ?48|8\.245|apartamento|vistoria/i);
 });

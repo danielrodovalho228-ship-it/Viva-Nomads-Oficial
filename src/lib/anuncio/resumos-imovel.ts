@@ -87,7 +87,7 @@ export const PROTECOES_VIVA: readonly string[] = [
   "Telefone, e-mail e redes sociais nunca são trocados; o nome completo do morador só aparece depois do aceite.",
   "A conversa acontece pelo chat da Viva e fica registrada.",
   "Aviso antigolpe: a Viva nunca pede PIX ou pagamento fora do contrato.",
-  "Conferência de entrada com fotos, registrada na plataforma.",
+  "Vistoria de entrada com fotos, registrada na plataforma.",
 ];
 
 export const SEGURANCA_SEM_DECLARACAO =

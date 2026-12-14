@@ -53,8 +53,10 @@ test("vocabulário das avaliações e bios ilustrativas (sem aluguel, temporada,
     ...PROPRIETARIOS_EXEMPLO.flatMap((p) => avaliacoesDoProprietarioExemplo(p).flatMap((a) => [a.titulo, a.texto, a.resposta ?? ""])),
   ];
   for (const t of textos) {
-    assert.deepEqual(achadosNoTexto(t, { vocabulario: true, termos: true, leis: true }), [], t);
-    assert.doesNotMatch(t, /aluguel|temporada|vistoria|apartamento|garantia|comiss[ãa]o/i, t);
+    // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a única "vistoria" aceite aqui.
+    const s = t.replace(/[Vv]istoria de entrada/g, "");
+    assert.deepEqual(achadosNoTexto(s, { vocabulario: true, termos: true, leis: true }), [], t);
+    assert.doesNotMatch(s, /aluguel|temporada|vistoria|apartamento|garantia|comiss[ãa]o/i, t);
   }
   for (const p of PROPRIETARIOS_EXEMPLO)
     for (const a of avaliacoesDoProprietarioExemplo(p)) {

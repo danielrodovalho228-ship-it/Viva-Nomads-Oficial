@@ -1,6 +1,6 @@
 /*
   Central de Guias (ordem 1438f18d, Próximo do FF 6/6): textos escritos pela Viva, só com regras
-  que a plataforma já publica (prazo, Caução, conferência de entrada, taxa por faixa). Nenhum número
+  que a plataforma já publica (prazo, Caução, vistoria de entrada, taxa por faixa). Nenhum número
   de mercado: preço e bairro dependem do imóvel, e o guia diz isso em vez de inventar média.
   Puro e testável: o teste confere título ≤ 46 (+ sufixo da marca ≤ 60) e as palavras proibidas.
 */
@@ -76,7 +76,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Para o proprietário",
         paragrafos: [
-          "A Caução dá tranquilidade para entregar um imóvel mobiliado. O valor e o que é coberto ficam registrados no contrato, e a conferência de entrada e de saída serve de base para qualquer conversa sobre o estado do imóvel.",
+          "A Caução dá tranquilidade para entregar um imóvel mobiliado. O valor e o que é coberto ficam registrados no contrato, e a vistoria de entrada e de saída serve de base para qualquer conversa sobre o estado do imóvel.",
         ],
       },
     ],
@@ -108,15 +108,15 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Registre tudo na plataforma",
         paragrafos: [
-          "O checklist vira a conferência de entrada: cada parte registra cômodos, itens e fotos, e confirma ou contesta uma vez. Quanto mais completo, menos dúvida no fim do contrato.",
+          "O checklist vira a vistoria de entrada: cada parte registra cômodos, itens e fotos, e confirma ou contesta uma vez. Quanto mais completo, menos dúvida no fim do contrato.",
         ],
       },
     ],
   },
   {
     slug: "como-funciona-a-conferencia-de-entrada",
-    titulo: "Como funciona a conferência de entrada",
-    descricao: "O que é a conferência de entrada, quem faz, em quanto tempo e o que acontece se houver discordância.",
+    titulo: "Como funciona a vistoria de entrada",
+    descricao: "O que é a vistoria de entrada, quem faz, em quanto tempo e o que acontece se houver discordância.",
     publico: "todos",
     secoes: [
       {
@@ -127,7 +127,7 @@ export const GUIAS: Guia[] = [
       },
       {
         titulo: "Prazo",
-        paragrafos: ["A conferência de entrada vale até 48 horas depois do início do contrato."],
+        paragrafos: ["A vistoria de entrada vale até 48 horas depois do início do contrato."],
       },
       {
         titulo: "Confirmar ou contestar",
