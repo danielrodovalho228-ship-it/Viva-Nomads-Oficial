@@ -1647,3 +1647,79 @@ O que se vê no demo do Fechamento ("…paga direto ao proprietário, à vista, 
 **Segue NÃO PROVADO até haver conta de teste:**
 - a caução nas telas 16 e 17 com contrato;
 - a tela 12 com dados reais.
+
+## Ronda de 14/12, 17:13: a fila de vereditos
+
+### A série F: a propagação da F0 (chamada da Code 6 continuação, comentário 7716968422)
+
+**Números.** A ordem do Gerente dizia "F1 #4749, F2 #4750, F3 #4751". Esses números são outros PRs:
+- #4749: prova da Central;
+- #4750: prova do menu (telas 8, 9 e 14);
+- #4751: varredura da vistoria de saída, já fechada.
+
+Os vereditos vão para os PRs da pilha que a chamada nomeia: F1 #4662, F2 #4665, F3 #4674 e F5 #4682.
+
+**Conferido** com `git merge-base --is-ancestor` e `git merge-tree --write-tree 7f18f2f2a <cabeça>`. A árvore da F0 é `ab42df35677841a1e799e1cfff0b6a004aefef31`.
+
+| Fatia | Cabeça | Ancestral da F0? | merge-tree com a F0 | Veredito |
+|---|---|---|---|---|
+| F1 #4662 | `f7af735c1` | sim | `ab42df356…` | PRONTO (degrau da pilha) |
+| F2 #4665 | `9794d6f2e` | sim | `ab42df356…` | PRONTO (degrau da pilha) |
+| F3 #4674 | `fb11bbfa7` | não (é o merge do #4676) | `ab42df356…` | PRONTO (degrau da pilha) |
+| F4 #4676 | `1e65edad4` | sim | `ab42df356…` | fechado, fundido na F3 |
+| F5 #4682 | `3fa8e732e` | sim | `ab42df356…` | PRONTO (degrau da pilha) |
+| F0 #4685 | `7f18f2f2a` | — | — | PRONTO |
+| F6 #4753 | `68984db2a` | não tem a `7f18f2f2a` | o merge F6 + F0 sai limpo (`adfab8fc…`) | DEFEITO (diferenças de forma já registadas) |
+
+**Leitura visual:**
+- **F1 a F5.** O conteúdo está inteiro na F0, por isso as telas destas fatias foram julgadas na F0. Sozinhas, ainda mostram as diferenças das rondas 4 e 5, que estão curadas na F0, por cima delas. Como a pilha funde em cadeia, o que chega à `main` é o estado da F0. Nenhuma fatia de baixo tem o `basis-48` (o F6-1), e isso está certo: a cura vive na F0.
+- **F0 #4685@`7f18f2f2a`.** Estão curados F0-1 a F0-6, o F6-1 (202 px a 390, 825 a 1280) e a caução pela `CAUCAO_FRASE`. Ficam dois resíduos menores sem número: a nota do CDI no Simulador e o cartão do anúncio no assistente do Fechamento. A forma da tela 18 é trabalho do F6.
+- **F6 #4753@`68984db2a`.** A cabeça não mudou desde a ronda anterior. Mantêm-se as diferenças de forma já registadas: a 9 em tabela, e a 18 com os passos e a peça antiga a mais. A descida da F0 (`7f18f2f2a`) para a F6 ainda não está feita, mas o merge sai sem conflito.
+
+### Code 2 continuação: as telas 5, 10, 11 e 13 do menu
+
+**Como foi visto:**
+- Rotas reais no demo, com a conta demo local `captura-admin`; sem sessão, mostram só a casca.
+- Bancadas **só nas worktrees de rascunho**, com os construtores reais e dados de exemplo (já apagadas).
+- Medidas a 390 e a 1280 com `getComputedStyle`, comparadas com `menu-destinos-celular.html` (`mockups`@`139ae1d3`).
+- Varredura: sem estouro (`scrollWidth` 390 e 1280 nas quatro), sem texto cortado e sem imagens partidas.
+
+**Defeitos novos (numeração local da Pista 4, para o Gerente numerar):**
+
+| Nº | Tela / PR | Mockup | Na cabeça |
+|---|---|---|---|
+| CD-1 | 10 #4771, 13 #4780, 11 #4783 | "← Conta" à esquerda, 13,5 px `#0A5C63`; h1 de 21 px à esquerda, `#17323F`; sem subtítulo | A `CascaConta`: "‹" sem texto e h1 de 36 px centrado, `#222222` (na 10, em duas linhas, com 93 px de altura); subtítulo a mais nas 10 e 13. Na 1280, h1 de 48 px. O #4780 e o #4783 declaram o caminho (o `cabecaDoMenu` do #4768); o #4771 não declara. |
+| CD-2 | 10 #4771 | Cartão "O teu plano" com h3 de 14,5 px `#17323F` e texto de 12,8 px `--mut`; "10%" em negrito na linha | `Panel`: h2 "Seu plano" a 20 px, `#222222`, borda `#DCE9E0`; "10%" a 24 px verde; dois parágrafos a mais (a base da taxa e a escada a 12 px) |
+| CD-3 | 10 #4771 | Linhas 13,8/600 `#17323F` + 12,3 `#5D7280`; "Ver ›" à direita; "R$ 410" a 12,8 px | Linhas a 14 px/500 `#222222` + 12 px; pílula "Cadastrada" a mais; "Ver" sublinhado numa linha própria; "R$ 410" a 18 px na letra dos títulos |
+| CD-4 | 10 #4771 | Nota dos recibos num cartão branco, 12,8 px `#5D7280` | Link verde sublinhado, solto, fora de cartão |
+| CD-5 | 10 #4771 | Botão `#0B5136` cheio, 15/800, raio 12, largura total | "Ver o extrato" `secondary`: branco com contorno `#222222`, 14/600, raio 8; na 1280 não ocupa a largura |
+| CD-6 | 5 #4777 (e 12 #4768) | Pílula `.pill.ok`: 11,5 px/700, `#0B5136`, fundo `#EEFAF1`, borda 1,5 px `#9FD3AE`, sem ícone | 12 px/600, `#1C6B3A`, fundo `#EEF6EF`, sem borda, **com ícone**; a pílula mede 110 px e a linha "confirmada com documento e selfie" parte em duas (37 px) |
+| CD-7 | 13 #4780 | CPF "•••.•••.•••-40" (só os 2 últimos) | "***.456.789-**" (os 6 do meio). Fica para decisão: é a máscara da casa, não do mockup |
+| CD-8 | 11 #4783 | Um só cartão com 5 linhas, sem título; nota curta do silêncio; "Guardar" no fim | Dois cartões: "Canais", com 3 linhas, e os temas, com 4. A linha do e-mail ocupa 6 linhas. Há a frase solta "Decisões que dependem de você…", o cartão do silêncio com título e dois parágrafos e, depois do Guardar, o "Som de mensagem nova" e os "Avisos recentes" |
+
+**O que está conforme:**
+- **Tela 5 (#4777):** o "← Voltar" na rota real (13,5 px, 600, `#0A5C63`), o h1 de 21 px à esquerda em `#17323F`, as linhas a 13,8/600 e 12,3, o cartão "Para que serve" com h3 de 14,5 px e o botão a `#0B5136` 15/800 com raio 12.
+- **Tela 13 (#4780):** os cartões e a letra do fim, e o botão `fim`.
+- **Tela 11 (#4783):** os títulos dos cartões a 14,5 px, a letra das linhas e o "Guardar" `fim`, a 15/800, `#0B5136`, raio 12.
+
+**Declarado e fora da contagem** (as Dúvidas de cada PR):
+- 10: "Taxas e pagamentos" em vez de "Assinaturas" (não há assinatura), e "Pagamento da taxa" em vez de "Cartão para as taxas".
+- 5: o "Para que serve" diz só o que é verdade, e há a ponte E1492 para a tela 12.
+- 13: o endereço fiscal não existe (sem "Editar ›"), o texto do recibo é o de hoje, e o botão é "Editar em Meus dados" em vez de "Guardar".
+- 11: os textos do mockup que não são verdade hoje.
+
+**Vereditos:**
+
+| PR | Cabeça | Veredito | Defeitos |
+|---|---|---|---|
+| #4771 (tela 10) | `090437e388` | DEFEITO | CD-1 a CD-5 |
+| #4777 (tela 5) | `4669e14cc3` | DEFEITO | CD-6 |
+| #4780 (tela 13) | `286ead807e` | DEFEITO | CD-1; CD-7 para decisão |
+| #4783 (tela 11) | `9599f5e68f` | DEFEITO | CD-1, CD-8 |
+
+**Autocrítica:** a pílula com ícone (CD-6) já estava no #4768 (`67705312f`), que passei como conforme. A falha foi minha. O #4768 avançou para `815465fee`, e o CD-6 vale lá também.
+
+**Segue NÃO PROVADO até haver conta de teste:**
+- o conteúdo real das telas 5, 10, 11 e 13;
+- a caução nas telas 16 e 17 com contrato;
+- a tela 12 com dados reais.
