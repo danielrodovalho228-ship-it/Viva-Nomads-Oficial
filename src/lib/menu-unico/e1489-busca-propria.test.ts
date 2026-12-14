@@ -32,7 +32,10 @@ test("E1489 1. a fonte única existe: declarar, ler e o componente BuscaPropria"
 });
 
 test("E1489 2. cada componente com busca própria declara-a", () => {
-  assert.ok(COMPONENTES_COM_BUSCA_PROPRIA.length >= 7);
+  assert.ok(COMPONENTES_COM_BUSCA_PROPRIA.length >= 8);
+  // E1489-1 (decisão do Gerente, 14/12): a Central de ajuda (o hub /ajuda e os temas) declara busca própria.
+  const rotas = COMPONENTES_COM_BUSCA_PROPRIA.flatMap((c) => c.rotas);
+  for (const r of ["/", "/buscar", "/ajuda", "/ajuda/[tema]"]) assert.ok(rotas.includes(r), `${r} no inventário`);
   for (const c of COMPONENTES_COM_BUSCA_PROPRIA) {
     const f = ler(c.arquivo);
     assert.match(f, /<BuscaPropria\s*\/>|useDeclararBuscaPropria\(\)/, `${c.arquivo} declara a busca própria`);

@@ -15,6 +15,9 @@ export const COMPONENTES_COM_BUSCA_PROPRIA: readonly ComponenteComBusca[] = [
   { arquivo: "src/components/home/busca-principal.tsx", rotas: ["/"], controle: "o campo do herói \"Para onde você vai?\"" },
   { arquivo: "src/components/busca/barra-pilulas.tsx", rotas: ["/buscar"], controle: "a barra própria da /buscar (cidade, datas e orçamento)" },
   { arquivo: "src/components/ajuda/central-ajuda.tsx", rotas: ["/ajuda/[tema]"], controle: "\"Buscar nas perguntas frequentes\" da Central de ajuda" },
+  // E1489-1 (decisão do Gerente, 14/12): o hub da Central de ajuda declara busca própria — as perguntas frequentes e a
+  // sua busca são da Central (vivem nas páginas de tema); a caixa da faixa não aparece no hub.
+  { arquivo: "src/app/(public)/ajuda/page.tsx", rotas: ["/ajuda"], controle: "a Central de ajuda (hub), cuja busca das perguntas frequentes está em cada tema" },
   { arquivo: "src/components/vistoria/vitrine-avaliadores.tsx", rotas: ["/avaliadores/[numero]"], controle: "a busca de avaliadores por cidade" },
   { arquivo: "src/components/layout/busca-nao-encontrada.tsx", rotas: ["página 404", "/avaliadores/[numero] não encontrado"], controle: "a busca da 404 (cidade ou bairro)" },
   { arquivo: "src/components/avaliacoes/recebidas-lista.tsx", rotas: ["/dashboard/avaliacoes"], controle: "\"Buscar avaliações\"" },

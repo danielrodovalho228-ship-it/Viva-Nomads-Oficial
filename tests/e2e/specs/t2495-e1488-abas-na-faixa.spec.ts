@@ -9,8 +9,8 @@ import { authFile } from "../fixtures/auth";
   3. a 1024, nada se encavala e a busca aparece como ícone;
   4. abaixo de 1024 a faixa fica a v3.1 (sem abas); sem sessão, a faixa pública fica igual à de hoje.
   E1489 (emenda do Daniel; precisões do coordenador): onde a página tem a sua busca, a busca da faixa (caixa a 1280,
-  ícone a 1024) não aparece — na página principal, na /buscar e na Central de ajuda (as páginas de tema, com
-  "Buscar nas perguntas frequentes"). Numa página sem busca própria (Mensagens) a busca da faixa aparece. A aba Buscar
+  ícone a 1024) não aparece — na página principal, na /buscar e na Central de ajuda (o hub /ajuda, por decisão do
+  Gerente E1489-1, e as páginas de tema, com "Buscar nas perguntas frequentes"). Numa página sem busca própria (Mensagens) a busca da faixa aparece. A aba Buscar
   aparece em todas, acesa só em /buscar. Nenhuma página do inventário (busca-propria-lista.ts) tem dois campos de busca.
   O avaliador (parceiro) não tem conta no laboratório: a lista dele é trancada no teste unitário (e1488-faixa-abas).
 */
@@ -124,6 +124,23 @@ test.describe("T2495 — E1489 páginas com busca própria: a faixa sem a sua bu
         expect(await page.locator(CAMPOS_DE_BUSCA).count(), "um campo de busca só na página").toBe(1);
       });
     }
+  }
+
+  // E1489-1 (decisão do Gerente, 14/12): o hub da Central de ajuda declara busca própria — sem a busca da faixa.
+  for (const largura of [1280, 1024]) {
+    test(`Central de ajuda (hub /ajuda) a ${largura}: sem a busca da faixa, a aba Buscar apagada`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto("/ajuda", { waitUntil: "domcontentloaded" });
+      const faixa = page.getByTestId("mu-faixa");
+      await expect(faixa.getByTestId("mu-faixa-aba")).toHaveCount(5, { timeout: 30_000 });
+      await expect(page.getByTestId("ajuda-hub")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("mu-busca"), "sem a caixa da faixa").toHaveCount(0);
+      await expect(page.getByTestId("mu-busca-icone"), "sem o ícone da faixa").toHaveCount(0);
+      const buscar = faixa.getByTestId("mu-faixa-aba").filter({ hasText: /^Buscar/ });
+      await expect(buscar).toBeVisible();
+      await expect(buscar).not.toHaveAttribute("aria-current", "page");
+      expect(await page.locator(CAMPOS_DE_BUSCA).count(), "nunca dois campos de busca").toBeLessThanOrEqual(1);
+    });
   }
 
   for (const largura of [1280, 1024]) {
