@@ -192,7 +192,7 @@ export async function ContratoDetalhe({
         <Panel className="mt-4 p-4">
           <h2 className="font-title text-base font-semibold text-ink">Pacote de provas</h2>
           <p className="mt-1 text-sm text-muted">
-            Um PDF com o resumo do contrato, o código de cada assinatura, os pagamentos marcados e as respostas da conferência, em ordem de data.
+            Um PDF com o resumo do contrato, o código de cada assinatura, os pagamentos marcados e as respostas da vistoria, em ordem de data.
           </p>
           <a
             href={`/api/contrato/${c.id}/provas`}

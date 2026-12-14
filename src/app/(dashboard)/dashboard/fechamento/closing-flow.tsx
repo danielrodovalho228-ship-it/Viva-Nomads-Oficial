@@ -1132,7 +1132,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 <div className="mt-3 space-y-1 border-t border-blue-200 pt-2" data-testid="entrada-caucao">
                   <div className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
-                      {ROTULO_CAUCAO_NA_ENTRADA} — devolvida no fim, conforme a conferência de saída
+                      {ROTULO_CAUCAO_NA_ENTRADA} — devolvida no fim, conforme a vistoria de saída
                     </span>
                     <span className="shrink-0">{formatBRL(quadroEntrada.caucao)}</span>
                   </div>

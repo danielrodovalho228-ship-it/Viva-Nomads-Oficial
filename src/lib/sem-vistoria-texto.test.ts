@@ -1,7 +1,6 @@
 /*
-  Barra a palavra "vistoria" em textos que o público e os painéis leem
-  (ordens d04dea00 / f77ebedf). Desde 13/12/2026 (CK-22 do Daniel, estendida pelo Gerente) a vistoria de entrada e
-  saída diz-se "vistoria"; só as frases aprovadas em VISTORIA_APROVADA passam.
+  Barra o nome antigo da vistoria ("conferência de entrada/saída") em textos que o público e os painéis leem.
+  Decisão do Daniel de 13/12/2026: "vistoria em tudo, sem excepções, também nos textos públicos".
   Roda: node --test src/lib/sem-vistoria-texto.test.ts
 */
 import assert from "node:assert/strict";
@@ -20,23 +19,22 @@ const ARQUIVOS = [
   "src/app/(dashboard)/dashboard/garantias/garantias-client.tsx",
 ];
 
-// Asserção alterada (decisão do Gerente de 13/12/2026: a regra do Daniel, "vistoria" nas telas de check-in e check-out
-// (CK-22), estende-se a todo o texto que nomeie a vistoria de entrada e de saída): antes nenhum destes arquivos podia
-// dizer "vistoria". Agora a resposta "conferir-documento" da FAQ diz "vistoria do imóvel" (um dos documentos da Viva);
-// é a única "vistoria" aceite, e qualquer outra continua barrada.
-const VISTORIA_APROVADA: Record<string, string[]> = {
-  "src/lib/atendimento/faq.ts": ["(recibo, contrato, laudo, vistoria do imóvel)"],
-  // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").
-  "src/lib/faixas.ts": ["A devolução acontece no fim, depois da vistoria de saída."],
-};
+// ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12, autorizada pelo Gerente): antes estes arquivos
+// não podiam dizer "vistoria" (só a frase aprovada da FAQ passava). Agora a inspecção de entrada e saída do imóvel
+// chama-se "vistoria" em todo o lado, e a guarda inverte-se: barra "conferência de/da/do entrada/saída", que era o
+// nome antigo desse mesmo sentido. Os outros sentidos de "conferência" (documentos, código de conferência) ficam livres.
+const CONFERENCIA_DA_VISTORIA = /\bconfer[êe]ncias?\s+(?:de|da|do)\s+(?:entrada|sa[íi]da)\b/i;
 
 for (const arq of ARQUIVOS) {
-  test(`sem "vistoria" em texto visível: ${arq}`, () => {
-    let txt = readFileSync(arq, "utf8");
-    for (const frase of VISTORIA_APROVADA[arq] ?? []) {
-      assert.equal(txt.split(frase).length - 1, 1, `${arq}: a frase aprovada aparece uma vez`);
-      txt = txt.replace(frase, "");
-    }
-    assert.doesNotMatch(txt, /vistoria/i);
+  test(`sem "conferência" no sentido da vistoria em texto visível: ${arq}`, () => {
+    const txt = readFileSync(arq, "utf8");
+    assert.doesNotMatch(txt, CONFERENCIA_DA_VISTORIA);
   });
 }
+
+test("a guarda apanha o nome antigo e deixa a vistoria e os outros sentidos", () => {
+  assert.match("Conferência de entrada", CONFERENCIA_DA_VISTORIA);
+  assert.match("as conferências da saída", CONFERENCIA_DA_VISTORIA);
+  assert.doesNotMatch("Vistoria de entrada e saída", CONFERENCIA_DA_VISTORIA);
+  assert.doesNotMatch("código de conferência do documento", CONFERENCIA_DA_VISTORIA);
+});

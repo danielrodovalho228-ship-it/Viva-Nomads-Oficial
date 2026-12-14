@@ -25,6 +25,7 @@ import { LinhaDoTempoEstadia } from "@/components/contrato/linha-do-tempo-estadi
 import { LocalEstadia } from "@/components/estadia/local-estadia";
 import { AoChegar } from "@/components/estadia/ao-chegar";
 import { aoChegar } from "@/lib/estadia/chegada";
+import { hrefsDaVistoriaNaEstadia } from "@/lib/estadia/abertura-conferencia";
 import { montarLinhaDoTempo } from "@/lib/estadia-linha-tempo";
 import { HREF_CONFIRMADA } from "@/lib/estadia/confirmacao";
 import { aditivoEmTela } from "@/lib/estadia/aditivo-em-tela";
@@ -141,7 +142,8 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
         </div>
       </Panel>
 
-      <LinhaDoTempoEstadia etapas={etapas} semMensagens />
+      {/* Zeus, item 4: as etapas da vistoria levam à sua abertura, para as duas partes, nos estados em que ela abre. */}
+      <LinhaDoTempoEstadia etapas={etapas} semMensagens hrefPorEtapa={hrefsDaVistoriaNaEstadia({ contratoId: e.id, assinadoPorAmbos: e.assinadoPorAmbos, status: e.status })} />
 
       {chegada && <AoChegar bloco={chegada} />}
 

@@ -300,10 +300,14 @@ test("V3. \"instruções preenchidas\" continua a ser os três campos de hoje: a
 
 test("V4. a leitura: o dono recebe a hora de saída para o formulário; o morador NÃO a recebe (ORDEM-1288), mesmo assinado", async () => {
   semear({ horario_saida: "11:00" });
+  // ASSERÇÃO ALTERADA (Jornadas do Zeus, Z2): o morador vê as instruções com as duas assinaturas E a liberação da estadia
+  // (D-7 com o 1º pagamento confirmado); o contrato desta fixture passa a ter o 1º pagamento (a entrada, 01/12, já
+  // passou do D-7). Antes, bastavam as duas assinaturas.
+  banco.contratos[0].pagamentos_bloco = [{ tipo: "aluguel", confirmado_pelo_inquilino: true, anulado_em: null }];
   assert.equal((await acoes.instrucoesDoContrato(CONTRATO))?.horaSaida, "11:00", "o dono");
   g.__e1240Sessao = sessao(MORADOR);
   const morador = await acoes.instrucoesDoContrato(CONTRATO);
-  assert.ok(morador?.dados, "o morador vê as instruções (assinado pelos dois)");
+  assert.ok(morador?.dados, "o morador vê as instruções (assinado pelos dois, liberadas)");
   assert.equal(morador?.horaSaida ?? null, null, "mas não a hora de saída");
   assert.doesNotMatch(JSON.stringify(morador), /11:00/, "nem escondida noutro campo");
 });
