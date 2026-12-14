@@ -1723,3 +1723,22 @@ Os vereditos vão para os PRs da pilha que a chamada nomeia: F1 #4662, F2 #4665,
 - o conteúdo real das telas 5, 10, 11 e 13;
 - a caução nas telas 16 e 17 com contrato;
 - a tela 12 com dados reais.
+
+### #4768 na cabeça `815465fee`: o CD-6 (veredito corrigido)
+
+**O que mudou desde `67705312f`:**
+- na página da tela 12, só a ponte E1492 para a tela 5, que é uma decisão;
+- o resto são merges da `main`, sem mudança visual nesta tela.
+
+**Como foi visto:** numa bancada **só na worktree de rascunho**, com os construtores reais e dados de exemplo (já apagada), a 390 e a 1280. Sem estouro.
+
+| Pílula | Mockup | Em `815465fee` |
+|---|---|---|
+| ok ("Confirmada") | 11,5 px/700, `#0B5136`, fundo `#EEFAF1`, borda 1,5 px `#9FD3AE`, sem ícone | 12 px/600, `#1C6B3A`, fundo `#EEF6EF`, sem borda, com ícone; 110 px |
+| warn ("Falta enviar") | 11,5 px/700, `--amber`, fundo `#FDF6E3`, borda 1,5 px `#E5C07B`, sem ícone | 12 px/600, `amber-800`, fundo `amber-50`, sem borda, com ícone; 109 px |
+
+A 390, com a pílula alargada pelo ícone, o texto de apoio de cada linha parte em duas (37 px).
+
+**Veredito corrigido do #4768@`815465fee`:** **DEFEITO** (CD-6). Corrige o "conforme" que dei em `67705312f`; a pílula já lá estava e passou-me. Os TD-1 a TD-6 continuam curados. A cura do CD-6 é a mesma do #4777: uma só pílula, a do mockup.
+
+**Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
