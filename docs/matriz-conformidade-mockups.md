@@ -1614,3 +1614,13 @@ O que se vê no demo do Fechamento ("…paga direto ao proprietário, à vista, 
 **A nota da validade (Pista 3):** "2027-11-30" aparece agora como "30/11/2027" ✓.
 
 **Veredito do #4768@`67705312f`:** **conforme** (TD-1 a TD-6 curados). O conteúdo real com sessão fica NÃO PROVADO no demo e fica para o `t2497` no lab.
+
+## Pista 4 — pendentes registados (14/12)
+
+**Passo seguinte nomeado:**
+- Refazer a conferência do F6-1 no F0 (#4685) quando chegar a cabeça nova com a descida da cura, ordenada pelo Gerente à Code 6 continuação.
+- Às 19:36 de 14/12, o #4685 continuava em `54388b046`, onde o texto dos passos da tela 18 mede 31 px a 390.
+
+**Seguem por ver até haver conta de teste (NÃO PROVADO):**
+- a caução nas telas 16 e 17 com contrato: o cartão do contrato e a linha por contrato com `CAUCAO_FRASE`;
+- a tela 12 com dados reais: identidade, documentos das casas e o botão para o rascunho certo.
