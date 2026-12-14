@@ -78,7 +78,8 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
     // Asserção alterada (E1427, menu único, Daniel 11/12): antes, os nomes curtos ("Interesse", "Chat") com a 6.ª aba Conta.
     // Agora a barra tem os 5 botões de trabalho do papel, com os nomes inteiros.
     const CONTAS = [
-      { nome: "DONO17", email: process.env.TESTES_VARREDURA_DONO17_EMAIL, senha: process.env.TESTES_VARREDURA_DONO17_SENHA, abas: ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"] },
+      // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+      { nome: "DONO17", email: process.env.TESTES_VARREDURA_DONO17_EMAIL, senha: process.env.TESTES_VARREDURA_DONO17_SENHA, abas: ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"] },
       { nome: "INQUILINA", email: process.env.TESTES_VARREDURA_INQUILINA_EMAIL, senha: process.env.TESTES_VARREDURA_INQUILINA_SENHA, abas: ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"] },
     ];
     for (const c of CONTAS) {

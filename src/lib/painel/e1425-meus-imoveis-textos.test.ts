@@ -89,11 +89,11 @@ test("MI-4 tela 7: o título 'Meus imóveis', o botão 'Anunciar uma casa' e o p
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/editar"), "Editar anúncio");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/novo"), "Anunciar imóvel");
   // A casca passa as abas do papel (dashboard-shell → MenuUnicoDaCasca): a faixa, o único título à vista no celular,
-  // diz "Meus imóveis" nessa rota, mesmo com a aba do dono ainda "Anúncios" (Dúvidas do PR). As outras abas seguem a E1421.
+  // diz "Meus imóveis" nessa rota. Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026): a aba também.
   const abasDono = abasDoPapelPainel("proprietario");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis", abasDono), "Meus imóveis");
   assert.equal(tituloDaTelaApp("/dashboard/leads", abasDono), "Interessados");
-  assert.equal(abasDono.find((a) => a.href === "/dashboard/imoveis")?.rotulo, "Anúncios");
+  assert.equal(abasDono.find((a) => a.href === "/dashboard/imoveis")?.rotulo, "Meus imóveis");
 });
 
 test("MI-5 tela 6: o texto em português do Brasil e o rascunho com o passo que falta", () => {
@@ -124,4 +124,16 @@ test("MI-7 tela 7: 'anúncio parado por você' só no anúncio que o dono pausou
   const f = fonteSemComentarios(ler(TELA7));
   assert.match(f, /const pausaDoDono = linhaDaPausaNoCartao\(p\.status, pausas\[p\.id\] \?\? null\);/);
   assert.match(f, /\{pausaDoDono && \(\s*<p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">\s*\{pausaDoDono\}\s*<\/p>/);
+});
+
+test("MI-8 a aba do dono e os 'voltar' das subpáginas do anúncio dizem 'Meus imóveis' (decisão do Gerente de 13/12/2026)", () => {
+  const abasDono = abasDoPapelPainel("proprietario");
+  assert.deepEqual(abasDono.map((a) => a.rotulo), ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
+  // A exceção da tela 7 (#4738) saiu: o título vem da aba, como em todas as telas de aba (E1421).
+  assert.doesNotMatch(ler("src/lib/nav-mobile.ts"), /TITULO_DA_TELA_SOBRE_A_ABA/);
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/desempenho"), "Meus imóveis");
+  for (const sub of ["parceiros", "desempenho", "nivel"]) {
+    const f = fonteSemComentarios(ler(`src/app/(dashboard)/dashboard/imoveis/[id]/${sub}/page.tsx`));
+    assert.match(f, /<Link href="\/dashboard\/imoveis"[^>]*>\s*<ArrowLeft className="h-4 w-4" \/> Meus imóveis\s*<\/Link>/, sub);
+  }
 });
