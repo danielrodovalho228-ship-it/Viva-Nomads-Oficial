@@ -36,6 +36,7 @@ import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoP
 const MIN_BARRA = 4;
 import { linhaDoNivel, linhasDoCartao, rotuloDoNivel, type CartaoDoImovel } from "@/lib/painel/imoveis-e-interessados";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { disponivelDoPrecoNoCartaoDoDono } from "@/lib/painel/ocupacao-meus-imoveis";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 /** Rótulo + tom do status do anúncio (rascunho/ativo/pausado/arquivado). */
@@ -552,6 +553,6 @@ export function MyPropertiesClient({
  */
 function rotuloDoCartaoDoDono(p: Property) {
   const r = rotuloPreco({ mensal: precoDoImovel(p).totalPorMes, meses: mesesDoCartao(undefined, p.minPeriodDays), disponivelEm: p.availableFrom });
-  return { ...r, estadia: totalDoCartaoDoDono(p).estadia };
+  return { ...r, disponivel: disponivelDoPrecoNoCartaoDoDono(p.status, r.disponivel), estadia: totalDoCartaoDoDono(p).estadia };
 }
 
