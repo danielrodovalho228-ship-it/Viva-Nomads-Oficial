@@ -26,7 +26,8 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo): o desenho do endereço também não tem legenda nem asterisco.
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 4 do protótipo): o dos detalhes também não; a página já não tem a legenda.
   assert.doesNotMatch(pagina, /<LegendaObrigatorio/);
-  assert.match(pagina, /parteComodidades === 2 && \([\s\S]{0,3000}<ObrigatoriosVista/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só, na ordem do mockup e1436): os obrigatórios na secção v2-parte-2, à vista.
+  assert.match(pagina, /data-testid="v2-parte-2">[\s\S]{0,3000}<ObrigatoriosVista/);
   // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha entra entre a privacidade e a legenda (os três obrigatórios da 5.2, abertos).
   assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<div [^>]*data-testid="v2-ficha">\s*<FichaDentroCampos[^>]*\/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
 });

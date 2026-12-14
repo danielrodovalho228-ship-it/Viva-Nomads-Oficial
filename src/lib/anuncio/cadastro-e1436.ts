@@ -8,6 +8,9 @@
   Roda: node --test src/lib/anuncio/e1436-fatia1-ordem.test.ts
 */
 
+import { etapaDaUrl } from "../etapas-anuncio.ts";
+import { ETAPA } from "./etapas-ids.ts";
+
 export interface EtapaE1436 {
   /** O nome do passo na URL (`?etapa=`), o mesmo de `ETAPAS` (etapas-anuncio.ts). */
   id: "tipo" | "endereco" | "fotos" | "detalhes" | "regras" | "preco" | "disponibilidade" | "descricao" | "documentos" | "revisao";
@@ -105,3 +108,25 @@ export const SALVAR_E_SAIR = "Salvar e sair";
 
 /** A faixa acima do rodapé, sempre visível. O visto do mockup é o ícone, ao lado (Prompt 47: nenhum emoji na interface). */
 export const GUARDADO_AUTOMATICAMENTE = "Guardado automaticamente";
+
+/**
+ * Fatia central (E1436): a qualificação separada morreu — o nível vive no Passo 4. O passo que a URL pede: `?etapa=`
+ * manda; sem ele, o link antigo `?qualificacao=1` (cartão de Meus imóveis, e-mails, favoritos) abre o Passo 4.
+ */
+export function etapaPedida(etapa: string | null, qualificacao: string | null): number | null {
+  const daUrl = etapaDaUrl(etapa);
+  if (daUrl !== null) return daUrl;
+  return qualificacao === "1" ? ETAPA.detalhes : null;
+}
+
+/** Fatia central (E1436, Passo 4): a contagem do padrão mínimo, à vista ("9 de 12 confirmadas. Faltam 3."). */
+export function textoContagemPadrao(confirmadas: number, total: number): string {
+  const faltam = Math.max(0, total - confirmadas);
+  return `${confirmadas} de ${total} confirmadas.${faltam === 0 ? "" : faltam === 1 ? " Falta 1." : ` Faltam ${faltam}.`}`;
+}
+
+/** Fatia central (E1436, Passo 3): o progresso da análise das fotos, que nunca prende — "7 de 8 lidas. … pode continuar". */
+export function textoAnaliseFotos(lidas: number, total: number): string {
+  const ultima = total - lidas === 1 ? " Estamos a terminar a última." : "";
+  return `${lidas} de ${total} lidas.${ultima} Você pode continuar: a análise segue em segundo plano e avisa aqui quando acabar.`;
+}

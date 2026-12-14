@@ -32,13 +32,15 @@ test("ordem do passo: galeria, dica, contagem e só depois o resto (vídeo antes
   // contador "N de 8 mínimas"); junto dela só o obrigatório (a foto sinalizada a resolver); o resto em grupos fechados,
   // nesta ordem — o que achamos nas fotos, dicas (a dica, reorganizar, níveis, ambientes, guia), fotógrafo, vídeo, IA.
   assert.ok(i("<FotosVista") < i('data-testid="aviso-foto-nao-imovel"'));
-  assert.ok(i('data-testid="aviso-foto-nao-imovel"') < i("<GruposFechados"));
+  // Asserção alterada (E1436 fatia central, 13/12: no Passo 3 do mockup e1436 o vídeo (opcional) e a análise das fotos ficam abertos,
+  // entre a grelha e os grupos fechados): grelha, foto sinalizada, vídeo, análise e só depois os grupos.
+  assert.ok(i('data-testid="aviso-foto-nao-imovel"') < i('data-testid="bloco-video"'));
+  assert.ok(i('data-testid="bloco-video"') < i('data-testid="ia-fotos"'));
+  assert.ok(i('data-testid="ia-fotos"') < i("<GruposFechados"));
   assert.ok(i("FOTOS.grupos.sugestoes") < i("FOTOS.grupos.dicas"));
   assert.ok(i("FOTOS.grupos.dicas") < i('data-testid="fotos-dica"'));
   assert.ok(i('data-testid="fotos-dica"') < i('data-testid="fotos-ambientes"'));
   assert.ok(i('data-testid="fotos-ambientes"') < i('data-testid="porta-fotografo"'));
-  assert.ok(i('data-testid="porta-fotografo"') < i('data-testid="bloco-video"'));
-  assert.ok(i('data-testid="bloco-video"') < i('data-testid="ia-fotos"'));
 });
 
 test("galeria do cadastro: principal larga, 3 colunas e o adicionar ao lado da principal no computador", () => {

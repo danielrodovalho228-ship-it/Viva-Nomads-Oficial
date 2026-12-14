@@ -51,7 +51,8 @@ test.describe("T705 — E263-A: condições de pets do dono", () => {
       if ((await toggle.getAttribute("aria-checked")) === "true") await toggle.click();
       await expect(toggle).toHaveAttribute("aria-checked", "false");
       await expect(p.getByTestId("pets-regras")).toHaveCount(0);
-      await expect(p.getByTestId("v2-grupo-pets")).toHaveCount(0);
+      // Asserção alterada (E1436 fatia central, 13/12: as condições abrem logo abaixo da regra, v2-junto-pets, sem grupo).
+      await expect(p.getByTestId("v2-junto-pets")).toHaveCount(0);
       await toggle.click();
       await abrirGrupoRegras(p, "pets");
       const bloco = p.getByTestId("pets-regras");
@@ -104,8 +105,12 @@ test.describe("T705 — E263-A: condições de pets do dono", () => {
         .toMatchObject({ porteMax: "M", qtdMax: 2, taxaMensal: 80, observacao: "Gatos castrados." });
 
       await p.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
-      const linha = p.getByText("Aceita pets · porte até médio · até 2 animais · Taxa pet R$ 80,00/mês · Gatos castrados.").first();
+      // Asserção alterada (#4699, junção de 13/12): o E1454 fatia 1 (mockup aprovado da página do anúncio) mostra as regras
+      // uma vez só, com rótulo curto e valor (regrasDaEstadia): "Pets" e "Aceita · …", nas duas larguras. A frase inteira
+      // "Aceita pets · …" já não existe a 1280. A linha das condições continua a ser uma só, agora como valor da regra.
+      const linha = p.getByTestId("regra-casa-pets");
       await expect(linha).toBeVisible({ timeout: 20_000 });
+      await expect(linha.getByTestId("regra-valor")).toHaveText("Aceita · porte até médio · até 2 animais · Taxa pet R$ 80,00/mês · Gatos castrados.");
       await linha.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t705-publica-${largura}.png` });
 

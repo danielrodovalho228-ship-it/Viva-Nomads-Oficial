@@ -28,8 +28,10 @@ test("E142 — a detecção é o primeiro bloco do Passo 5 (visível na chegada,
   // MUDANÇA DECLARADA (E1328, etapa D — regra W-1 do coordenador, 06/12): as sugestões das fotos pertencem ao Passo 2 e
   // mudam para lá quando ele for construído; até lá ficam no FIM da 5.3, depois dos extras e dos grupos fechados. O nível
   // é um dos grupos fechados da 5.3 (opcional), e continua a ler o padrão mínimo.
-  const parte3 = passo.slice(passo.indexOf("parteComodidades === 3 &&"));
-  assert.ok(parte3.indexOf("<ExtrasVista") > 0 && parte3.indexOf("<GruposFechados") > parte3.indexOf("<ExtrasVista"), "os extras e depois os grupos fechados");
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só, na ordem do mockup e1436): as comodidades vêm antes dos grupos fechados; o nível,
+  // aberto, fica na secção v2-parte-3.
+  const parte3 = passo.slice(passo.indexOf('data-testid="v2-parte-3"'));
+  assert.ok(passo.indexOf("<ExtrasVista") > 0 && passo.indexOf("<GruposFechados") > passo.indexOf("<ExtrasVista"), "os extras e depois os grupos fechados");
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o Passo 2 foi construído; a detecção mudou para lá (grupo aberto "O que
   // achamos nas fotos") e o Passo 5 lê a lista gravada para o nível e as comodidades achadas.
   assert.equal(passo.indexOf("<SugestoesDasFotos"), -1, "a detecção saiu do Passo 5");
@@ -37,7 +39,8 @@ test("E142 — a detecção é o primeiro bloco do Passo 5 (visível na chegada,
   // W-3 (decisão do #4425): a lista da leitura das fotos, por marcar, vem por cima do bloco da detecção.
   assert.match(fotos, /sugestoes=\{[\s\S]{0,600}<SugeridasDaFotoVista[\s\S]{0,900}<SugestoesDasFotos/);
   assert.match(PAGINA, /if \(step !== ETAPA\.comodidades \|\| !imovelId\) return;[\s\S]{0,80}listarSugestoesFotos\(imovelId\)/);
-  assert.match(parte3, /id: "nivel",[\s\S]{0,400}<NivelNoCadastro propertyId=\{imovelId\} conforto=\{conforto\}/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só, na ordem do mockup e1436): o nível já não é grupo fechado; está aberto.
+  assert.match(parte3, /data-testid="passo4-nivel">[\s\S]{0,400}<NivelNoCadastro propertyId=\{imovelId\} conforto=\{conforto\}/);
 });
 
 test("E143 — ruído e extras dentro do passo, com toggles; nenhum link para a página antiga", () => {

@@ -15,6 +15,7 @@ import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { FRASE_ENDERECO_EXATO, LARGURA_PROGRESSO, NOMES_ETAPAS, passoDoTopo, textoGuardado, tituloPassoTopo } from "./moldura.ts";
 import { TELAS_ASSISTENTE } from "../anuncio/assistente-telas.ts";
 import { AJUDA } from "../prototipos/cadastro/textos.ts";
+import { ETAPAS_E1436 } from "../anuncio/cadastro-e1436.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const ler = (f: string) => fonteSemComentarios(readFileSync(RAIZ + f, "utf8"));
@@ -47,6 +48,9 @@ test("a frase nova do endereço no Passo 3, no protótipo e no assistente real (
   // (FRASE_ENDERECO_EXATO) fica no aviso da etapa e na vista pública.
   assert.equal(AJUDA[3], TELAS_ASSISTENTE[1].subtitulo);
   assert.doesNotMatch(ler(NOVO), /endereco-exato-protegido/);
+  // Asserção alterada (Dúvida 10 do #4587, opção (a) do Gerente, 14/12): no protótipo também saiu a frase provisória que a
+  // Dúvida 9 do #4699 (13/12) lhe tinha posto no topo do bloco do endereço.
+  assert.doesNotMatch(readFileSync(`${RAIZ}src/components/cadastro-v2/etapas-1-4.tsx`, "utf8"), /endereco-exato-protegido/);
   assert.notEqual(TELAS_ASSISTENTE[1].subtitulo, TELAS_ASSISTENTE[2].subtitulo);
   assert.doesNotMatch(AJUDA[3], /fechar contrato/);
 });

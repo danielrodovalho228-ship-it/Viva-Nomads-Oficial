@@ -104,11 +104,11 @@ test("Passo 10: Editar e Resolver ficam DENTRO do assistente (vão ao passo, nun
 test("Começar outro: a 1ª gravação pede rascunho NOVO e o servidor não reaproveita o inacabado", () => {
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.match(pagina, /function comecarOutro\(\) \{[\s\S]{0,600}draftIdRef\.current = null;\s*comecouOutroRef\.current = true;/);
-  // Os dois caminhos que criam o rascunho (autosave e fim da Qualificação) levam o pedido de novo.
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): o caminho que cria o rascunho é o autosave (o fim da Qualificação saiu); leva o pedido de novo.
   assert.match(pagina, /id: draftIdRef\.current,\s*novo: !draftIdRef\.current && comecouOutroRef\.current,/);
-  assert.match(pagina, /saveDraftData\(\{ id: null, novo: comecouOutroRef\.current,/);
+  assert.doesNotMatch(pagina, /saveDraftData\(\{ id: null, novo: comecouOutroRef\.current,/);
   // Depois de criado, volta ao normal (as próximas gravações vão para o rascunho novo pelo id).
-  assert.equal((pagina.match(/comecouOutroRef\.current = false;/g) ?? []).length, 2);
+  assert.equal((pagina.match(/comecouOutroRef\.current = false;/g) ?? []).length, 1);
   const actions = ler("src/lib/data/actions.ts");
   assert.match(actions, /const rascunhoId = snap\.id \|\| \(snap\.novo === true \? null : await rascunhoVazioRecente\(supabase, user\.id\)\);/);
 });

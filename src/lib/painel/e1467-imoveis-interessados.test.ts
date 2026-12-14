@@ -47,7 +47,8 @@ test("J3: o cartão de Meus imóveis é limpo — números e nível no cartão, 
     assert.ok(!s.includes(saiu), `o cartão não leva mais: ${saiu}`);
   }
   // O rascunho segue com as suas (não têm outra casa: E196, E507, E953).
-  for (const fica of ["Continuar editando", "rascunho-qualificacao", "excluir-rascunho"]) assert.ok(s.includes(fica), fica);
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): o botão do rascunho leva ao nível (rascunho-nivel).
+  for (const fica of ["Continuar editando", "rascunho-nivel", "excluir-rascunho"]) assert.ok(s.includes(fica), fica);
 });
 
 test("J4: as outras ações vivem dentro do anúncio — o bloco 'Neste anúncio' no editor", async () => {

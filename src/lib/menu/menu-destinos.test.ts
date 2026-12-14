@@ -3,7 +3,7 @@
   Code 1: as telas 8 (Imóveis favoritos), 9 (Buscas salvas) e 14 (a entrada do Anuncie o seu imóvel). Só o que faltava:
    • D14a o menu "Anunciar meu imóvel" abre a entrada (/dashboard/anunciar), e o "Começar o cadastro" dela leva ao
      cadastro com ?novo=1;
-   • D14b com ?novo=1 o cadastro NÃO mostra a Qualificação: cai no passo 1 (o primeiro da ordem); a cópia local de um
+   • D14b com ?novo=1 o cadastro cai no passo 1 (a Qualificação separada morreu no E1436) (o primeiro da ordem); a cópia local de um
      rascunho antigo nunca se aplica sozinha (fica a oferta de continuar), e o ?novo sai da URL depois de lido;
    • D14c a regra pura: só ?novo=1, sem ?id nem ?draft, é cadastro direto; o link de continuar um rascunho;
    • D9 cada busca salva com o alerta ligado diz o que o alerta faz, com a verdade de hoje (e-mail, não o sino);
@@ -28,10 +28,9 @@ test("D14a: o menu abre a entrada, e a entrada começa o cadastro direto", async
 
 test("D14b: com ?novo=1 a Qualificação não aparece e o cadastro abre no passo 1", () => {
   assert.match(CADASTRO, /const \[novoDireto\] = useState\(\(\) => cadastroDireto\(searchParams\)\);/);
-  const cond = CADASTRO.slice(CADASTRO.indexOf("const mostrarQualificacao ="), CADASTRO.indexOf("// E615"));
-  // As duas portas da Qualificação (anúncio novo e "Qualificação" do cartão do rascunho) ficam fechadas com ?novo=1.
-  assert.equal((cond.match(/!novoDireto/g) ?? []).length, 1);
-  assert.match(cond, /^const mostrarQualificacao =\s*!novoDireto &&/);
+  // Asserção alterada (E1436 fatia central, reconciliação com o #4699, 13/12): a Qualificação separada morreu (o nível vive no
+  // Passo 4), então não há porta a fechar com ?novo=1; a trava passa a exigir que ela não volte.
+  assert.doesNotMatch(CADASTRO, /mostrarQualificacao|qualDoRascunho/);
   const local = CADASTRO.slice(CADASTRO.indexOf("const aplicarLocal = () => {"), CADASTRO.indexOf("getLatestDraft()"));
   const ramo = local.slice(local.indexOf("if (novoDireto) {"), local.indexOf("if (etapaParam !== null) {"));
   assert.ok(ramo.length > 0, "o ramo do cadastro direto vem antes da retomada por ?etapa=");

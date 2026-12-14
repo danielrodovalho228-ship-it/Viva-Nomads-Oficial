@@ -24,7 +24,11 @@ const inventario = (p: Page) =>
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): na Revisão, as linhas aprovadas de quem opera o imóvel (rádio) e das
     // declarações (caixa) são o desenho — a t2298 compara-as com as capturas aprovadas.
     const radioAprovado = (el: Element) =>
-      !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data], [data-testid^=v2-operacao-], [data-testid^=v2-declaracao-]");
+      // Asserção alterada (E1436 fatia central, 13/12): o Passo 4 é uma tela só, e as linhas aprovadas dos extras e do
+      // padrão mínimo (v2-extra-*, v2-padrao-*, desenho E1328) ficam à vista em ?etapa=detalhes/comodidades; são o desenho.
+      // Asserção alterada (E1436 fatia central, 13/12): no Passo 8, as duas linhas de rádio do consumo são o desenho
+      // aprovado do E2330 (a t2388 exige o rádio nativo em consumo-fixed e consumo-real).
+      !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data], [data-testid^=v2-operacao-], [data-testid^=v2-declaracao-], [data-testid^=v2-extra-], [data-testid^=v2-padrao-], [data-testid=consumo-fixed], [data-testid=consumo-real]");
     const visivel = (el: Element) => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
@@ -33,7 +37,11 @@ const inventario = (p: Page) =>
     const raiz = document.querySelector("main") ?? document.body;
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): o bloco aprovado do Passo 6 (v2-regras: interruptores e linhas de
     // rádio do desenho) fica fora do inventário — a t2302 compara-o com as capturas aprovadas.
-    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid=v2-regras]");
+    // Asserção alterada (E1436 fatia central, 13/12): as condições dos pets abrem logo abaixo da regra, dentro do
+    // v2-regras (v2-junto-pets); seguem no inventário como seguiam no grupo fechado de antes.
+    const fora = (el: Element) =>
+      !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog]") ||
+      (!!el.closest("[data-testid=v2-regras]") && !el.closest("[data-testid^=v2-junto-]"));
     const achados: Record<string, string[]> = { caixa: [], lista: [], chave: [], pilula: [], cartao: [] };
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) {

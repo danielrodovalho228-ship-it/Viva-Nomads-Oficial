@@ -165,11 +165,12 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await page.goto("/dashboard/imoveis/novo", { waitUntil: "domcontentloaded" });
     await expect(page.getByText(/Você tem um anúncio em andamento/i)).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(3_000); // passa o debounce do autosave
-    await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo$/);
+    // Asserção alterada (E1436 fatia 1, 13/12: sem a Qualificação, o anúncio novo abre no Passo 1 e a URL acompanha o passo, E615).
+    await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo(\?etapa=tipo)?$/);
     await expect(page.getByText(/Você tem um anúncio em andamento/i)).toBeVisible();
     // E180: "Novo anúncio" abre na Qualificação, com o aviso dentro dela; "Continuar de onde parei" retoma o rascunho detectado.
-    await expect(page.getByTestId("qualificacao")).toBeVisible();
-    await expect(page.getByTestId("qualificacao").getByTestId("rascunho-aviso")).toBeVisible();
+    // Asserção alterada (E1436 fatia 1, 13/12: sem a Qualificação, o aviso mora no Passo 1).
+    await expect(page.getByTestId("rascunho-aviso")).toBeVisible();
     await page.getByTestId("rascunho-continuar").click();
     await expect(page).toHaveURL(new RegExp(`\\?draft=${id}`));
     await expect(page.locator('input[list="novo-bairros"]')).toHaveValue(marca);
@@ -199,7 +200,7 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await page.getByTestId("cadastro-banheiros").fill("1");
     await page.getByTestId("cadastro-capacidade").fill("2");
     await page.getByTestId("cadastro-area").fill("30");
-    await continuar.click(); // → Comodidades
+    // Asserção alterada (E1436 fatia central, 13/12: detalhes e comodidades são uma tela só no Passo 4; não há Continuar entre eles).
     await noPasso(page, "comodidades");
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 5; decisão do Gerente na ORDEM-DUET-2043): a decisão do coordenador
     // (06/12) tirou o bloco "Para trabalhar de casa" das Comodidades — os itens de trabalho vivem nos extras "Trabalho"
@@ -249,7 +250,7 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
       await noPasso(page, "detalhes", 3_000);
     }).toPass({ timeout: 30_000 });
     await expect(page.getByTestId("cadastro-area")).toHaveValue("30");
-    await continuar.click();
+    // Asserção alterada (E1436 fatia central, 13/12: detalhes e comodidades são uma tela só no Passo 4; não há Continuar entre eles).
     await noPasso(page, "comodidades");
     // Os itens de trabalho marcados antes de sair voltam marcados nos extras "Trabalho" (vieram do rascunho).
     await naParteComodidades(page, 3);

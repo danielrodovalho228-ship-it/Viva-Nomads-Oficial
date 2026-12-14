@@ -29,7 +29,8 @@ test("E615: a página regrava a URL a cada troca de passo (sem Qualificação ne
   const i = tela.indexOf("urlComEtapa(window.location.search, step)");
   assert.ok(i > 0, "o efeito usa urlComEtapa com o passo atual");
   const efeito = tela.slice(tela.lastIndexOf("useEffect(", i), tela.indexOf("}, [", i) + 80);
-  assert.match(efeito, /mostrarQualificacao/);
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4).
+  assert.doesNotMatch(efeito, /mostrarQualificacao/);
   assert.match(efeito, /editId/);
   assert.match(efeito, /window\.history\.replaceState\(/);
   assert.match(efeito, /\}, \[[^\]]*step[^\]]*\]/);

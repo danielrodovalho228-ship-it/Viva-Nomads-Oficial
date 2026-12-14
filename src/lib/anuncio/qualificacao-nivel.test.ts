@@ -62,7 +62,8 @@ test("tela: o resultado usa as provas do rascunho; a página lê com entradaNive
   assert.match(tela, /data-testid="qualificacao-provados"/);
   assert.doesNotMatch(tela, /nivelDoResultado\(/);
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  assert.match(pagina, /const idProvasQual = mostrarQualificacao \? imovelId : null;/);
-  assert.match(pagina, /entradaNivelDoCadastro\(idProvasQual\)/);
-  assert.match(pagina, /provas=\{provasDaQualificacao\}/);
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): as provas do rascunho entram no nível do Passo 4 (NivelNoCadastro lê entradaNivelDoCadastro).
+  assert.doesNotMatch(pagina, /idProvasQual|provasDaQualificacao/);
+  assert.match(pagina, /<NivelNoCadastro\b/);
+  assert.match(ler("src/components/niveis/nivel-cadastro.tsx"), /entradaNivelDoCadastro\(/);
 });

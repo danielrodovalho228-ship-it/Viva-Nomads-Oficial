@@ -352,7 +352,12 @@ export async function aceitarTermoIaSePreciso(page: Page): Promise<void> {
   const caixa = page.getByTestId("aceite-ia").getByRole("checkbox");
   const jaAceito = page.getByTestId("aceite-ia-ja-aceito");
   await expect(caixa.or(jaAceito).first()).toBeVisible({ timeout: 20_000 });
-  if (await caixa.isVisible()) await caixa.check();
+  // E1436 fatia central (13/12): o editor mostra a caixa antes de ler o aceite guardado e troca-a pela linha "Você já
+  // aceitou…" quando a leitura chega. Marcar a caixa que já saiu esperava até estourar (t2340, t410): segue a troca.
+  await expect(async () => {
+    if (await jaAceito.isVisible()) return;
+    await caixa.check({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 export async function publicarPeloEditor(page: Page, propertyId: string): Promise<void> {

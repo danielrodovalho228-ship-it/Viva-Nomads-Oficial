@@ -25,9 +25,10 @@ test("R1 — conjunto misturado: o aviso nomeia as fotos suspeitas e pede a conf
   assert.match(html, /data-testid="aviso-coerencia"/);
   assert.match(html, /role="alert"/);
   assert.match(html, /data-suspeitas="3,7"/);
-  assert.match(html, /Estas fotos parecem de outro imóvel: Fotos 3 e 7\./);
+  // Asserção alterada (E1436 fatia central, 13/12: os textos do aviso e do botão são os do mockup e1436, Etapa 3).
+  assert.match(html, /Algumas fotos parecem de outro imóvel\.<\/strong> As fotos 3 e 7 não parecem do mesmo imóvel das outras\./);
   assert.match(html, /data-testid="coerencia-confirmar"/);
-  assert.match(html, /São do mesmo imóvel/);
+  assert.match(html, /São deste imóvel/);
   assert.doesNotMatch(html, /coerencia-confirmada/);
   const comErro = desenhar({ veredito: { misturado: true, suspeitas: [3] }, confirmadoEm: null, onConfirmar: nada, erro: "Não foi possível registrar a sua confirmação. Tente novamente." });
   assert.match(comErro, /data-testid="coerencia-erro"[^>]*>Não foi possível registrar/);

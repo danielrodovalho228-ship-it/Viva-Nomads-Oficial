@@ -25,7 +25,11 @@ const inventario = (p: Page) =>
       return r.width > 2 && r.height > 2 && cs.visibility !== "hidden" && cs.opacity !== "0";
     };
     const raiz = document.querySelector("main") ?? document.body;
-    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid=v2-regras]");
+    // Asserção alterada (E1436 fatia central, 13/12): as condições dos pets abrem logo abaixo da regra, dentro do
+    // v2-regras (v2-junto-pets); seguem no inventário como seguiam no grupo fechado de antes.
+    const fora = (el: Element) =>
+      !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog]") ||
+      (!!el.closest("[data-testid=v2-regras]") && !el.closest("[data-testid^=v2-junto-]"));
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     const r: Record<string, string[]> = { caixa: [], chave: [], pilula: [], cartao: [] };
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) if (!fora(el) && visivel(el)) r.caixa.push(rot(el.closest("label") ?? el));
@@ -87,7 +91,11 @@ test.describe("T677 — E193: Passo 6 em cartões", () => {
       expect(inv.chave, `interruptores (só cartão grande vale): ${inv.chave.join(" | ")}`).toEqual([]);
       expect(inv.cartao.length).toBeGreaterThan(8);
       await expect(p.locator('[data-testid^="considerar-"][role=checkbox]').first()).toBeVisible();
-      await expect(p.getByTestId("v2-regras").getByRole("radio")).toHaveCount(4);
+      // Asserção alterada (E1436 fatia central, 13/12): as 4 linhas de rádio do desenho contam-se fora das condições dos pets.
+      const radiosDoDesenho = await p
+        .getByTestId("v2-regras")
+        .evaluate((el) => Array.from(el.querySelectorAll('input[type=radio], [role=radio]')).filter((r) => !r.closest('[data-testid^="v2-junto-"]')).length);
+      expect(radiosDoDesenho).toBe(4);
       await p.screenshot({ path: `${SAIDA}/t677-passo6-${largura}.png`, fullPage: true });
       await p.context().close();
     });

@@ -34,8 +34,11 @@ const conteudo = () => {
 test("o cabeçalho do desenho, sem ajuda; o passo dentro de v2-conteudo, com a vista partilhada", () => {
   assert.equal(PERGUNTA[6], "Regras da casa");
   // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (título e porquê de ETAPAS_E1436); PERGUNTA/AJUDA ficam no protótipo.
-  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
-  assert.match(conteudo(), /^<div data-testid="v2-conteudo">\s*<EtapaRegras\b[^]*\/>\s*<\/div>\s*$/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só; o subtítulo "Comodidades · N de 3" morreu): subtitulo={null}.
+  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
+  // Asserção alterada (E1436 fatia central, 13/12: no Passo 5 do mockup e1436 as condições dos pets abrem logo abaixo de "Aceita pets", visitas e silêncio ficam à vista e a nota do subaluguel fecha o bloco):
+  // a zona comparada abre na vista partilhada e leva também a convivência e a nota.
+  assert.match(conteudo(), /^<div data-testid="v2-conteudo">\s*<EtapaRegras\b[^]*?\/>\s*\{\/\*[^]{0,200}\*\/\}\s*<div className="mt-8" data-testid="cadastro-regras-casa">[^]*data-testid="regras-subalugar"[^]*<\/p>\s*<\/div>\s*$/);
   assert.match(PROTO, /export function EtapaRegras\([^]*?<RegrasVista\b/);
   assert.match(TELA, /<RegrasVista\b/);
   assert.doesNotMatch(blocoPasso6(), /EtapaEncontramos|parte="regras"/, "os cartões antigos saíram");
@@ -69,10 +72,12 @@ test("a entrada em falta: a frase aprovada quando o publicar é recusado; o 'Con
 test("W-1: os opcionais do real em grupos fechados, depois do conteúdo — pets só com pets ligado", () => {
   const b = blocoPasso6();
   const grupos = b.slice(b.indexOf("<GruposFechados"));
-  assert.deepEqual([...grupos.matchAll(/id: "(\w+)"/g)].map((m) => m[1]), ["pets", "convivencia", "pedido"]);
+  // Asserção alterada (E1436 fatia central, 13/12: no Passo 5 do mockup e1436 as condições dos pets abrem logo abaixo de "Aceita pets", visitas e silêncio ficam à vista e a nota do subaluguel fecha o bloco):
+  // só "Para quem vai pedir" fica num grupo fechado; as condições dos pets (só com pets ligado) e a convivência abrem.
+  assert.deepEqual([...grupos.matchAll(/id: "(\w+)"/g)].map((m) => m[1]), ["pedido"]);
   assert.deepEqual(REGRAS_GRUPOS, { pets: "Condições para pets", convivencia: "Convivência", pedido: "Para quem vai pedir" });
-  assert.match(grupos, /\.\.\.\(petsOk\s*\? \[\{ id: "pets", titulo: REGRAS_GRUPOS\.pets, conteudo: <div className="pb-4"><PetsRegrasCampos value=\{petsRegras\} onChange=\{setPetsRegras\} \/><\/div> \}\]\s*: \[\]\)/);
-  assert.match(grupos, /<RegrasCasaCampos value=\{regrasCasa\} onChange=\{setRegrasCasa\} omitir=\{\["fumo", "festas"\]\} \/>/);
+  assert.match(conteudo(), /junto=\{petsOk \? \{ pets: <PetsRegrasCampos value=\{petsRegras\} onChange=\{setPetsRegras\} \/> \} : undefined\}/);
+  assert.match(conteudo(), /<RegrasCasaCampos value=\{regrasCasa\} onChange=\{setRegrasCasa\} omitir=\{\["fumo", "festas"\]\} \/>/);
   assert.match(grupos, /<ChegadaEPedidoCampos value=\{chegada\} onChange=\{setChegada\} semTipoEntrada \/>/);
   assert.doesNotMatch(grupos, /aberto:/, "os grupos nascem fechados");
 });

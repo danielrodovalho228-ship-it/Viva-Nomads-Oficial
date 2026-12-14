@@ -30,5 +30,6 @@ test("E506: a tela passa o % da prontidão do rascunho para a barra", () => {
   const q = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/qualificacao.tsx", import.meta.url), "utf8");
   assert.match(q, /progressoQualificacaoComRascunho\(resultado \? TOTAL_TELAS : p\.tela, TOTAL_TELAS, 10, fracaoDaQualificacao\(respondidas, confortoAgora\.length\), p\.progressoRascunho \?\? 0\)/);
   const pg = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
-  assert.match(pg, /progressoRascunho=\{prontidao\.pct\}/);
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): o assistente já não desenha a tela.
+  assert.doesNotMatch(pg, /progressoRascunho=/);
 });

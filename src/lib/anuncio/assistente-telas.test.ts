@@ -24,7 +24,9 @@ test("10 telas com o título dos mockups, na ordem do mapa de dados", () => {
 test("vocabulário da casa: sem hóspede, viajante, reserva, check-in, temporada nem comissão", () => {
   const textos = TELAS_ASSISTENTE.map((t) => `${t.rotulo} ${t.titulo} ${t.subtitulo}`).join(" ") + TIPOS_ASSISTENTE.map((t) => `${t.rotulo} ${t.alt}`).join(" ");
   assert.doesNotMatch(textos, /hósped|viajante|reserva|check-in|temporada|comiss/i);
-  // Asserção alterada (E1436 fatia 1, 11/12): o endereço é o Passo 2 e o porquê é o do mockup.
+  // Asserção alterada (E1436 fatia 1, 11/12): o endereço é o Passo 2 e o porquê é o do mockup; a frase do endereço exato muda de lugar, não sai.
+  // E1328 (etapa C), mudança declarada: o passo do endereço diz quando o endereço exato aparece (a frase do coordenador).
+  // O porquê do cabeçalho passa a ser o do mockup; a frase fica no topo do bloco do endereço (Passo 2).
   assert.equal(TELAS_ASSISTENTE[1].subtitulo, "Conferimos a cidade logo no começo, para você não perder tempo se a Viva ainda não chegou lá.");
   // Asserção alterada (Dúvida 10 do #4587, opção (a) do Gerente, 14/12): a frase provisória do topo do bloco do endereço saiu; a regra do
   // endereço exato é a do aviso que abre a etapa (E1432).

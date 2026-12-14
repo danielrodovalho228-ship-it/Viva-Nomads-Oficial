@@ -23,9 +23,11 @@ const PROTO = ler("components/cadastro-v2/etapas-1-4.tsx");
 
 const blocoPasso4 = () => {
   // Asserção alterada (E1436 fatia 1, 11/12): detalhes e comodidades são uma etapa só; os detalhes abrem a 1.ª parte.
-  const i = PAGINA.indexOf("{step === ETAPA.detalhes && parteComodidades === 1 && (");
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): os detalhes abrem a secção v2-parte-1 do
+  // passo, antes das camas — já não há "parteComodidades === 1".
+  const i = PAGINA.indexOf('data-testid="v2-parte-1">');
   assert.ok(i > 0, "o bloco do Passo 4");
-  return PAGINA.slice(i, PAGINA.indexOf("{step === ETAPA.comodidades && (", i));
+  return PAGINA.slice(i, PAGINA.indexOf("<QuartosECamasVista", i));
 };
 const irPara = () => PAGINA.slice(PAGINA.indexOf("function irPara("), PAGINA.indexOf("// IA das fotos (prompt 10)"));
 
@@ -34,8 +36,10 @@ test("o cabeçalho do desenho (pergunta e ajuda); o passo dentro de v2-conteudo;
   assert.equal(AJUDA[4], "Conte só o que o morador vai usar.");
   // Asserção alterada (E1436 fatia 1, 11/12): o cabeçalho é o do mockup e1436; o bloco dos detalhes fica por cima das comodidades.
   // O cabeçalho do real é um só, o do mockup e1436 (ver e1436-fatia1-ordem.test.ts); PERGUNTA/AJUDA ficam no protótipo.
-  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}/);
-  assert.match(blocoPasso4(), /^\{step === ETAPA\.detalhes && parteComodidades === 1 && \(\s*(\/\/[^\n]*\n\s*)*<div className="mb-8 space-y-6" data-testid="v2-bloco-detalhes">\s*<EtapaDetalhes\b/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só; o subtítulo "Comodidades · N de 3" morreu): subtitulo={null}.
+  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}/);
+  // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só): o bloco dos detalhes abre a secção v2-parte-1.
+  assert.match(blocoPasso4(), /^data-testid="v2-parte-1">\s*<div className="space-y-6" data-testid="v2-bloco-detalhes">\s*<EtapaDetalhes\b/);
   assert.doesNotMatch(blocoPasso4(), /EtapaEncontramos|parte="espaco"/, "o cartão de linhas antigo saiu");
   assert.doesNotMatch(PAGINA, /<LegendaObrigatorio/);
   assert.doesNotMatch(TELA + VISTA, /TITULO_CARACTERISTICAS|ESPACO_EDITAR_DEPOIS|espaco-editar-depois|caracteristicas-titulo/);

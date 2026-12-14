@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
-import { TEXTO_COERENCIA_CONFIRMADA, TEXTO_CONFIRMAR_COERENCIA, avisoCoerencia, type VereditoCoerencia } from "@/lib/fotos/coerencia";
+import { TEXTO_COERENCIA_CONFIRMADA, TEXTO_CONFIRMAR_COERENCIA, avisoCoerenciaPartes, type VereditoCoerencia } from "@/lib/fotos/coerencia";
 
 /**
  * E1436 — o aviso da etapa Fotos quando o conjunto parece de mais de um imóvel: nomeia as fotos suspeitas e pede a
@@ -20,8 +20,8 @@ export function AvisoCoerencia({
   onConfirmar: () => unknown;
   erro?: string | null;
 }) {
-  const aviso = avisoCoerencia(veredito);
-  if (!aviso) return null;
+  const partes = avisoCoerenciaPartes(veredito);
+  if (!partes) return null;
   if (confirmadoEm) {
     return (
       <p className="mt-3 text-sm text-muted" data-testid="coerencia-confirmada">
@@ -34,11 +34,11 @@ export function AvisoCoerencia({
       <AlertTriangle className="mt-1 h-4 w-4 shrink-0" aria-hidden />
       <div>
         <p>
-          <strong>{aviso}</strong>
+          <strong>{partes.titulo}</strong> {partes.texto}
         </p>
         <span className="mt-2 flex flex-wrap items-start gap-2">
           <ConfirmarNaPagina aviso={TEXTO_CONFIRMAR_COERENCIA} confirmar="Confirmo, são do mesmo imóvel" onConfirmar={onConfirmar} size="sm" variant="ghost" testid="coerencia-confirmar">
-            São do mesmo imóvel
+            {partes.botao}
           </ConfirmarNaPagina>
         </span>
         {erro && (

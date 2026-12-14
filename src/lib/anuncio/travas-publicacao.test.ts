@@ -79,9 +79,9 @@ test("E699 (b): a Qualificação (antes do Passo 1) mostra o cartão das travas"
   assert.match(qual, /travas\?: React\.ReactNode;/);
   assert.match(qual, /\{p\.travas && <div className="mt-4" data-testid="qualificacao-travas">\{p\.travas\}<\/div>\}/);
   const page = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  const i = page.indexOf("<Qualificacao");
-  assert.ok(i > 0);
-  assert.match(page.slice(i, i + 400), /travas=\{<TravasDePublicacao documento=\{docEstado\} \/>\}/);
+  // Asserção alterada (E1436 fatia central, 13/12: a qualificação separada morreu; o nível vive no Passo 4): o cartão das travas fica no Passo 1 (o grupo "documento"), a entrada do fluxo.
+  assert.doesNotMatch(page, /<Qualificacao\b/);
+  assert.match(page, /conteudo: <TravasDePublicacao documento=\{docEstado\} noGrupo \/>/);
 });
 
 test("E699 (a) → E1324/E1331: /dashboard/imoveis já não põe a identidade como pendência (nem nomeia pendências)", () => {

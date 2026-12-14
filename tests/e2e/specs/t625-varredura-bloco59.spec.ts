@@ -54,7 +54,12 @@ const inventario = (p: Page) =>
     const raiz = document.querySelector("main") ?? document.body;
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): o bloco aprovado do Passo 6 (v2-regras: interruptores e linhas de
     // rádio do desenho) fica fora — a t2302 compara-o com as capturas aprovadas.
-    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid=v2-regras]");
+    // Asserção alterada (E1436 fatia central, 13/12): o Passo 4 é uma tela só, e as linhas aprovadas dos extras e do padrão
+    // mínimo (v2-extra-*, v2-padrao-*, desenho E1328) ficam à vista em ?etapa=comodidades; são o desenho, como na t620.
+    // As condições dos pets abrem dentro do v2-regras (v2-junto-pets) e seguem no inventário.
+    const fora = (el: Element) =>
+      !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid^=v2-extra-], [data-testid^=v2-padrao-]") ||
+      (!!el.closest("[data-testid=v2-regras]") && !el.closest("[data-testid^=v2-junto-]"));
     const achados: Record<string, string[]> = { caixa: [], lista: [], chave: [], pilula: [], cartao: [] };
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) {
@@ -99,9 +104,12 @@ test.describe("T625 — varredura da página inteira, bloco 59 (etapas 5 e 6 do 
         const page = await entrar(browser, dono.email, senha);
         await page.setViewportSize({ width: tam.width, height: tam.height });
         try {
-          // Referência: o fundo da Qualificação no mesmo tamanho.
+          // Referência: o fundo da entrada do cadastro no mesmo tamanho.
+          // Asserção alterada (E1436 fatia central, 13/12): a Qualificação separada morreu; a entrada do cadastro novo é o
+          // Passo 1 (Tipo), com o mesmo fundo clean do E195.
           await page.goto("/dashboard/imoveis/novo", { waitUntil: "domcontentloaded", timeout: 40_000 });
-          await expect(page.getByTestId("qualificacao")).toBeVisible({ timeout: 30_000 });
+          await expect(page.getByTestId("qualificacao")).toHaveCount(0);
+          await expect(page.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
           const fundoQualificacao = await fundoNaLateral(page);
 
           const rota = `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=${e.etapa}`;

@@ -85,7 +85,9 @@ test.describe("T2118 — E608: os obrigatórios dos Passos 2 a 5 têm o asterisc
       // sem legenda nem asterisco — os rótulos são os do desenho; o que falta diz-se junto do campo ao "Continuar" e na
       // caixa "Para publicar, falta:". A conferência do porquê do asterisco para o leitor de tela passa ao Passo 5 (5.2).
       await abrir(p, "detalhes");
-      await expect(p.getByTestId("legenda-obrigatorio"), "Passo 4 sem legenda (protótipo aprovado)").toHaveCount(0);
+      // Asserção alterada (E1436 fatia central, 13/12: o Passo 4 é uma tela só: a legenda dos obrigatórios da internet e das câmeras está na
+      // mesma tela, na secção v2-parte-2; os detalhes, v2-parte-1, seguem sem legenda).
+      await expect(p.getByTestId("v2-parte-1").getByTestId("legenda-obrigatorio"), "Passo 4 sem legenda (protótipo aprovado)").toHaveCount(0);
       await expect(p.getByTestId("v2-detalhes").getByTestId("marca-obrigatorio"), "Passo 4: sem asterisco").toHaveCount(0);
       await expect(p.getByTestId("v2-detalhes").locator("p[id$='-rotulo'], label")).toHaveText(["Quartos", "Banheiros", "Área (m²)", "Pessoas", "Vagas"]);
 

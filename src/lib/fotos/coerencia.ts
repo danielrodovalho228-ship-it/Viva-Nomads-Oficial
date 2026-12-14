@@ -64,13 +64,33 @@ export function nomesDasFotos(suspeitas: readonly number[]): string {
 export const TEXTO_CONFIRMAR_COERENCIA = "Confirmo que todas as fotos são do mesmo imóvel.";
 export const TEXTO_COERENCIA_CONFIRMADA = "Você confirmou que todas as fotos são do mesmo imóvel.";
 
-/** O aviso da etapa das fotos. null = nada a avisar (coerente). */
-export function avisoCoerencia(v: VereditoCoerencia | null | undefined): string | null {
+/**
+ * O aviso da etapa das fotos, nos textos do mockup e1436 (Etapa 3): o título, o que conferir e o botão que confirma.
+ * null = nada a avisar (coerente).
+ */
+export function avisoCoerenciaPartes(v: VereditoCoerencia | null | undefined): { titulo: string; texto: string; botao: string } | null {
   if (!v?.misturado) return null;
-  const quem = v.suspeitas.length
-    ? `${v.suspeitas.length === 1 ? "Esta foto parece" : "Estas fotos parecem"} de outro imóvel: ${nomesDasFotos(v.suspeitas)}.`
-    : "As fotos parecem de mais de um imóvel.";
-  return `${quem} Remova as que não forem deste imóvel. Se todas forem do mesmo imóvel, confirme para poder publicar.`;
+  const n = v.suspeitas.length;
+  if (n === 1)
+    return {
+      titulo: "Uma foto parece de outro imóvel.",
+      texto: `A foto ${v.suspeitas[0]} não parece do mesmo imóvel das outras. Confira: se for de outro imóvel, retire. Se for deste, toque em "É deste imóvel".`,
+      botao: "É deste imóvel",
+    };
+  const fim = `Confira: se forem de outro imóvel, retire. Se forem deste, toque em "São deste imóvel".`;
+  if (n > 1)
+    return {
+      titulo: "Algumas fotos parecem de outro imóvel.",
+      texto: `As fotos ${v.suspeitas.slice(0, -1).join(", ")} e ${v.suspeitas[n - 1]} não parecem do mesmo imóvel das outras. ${fim}`,
+      botao: "São deste imóvel",
+    };
+  return { titulo: "As fotos parecem de mais de um imóvel.", texto: fim, botao: "São deste imóvel" };
+}
+
+/** O aviso inteiro numa frase (título e o que conferir). null = nada a avisar (coerente). */
+export function avisoCoerencia(v: VereditoCoerencia | null | undefined): string | null {
+  const p = avisoCoerenciaPartes(v);
+  return p ? `${p.titulo} ${p.texto}` : null;
 }
 
 export interface CoerenciaGravada {

@@ -39,7 +39,7 @@ test("seções de dono só para quem já anunciou; quem nunca anunciou não vê 
   assert.deepEqual(contratos, ["Contratos & blocos", "Ganhos", "Caução e garantias", "Recibos e notas"]);
   // Asserção alterada (menu tela 14, mockup menu-destinos-celular.html aprovado pelo Daniel, 12/12/2026): o item do menu
   // leva à entrada do Anuncie, que começa o cadastro direto no passo 1; o rótulo é o do mockup (os botões "Anunciar meu
-  // imóvel" do site seguem no cadastro, L-072).
+  // imóvel" do site seguem no cadastro, L-072). Junção com a main (13/12): fica o Ganhos da main e o Anuncie deste ramo.
   assert.deepEqual([ANUNCIAR.rotulo, ANUNCIAR.href], ["Anuncie o seu imóvel", "/dashboard/anunciar"]);
 });
 

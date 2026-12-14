@@ -43,7 +43,9 @@ test("W-1: os grupos abrem sozinhos só com algo à espera", () => {
   assert.match(ETAPA, /id: "avisos",\s*titulo: FOTOS\.grupos\.avisos,\s*aberto: true/);
   // ASSERÇÃO ALTERADA (E1357, ORDEM-DUET-2168): o grupo do vídeo abre também com o pedido do "Resolver" do Passo 10
   // (abrirVideoPedido); o resto do W-1 fica igual — sem pedido, sem âncora e sem vídeo a confirmar, fechado.
-  assert.match(ETAPA, /aberto: abrirVideo \|\| !!abrirVideoPedido \|\| conteudoPendente\(videoConteudo\)/);
+  // Asserção alterada (E1436 fatia central, 13/12: no Passo 3 do mockup e1436 o vídeo (opcional) e a análise das fotos ficam abertos): o vídeo já não é grupo; o pedido do "Resolver" só rola até ele.
+  assert.doesNotMatch(ETAPA, /id: "video"/);
+  assert.match(ETAPA, /if \(!abrirVideoPedido && window\.location\.hash !== `#\$\{ANCORA_VIDEO_ASSISTENTE\}`\) return;/);
   // W-3 (decisão do #4425): abre também com o que a leitura das fotos viu e espera o toque do dono.
   assert.match(PAGINA, /sugestoesAbertas=\{sugeridasFotos\.length > 0 \|\| comodidadesDetectadas\.length > 0 \|\| sugeridasPorMarcar\.length > 0\}/);
 });

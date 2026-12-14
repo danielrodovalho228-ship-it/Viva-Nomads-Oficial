@@ -88,8 +88,8 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
     if (atual === "tipo" && !(await page.locator('[data-testid^="v2-tipo-"] input:checked').count())) await page.getByTestId("v2-tipo-apartamento").click();
     // E1436 (fatia 1): o Endereço vem logo depois do Tipo e o "Continuar" dele pede os campos; quem passa sem eles preenche-os.
     if (atual === "endereco") await preencherEnderecoLab(page);
-    // E1328 (etapa D): o Passo 5 tem três partes, cada uma com o seu "Continuar"; só o da 3.ª deixa o passo.
-    if (atual === "comodidades") await naParteComodidades(page, 3);
+    // E1436 (fatia central): o Passo 4 é uma tela só e o "Continuar" valida os detalhes; quem passa sem eles preenche-os.
+    if (atual === "comodidades") await preencherDetalhesLab(page);
     // E1436 (fatia 1): as fotos vêm depois do endereço; quem passa por elas sem as 8 do mínimo sobe-as (como fazia o
     // caminho Tipo → Fotos → Endereço), para o anúncio poder publicar no fim do caminho.
     if (atual === "fotos" && !/^8 de 8/.test((await page.getByTestId("v2-fotos-contador").textContent().catch(() => "")) ?? "")) {
@@ -282,37 +282,30 @@ export async function guardadoEntre(page: Page, desde: number, ate: number, mens
 }
 
 /**
- * E1328 (Cadastro v2, etapa D): o Passo 5 em três partes ("Comodidades · N de 3"): 1 quartos e camas, 2 o padrão mínimo,
- * 3 os extras e os opcionais em grupos fechados (a ficha, o nível, perto, acessibilidade; regra W-1). A internet e a
- * privacidade moram na 2, ao lado do padrão mínimo. Anda pelo
- * "Continuar"/"Voltar" do rodapé até à parte pedida.
+ * E1436 (fatia central): o Passo 4 é uma tela só — detalhes e camas (v2-parte-1), o padrão mínimo com a internet e as
+ * câmeras (v2-parte-2), a acessibilidade e o nível abertos (v2-parte-3). Já não se anda por partes: a "parte" pedida é a
+ * secção onde rolar. (Antes, E1328: três partes, "Comodidades · N de 3", pelo "Continuar"/"Voltar".)
  */
+/**
+ * O "Continuar" do Passo 4 valida os detalhes — "Pessoas" vazio segura. Quem abre a etapa pela URL sem os ter preenchido
+ * preenche-os (pessoas, banheiro mín. 1, área > 0), como o caminho antigo fazia ao sair da parte 1.
+ */
+export async function preencherDetalhesLab(page: Page) {
+  const pessoas = page.getByTestId("cadastro-capacidade");
+  if ((await pessoas.isVisible().catch(() => false)) && !Number((await pessoas.inputValue().catch(() => "")).trim())) await pessoas.fill("2");
+  // O contador dos banheiros é um campo (cadastro-banheiros): o número está no value, não no texto (t186, #4587).
+  const banheiros = page.getByTestId("v2-contador-banheiros");
+  const nBanheiros = page.getByTestId("cadastro-banheiros");
+  const valorBanheiros = (await nBanheiros.count()) ? await nBanheiros.inputValue() : ((await banheiros.textContent()) ?? "").match(/\d+/)?.[0] ?? "0";
+  if ((await banheiros.count()) && Number(valorBanheiros || "0") < 1) await banheiros.getByRole("button", { name: "Mais banheiros" }).click();
+  const area = page.getByTestId("cadastro-area");
+  if ((await area.isVisible().catch(() => false)) && !Number((await area.inputValue().catch(() => "")).trim())) await area.fill("40");
+}
+
 export async function naParteComodidades(page: Page, parte: 1 | 2 | 3) {
-  const conteudo = page.locator('[data-testid="v2-conteudo"][data-parte]');
-  await expect(conteudo).toBeVisible({ timeout: 20_000 });
-  for (let i = 0; i < 3; i++) {
-    const atual = Number(await conteudo.getAttribute("data-parte"));
-    if (atual === parte) break;
-    // E1436 (fatia 1): os detalhes e a parte 1 das comodidades são a mesma tela (a etapa 4), e o "Continuar" da parte 1
-    // valida os detalhes — "Pessoas" vazio segura. Quem abre a etapa pela URL sem o ter preenchido preenche-o, como o
-    // caminho antigo fazia ao sair dos Detalhes (o mesmo padrão do título e da descrição em continuarAte).
-    if (atual === 1 && parte > 1) {
-      const pessoas = page.getByTestId("cadastro-capacidade");
-      if (await pessoas.isVisible().catch(() => false) && !Number((await pessoas.inputValue().catch(() => "")).trim())) await pessoas.fill("2");
-      // Idem para o banheiro (mín. 1) e a área (> 0), que a mesma validação pede e o rascunho de teste pode não ter.
-      const banheiros = page.getByTestId("v2-contador-banheiros");
-      // O contador dos banheiros é um campo (cadastro-banheiros): o número está no value, não no texto — lido do texto
-      // dava sempre 0 e somava um banheiro a quem já tinha 1 (t186 no lab-critico do #4587: 2 em vez de 1).
-      const nBanheiros = page.getByTestId("cadastro-banheiros");
-      const valorBanheiros = (await nBanheiros.count()) ? await nBanheiros.inputValue() : ((await banheiros.textContent()) ?? "").match(/\d+/)?.[0] ?? "0";
-      if ((await banheiros.count()) && Number(valorBanheiros || "0") < 1) await banheiros.getByRole("button", { name: "Mais banheiros" }).click();
-      const area = page.getByTestId("cadastro-area");
-      if (await area.isVisible().catch(() => false) && !Number((await area.inputValue().catch(() => "")).trim())) await area.fill("40");
-    }
-    await page.getByTestId(atual < parte ? "cadastro-continuar" : "cadastro-voltar").click();
-    await expect(conteudo).toHaveAttribute("data-parte", String(atual < parte ? atual + 1 : atual - 1));
-  }
-  await expect(page.getByTestId("v2-sobretitulo")).toHaveText(`Comodidades · ${parte} de 3`);
+  const secao = page.getByTestId(`v2-parte-${parte}`);
+  await expect(secao).toBeVisible({ timeout: 20_000 });
+  await secao.scrollIntoViewIfNeeded();
 }
 
 /** E1328 (etapa D): confirma os 12 itens do padrão mínimo na parte 2 do Passo 5 (o "Confirmo todos" saiu com o protótipo). */
@@ -336,9 +329,18 @@ export async function preencherObrigatoriosDaParte2(page: Page, mbps = "300") {
   await expect(semCameras).toHaveAttribute("aria-checked", "true");
 }
 
-/** E1328 (etapa D, regra W-1): abre um grupo fechado da 5.3 ("nivel", "perto", "acessibilidade") e devolve-o. */
+/**
+ * E1328 (etapa D, regra W-1): o bloco opcional do Passo 4 e devolve-o. E1436 (fatia central): o nível e a acessibilidade
+ * estão abertos no passo (passo4-nivel, passo4-acessibilidade); só "O que há perto" segue num grupo fechado.
+ */
 export async function abrirGrupoComodidades(page: Page, id: "nivel" | "perto" | "acessibilidade") {
   await naParteComodidades(page, 3);
+  if (id !== "perto") {
+    const secao = page.getByTestId(`passo4-${id}`);
+    await secao.scrollIntoViewIfNeeded();
+    await expect(secao).toBeVisible();
+    return secao;
+  }
   const grupo = page.getByTestId(`v2-grupo-${id}`);
   if ((await grupo.getAttribute("open")) === null) await grupo.locator(":scope > summary").click();
   await expect(grupo).toHaveAttribute("open", "");
@@ -381,6 +383,13 @@ export async function abrirGrupoDisponibilidade(page: Page, id: "ate" | "prazo" 
 */
 /** Abre um grupo fechado do Passo 6 ("pets", "convivencia", "pedido"), se ainda não estiver aberto, e devolve-o. */
 export async function abrirGrupoRegras(page: Page, id: "pets" | "convivencia" | "pedido") {
+  // E1436 fatia central (passo 5 do mockup): as condições dos pets abrem logo abaixo da regra
+  // (v2-junto-pets) e as regras da casa ficam à vista; só o pedido de reserva segue num grupo.
+  if (id === "pets" || id === "convivencia") {
+    const aberto = page.getByTestId(id === "pets" ? "v2-junto-pets" : "cadastro-regras-casa");
+    await expect(aberto).toBeVisible();
+    return aberto;
+  }
   const g = page.getByTestId(`v2-grupo-${id}`);
   if ((await g.getAttribute("open")) === null) await g.locator(":scope > summary").click();
   await expect(g).toHaveAttribute("open", "");

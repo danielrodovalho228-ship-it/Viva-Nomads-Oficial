@@ -112,7 +112,7 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await page.getByTestId("cadastro-banheiros").fill("1");
     await page.getByTestId("cadastro-capacidade").fill("3");
     await page.getByTestId("cadastro-area").fill("48");
-    await continuar.click();
+    // Asserção alterada (E1436 fatia central, 13/12: detalhes e comodidades são uma tela só no Passo 4; não há Continuar entre eles).
     // 5. Comodidades: internet, declaração das câmeras e o padrão mínimo de conforto
     await noPasso(page, "comodidades");
     // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 as camas, 5.2 o padrão mínimo com a internet

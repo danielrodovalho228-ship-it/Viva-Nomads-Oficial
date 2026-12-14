@@ -26,17 +26,19 @@ test.describe("T-NOVO — Novo anúncio começa pelo passo 1 (Tipo) @criticos", 
       await page.getByRole("link", { name: /Anunciar uma casa/ }).first().click();
       await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo/);
       await expect(page).not.toHaveURL(/qualificar/);
-      // E132-A: o cadastro novo abre na Qualificação; "Responder depois" leva ao Passo 1.
-      await page.getByTestId("qualificacao-depois").click();
+      // Asserção alterada (Pista 3, mordida do #4699, 13/12): a Qualificação separada morreu (E1436 fatia central); o
+      // cadastro novo abre direto no Passo 1, sem a tela antes.
+      await expect(page.getByTestId("qualificacao")).toHaveCount(0);
       await noPasso(page, "tipo");
     });
   }
 
-  test("/qualificar sem imóvel redireciona para o cadastro (a Qualificação, E132-A)", async ({ page }) => {
+  // Asserção alterada (Pista 3, mordida do #4699, 13/12): /qualificar continua a levar ao cadastro, que agora abre no
+  // Passo 1 (E1436 fatia central: a Qualificação separada morreu).
+  test("/qualificar sem imóvel redireciona para o cadastro, no Passo 1", async ({ page }) => {
     await page.goto("/qualificar", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo/);
-    await expect(page.getByTestId("qualificacao")).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId("qualificacao-depois").click();
+    await expect(page.getByTestId("qualificacao")).toHaveCount(0);
     await noPasso(page, "tipo");
   });
 

@@ -55,6 +55,7 @@ export function EtapaEndereco({ erro }: Props) {
   const e = r.endereco;
   return (
     <>
+    {/* Dúvida 10 do #4587, opção (a) (14/12): como no real, o bloco abre direto no endereço (a frase provisória saiu). */}
     <EnderecoVista
       valores={{
         busca: e.cep ? `${e.rua}, ${e.numero}` : "",

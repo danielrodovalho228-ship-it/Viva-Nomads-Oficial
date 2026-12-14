@@ -23,20 +23,22 @@ const { EtapaFotos } = await import("../../app/(dashboard)/dashboard/imoveis/nov
 
 const nada = () => {};
 const base = { photos: [], setPhotos: nada, cep: "", videoUrl: "", setVideoUrl: nada, videoArquivo: "", setVideoArquivo: nada, iaEstado: "ociosa" };
-const grupoDoVideo = (props: Record<string, unknown>) => {
-  const html = renderToStaticMarkup(h(EtapaFotos as never, { ...base, ...props } as never));
-  const m = html.match(/<details[^>]*data-testid="v2-grupo-video"[^>]*>/);
-  assert.ok(m, "o Passo 2 desenha o grupo do vídeo");
-  return m[0];
-};
+// Asserção alterada (E1436 fatia central, 13/12: no Passo 3 do mockup e1436 o vídeo (opcional) e a análise das fotos ficam abertos): o vídeo é uma secção
+// sempre à vista (nunca um <details> fechado), com ou sem o pedido do "Resolver" — o pedido só rola até ela.
+const desenhar = (props: Record<string, unknown>) => renderToStaticMarkup(h(EtapaFotos as never, { ...base, ...props } as never));
 
-test("V1: com o pedido do assistente (Resolver do vídeo), o grupo do vídeo do Passo 2 nasce aberto", () => {
-  assert.match(grupoDoVideo({ abrirVideo: true }), /\sopen=""/);
+test("V1: com o pedido do assistente (Resolver do vídeo), o vídeo do Passo 3 está à vista", () => {
+  const html = desenhar({ abrirVideo: true });
+  assert.match(html, /<section id="bloco-video"[^>]*data-testid="bloco-video"/);
+  assert.doesNotMatch(html, /data-testid="v2-grupo-video"/);
 });
 
-test("V1 (controle W-1): sem o pedido e sem vídeo a confirmar, o grupo do vídeo fica fechado", () => {
-  assert.doesNotMatch(grupoDoVideo({}), /\sopen/);
-  assert.doesNotMatch(grupoDoVideo({ abrirVideo: false }), /\sopen/);
+test("V1 (controle): sem o pedido o vídeo também está à vista — nunca num grupo fechado", () => {
+  for (const p of [{}, { abrirVideo: false }]) {
+    const html = desenhar(p);
+    assert.match(html, /data-testid="bloco-video"/);
+    assert.doesNotMatch(html, /<details[^>]*data-testid="v2-grupo-video"/);
+  }
 });
 
 test("V2: o Resolver do vídeo liga o estado que o <EtapaFotos> recebe em abrirVideo", () => {
