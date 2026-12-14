@@ -49,10 +49,22 @@ for (const largura of [390, 1280] as const) {
     const texto = await page.evaluate(() => document.body.innerText);
     const faixas = (texto.match(LINHA_DE_FAIXA) ?? []).map((l) => l.replace(/\s+/g, " ").trim());
     // O comparativo com o mercado sai da conta das percentagens (números de terceiros); o resto da página não.
+    // Desconta-se por CONTAGEM, não por recorte de texto: cada percentagem do comparativo tira uma ocorrência igual da
+    // página inteira. Assim, as quebras de linha do innerText do bloco não precisam de bater carácter a carácter com
+    // as do body (um replace que falhasse em silêncio deixaria entrar os números do mercado).
+    const PCT = /\d+(?:,\d+)?\s*%/g;
+    const normaliza = (p: string) => p.replace(/\s+/g, "");
     const comparativo = page.getByTestId("comparativo-curto");
     const textoComparativo = (await comparativo.count()) ? await comparativo.first().innerText() : "";
-    const foraDoComparativo = textoComparativo ? texto.replace(textoComparativo, "") : texto;
-    const percentagens = [...new Set((foraDoComparativo.match(/\d+(?:,\d+)?\s*%/g) ?? []).map((p) => p.replace(/\s+/g, "")))];
+    const restantes = (texto.match(PCT) ?? []).map(normaliza);
+    const doComparativo = (textoComparativo.match(PCT) ?? []).map(normaliza);
+    const naoEncontradas: string[] = []; // verificado depois dos anexos, para a evidência ficar sempre no relatório
+    for (const p of doComparativo) {
+      const i = restantes.indexOf(p);
+      if (i < 0) naoEncontradas.push(p);
+      else restantes.splice(i, 1);
+    }
+    const percentagens = [...new Set(restantes)];
     // A evidência sai antes das asserções: com a página certa ou errada, o print e a ficha ficam no relatório.
     const cookies = await page.context().cookies();
     const ficha = {
@@ -66,6 +78,7 @@ for (const largura of [390, 1280] as const) {
       lidoEm: new Date().toISOString(),
       linhasDeFaixa: faixas,
       percentagensForaDoComparativo: percentagens,
+      percentagensDoComparativo: doComparativo,
     };
     await testInfo.attach(`t9462-ficha-${largura}.json`, { body: JSON.stringify(ficha, null, 2), contentType: "application/json" });
     await testInfo.attach(`t9462-pagina-${largura}.png`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
@@ -73,6 +86,7 @@ for (const largura of [390, 1280] as const) {
     await expect(page.getByTestId("anunciar-taxa-faixas").locator("li")).toHaveText(ESCADA_APROVADA);
     expect(faixas, "as linhas de faixa da página inteira são as quatro aprovadas, uma vez cada").toEqual(ESCADA_APROVADA);
     for (const g of GRANULAR) expect(texto, `nada da tabela granular: ${g}`).not.toMatch(g);
+    expect(naoEncontradas, "cada percentagem do comparativo está também no texto da página").toEqual([]);
     expect(texto, "nenhuma escada concorrente por valor de contrato").not.toMatch(POR_VALOR_DE_CONTRATO);
     expect(texto, "nenhum 5% na página").not.toMatch(CINCO_POR_CENTO);
     expect(percentagens.filter((p) => !PERCENTAGENS_PERMITIDAS.includes(p)), "fora do comparativo, só as percentagens da escada aprovada e da caução").toEqual([]);
