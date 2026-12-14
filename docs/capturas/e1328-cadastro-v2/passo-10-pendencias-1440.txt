@@ -24,7 +24,7 @@ Sair
 10
 . Revisão
 Revise e publique
-Faltam 7 itens para publicar
+Para publicar, falta: 7
 
 2. Fotos
 
@@ -97,7 +97,6 @@ Seu CPF aparece sempre mascarado. Só a equipe de verificação vê o arquivo, e
 
 Revisei as informações. Sei que a inteligência artificial pode errar e que sou responsável pelo que está no anúncio.
 Verificar a identidade
-Para melhorar
 Foto de perfil
 
 Apartamento mobiliado perto da UFU

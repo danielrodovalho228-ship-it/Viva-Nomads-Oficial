@@ -13,7 +13,8 @@ test("/para-proprietarios: og:image da casa no HTML servido, com medidas e texto
   expect(imagens[0]).toMatch(/\/opengraph-image(\?[^"]*)?$/);
   expect(meta("og:image:width")[0]).toBe("1200");
   expect(meta("og:image:height")[0]).toBe("630");
-  expect(meta("og:image:alt")[0]).toBe("Para proprietários: estadias de 1 a 6 meses");
+  // Asserção alterada (aditamento do Gerente de 12/12/2026, auditoria do Astra): antes "estadias de 1 a 6 meses"; a regra diz-se em dias.
+  expect(meta("og:image:alt")[0]).toBe("Para proprietários: estadias de 30 a 180 dias");
   const img = await page.request.get(new URL(imagens[0]).pathname + new URL(imagens[0]).search);
   expect(img.status()).toBe(200);
   expect(img.headers()["content-type"]).toContain("image/png");

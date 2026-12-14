@@ -8,7 +8,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PROTECOES_VIVA, SEGURANCA_SEM_DECLARACAO, VER_BLOCO_PRIVACIDADE, linhasBomSaber } from "./resumos-imovel.ts";
+import { PROTECOES_VIVA, RESUMO_SEGURANCA, SEGURANCA_SEM_DECLARACAO, VER_BLOCO_PRIVACIDADE, linhasBomSaber } from "./resumos-imovel.ts";
 import { linhasPrivacidadePublica } from "./privacidade.ts";
 import { SAMPLE_PROPERTIES } from "../properties.ts";
 
@@ -19,7 +19,10 @@ test("com declaração: a janela não repete as linhas do bloco Privacidade, apo
     assert.ok(bloco.length > 0, p.id);
     for (const l of bloco) assert.ok(!seg.detalhe.includes(l), `${p.id}: "${l}" repetida`);
     assert.deepEqual(seg.detalhe, [...PROTECOES_VIVA, VER_BLOCO_PRIVACIDADE]);
-    assert.match(seg.resumo, /Sem câmeras no interior/, "o resumo de uma linha segue dizendo o declarado");
+    // Asserção alterada (E1454 fatia 2, 12/12): o resumo voltou a aparecer na página (no botão fechado); para não repetir o
+    // bloco Privacidade, é a frase do mockup aprovado, igual com ou sem declaração.
+    assert.equal(seg.resumo, RESUMO_SEGURANCA, p.id);
+    for (const l of bloco) assert.ok(!seg.resumo.includes(l), `${p.id}: "${l}" repetida no resumo`);
   }
 });
 

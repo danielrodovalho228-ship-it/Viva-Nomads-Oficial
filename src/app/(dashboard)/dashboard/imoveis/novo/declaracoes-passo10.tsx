@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Info } from "lucide-react";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
+import { TEXTO_CONVENCAO_NAO_SEI } from "@/lib/anuncio/revisao-etapa10";
 import { COMO_DESCOBRIR_CONVENCAO, OPCOES_CONVENCAO, PERGUNTA_CONVENCAO, type DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
 
 /**
@@ -27,7 +28,7 @@ export function ConvencaoDoCondominio({ valor, onChange }: { valor: DeclaracoesP
       </div>
       {valor.convencao === "unknown" && (
         <p className="mt-2 text-sm text-muted" data-testid="convencao-pendencia">
-          Publica com pendência: confirme com o síndico assim que puder.
+          {TEXTO_CONVENCAO_NAO_SEI}
         </p>
       )}
       {valor.convencao === "no" && (

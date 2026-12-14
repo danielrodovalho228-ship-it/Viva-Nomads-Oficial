@@ -78,8 +78,11 @@ export const INVENTARIO: ItemInventario[] = [
   // E445 item 5: foto ou PDF enviado no chat (bucket privado; só as partes abrem, por URL assinada de 10 min).
   i("mensagens-anexos", "bucket:mensagens-anexos", "foto ou PDF enviado no chat", "conversa entre as partes", DISPUTA),
   i("mensagens_anexos", "public.mensagens_anexos", "caminho, tipo, tamanho e hash do anexo do chat", "ligar o arquivo à mensagem", DISPUTA),
+  // E1470 F1 (0406): as fotos do chamado da estadia (bucket privado; só as duas partes abrem, por URL assinada de 10 min).
+  i("chamados-fotos", "bucket:chamados-fotos", "foto do problema enviada no chamado da estadia", "o proprietário ver o problema e o acerto da saída", DISPUTA),
+  i("service_order_fotos", "public.service_order_fotos", "caminho, tipo e tamanho da foto do chamado e quem a enviou", "ligar a foto ao chamado", DISPUTA),
   i("service_order_messages", "public.service_order_messages", "mensagens de ordem de serviço", "conversa do serviço", DISPUTA),
-  i("conferencia", "bucket:conferencia", "fotos e laudo da conferência de entrada e saída", "prova da conferência", DISPUTA),
+  i("conferencia", "bucket:conferencia", "fotos e laudo da vistoria de entrada e saída", "prova da vistoria", DISPUTA),
   i("conferencia_itens", "public.conferencia_itens", "descrição e caminho da foto da conferência", "prova da conferência", DISPUTA),
   i("conferencia_conforto", "public.conferencia_conforto", "resposta do morador ao padrão mínimo (texto e foto)", "prova da conferência de entrada (59)", DISPUTA),
   // Prompt 62-B1: avaliação do imóvel por avaliador credenciado. Contas is_teste ficam fora das métricas e do rodízio real.

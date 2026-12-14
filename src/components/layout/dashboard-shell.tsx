@@ -15,9 +15,7 @@ import { lerFotoAvatar, gravarFotoAvatar } from "@/lib/foto-avatar-cache";
 import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
 import { FOTO_ATUALIZADA } from "@/components/account/foto-perfil";
 import { salvarModo } from "@/lib/salvar-modo";
-import { createClient } from "@/lib/supabase/client";
-import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
-import { removerPushToken } from "@/lib/data/push-actions";
+import { sairDaCasca } from "@/lib/sessao/sair-da-casca";
 import { EVENTO_AVISO_ASSINATURA } from "@/components/contrato/aviso-assinatura";
 import {
   CONTADORES_VAZIOS,
@@ -40,10 +38,13 @@ import { MenuCascata } from "@/components/layout/menu-cascata";
 import { ANUNCIAR, destinoForaDoPapel, menuDoPainel } from "@/config/menu-painel";
 import { barraAdminPara, MINHA_CONTA_ADMIN } from "@/config/menu-admin";
 import { PapelAtivo, SeloEquipe } from "@/components/layout/papel-ativo";
-import { isFlowRoute, papelDaBarra } from "@/lib/nav-mobile";
+import { papelDaBarra, tituloDaTelaApp } from "@/lib/nav-mobile";
 import { ProvedorContaDaCasca } from "@/components/account/conta-da-casca";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
-import { MenuConta, Sino, SubabasPainel, TopoPainel, prefixoPapel } from "@/components/layout/topo-dono";
+import { SubabasPainel } from "@/components/layout/topo-dono";
+import { MenuUnicoDaCasca } from "@/components/menu-unico/menu-unico-da-casca";
+import { modoDaVisaoGeral } from "@/lib/menu-unico/menu-unico";
+import { PROGRAMA_INDICACAO } from "@/lib/flags";
 import { abasDoPapelPainel, itensDaEquipe, type ItemConta } from "@/config/abas-painel";
 import { contaDaCasca } from "@/lib/conta/menu-conta-casca";
 import { cn } from "@/lib/utils";
@@ -244,6 +245,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     await salvarModo(alvo).catch(() => {});
     window.location.assign("/dashboard");
   }
+  // E1427 produção (mapa do menu): cada "Visão geral" leva ao Início do SEU papel (/dashboard?modo=…). O toque no menu
+  // grava o modo ali mesmo (menu-unico-da-casca); quem CHEGA por endereço (página pública com sessão, link guardado)
+  // monta a casca e tem o modo acertado aqui, uma vez, com a troca do interruptor. Lê window.location (sem Suspense).
+  useEffect(() => {
+    const alvo = modoDaVisaoGeral(`${window.location.pathname}${window.location.search}`);
+    if (alvo) void irParaModo(alvo);
+  }, []);
   const badges = { "admin-documentos": docsPendentes, "admin-agentes": aprovacoesPendentes, "contratos-inquilino": contratosParaAssinar, "propostas-inquilino": propostasAguardando };
 
   // Guarda de rota por papel (B1). Ao abrir por URL/deep-link uma tela exclusiva
@@ -278,23 +286,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [admin, setDemoOn]);
 
   async function handleSignOut() {
-    // Celular compartilhado: apaga o token de push DESTE aparelho antes de sair,
-    // senão o próximo usuário receberia as notificações desta conta. Best-effort.
-    try {
-      const t = localStorage.getItem("vn-push-token");
-      if (t) {
-        removerPushToken(t).catch(() => {});
-        localStorage.removeItem("vn-push-token");
-      }
-    } catch {
-      /* localStorage indisponível: segue o logout */
-    }
-    // Encerra a sessão TAMBÉM no Supabase. E1321: pela saída de facto do E1319 — os cookies saem sem rede, e só
-    // depois a store e a navegação. E391 (1): só ESTE aparelho; "Sair de todos os aparelhos" fica em Conta → Segurança.
-    const supabase = createClient();
-    if (supabase) await sairDeFacto(supabase.auth);
-    signOut();
-    router.push("/");
+    // E1427: a mesma sequência do Sair nas páginas públicas (lib/sessao/sair-da-casca): token de push deste aparelho,
+    // saída de facto (E1321), store e página inicial.
+    await sairDaCasca(signOut, (href) => router.push(href));
   }
 
   /**
@@ -336,9 +330,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // painel do parceiro em todas as páginas das contas de parceiro aprovado.
   const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel });
   const comContrato = estadiaAtiva || contratosParaAssinar > 0;
-  // E1404 (Daniel, 11/12): no celular o topo do painel sai — a barra de baixo leva a Conta (com o selo dos avisos). Fica no
-  // /admin (sem barra de baixo; o ☰ é a única navegação) e nas telas de fluxo (sem barra de baixo, o topo é a volta).
-  const semTopoNoCelular = !!papelTopo && !isFlowRoute(pathname);
+  // E1427 (Daniel, 11/12 — menu único): fora do /admin, a faixa curta (sino · nome da tela · foto · ≡) fica em TODAS as
+  // telas, no celular e no computador, e o ≡ abre o painel pela direita com tudo o que a conta tem (a Conta incluída). A
+  // barra de baixo fica só com os botões de trabalho. O /admin mantém a sua estrutura (barra lateral e ☰ à esquerda).
   const abasTopo = abasDoPapelPainel(papelTopo, { comContrato });
   const aoAcaoConta = (acao: NonNullable<ItemConta["acao"]>) => {
     if (acao === "sair") handleSignOut();
@@ -350,11 +344,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   ) : (
     <SeloEquipe nome={nomeAvatar} foto={fotoNav} itens={itensDaEquipe()} onAcao={aoAcaoConta} />
   );
-  const contaCelular = papelTopo ? (
-    <div className="flex items-center gap-1">
-      <Sino px={`${prefixoPapel(papelTopo)}-celular`} />
-      <MenuConta px={prefixoPapel(papelTopo)} nome={nomeAvatar} foto={fotoNav} itens={itensConta} onAcao={aoAcaoConta} compacto />
-    </div>
+  const menuUnico = papelTopo ? (
+    <MenuUnicoDaCasca
+      nome={nomeAvatar}
+      foto={fotoNav}
+      conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
+      titulo={tituloDaTelaApp(pathname, abasTopo)}
+      contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
+    />
   ) : null;
 
   const sidebar = (
@@ -434,31 +431,32 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden print:overflow-visible">
         {/* Topbar mobile (logo + menu) */}
         {/* Modo app: cabeçalho curto (voltar + título), no lugar do topo do site. */}
-        <AppHeader direita={<>{contaCelular ?? papelChip}{chipModo}</>} abas={abasTopo} />
+        {/* E1427: fora do /admin, a faixa do menu único (a mesma no site e no app). No /admin, o cabeçalho da equipe. */}
+        {menuUnico ?? <AppHeader direita={<>{papelChip}{chipModo}</>} abas={abasTopo} />}
+        {/* O interruptor do modo demonstração (só o admin o vê) fica debaixo da faixa, fora do desenho dela. */}
+        {menuUnico && <div className="flex justify-end px-4 pt-2 empty:hidden print:hidden">{chipModo}</div>}
 
-        {papelTopo && (
-          <TopoPainel papel={papelTopo} abas={abasTopo} pathname={pathname} nome={nomeAvatar} foto={fotoNav} itensConta={itensConta} onAcao={aoAcaoConta} />
-        )}
-        <div className={cn("web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden", papelTopo && "lg:hidden", semTopoNoCelular && "max-md:hidden")} data-testid="topo-celular">
+        {/* O topo da equipe (/admin): logo, selo e o ☰ da gaveta. Fora do /admin, a faixa do menu único (acima). */}
+        {!papelTopo && (
+        <div className="web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden" data-testid="topo-celular">
           {/* E1046: `min-h-11` dá os 44 px à própria âncora (eram 32); o símbolo e o nome ficam centrados nela, e a barra
               tem 64 px, por isso o desenho não muda. É o mesmo conserto do E960 no logo do site público. */}
           <Logo prefetch={false} className="min-h-11 lg:hidden" />
           <div className="flex items-center gap-2">
-            {contaCelular ?? papelChip}
+            {papelChip}
             {chipModo}
-            {/* Só na área da equipe: o menu lateral (no resto, a barra de baixo e a Conta no avatar — MENUS-5). */}
-            {!papelTopo && (
-              <button
-                className="grid h-10 w-10 place-items-center rounded-lg text-forest lg:hidden"
-                onClick={() => setOpen(true)}
-                aria-label="Abrir menu"
-                data-testid={naAreaAdmin ? "admin-abrir-menu" : undefined}
-              >
-                <Menu className="h-6 w-6" />
-              </button>
-            )}
+            {/* Só na área da equipe: o menu lateral. */}
+            <button
+              className="grid h-10 w-10 place-items-center rounded-lg text-forest lg:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Abrir menu"
+              data-testid={naAreaAdmin ? "admin-abrir-menu" : undefined}
+            >
+              <Menu className="h-6 w-6" />
+            </button>
           </div>
         </div>
+        )}
 
         {/* E73 (QA 24/10): nas telas da equipe (/admin), "‹ Voltar ao site" fica à vista. E176 (D3): a navegação da equipe tem
             UM caminho só — o hambúrguer do topo abre a gaveta (saiu o segundo botão de menu). E784 (reprovado a 1920 px): a
@@ -480,7 +478,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <main key={mode} id="conteudo" tabIndex={-1} data-painel-main className="mode-transition min-w-0 flex-1 outline-none p-4 pb-[calc(var(--folga-flutuante-celular)+env(safe-area-inset-bottom))] sm:p-8 sm:pb-(--folga-flutuante) lg:overflow-y-auto lg:scroll-pb-28 print:overflow-visible" data-tela-aba={TELAS_DE_ABA.includes(pathname.replace(/\/+$/, "")) ? "" : undefined}>
           {papelTopo && <SubabasPainel papel={papelTopo} abas={abasTopo} pathname={pathname} />}
           {/* E444 item 4: crítico não resolvido = faixa no topo, com o botão da ação (some quando a ação é feita). */}
-          {papelTopo && <FaixaCritico pathname={pathname} />}
+          {papelTopo && <FaixaCritico pathname={pathname} modo={mode === "owner" ? "owner" : "tenant"} />}
           {/* E720: o "← Voltar" padrão de toda tela interna (menos as que já têm o próprio). */}
           <VoltarPainel />
           {/* E1404: a tela Conta mostra os atalhos do avatar (modo, Parceiro, Ajuda, Painel admin) — os mesmos da casca. */}

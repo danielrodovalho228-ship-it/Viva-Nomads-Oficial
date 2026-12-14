@@ -23,7 +23,8 @@ const bruta = readFileSync(PAGINA, "utf8");
 const f = fonteSemComentarios(bruta);
 
 const REQUISITOS = [
-  "Identidade verificada na Viva.",
+  // Asserção alterada (varredura pública de 12/12/2026, ordem do Daniel: a verificação de identidade está em preparação e não funciona para contas reais): antes "Identidade verificada na Viva.".
+  "Identidade verificada na Viva, quando a verificação estiver disponível (está em preparação).",
   "CNPJ válido (a Viva só trabalha com parceiros que têm CNPJ; CPF não é aceito).",
   "Experiência comprovada em avaliação de imóveis (portfólio, referência ou link).",
   "Aceite do código de conduta da avaliação.",

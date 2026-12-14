@@ -7,6 +7,8 @@ import { numBR } from "@/lib/utils";
 import { iniciais, corAvatar } from "@/lib/avatar";
 import { AVISO_EXEMPLO, type AvaliacaoExemplo } from "@/config/exemplo-proprietarios";
 import { SeloExemplo } from "@/components/property/selo-exemplo";
+import { AbreFecha } from "@/components/ui/abre-fecha";
+import { maisRecentesPrimeiro } from "@/lib/anuncio/abre-fecha";
 
 const MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 const mesAno = (aaaamm: string) => `${MESES[Number(aaaamm.slice(5, 7)) - 1] ?? ""} ${aaaamm.slice(0, 4)}`.trim();
@@ -60,12 +62,24 @@ function CartaoAvaliacao({ a }: { a: AvaliacaoExemplo }) {
   );
 }
 
+/** Grade par (varredura 04/11): com número ímpar, a última avaliação ocupa a linha inteira. */
+function GradeExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo[] }) {
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
+      {avaliacoes.map((a) => (
+        <CartaoAvaliacao key={`${a.autor}-${a.mes}`} a={a} />
+      ))}
+    </div>
+  );
+}
+
 /**
  * Avaliações ILUSTRATIVAS dos anúncios de exemplo (prompt 9). Sempre com o selo "Anúncio de exemplo"
  * e o aviso; nunca entram no JSON-LD nem na média de anúncio real.
  */
 export function AvaliacoesExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo[] }) {
   const media = avaliacoes.reduce((s, a) => s + a.nota, 0) / avaliacoes.length;
+  const { aVista, resto } = maisRecentesPrimeiro(avaliacoes, (a) => a.mes);
   return (
     <section aria-labelledby="avaliacoes-title" data-testid="avaliacoes-exemplo">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -80,12 +94,18 @@ export function AvaliacoesExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo
         <ComoFuncionamAvaliacoes />
       </div>
       <p className="mt-2 text-sm text-muted">{AVISO_EXEMPLO}</p>
-      {/* Grade par (varredura 04/11): com número ímpar, a última avaliação ocupa a linha inteira. */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
-        {avaliacoes.map((a) => (
-          <CartaoAvaliacao key={`${a.autor}-${a.mes}`} a={a} />
-        ))}
-      </div>
+      {/* E1454 fatia 2 (mockup aprovado): as duas mais recentes à vista; as outras abrem em "Ver todas as avaliações". */}
+      <GradeExemplo avaliacoes={aVista} />
+      {resto.length > 0 && (
+        <AbreFecha
+          className="mt-2"
+          titulo="Ver todas as avaliações"
+          resumo="As duas mais recentes ficam à vista. As outras abrem aqui."
+          testidBotao="avaliacoes-ver-todas"
+        >
+          <GradeExemplo avaliacoes={resto} />
+        </AbreFecha>
+      )}
       <div className="mt-4">
         <button
           type="button"

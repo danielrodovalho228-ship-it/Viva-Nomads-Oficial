@@ -23,7 +23,12 @@ test("a porta vem logo depois da saudação, antes do bloco de dados, na página
 test("a porta mostra a Peça na Viva do papel em uso; nenhuma Peça fica no fim do Início", () => {
   const v = ler(`${D}/visao-geral-client.tsx`);
   const porta = v.slice(v.indexOf("export function InicioPorta"), v.indexOf("export function PecaNaVivaMorador"));
-  assert.match(porta, /mode === "owner" \? <InicioDonoPeca \/> : <PecaNaVivaMorador \/>/);
+  // Asserção alterada (E1467, 12/12): o Início do morador abre com a decisão; a porta do morador vem logo a seguir, no
+  // bloco de dados (ainda no 1.º ecrã). A do dono continua na casca.
+  assert.match(porta, /if \(demo \|\| mode !== "owner"\) return null;/);
+  assert.match(porta, /<InicioDonoPeca \/>/);
+  const morador = v.slice(v.indexOf('data-testid="inicio-so-morador"'), v.indexOf("data-testid=\"inicio-morador\""));
+  assert.ok(morador.indexOf("<CartaoDecisao ") >= 0 && morador.indexOf("<CartaoDecisao ") < morador.indexOf("<PecaNaVivaMorador />"), "a decisão antes da porta");
   const tenant = v.slice(v.indexOf("function TenantDashboard"), v.indexOf("function DraftPendingCard"));
   assert.doesNotMatch(tenant, /inicio-morador-peca/);
   const c = ler("src/components/painel/inicio-dono.tsx");
