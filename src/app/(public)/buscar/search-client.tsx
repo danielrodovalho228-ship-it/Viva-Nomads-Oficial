@@ -976,7 +976,7 @@ export function SearchClient({
                       ? `Ainda não temos imóvel para essa busca em ${localDoTitulo}.`
                       : "Ainda não há imóveis para esta busca"}
                   </p>
-                  <ConviteCidade texto={locationQuery} />
+                  <ConviteCidade texto={locationQuery} semDesenho />
                 </>
               )}
               <p className="mt-1 max-w-md text-sm text-muted">

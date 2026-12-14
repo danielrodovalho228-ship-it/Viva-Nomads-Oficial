@@ -5307,6 +5307,24 @@
         "t85-conferencia-entrada-saida"
       ]
     },
+    "src/lib/data/configuracoes-actions.ts#getIdiomaApp": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
+      ]
+    },
+    "src/lib/data/configuracoes-actions.ts#setIdiomaApp": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
+      ]
+    },
     "src/lib/data/confirmacao-dinheiro-actions.ts#enviarCodigoDeDinheiro": {
       "personas": [
         "proprietario"

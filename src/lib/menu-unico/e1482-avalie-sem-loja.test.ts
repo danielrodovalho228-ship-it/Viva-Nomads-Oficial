@@ -76,7 +76,8 @@ test("desenhada sem a chave (hoje, em produção e na prévia): nenhum link para
     assert.match(html, /<button[^>]*disabled=""[^>]*data-testid="avalie-agora"[^>]*>Avaliar agora<\/button>/);
     assert.match(html, /data-testid="avalie-sem-loja">O aplicativo da Viva ainda não está na loja\./);
     assert.doesNotMatch(html, /Ao tocar em Avaliar agora/);
-    assert.match(html, /Gostas da Viva\?/, "o resto da tela fica igual");
+    // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você", nunca "tu"; o título da tela muda de pessoa.
+    assert.match(html, /Você gosta da Viva\?/, "o resto da tela fica igual");
   }
 });
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Panel } from "@/components/dashboard/primitives";
+import { SkeletonLinhas } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { minhasSessoes } from "@/lib/data/sessoes-actions";
 import { duasEtapasDe, emailConfirmadoDe, estadoDeRelance, outrasSessoesDe, TITULO_RELANCE, type EntradaRelance } from "@/lib/seguranca/estado-relance";
@@ -31,10 +32,11 @@ export function EstadoDeRelance() {
     };
   }, []);
 
+  // E1490: a carga não escreve "Carregando…" (t361 C6); um bloco sem texto no lugar das três linhas.
   if (!entrada)
     return (
       <Panel title={TITULO_RELANCE} data-testid="estado-relance" aria-busy>
-        <p className="text-sm text-muted">Carregando…</p>
+        <SkeletonLinhas linhas={3} />
       </Panel>
     );
 

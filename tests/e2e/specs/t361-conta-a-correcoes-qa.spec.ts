@@ -216,7 +216,10 @@ test.describe("T361 — CONTA-A: correções do QA (C1–C7)", () => {
     await p.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
     await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(p.getByRole("button", { name: "Salvar alterações" }).locator("visible=true")).toHaveCount(1);
-    await expect(p.getByTestId("seu-perfil-publico")).toHaveCount(0);
+    // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, 0 cartões "Seu perfil público" no
+    // Perfil; agora exatamente 1, no bloco "Como os outros veem você" (cada conteúdo continua uma vez).
+    await expect(p.getByTestId("seu-perfil-publico")).toHaveCount(1);
+    await expect(p.getByTestId("perfil-como-te-veem").getByTestId("seu-perfil-publico")).toHaveCount(1);
     await expect(p.locator('[data-testid="espelho-perfil"]:visible')).toHaveCount(1);
     const titulos = await p.getByTestId("perfil-tela").locator("h2:visible, h3:visible").allInnerTexts();
     expect(titulos).not.toContain("Seu perfil");

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirConta, abrirGrupo, abrirMenu, contagemDoSino, destinoDoMenu, faixa } from "../fixtures/menu-unico";
+import { abrirConta, abrirMenu, contagemDoSino, destinoDoMenu, faixa } from "../fixtures/menu-unico";
 
 /*
   T905 — E496 (guarda, sessão real): vindo de /dashboard/notificacoes#avisos, o PRIMEIRO toque em "Início" leva ao
@@ -36,13 +36,10 @@ test.describe("T905 — E496: Início navega no primeiro clique vindo dos avisos
         // Asserção alterada (E1427): no computador, o Início do ≡ (o topo de abas saiu); no celular, o da barra de baixo.
         // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o
         // Início era um item direto do ≡; agora é a "Visão geral" dentro de "Ferramentas do morador" (o mesmo /dashboard).
-        if (w === 1280) {
-          await abrirMenu(p);
-          await abrirGrupo(p, "ferramentas-morador");
-        }
-        // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): a Visão geral do morador é
-        // /dashboard?modo=morador (grava o modo e abre o Início, o mesmo /dashboard); a barra do celular segue em /dashboard.
-        const alvo = w === 1280 ? "/dashboard?modo=morador" : "/dashboard";
+        // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): o Início volta a ser um item direto do ≡ (o Início único, /dashboard,
+        // sem ?modo=); antes, a "Visão geral" de "Ferramentas do morador" (/dashboard?modo=morador).
+        if (w === 1280) await abrirMenu(p);
+        const alvo = "/dashboard";
         const inicio = w === 1280 ? destinoDoMenu(p, alvo).first() : p.getByRole("link", { name: "Início", exact: true }).locator("visible=true").first();
         await expect(inicio).toHaveAttribute("href", alvo);
         if (w === 390) await inicio.tap();

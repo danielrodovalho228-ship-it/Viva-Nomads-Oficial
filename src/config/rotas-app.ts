@@ -79,6 +79,11 @@ export const ROTAS_APP: Regra[] = [
   ramo("/dashboard/assinatura"),
   ramo("/dashboard/fechamento"),
   ramo("/dashboard/conta"), // perfil
+  // E1427 (ordem do Gerente, 14/12): as quatro telas do fim do menu único; dentro do app abriam o aviso "Esta parte fica no site".
+  exato("/dashboard/fale-com-a-viva"),
+  exato("/dashboard/avalie-o-aplicativo"),
+  exato("/dashboard/configuracoes"),
+  exato("/dashboard/sair"),
   ramo("/admin"), // Equipe (Central dos agentes): o servidor devolve 404 a quem não é admin
   exato("/excluir-conta"), // as lojas exigem excluir a conta DENTRO do app
   exato("/privacidade"),

@@ -52,10 +52,11 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     // Ferramentas do proprietário, lado a lado; o que é de morador (Meus pedidos, A minha estadia…) continua dentro de um
     // grupo FECHADO ao abrir o menu — nenhum destino de morador à vista sem pedir.
     const grupos = await painel.getByTestId("mu-lista").locator('[data-testid^="mu-grupo-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-    expect(grupos.indexOf("mu-grupo-ferramentas-morador")).toBe(0);
-    expect(grupos.indexOf("mu-grupo-ferramentas-proprietario")).toBe(1);
-    await expect(painel.getByTestId("mu-grupo-ferramentas-morador")).toHaveAttribute("aria-expanded", "false");
-    await expect(painel.getByTestId("mu-filhos-ferramentas-morador")).toHaveCount(0);
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): os grupos da v3.1 na ordem da lista única — Minha moradia, Meus imóveis,
+    // Contratos e dinheiro —; o que é de morador continua dentro de Minha moradia, FECHADO ao abrir o menu.
+    expect(grupos.slice(0, 3)).toEqual(["mu-grupo-moradia", "mu-grupo-imoveis", "mu-grupo-dinheiro"]);
+    await expect(painel.getByTestId("mu-grupo-moradia")).toHaveAttribute("aria-expanded", "false");
+    await expect(painel.getByTestId("mu-filhos-moradia")).toHaveCount(0);
     await page.screenshot({ path: `${SAIDA}/t459-menu-1280.png` });
     await page.keyboard.press("Escape");
     await expect(painel).toBeHidden();
@@ -85,7 +86,8 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await expect(page.getByTestId("topo-dono")).toHaveCount(0);
     await expect(barraDeBaixo(page)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
     // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-    await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
+    // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+    await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
     // MENUS-5: no celular as subabas também aparecem (é o caminho para Caução, Recibos, Propostas…).
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("subabas-dono").filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });
