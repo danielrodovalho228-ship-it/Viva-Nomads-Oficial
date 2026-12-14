@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { NOTA_CAUCAO, REGRAS_CAUCAO_VISIVEIS, SEGURO_FIANCA } from "@/lib/ferramentas/garantia-tela";
@@ -28,6 +29,9 @@ function demoContratos(exemplos: readonly DemoContract[]): ContratoParaCaucao[] 
  */
 export function GarantiasClient({ contratos, temContratoDeMorador = false }: { contratos: ContratoView[]; temContratoDeMorador?: boolean }) {
   const { on: demoOn } = useDemoMode();
+  // F0-5 (Pista 4, 14/12): dentro de Ferramentas (tela 17), sem o vazio ilustrado nem "Como funciona a caução" — as
+  // regras já estão à vista no cartão. Em /dashboard/garantias, tudo como estava (o t1716 lê o acordeão de lá).
+  const naFerramenta = (usePathname() ?? "").startsWith("/dashboard/ferramentas/");
   // E980: os exemplos chegam sob demanda (só com a demonstração ligada).
   const exemplos = useExemplos(demoOn);
   const linhas = useMemo(() => linhasCaucaoPorBloco(demoOn ? demoContratos(exemplos?.DEMO_CONTRACTS ?? []) : contratos), [demoOn, exemplos, contratos]);
@@ -54,7 +58,11 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
         </Panel>
       </div>
 
-      {linhas.length === 0 ? (
+      {linhas.length === 0 && naFerramenta ? (
+        <p className="mb-4 text-sm text-muted" data-testid="caucao-vazio">
+          Nenhuma caução nos seus contratos ainda.
+        </p>
+      ) : linhas.length === 0 ? (
         <EmptyState
           ilustracao="seguranca"
           title="Nenhuma caução ainda"
@@ -128,6 +136,7 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
         </Panel>
       )}
 
+      {!naFerramenta && (
       <details className="mt-6 rounded-xl border border-line bg-white p-4 text-sm text-ink" data-testid="caucao-como-funciona">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Como funciona a caução</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4 text-muted">
@@ -139,6 +148,7 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
           <li>O dinheiro da caução nunca fica com a plataforma: o morador paga direto a você.</li>
         </ul>
       </details>
+      )}
     </>
   );
 }

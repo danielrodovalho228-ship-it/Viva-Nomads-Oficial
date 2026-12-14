@@ -1,5 +1,7 @@
 "use client";
 
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
+
 import { useState } from "react";
 import Link from "next/link";
 import { PageTitle } from "@/components/dashboard/primitives";
@@ -24,7 +26,7 @@ export function MobiliaClient() {
 
   return (
     <>
-      <PageTitle title="Retorno da mobília" subtitle="Quanto custa mobiliar e em quantos meses o valor mensal a mais paga a mobília. Refaça a conta quando quiser." />
+      <PageTitle title={nomeDaFerramenta("/dashboard/mobilia")} subtitle="Quanto custa mobiliar e em quantos meses o valor mensal a mais paga a mobília. Refaça a conta quando quiser." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="space-y-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-campos">
           <fieldset>

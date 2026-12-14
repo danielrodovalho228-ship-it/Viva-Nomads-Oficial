@@ -1,10 +1,11 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import { Flame } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { CTX_SEGURO, SEGURO_EM_ESTRUTURACAO } from "@/lib/ferramentas/paginas";
 import { AviseSeguro } from "./avise-seguro";
 
-export const metadata: Metadata = { title: "Seguro incêndio", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/seguro-incendio"), robots: { index: false, follow: false } };
 
 /**
  * E1472 (1): o Seguro incêndio ganha a sua página (tela 20 dos mockups unidos), com o estado em estruturação. O título e
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Seguro incêndio", robots: { index: 
 export default function SeguroIncendioPage() {
   return (
     <div data-testid="seguro-incendio">
-      <PageTitle title="Seguro incêndio" subtitle={CTX_SEGURO} />
+      <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/seguro-incendio")} subtitle={CTX_SEGURO} />
       <Panel>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700" aria-hidden>

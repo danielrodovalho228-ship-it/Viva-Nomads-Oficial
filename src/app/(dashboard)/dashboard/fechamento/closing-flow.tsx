@@ -501,8 +501,10 @@ export function ClosingFlow({
             </div>
           )}
           {/* Stepper (passos alcançados são clicáveis — A4).
-              Rola no mobile; quebra em linhas no desktop (sem scroll horizontal). */}
-          <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
+              Rola no mobile; quebra em linhas no desktop (sem scroll horizontal).
+              F0-1 (Pista 4, 14/12): `relative` na faixa e em cada passo — o porquê sr-only (absoluto) fica dentro da
+              rolagem; sem isso escapava e alargava a página a 390 px. */}
+          <div className="relative mb-6 flex items-center gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {STEPS.map((s, i) => {
           const reachable = i <= maxReached || (i === PASSO_RESUMO && RESUMO_ACESSIVEL);
           // E1472 (7): o passo desativado diz o porquê (o passo que falta concluir antes dele).
@@ -516,7 +518,7 @@ export function ClosingFlow({
               title={porque ?? undefined}
               aria-describedby={porque ? `passo-porque-${i}` : undefined}
               className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap transition-colors",
+                "relative flex items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap transition-colors",
                 i === step
                   ? "bg-forest text-white"
                   : i < step

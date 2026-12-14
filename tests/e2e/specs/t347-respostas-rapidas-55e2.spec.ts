@@ -106,6 +106,8 @@ test.describe("T347 — Prompt 55-E2: respostas rápidas e mensagens programadas
     test.setTimeout(120_000);
     const d = await abrir(browser, dono.email, 390);
     await d.goto("/dashboard/respostas-rapidas", { waitUntil: "domcontentloaded" });
+    // ASSERÇÃO ALTERADA (F0-4, Pista 4, 14/12): a tela abre na lista; o formulário abre com "Nova resposta rápida".
+    await d.getByTestId("resposta-nova").click({ timeout: 30_000 });
     await d.getByTestId("resposta-titulo").fill("Chegada");
     await d.getByTestId("resposta-texto").fill("Me chama no (34) 99876-5432 que eu explico.");
     await d.getByTestId("resposta-salvar").click();

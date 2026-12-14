@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 
 /*
@@ -7,4 +8,4 @@ import type { Metadata } from "next";
 */
 export { default } from "../../verificacao/page";
 
-export const metadata: Metadata = { title: "Verificação de identidade", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/verificacao-de-identidade"), robots: { index: false, follow: false } };

@@ -1,13 +1,14 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
+import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { getMeusContratos } from "@/lib/data/contratos-actions";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
 import { CTA_PROGRAMADAS, CTX_PROGRAMADAS, HREF_CONTRATOS, NOTA_PROGRAMADAS, SECAO_PROGRAMADAS, linhasProgramadas } from "@/lib/ferramentas/programadas-tela";
 
-export const metadata: Metadata = { title: "Mensagens programadas", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/mensagens-programadas"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 /**
@@ -18,7 +19,7 @@ export default async function MensagensProgramadasFerramentaPage() {
   const contratos = await getMeusContratos({ exigir: true });
   return (
     <div data-testid="ferramenta-mensagens-programadas">
-      <PageTitle title="Mensagens programadas" subtitle={CTX_PROGRAMADAS} />
+      <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/mensagens-programadas")} subtitle={CTX_PROGRAMADAS} />
       {/* E1480 (tela 22): a tabela das três mensagens, sempre à vista, com ou sem estadia. */}
       <Panel title={SECAO_PROGRAMADAS} className="mb-4" data-testid="programadas-tabela">
         <dl className="divide-y divide-divisor text-sm">
@@ -31,14 +32,8 @@ export default async function MensagensProgramadasFerramentaPage() {
         </dl>
         <p className="mt-2 text-xs text-muted">{NOTA_PROGRAMADAS}</p>
       </Panel>
-      {contratos.length === 0 ? (
-        <EmptyState
-          ilustracao="contrato"
-          title="Nenhuma estadia ainda"
-          text="As mensagens programadas nascem com o contrato de cada estadia."
-          action={null}
-        />
-      ) : (
+      {/* F0-5 (Pista 4, 14/12): sem o estado vazio ilustrado — a tabela das 3 mensagens já diz tudo. */}
+      {contratos.length > 0 && (
         <ul className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="programadas-estadias">
           {contratos.map((c) => (
             <li key={c.id}>

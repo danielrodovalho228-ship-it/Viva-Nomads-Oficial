@@ -143,7 +143,7 @@ export function RespostasTela({ inicial }: { inicial: RespostaRapida[] }) {
           <Button type="submit" variant="primary" disabled={pendente || cheio} data-testid="resposta-salvar">
             Salvar
           </Button>
-          {(edicao.id || (aberto && inicial.length > 0)) && (
+          {(edicao.id || aberto) && (
             <button
               type="button"
               onClick={() => {

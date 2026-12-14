@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle } from "@/components/dashboard/primitives";
@@ -6,7 +7,7 @@ import { interessadosParaProposta, listarPropostas } from "@/lib/data/propostas-
 import { linhasOrcamentos, CTX_ORCAMENTOS, REGRA_ORCAMENTOS, SEM_ORCAMENTOS } from "@/lib/ferramentas/orcamentos-tela";
 import { NovoOrcamento } from "./novo-orcamento";
 
-export const metadata: Metadata = { title: "Orçamentos", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/orcamentos"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 /**
@@ -19,7 +20,7 @@ export default async function OrcamentosFerramentaPage() {
   const linhas = linhasOrcamentos(propostas);
   return (
     <div data-testid="ferramenta-orcamentos">
-      <PageTitle title="Orçamentos" subtitle={CTX_ORCAMENTOS} />
+      <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/orcamentos")} subtitle={CTX_ORCAMENTOS} />
       <div className="rounded-xl border border-sage-200 bg-white" data-testid="orcamentos-lista">
         {linhas.length === 0 ? (
           <p className="p-4 text-sm text-muted" data-testid="orcamentos-vazio">

@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import { Download } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
@@ -9,7 +10,7 @@ import { hojeBR } from "@/lib/utils";
 import { anoDosRecibos } from "@/lib/ferramentas/dia-a-dia";
 import { GraficoMeses } from "@/components/ferramentas/graficos";
 
-export const metadata: Metadata = { title: "Resumo do mês", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/resumo-do-mes"), robots: { index: false, follow: false } };
 
 const campo = "h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink";
 
@@ -30,7 +31,7 @@ export default async function ResumoDoMesPage({ searchParams }: { searchParams: 
   const opcoesMes = [...new Set([mes, mesAtual, ...meses])].sort().reverse();
   return (
     <div data-testid="resumo-do-mes">
-      <PageTitle title="Resumo do mês" />
+      <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/resumo-do-mes")} />
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3" data-testid="resumo-filtro">
         <label className="block min-w-48 text-sm">
           <span className="mb-1 block font-medium text-ink">Mês</span>
