@@ -1,6 +1,6 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { confirmarPadraoMinimo, naParteComodidades, noPasso } from "../fixtures/cadastro";
 import { VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
 
@@ -138,6 +138,8 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
     await expect(page.getByTestId("v2-publicar-motivo").or(page.getByTestId("v2-publicar-motivo-rodape")), "nada mais falta para publicar").toHaveCount(0);
     await publicar.click();
     await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
+    // Central, fatia 1b: o anúncio novo foi para a revisão; a Central aprova e ele vai ao ar.
+    await aprovarPelaCentral(ids.imovel!);
     const { data: pub } = await adm().from("properties").select("status").eq("id", ids.imovel!).single();
     expect(pub!.status).toBe("active");
     expect(await confirmadosNoBanco(ids.imovel!)).toBe(12);

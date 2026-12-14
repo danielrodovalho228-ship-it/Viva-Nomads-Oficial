@@ -19,6 +19,7 @@ import {
   publicarPeloEditor,
   statusDoImovel,
   tornarContratoVigente,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 import { CHAVES_CONFORTO, ITENS_CONFORTO } from "../../../src/config/conforto-minimo";
 
@@ -174,6 +175,8 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await page.getByTestId("conforto-salvar").click();
     await expect(page.getByTestId("conforto-resultado")).toHaveText("Padrão mínimo confirmado.", { timeout: 20_000 });
     await publicarPeloEditor(page, ids.novo!);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(ids.novo!);
     await expect.poll(() => statusDoImovel(ids.novo!), { timeout: 30_000 }).toBe("active");
     await page.context().close();
   });

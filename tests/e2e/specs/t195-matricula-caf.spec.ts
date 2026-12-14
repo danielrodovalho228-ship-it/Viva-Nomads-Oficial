@@ -16,6 +16,7 @@ import {
   novaSenha,
   publicarPeloEditor,
   statusDoImovel,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 import { abrirNoEndereco, irParaAntesDePublicar, voltarAte } from "../fixtures/cadastro";
 
@@ -175,6 +176,8 @@ test.describe("T195 — matrícula + CAF", () => {
     expect(JSON.stringify(corpo)).not.toMatch(/00\.000-LAB|Cartório|(?<!\d)\d{11}(?!\d)/);
 
     await publicarPeloEditor(page, imovel);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(imovel);
     await expect.poll(() => statusDoImovel(imovel), { timeout: 20_000 }).toBe("active");
 
     const api = await page.request.get("/api/properties");

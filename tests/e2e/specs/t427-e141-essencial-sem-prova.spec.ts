@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel, aprovarPelaCentral } from "../fixtures/laboratorio";
 
 /*
   T427 — E141 (levantamento do Daniel, 25/10; correção na Pista A). O dono no plano Essencial publica SEM foto de prova:
@@ -31,7 +31,9 @@ test.describe("T427 — E141: Essencial publica sem foto de prova", () => {
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await publicarPeloEditor(page, ids.imovel!);
-    await expect(page.getByTestId("prontidao")).toHaveText("Anúncio publicado", { timeout: 20_000 });
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await expect(page.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 20_000 });
+    await aprovarPelaCentral(ids.imovel!);
     expect(await statusDoImovel(ids.imovel!)).toBe("active");
     await page.context().close();
   });
