@@ -14,7 +14,6 @@ import {
   TEXTO_REGRA_DOCUMENTO_FISCAL,
   TEXTO_SE_O_PRAZO_PASSAR,
   assinaturasDoContrato,
-  documentoFiscalDeQuemRecebe,
   entradaDoContrato,
   lembreteCabe,
   podeLembrar,
@@ -147,29 +146,22 @@ export interface PagamentoConfirmado {
 }
 
 /**
- * Tela 9: os documentos do contrato. A regra decidida: a cada pagamento confirmado, o documento fiscal de quem recebe —
- * recibo se CPF, nota fiscal se CNPJ. Pagamento confirmado sem documento de quem recebe em CNPJ: "nota fiscal a anexar"
- * (só exibição; o anexo e a pendência no painel ainda não existem no código).
+ * Tela 9: os documentos do contrato. Regra única do Gerente (13/12/2026): o aluguel não tem nota fiscal, nem para CPF
+ * nem para CNPJ; a cada pagamento confirmado, o recibo de aluguel. A tela é a mesma para os dois tipos de quem recebe.
  */
 export function DocumentosDoContrato({
-  d,
   docs,
 }: {
-  d: Pick<DadosTelasDoContrato, "tipoPessoaDeQuemRecebe" | "papel">;
+  /** Os dados das telas (a tela 9 já não lê o tipo de quem recebe: é a mesma para CPF e CNPJ). */
+  d: Pick<DadosTelasDoContrato, "papel">;
   docs: { documentos: DocumentoDoContrato[]; recibos: PagamentoConfirmado[] } | "falhou";
 }) {
-  const tipo = documentoFiscalDeQuemRecebe(d.tipoPessoaDeQuemRecebe);
   return (
     <Panel className="mt-4 p-4" data-testid="contrato-documentos">
       <h2 className="font-title text-base font-semibold text-ink">Documentos do contrato</h2>
       <p className="mt-1 text-sm text-muted" data-testid="contrato-documentos-regra">
         {TEXTO_REGRA_DOCUMENTO_FISCAL}
       </p>
-      {tipo && (
-        <p className="mt-1 text-sm text-ink" data-testid="contrato-documentos-tipo" data-tipo={tipo}>
-          Neste contrato, quem recebe {tipo === "recibo" ? "é CPF: cada pagamento confirmado traz o recibo." : "é CNPJ: cada pagamento confirmado traz a nota fiscal."}
-        </p>
-      )}
       {docs === "falhou" ? (
         <p className="mt-3 text-sm text-red-700" role="status" data-testid="contrato-documentos-falhou">
           Não foi possível carregar os documentos agora. Recarregue a página em instantes.
@@ -193,19 +185,6 @@ export function DocumentosDoContrato({
                 </a>
               </li>
             ))}
-            {tipo === "nota" &&
-              docs.recibos
-                .filter((r) => !r.documentoId && !r.anulada)
-                .map((r) => (
-                  <li key={r.pagamentoId} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="contrato-nota-a-anexar">
-                    <span className="text-ink">
-                      {r.tipo} · {formatBRLExato(r.total)}
-                    </span>
-                    <span className="rounded-full bg-amber-50 px-2 py-1 text-xs text-amber-800">
-                      {d.papel === "proprietario" ? "Nota fiscal a anexar por você" : "Nota fiscal a anexar pelo proprietário"}
-                    </span>
-                  </li>
-                ))}
           </ul>
         </>
       )}
