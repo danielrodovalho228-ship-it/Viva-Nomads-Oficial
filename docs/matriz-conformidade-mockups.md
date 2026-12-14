@@ -1326,3 +1326,5 @@ Os botões principais continuam com o estilo da casa, `#1C6B3A`, 14 px, peso 600
 **Veredito do #4688@`e3e7b6b6c`:** as linhas F0-1, F0-2, F0-4, F0-5 e F0-6 estão curadas. A F0-3 está curada em metade (faltam os cartões fora de `Panel`), e o MU-9 continua aberto. O ponto próprio do PR está NÃO PROVADO no ecrã, com o achado R4688-1. **Não conforme**, por F0-3 e R4688-1.
 
 **Nota para o #4685:** o código do F0 é o mesmo em `4a72ceb32`. O F0-3 a meio vale também lá.
+
+**Nota (#4744, 14/12):** a cabeça avançou para `ef3acde89`, que só acrescenta as 4 telas do fim a `ROTAS_APP` (`rotas-app.ts` e testes). Não há mudança visual no navegador, por isso o veredito da fatia B vale para `ef3acde89`. O efeito dentro do app fica NÃO PROVADO.
