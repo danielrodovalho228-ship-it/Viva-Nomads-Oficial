@@ -8,6 +8,7 @@ import { VISTORIA_ATIVA, VISTORIA_PARECER_14 } from "@/lib/flags";
 import { chaveCidade } from "@/lib/cidades";
 import { brl } from "@/lib/fiscal/documento";
 import { dataBRT, dataHoraBRT } from "@/lib/datas-brasilia";
+import { TEXTO_CREDENCIAMENTO_DECISAO } from "@/lib/central/credenciamento-central";
 import { adminAdicionarAoPiloto, adminCriarAvaliacaoTeste, adminDecidirCredenciamento, adminRemoverDoPiloto, adminResolverFila, adminRevisarAuditoria, adminSalvarPreco } from "@/lib/vistoria/actions";
 import { COLUNAS_PRECO, PORTES, ROTULO_PORTE, atendeCidade, condicaoRetorno, partesDaCidade, condicoesParaLigar, linhaDaTabela, tabelaCompleta, textoCondicaoRetorno, type LinhaPreco, type StatusCredenciamento } from "@/lib/vistoria/regras";
 import { adminAbrirVerificacao, adminResolverBloqueio } from "@/lib/vistoria/laudo-actions";
@@ -275,6 +276,8 @@ export default async function AdminAvaliadoresPage() {
       </Secao>
 
       <Secao id="credenciamento" titulo="Credenciamento" icone="pessoas" solta className="scroll-mt-24" data-testid="avaliadores-credenciamento">
+        {/* Central da equipe, fatia 2c (mockup, tela 10): cada decisão fica no registo de acções. */}
+        <p className="mb-3 text-sm text-muted" data-testid="credenciamento-central-nota">{TEXTO_CREDENCIAMENTO_DECISAO}</p>
         {lista.length === 0 ? (
           <p className="text-sm text-muted">Nenhum pedido de credenciamento.</p>
         ) : (
