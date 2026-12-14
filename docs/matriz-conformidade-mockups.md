@@ -1555,3 +1555,62 @@ CX-1 a CX-4 e a frase única do #4753 serão re-julgados por esta regra nas cabe
 **Nota para a Pista 3 (comportamento, não provado):** `dataIdentidade` faz `new Date("AAAA-MM-DD")` e formata em `America/Sao_Paulo`. Na bancada, "2027-11-30" apareceu como "29/11/2027". Se `validoAte` vier da base só como data, a validade mostrada fica um dia antes. Não sei em que formato a base o guarda.
 
 **Veredito do #4768@`6948386cc`:** **conforme na estrutura, não conforme no visual** (TD-1 a TD-6). O caminho curto para TD-2 e TD-3 é usar as peças do #4744 (`LETRA_DO_FIM`, as cores e a variante `fim`) quando ele estiver na `main`. O conteúdo real fica NÃO PROVADO até haver uma conta de teste.
+
+## Pista 4 — 14/12 (noite): decisões registadas, caução pela constante regulada, tela 12 remordida
+
+**Decisões do Gerente (de 13/12, registadas agora):**
+- A "Acessibilidade" fica "em breve" e sem a seta.
+- O produto trata sempre por "você", nunca por "tu".
+
+Os dois pontos que estavam à espera de decisão no #4744 ficam **conformes por decisão**. O #4744 está conforme e foi fundido na `main`.
+
+### CX-1 a CX-4, pela regra nova (`CAUCAO_FRASE`, decisão do coordenador): F0 #4685@`54388b046` e F6 #4753@`68984db2a`
+
+**Regra:** "Caução de até 3 vezes o valor mensal, paga direto ao proprietário — a Viva não recebe nem segura esse dinheiro." (`lib/faixas.ts:71`).
+
+**Como foi visto:** o texto visível no demo, nas duas cabeças, com os `<details>` abertos, nas páginas Ferramentas, Garantias, Garantia locatícia, Contratos e blocos, Contratos, Ganhos, Fechamento e Simulador. O que o demo não mostra foi lido no código.
+
+| # | Onde | F0 `54388b046` | F6 `68984db2a` |
+|---|---|---|---|
+| CX-1 | Cartão "Garantia locatícia" do índice | `CAUCAO_FRASE` ✓ (ecrã) | ✓ (ecrã) |
+| CX-2 | Acordeão "Como funciona a caução" em `/dashboard/garantias` | `CAUCAO_FRASE` ✓ (ecrã) | ✓ (ecrã) |
+| CX-3 | Aviso da tela 16 e de `/dashboard/contratos` | "O pagamento é feito direto ao proprietário… — não movimenta valores." seguido de `CAUCAO_FRASE` ✓ (ecrã); deixa de contradizer | ✓ (ecrã) |
+| CX-4 | Nota do fim de Todas as ferramentas | "…o valor mensal vai direto ao proprietário." seguido de `CAUCAO_FRASE`; saíram a poupança e o parceiro ✓ (ecrã) | ✓ (ecrã) |
+| — | Tela 17, "Onde fica" | `CAUCAO_FRASE` ✓ (ecrã) | ✓ (ecrã) |
+| — | Tela 16, cartão do contrato | — | `CAUCAO_FRASE` (código, `contratos-client.tsx:383`); o demo não tem contrato |
+| — | Estado "recebida" | "Recebida (em custódia do proprietário)" (código), igual à `main` e coerente com a regra | igual |
+| — | "Guardada na Viva" / `CAUCAO_ONDE_FICA` | não aparece em nenhuma superfície (só em comentários) ✓ | ✓ |
+
+**CX-1 a CX-4: curados** pela constante regulada, nas duas cabeças. Não há frases contrárias no ecrã.
+
+**Fora das superfícies pedidas (registo, sem contar como defeito):** "poupança da caução" continua em textos regulados que a PR declara (dúvida 3):
+- `fechamento-caucao-texto.ts:15`, no passo da garantia do Fechamento;
+- `reembolsos/page.tsx:277`.
+
+O que se vê no demo do Fechamento ("…paga direto ao proprietário, à vista, no início de cada bloco") está coerente com a regra. Fica para o coordenador dizer se "poupança da caução" também passa à `CAUCAO_FRASE`.
+
+**F6-1:** continua curado no F6 (202 px a 390). **No F0 continua por descer** (31 px a 390), como na ronda anterior.
+
+**Veredito:**
+- **F0 #4685@`54388b046`:** a caução está conforme pela regra nova. O F0-3 continua curado. O F6-1 continua por descer.
+- **F6 #4753@`68984db2a`:** a caução está conforme pela regra nova e o F6-1 continua curado. Mantêm-se só as diferenças de forma já registadas (a 9 em tabela; a 18 com os passos e a peça antiga a mais) e os NÃO PROVADOS por falta de dados.
+
+### #4768 na cabeça `67705312f`: a remordida da tela 12
+
+**Como foi visto:**
+- A rota real no demo fica sem conteúdo (precisa de sessão), por isso o conteúdo real continua NÃO PROVADO.
+- Montei a página da cabeça numa bancada **só na worktree de rascunho**, com os construtores reais e quatro linhas de exemplo. A bancada já foi apagada.
+- Vi a 390 e a 1280 e medi com `getComputedStyle`. Sem estouro.
+
+| TD | Mockup | Em `67705312f` | |
+|---|---|---|---|
+| TD-1 cabeça | "← Conta" à esquerda; título de 21 px à esquerda; sem subtítulo | "← Conta" a 13,5 px, `#0A5C63`; h1 a 21 px, alinhado à esquerda, `#17323F`; subtítulo `sr-only`. A faixa da rota real diz "Documentos e verificação". | ✓ |
+| TD-2 letra e cor | 13,8 `#17323F` / 12,3 `#5D7280` | 13,8 px, 600, `#17323F` / 12,3 px, `#5D7280` | ✓ (o peso 600 é a regra da casa) |
+| TD-3 botão | `#0B5136` 15/800 r12 | `rgb(11,81,54)`, 15 px, 800, raio 12 | ✓ |
+| TD-4 nomes | "Documento da casa do Tibery" | "Documento da casa do Tibery", "Documento do apto Centro", "Documento da casa de Santa Mônica" | ✓ |
+| TD-5 acção repetida | só o botão | 0 links nas linhas das casas | ✓ |
+| TD-6 "Por que pedimos" e rodapé | cartão branco, 12,8 `--mut` | cartão branco do fim, texto a 12,8 px e `#5D7280`; sem o rodapé | ✓ |
+
+**A nota da validade (Pista 3):** "2027-11-30" aparece agora como "30/11/2027" ✓.
+
+**Veredito do #4768@`67705312f`:** **conforme** (TD-1 a TD-6 curados). O conteúdo real com sessão fica NÃO PROVADO no demo e fica para o `t2497` no lab.
