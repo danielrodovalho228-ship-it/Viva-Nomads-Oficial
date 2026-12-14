@@ -170,6 +170,10 @@ test.describe("T2377 — E1391 lote 2: as telas do pedido de moradia", () => {
     });
     const portas = p.getByRole("main").locator('a[href*="pedidos/novo"]:visible');
     await expect(portas).toHaveCount(1);
+    // E1488-2 (decisão do Gerente, 14/12): a porta única da aplicação é /dashboard/pedidos/novo — a mesma do botão de cima.
+    await expect(portas).toHaveAttribute("href", "/dashboard/pedidos/novo");
+    await portas.click();
+    await expect(p).toHaveURL(/\/dashboard\/pedidos\/novo\/?$/, { timeout: 30_000 });
   });
 
   test("D10: as ações do cartão de Meus pedidos seguem uma fileira só a 390", async () => {
