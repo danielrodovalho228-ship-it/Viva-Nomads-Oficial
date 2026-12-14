@@ -1,5 +1,6 @@
 "use client";
 
+import { COMO_FUNCIONA_VERIFICACAO, TITULO_SUA_VERIFICACAO } from "@/lib/ferramentas/verificacao-tela";
 import { useEffect, useState } from "react";
 import { gravarLocalStorageBruto, useLocalStorageBruto } from "@/lib/use-client-state";
 import { useSearchParams } from "next/navigation";
@@ -129,7 +130,7 @@ const SELO_DO_PASSO: Record<PassoDaVerificacao["estado"], { texto: string; tom: 
 /** E1472 (8): os passos da verificação — estado à vista e, no que falta, a ação que o resolve. */
 function PassosDaVerificacao({ passos }: { passos: PassoDaVerificacao[] }) {
   return (
-    <Panel>
+    <Panel title={TITULO_SUA_VERIFICACAO}>
       <ol className="divide-y divide-line" data-testid="verificacao-passos">
         {passos.map((p, i) => (
           <li key={p.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0" data-testid="verificacao-passo" data-estado={p.estado}>
@@ -154,6 +155,11 @@ function PassosDaVerificacao({ passos }: { passos: PassoDaVerificacao[] }) {
           </li>
         ))}
       </ol>
+      {/* E1471 F6+, tela 18: "Como funciona", só com o que a casa garante. */}
+      <div className="mt-3 border-t border-line pt-3" data-testid="verificacao-como-funciona">
+        <p className="text-sm font-semibold text-ink">Como funciona</p>
+        <p className="mt-1 text-sm text-muted">{COMO_FUNCIONA_VERIFICACAO}</p>
+      </div>
     </Panel>
   );
 }

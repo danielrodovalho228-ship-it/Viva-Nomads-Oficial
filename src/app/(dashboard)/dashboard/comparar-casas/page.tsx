@@ -8,9 +8,22 @@ import { listMyProperties } from "@/lib/data/properties";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { entradasPrecoJusto } from "@/lib/comparador-airbnb/painel-dono";
-import { casasParaComparar, lerPrecoJustoParaTela, telaComparar, SEM_CASAS, UMA_CASA } from "@/lib/ferramentas/comparar";
+import {
+  casasParaComparar,
+  lerPrecoJustoParaTela,
+  mediaSeisMesesPorCasa,
+  ondeGanhaMais,
+  telaComparar,
+  NOTA_FONTE_COMPARAR,
+  SEM_CASAS,
+  TITULO_MEDIA_SEIS_MESES,
+  TRACO_SEM_LEITURA,
+  UMA_CASA,
+} from "@/lib/ferramentas/comparar";
+import { getMeusContratos } from "@/lib/data/contratos-actions";
+import { isSupabaseConfigured } from "@/lib/env";
 import { precoDoImovel } from "@/lib/precos";
-import { formatBRL } from "@/lib/utils";
+import { formatBRL, hojeBR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/comparar-casas"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -36,6 +49,9 @@ export default async function CompararCasasPage() {
   // que não leu. As decisões da tela são todas de telaComparar (lib/ferramentas/comparar.ts, testada).
   const leitura = await lerPrecoJustoParaTela(PRECO_JUSTO_COMPARADOR, casas.map((c) => c.id), lerDoServidor);
   const tela = telaComparar(casas, leitura, agora);
+  // E1471 F6+, tela 9: o que cada casa rendeu por mês nos últimos 6 meses (null = os pagamentos não se leram → "—").
+  const medias = casas.length ? mediaSeisMesesPorCasa(await contratosDaConta(), casas.map((c) => c.id), hojeBR()) : null;
+  const ganhaMais = ondeGanhaMais(casas, medias);
 
   return (
     <div data-testid="comparar-casas">
@@ -67,6 +83,7 @@ export default async function CompararCasasPage() {
                   <th className="p-3 font-medium">Casa</th>
                   <th className="p-3 font-medium">Situação</th>
                   <th className="p-3 text-right font-medium">Total por mês</th>
+                  <th className="p-3 text-right font-medium">{TITULO_MEDIA_SEIS_MESES}</th>
                   <th className="p-3 text-right font-medium">Quartos</th>
                   {tela.colunaPJ && <th className="p-3 font-medium">Preço justo</th>}
                 </tr>
@@ -83,6 +100,9 @@ export default async function CompararCasasPage() {
                       </td>
                       <td className="p-3">{SITUACAO[c.status] ?? c.status}</td>
                       <td className="p-3 text-right font-semibold tabular-nums">{formatBRL(precoDoImovel(c).totalPorMes)}</td>
+                      <td className="p-3 text-right tabular-nums" data-testid="comparar-casa-media">
+                        {medias ? formatBRL(medias.get(c.id) ?? 0) : TRACO_SEM_LEITURA}
+                      </td>
                       <td className="p-3 text-right tabular-nums">{c.bedrooms}</td>
                       {tela.colunaPJ && pj && (
                         <td className="p-3" data-testid="comparar-casa-preco-justo">
@@ -109,8 +129,35 @@ export default async function CompararCasasPage() {
               {UMA_CASA}
             </p>
           )}
+          {ganhaMais && (
+            <div className="mt-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-onde-ganha-mais">
+              <p className="font-title text-base font-semibold text-ink">Onde ganha mais</p>
+              <p className="mt-1 text-sm text-ink">{ganhaMais}</p>
+            </div>
+          )}
+          {!medias && (
+            <p className="mt-4 text-sm text-muted" role="status" data-testid="comparar-casas-media-indisponivel">
+              Não conseguimos ler os pagamentos dos seus contratos agora, então a média dos 6 meses não aparece. Tente de novo em instantes.
+            </p>
+          )}
+          <ButtonLink href="/dashboard/mobilia" variant="secondary" className="mt-4 w-full">
+            Ver o retorno da mobília
+          </ButtonLink>
+          <p className="mt-3 text-xs text-muted" data-testid="comparar-nota-fonte">
+            {NOTA_FONTE_COMPARAR}
+          </p>
         </>
       )}
     </div>
   );
+}
+
+/** Os contratos deste dono com os pagamentos. Falha de leitura: null (a coluna mostra "—", nunca R$ 0). */
+async function contratosDaConta(): Promise<Awaited<ReturnType<typeof getMeusContratos>> | null> {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    return await getMeusContratos({ exigir: true });
+  } catch {
+    return null;
+  }
 }

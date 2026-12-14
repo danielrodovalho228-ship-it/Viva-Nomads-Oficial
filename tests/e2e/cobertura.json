@@ -6975,6 +6975,14 @@
         "t347-respostas-rapidas-55e2"
       ]
     },
+    "src/lib/data/respostas-actions.ts#mensagensDosMeusAnuncios": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t347-respostas-rapidas-55e2"
+      ]
+    },
     "src/lib/data/respostas-actions.ts#minhasRespostas": {
       "personas": [
         "proprietario"

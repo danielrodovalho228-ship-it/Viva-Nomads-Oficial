@@ -6,6 +6,8 @@
 */
 import { decidirSelo, DIAS_DADO_VALIDO, type EntradaSelo, type EstadoSelo } from "../comparador-airbnb/comparacao.ts";
 import { dataBRT, diaBRT } from "../datas-brasilia.ts";
+import { formatBRL } from "../utils.ts";
+import { seisMesesDeGanhos, type ContratoParaGanhos } from "./dia-a-dia.ts";
 
 const DIA_MS = 86_400_000;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " ");
@@ -122,3 +124,45 @@ export const SEM_CASAS = {
 
 export const UMA_CASA = "Com a segunda casa, a comparação fica lado a lado.";
 
+
+/*
+  E1471 F6+, tela 9 do mockup: o que cada casa rendeu por mês nos últimos 6 meses — a média dos aluguéis registrados
+  (seisMesesDeGanhos, a regra dos 6 meses de Ganhos) de cada casa. null = os pagamentos não se leram.
+*/
+export const NOTA_FONTE_COMPARAR = "Só as suas casas, com os seus números. Nada de médias de outras pessoas.";
+export const TITULO_MEDIA_SEIS_MESES = "Por mês (média de 6 meses)";
+
+export function mediaSeisMesesPorCasa(
+  contratos: readonly (ContratoParaGanhos & { propertyId: string })[] | null,
+  ids: readonly string[],
+  hojeISO: string,
+): Map<string, number> | null {
+  if (!contratos) return null;
+  return new Map(
+    ids.map((id) => {
+      const meses = seisMesesDeGanhos(contratos.filter((c) => c.propertyId === id), hojeISO);
+      return [id, Math.round(meses.reduce((s, m) => s + m.valor, 0) / meses.length)];
+    }),
+  );
+}
+
+/** "Onde ganha mais": a casa de maior média. Só com 2 casas ou mais e alguma receita; senão, null. */
+export function ondeGanhaMais(casas: readonly { id: string; title: string }[], medias: ReadonlyMap<string, number> | null): string | null {
+  if (!medias || casas.length < 2) return null;
+  const melhor = [...casas].sort((a, b) => (medias.get(b.id) ?? 0) - (medias.get(a.id) ?? 0))[0];
+  const v = medias.get(melhor.id) ?? 0;
+  return v > 0 ? `${melhor.title}: ${formatBRL(v)} por mês, em média, nos últimos 6 meses.` : null;
+}
+
+/* E1471 F6+, tela 10 do mockup: o estado de cada casa em palavras, a comparação que o dono pode fazer e a nota. */
+export const NOTA_CONFIANCA_PJ = "Se a consulta mostrar o Airbnb mais barato, o selo cai. É isso que o torna de confiança.";
+
+export function rotuloDoSelo(selo: boolean): string {
+  return selo ? "Selo ativo" : "Sem selo";
+}
+
+/** A primeira casa que o dono resolve na edição do anúncio: sem o link do Airbnb ou com o link que não confere. */
+export function comparacaoAFazer(casas: readonly { id: string; title: string; estado: EstadoSelo }[]): { texto: string; href: string } | null {
+  const c = casas.find((x) => x.estado === "sem_link" || x.estado === "bloqueado");
+  return c ? { texto: `Fazer a comparação de ${c.title}`, href: `/dashboard/imoveis/${c.id}/editar` } : null;
+}
