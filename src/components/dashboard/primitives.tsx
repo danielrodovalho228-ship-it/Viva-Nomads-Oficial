@@ -101,7 +101,7 @@ export function StatCard({
   );
   if (href) {
     return (
-      <Link
+      <Link data-cartao
         href={href}
         className="group relative block h-full rounded-xl border border-sage-200 bg-white p-3 transition-colors hover:border-sage sm:p-4"
       >
@@ -110,7 +110,7 @@ export function StatCard({
       </Link>
     );
   }
-  return <div className="h-full rounded-xl border border-sage-200 bg-white p-3 sm:p-4">{body}</div>;
+  return <div data-cartao className="h-full rounded-xl border border-sage-200 bg-white p-3 sm:p-4">{body}</div>;
 }
 
 export function Panel({
@@ -157,7 +157,7 @@ export function EmptyState({
   action: React.ReactNode;
 }) {
   return (
-    <div data-testid="estado-vazio" className="rounded-xl border border-line bg-white p-6 sm:p-8">
+    <div data-cartao data-testid="estado-vazio" className="rounded-xl border border-line bg-white p-6 sm:p-8">
       <div className={ilustracao ? "flex flex-col items-center text-center" : "flex items-start gap-3"}>
         {ilustracao ? (
           <IlustracaoViva nome={ilustracao} className="h-24 w-32" />
@@ -191,7 +191,7 @@ export function FilaVazia({ ultimaDecisao, texto }: { ultimaDecisao?: string | n
       ? quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
       : null;
   return (
-    <div data-testid="fila-vazia" className="rounded-xl border border-line bg-white p-6">
+    <div data-cartao data-testid="fila-vazia" className="rounded-xl border border-line bg-white p-6">
       <p className="font-title text-base font-semibold text-ink">Nada pendente.</p>
       <p className="mt-1 text-sm text-muted" data-testid="fila-vazia-ultima">
         {texto ?? (data ? `Última decisão em ${data} (horário de Brasília).` : "Nenhuma decisão registrada nesta fila ainda.")}

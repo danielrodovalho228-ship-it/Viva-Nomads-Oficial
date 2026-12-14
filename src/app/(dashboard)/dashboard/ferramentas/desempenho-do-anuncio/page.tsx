@@ -71,7 +71,7 @@ export default async function DesempenhoFerramentaPage() {
                 pedidos ? (pedidos.get(c.id) ?? null) : null,
               );
               return (
-                <li
+                <li data-cartao
                   key={c.id}
                   className="rounded-xl border border-sage-200 bg-white p-4"
                   data-testid="desempenho-casa"

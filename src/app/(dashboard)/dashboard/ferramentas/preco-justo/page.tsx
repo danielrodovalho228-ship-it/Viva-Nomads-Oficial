@@ -58,7 +58,7 @@ export default async function PrecoJustoPage() {
           </p>
         </Panel>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="preco-justo-casas">
+        <ul data-cartao className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="preco-justo-casas">
           {casas.map((c) => {
             const pj = precoJustoDaCasa(entradas?.get(c.id) ?? null, agora);
             return (

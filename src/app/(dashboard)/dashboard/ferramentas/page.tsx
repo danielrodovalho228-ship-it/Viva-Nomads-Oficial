@@ -113,11 +113,11 @@ function EntradaFerramenta({ f, testid = "ferramenta-card" }: { f: Ferramenta; t
   );
   const base = "flex items-start gap-3 rounded-xl border border-sage-200 bg-white p-4";
   return f.href ? (
-    <Link href={f.href} data-testid={testid} className={`${base} min-h-11 transition-colors hover:bg-surface-2`}>
+    <Link href={f.href} data-testid={testid} data-cartao className={`${base} min-h-11 transition-colors hover:bg-surface-2`}>
       {corpo}
     </Link>
   ) : (
-    <div data-testid={testid} className={base}>
+    <div data-testid={testid} data-cartao className={base}>
       {corpo}
     </div>
   );
@@ -144,7 +144,7 @@ export default async function FerramentasPage() {
               ))}
             </div>
           </section>
-          <section aria-labelledby="grupo-dia-sem-casa" className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ferramentas-sem-casa">
+          <section data-cartao aria-labelledby="grupo-dia-sem-casa" className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ferramentas-sem-casa">
             <h2 id="grupo-dia-sem-casa" className="font-title text-lg font-semibold text-ink">
               Para o dia a dia
             </h2>
@@ -194,7 +194,7 @@ export default async function FerramentasPage() {
           Nenhuma ferramenta fica escondida: o que está aqui está também no menu, no grupo Ferramentas.
         </p>
 
-        <p className="flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
+        <p data-cartao className="flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-sage" />
           {/* Pista 4, ronda 7: o texto num bloco só — solto, cada pedaço virava uma coluna do flex a 390. */}
           <span>

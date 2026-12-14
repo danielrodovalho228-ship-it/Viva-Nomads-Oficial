@@ -207,7 +207,7 @@ function Situacao({ s }: { s: SituacaoCarteira }) {
 function ColunaVencimento({ titulo, tom, itens, faixa }: { titulo: string; tom: "urgente" | "atencao" | "calmo"; itens: ItemCarteira[]; faixa: string }) {
   const dot = tom === "urgente" ? "bg-red-500" : tom === "atencao" ? "bg-champagne" : "bg-sage";
   return (
-    <div className="rounded-xl border border-sage-200 p-3" data-testid={`carteira-vence-${faixa}`} data-qtd={itens.length}>
+    <div data-cartao className="rounded-xl border border-sage-200 p-3" data-testid={`carteira-vence-${faixa}`} data-qtd={itens.length}>
       <p className="flex items-center gap-2 text-xs font-medium text-muted">
         <span className={`h-2 w-2 rounded-full ${dot}`} /> {titulo}
       </p>

@@ -34,7 +34,7 @@ export default async function MensagensProgramadasFerramentaPage() {
       </Panel>
       {/* F0-5 (Pista 4, 14/12): sem o estado vazio ilustrado — a tabela das 3 mensagens já diz tudo. */}
       {contratos.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="programadas-estadias">
+        <ul data-cartao className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="programadas-estadias">
           {contratos.map((c) => (
             <li key={c.id}>
               <Link href={`${HREF_ESTADIA(c.id)}/mensagens`} className="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2" data-testid="programadas-estadia">

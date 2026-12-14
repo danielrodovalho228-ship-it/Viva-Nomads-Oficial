@@ -47,7 +47,7 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
     <div data-testid="recibos-dono">
       {/* Pista 4, ronda 7 (telas 7 e 8 do mockup): "Recibos e documentos" — os recibos, os dados fiscais e o resumo do mês. */}
       <PageTitle title="Recibos e documentos" subtitle="Cada pagamento confirmado gera o recibo de aluguel, com os dados fiscais da sua conta. Um por pagamento, guardado aqui." />
-      <p className="mb-6 rounded-xl border border-sage-200 bg-white px-4 py-3 text-sm text-ink" data-testid="recibos-aviso">
+      <p data-cartao className="mb-6 rounded-xl border border-sage-200 bg-white px-4 py-3 text-sm text-ink" data-testid="recibos-aviso">
         {AVISO_FIXO}
       </p>
 
@@ -119,7 +119,7 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
           )}
         </Panel>
 
-        <section className="grid content-start gap-3 rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="recibos-dados-fiscais">
+        <section data-cartao className="grid content-start gap-3 rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="recibos-dados-fiscais">
           <h2 className="font-title text-base font-semibold text-ink">Os seus dados fiscais</h2>
           <p className="text-sm text-muted">Os recibos saem com o nome, o CPF ou CNPJ e o endereço que estão na sua conta. Mude-os lá, antes do próximo pagamento.</p>
           <Link href={LINK_DOCUMENTO} className="inline-flex min-h-11 items-center text-sm font-medium text-forest underline underline-offset-4" data-testid="recibos-gerir-dados-fiscais">
@@ -132,12 +132,12 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
       <section id="resumo" className="mt-8 scroll-mt-24" data-testid="recibos-resumo-do-mes">
         <h2 className="font-title text-lg font-semibold text-ink">Resumo de {rotuloMes(mes)}</h2>
         <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="resumo-numeros">
-          <div className="rounded-xl border border-line bg-white p-3" data-testid="resumo-entrou" data-valor={resumo.total}>
+          <div data-cartao className="rounded-xl border border-line bg-white p-3" data-testid="resumo-entrou" data-valor={resumo.total}>
             <dt className="text-xs text-muted">Entrou no mês</dt>
             <dd className="mt-1 font-title text-xl font-semibold tabular-nums text-ink">{brl(resumo.total)}</dd>
           </div>
           {operacao.noites !== null && (
-            <div className="rounded-xl border border-line bg-white p-3" data-testid="resumo-noites" data-valor={operacao.noites}>
+            <div data-cartao className="rounded-xl border border-line bg-white p-3" data-testid="resumo-noites" data-valor={operacao.noites}>
               <dt className="text-xs text-muted">Noites ocupadas</dt>
               <dd className="mt-1 font-title text-xl font-semibold tabular-nums text-ink">
                 {operacao.noites}
@@ -146,7 +146,7 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
             </div>
           )}
           {operacao.chamados && operacao.chamados.total > 0 && (
-            <div className="rounded-xl border border-line bg-white p-3" data-testid="resumo-chamados" data-valor={operacao.chamados.noPrazo}>
+            <div data-cartao className="rounded-xl border border-line bg-white p-3" data-testid="resumo-chamados" data-valor={operacao.chamados.noPrazo}>
               <dt className="text-xs text-muted">Chamados respondidos dentro do prazo</dt>
               <dd className="mt-1 font-title text-xl font-semibold tabular-nums text-ink">
                 {operacao.chamados.noPrazo} <span className="text-sm font-normal text-muted">de {operacao.chamados.total}</span>
@@ -154,14 +154,14 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
             </div>
           )}
           {operacao.chamados && operacao.chamados.tempoMedioH !== null && (
-            <div className="rounded-xl border border-line bg-white p-3" data-testid="resumo-tempo-medio" data-valor={operacao.chamados.tempoMedioH}>
+            <div data-cartao className="rounded-xl border border-line bg-white p-3" data-testid="resumo-tempo-medio" data-valor={operacao.chamados.tempoMedioH}>
               <dt className="text-xs text-muted">Tempo médio de resposta</dt>
               <dd className="mt-1 font-title text-xl font-semibold tabular-nums text-ink">{textoHoras(operacao.chamados.tempoMedioH)}</dd>
             </div>
           )}
         </dl>
         {(operacao.noites === null || operacao.chamados === null) && (
-          <p className="mt-3 rounded-xl border border-line bg-white p-3 text-sm text-muted" role="status" data-testid="resumo-indisponivel">
+          <p data-cartao className="mt-3 rounded-xl border border-line bg-white p-3 text-sm text-muted" role="status" data-testid="resumo-indisponivel">
             Não conseguimos ler {operacao.noites === null && operacao.chamados === null ? "os contratos e os chamados" : operacao.noites === null ? "os contratos" : "os chamados"} agora, então esses números não aparecem neste resumo. Tente de novo em instantes.
           </p>
         )}

@@ -137,7 +137,7 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
       )}
 
       {!naFerramenta && (
-      <details className="mt-6 rounded-xl border border-line bg-white p-4 text-sm text-ink" data-testid="caucao-como-funciona">
+      <details data-cartao className="mt-6 rounded-xl border border-line bg-white p-4 text-sm text-ink" data-testid="caucao-como-funciona">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Como funciona a caução</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4 text-muted">
           <li>
