@@ -2902,8 +2902,6 @@ export default function NewPropertyPage() {
                 }}
                 prepFee={prepFee}
                 setPrepFee={setPrepFee}
-                issuesInvoice={issuesInvoice}
-                setIssuesInvoice={setIssuesInvoice}
                 negociacao={negociacao}
                 setNegociacao={setNegociacao}
                 limites={limites}
