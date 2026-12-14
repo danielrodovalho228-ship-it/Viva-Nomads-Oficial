@@ -74,7 +74,7 @@ async function noMaximoUmPrimario(trecho: Locator, nome: string) {
   expect(n, `${nome}: no máximo um primário`).toBeLessThanOrEqual(1);
 }
 
-test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenção na tela", () => {
+test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenção na tela @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.skip(!hasAccount("admin"), "conta de admin do laboratório não configurada");
   test.describe.configure({ mode: "serial", timeout: 240_000 });

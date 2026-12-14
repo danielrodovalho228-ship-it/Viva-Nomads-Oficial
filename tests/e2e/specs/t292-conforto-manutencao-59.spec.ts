@@ -89,7 +89,7 @@ function meioDiaBrasilia(): Date {
   return new Date(d.getTime() + (h >= 22 ? 24 - h + 12 : 12 - h) * H);
 }
 
-test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de solução da manutenção", () => {
+test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de solução da manutenção @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.skip(!hasAccount("admin"), "conta de admin do laboratório não configurada");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
