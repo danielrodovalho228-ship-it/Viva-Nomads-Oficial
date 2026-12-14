@@ -24,6 +24,15 @@ test("FT-1: qual folha sobe — código com fornecedor, \"em breve\" sem ele (um
   assert.equal(decidirFolhaTelefone({ ...base, estado: null }), "nenhuma", "sem leitura: nunca trava o fluxo");
   assert.equal(decidirFolhaTelefone({ ...base, telefone: null }), "nenhuma", "sem número guardado: nada a verificar");
   assert.equal(decidirFolhaTelefone({ ...base, telefone: "  " }), "nenhuma");
+  // Laboratório (SMS simulado): nada sobe sem o ensaio pedir — o simulado não é o fornecedor ligado.
+  const lab = { ...base, estado: { disponivel: true, verificado: false, simulado: true } };
+  assert.equal(decidirFolhaTelefone(lab), "nenhuma");
+  assert.equal(decidirFolhaTelefone({ ...lab, ensaioLab: "codigo" }), "codigo");
+  assert.equal(decidirFolhaTelefone({ ...lab, ensaioLab: "em-breve" }), "em-breve");
+  assert.equal(decidirFolhaTelefone({ ...lab, ensaioLab: "em-breve", emBreveJaVisto: true }), "nenhuma");
+  assert.equal(decidirFolhaTelefone({ ...lab, ensaioLab: "outra" }), "nenhuma");
+  assert.equal(decidirFolhaTelefone({ ...base, ensaioLab: "em-breve" }), "codigo", "fora do laboratório a chave do ensaio não conta");
+  assert.equal(decidirFolhaTelefone({ ...lab, estado: { ...lab.estado, verificado: true }, ensaioLab: "codigo" }), "nenhuma");
 });
 
 test("FT-2: os textos do mockup, por contexto, com o número da pessoa", () => {

@@ -12,15 +12,27 @@ export type FolhaTelefone = "nenhuma" | "codigo" | "em-breve";
 
 /** O "em breve" já foi visto neste aparelho (guardado no navegador). */
 export const CHAVE_EM_BREVE_VISTO = "viva:folha-telefone-em-breve";
+/**
+ * Só no laboratório (SMS simulado): a folha sobe apenas quando o ensaio a pede por esta chave ("codigo" ou "em-breve").
+ * O SMS simulado não é o fornecedor ligado — "até lá, nada disto bloqueia ninguém" (mockup) vale também ali.
+ */
+export const CHAVE_ENSAIO_LAB = "viva:lab-folha-telefone";
 
 export function decidirFolhaTelefone(e: {
-  estado: { disponivel: boolean; verificado: boolean } | null;
+  estado: { disponivel: boolean; verificado: boolean; simulado?: boolean } | null;
   telefone: string | null;
   emBreveJaVisto: boolean;
+  /** O valor da CHAVE_ENSAIO_LAB (só conta com o SMS simulado do laboratório). */
+  ensaioLab?: string | null;
 }): FolhaTelefone {
   if (!e.estado) return "nenhuma";
   if (!(e.telefone ?? "").trim()) return "nenhuma";
   if (e.estado.verificado) return "nenhuma";
+  if (e.estado.simulado) {
+    if (e.ensaioLab === "codigo") return "codigo";
+    if (e.ensaioLab === "em-breve") return e.emBreveJaVisto ? "nenhuma" : "em-breve";
+    return "nenhuma";
+  }
   if (e.estado.disponivel) return "codigo";
   return e.emBreveJaVisto ? "nenhuma" : "em-breve";
 }

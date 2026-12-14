@@ -9,6 +9,7 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { CODIGO_SIMULADO, ERRO_CODIGO, limparCodigo, mascaraCelular, segundosParaReenviar } from "@/lib/telefone/telefone";
 import {
   CHAVE_EM_BREVE_VISTO,
+  CHAVE_ENSAIO_LAB,
   decidirFolhaTelefone,
   relogioReenvio,
   textosFolhaTelefone,
@@ -32,12 +33,14 @@ export function useFolhaTelefone(contexto: ContextoFolhaTelefone) {
   const pedir = useCallback(async (): Promise<boolean> => {
     const e = await estadoFolhaTelefone().catch(() => null);
     let visto = false;
+    let ensaioLab: string | null = null;
     try {
       visto = window.localStorage.getItem(CHAVE_EM_BREVE_VISTO) === "1";
+      ensaioLab = window.localStorage.getItem(CHAVE_ENSAIO_LAB);
     } catch {
       /* navegador sem armazenamento: o "em breve" pode voltar a aparecer */
     }
-    const tipo = decidirFolhaTelefone({ estado: e, telefone: e?.telefone ?? null, emBreveJaVisto: visto });
+    const tipo = decidirFolhaTelefone({ estado: e, telefone: e?.telefone ?? null, emBreveJaVisto: visto, ensaioLab });
     if (tipo === "nenhuma" || !e?.telefone) return true;
     return new Promise<boolean>((res) => {
       resolver.current = res;
