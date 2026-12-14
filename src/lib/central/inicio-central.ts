@@ -35,7 +35,7 @@ export function rotuloDoResumo(chave: ChaveResumo, n: number): string {
   return n === 1 ? um : varios;
 }
 
-export type ChaveEntrada = ChaveResumo | "contas" | "credenciamento" | "dinheiro" | "numeros" | "equipe" | "registo" | "saude";
+export type ChaveEntrada = ChaveResumo | "contas" | "credenciamento" | "dinheiro" | "numeros" | "equipe" | "registo" | "rasto" | "saude";
 
 export interface EntradaCentral {
   chave: ChaveEntrada;
@@ -52,10 +52,11 @@ export const ENTRADAS_CENTRAL: readonly EntradaCentral[] = [
   { chave: "contestacoes", rotulo: "Contestações", sub: "Divergências por decidir", href: "/admin/pendencias?filtro=conforto_contestacoes" },
   { chave: "contas", rotulo: "Contas e pessoas", sub: "Procurar e ver o estado de uma conta", href: "/admin/usuarios" },
   { chave: "credenciamento", rotulo: "Credenciamento", sub: "Avaliadores que se candidataram", href: "/admin/avaliadores#credenciamento" },
-  { chave: "dinheiro", rotulo: "Dinheiro e documentos", sub: "Pagamentos, cauções e notas em falta", href: "/admin/financeiro" },
+  { chave: "dinheiro", rotulo: "Dinheiro e documentos", sub: "Cauções, pagamentos e recibos por emitir", href: "/admin/dinheiro" },
   { chave: "numeros", rotulo: "Os números da Viva", sub: "Funil, tempos, volume e dinheiro", href: "/admin/funil" },
   { chave: "equipe", rotulo: "Pessoas da equipe e permissões", sub: "Quem entra na Central e o que pode fazer", href: "/admin/equipe" },
   { chave: "registo", rotulo: "Registo de acções", sub: "Quem fez o quê, e quando", href: "/admin/registo" },
+  { chave: "rasto", rotulo: "Investigações e rasto", sub: "O caso inteiro de um contrato, por ordem", href: "/admin/rasto" },
   { chave: "saude", rotulo: "Saúde e alertas", sub: "Cópias, sonda de saúde e erros", href: "/admin/sistema" },
 ];
 

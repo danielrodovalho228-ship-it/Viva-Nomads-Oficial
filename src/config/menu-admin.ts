@@ -45,6 +45,8 @@ export const BARRA_ADMIN: readonly ItemMenu[] = [
   ]),
   grupo("admin-numeros", "Números", "dinheiro", [
     folha("admin-financeiro", "Financeiro", "/admin/financeiro", "financeiro"),
+    // Central, fatia 4d: a visão da equipe sobre o dinheiro (só leitura). O observador não a vê.
+    folha("admin-dinheiro", "Dinheiro e documentos", "/admin/dinheiro", "financeiro"),
     folha("admin-funil", "Funil e indicadores", "/admin/funil", "simulador"),
     folha("admin-eventos", "Eventos", "/admin/eventos", "operacao"),
     folha("admin-qualidade", "Qualidade", "/admin/qualidade", "verificacao"),
@@ -55,6 +57,8 @@ export const BARRA_ADMIN: readonly ItemMenu[] = [
     folha("admin-equipe-pessoas", "Pessoas da equipe", "/admin/equipe", "agentes"),
     // Central, fatia 0: quem fez o quê, e quando. Não se edita nem se apaga (0396).
     folha("admin-registo", "Registo de acções", "/admin/registo", "documentos"),
+    // Central, fatia 4e: o caso inteiro de um contrato, por ordem. Abrir e exportar ficam no registo. O observador não o vê.
+    folha("admin-rasto", "Investigações e rasto", "/admin/rasto", "documentos"),
     folha("admin-socios", "Caixa dos Sócios", "/admin/socios", "socios"),
   ]),
   grupo("admin-sistema", "Sistema", "ferramentas", [
@@ -66,9 +70,11 @@ export const BARRA_ADMIN: readonly ItemMenu[] = [
 
 /**
  * E216 — o admin observador da QA (profiles.qa_admin) não vê na barra o que não pode abrir: a Caixa dos Sócios é 404 para
- * ele (página, ações e RLS já fecham). Grupo que ficar vazio sai junto.
+ * ele (página, ações e RLS já fecham). Grupo que ficar vazio sai junto. Central 4d: "Dinheiro e documentos" também sai
+ * (quem não tem a permissão de dinheiro não vê esta tela; a página mostra o motivo e não lê nada). Central 4e: as
+ * "Investigações e rasto" também saem (abrem dados de pessoas; a página mostra o motivo, sem ler nem registar).
  */
-export const FORA_DA_BARRA_OBSERVADOR: readonly string[] = ["/admin/socios"];
+export const FORA_DA_BARRA_OBSERVADOR: readonly string[] = ["/admin/socios", "/admin/dinheiro", "/admin/rasto"];
 
 /** E591: a entrada que a observadora da QA vê no grupo Equipe — as premissas (E559) em leitura, sem código. */
 export const ITEM_PREMISSAS_OBSERVADOR: ItemMenu = folha("admin-premissas", "Premissas (leitura)", "/admin/premissas", "socios");

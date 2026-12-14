@@ -28,8 +28,11 @@ const lista = (sql: string, re: RegExp) => {
 
 test("acções, alvos e motivo obrigatório batem com o código", () => {
   const sql = ler(MIG);
-  assert.deepEqual(lista(sql, /registo_acoes_equipe_acao_chk check \(acao in \(([^)]*)\)\)/), Object.keys(ACOES_REGISTO).sort());
-  assert.deepEqual(lista(sql, /registo_acoes_equipe_alvo_chk check \(alvo_tipo in \(([^)]*)\)\)/), Object.keys(ALVOS_REGISTO).sort());
+  // ASSERÇÃO ALTERADA (Central 4e): a 0405 refaz as listas de acções e de alvos; o código bate com a migração MAIS
+  // RECENTE que as define. Antes: as listas da 0396. A regra do motivo continua a ser a da 0396.
+  const recente = ler("supabase/migrations/0405_rasto_central.sql");
+  assert.deepEqual(lista(recente, /registo_acoes_equipe_acao_chk check \(acao in \(([^)]*)\)\)/), Object.keys(ACOES_REGISTO).sort());
+  assert.deepEqual(lista(recente, /registo_acoes_equipe_alvo_chk check \(alvo_tipo in \(([^)]*)\)\)/), Object.keys(ALVOS_REGISTO).sort());
   const exigem = Object.entries(ACOES_REGISTO).filter(([, a]) => a.exigeMotivo).map(([k]) => k).sort();
   assert.deepEqual(lista(sql, /registo_acoes_equipe_motivo_chk check \(acao not in \(([^)]*)\) or motivo is not null\)/), exigem);
   assert.match(sql, /motivo text check \(motivo is null or char_length\(motivo\) between 3 and 500\)/);

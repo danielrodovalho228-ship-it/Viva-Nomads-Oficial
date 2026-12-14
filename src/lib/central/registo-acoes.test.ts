@@ -44,7 +44,8 @@ test("validar: acção e alvo conhecidos, rótulo do alvo, motivo quando exigido
 });
 
 test("os alvos têm todos rótulo e são os da Central", () => {
-  assert.deepEqual(Object.keys(ALVOS_REGISTO).sort(), ["admin", "alerta", "anuncio", "atendimento", "conta", "contestacao", "credenciamento", "documento", "equipe"]);
+  // ASSERÇÃO ALTERADA (Central 4e, 0405): o alvo "contrato" entra (o rasto de um contrato). Antes: sem "contrato".
+  assert.deepEqual(Object.keys(ALVOS_REGISTO).sort(), ["admin", "alerta", "anuncio", "atendimento", "conta", "contestacao", "contrato", "credenciamento", "documento", "equipe"]);
 });
 
 test("quando: hoje, ontem, este ano e outro ano, no fuso de Brasília", () => {

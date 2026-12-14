@@ -357,6 +357,14 @@
         "t1449-varredura-bloco515"
       ]
     },
+    "/admin/dinheiro": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2453-central-f4d-dinheiro"
+      ]
+    },
     "/admin/financeiro": {
       "personas": [
         "admin"
@@ -538,6 +546,14 @@
       ],
       "specs": [
         "t2449-central-f3b-equipe"
+      ]
+    },
+    "/admin/rasto": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2454-central-f4e-rasto"
       ]
     },
     "/admin/registo": {
@@ -3248,6 +3264,14 @@
       ],
       "specs": [
         "t207-cep-matricula-identidade"
+      ]
+    },
+    "/api/admin/rasto/[id]/exportar": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2454-central-f4e-rasto"
       ]
     },
     "/api/admin/pioneiras-e287": {

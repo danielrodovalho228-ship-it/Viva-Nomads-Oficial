@@ -34,6 +34,7 @@ const OUTRAS_AREAS = [
   { href: "/admin/dados-de-teste", label: "Dados de teste", icon: FlaskConical },
   { href: "/admin/dados-de-teste?aba=emails", label: "E-mails de teste", icon: Mail },
   { href: "/admin/financeiro", label: "Financeiro", icon: Wallet },
+  { href: "/admin/dinheiro", label: "Dinheiro e documentos", icon: Wallet },
   { href: "/admin/pendencias?filtro=avaliacoes_contestadas", label: "Avaliações contestadas", icon: Star },
   { href: "/admin/marketing", label: "Marketing", icon: TrendingUp },
   { href: "/admin/funil", label: "Funil de ativação", icon: TrendingUp },
@@ -42,6 +43,7 @@ const OUTRAS_AREAS = [
   { href: "/admin/agentes", label: "Agentes", icon: Bot },
   { href: "/admin/equipe", label: "Pessoas da equipe", icon: Bot },
   { href: "/admin/registo", label: "Registo de acções", icon: FileSignature },
+  { href: "/admin/rasto", label: "Investigações e rasto", icon: FileSignature },
   { href: "/admin/sistema", label: "Sistema e integrações", icon: ShieldCheck },
   { href: "/admin/retencao", label: "Dados e retenção", icon: ShieldCheck },
 ];

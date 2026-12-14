@@ -62,6 +62,7 @@ Todas as rotas de `src/app/(dashboard)/admin`. Em cada uma: 390 px e 1280 px, se
 | `/admin/eventos` | Ver o funil de eventos | Eventos da semente; sem dado pessoal em URL |
 | `/admin/funil` | Ver o funil de ativação e abrir a lista de uma etapa | Maior queda da semana no topo; fórmula escrita sob cada número; contas de teste fora; a lista abre pelo número |
 | `/admin/qualidade` | Ver por que as pessoas saem, dar dono e prazo a uma Correção, fechar com o PR e mudar o estado de uma denúncia | Decisões no topo; os 8 quebradores com o sinal escrito ("sem medição" quando não há fonte); motivo com mais de 3 saídas em 30 dias vira Correção; contas de teste fora |
+| `/admin/dinheiro` | Ver o dinheiro pela equipe (Central, fatia 4d) | Cauções por devolver (n, soma, a mais próxima), recibos por emitir, pagamentos de hoje, devoluções por fazer; sem contas de teste nem da equipe; o observador vê só o aviso (só leitura) |
 | `/admin/financeiro` | Ver comissão e MRR | Comissão de contrato `is_teste` aparece como simulada (TESTE) e não entra no MRR |
 | `/admin/avaliadores` | Credenciar um avaliador de teste (em teste → ativo), salvar a tabela de preço da cidade e ver a fila | As 3 condições da chave VISTORIA_ATIVA com o estado de cada uma; "tabela sem valor" sem preço; histórico de preço; ativar exige duas etapas |
 | `/admin/fotografos` | Ver parceiros fotógrafos | Lista e contagens carregam |
@@ -77,6 +78,7 @@ Todas as rotas de `src/app/(dashboard)/admin`. Em cada uma: 390 px e 1280 px, se
 | `/admin/premissas` | Conferir as premissas do modelo de custos (observador da QA) | Mesmo modelo do /simulacao em leitura; admin comum vai ao /simulacao (E591) |
 | `/admin/revisao-anuncios` | Rever os anúncios novos (Central, fatia 1b) | Do mais antigo para o mais novo; aprovar põe no ar (com documento aprovado); devolver só com motivo; cada decisão no registo (0397) |
 | `/admin/equipe` | Ver quem é da equipe (Central, fatia 3b) | O nome, o papel (Admin ou Observador) e o que ele pode; sem e-mail nem telefone; sem botão (só leitura) |
+| `/admin/rasto` | Ver o caso de um contrato (Central, fatia 4e) | Procurar por VN-CT-…; a linha do tempo por ordem; abrir e exportar ficam no registo antes de ler; sem registo, o caso não abre; nunca as conversas privadas; o observador vê só o aviso |
 | `/admin/registo` | Ver o registo de acções da equipe (Central, fatia 0) | Da mais nova para a mais antiga, com quem e quando; sem botão de editar nem apagar; o banco recusa update e delete (0396) |
 | `/admin/socios` | Ver a caixa dos sócios | Pedido só some com o aceite de quem pediu; para o observador, aviso com o caminho das premissas (E591) |
 | `/admin/solicitacoes` | Ver solicitações de manutenção | Lista por status; abrir uma solicitação |

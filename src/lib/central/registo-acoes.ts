@@ -26,6 +26,9 @@ export const ACOES_REGISTO = {
   pessoa_retirada: { rotulo: "Pessoa retirada da equipe", exigeMotivo: false },
   alerta_fechado: { rotulo: "Alerta fechado", exigeMotivo: true },
   acesso_admin: { rotulo: "Acesso ao admin", exigeMotivo: false },
+  // Central, fatia 4e (0405): ver também é um acto. Abrir o rasto de um contrato e exportá-lo ficam no registo.
+  caso_consultado: { rotulo: "Caso consultado", exigeMotivo: false },
+  caso_exportado: { rotulo: "Caso exportado", exigeMotivo: false },
 } as const satisfies Record<string, DefAcao>;
 
 export type AcaoRegisto = keyof typeof ACOES_REGISTO;
@@ -41,6 +44,7 @@ export const ALVOS_REGISTO = {
   equipe: "Equipe",
   alerta: "Alerta",
   admin: "Central da equipe",
+  contrato: "Contrato",
 } as const;
 
 export type AlvoRegisto = keyof typeof ALVOS_REGISTO;
