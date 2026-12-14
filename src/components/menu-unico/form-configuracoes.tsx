@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
+import { COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { IDIOMAS, ROTULO_EM_BREVE } from "@/config/idiomas";
 import type { CodigoIdioma } from "@/lib/menu-unico/configuracoes";
 import { setIdiomaApp } from "@/lib/data/configuracoes-actions";
@@ -39,7 +39,7 @@ export function FormConfiguracoes({ children }: { children: ReactNode }) {
       <Button type="submit" variant="fim" disabled={gravando} className="mt-3 w-full" data-testid="config-guardar">
         Guardar
       </Button>
-      <p role="status" className={cn("text-center empty:hidden", LETRA_DO_FIM.texto, estado?.ok === false ? "text-red-700" : "text-muted")} data-testid="config-guardado">
+      <p role="status" className={cn("text-center empty:hidden", LETRA_DO_FIM.texto, estado?.ok === false ? "text-red-700" : COR_DO_FIM.apoio)} data-testid="config-guardado">
         {estado?.texto}
       </p>
     </form>
@@ -54,7 +54,7 @@ export function EscolhaDoIdioma({ idioma }: { idioma: CodigoIdioma }) {
       {IDIOMAS.map((i) => (
         <label
           key={i.codigo}
-          className={cn("flex min-h-11 items-center gap-3", LETRA_DO_FIM.texto, i.disponivel ? "text-ink" : "text-muted")}
+          className={cn("flex min-h-11 items-center gap-3", LETRA_DO_FIM.texto, i.disponivel ? COR_DO_FIM.tinta : COR_DO_FIM.apoio)}
           data-testid={`config-idioma-${i.codigo}`}
         >
           <input type="radio" name="idioma_app" value={i.codigo} defaultChecked={i.codigo === idioma} disabled={!i.disponivel} className="h-4 w-4 accent-forest" />

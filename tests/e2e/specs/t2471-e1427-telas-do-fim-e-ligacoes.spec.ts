@@ -119,6 +119,9 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       expect(await tela.getByTestId("fale-temas").locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(["/ajuda/contratos", "/ajuda/morador", "/ajuda/proprietarios", "/ajuda/seguranca"]);
       // Asserção alterada (decisão do Gerente, fatia B, d15 e MU-8): o número fixo segue o mockup (190) e o verbo vai para "você".
       await expect(tela.getByTestId("fale-emergencia")).toContainText("ligue 190 primeiro");
+      // MU-9: o texto do cartão no apoio do mockup (#5D7280); o nome do tema na tinta (#17323F).
+      expect(await tela.getByTestId("fale-emergencia").locator("p").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(93, 114, 128)");
+      expect(await tela.getByTestId("fale-temas").locator("a").first().locator("span span").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(23, 50, 63)");
       await semRolagemDeLado(p);
       await p.screenshot({ path: `${SAIDA}/real-15-fale-${largura}.png`, animations: "disabled" });
       await tela.getByTestId("fale-enviar").click();
@@ -168,6 +171,9 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await expect(tela.getByTestId("config-idioma-en").getByRole("radio")).toBeDisabled();
       await expect(tela.getByTestId("config-idioma-en")).toContainText("em breve");
       await expect(tela.getByTestId("config-acessibilidade")).toContainText("em breve");
+      // Confirmação do Gerente (14/12): a Acessibilidade fica "em breve", sem a seta e sem levar a lado nenhum.
+      await expect(tela.getByTestId("config-acessibilidade")).not.toContainText("›");
+      expect(await tela.getByTestId("config-acessibilidade").evaluate((e) => e.tagName)).not.toBe("A");
       await expect(tela.getByTestId("config-privacidade")).toHaveAttribute("href", "/dashboard/conta/privacidade");
       await expect(tela.getByTestId("config-sobre")).toHaveAttribute("href", "/sobre");
       await expect(tela.getByTestId("config-apagar")).toHaveAttribute("href", "/dashboard/conta/apagar");
@@ -294,6 +300,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       });
       expect(estilo, rota).toEqual({ fundo: "rgb(11, 81, 54)", tamanho: "15px", peso: "800", raio: "12px", cor: "rgb(255, 255, 255)" });
       await expect(p.getByRole("main").locator('[data-cta="primary"]'), `${rota}: um primário só`).toHaveCount(1);
+      // MU-9 (decisão do Gerente, 14/12: "o mockup vence"): o título na tinta do mockup (#17323F).
+      expect(await p.getByRole("heading", { level: 1 }).evaluate((e) => getComputedStyle(e).color), `${rota}: título`).toBe("rgb(23, 50, 63)");
       const carregado = await p.evaluate(async () => {
         await document.fonts.ready;
         return [...document.fonts].some((f) => f.weight === "800" && f.status === "loaded");

@@ -43,11 +43,13 @@ test("a letra do mockup num sítio só (LETRA_DO_FIM), com os valores do CSS apr
 
 test("as peças usam a letra do mockup: título, título do cartão e a linha (nome, apoio, valor)", () => {
   const f = fonteSemComentarios(ler(PECA));
-  assert.match(f, /<h1 className=\{cn\("font-title font-semibold text-ink", LETRA_DO_FIM\.titulo\)\}>/);
-  assert.match(f, /<h2 className=\{cn\("mb-1 font-semibold text-ink", LETRA_DO_FIM\.cartao\)\}>/);
-  assert.match(f, /<span className=\{cn\("block font-semibold text-ink", LETRA_DO_FIM\.rotulo\)\}>\{rotulo\}<\/span>/);
-  assert.match(f, /<span className=\{cn\("block text-muted", LETRA_DO_FIM\.apoio\)\}>\{apoio\}<\/span>/);
-  assert.match(f, /cn\("shrink-0", LETRA_DO_FIM\.valor, perigo \? "text-red-700" : "text-ink"\)/);
+  // Asserção alterada (decisão do Gerente, MU-9, 14/12: "o mockup vence"): a tinta passa à do mockup (COR_DO_FIM, travas
+  // em e1427-cores-telas-do-fim.test.ts); a letra, que é o que esta trava confere, fica a mesma e no mesmo lugar.
+  assert.match(f, /<h1 className=\{cn\("font-title font-semibold", COR_DO_FIM\.tinta, LETRA_DO_FIM\.titulo\)\}>/);
+  assert.match(f, /<h2 className=\{cn\("mb-1 font-semibold", COR_DO_FIM\.tinta, LETRA_DO_FIM\.cartao\)\}>/);
+  assert.match(f, /<span className=\{cn\("block font-semibold", COR_DO_FIM\.tinta, LETRA_DO_FIM\.rotulo\)\}>\{rotulo\}<\/span>/);
+  assert.match(f, /<span className=\{cn\("block", COR_DO_FIM\.apoio, LETRA_DO_FIM\.apoio\)\}>\{apoio\}<\/span>/);
+  assert.match(f, /cn\("shrink-0", LETRA_DO_FIM\.valor, perigo \? "text-red-700" : COR_DO_FIM\.tinta\)/);
   assert.deepEqual(violacoesEstilo(ler(PECA)), []);
 });
 

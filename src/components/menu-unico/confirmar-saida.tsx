@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { CartaoDoFim, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
+import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store";
 import { sairDaCasca } from "@/lib/sessao/sair-da-casca";
@@ -37,7 +37,7 @@ export function ConfirmarSaida() {
         >
           Ficar na Viva
         </Link>
-        <p className={cn("text-muted", LETRA_DO_FIM.texto)}>{TEXTO_SO_ESTE_APARELHO}</p>
+        <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{TEXTO_SO_ESTE_APARELHO}</p>
       </CartaoDoFim>
       <Button
         type="button"

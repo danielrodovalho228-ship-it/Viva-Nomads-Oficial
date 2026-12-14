@@ -18,6 +18,15 @@ export const LETRA_DO_FIM = {
 } as const;
 
 /**
+ * MU-9 (decisão do Gerente, 14/12: "o mockup vence"): as tintas do mockup. A de base (#17323F) no título, no nome da linha,
+ * no título do cartão e no valor; a de apoio (#5D7280) no apoio da linha, no texto do cartão e na introdução.
+ */
+export const COR_DO_FIM = {
+  tinta: "text-ink-fim",
+  apoio: "text-muted-fim",
+} as const;
+
+/**
  * E1427 produção — a peça comum das telas do fim do menu (Fale com a Viva, Avalie o aplicativo, Configurações, Sair),
  * como no mockup aprovado (menu-destinos-celular.html): o título e os cartões numa coluna, e o botão principal no fim.
  * O "← Voltar" do mockup é o da casca do painel (E720, VoltarPainel), que já vem por cima de toda tela interna: a peça
@@ -42,7 +51,7 @@ export function TelaDoFim({
     <div className="mx-auto flex w-full max-w-lg flex-col gap-3 pb-8" data-testid={testId}>
       <div className={cn(centro && "px-2 pt-6 text-center")}>
         {topo}
-        <h1 className={cn("font-title font-semibold text-ink", LETRA_DO_FIM.titulo)}>{titulo}</h1>
+        <h1 className={cn("font-title font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.titulo)}>{titulo}</h1>
       </div>
       {children}
     </div>
@@ -53,7 +62,7 @@ export function TelaDoFim({
 export function CartaoDoFim({ titulo, children, className, testId }: { titulo?: string; children: React.ReactNode; className?: string; testId?: string }) {
   return (
     <section className={cn("rounded-xl border border-line bg-white px-4 py-3", className)} data-testid={testId}>
-      {titulo && <h2 className={cn("mb-1 font-semibold text-ink", LETRA_DO_FIM.cartao)}>{titulo}</h2>}
+      {titulo && <h2 className={cn("mb-1 font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.cartao)}>{titulo}</h2>}
       {children}
     </section>
   );
@@ -81,10 +90,10 @@ export function LinhaDoFim({
   return (
     <Link href={href} className="flex min-h-12 items-center gap-3 border-b border-divisor py-3 last:border-b-0" data-testid={testId} data-imovel={imovel}>
       <span className="min-w-0 flex-1">
-        <span className={cn("block font-semibold text-ink", LETRA_DO_FIM.rotulo)}>{rotulo}</span>
-        {apoio && <span className={cn("block text-muted", LETRA_DO_FIM.apoio)}>{apoio}</span>}
+        <span className={cn("block font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.rotulo)}>{rotulo}</span>
+        {apoio && <span className={cn("block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)}>{apoio}</span>}
       </span>
-      <span className={cn("shrink-0", LETRA_DO_FIM.valor, perigo ? "text-red-700" : "text-ink")}>
+      <span className={cn("shrink-0", LETRA_DO_FIM.valor, perigo ? "text-red-700" : COR_DO_FIM.tinta)}>
         {valor ? `${valor} ›` : "›"}
       </span>
     </Link>

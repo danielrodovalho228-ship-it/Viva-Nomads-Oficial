@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { cn } from "@/lib/utils";
-import { CartaoDoFim, LETRA_DO_FIM, LinhaDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM, LinhaDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
 import { EscolhaDoIdioma, FormConfiguracoes } from "@/components/menu-unico/form-configuracoes";
 import { IDIOMAS, ROTULO_EM_BREVE } from "@/config/idiomas";
 import { versaoMostrada } from "@/lib/menu-unico/versao";
@@ -29,10 +29,10 @@ export default async function TelaConfiguracoes() {
               <details key={l.id} className="group border-b border-divisor" data-testid="config-idioma">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className={cn("block font-semibold text-ink", LETRA_DO_FIM.rotulo)}>{l.rotulo}</span>
-                    <span className={cn("block text-muted", LETRA_DO_FIM.apoio)}>{l.apoio}</span>
+                    <span className={cn("block font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.rotulo)}>{l.rotulo}</span>
+                    <span className={cn("block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)}>{l.apoio}</span>
                   </span>
-                  <span className={cn("shrink-0 text-ink", LETRA_DO_FIM.valor)}>{nomeDoIdioma} ›</span>
+                  <span className={cn("shrink-0", COR_DO_FIM.tinta, LETRA_DO_FIM.valor)}>{nomeDoIdioma} ›</span>
                 </summary>
                 <EscolhaDoIdioma idioma={idioma} />
               </details>
@@ -41,10 +41,10 @@ export default async function TelaConfiguracoes() {
             ) : (
               <div key={l.id} className="flex min-h-12 items-center gap-3 border-b border-divisor py-3 last:border-b-0" data-testid={`config-${l.id}`}>
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block font-semibold text-ink", LETRA_DO_FIM.rotulo)}>{l.rotulo}</span>
-                  <span className={cn("block text-muted", LETRA_DO_FIM.apoio)}>{l.apoio}</span>
+                  <span className={cn("block font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.rotulo)}>{l.rotulo}</span>
+                  <span className={cn("block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)}>{l.apoio}</span>
                 </span>
-                <span className={cn("shrink-0 text-muted", LETRA_DO_FIM.texto)}>{ROTULO_EM_BREVE}</span>
+                <span className={cn("shrink-0", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{ROTULO_EM_BREVE}</span>
               </div>
             ),
           )}
@@ -53,7 +53,7 @@ export default async function TelaConfiguracoes() {
           <LinhaDoFim href={APAGAR_CONTA.href} rotulo={APAGAR_CONTA.rotulo} apoio={APAGAR_CONTA.apoio} valor={APAGAR_CONTA.valor} perigo testId="config-apagar" />
         </CartaoDoFim>
         <CartaoDoFim className="text-center">
-          <p className={cn("text-muted", LETRA_DO_FIM.texto)} data-testid="config-versao">Versão {versao}</p>
+          <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.texto)} data-testid="config-versao">Versão {versao}</p>
         </CartaoDoFim>
       </FormConfiguracoes>
     </TelaDoFim>
