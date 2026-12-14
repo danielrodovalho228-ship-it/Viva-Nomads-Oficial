@@ -2,11 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { FAIXAS_COMISSAO_PADRAO } from "../cobranca/regra.ts";
+import { GRUPOS_DO_MENU } from "../../config/menu-por-papel.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import {
   HREF_EXTRATO,
   HREF_RECIBOS,
   HREF_TAXAS_E_PAGAMENTOS,
   INTRO_PLANO,
+  NOTA_RECIBOS,
   PAGAMENTO_DA_TAXA,
   SEM_TAXA_AINDA,
   TITULO_TAXAS_E_PAGAMENTOS,
@@ -98,7 +101,8 @@ test("TP-5: o menu abre a tela própria, com o nome dela, e a lacuna 10 sai do m
 
 test("TP-6: a página lê pelas fontes únicas e mostra o plano, as linhas, os recibos e o extrato", () => {
   const p = ler("src/app/(dashboard)/dashboard/conta/taxas-e-pagamentos/page.tsx");
-  assert.match(p, /<CascaConta ativo="pagamentos" titulo=\{TITULO_TAXAS_E_PAGAMENTOS\}/);
+  // Asserção alterada (cura CD-1 da Pista 4): a cabeça do mockup (cabecaDoMenu), sem o subtítulo no ecrã.
+  assert.match(p, /<CascaConta ativo="pagamentos" cabecaDoMenu titulo=\{TITULO_TAXAS_E_PAGAMENTOS\}/);
   assert.match(p, /await taxasDaConta\(\)/);
   for (const id of ["taxas-plano", "taxas-faixa", "taxas-pagamento-da-taxa", "taxas-recebimentos", "taxas-ultima", "taxas-recibos", "taxas-extrato", "taxas-morador"])
     assert.match(p, new RegExp(`"${id}"`), id);
@@ -111,4 +115,45 @@ test("TP-6: a página lê pelas fontes únicas e mostra o plano, as linhas, os r
 test("TP-7: a faixa do app diz o nome da tela, não o \"Conta\" genérico", async () => {
   const { tituloDaTelaApp } = await import("../nav-mobile.ts");
   assert.equal(tituloDaTelaApp(HREF_TAXAS_E_PAGAMENTOS), TITULO_TAXAS_E_PAGAMENTOS);
+});
+
+// Curas do veredito da Pista 4 (comentário 7717579856, cabeça 090437e388): CD-1 a CD-5.
+const PAG = () => fonteSemComentarios(ler("src/app/(dashboard)/dashboard/conta/taxas-e-pagamentos/page.tsx"));
+
+test("TP-8 (CD-1, CD-2): a cabeça do mockup e o plano num cartão do fim, num parágrafo só com a faixa em negrito", () => {
+  const p = PAG();
+  assert.match(p, /<CascaConta ativo="pagamentos" cabecaDoMenu titulo=\{TITULO_TAXAS_E_PAGAMENTOS\}/);
+  assert.doesNotMatch(p, /\bPanel\b|font-title text-(xl|2xl)/);
+  assert.match(p, /<CartaoDoFim titulo="Seu plano" testId="taxas-plano">/);
+  // Um parágrafo: a introdução e a faixa de hoje em negrito, na letra do mockup; sem a base nem a escada à parte.
+  assert.match(p, /<b className=\{COR_DO_FIM\.tinta\} data-testid="taxas-faixa">\{d\.faixa\.taxa\}<\/b>/);
+  assert.doesNotMatch(p, /BASE_DA_TAXA|FRASE_ESCADA_TAXAS/);
+  // A base cabe na frase do mockup ("sobre o aluguel do período").
+  assert.match(INTRO_PLANO, /sobre o aluguel do período/);
+});
+
+test("TP-9 (CD-3): as linhas como as do mockup — nome, apoio e o valor ou 'Ver ›' à direita; sem pílula", () => {
+  const p = PAG();
+  const linha = p.slice(p.indexOf("function Linha("));
+  assert.match(linha, /LETRA_DO_FIM\.rotulo/);
+  assert.match(linha, /LETRA_DO_FIM\.apoio/);
+  assert.match(linha, /LETRA_DO_FIM\.valor/);
+  assert.doesNotMatch(linha, /rounded-full|text-lg|font-title|text-sm|text-xs/);
+  // O "Ver ›" fica à direita, na mesma linha; a falta de chave diz "Cadastrar ›" (a cor de atenção, sem pílula).
+  assert.match(linha, /\{acao\} ›/);
+  assert.match(p, /acao=\{d\.recebimentos\.tom === "atencao" \? "Cadastrar" : "Ver"\}/);
+  assert.match(p, /<CartaoDoFim testId="taxas-linhas">/);
+});
+
+test("TP-10 (CD-4, CD-5): a nota dos recibos num cartão, com o grupo do menu de hoje; o extrato no botão do fim, em largura total", () => {
+  const p = PAG();
+  assert.match(p, /<CartaoDoFim testId="taxas-recibos">/);
+  assert.match(p, /<ButtonLink href=\{HREF_EXTRATO\} variant="fim" className="w-full" data-testid="taxas-extrato">/);
+  assert.doesNotMatch(p, /variant="secondary"/);
+  // O caminho dito é o do menu: "Recibos e documentos" mora no grupo Contratos e dinheiro (GRUPOS_DO_MENU.dinheiro).
+  assert.equal(NOTA_RECIBOS, `Os recibos de aluguel e os documentos ficam em ${GRUPOS_DO_MENU.dinheiro} › Recibos e documentos.`);
+  const menu = ler("src/lib/menu-unico/menu-unico.ts");
+  const dinheiro = menu.slice(menu.indexOf("function contratosEDinheiro("), menu.indexOf("function mensagensEFerramentas("));
+  assert.match(dinheiro, /rotulo: G\.dinheiro/);
+  assert.match(dinheiro, /\{ id: "recibos", rotulo: "Recibos e documentos"/);
 });

@@ -1,6 +1,7 @@
 import { ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
 import { DIAS_PARA_NOVA_TAXA_APOS_QUEDA, brlTaxa, faixaPorExtenso, pctTexto, type TaxaAplicada } from "../cobranca/regra.ts";
 import { numeroPublicoContrato } from "../contrato-ref.ts";
+import { GRUPOS_DO_MENU } from "../../config/menu-por-papel.ts";
 
 /*
   Menu, tela 10 (mockup menu-destinos-celular.html, aprovado pelo Daniel): Conta › Taxas e pagamentos. Regras puras e
@@ -19,13 +20,15 @@ import { numeroPublicoContrato } from "../contrato-ref.ts";
 export const HREF_TAXAS_E_PAGAMENTOS = "/dashboard/conta/taxas-e-pagamentos";
 export const TITULO_TAXAS_E_PAGAMENTOS = "Taxas e pagamentos";
 export const SUBTITULO_TAXAS_E_PAGAMENTOS = "A taxa da Viva, como ela é paga e para onde vai o que você recebe.";
-export const INTRO_PLANO = "Anunciar é grátis. A Viva cobra a taxa de serviço do proprietário uma vez por contrato e uma vez por renovação, só com contrato fechado.";
+// Cura CD-2 da Pista 4: um parágrafo só, como o mockup ("sobre o aluguel do período" resume BASE_DA_TAXA).
+export const INTRO_PLANO = "Anunciar é grátis. A Viva cobra a taxa de serviço do proprietário uma vez por contrato e uma vez por renovação, sobre o aluguel do período, só com contrato fechado.";
 export const PAGAMENTO_DA_TAXA = {
   titulo: "Pagamento da taxa",
   detalhe: "por Pix, numa cobrança a cada contrato ou renovação; o cartão ainda não está disponível",
 } as const;
 export const SEM_TAXA_AINDA = "Nenhuma taxa ainda: a taxa só é cobrada com contrato fechado.";
-export const NOTA_RECIBOS = "Os recibos de aluguel e os documentos ficam em Ferramentas do proprietário, Recibos e documentos.";
+/** O caminho do menu de hoje: a folha "Recibos e documentos" mora no grupo Contratos e dinheiro (E1487). */
+export const NOTA_RECIBOS = `Os recibos de aluguel e os documentos ficam em ${GRUPOS_DO_MENU.dinheiro} › Recibos e documentos.`;
 export const ROTULO_EXTRATO = "Ver o extrato";
 export const MSG_TAXA_FALHA = "Não foi possível ler a sua taxa agora. Tente de novo em instantes.";
 export const MSG_ULTIMA_FALHA = "Não foi possível ler as taxas dos seus contratos agora.";

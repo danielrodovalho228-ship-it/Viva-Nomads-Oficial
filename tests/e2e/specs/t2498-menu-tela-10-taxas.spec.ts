@@ -52,14 +52,19 @@ test.describe("T2498 — menu tela 10: Taxas e pagamentos", () => {
       await p.goto("/dashboard/conta/taxas-e-pagamentos");
       await expect(p.getByRole("heading", { level: 1, name: "Taxas e pagamentos" }).filter({ visible: true })).toBeVisible({ timeout: 20_000 });
       await expect(p.getByTestId("taxas-plano")).toContainText("Anunciar é grátis.");
-      await expect(p.getByTestId("taxas-faixa")).toContainText(/Sua faixa hoje: \d+(,\d)?%/);
+      // Asserção alterada (cura CD-2): a faixa é o negrito dentro do parágrafo do plano.
+      await expect(p.getByTestId("taxas-plano")).toContainText(/Sua faixa hoje: \d+(,\d)?%/);
+      await expect(p.getByTestId("taxas-faixa")).toHaveText(/^\d+(,\d)?%$/);
       await expect(p.getByTestId("taxas-pagamento-da-taxa")).toContainText("por Pix");
-      await expect(p.getByTestId("taxas-recebimentos-estado")).toHaveText("Cadastrada");
+      // Asserção alterada (cura CD-3): sem a pílula; a linha leva o tom e o "Ver ›" à direita.
+      await expect(p.getByTestId("taxas-recebimentos")).toHaveAttribute("data-tom", "ok");
+      await expect(p.getByTestId("taxas-recebimentos-ver")).toHaveText("Ver ›");
       await expect(p.getByTestId("taxas-recebimentos")).toContainText("Chave Pix");
       await expect(p.getByTestId("taxas-recebimentos-ver")).toHaveAttribute("href", "/dashboard/conta/pagamentos");
       await expect(p.getByTestId("taxas-ultima")).toContainText(`contrato VN-CT-${ids.contrato!.slice(0, 8).toUpperCase()}`);
       await expect(p.getByTestId("taxas-ultima-valor")).toHaveText("R$ 410");
       await expect(p.getByTestId("taxas-recibos").getByRole("link")).toHaveAttribute("href", "/dashboard/recibos");
+      await expect(p.getByTestId("taxas-recibos")).toHaveText("Os recibos de aluguel e os documentos ficam em Contratos e dinheiro › Recibos e documentos."); // cura CD-4
       await expect(p.getByTestId("taxas-extrato")).toHaveAttribute("href", "/dashboard/ganhos");
       await semEstouro(p);
       if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/tela-10-${largura}.png`, fullPage: true, animations: "disabled" });
