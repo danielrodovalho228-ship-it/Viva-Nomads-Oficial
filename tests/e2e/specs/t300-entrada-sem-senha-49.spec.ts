@@ -51,7 +51,7 @@ async function perfil(email: string) {
   return data as { id: string; role: string; intencao: string[] | null; preferred_mode: string | null };
 }
 
-test.describe("T300 — entrada sem senha, intenção e convidado (Prompt 49)", () => {
+test.describe("T300 — entrada sem senha, intenção e convidado (Prompt 49) @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.use({ storageState: { cookies: [], origins: [] }, actionTimeout: 15_000, navigationTimeout: 30_000 });
   const criadas: string[] = [];

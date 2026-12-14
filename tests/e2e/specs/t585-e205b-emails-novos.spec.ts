@@ -105,7 +105,7 @@ async function abrir(browser: Browser, email: string, caminho: string, largura =
 
 const ddmmaaaa = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
-test.describe("T585 — E205-B: e-mails novos", () => {
+test.describe("T585 — E205-B: e-mails novos @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (contas de teste).");
   test.describe.configure({ mode: "serial" });
   test.setTimeout(180_000);

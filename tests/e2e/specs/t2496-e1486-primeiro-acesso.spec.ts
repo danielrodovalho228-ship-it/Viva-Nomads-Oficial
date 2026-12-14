@@ -41,7 +41,7 @@ async function naTela(browser: Browser, email: string, largura = 390, altura = 8
   return page;
 }
 
-test.describe("T2496 — E1486 peça 1: primeiro acesso em dois cartões", () => {
+test.describe("T2496 — E1486 peça 1: primeiro acesso em dois cartões @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (contas de teste).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.afterAll(async () => {
