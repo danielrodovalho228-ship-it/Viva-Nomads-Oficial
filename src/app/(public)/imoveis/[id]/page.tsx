@@ -11,6 +11,7 @@ import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { RefDaVisita } from "@/components/cartoes/ref-da-visita";
 import { getPerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { quantosDestaques } from "@/lib/home-imagens";
+import { outrosImoveis } from "@/lib/anuncio/outros-imoveis";
 import { exibicao59DoImovel } from "@/lib/data/exibicao-59";
 import { exibicaoDoExemplo } from "@/lib/niveis/nivel-exemplo";
 import { estruturaPublicaDoImovel } from "@/lib/data/estrutura-publica";
@@ -91,12 +92,13 @@ export default async function PropertyDetailPage({ params }: Params) {
   // Imóveis parecidos em grade par (Prompt 40): 4, ou 2 (a mesma conta dos destaques da home).
   // E1294: há imóvel real publicado (o próprio anúncio conta)? Sem nenhum, o exemplo não oferece "Ver imóveis reais".
   const haReal = haImovelReal(similares, (p) => isExemplo(p.id));
-  const outros = similares.filter((p) => p.id !== property.id);
+  // E1454 fatia 1: "Outros imóveis em {cidade}" — os da mesma cidade primeiro; sem nenhum, os outros da Viva.
+  const { titulo: tituloOutros, imoveis: outros } = outrosImoveis(similares, property);
   const similar = outros.slice(0, quantosDestaques(outros.length));
   return (
     <>
       <PropertyJsonLd property={property} donoTeste={donoTeste} />
-      <PropertyDetail property={property} similar={similar} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
+      <PropertyDetail property={property} similar={similar} tituloOutros={tituloOutros} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
       {/* Cartões compartilháveis: visita por QR/link assinado (ref + UTM) é conferida no servidor. */}
       <RefDaVisita imovelId={property.id} />
     </>

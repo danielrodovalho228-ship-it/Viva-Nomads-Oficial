@@ -38,6 +38,8 @@ test("E64 (QA 24/10): Meus dados não pergunta o motivo — o desenho perfil-04 
 
 test("pedido novo pré-preenche com o motivo do perfil, sem sobrescrever o que já tem", () => {
   const p = ler("src/app/(public)/pedidos/novo/page.tsx");
-  assert.match(p, /getMeusDados/);
-  assert.match(p, /motivoEstadia/);
+  // Asserção alterada (E1454 fatia 3, 12/12) — adenda: o motivo só viaja para o proprietário se a pessoa o escolher NESTE pedido; o do
+  // perfil já não vem marcado (o campo começa em "Selecione").
+  assert.doesNotMatch(p, /getMeusDados/);
+  assert.doesNotMatch(p, /d\.motivoEstadia/);
 });

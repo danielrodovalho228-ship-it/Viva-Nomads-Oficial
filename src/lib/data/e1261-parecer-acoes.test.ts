@@ -121,7 +121,8 @@ test("R3. a conferência de saída ainda aberta (a janela não acabou): recusado
   semear({ dias: 0, saidaFechada: false });
   const r = await dar({ semDesconto: true });
   assert.equal(r.ok, false);
-  assert.match(r.error ?? "", /^O parecer abre quando a conferência da saída fechar, no máximo em \d\d\/\d\d \d\d:\d\d\.$/, "a recusa 3 do lote 27, com a hora do fim da janela");
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz vistoria da saída.
+  assert.match(r.error ?? "", /^O parecer abre quando a vistoria da saída fechar, no máximo em \d\d\/\d\d \d\d:\d\d\.$/, "a recusa 3 do lote 27, com a hora do fim da janela");
   nadaGravado("R3");
   assert.deepEqual(g.__e1248Fechadas, [], "não fecha a conferência antes da hora");
 });

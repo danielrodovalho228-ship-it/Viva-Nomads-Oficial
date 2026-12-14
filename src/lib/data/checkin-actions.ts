@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consumirLimite, HORA } from "@/lib/limites";
 import { inquilinoVeInstrucoes, podeEditarInstrucoes, validarInstrucoes, type InstrucoesEntrada } from "@/lib/checkin";
-import { horaDeSaida, recusaDaHoraDeEntrada, recusaDaHoraDeSaida } from "@/lib/data/janela-conferencia";
+import { datasDaJanela, horaDeSaida, recusaDaHoraDeEntrada, recusaDaHoraDeSaida } from "@/lib/data/janela-conferencia";
+import { instrucoesLiberadas, textoAntesDaLiberacao } from "@/lib/estadia/instrucoes";
+import { primeiroPagamentoConfirmado } from "@/lib/contrato-estado";
 
 /*
   Check-in garantido (ordem 404cd213, item 2). Leitura e escrita pelo servidor, DEPOIS de conferir
@@ -25,6 +27,11 @@ export interface InstrucoesDoContrato {
    * embora ela mova a âncora da conferência de saída dele: o que o prende é o prazo, que ele vê na tela da conferência.
    */
   horaSaida: string | null;
+  /**
+   * Jornadas do Zeus (Z2, critério E1230): SÓ para o morador, com as instruções guardadas mas ainda não liberadas — o
+   * mesmo texto da página da estadia ("Liberadas em …"). null quando liberadas, sem instruções, ou para o dono.
+   */
+  aguardandoLiberacao: string | null;
 }
 
 async function contexto(contratoId: string) {
@@ -38,7 +45,7 @@ async function contexto(contratoId: string) {
   if (!user) return null;
   const { data: c } = await admin
     .from("contratos")
-    .select("tenant_id, status, assinado_proprietario_em, assinado_inquilino_em, properties(owner_id), contrato_blocos(inicio, fim, status)")
+    .select("tenant_id, status, assinado_proprietario_em, assinado_inquilino_em, properties(owner_id), contrato_blocos(inicio, fim, status), pagamentos_bloco(tipo, confirmado_pelo_inquilino, anulado_em)")
     .eq("id", contratoId)
     .maybeSingle();
   if (!c) return null;
@@ -50,16 +57,28 @@ async function contexto(contratoId: string) {
   return { admin, uid: user.id, c, k, papel };
 }
 
-/** Instruções de entrada: o proprietário vê sempre; o inquilino só com as duas assinaturas. */
+/**
+ * Instruções de entrada: o proprietário vê sempre. O morador só com as duas assinaturas E (Jornadas do Zeus, Z2;
+ * critério E1230) a MESMA liberação da página da estadia — o D-7 com o 1º pagamento confirmado (instrucoesLiberadas,
+ * decisão do Daniel de 18/10). Antes, o contrato mostrava a chave e o plantão logo depois das assinaturas, enquanto a
+ * estadia dizia que estavam bloqueados até ao D-7.
+ */
 export async function instrucoesDoContrato(contratoId: string): Promise<InstrucoesDoContrato | null> {
   const ctx = await contexto(contratoId);
   if (!ctx) return null;
   const { admin, c, k, papel } = ctx;
   const preenchidas = !!(k?.horario && k?.instrucoes && k?.plantao);
-  const pode = papel === "proprietario" || inquilinoVeInstrucoes({ status: String(c.status), papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em });
+  const assinadoPelasDuas = inquilinoVeInstrucoes({ status: String(c.status), papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em });
+  const liberacao = {
+    inicio: datasDaJanela((c.contrato_blocos ?? []) as { inicio: string | null; fim: string | null; status?: string | null }[], null).inicio,
+    assinadoPelasDuas,
+    primeiroPagamento: primeiroPagamentoConfirmado((c as { pagamentos_bloco?: Parameters<typeof primeiroPagamentoConfirmado>[0] }).pagamentos_bloco ?? []),
+  };
+  const pode = papel === "proprietario" || (assinadoPelasDuas && instrucoesLiberadas(liberacao));
   const dados = pode && preenchidas ? { horario: k!.horario as string, instrucoes: k!.instrucoes as string, plantao: k!.plantao as string } : null;
+  const aguardandoLiberacao = papel === "inquilino" && assinadoPelasDuas && preenchidas && !pode ? textoAntesDaLiberacao(liberacao) : null;
   const horaSaida = papel === "proprietario" ? await horaDeSaida(admin, contratoId) : null;
-  return { papel, dados, preenchidas, atualizadoEm: (k?.atualizado_em as string | null) ?? null, horaSaida };
+  return { papel, dados, preenchidas, atualizadoEm: (k?.atualizado_em as string | null) ?? null, horaSaida, aguardandoLiberacao };
 }
 
 /**

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { faixa } from "../fixtures/menu-unico";
 
 /*
   T265 — pacote D-V (QA do Muse em produção, 22/10, depois do #998): no fim da rolagem, nada fixo embaixo cobre o fim da
@@ -180,12 +181,16 @@ test.describe("T265 — menu superior e barra inferior a 390 px", () => {
   test.describe("visitante", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
     for (const rota of ["/", "/buscar", "/imoveis/ube-001", "/cidades/uberlandia"]) {
-      test(`${rota}: cabeçalho e barra de 5 itens visíveis (visitante = morador sem contrato)`, async ({ page }) => {
+      // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): o topo (logo) fica no celular (E1461) e a barra de
+      // baixo tem 6 itens: as 5 abas do papel + "Entrar" (sem sessão) ou "Conta" (com sessão), no fim (E1404). Antes: 5 itens.
+      // E1427 (menu único) não muda o visitante: pelo E1461 (Daniel 12/12) a barra sem sessão fica com 6 e o "Entrar".
+      test(`${rota}: cabeçalho e barra de 6 itens visíveis (visitante = morador sem contrato + Entrar)`, async ({ page }) => {
         await page.goto(rota, { waitUntil: "domcontentloaded" });
         await expect(page.locator("[data-logo]").filter({ visible: true }).first()).toBeVisible();
         await expect(barraInferior(page)).toBeVisible({ timeout: 15_000 });
-        // E176 (D1): Início · Buscar · Pedidos · Mensagens · Estadia — a "Estadia" aparece sempre.
-        await expect(barraInferior(page).getByRole("link")).toHaveCount(5);
+        // E176 (D1): Início · Buscar · Pedidos · Chat · Estadia — a "Estadia" aparece sempre; E1404: + Entrar, no fim.
+        await expect(barraInferior(page).getByRole("link")).toHaveCount(6);
+        await expect(barraInferior(page).getByRole("link").last()).toHaveAttribute("href", "/auth");
       });
     }
   });
@@ -195,10 +200,15 @@ test.describe("T265 — menu superior e barra inferior a 390 px", () => {
     test.use({ storageState: authFile("proprietario") });
     test("/dashboard: cabeçalho e a barra do proprietário", async ({ page }) => {
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-      await expect(page.locator("[data-logo]").filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+      // Asserção alterada (E1427, menu único, Daniel 11/12): antes, o logo do topo do painel; com sessão, a 390, o cabeçalho
+      // é a faixa do menu único (o logo só aparece nela a partir de 1024 px).
+      await expect(faixa(page)).toBeVisible({ timeout: 20_000 });
       await expect(barraInferior(page)).toBeVisible({ timeout: 20_000 });
       await expect(barraInferior(page)).toHaveAttribute("data-papel", "proprietario");
+      // Asserção alterada (E1427): antes (E1404/E1461) as 5 abas do dono + "Conta", no fim; agora só as 5 de trabalho, e a
+      // última é Mensagens (a Conta mora no ≡).
       await expect(barraInferior(page).getByRole("link")).toHaveCount(5);
+      await expect(barraInferior(page).getByRole("link").last()).toHaveAttribute("href", "/dashboard/mensagens");
     });
   });
 
@@ -210,7 +220,11 @@ test.describe("T265 — menu superior e barra inferior a 390 px", () => {
       for (const rota of ["/dashboard", "/dashboard/conta"]) {
         await page.goto(rota, { waitUntil: "domcontentloaded" });
         await expect(barraInferior(page), rota).toBeVisible({ timeout: 20_000 });
+        // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404/E1461) as 5 abas do modo + "Conta"; agora só as 5
+        // de trabalho do modo (nenhuma é a Conta, que mora no ≡ da faixa).
         await expect(barraInferior(page).getByRole("link"), rota).toHaveCount(5);
+        await expect(barraInferior(page).locator('a[href="/dashboard/conta"]'), rota).toHaveCount(0);
+        await expect(faixa(page), rota).toBeVisible();
       }
       await page.goto("/admin", { waitUntil: "domcontentloaded" });
       await expect(page.locator("main").first()).toBeVisible({ timeout: 20_000 });
