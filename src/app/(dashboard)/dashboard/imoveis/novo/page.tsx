@@ -143,7 +143,7 @@ import { EtapaTitulo, SugestaoDescricao } from "./etapa-titulo";
 import { PetsRegrasCampos } from "@/components/anuncio/pets-regras-campos";
 import { desligarRegra } from "@/lib/anuncio/regras-casa-form";
 import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
-import { ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
+import { FRASE_ENDERECO_EXATO, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { EtapaDetalhes } from "./etapa-detalhes";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
 import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
@@ -2512,7 +2512,9 @@ export default function NewPropertyPage() {
 
             {step === ETAPA.endereco && (
               <div data-testid="v2-conteudo">
-              {/* E1436 (fatia 1): o porquê do cabeçalho é o do mockup; a regra do endereço exato é o aviso que abre a etapa (E1432). */}
+              {/* E1436 (fatia 1): o porquê do cabeçalho passa a ser o do mockup; a frase do endereço exato, que era a ajuda
+                  do passo, fica no topo do bloco (o desenho do mockup para a privacidade entra com a etapa 2). */}
+              <p data-testid="endereco-exato-protegido" className="mb-4 text-sm text-muted">{FRASE_ENDERECO_EXATO}</p>
               <EtapaOndeFica
                 cepResultado={cepResultado}
                 avisoBairro={avisoDoBairro(neighborhood, { bairroDoCep: cepResultado?.tipo === "rua" ? cepResultado.bairro : null, cidade: city, uf, bairroDoNumero: bairroDoNumeroAtual })}
