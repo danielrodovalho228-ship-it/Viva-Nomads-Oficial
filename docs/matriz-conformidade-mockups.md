@@ -1487,3 +1487,16 @@ Nos três lugares pedidos, a frase está unificada e bate com o mockup das telas
 - **F0 #4685@`3a65111a7`:** F0-1 a F0-6 curados (o F0-3 com dois resíduos menores). **O F6-1 continua no F0:** na tela 18, a 390, o texto dos passos mede 31 px, porque a cura (`basis-48`) só está no F6. O F0 só fica conforme na tela 18 se a cura descer ao F0 ou se o F0 entrar só com o F6 por cima.
 - **#4688@`ecbfb38bc`:** a mesma árvore do F0, com o mesmo veredito (incluindo o F6-1 por descer). O R4688-1 está fechado nesta pilha.
 - **F6 #4753@`074031cdc`:** F6-1 curado; caução unificada nos três lugares pedidos; **não conforme por CX-1 e CX-2**, que contradizem a frase única no ecrã. Mantêm-se as diferenças de forma da ronda anterior (a 9 em tabela, a 18 com os passos e a peça antiga a mais) e os NÃO PROVADOS por falta de dados.
+
+**Adenda: o #4753 avançou para `c0c324a57`** ("Caução, frase única em todas as superfícies da pilha"). Revisto no ecrã:
+
+| # | Em `c0c324a57` |
+|---|---|
+| CX-1 cartão do índice | ✓ curado: "Caução Viva: 50% do aluguel…, devolvível · Guardada na Viva." |
+| CX-2 `/dashboard/garantias` | ✓ curado: o acordeão diz "Onde fica: Guardada na Viva." |
+| CX-3 aviso da tela 16 | Sem mudança: "O pagamento é feito direto ao proprietário… — não movimenta valores." por cima do cartão "Guardada na Viva". |
+| **CX-4 (novo)** nota do fim de Todas as ferramentas (`ferramentas/page.tsx:204`) | "…o dinheiro (valor mensal, **caução**, seguros) vai direto ao proprietário, à poupança da caução ou ao parceiro. **A plataforma nunca retém valores.**" Está na mesma página que o cartão da Garantia, que agora diz "Guardada na Viva". |
+
+O F6-1 continua curado nesta cabeça (202 px a 390).
+
+**Veredito do F6 #4753@`c0c324a57`:** caução unificada nas telas 16 e 17, no estado, no cartão do índice e nas Garantias. **Continua a contradição no ecrã**: o CX-4, na mesma página do índice, e o CX-3, na tela 16. Fica por decidir se estas duas frases passam a dizer a caução à parte, ou se a frase única muda.
