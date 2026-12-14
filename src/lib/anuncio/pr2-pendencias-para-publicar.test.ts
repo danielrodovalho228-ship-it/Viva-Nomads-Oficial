@@ -270,7 +270,10 @@ test("C2 título ou 'Rascunho sem título'; capa ou 'Sem fotos ainda'", () => {
   assert.equal(tituloDoCartao(" Apto "), "Apto");
   assert.equal(SEM_FOTOS_AINDA, "Sem fotos ainda");
   const f = ler(MEUS);
-  assert.match(f, /tituloDoCartao\(p\.title\)/);
+  // Asserção alterada (E1425, decisões do Gerente de 14/12/2026: a mesma etiqueta do rascunho sem título em todo o lado): o
+  // cartão usa tituloNaLista(p) — o rascunho sem título diz "Rascunho sem título, criado em dd/mm/aaaa"; o vazio sem data e o
+  // anúncio fora de rascunho seguem tituloDoCartao (as asserções acima). Antes: tituloDoCartao(p.title).
+  assert.match(f, /tituloNaLista\(p\)/);
   assert.match(f, /data-testid="cartao-sem-fotos"[^>]*>\s*\{SEM_FOTOS_AINDA\}/);
   assert.doesNotMatch(f, /PhotoPlaceholder/, "sem o ícone num quadrado");
 });

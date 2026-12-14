@@ -25,6 +25,32 @@ export function tituloDoCartao(titulo: string | null | undefined): string {
   return (titulo ?? "").trim() || TITULO_RASCUNHO_SEM_TITULO;
 }
 
+/** O dia (dd/mm/aaaa) em Brasília de um instante ISO; data ilegível → null (nunca uma data inventada). */
+function diaDeBrasilia(iso: string): string | null {
+  const d = new Date(iso);
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso) || Number.isNaN(d.getTime())) return null;
+  const [a, m, dia] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d).split("-");
+  return `${dia}/${m}/${a}`;
+}
+
+/**
+ * E1425 (decisões do Gerente de 14/12/2026): o nome de um rascunho, a mesma regra em todo o lado onde ele aparece ao dono
+ * (o seletor de Editar anúncio, o cartão de Meus imóveis, o Início, a entrada Anunciar e o e-mail do rascunho parado). Sem
+ * título do dono (vazio ou o automático do assistente), "Rascunho sem título, criado em dd/mm/aaaa" — o dia do cadastro, em
+ * Brasília —, para os rascunhos não serem iguais; sem a data, só "Rascunho sem título".
+ */
+export function nomeDoRascunho(titulo: string | null | undefined, criadoEm?: string | null): string {
+  const t = (titulo ?? "").trim();
+  if (t && t !== TITULO_AUTOMATICO_DO_RASCUNHO) return t;
+  const dia = criadoEm ? diaDeBrasilia(criadoEm) : null;
+  return dia ? `${TITULO_RASCUNHO_SEM_TITULO}, criado em ${dia}` : TITULO_RASCUNHO_SEM_TITULO;
+}
+
+/** O título numa lista do dono: o rascunho pela regra do nome; o anúncio no ar ou pausado, o título gravado. */
+export function tituloNaLista(p: { title: string | null | undefined; status: string | null | undefined; createdAt?: string | null }): string {
+  return p.status === "draft" ? nomeDoRascunho(p.title, p.createdAt) : tituloDoCartao(p.title);
+}
+
 /** PROPOSTA DE TEXTO — a contagem do cartão (nunca os nomes dos itens). */
 export function textoFaltamItens(n: number): string {
   if (n <= 0) return "Pronto para publicar";

@@ -2463,6 +2463,8 @@ export async function enderecoGravadoDoImovel(id: string): Promise<{ cep: string
 export async function getLatestDraft(): Promise<{
   id: string;
   title: string;
+  /** O dia do cadastro (created_at, ISO): o nome do rascunho sem título (nomeDoRascunho, E1425). */
+  criadoEm: string | null;
   data: unknown;
   /** Prontidão real (fonte única) — o "% completo" e o "falta" de todas as telas. */
   prontidao: Prontidao | null;
@@ -2475,7 +2477,7 @@ export async function getLatestDraft(): Promise<{
   if (!user) return null;
   const { data } = await supabase
     .from("properties")
-    .select("id, title")
+    .select("id, title, created_at")
     .eq("owner_id", user.id)
     .eq("status", "draft")
     .order("created_at", { ascending: false })
@@ -2491,6 +2493,7 @@ export async function getLatestDraft(): Promise<{
   return {
     id: data.id as string,
     title: (data.title as string) || TITULO_AUTOMATICO_DO_RASCUNHO,
+    criadoEm: (data.created_at as string | null) ?? null,
     data: await semFotosApagadas((row as { draft_data?: unknown } | null)?.draft_data ?? null, user.id),
     prontidao,
   };

@@ -5,7 +5,7 @@
   rascunho repetidas (E383), que não contam como casa.
 */
 import { gruposRascunhosDuplicados } from "../anuncio/rascunhos-duplicados.ts";
-import { mostrarPrecoNoCartao, tituloDoCartao, TITULO_AUTOMATICO_DO_RASCUNHO, TITULO_RASCUNHO_SEM_TITULO } from "../anuncio/cartao-rascunho.ts";
+import { mostrarPrecoNoCartao, nomeDoRascunho, tituloDoCartao } from "../anuncio/cartao-rascunho.ts";
 import { formatBRL } from "../utils.ts";
 
 export interface CasaDoDono {
@@ -52,20 +52,10 @@ function semCopias(casas: readonly CasaDoDono[]): CasaDoDono[] {
 
 const hrefDaCasa = (c: CasaDoDono): string => (c.status === "draft" ? c.continuar : `/dashboard/imoveis/${encodeURIComponent(c.id)}/editar`);
 
-const diaDeBrasilia = (iso: string): string | null => {
-  const d = new Date(iso);
-  if (!/^\d{4}-\d{2}-\d{2}/.test(iso) || Number.isNaN(d.getTime())) return null;
-  const [a, m, dia] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d).split("-");
-  return `${dia}/${m}/${a}`;
-};
-
-/** E1425 (ordem do Gerente, 14/12/2026): o rascunho sem nome (vazio ou o título automático do assistente) diz o dia em que
- *  começou, para as linhas não serem iguais; sem a data, só "Rascunho sem título". */
+/** E1425 (decisões do Gerente de 14/12/2026): o rascunho pela regra única do nome (nomeDoRascunho, a mesma de Meus imóveis,
+ *  do Início, de Anunciar e do e-mail); o anúncio no ar ou pausado, o título gravado. */
 function rotuloDaCasa(c: CasaDoDono): string {
-  const titulo = (c.title ?? "").trim();
-  if (c.status !== "draft" || (titulo && titulo !== TITULO_AUTOMATICO_DO_RASCUNHO)) return tituloDoCartao(c.title);
-  const dia = c.criado ? diaDeBrasilia(c.criado) : null;
-  return dia ? `${TITULO_RASCUNHO_SEM_TITULO}, começado em ${dia}` : TITULO_RASCUNHO_SEM_TITULO;
+  return c.status === "draft" ? nomeDoRascunho(c.title, c.criado) : tituloDoCartao(c.title);
 }
 
 function apoioDaCasa(c: CasaDoDono): string {
