@@ -31,16 +31,14 @@ test.describe("T1592 — E780: topo da /buscar preso no celular, no fluxo no com
       // Inteira na tela: começa dentro da janela e termina antes do pé dela.
       expect(caixa!.y).toBeGreaterThanOrEqual(0);
       expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(844);
-      // Duas asserções, cada uma com a sua força (resolução do conflito do #4570 com o E1405, 12/12):
-      // (a) POSIÇÃO — Asserção alterada (E1405, 11/12): desde o E1404 (ba35f83) o celular não tem barra do topo e a faixa
-      //     encosta no topo (top 0); antes ficava abaixo do cabeçalho (> 40 px). Prova ONDE a faixa fica.
-      //     AVISO: o E1461 repõe a barra superior no celular; quando ele fundir, este y = 0 tem de ser revisto (a faixa
-      //     volta a ficar logo abaixo da barra). A asserção (b) continua a valer sem mudança.
-      expect(Math.round(caixa!.y), "a faixa encosta no topo (E1404: sem barra do topo no celular)").toBe(0);
-      // (b) NADA POR CIMA — ASSERÇÃO ALTERADA (Pista 3, 11/12; decisão E1404 do Daniel, t2389/t2395): o que a guarda do
-      //     E780 quer é a faixa inteira e à vista, sem nada por cima: o toque na borda de cima dela chega nela (e não num
-      //     cabeçalho ou aviso fixo que a tape). y = 0 sozinho não prova isto (um elemento fixo pode cobrir o y = 0).
-      await expect(page.getByTestId("topo-publico")).toBeHidden();
+      // Duas asserções, cada uma com a sua força (junção do #4618 com o #4570, 12/12):
+      // (a) POSIÇÃO — Asserção alterada (E1461, Daniel 12/12): o topo público voltou ao celular; a faixa prende-se logo
+      //     abaixo dele (top-18, 72 px), como antes do E1404. (No E1404/E1405 a faixa encostava no topo da janela: y = 0;
+      //     o #4570 avisava que o E1461 obrigava a rever este y.)
+      expect(Math.round(caixa!.y), "a faixa fica logo abaixo do topo público (E1461)").toBe(72);
+      // (b) NADA POR CIMA — do #4570 (Pista 3, 11/12), sem mudança: a faixa inteira e à vista, e o toque na borda de cima
+      //     dela chega nela (e não num cabeçalho ou aviso fixo que a tape). O "topo-publico escondido" do #4570 sai: com o
+      //     E1461 ele está à vista, por cima da faixa e não sobre ela, e é isso que este toque prova.
       const tapada = await topo.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const t = document.elementFromPoint(r.left + r.width / 2, r.top + 2);

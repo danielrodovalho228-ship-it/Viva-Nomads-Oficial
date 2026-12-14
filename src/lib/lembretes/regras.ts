@@ -12,6 +12,7 @@
 */
 import { PROMESSA_HUMANA_H } from "../../config/atendimento.ts";
 import { DIAS_RESPOSTA_PARCERIA } from "../parceiros/regras.ts";
+import { TITULO_RASCUNHO_SEM_TITULO } from "../anuncio/cartao-rascunho.ts";
 
 const H = 3_600_000;
 
@@ -103,6 +104,7 @@ export function rascunhosPorDono<T extends { ownerId: string; criadoEm: string }
 /** "Você também tem 2 rascunhos parados: Studio …; Apto …." (sem outros, vazio). */
 export function linhaOutrosRascunhos(titulos: readonly string[]): string {
   if (!titulos.length) return "";
-  const lista = titulos.map((t) => t.trim() || "Rascunho de anúncio").join("; ");
+  // E1425: o vazio diz o mesmo que o resto do produto ("Rascunho sem título"), não o título automático do assistente.
+  const lista = titulos.map((t) => t.trim() || TITULO_RASCUNHO_SEM_TITULO).join("; ");
   return titulos.length === 1 ? `Você também tem 1 rascunho parado: ${lista}.` : `Você também tem ${titulos.length} rascunhos parados: ${lista}.`;
 }

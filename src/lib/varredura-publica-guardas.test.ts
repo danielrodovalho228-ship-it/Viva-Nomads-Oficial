@@ -88,7 +88,8 @@ test("apresentacao.html: identidade em preparação, caução com o proprietári
   const h = ler("public/apresentacao.html");
   assert.doesNotMatch(h, IDENTIDADE_ATIVA);
   assert.doesNotMatch(h, /conta vinculada|com a emissora/i);
-  assert.match(h, /A caução é paga direto ao proprietário, fica com ele e é devolvida por ele no fim da estadia, depois da conferência de saída\./);
+  // Asserção alterada (Gerente, ronda de 14/12/2026: o resto da "conferência" no texto público passa a "vistoria", pela decisão do Daniel, CK-22): antes "…depois da conferência de saída.".
+  assert.match(h, /A caução é paga direto ao proprietário, fica com ele e é devolvida por ele no fim da estadia, depois da vistoria de saída\./);
   assert.match(h, /<h4>🔎 Verificação de identidade<\/h4><p>Em preparação: ainda não funciona para contas reais\.<\/p>/);
   assert.match(h, /Recebe candidaturas de inquilinos \(a verificação de identidade está em preparação\)/);
 });
@@ -102,8 +103,9 @@ test("pergunta de cidade 'Quanto custa anunciar?' diz a escada inteira por imóv
 
 test("llms.txt: as duas linhas da taxa dizem a escada por imóveis ativos", () => {
   const t = llmsTxt("https://x");
-  assert.ok(t.includes(`taxa sobre o valor total do contrato fechado, pela faixa de imóveis ativos (${escadaTaxasCurta()}), e comparação`));
-  assert.ok(t.includes(`o proprietário paga só uma taxa sobre o valor total do contrato fechado, pela faixa de imóveis ativos (${escadaTaxasCurta()}), sem mensalidade.`));
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "taxa sobre o valor total do contrato fechado, pela faixa…" nas duas linhas.
+  assert.ok(t.includes(`taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos (${escadaTaxasCurta()}), e comparação`));
+  assert.ok(t.includes(`o proprietário paga só uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos (${escadaTaxasCurta()}), sem mensalidade.`));
   assert.doesNotMatch(t, /menor com mais imóveis/);
 });
 

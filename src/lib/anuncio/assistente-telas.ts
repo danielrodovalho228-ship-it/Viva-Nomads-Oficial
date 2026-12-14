@@ -5,7 +5,7 @@
 */
 import { propertyTypeLabel } from "../amenities.ts";
 import { linhaLocalizacao } from "../localizacao.ts";
-import { FRASE_ENDERECO_EXATO } from "../cadastro-v2/moldura.ts";
+import { AJUDA_ENDERECO } from "../cadastro-v2/moldura.ts";
 import { PHOTOS } from "../media.ts";
 
 export interface TelaAssistente {
@@ -22,8 +22,8 @@ export const TELAS_ASSISTENTE: readonly TelaAssistente[] = [
   { rotulo: "Tipo", titulo: "Que tipo de imóvel você vai anunciar?", subtitulo: "Escolha a opção que melhor descreve seu espaço. Você pode editar depois." },
   // E1328 (etapa D, Passo 2): o título é a pergunta do protótipo aprovado (PERGUNTA[2] em prototipos/cadastro/textos).
   { rotulo: "Fotos", titulo: "Fotos do imóvel", subtitulo: "Mostre o melhor do seu espaço. Você pode adicionar mais fotos depois." },
-  // E1328 (etapa C): a frase do Passo 3 é a do coordenador, a mesma do protótipo (FRASE_ENDERECO_EXATO).
-  { rotulo: "Endereço", titulo: "Onde fica o imóvel?", subtitulo: FRASE_ENDERECO_EXATO },
+  // E1432 (mockup aprovado): a ajuda do Passo 3 diz o que fazer (AJUDA_ENDERECO); a privacidade é o aviso da etapa.
+  { rotulo: "Endereço", titulo: "Onde fica o imóvel?", subtitulo: AJUDA_ENDERECO },
   { rotulo: "Detalhes", titulo: "Detalhes do imóvel", subtitulo: "Conte como é o imóvel: quartos, banheiros, área, quantas pessoas podem morar e vagas de garagem." },
   { rotulo: "Comodidades", titulo: "O que o imóvel oferece?", subtitulo: "Selecione todas as comodidades disponíveis no seu imóvel. Isso ajuda moradores a encontrarem o que precisam." },
   { rotulo: "Regras", titulo: "Regras da casa", subtitulo: "Configure as regras para o seu morador." },

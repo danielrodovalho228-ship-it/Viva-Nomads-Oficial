@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -36,8 +37,11 @@ test.describe("T440 — E98-A: total do mês no JSON-LD e Bom saber completo", (
 
   test("as linhas do Bom saber vêm no HTML do servidor (antes de qualquer JavaScript)", async ({ request }) => {
     const html = await (await request.get(`/imoveis/${ids.imovel}`)).text();
-    for (const c of ["cancelamento", "regras", "seguranca", "manutencao"]) expect(html).toContain(`data-testid="bom-saber-${c}"`);
+    // Asserção alterada (E1454 fatia 1, 12/12): os temas são caução e pagamento, cancelamento, segurança e manutenção (as
+    // regras da casa vivem só em "Regras da estadia").
+    for (const c of ["caucao", "cancelamento", "seguranca", "manutencao"]) expect(html).toContain(`data-testid="bom-saber-${c}"`);
     // Asserções alteradas (E1351): sem o resumo curto; o detalhe completo vem aberto, também no HTML do servidor.
+    // E1454 fatia 2: o tema começa fechado no botão, mas o detalhe continua no HTML do servidor (só escondido).
     expect(html).toContain("Antes da assinatura, nada é cobrado.");
   });
 
@@ -65,14 +69,18 @@ test.describe("T440 — E98-A: total do mês no JSON-LD e Bom saber completo", (
       // 2. Bom saber.
       const bloco = page.getByTestId("bom-saber");
       await expect(bloco).toBeVisible({ timeout: 30_000 });
-      for (const c of ["cancelamento", "regras", "seguranca", "manutencao"]) await expect(bloco.getByTestId(`bom-saber-${c}`)).toBeVisible();
+      // Asserção alterada (E1454 fatia 1, 12/12): caução e pagamento no lugar das regras (que vivem em "Regras da estadia").
+      for (const c of ["caucao", "cancelamento", "seguranca", "manutencao"]) await expect(bloco.getByTestId(`bom-saber-${c}`)).toBeVisible();
       await expect(bloco.getByTestId("bom-saber-manutencao")).toContainText("Urgente (sem água, sem luz, vazamento): resposta em até 4 h, solução provisória em até 24 h"); // E817
       await expect(page.getByTestId("compromisso-manutencao")).toHaveCount(0);
       await bloco.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t440-bom-saber-${w}.png` });
 
       // Asserções alteradas (E1351): a linha "Manutenção" já está aberta na página, sem janela.
+      // Asserção alterada (E1454 fatia 2, 12/12): começa fechada na frase-resumo; um toque abre o detalhe ali mesmo.
       const folha = bloco.getByTestId("bom-saber-manutencao");
+      await abrirAbreFecha(page.getByTestId("bom-saber-manutencao-botao"));
+      await expect(folha.getByText("Quem resolve é o proprietário", { exact: false })).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       // E817: a régua única — os dois prazos de cada prioridade, quem resolve e o que acontece no atraso.
       await expect(folha).toContainText("resposta em até 24 h e solução em até 72 h");
