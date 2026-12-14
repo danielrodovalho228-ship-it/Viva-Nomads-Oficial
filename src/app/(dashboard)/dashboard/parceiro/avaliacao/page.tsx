@@ -8,6 +8,7 @@ import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FormAcao } from "@/components/vistoria/form-acao";
 import { PainelAvaliador } from "@/components/avaliadores/painel";
+import { CandidaturaEmAnalise } from "@/components/avaliadores/candidatura-em-analise";
 import { DesenhoAviso, DesenhoInfo, DesenhoMarca, DesenhoPasso, DesenhoTopoCredenciamento, FUNDO_PASSO } from "@/components/avaliadores/credenciamento-desenhos";
 import { EST } from "@/lib/vistoria/credenciamento-estilo";
 import { IdentificacaoDoImovel } from "@/components/avaliadores/identificacao-do-imovel";
@@ -251,6 +252,8 @@ export default async function AvaliacaoParceiroPage() {
       ) : (
         <PageTitle title="Avaliação de imóveis" subtitle={linhaCredenciado} />
       )}
+      {/* E1486 peça 4: em análise, primeiro o que acontece a seguir (mockup, secção 3), sem prazo. */}
+      {cred.status === "solicitado" && <CandidaturaEmAnalise />}
 
       {(cred.status === "em_teste" || cred.status === "ativo") && (
         <Panel title="Meus termos" data-testid="meus-termos">

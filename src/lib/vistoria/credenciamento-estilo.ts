@@ -49,4 +49,7 @@ export const EST = {
   linhaInfo: "mt-3.5 flex items-start gap-2.5",
   linhaInfoIcone: "mt-[1px] shrink-0",
   linhaInfoTexto: "text-[15px] leading-[1.55] text-[#5b7183]",
+  /* E1486 peça 4: o medalhão dos passos da candidatura em análise (feito ou em curso: cheio; por vir: contorno). */
+  medalhaoCandidatura: "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0f766e] text-[14px] font-extrabold text-white",
+  medalhaoCandidaturaPorVir: "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#d9e2e0] text-[14px] font-extrabold text-[#5b7183]",
 } as const;
