@@ -79,6 +79,7 @@ import { draftKey, DRAFT_KEY_LEGADO } from "@/lib/local-keys";
 import { registrarEvento, registrarEventoUmaVez } from "@/lib/eventos/registrar";
 import { TERMO_IA_VERSAO, camposDaIa, precisaAceitarTermo } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
+import { meuPerfilDonoCompleto } from "@/lib/data/perfil-dono-actions";
 import { miniaturaBase64 } from "@/lib/fotos/miniatura";
 import {
   FOTOS_LADO_MAX_PX,
@@ -305,6 +306,20 @@ export default function NewPropertyPage() {
     meuAceiteTermoIa()
       .then((a) => {
         if (vivo && a && !precisaAceitarTermo(a)) setTermoJaAceito({ aceitoEm: a.aceitoEm });
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  // Revisão × porta do perfil (Gerente, 13/12): o perfil de proprietário (nome e telefone) segura o publicar no
+  // servidor (F45). Lido ao abrir; null = não se sabe (não trava a tela; o servidor decide).
+  const [perfilDonoOk, setPerfilDonoOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    meuPerfilDonoCompleto()
+      .then((ok) => {
+        if (vivo) setPerfilDonoOk(ok);
       })
       .catch(() => {});
     return () => {
@@ -638,7 +653,7 @@ export default function NewPropertyPage() {
   }
 
   const completude = prontidao.obrigatorios;
-  const podePublicar = prontidao.podePublicar && qualificado && aceiteValido;
+  const podePublicar = prontidao.podePublicar && qualificado && aceiteValido && perfilDonoOk !== false;
   // E251: o motivo do "Publicar anúncio" travado, em uma linha (as mesmas regras de sempre: prontidão, isEligible, aceite).
   // E260 (b): sem repetir os itens — conta o que a lista de conferência mostra e só nomeia o que fica fora dela.
   // E1323: o que falta para publicar, por etapa (a mesma lista do Passo 10, do índice e dos cartões).
@@ -647,7 +662,7 @@ export default function NewPropertyPage() {
   const faltamNaLista = faltamNaConferencia(conferencia);
   const motivoTravado = podePublicar
     ? null
-    : motivoPublicarTravado({ faltamNaLista, aceitouIa: aceiteValido || completude.some((i) => i.key === "aceite_ia"), declaracoesForaDaLista: !qualificado && !completude.some((i) => i.key === "qualificacao") });
+    : motivoPublicarTravado({ faltamNaLista, aceitouIa: aceiteValido || completude.some((i) => i.key === "aceite_ia"), declaracoesForaDaLista: !qualificado && !completude.some((i) => i.key === "qualificacao"), perfilIncompleto: perfilDonoOk === false });
 
   /** Campos obrigatórios da etapa atual (chave → mensagem). Só barra o AVANÇO; a Revisão é o portão final. */
   function validarEtapa(s: number): Record<string, string> {
