@@ -54,7 +54,7 @@ export function BarraPilulas(p: {
   return (
     <div className="relative w-full" data-testid="busca-controles">
       <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center" data-testid="linha-pilulas">
-        <div className="flex w-full items-center gap-1 rounded-xl bg-white p-1 shadow-flutuante lg:w-[32rem] lg:shrink-0" data-testid="barra-busca">
+        <div className="flex w-full items-center gap-1 rounded-xl bg-white p-1 shadow-flutuante lg:w-auto lg:min-w-80 lg:flex-1" data-testid="barra-busca">
           <Link
             href="/"
             aria-label="Voltar"
@@ -96,7 +96,7 @@ export function BarraPilulas(p: {
           </button>
         </div>
 
-        <div className="flex w-full items-center gap-2 lg:w-auto lg:flex-1" data-testid="linha-controles">
+        <div className="flex w-full items-center gap-2 lg:w-auto lg:flex-none lg:justify-end" data-testid="linha-controles">
           <Chip
             ativo={!!quartos}
             onClick={p.onQuartos}
