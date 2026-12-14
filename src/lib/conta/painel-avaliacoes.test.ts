@@ -84,11 +84,12 @@ test("E679/E85: um só painel — a rota antiga redireciona e os dois menus apon
   assert.match(secoes, /rotulo: "Avaliações", href: "\/dashboard\/avaliacoes"/);
 });
 
-test("E679: o painel tem as três abas do mockup, o aviso de sigilo, 'Recebidas recentes' e 'Avaliar agora'", async () => {
+test("E679: o painel tem as três abas do mockup, o aviso de sigilo e 'Avaliar agora'", async () => {
   const { readFileSync } = await import("node:fs");
   const t = readFileSync(new URL("../../components/avaliacoes/painel.tsx", import.meta.url), "utf8");
-  for (const id of ["painel-aba-", "painel-para-avaliar", "painel-sigilo", "painel-recebida-recente", "painel-avaliar-agora", "painel-feitas", "painel-prazo"]) assert.match(t, new RegExp(id), id);
-  assert.match(t, /Recebidas recentes/);
+  // Asserção alterada (E1494, 14/12): sem "Recebidas recentes" (nem "painel-recebida-recente") na aba Para avaliar.
+  for (const id of ["painel-aba-", "painel-para-avaliar", "painel-sigilo", "painel-avaliar-agora", "painel-feitas", "painel-prazo"]) assert.match(t, new RegExp(id), id);
+  assert.doesNotMatch(t, /Recebidas recentes|painel-recebida-recente/);
   assert.match(t, /TEXTO_SIGILO/);
   assert.doesNotMatch(t, /anfitri|inquilin|h[oó]spede/i);
 });

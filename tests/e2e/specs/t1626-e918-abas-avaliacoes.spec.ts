@@ -51,7 +51,9 @@ test.describe("T1626 — E918 abas do painel Avaliações", () => {
         }
         // Estado vazio, como no caso real: nada para avaliar e nenhuma recebida.
         await p.goto("/dashboard/avaliacoes", { waitUntil: "domcontentloaded" });
-        await expect(p.getByTestId("painel-sem-recebidas"), "conta sem avaliações (estado vazio)").toBeVisible();
+        // Asserção alterada (E1494, 14/12): o vazio da aba Para avaliar é o dela; "Recebidas recentes" saiu da aba.
+        await expect(p.getByTestId("painel-para-avaliar"), "conta sem avaliações (estado vazio)").toContainText("Nada para avaliar agora");
+        await expect(p.getByTestId("painel-sem-recebidas")).toHaveCount(0);
         // Dois cliques seguidos em "Recebidas" (o roteiro da prova ao vivo).
         await p.getByTestId("painel-aba-recebidas").click();
         await p.getByTestId("painel-aba-recebidas").click();

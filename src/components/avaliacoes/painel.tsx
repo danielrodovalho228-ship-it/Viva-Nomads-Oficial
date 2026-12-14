@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Clock, Home, Lock, Star } from "lucide-react";
+import { Clock, Home, Lock, Star } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/dashboard/primitives";
 import { AvaliacoesRecebidasLista } from "@/components/avaliacoes/recebidas-lista";
@@ -7,7 +7,7 @@ import { hrefAvaliarEstadia } from "@/lib/avaliacoes";
 import type { AvaliacaoRecebidaComRevisao } from "@/lib/data/avaliacoes-recebidas";
 import type { AvaliacaoFeita } from "@/lib/data/avaliacoes-painel";
 import type { AbaAvaliacoes } from "@/lib/conta/avaliacoes-recebidas";
-import { ABAS_PAINEL, dataLonga, haDias, rotuloAba, rotuloFaltam, rotuloStatusFeita, TEXTO_SIGILO, type AbaPainel, type ParaAvaliar } from "@/lib/conta/painel-avaliacoes";
+import { ABAS_PAINEL, dataLonga, rotuloAba, rotuloFaltam, rotuloStatusFeita, TEXTO_SIGILO, type AbaPainel, type ParaAvaliar } from "@/lib/conta/painel-avaliacoes";
 import { estrelasDaNota } from "@/lib/conta/tela-avaliacoes";
 import { cn } from "@/lib/utils";
 import { FILEIRA_ABAS } from "@/components/ui/abas-fileira";
@@ -25,7 +25,11 @@ function Estrelas({ nota }: { nota: number }) {
   );
 }
 
-/** E679 — o painel Avaliações unificado (mockup avaliacoes-painel): só a parte visual; a página busca os dados. */
+/**
+ * E679 — o painel Avaliações unificado (mockup avaliacoes-painel): só a parte visual; a página busca os dados.
+ * E1494 (14/12): as recebidas moram só na aba Recebidas — a aba "Para avaliar" não tem mais a região "Recebidas
+ * recentes" — e cada aba tem o seu texto de vazio.
+ */
 export function PainelAvaliacoes({
   aba,
   filtro,
@@ -41,9 +45,6 @@ export function PainelAvaliacoes({
   feitas: AvaliacaoFeita[];
   paraAvaliar: ParaAvaliar[];
 }) {
-  const recentes = [...recebidas.avaliacoes]
-    .sort((a, b) => (Date.parse(b.publicadaEm ?? "") || 0) - (Date.parse(a.publicadaEm ?? "") || 0))
-    .slice(0, 2);
   return (
     // E898: o painel mora na casca da Conta (CascaConta ativo="avaliacoes", na página): o título, o voltar ("‹ Conta" no
     // celular), o menu lateral e a largura vêm de lá, como nas seções irmãs. Aqui só o conteúdo.
@@ -108,49 +109,6 @@ export function PainelAvaliacoes({
           <p className="mt-4 flex items-center gap-3 rounded-xl bg-sage-100 px-4 py-3 text-sm text-ink" data-testid="painel-sigilo">
             <Lock className="h-5 w-5 shrink-0 text-forest" aria-hidden /> {TEXTO_SIGILO}
           </p>
-
-          <div className="mt-6 flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-forest">Recebidas recentes</h2>
-            <Link href={`${ROTA}?aba=recebidas`} className="inline-flex min-h-11 min-w-11 items-center justify-center text-forest" aria-label="Ver todas as recebidas">
-              <ChevronRight className="h-5 w-5" aria-hidden />
-            </Link>
-          </div>
-          {recentes.length === 0 ? (
-            <p className="mt-2 text-sm text-muted" data-testid="painel-sem-recebidas">
-              Ainda não há avaliações publicadas sobre você.
-            </p>
-          ) : (
-            <ul className="mt-2 grid gap-3">
-              {recentes.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 rounded-xl bg-white p-4 border border-line" data-testid="painel-recebida-recente">
-                  {a.autorFotoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={a.autorFotoUrl} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sage-100 text-lg font-semibold text-forest">
-                      {a.autorNome.charAt(0)}
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-ink">
-                      {a.autorNome} avaliou {a.papelAutor === "proprietario" ? "você como morador" : "sua estadia"}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <Estrelas nota={a.nota} />
-                      <span className="text-sm text-muted">
-                        {haDias(a.publicadaEm)} · já publicada
-                      </span>
-                    </div>
-                  </div>
-                  {!a.resposta && (
-                    <Link href={`${ROTA}?aba=recebidas#avaliacao-${a.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-forest underline underline-offset-2" data-testid="painel-responder">
-                      Responder
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       )}
 
