@@ -16,6 +16,11 @@ export const HREF_DOCUMENTOS_E_VERIFICACAO = "/dashboard/conta/documentos-e-veri
 export const TITULO_DOCUMENTOS_E_VERIFICACAO = "Documentos e verificação";
 export const SUBTITULO_DOCUMENTOS_E_VERIFICACAO = "A identidade e os documentos da conta, com o estado de cada um.";
 export const ROTULO_ENVIAR_QUE_FALTA = "Enviar o documento que falta";
+/**
+ * E1492 (decisão do Gerente, 14/12): a frase de volta para a tela 5, espelho da NOTA_DOCUMENTOS de lá. Aqui ficam os
+ * documentos da conta e das casas; o estado das verificações da pessoa (o telefone e o e-mail incluídos) é da tela 5.
+ */
+export const NOTA_VERIFICACOES = "O telefone, o e-mail e o estado de todas as suas verificações ficam em Ferramentas do morador › As minhas verificações.";
 export const MSG_CASAS_FALHA = "Não foi possível ler os documentos das suas casas agora. Recarregue a página para tentar de novo.";
 
 export type TomLinha = "ok" | "atencao" | "neutro";

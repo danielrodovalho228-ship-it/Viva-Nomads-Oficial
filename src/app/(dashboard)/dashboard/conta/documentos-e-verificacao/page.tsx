@@ -4,8 +4,10 @@ import { CascaConta } from "@/components/account/casca-conta";
 import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { ButtonLink } from "@/components/ui/button";
 import { documentosDaConta } from "@/lib/data/documentos-e-verificacao";
+import { DESTINOS_DO_MAPA } from "@/lib/menu-unico/menu-unico";
 import {
   MSG_CASAS_FALHA,
+  NOTA_VERIFICACOES,
   ROTULO_ENVIAR_QUE_FALTA,
   SUBTITULO_DOCUMENTOS_E_VERIFICACAO,
   TITULO_DOCUMENTOS_E_VERIFICACAO,
@@ -46,6 +48,12 @@ export default async function DocumentosEVerificacaoPage() {
           </CartaoDoFim>
           <CartaoDoFim titulo="Por que pedimos" testId="documentos-por-que">
             <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{porQuePedimos(d.casas.length > 0)}</p>
+            {/* E1492: esta tela são os documentos da conta e das casas; o estado das verificações é da tela 5. */}
+            <p className={cn("mt-2", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>
+              <Link href={DESTINOS_DO_MAPA.verificacoes} className="font-semibold text-forest underline underline-offset-2" data-testid="documentos-verificacoes">
+                {NOTA_VERIFICACOES}
+              </Link>
+            </p>
           </CartaoDoFim>
           {/* TD-3: o botão das telas do menu (variante "fim", o .btn do mockup). */}
           {enviar && (

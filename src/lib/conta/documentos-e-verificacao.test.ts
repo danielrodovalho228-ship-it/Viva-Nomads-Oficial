@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { dataIdentidade, type EstadoIdentidade } from "../identidade/estado.ts";
 import {
   HREF_DOCUMENTOS_E_VERIFICACAO,
+  NOTA_VERIFICACOES,
   TITULO_DOCUMENTOS_E_VERIFICACAO,
   documentoQueFalta,
   linhaDaIdentidade,
@@ -160,4 +161,22 @@ test("DV-10: a cabeça do mockup na casca da Conta (cura TD-1): ← Conta à esq
   assert.match(c, /cn\("font-title font-semibold", COR_DO_FIM\.tinta, LETRA_DO_FIM\.titulo\)/);
   assert.match(c, /\{subtitulo && <p className="sr-only">\{subtitulo\}<\/p>\}/);
   assert.match(c, /\{!provisoria && !cabecaDoMenu && <FechamentoConta \/>\}/);
+});
+
+// E1492 (decisão do Gerente, 14/12): a frase de volta, espelho da da tela 5 (NOTA_DOCUMENTOS no #4777). A tela 12 são os
+// documentos da conta e das casas; o estado das verificações da pessoa (o telefone e o e-mail incluídos) é da tela 5.
+test("DV-11 (E1492): a tela 12 diz onde ficam as verificações da pessoa, pelo destino do menu", () => {
+  assert.equal(NOTA_VERIFICACOES, "O telefone, o e-mail e o estado de todas as suas verificações ficam em Ferramentas do morador › As minhas verificações.");
+  // O caminho dito é o do menu: a folha "As minhas verificações" mora nas Ferramentas do morador.
+  const menu = ler("src/lib/menu-unico/menu-unico.ts");
+  const morador = menu.slice(menu.indexOf("function ferramentasDoMorador("), menu.indexOf("function ferramentasDoProprietario("));
+  assert.match(morador, /rotulo: "Ferramentas do morador"/);
+  assert.match(morador, /\{ id: "verificacoes", rotulo: "As minhas verificações", href: D\.verificacoes \}/);
+  // O link vai ao destino do mapa (hoje o fluxo da verificação; com o #4777, a tela 5), no cartão "Por que pedimos".
+  const pag = ler("src/app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx");
+  assert.match(pag, /import \{ DESTINOS_DO_MAPA \} from "@\/lib\/menu-unico\/menu-unico";/);
+  const cartao = pag.slice(pag.indexOf('testId="documentos-por-que"'), pag.indexOf("</CartaoDoFim>", pag.indexOf('testId="documentos-por-que"')));
+  assert.match(cartao, /<Link href=\{DESTINOS_DO_MAPA\.verificacoes\}[^>]*data-testid="documentos-verificacoes"[^>]*>\s*\{NOTA_VERIFICACOES\}\s*<\/Link>/);
+  // A tela 12 continua sem as linhas do telefone e do e-mail (são da tela 5).
+  assert.doesNotMatch(ler("src/lib/conta/documentos-e-verificacao.ts"), /titulo: "(Telefone|E-mail)"/);
 });
