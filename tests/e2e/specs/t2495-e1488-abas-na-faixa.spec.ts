@@ -8,6 +8,10 @@ import { authFile } from "../fixtures/auth";
   2. a 1280, com sessão de morador, a aba Pedidos aparece e leva a Meus pedidos (/dashboard/pedidos);
   3. a 1024, nada se encavala e a busca aparece como ícone;
   4. abaixo de 1024 a faixa fica a v3.1 (sem abas); sem sessão, a faixa pública fica igual à de hoje.
+  E1489 (emenda do Daniel; precisões do coordenador): onde a página tem a sua busca, a busca da faixa (caixa a 1280,
+  ícone a 1024) não aparece — na página principal, na /buscar e na Central de ajuda (as páginas de tema, com
+  "Buscar nas perguntas frequentes"). Numa página sem busca própria (Mensagens) a busca da faixa aparece. A aba Buscar
+  aparece em todas, acesa só em /buscar. Nenhuma página do inventário (busca-propria-lista.ts) tem dois campos de busca.
   O avaliador (parceiro) não tem conta no laboratório: a lista dele é trancada no teste unitário (e1488-faixa-abas).
 */
 
@@ -41,7 +45,9 @@ for (const papel of ["inquilino", "proprietario", "admin"] as const) {
         await expect(page.getByTestId("mu-faixa").getByTestId("mu-faixa-abas"), "a 390 a faixa fica a v3.1, sem abas").toBeHidden();
         await page.setViewportSize({ width: 1280, height: 900 });
         expect(await abasDaFaixa(page), "o topo do computador = a barra do celular").toEqual(naBarra);
-        await expect(page.getByTestId("mu-busca"), "a 1280, a caixa de busca").toBeVisible();
+        // ASSERÇÃO ALTERADA (E1489): a /buscar tem a sua barra, por isso a faixa fica sem a caixa; o /dashboard mostra-a.
+        if (tela === "/buscar") await expect(page.getByTestId("mu-busca"), "a /buscar tem busca própria: sem a caixa da faixa").toHaveCount(0);
+        else await expect(page.getByTestId("mu-busca"), "a 1280, a caixa de busca").toBeVisible();
         await expect(page.getByTestId("mu-busca-icone")).toBeHidden();
         await expect(page.getByTestId("mu-faixa").getByRole("link", { name: /^(Imóveis|Para proprietários|Empresas|Para avaliadores)$/ }), "nenhum link público na faixa com sessão").toHaveCount(0);
       });
@@ -86,6 +92,75 @@ test.describe("T2495 — E1488 morador a 1280: a aba Pedidos leva a Meus pedidos
     await expect(page).toHaveURL(/\/dashboard\/pedidos\/?$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1, name: "Pedidos de moradia" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("mu-faixa").getByTestId("mu-faixa-aba").filter({ hasText: /^Pedidos/ })).toHaveAttribute("aria-current", "page");
+  });
+});
+
+// E1489: um campo de busca visível = o formulário de busca, o campo de pesquisa ou a barra da /buscar (fora da faixa).
+const CAMPOS_DE_BUSCA = 'main [role="search"]:visible, main input[type="search"]:visible, [data-testid="barra-busca"]:visible';
+
+test.describe("T2495 — E1489 páginas com busca própria: a faixa sem a sua busca, a aba Buscar em todas", () => {
+  test.use({ storageState: authFile("inquilino") });
+  const PAGINAS = [
+    { url: "/", nome: "página principal", campo: "busca-principal" },
+    { url: "/buscar", nome: "/buscar", campo: "barra-busca" },
+    { url: "/ajuda/morador", nome: "Central de ajuda (tema)", campo: null },
+  ];
+  for (const pg of PAGINAS) {
+    for (const largura of [1280, 1024]) {
+      test(`${pg.nome} a ${largura}: sem a busca da faixa, um campo de busca só, a aba Buscar ${pg.url === "/buscar" ? "acesa" : "apagada"}`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 900 });
+        await page.goto(pg.url, { waitUntil: "domcontentloaded" });
+        const faixa = page.getByTestId("mu-faixa");
+        await expect(faixa.getByTestId("mu-faixa-aba")).toHaveCount(5, { timeout: 30_000 });
+        if (pg.campo) await expect(page.getByTestId(pg.campo).first()).toBeVisible({ timeout: 30_000 });
+        else await expect(page.getByRole("searchbox", { name: "Buscar nas perguntas frequentes" })).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByTestId("mu-busca"), "sem a caixa da faixa").toHaveCount(0);
+        await expect(page.getByTestId("mu-busca-icone"), "sem o ícone da faixa").toHaveCount(0);
+        for (const id of ["mu-logo", "sino-faixa", "mu-foto", "mu-abrir-menu"]) await expect(faixa.getByTestId(id), id).toBeVisible();
+        const buscar = faixa.getByTestId("mu-faixa-aba").filter({ hasText: /^Buscar/ });
+        await expect(buscar, "a aba Buscar fica").toBeVisible();
+        if (pg.url === "/buscar") await expect(buscar).toHaveAttribute("aria-current", "page");
+        else await expect(buscar).not.toHaveAttribute("aria-current", "page");
+        expect(await page.locator(CAMPOS_DE_BUSCA).count(), "um campo de busca só na página").toBe(1);
+      });
+    }
+  }
+
+  for (const largura of [1280, 1024]) {
+    test(`Mensagens (sem busca própria) a ${largura}: a busca da faixa aparece`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto("/dashboard/mensagens", { waitUntil: "domcontentloaded" });
+      const faixa = page.getByTestId("mu-faixa");
+      await expect(faixa.getByTestId("mu-faixa-aba")).toHaveCount(5, { timeout: 30_000 });
+      await expect(page.getByTestId(largura >= 1280 ? "mu-busca" : "mu-busca-icone")).toBeVisible();
+      await expect(faixa.getByTestId("mu-faixa-aba").filter({ hasText: /^Buscar/ })).not.toHaveAttribute("aria-current", "page");
+    });
+  }
+
+  test("/dashboard/avaliacoes (busca própria): a faixa sem a sua busca, um campo só", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/dashboard/avaliacoes?aba=recebidas", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("mu-faixa").getByTestId("mu-faixa-aba")).toHaveCount(5, { timeout: 30_000 });
+    await expect(page.getByRole("textbox", { name: "Buscar avaliações" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("mu-busca")).toHaveCount(0);
+    expect(await page.locator(CAMPOS_DE_BUSCA).count()).toBe(1);
+  });
+});
+
+test.describe("T2495 — E1489 proprietário: Meus imóveis tem busca própria", () => {
+  test.use({ storageState: authFile("proprietario") });
+  test("/dashboard/imoveis a 1280 e 1024: um controlo de busca só (o da lista quando ela o mostra, senão o da faixa)", async ({ page }) => {
+    for (const largura of [1280, 1024]) {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("mu-faixa").getByTestId("mu-faixa-aba")).toHaveCount(5, { timeout: 30_000 });
+      const daFaixa = 'header [data-testid="mu-busca"]:visible, header [data-testid="mu-busca-icone"]:visible';
+      await expect.poll(async () => (await page.locator(CAMPOS_DE_BUSCA).count()) + (await page.locator(daFaixa).count()), { timeout: 30_000 }).toBe(1);
+      if (await page.getByTestId("imoveis-busca").isVisible()) {
+        await expect(page.getByTestId("mu-busca")).toHaveCount(0);
+        await expect(page.getByTestId("mu-busca-icone")).toHaveCount(0);
+      }
+    }
   });
 });
 
