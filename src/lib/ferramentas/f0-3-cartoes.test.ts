@@ -40,10 +40,15 @@ const ARQUIVOS_DAS_FERRAMENTAS = [
   "../../components/property/exportar-calendario.tsx",
   "../../components/property/importar-calendario.tsx",
   "../../components/ajuda/resposta-rapida.tsx",
+  // Os blocos do Simulador e dos Impostos que vêm de componentes (o varrimento no lab achou-os depois da 1.ª cura).
+  "../../components/simulador/ui.tsx",
+  "../../components/simulador/compartilhar-simulacao.tsx",
+  "../../components/reforma/enquadramento-reforma.tsx",
+  "../../components/legal-notice.tsx",
 ];
 
 /** Uma caixa de cartão: raio xl/2xl e a borda neutra da casa (não a de um aviso de cor). */
-const CAIXA = /"[^"]*\brounded-(?:xl|2xl)\b[^"]*"/g;
+const CAIXA = /"[^"\n]*\brounded-(?:xl|2xl)\b[^"\n]*"|`[^`\n]*\brounded-(?:xl|2xl)\b[^`\n]*`/g;
 const NEUTRA = /(?:^|\s)border(?:\s[^"]*)?\sborder-(?:sage-200|line|forest)(?:\/\d+)?(?:\s|")|(?:^|\s)border-(?:sage-200|line|forest)(?:\/\d+)?\s(?:[^"]*\s)?border(?:\s|")/;
 
 /** O texto da tag JSX que contém a posição `i`: do último "<" seguido de letra até ao fecho da tag. */
@@ -68,6 +73,8 @@ function caixasSemCartao(fonte: string): string[] {
   for (const m of fonte.matchAll(CAIXA)) {
     const cls = ` ${m[0].slice(1, -1)} `;
     if (!NEUTRA.test(`${cls}"`)) continue;
+    // Botões e links em pílula (inline-flex) são da família MU-7, não cartões.
+    if (/\binline-flex\b/.test(cls)) continue;
     // Uma constante de classes (const base = "…"): contam as tags que a usam.
     const nome = /\bconst\s+(\w+)\s*=\s*$/.exec(fonte.slice(Math.max(0, m.index! - 80), m.index))?.[1];
     const tags = nome
@@ -99,6 +106,9 @@ test("F0-3: a trava sabe o que é cartão e o que não é", () => {
   assert.deepEqual(caixasSemCartao(`<div className="vn-caixa rounded-xl border border-sage-200 p-4">`), [], "no Fechamento, a classe vn-caixa");
   assert.deepEqual(caixasSemCartao(`<select className="h-11 rounded-xl border border-line px-3">`), [], "campo não é cartão");
   assert.deepEqual(caixasSemCartao(`<button className="rounded-xl border border-sage-200 px-4">`), [], "botão não é cartão");
+  assert.deepEqual(caixasSemCartao(`<a className="inline-flex min-h-11 rounded-xl border border-sage-200 px-4">`), [], "link em pílula não é cartão");
+  assert.equal(caixasSemCartao("<div className={`rounded-xl border border-sage-200 p-4 ${className ?? \"\"}`}>").length, 1, "classe em template também conta");
+  assert.deepEqual(caixasSemCartao(`<span className="text-xs">\n  x\n</span>\n<div className="text-amber-700">`), [], "nada atravessa linhas");
   const base = `const base = "rounded-xl border border-sage-200 p-4";\n`;
   assert.equal(caixasSemCartao(`${base}<Link href={h} className={\`\${base} x\`}>`).length, 1, "a constante conta pela tag que a usa");
   assert.deepEqual(caixasSemCartao(`${base}<Link data-cartao className={\`\${base} x\`}><div data-cartao className={base}>`), []);

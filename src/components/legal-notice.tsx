@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** Moldura jurídica das ordens de serviço (Bloco C — rodada 5). */
 export function ServiceOrderNotice({ className }: { className?: string }) {
   return (
-    <p
+    <p data-cartao
       className={cn(
         "flex items-start gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted",
         className
@@ -26,7 +26,7 @@ export function ServiceOrderNotice({ className }: { className?: string }) {
  */
 export function PlatformLegalNotice({ className }: { className?: string }) {
   return (
-    <div
+    <div data-cartao
       className={cn(
         "flex items-start gap-3 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted",
         className
