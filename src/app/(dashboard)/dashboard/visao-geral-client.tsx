@@ -32,6 +32,8 @@ import {
 import { primeiroNomeExibicao } from "@/lib/roles";
 import { StatCard, Panel, EmptyState, PageTitle } from "@/components/dashboard/primitives";
 import { ConviteFotoPerfil } from "@/components/account/convite-foto-perfil";
+import { InicioVazioMorador } from "@/components/painel/inicio-vazio-morador";
+import { inicioMoradorVazio } from "@/lib/painel/inicio-morador-vazio";
 import { PropertyCard } from "@/components/property-card";
 import { ChecklistAtivacaoBloco } from "@/components/onboarding/checklist-ativacao";
 import type { ChecklistAtivacao } from "@/lib/onboarding/ativacao";
@@ -147,11 +149,17 @@ export function VisaoGeral({
   if (mode !== "owner" && !demo) {
     const doMorador = decisoesMorador; // sem o rótulo "Morador" em cada linha: aqui tudo é do morador
     const blocosMorador = checklists.filter((c) => c.papel !== "proprietario");
+    // E1486 peça 5: o primeiro Início, ainda vazio (mockup 4A/4B) — só com leitura de que não há nada.
+    const vazio = inicioMoradorVazio({ checklists, decisoes: doMorador.length, estadias: estadiasDoModo(estadias, "tenant").length, candidaturas: totalCandidaturas, conversas: totalConversas });
     return (
       <div data-testid="inicio-so-morador">
         {/* E1467: sem o título grande do mockup antigo — o h1 da tela (varredura t48) fica para o leitor de ecrã. */}
         <h1 className="sr-only">{tituloDecisoes(doMorador.length)}</h1>
         {/* E1467: o Início do morador abre com a decisão (a mais urgente; as outras recolhidas no mesmo cartão). */}
+        {vazio ? (
+          <InicioVazioMorador />
+        ) : (
+          <>
         <CartaoDecisao decisoes={doMorador} />
         {/* E1391: a porta "Peça na Viva" logo a seguir, ainda no 1.º ecrã (o cartão da decisão tem uma linha só). */}
         <div className="mb-6" data-testid="inicio-porta">
@@ -173,6 +181,8 @@ export function VisaoGeral({
             jornada={{ candidaturas, conversas }}
           />
         </section>
+          </>
+        )}
         {/* E1467: o perfil numa frase só, no fim (o convite da foto; some com foto ou "Agora não"). */}
         <ConviteFotoPerfil className="mt-6" />
       </div>
