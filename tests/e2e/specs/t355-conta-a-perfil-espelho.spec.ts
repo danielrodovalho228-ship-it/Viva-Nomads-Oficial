@@ -186,10 +186,12 @@ test.describe("T355 — CONTA-A Perfil: topo, foto, espelho", () => {
       await p.getByTestId("perfil-cartao").waitFor();
       // E55: a Helena é proprietária, então o espelho abre no do proprietário; o do morador fica em "Ver como morador".
       const papel = p.locator('[data-testid="espelho-papel"]:visible').first();
-      await expect(papel.getByTestId("espelho-titulo")).toHaveText("É assim que o morador te vê no seu anúncio");
+      // Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+      await expect(papel.getByTestId("espelho-titulo")).toHaveText("É assim que o morador vê você no seu anúncio");
       await papel.getByTestId("espelho-ver-como").click();
       const espelho = p.locator('[data-testid="espelho-perfil"]:visible');
-      await expect(espelho.getByRole("heading")).toHaveText("É assim que o proprietário te vê quando você pede para morar");
+      // Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+      await expect(espelho.getByRole("heading")).toHaveText("É assim que o proprietário vê você quando pede para morar");
       await expect(espelho.getByTestId("espelho-nome")).toHaveText("Helena Prado");
       await expect(espelho.getByTestId("espelho-email")).toHaveText("E-mail confirmado");
       await p.locator("#perfil-cidade").fill("Santa Mônica");

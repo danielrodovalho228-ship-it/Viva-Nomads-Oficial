@@ -16,7 +16,8 @@ const raiz = new URL("../../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(raiz + p, "utf8");
 
 test("espelho: título, pílula e a linha 'Quer morar · cidade' (o que falta some)", () => {
-  assert.equal(TITULO_ESPELHO, "É assim que o proprietário te vê quando você pede para morar"); // E55
+  // Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+  assert.equal(TITULO_ESPELHO, "É assim que o proprietário vê você quando pede para morar"); // E55
   assert.equal(PILULA_EMAIL, "E-mail confirmado");
   assert.equal(linhaIntencaoCidade(["morar"], "Santa Mônica"), "Quer morar · Santa Mônica");
   assert.equal(linhaIntencaoCidade(["anunciar", "morar"], ""), "Tem imóvel");

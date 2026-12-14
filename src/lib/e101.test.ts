@@ -59,8 +59,9 @@ test("detecção na edição: as sugestões ficam na página do nível, acima do
 });
 
 test("E55: o espelho segue o papel em uso; quem tem os dois papéis vê 'Ver como …'", () => {
-  assert.equal(TITULO_ESPELHO, "É assim que o proprietário te vê quando você pede para morar");
-  assert.equal(TITULO_ESPELHO_DONO, "É assim que o morador te vê no seu anúncio");
+  // Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+  assert.equal(TITULO_ESPELHO, "É assim que o proprietário vê você quando pede para morar");
+  assert.equal(TITULO_ESPELHO_DONO, "É assim que o morador vê você no seu anúncio");
   assert.equal(verComo("morador"), "Ver como morador");
   assert.equal(verComo("proprietario"), "Ver como proprietário");
   const tela = ler("components/account/perfil-tela.tsx");

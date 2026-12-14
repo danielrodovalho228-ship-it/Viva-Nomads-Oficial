@@ -5,9 +5,9 @@
 import type { Intencao } from "../auth/entrada.ts";
 
 /** E55: o espelho acompanha o papel em uso. Morador: o que o proprietário vê quando ele pede para morar. */
-export const TITULO_ESPELHO = "É assim que o proprietário te vê quando você pede para morar";
+export const TITULO_ESPELHO = "É assim que o proprietário vê você quando pede para morar";
 /** E55: proprietário: a faixa do anúncio, como o morador a vê. */
-export const TITULO_ESPELHO_DONO = "É assim que o morador te vê no seu anúncio";
+export const TITULO_ESPELHO_DONO = "É assim que o morador vê você no seu anúncio";
 /** "Ver como proprietário" / "Ver como morador" — para quem tem os dois papéis. */
 export const verComo = (outro: "morador" | "proprietario") => (outro === "proprietario" ? "Ver como proprietário" : "Ver como morador");
 export const PILULA_EMAIL = "E-mail confirmado";
@@ -30,7 +30,7 @@ export function nomeNoEspelho(nome: string | null | undefined): string {
 }
 
 /**
- * E749: a prévia "É assim que o proprietário te vê" mostra também a categoria profissional e os idiomas, como o texto da seção
+ * E749: a prévia "É assim que o proprietário vê você" mostra também a categoria profissional e os idiomas, como o texto da seção
  * promete. Só entram quando a pessoa os preencheu e deixou o bloco ligado (nunca "Profissão: —" nem "Idiomas:" vazio).
  */
 export interface LinhasDoEspelho {

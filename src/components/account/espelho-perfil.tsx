@@ -4,7 +4,7 @@ import { PILULA_EMAIL, TITULO_ESPELHO, linhasDoEspelho, nomeNoEspelho } from "@/
 import { PILULA_TITULO_ESPELHO, CAIXA_ICONE_ESPELHO, ICONE_PILULA_ESPELHO } from "@/components/account/espelho-classes";
 
 /**
- * O ESPELHO (CONTA-A, item 4; desenho perfil-01): a pílula "É assim que o proprietário te vê", a foto, o nome curto (o
+ * O ESPELHO (CONTA-A, item 4; desenho perfil-01): a pílula "É assim que o proprietário vê você", a foto, o nome curto (o
  * proprietário nunca vê o sobrenome inteiro), a pílula "E-mail confirmado" e o "Sobre você" num balão. No computador,
  * coluna da direita, centrado; no celular, foto à esquerda e texto à direita.
  */

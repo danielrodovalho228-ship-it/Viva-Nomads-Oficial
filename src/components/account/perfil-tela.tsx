@@ -348,7 +348,7 @@ export function PerfilTela({ inicial, previaInicial }: { inicial?: PerfilInicial
         </div>
       </div>
 
-      <aside className="hidden min-w-0 gap-6 xl:grid" aria-label={papelEspelho === "proprietario" ? "Como o morador te vê" : "Como o proprietário te vê"}>
+      <aside className="hidden min-w-0 gap-6 xl:grid" aria-label={papelEspelho === "proprietario" ? "Como o morador vê você" : "Como o proprietário vê você"}>
         <TituloSecaoLateral ativo="perfil" subtitulo={SUBTITULO_PERFIL} />
         <EspelhoPorPapel papel={papelEspelho} inicial={previaInicial} foto={foto.url} nome={nome} emailConfirmado={p.emailConfirmado} bio={bio} profissao={profLigado && p.profissao && p.profissao !== CATEGORIA_NAO_INFORMAR ? categoriaLabel(p.profissao) : null} idiomas={idiomasLigado ? idiomas : []} />
       </aside>

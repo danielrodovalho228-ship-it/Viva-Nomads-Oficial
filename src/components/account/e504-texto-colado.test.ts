@@ -23,7 +23,8 @@ test("Avisos: a frase dos pedidos novos é um texto só, com os espaços dentro 
 
 test("enquadramento da prévia: o rótulo lateral acompanha o papel e o espelho só aparece com a conta carregada", () => {
   const s = ler("components/account/perfil-tela.tsx");
-  assert.match(s, /aria-label=\{papelEspelho === "proprietario" \? "Como o morador te vê" : "Como o proprietário te vê"\}/);
+  // Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+  assert.match(s, /aria-label=\{papelEspelho === "proprietario" \? "Como o morador vê você" : "Como o proprietário vê você"\}/);
   assert.match(s, /const usuarioPronto = useAuthStore\(\(s\) => !!s\.user\);/);
   assert.match(s, /\{usuarioPronto \? \(\s*<EspelhoPorPapel/);
   assert.match(s, /data-testid="espelho-aguardando"/);
