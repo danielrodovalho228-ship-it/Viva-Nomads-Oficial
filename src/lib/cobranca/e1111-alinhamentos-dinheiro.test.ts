@@ -39,7 +39,8 @@ test("E1111 (D6): o corpo de /precos tira o 12% da fonte (o título fica literal
   const p = readFileSync("src/app/(public)/precos/page.tsx", "utf8");
   const corpo = semComentarios(p.slice(p.indexOf("export default")));
   assert.deepEqual(corpo.match(LITERAL) ?? [], []);
-  assert.match(corpo, /\{pctTexto\(TAXA_COMISSAO_PADRAO\)\} sobre o valor total do contrato fechado/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /\{pctTexto\(TAXA_COMISSAO_PADRAO\)\} sobre o valor total do contrato fechado/ (12% como taxa geral).
+  assert.match(corpo, /de \{TAXA_MAIOR_TEXTO\} a \{TAXA_MENOR_TEXTO\} sobre o valor mensal × os meses do período<\/strong>, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação/);
 });
 
 test("E1111: as frases derivam das fontes — a regra única no assistente, a escada no FAQ e no assistente", () => {

@@ -24,5 +24,6 @@ test("E744 t886: a regra do produto — 'parceiro' gravado só vale com o carimb
 test("E744 t886: a semente grava o papel de parceiro COM o carimbo da escolha; as asserções do cabeçalho ficam", () => {
   const semente = t886.split("\n").find((l) => l.includes('papel_ativo: "parceiro"')) ?? "";
   assert.match(semente, /papel_ativo_escolhido_em: new Date\(\)\.toISOString\(\)/, "o carimbo vai junto com o papel");
-  assert.match(t886, /getByTestId\("topo-parceiro"\)\.getByTestId\("sino-parceiro"\)/, "a cobrança do sino no cabeçalho do parceiro continua");
+  // Asserção alterada (E1427, menu único): o cabeçalho do parceiro é a faixa (a mesma de todos os papéis), com o sino nela.
+  assert.match(t886, /faixa\(p\)\.getByTestId\("sino-faixa"\)/, "a cobrança do sino no cabeçalho do parceiro continua");
 });

@@ -23,7 +23,8 @@ test("#1438f18d: título com a marca <= 60 e descrição preenchida", () => {
 test("#1438f18d: regras de texto (sem temporada, vistoria, aluguel, comissão, corretagem…)", () => {
   for (const g of GUIAS) {
     const t = textoDoGuia(g);
-    assert.doesNotMatch(t, /temporada|vistoria|comiss|corretag|intermedia|art\.? ?48/i, g.slug);
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a guarda passa a barrar "conferência" no sentido da vistoria.
+    assert.doesNotMatch(t, /temporada|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|comiss|corretag|intermedia|art\.? ?48/i, g.slug);
     // “aluguel” só vem da frase única da regra da Caução (exceção nomeada E1119, semFraseDaCaucao); solto, não.
     assert.doesNotMatch(semFraseDaCaucao(t), /alugu?[eé]|alugar/i, g.slug);
     assert.doesNotMatch(t, /garantia/i, g.slug);

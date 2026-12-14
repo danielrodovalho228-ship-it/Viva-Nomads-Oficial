@@ -125,7 +125,14 @@ export function CheckinContrato({
         </div>
       )}
 
-      {!podeEditar && !info.dados && (
+      {/* Jornadas do Zeus (Z2): guardadas mas ainda não liberadas — o mesmo texto da página da estadia. */}
+      {!podeEditar && !info.dados && info.aguardandoLiberacao && (
+        <p className="text-sm text-muted" data-testid="checkin-aguardando-liberacao">
+          Como entrar e o telefone de plantão: {info.aguardandoLiberacao}
+        </p>
+      )}
+
+      {!podeEditar && !info.dados && !info.aguardandoLiberacao && (
         <p className="text-sm text-muted" data-testid="checkin-pendente">
           O proprietário ainda não enviou as instruções de entrada. Se precisar, fale com ele pelas mensagens da plataforma.
         </p>

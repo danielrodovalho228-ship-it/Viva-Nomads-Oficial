@@ -293,7 +293,7 @@ export function DuasEtapasPanel({ obrigatorio, destino }: { obrigatorio: boolean
   }
 
   return (
-    <Panel title="Verificação em duas etapas">
+    <Panel id="duas-etapas" title="Verificação em duas etapas">
       {obrigatorio && estado.tipo !== "ativo" && (
         <p role="status" className="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           <ShieldAlert className="mt-1 h-4 w-4 shrink-0" /> Obrigatório para o admin. Ative abaixo para continuar.

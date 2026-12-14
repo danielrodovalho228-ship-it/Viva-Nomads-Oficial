@@ -154,8 +154,9 @@ test("S3 — a semente corrida duas vezes: o mesmo estado; nada apagado nem dupl
   assert.equal(b.contas.length, ELENCO.length);
   assert.equal(b.imoveis.length, IMOVEIS_DA_SEMENTE.length);
   // ORDEM-DUET 1576: dois contratos — o de 20/11 (entrada passada) e o de entrada futura (Paulo Essencial ↔ Ana Souza).
+  // ASSERÇÃO ALTERADA (preparação da Z-067): três — mais a estadia do Zeus no Imóvel 7 (antes, 2).
   assert.equal(b.contratos.length, IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length);
-  assert.equal(b.contratos.length, 2);
+  assert.equal(b.contratos.length, 3);
   assert.ok(IMOVEIS_DA_SEMENTE.every((i) => i.titulo.startsWith("[semente] ")), "chave natural [semente]");
   assert.equal(b.totp.size, 1, "só a equipe inscreve o TOTP, uma vez");
   // A segunda corrida só actualiza (senha e marcas); não cria nada.
@@ -326,7 +327,10 @@ test("F-BX4 — se o createBucket devolve erro, garantirCaixaCom rejeita a falar
 
 // ORDEM-DUET 1576 — a prova do E1277 em UAT precisa de um contrato que ainda se possa assinar: a entrada no futuro.
 test("o segundo contrato da semente: Paulo Essencial (dono) e Ana Souza (moradora), com a entrada ~10 dias à frente; o de 20/11 fica igual", async () => {
-  const futuro = IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom && (i.inicioEmDias ?? -10) > 0);
+  // ASSERÇÃO ALTERADA (preparação Z-067): o contrato de entrada futura da prova do E1277 continua um só; a estadia do
+  // Zeus (Imóvel 7) também tem a entrada futura, mas é a assinada pelo site (assinarPeloSite). Antes, o filtro não
+  // olhava para `assinarPeloSite`.
+  const futuro = IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom && (i.inicioEmDias ?? -10) > 0 && !i.assinarPeloSite);
   assert.equal(futuro.length, 1);
   assert.equal(futuro[0].dono, `paulo.essencial@${DOMINIO_TESTE}`);
   assert.equal(futuro[0].contratoCom, `ana.souza@${DOMINIO_TESTE}`);
@@ -367,7 +371,9 @@ test("criarContrato (personas): por omissão a entrada fica 10 dias atrás; com 
 test("R3 — a segunda corrida renova as datas do contrato de entrada futura (por assinar) e nunca escreve no do Imóvel 1", async () => {
   const b = bancoFalso();
   await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
-  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
+  // ASSERÇÃO ALTERADA (Z-067): o contrato de entrada futura da prova do E1277 (o do Imóvel 4); a estadia do Zeus
+  // (Imóvel 7, assinarPeloSite) também renova a janela enquanto estiver por assinar. Antes, havia um só contrato futuro.
+  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0 && !i.assinarPeloSite)!;
   const pidF = b.imoveis.find((i) => i.title === futuro.titulo)!.id;
   const pid1 = b.imoveis.find((i) => i.title === "[semente] Imóvel 1 — Paulo Essencial")!.id;
   const cF = b.contratos.find((c) => c.property_id === pidF)!;
@@ -377,7 +383,10 @@ test("R3 — a segunda corrida renova as datas do contrato de entrada futura (po
   const linhas: string[] = [];
   await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => linhas.push(s) });
   const segunda = b.escritas.slice(antes);
-  assert.deepEqual(segunda.filter((e) => e.startsWith("renovarContrato")), [`renovarContrato ${cF.id}`]);
+  // ASSERÇÃO ALTERADA (Z-067): renovam-se os dois por assinar — o do Imóvel 4 e a estadia do Zeus; antes, só um.
+  const pid7 = b.imoveis.find((i) => i.title === IMOVEIS_DA_SEMENTE.find((x) => x.assinarPeloSite)!.titulo)!.id;
+  const c7 = b.contratos.find((c) => c.property_id === pid7)!;
+  assert.deepEqual(segunda.filter((e) => e.startsWith("renovarContrato")).sort(), [`renovarContrato ${cF.id}`, `renovarContrato ${c7.id}`].sort());
   assert.equal(cF.inicioEmDias, 10, "a entrada volta a ficar 10 dias à frente");
   assert.ok(!segunda.some((e) => e.includes(c1.id)), "nada escrito no contrato do Imóvel 1");
   assert.ok(linhas.some((l) => l.includes(futuro.titulo) && /renovad/.test(l)), linhas.join("\n"));
@@ -386,14 +395,17 @@ test("R3 — a segunda corrida renova as datas do contrato de entrada futura (po
 test("R3 — um contrato de entrada futura já assinado não é renovado (a semente diz que as datas ficam)", async () => {
   const b = bancoFalso();
   await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
-  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
+  // ASSERÇÃO ALTERADA (Z-067): o do Imóvel 4, pelo mesmo filtro do R3 acima; antes, o primeiro futuro.
+  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0 && !i.assinarPeloSite)!;
   const cF = b.contratos.find((c) => c.property_id === b.imoveis.find((i) => i.title === futuro.titulo)!.id)!;
   cF.assinado = true;
   cF.inicioEmDias = -3;
   const antes = b.escritas.length;
   const linhas: string[] = [];
   await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => linhas.push(s) });
-  assert.ok(!b.escritas.slice(antes).some((e) => e.startsWith("renovarContrato")));
+  // ASSERÇÃO ALTERADA (Z-067): nenhuma renovação DESTE contrato (a estadia do Zeus, por assinar, renova a sua); antes,
+  // nenhuma renovação de todo.
+  assert.ok(!b.escritas.slice(antes).some((e) => e === `renovarContrato ${cF.id}`));
   assert.equal(cF.inicioEmDias, -3);
   assert.ok(linhas.some((l) => l.includes(futuro.titulo) && /assinado/.test(l)), linhas.join("\n"));
 });

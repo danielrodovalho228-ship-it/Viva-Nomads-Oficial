@@ -27,7 +27,7 @@ export interface LinhaConferida {
  * camposExibidos + situacaoDoDocumento (o teste E887 confere).
  */
 export const CONFERENCIA_DEVOLVE = [
-  "o tipo de documento (recibo, contrato, laudo, conferência do imóvel…)",
+  "o tipo de documento (recibo, contrato, laudo, vistoria do imóvel…)",
   "o número e a versão",
   "a data de emissão",
   "a situação: válido, anulado, substituído por uma versão nova ou documento de teste",

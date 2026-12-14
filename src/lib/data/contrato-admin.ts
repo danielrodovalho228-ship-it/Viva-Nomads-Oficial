@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { estadoDoDocumento, type EstadoDocumento } from "@/lib/fiscal/estado-documento";
 import { getContratoParaEquipe } from "@/lib/data/contrato-assinar-actions";
 import { COLUNAS_PROVAS, montarDadosProvas, nomeDoLaudo, textoOuNulo, totaisPagamentos, type DadosProvas, type PagamentoProva } from "@/lib/contrato-provas";
 import { compararHashComResumo, hashResumo } from "@/lib/contrato-assinar";
@@ -40,6 +41,8 @@ export interface ContratoAdminView {
   /** E197: registros com hash + as datas do contrato sem registro (hash null). */
   assinaturas: AssinaturaAdmin[];
   pagamentos: PagamentoProva[];
+  /** E1460 fatia 6: o estado do documento de cada pagamento (a mesma ordem de pagamentos); só o estado, nunca o conteúdo. */
+  estadosDocumento: (EstadoDocumento | null)[];
   totais: ReturnType<typeof totaisPagamentos>;
   taxa: string;
   prazoEntradaEm: string | null;
@@ -61,6 +64,11 @@ function semFalhaDeLeitura(leituras: readonly { error: { message: string } | nul
   if (falha) throw new Error(`Falha ao ler as provas do contrato: ${falha.error!.message}`);
 }
 
+type AdminDb = NonNullable<ReturnType<typeof createAdminClient>>;
+function lerFalhasAbertas(admin: AdminDb, ids: string[]) {
+  return admin.from("documentos_falhas").select("pagamento_id").in("pagamento_id", ids).is("resolvido_em", null);
+}
+
 export async function carregarContratoAdmin(contratoId: string): Promise<ContratoAdminView | null> {
   const base = await getContratoParaEquipe(contratoId); // ehAdmin no servidor; null para quem não é admin
   if (!base) return null;
@@ -78,6 +86,8 @@ export async function carregarContratoAdmin(contratoId: string): Promise<Contrat
   ]);
   semFalhaDeLeitura(rodada1);
   const [{ data: extra }, { data: ass }, { data: pags }, { data: confs }, { data: aditivos }, { data: docs }] = rodada1;
+  // E1460 fatia 6: as falhas abertas da fila "Documentos com falha", só o id do pagamento (o estado "erro").
+  const pagamentoIds = ((pags ?? []) as { id?: unknown }[]).map((p) => String(p.id ?? ""));
   const ids = (confs ?? []).map((c) => c.id as string);
   const rodada2 = ids.length
     ? await Promise.all([
@@ -87,6 +97,10 @@ export async function carregarContratoAdmin(contratoId: string): Promise<Contrat
       ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   semFalhaDeLeitura(rodada2);
+  const idsPg = pagamentoIds.filter(Boolean);
+  const leituraFalhas = idsPg.length ? await lerFalhasAbertas(admin, idsPg) : { data: [], error: null };
+  semFalhaDeLeitura([leituraFalhas]);
+  const falhasAbertas = new Set(((leituraFalhas.data ?? []) as { pagamento_id: string | null }[]).map((f) => String(f.pagamento_id ?? "")));
   const [{ data: itens }, { data: respostas }, { data: laudos }] = rodada2;
 
   const v = base.visao;
@@ -168,6 +182,7 @@ export async function carregarContratoAdmin(contratoId: string): Promise<Contrat
       { proprietario: x.assinado_proprietario_em ?? null, inquilino: x.assinado_inquilino_em ?? null },
     ),
     pagamentos: provas.pagamentos,
+    estadosDocumento: provas.pagamentos.map((p, i) => estadoDoDocumento(p, falhasAbertas.has(pagamentoIds[i]))),
     totais: totaisPagamentos(provas.pagamentos),
     taxa: rotuloBaseTaxa({
       valor: Number(x.comissao_valor ?? 0),
@@ -194,7 +209,7 @@ export async function estadosConferenciaEntrada(admin: Admin, contratoIds: strin
     const lote = contratoIds.slice(i, i + 200);
     const { data, error } = await admin.from("conferencias").select("contrato_id, conferencia_respostas(parte, decisao, motivo)").eq("tipo", "entrada").in("contrato_id", lote);
     // Achado 101: a falha LANÇA (error.tsx) — senão todo contrato apareceria "Não aberta".
-    if (error) throw new Error("Não foi possível ler as conferências de entrada.");
+    if (error) throw new Error("Não foi possível ler as vistorias de entrada.");
     for (const c of (data ?? []) as unknown as { contrato_id: string; conferencia_respostas: RespostaConferencia[] | null }[]) {
       out.set(c.contrato_id, estadoConferenciaLista(true, c.conferencia_respostas ?? []));
     }

@@ -11,9 +11,14 @@ for (const largura of [390, 1280]) {
 
     await page.goto("/pedidos/novo?cidade=Goi%C3%A2nia&uf=GO", { waitUntil: "domcontentloaded" });
     const convite = page.getByTestId("convite-cidade");
-    await expect(convite).toContainText("A Viva ainda não chegou em Goiânia. Deixe seu interesse e avisamos quando abrir.", { timeout: 15_000 });
-    // Visitante sem login: o convite leva a entrar (nada é gravado sem sessão).
-    await expect(convite.getByRole("link", { name: /Entrar para deixar meu interesse/ })).toBeVisible();
+    // Asserção alterada (E1486 peça 2, 14/12): o convite é a porta do aviso do mockup 1A ("Não encontrou a sua cidade?",
+    // o campo já com a cidade e o Avise-me), em vez da frase "A Viva ainda não chegou…" e do link "Entrar para deixar…".
+    await expect(convite).toContainText("Não encontrou a sua cidade?", { timeout: 15_000 });
+    await expect(convite).toContainText("Diga qual é e a Viva avisa você quando chegar lá. Sem compromisso.");
+    await expect(convite.getByTestId("convite-cidade-campo")).toHaveValue("Goiânia, GO");
+    // Visitante sem login: o Avise-me leva a entrar e volta ao pedido (nada é gravado sem sessão).
+    await convite.getByRole("button", { name: "Avise-me" }).click();
+    await page.waitForURL((u) => u.pathname === "/auth" && (u.searchParams.get("redirect") ?? "").startsWith("/pedidos/novo"));
 
     await page.goto("/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("pedido-formulario")).toBeVisible();

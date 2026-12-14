@@ -71,13 +71,15 @@ test.describe("T300 — entrada sem senha, intenção e convidado (Prompt 49)", 
       await page.waitForURL(/\/auth\/intencao/, { timeout: 45_000 });
       criadas.push((await perfil(email)).id);
       const tela = page.getByTestId("tela-intencao");
-      await expect(tela.getByRole("heading", { name: "O que você quer fazer na Viva?" })).toBeVisible();
+      // Asserção alterada (E1486 peça 1, 14/12): o título é a saudação; a pergunta fica por baixo da promessa.
+      await expect(tela.getByTestId("intencao-saudacao")).toBeVisible();
+      await expect(tela.getByText("O que você quer fazer na Viva?")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await page.screenshot({ path: `${SAIDA}/t300-intencao-${nome}.png`, fullPage: true });
+      // Asserção alterada (E1486 peça 1, 14/12): um toque no cartão já avança (sem "Continuar") e "Tenho um imóvel" leva
+      // ao cadastro, na etapa 1. Antes: marcava, "Continuar" e caía em /dashboard.
       await tela.getByTestId("intencao-anunciar").click();
-      await expect(tela.getByTestId("intencao-anunciar")).toHaveAttribute("aria-pressed", "true");
-      await tela.getByTestId("intencao-continuar").click();
-      await page.waitForURL((u) => u.pathname === "/dashboard", { timeout: 30_000 });
+      await page.waitForURL((u) => u.pathname === "/dashboard/imoveis/novo", { timeout: 30_000 });
       // Intenção é camada: grava a escolha e o modo do painel; o papel continua o mesmo.
       const p = await perfil(email);
       expect(p.intencao).toEqual(["anunciar"]);
@@ -156,14 +158,15 @@ test.describe("T300 — entrada sem senha, intenção e convidado (Prompt 49)", 
     // Nada guardado no aparelho sem conta.
     const locais = await page.evaluate(() => (JSON.parse(localStorage.getItem("vivanomads-favorites") ?? "{}").state?.ids ?? []) as string[]);
     expect(locais).toEqual([]);
-    // Entra (conta nova), passa pela intenção e volta ao anúncio; o coração agora favorita na conta.
+    // Entra (conta nova) e volta ao anúncio; o coração agora favorita na conta.
+    // Asserção alterada (E1486 peça 1, 14/12): quem entrou a meio de uma ação (Guardar) não vê a tela de intenção e volta
+    // direto à ação. Antes: passava por /auth/intencao e tocava "Agora não".
     const email = `convidado.t300.${novoSufixo()}@lab.vivanomads.test`;
     await entrarPorCodigo(page, email, entrada.pathname + entrada.search);
-    await page.waitForURL(/\/auth\/intencao/, { timeout: 45_000 });
+    await page.waitForURL((u) => u.pathname === `/imoveis/${id}`, { timeout: 45_000 });
     const p = await perfil(email);
     criadas.push(p.id);
-    await page.getByTestId("intencao-agora-nao").click();
-    await page.waitForURL((u) => u.pathname === `/imoveis/${id}`, { timeout: 30_000 });
+    expect(p.intencao, "a tela não apareceu, nada gravado").toBeNull();
     const coracaoLogado = page.getByTestId("coracao").locator("visible=true").first();
     await expect(async () => {
       if ((await coracaoLogado.getAttribute("aria-pressed")) !== "true") await coracaoLogado.click({ timeout: 4_000 });

@@ -32,7 +32,7 @@ export type Gatilho = "saida_limpeza" | "saida_lavanderia" | "reparo_manutencao"
 export const ROTULO_GATILHO: Record<Gatilho, string> = {
   saida_limpeza: "Limpeza na saída",
   saida_lavanderia: "Lavanderia na saída",
-  reparo_manutencao: "Reparo depois da conferência",
+  reparo_manutencao: "Reparo depois da vistoria",
 };
 
 /** A limpeza (e a lavanderia) é pedida/avisada 5 dias antes da saída; as sugestões ao morador, 7 dias antes. */
@@ -145,7 +145,7 @@ function descricaoLimpeza(categoria: "limpeza" | "lavanderia", j: Janela, instru
 
 function descricaoReparo(itens: ItemReparo[], instrucoes?: string | null): string {
   const linhas = itens.map((i) => `- ${i.comodo}: ${i.descricao}${i.fotos.length ? ` (${i.fotos.length} foto${i.fotos.length > 1 ? "s" : ""})` : ""}`);
-  return [`Reparos apontados na conferência de saída:`, ...linhas, ...(instrucoes?.trim() ? [`Instruções do proprietário: ${instrucoes.trim()}`] : [])].join("\n");
+  return [`Reparos apontados na vistoria de saída:`, ...linhas, ...(instrucoes?.trim() ? [`Instruções do proprietário: ${instrucoes.trim()}`] : [])].join("\n");
 }
 
 const ativo = (vinculos: Vinculo[], cat: CategoriaVinculo) => vinculos.find((v) => v.categoria === cat && v.status === "ativo") ?? null;

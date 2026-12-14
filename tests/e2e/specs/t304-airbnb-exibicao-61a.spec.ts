@@ -112,7 +112,7 @@ test.describe("T304 — Prompt 61-A: Estadia confirmada, horários e mapa, Como 
       await expect(tela.getByTestId("confirmada-saida")).toContainText(/^Saída em \d{2}\/\d{2}\/\d{4}, horário a combinar com o proprietário$/);
       await expect(tela.getByTestId("confirmada-texto")).toHaveText("Contrato assinado pelos dois lados. Próximo passo:");
       await expect(tela.getByTestId("confirmada-passo-caucao")).toContainText(/Caução\s*até a entrada, em \d{2}\/\d{2}\/\d{4}/);
-      await expect(tela.getByTestId("confirmada-passo-conferencia")).toContainText(/Conferência de entrada\s*até \d{2}\/\d{2} às 15:00, horário de Brasília/);
+      await expect(tela.getByTestId("confirmada-passo-conferencia")).toContainText(/Vistoria de entrada\s*até \d{2}\/\d{2} às 15:00, horário de Brasília/);
       expect(await tela.innerText()).not.toContain("!");
       await semRolagemLateral(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t304-1-confirmada-${w}.png`, fullPage: true });

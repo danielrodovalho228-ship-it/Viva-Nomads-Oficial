@@ -10,6 +10,7 @@ import { linhasDetalhes } from "./detalhes-anuncio.ts";
 import { textoCompromissoManutencao } from "../conforto/exibicao.ts";
 import { amenityKeysFromLabels } from "../amenities.ts";
 import { linhaPetsPublica } from "./pets-regras.ts";
+import { seloSeguroVisivel } from "./nada-nasce-decidido.ts";
 
 export type ChaveDestaque = "saude" | "educacao" | "trabalho" | "internet" | "ar" | "pronto" | "vaga";
 export interface Destaque {
@@ -52,14 +53,12 @@ export function descricaoPrecisaMostrarMais(descricao: string | null | undefined
   return (descricao ?? "").trim().length > LIMITE_DESCRICAO_CURTA;
 }
 
-export type ChaveBomSaber = "cancelamento" | "regras" | "seguranca" | "manutencao";
+export type ChaveBomSaber = "caucao" | "cancelamento" | "seguranca" | "manutencao";
 export interface LinhaBomSaber {
   chave: ChaveBomSaber;
   titulo: string;
   resumo: string;
   detalhe: string[];
-  /** Só em "regras": as mesmas linhas do detalhe, cada uma com a chave do seu ícone. */
-  itens?: ItemRegraCasa[];
 }
 
 export type ChaveItemRegra = "pessoas" | "pets" | "criancas" | "entrada" | "saida" | ChaveRegraCasa;
@@ -78,7 +77,7 @@ export const MAX_RESUMO_REGRAS = 2;
 export const CANCELAMENTO_DETALHE: readonly string[] = [
   "A estadia só é confirmada com o contrato assinado pelas duas partes.",
   "Antes da assinatura, nada é cobrado.",
-  "A Caução fica registrada pela plataforma e é devolvida após a conferência de saída.",
+  "A Caução fica registrada pela plataforma e é devolvida após a vistoria de saída.",
   "As condições de saída antecipada estão no contrato, que o morador lê antes de assinar.",
   "O valor mensal vai direto para o proprietário — a Viva nunca retém o valor mensal.",
 ];
@@ -88,7 +87,7 @@ export const PROTECOES_VIVA: readonly string[] = [
   "Telefone, e-mail e redes sociais nunca são trocados; o nome completo do morador só aparece depois do aceite.",
   "A conversa acontece pelo chat da Viva e fica registrada.",
   "Aviso antigolpe: a Viva nunca pede PIX ou pagamento fora do contrato.",
-  "Conferência de entrada com fotos, registrada na plataforma.",
+  "Vistoria de entrada com fotos, registrada na plataforma.",
 ];
 
 export const SEGURANCA_SEM_DECLARACAO =
@@ -96,6 +95,11 @@ export const SEGURANCA_SEM_DECLARACAO =
 /** E532: com declaração, a janela "Segurança" aponta o bloco "Privacidade" (as linhas declaradas moram só lá). */
 export const VER_BLOCO_PRIVACIDADE = "Câmeras e acesso declarados pelo anunciante: veja o bloco Privacidade do anúncio.";
 export const RESUMO_SEGURANCA_SEM_DECLARACAO = "Proteções da Viva · câmeras e acesso a confirmar pelo chat";
+/**
+ * E1454 fatia 2: a frase-resumo do Segurança no botão fechado (mockup aprovado). É a mesma com ou sem declaração: o
+ * declarado (câmeras, acesso) mora só no bloco Privacidade (E532), e o botão agora aparece na página.
+ */
+export const RESUMO_SEGURANCA = "Conversa registrada, pelo chat da Viva";
 
 const pessoas = (n: number) => `até ${n} ${n === 1 ? "pessoa" : "pessoas"}`;
 
@@ -132,34 +136,37 @@ export function linhaManutencaoBomSaber(): LinhaBomSaber {
   return { chave: "manutencao", titulo: "Manutenção", resumo: partes[0], detalhe: partes };
 }
 
-/** As 4 linhas do bloco "Bom saber". O detalhe completo das regras continua em "Regras da estadia". */
-export function linhasBomSaber(p: Property): LinhaBomSaber[] {
-  const itens = itensRegrasCasa(p);
-  const curtos = itens.slice(0, MAX_RESUMO_REGRAS).map((x, k) => (k === 0 ? x.texto : x.texto.charAt(0).toLowerCase() + x.texto.slice(1)));
-  const regras = curtos.length > 0 ? curtos.join(" · ") : "Veja entrada, saída, pessoas e pets";
+/*
+  E1454 fatia 1: o primeiro tema do "Bom saber" é "Caução e pagamento" (o texto aprovado no mockup, que saiu da caixa das
+  "Regras da estadia"). As regras da casa já não se repetem aqui: vivem só em "Regras da estadia" (acaba o "Sem regras
+  informadas ainda").
+*/
+export const CAUCAO_PAGAMENTO_RESUMO = "O valor mensal vai direto ao proprietário";
+export const CAUCAO_PAGAMENTO_DETALHE =
+  "Caução conforme contrato, registrada e documentada pela plataforma, e devolvida após a vistoria de saída. O pagamento do valor mensal é feito direto ao proprietário. A plataforma conecta, confere a documentação do imóvel e registra a negociação, mas nunca recebe o dinheiro.";
+export const ACEITA_SEGURO_FIANCA = "Aceita Seguro-Fiança.";
 
+/** As 4 linhas do bloco "Bom saber": caução e pagamento, cancelamento, segurança e manutenção. */
+export function linhasBomSaber(p: Property): LinhaBomSaber[] {
   const priv = linhasPrivacidadePublica(p.privacidade, p.chegadaEPedido?.tipoEntrada);
-  const declarado = priv.filter((l) => /câmera|^Acesso:/i.test(l));
-  const seguranca = declarado.length > 0 ? declarado.join(" · ") : RESUMO_SEGURANCA_SEM_DECLARACAO;
 
   return [
     {
-      chave: "cancelamento",
-      titulo: "Cancelamento",
-      resumo: "Antes do contrato assinado, nada é cobrado",
-      detalhe: [...CANCELAMENTO_DETALHE],
+      chave: "caucao",
+      titulo: "Caução e pagamento",
+      resumo: CAUCAO_PAGAMENTO_RESUMO,
+      detalhe: seloSeguroVisivel(p.acceptsInsurance) ? [CAUCAO_PAGAMENTO_DETALHE, ACEITA_SEGURO_FIANCA] : [CAUCAO_PAGAMENTO_DETALHE],
     },
     {
-      chave: "regras",
-      titulo: "Regras da casa",
-      resumo: regras,
-      detalhe: itens.length > 0 ? itens.map((x) => x.texto) : ["Sem regras informadas ainda."],
-      itens,
+      chave: "cancelamento",
+      titulo: "Cancelamento",
+      resumo: "Nada é cobrado antes da assinatura", // E1454 fatia 2: a frase-resumo do mockup aprovado.
+      detalhe: [...CANCELAMENTO_DETALHE],
     },
     {
       chave: "seguranca",
       titulo: "Segurança",
-      resumo: seguranca,
+      resumo: RESUMO_SEGURANCA,
       // Sempre as proteções da Viva; o declarado mora no bloco "Privacidade" (E532: não repete aqui) — ou o convite a perguntar.
       detalhe: [...PROTECOES_VIVA, priv.length > 0 ? VER_BLOCO_PRIVACIDADE : SEGURANCA_SEM_DECLARACAO],
     },
