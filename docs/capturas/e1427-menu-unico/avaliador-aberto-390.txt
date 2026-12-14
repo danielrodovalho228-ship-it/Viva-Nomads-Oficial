@@ -16,20 +16,16 @@ Mensagens
 RA
 Renata Alves
 Ver perfil
-Pedidos de moradia
-Ferramentas do morador
-Ferramentas do proprietário
-Imóveis favoritos
-Buscas salvas
+Início
+Minha moradia
+Mensagens e Ferramentas
 Meu trabalho de avaliador
 Pedidos
 Agenda
 Ganhos
-Conta
 Anuncie o seu imóvel
-Fale com a Viva
-Avalie o aplicativo
-Configurações
+Conta
+Ajuda
 Sair
 
 0.1.0
