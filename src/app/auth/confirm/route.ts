@@ -3,6 +3,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { destinoDoLink } from "@/lib/auth/entrada";
+import { registrarEntradaNoLogin } from "@/lib/seguranca/registrar-entrada-servidor";
 
 /**
  * Confirmação de e-mail via `token_hash` + `verifyOtp` — fluxo server-side
@@ -26,10 +27,12 @@ export async function GET(request: Request) {
   if (token_hash && type) {
     const supabase = await createClient();
     if (supabase) {
-      const { error } = await supabase.auth.verifyOtp({ type, token_hash });
+      const { data: link, error } = await supabase.auth.verifyOtp({ type, token_hash });
       // Confirmado (ou já confirmado antes por um pré-carregamento): segue ao destino.
       // No celular, a confirmação de cadastro passa pelo "Pronto!" (com "Voltar para o app").
       if (!error) {
+        // Segurança F2c (remordida da Pista 3): a sessão aberta pelo link também regista o aparelho.
+        if (link?.user) await registrarEntradaNoLogin({ id: link.user.id, email: link.user.email ?? null }, link.session?.access_token, request.headers.get("user-agent"));
         const celular = /Android|iPhone|iPad|iPod/i.test(request.headers.get("user-agent") ?? "");
         if (celular && type !== "recovery") return NextResponse.redirect(new URL(`/auth/pronto?next=${encodeURIComponent(next)}`, origin));
         return NextResponse.redirect(new URL(next, origin));
