@@ -29,5 +29,6 @@ test("o produto: o Início do dono tem o botão do bloco principal e não tem 'N
   const tela = readFileSync("src/components/painel/inicio-dono.tsx", "utf8");
   assert.match(tela, /data-testid="inicio-dono-botao"/);
   assert.doesNotMatch(tela, /Novo anúncio/);
-  assert.match(readFileSync("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", "utf8"), /Novo anúncio/);
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o botão de Meus imóveis diz "Anunciar uma casa", como no mockup.
+  assert.match(readFileSync("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", "utf8"), /Anunciar uma casa/);
 });

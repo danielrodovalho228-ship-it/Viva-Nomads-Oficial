@@ -38,7 +38,7 @@ import { SITE_URL } from "@/lib/site";
 import { HOME_PASSOS_IMAGENS, HOME_PROPRIETARIOS_FUNDO, quantosDestaques } from "@/lib/home-imagens";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
-import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { PASSO_ASSINATURA_HOME } from "@/lib/faixas";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 
@@ -81,8 +81,8 @@ export default async function HomePage() {
           <p className="mt-3 text-base font-medium text-white/85 sm:text-lg">
             {PROMESSA_ESTADIA} · sem taxa para o morador
           </p>
-          {/* E1404: no celular (sem barra do topo) a busca é a primeira coisa da página; do tablet para cima, depois do título. */}
-          <div className="order-first mb-6 w-full max-w-xl md:order-none md:mb-0 md:mt-8">
+          {/* E1461 (12/12): com o topo de volta ao celular, a busca volta a vir depois do título, como antes do E1404. */}
+          <div className="mt-8 w-full max-w-xl">
             <BuscaPrincipal />
           </div>
           {/* Prompt 30, item 6: a porta do pedido de moradia na home. */}
@@ -230,7 +230,7 @@ export default async function HomePage() {
                   <CompareRow label="Mobiliado e pronto para morar" a="yes" b="yes" c="no" />
                   <CompareRow label="Contrato de locação com assinatura digital" a="yes" b="no" c="partial" />
                   <CompareRow label="Dinheiro direto na conta do proprietário" a="yes" b="no" c="no" />
-                  <CompareRow label="Custo ao dono: taxa única por contrato" a="yes" b="no" c="no" />
+                  <CompareRow label="Custo ao dono: taxa única por contrato e por renovação" a="yes" b="no" c="no" />
                   <CompareRow label="Morador paga R$ 0 de taxa de plataforma" a="yes" b="no" c="yes" />
                 </tbody>
               </table>
@@ -256,8 +256,8 @@ export default async function HomePage() {
           <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mt-12" data-testid="passos-home">
             <Step n="1" img={HOME_PASSOS_IMAGENS[0]} icon={Search} title="Busque" text="Encontre imóveis mobiliados pela cidade, período e orçamento. Filtre por Pronto para Morar." />
             <Step n="2" img={HOME_PASSOS_IMAGENS[1]} icon={MessageSquare} title="Converse" text={PASSO_CONVERSE_TEXTO} />
-            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica.`} />
-            <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Conferência de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
+            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={PASSO_ASSINATURA_HOME} />
+            <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Vistoria de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
           </div>
         </div>
       </section>
@@ -282,7 +282,7 @@ export default async function HomePage() {
                 <p className="mt-4 max-w-md text-white/65">
                   Um morador por uma estadia inteira traz previsibilidade: agenda estável,
                   custos de consumo organizados no contrato e tudo registrado na plataforma. Você
-                  anuncia de graça. A taxa de serviço da Viva é do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos. {FRASE_ESCADA_TAXAS} Sem mensalidade.
+                  anuncia de graça. A taxa de serviço da Viva é do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos. {FRASE_ESCADA_TAXAS} Sem mensalidade.
                 </p>
               </div>
               <div className="flex flex-col gap-3 md:items-end">

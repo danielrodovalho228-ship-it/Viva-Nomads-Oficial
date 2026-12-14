@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirGrupo, abrirMenu, painelDoMenu } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -12,6 +13,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
       menu passa a responder que NÃO conseguiu ler os imóveis (naoLidos) — o que o servidor responde quando a leitura
       falha. A casca fica com o que já sabia: "Modo proprietário" continua lá, e a leitura é repetida sozinha. Depois a
       rota responde 503: continua lá. 390 e 1280 px.
+  E1427 (menu único): sem "Ver como" — o "Modo proprietário" do menu da Conta deu lugar ao grupo "Meus imóveis" do menu,
+  que aparece quando a conta tem imóvel (a mesma leitura do contexto). No computador não há abas no topo: as secções do
+  dono conferem-se no menu (o ≡); no celular, na barra de baixo (5 abas, sem a Conta).
   O servidor a falhar de verdade (a sessão por confirmar, o banco a dar erro) não se simula aqui: está nas travas de
   unidade (e1093-*.test.ts) e na prova local com falhas injetadas, descrita no PR.
 */
@@ -33,7 +37,7 @@ async function gravarModo(conta: string, modo: "owner" | "tenant") {
   const { error } = await adm().from("profiles").update({ preferred_mode: modo, papel_ativo: modo === "owner" ? "proprietario" : "morador" }).eq("id", conta);
   if (error) throw error;
 }
-const barraDoDono = (page: Page, w: number) => (w === 390 ? page.getByRole("navigation", { name: "Navegação principal" }) : page.getByTestId("abas-dono"));
+const barraDoDono = (page: Page) => page.getByRole("navigation", { name: "Navegação principal" });
 
 /** O Início de quem tem anúncios: o bloco leva aos anúncios, a barra é a do dono, nada de "primeiro imóvel" nem de aviso. */
 async function conferirInicioDeDona(page: Page, w: number, quando: string) {
@@ -43,9 +47,22 @@ async function conferirInicioDeDona(page: Page, w: number, quando: string) {
   await expect(bloco, `${quando}: nunca "primeiro imóvel" para quem tem imóveis`).not.toContainText("Anuncie seu primeiro imóvel");
   await expect(page.getByTestId("inicio-sem-leitura"), `${quando}: sem aviso de leitura falhada`).toHaveCount(0);
   await expect(page.getByTestId("inicio-so-morador"), `${quando}: não é o Início do morador`).toHaveCount(0);
-  const barra = barraDoDono(page, w);
-  // Asserção alterada (E1404, 11/12): a 390 a barra de baixo tem 6 abas (a Conta) e usa o nome curto "Interesse".
-  for (const aba of ["Anúncios", w === 390 ? "Interesse" : "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
+  // Asserção alterada (E1404, 11/12): 6 abas e "Interesse". Asserção alterada (E1427): a barra volta a 5 abas, com o nome
+  // inteiro; no computador as secções do dono estão no menu (grupos "Meus imóveis" e "Contratos e dinheiro").
+  if (w === 390) {
+    const barra = barraDoDono(page);
+    // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+    for (const aba of ["Meus imóveis", "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
+  } else {
+    const painel = await abrirMenu(page);
+    // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, os grupos
+    // "Meus imóveis" e "Contratos e dinheiro" (saíram). Os dois grupos de ferramentas aparecem para toda a conta, por isso
+    // o que só a conta com imóvel tem é o item "Meus imóveis" (e o grupo do proprietário traz os Contratos e os Ganhos).
+    await expect(painel.locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]'), `${quando}: Meus imóveis no menu`).toBeVisible();
+    const ferramentas = await abrirGrupo(page, "ferramentas-proprietario");
+    for (const h of ["/dashboard/contratos", "/dashboard/ganhos"]) await expect(ferramentas.locator(`[data-href="${h}"]`), `${quando}: ${h} nas ferramentas do proprietário`).toBeVisible();
+    await painel.getByTestId("mu-fechar").click();
+  }
 }
 
 async function conferirCartaoDaAvaliacao(page: Page, quando: string) {
@@ -101,22 +118,22 @@ test.describe("T1745 — E1093: as secções do painel do dono continuam lá dep
   test("2. 'não li' não é 'não tem': com a rota do menu sem conseguir ler os imóveis, a dona em modo morador continua com 'Modo proprietário', e a leitura repete-se", async ({ browser }) => {
     await gravarModo(ids.dona, "tenant");
     const p = await entrar(browser, dona.email, senha);
-    for (const w0 of LARGURAS) {
-      // Asserção alterada (E1404, 11/12): o avatar do topo (com a troca de modo) saiu do celular; a 390 a troca mora nos
-      // Atalhos da tela Conta. O menu do avatar do celular lê-se a 768, onde o topo segue.
-      const w = w0 === 390 ? 768 : w0;
+    for (const w of LARGURAS) {
+      // Asserção alterada (E1404): 768 em vez de 390. Asserção alterada (E1427, menu único): a faixa e o ≡ estão em todas as
+      // larguras; o que diz "a conta tem imóvel" é o grupo "Meus imóveis" do menu (antes: "Modo proprietário" na Conta).
       await largura(p, w);
       await p.unroute(ROTA);
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-      const id = w === 768 ? "conta-morador-celular" : "conta-morador";
-      const botao = w === 768 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
-      const modoProprietario = p.getByTestId(`${id}-modo-proprietario`);
+      const botao = p.getByTestId("mu-abrir-menu");
+      // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o grupo
+      // "Meus imóveis" (mu-grupo-imoveis, saiu); agora o item "Meus imóveis", que o menu só mostra a quem tem imóvel.
+      const modoProprietario = painelDoMenu(p).locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]');
       const abrirConta = async () => {
-        if (!(await p.getByTestId(`menu-${id}`).isVisible())) await botao.click();
-        await expect(p.getByTestId(`menu-${id}`)).toBeVisible();
+        if (!(await painelDoMenu(p).isVisible())) await botao.click();
+        await expect(painelDoMenu(p)).toBeVisible();
       };
       const fecharConta = async () => {
-        if (await p.getByTestId(`menu-${id}`).isVisible()) await botao.click();
+        if (await painelDoMenu(p).isVisible()) await painelDoMenu(p).getByTestId("mu-fechar").click();
       };
       await expect(botao).toBeVisible({ timeout: 30_000 });
       // A massa, antes da falha: a casca sabe que a conta tem imóvel.
@@ -140,7 +157,7 @@ test.describe("T1745 — E1093: as secções do painel do dono continuam lá dep
       expect(naoLidas, "a casca releu pela rota").toBeGreaterThanOrEqual(1);
       await abrirConta();
       await expect(modoProprietario, `a ${w} px, com os imóveis por ler: a casca fica com o que já sabia`).toBeVisible();
-      await p.screenshot({ path: `${SAIDA}/t1745-2-modo-proprietario-com-leitura-falhada-${w}.png` });
+      await p.screenshot({ path: `${SAIDA}/t1745-2-meus-imoveis-com-leitura-falhada-${w}.png` });
       await fecharConta();
       // Campo por ler = a casca tenta de novo sozinha (a 1ª espera é de 2 s), sem ninguém pedir.
       const antes = naoLidas;

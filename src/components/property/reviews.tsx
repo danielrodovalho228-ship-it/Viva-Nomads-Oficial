@@ -5,6 +5,8 @@ import { numBR } from "@/lib/utils";
 import type { Property, Review } from "@/lib/types";
 import { ComoFuncionamAvaliacoes } from "@/components/avaliacoes/como-funcionam-avaliacoes";
 import { linhaAutorAvaliacao } from "@/lib/avaliacoes-exibicao";
+import { AbreFecha } from "@/components/ui/abre-fecha";
+import { maisRecentesPrimeiro } from "@/lib/anuncio/abre-fecha";
 
 /** "abr. 2026" a partir de uma data ISO. */
 const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
@@ -47,6 +49,7 @@ export function Reviews({ property }: { property: Property }) {
     );
 
   const avg = property.rating > 0 ? property.rating : avgOf(reviews);
+  const { aVista, resto } = maisRecentesPrimeiro(reviews, (r) => r.date);
 
   return (
     <section aria-labelledby="avaliacoes-title">
@@ -61,9 +64,27 @@ export function Reviews({ property }: { property: Property }) {
         <ComoFuncionamAvaliacoes />
       </div>
 
-      {/* Grade par (varredura 04/11): com número ímpar, a última avaliação ocupa a linha inteira. */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
-        {reviews.map((r, i) => {
+      {/* E1454 fatia 2 (mockup aprovado): as duas mais recentes à vista; as outras abrem em "Ver todas as avaliações".
+          Grade par (varredura 04/11): com número ímpar, a última avaliação ocupa a linha inteira. */}
+      <GradeAvaliacoes reviews={aVista} />
+      {resto.length > 0 && (
+        <AbreFecha
+          className="mt-2"
+          titulo="Ver todas as avaliações"
+          resumo="As duas mais recentes ficam à vista. As outras abrem aqui."
+          testidBotao="avaliacoes-ver-todas"
+        >
+          <GradeAvaliacoes reviews={resto} />
+        </AbreFecha>
+      )}
+    </section>
+  );
+}
+
+function GradeAvaliacoes({ reviews }: { reviews: Review[] }) {
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
+      {reviews.map((r, i) => {
           const date = reviewDate(r.date);
           const autor = linhaAutorAvaliacao(r);
           return (
@@ -91,9 +112,8 @@ export function Reviews({ property }: { property: Property }) {
               )}
             </div>
           );
-        })}
-      </div>
-    </section>
+      })}
+    </div>
   );
 }
 

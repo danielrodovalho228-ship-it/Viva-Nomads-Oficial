@@ -44,7 +44,8 @@ test.describe("T719 — P0: pendência do rascunho abre o passo no assistente", 
     // o atalho do rascunho abre o passo DENTRO do assistente, nunca o editor por seções.
     const cartao = p.locator(`[data-testid="meu-anuncio"][data-imovel="${ids.rascunho}"]`);
     await expect(cartao).toBeVisible({ timeout: 30_000 });
-    await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Falta 1 item|Faltam \d+ itens) para publicar$/, { timeout: 30_000 });
+    // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o cartão nomeia o passo que falta, não conta itens.
+    await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Falta o passo .+|Faltam o passo .+ e mais \d+ passos?) para publicar\.$/, { timeout: 30_000 });
     const continuar = cartao.getByRole("link", { name: "Continuar editando" });
     await expect(continuar).toBeVisible();
     // Asserção alterada (E1436 fatia 1, 11/12): na ordem nova as Fotos são a Etapa 3 (índice 2): o destino passa de etapa=1 a etapa=2.

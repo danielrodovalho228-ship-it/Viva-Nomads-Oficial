@@ -204,7 +204,7 @@ test.describe("T256 — Página da estadia (Prompt 32)", () => {
     await expect(aChegar.getByTestId("a-chegar-entrada")).toHaveAttribute("data-feito", "nao");
     await expect(aChegar.getByTestId("a-chegar-entrada")).toContainText("1º pagamento");
     await expect(aChegar.getByTestId("a-chegar-caucao")).toContainText("3.000,00");
-    await expect(aChegar.getByTestId("a-chegar-conferencia")).toContainText("Conferência de entrada");
+    await expect(aChegar.getByTestId("a-chegar-conferencia")).toContainText("Vistoria de entrada"); // ASSERÇÃO ALTERADA (Zeus, prova das 18h): o rótulo do checklist
     await expect(aChegar.getByTestId("a-chegar-abrir")).toHaveAttribute("href", `/dashboard/estadia/${ids.contrato}`);
     await m.context().close();
   });
