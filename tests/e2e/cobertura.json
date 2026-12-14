@@ -6328,13 +6328,14 @@
         "t280-conta-unica-43"
       ]
     },
-    "src/lib/data/papeis-actions.ts#meusDegraus": {
+    "src/lib/data/papeis-actions.ts#meusDegrausPorPapel": {
       "personas": [
         "inquilino",
         "proprietario"
       ],
       "specs": [
-        "t280-conta-unica-43"
+        "t280-conta-unica-43",
+        "t391-conta-conformidade"
       ]
     },
     "src/lib/data/papeis-actions.ts#meusPapeis": {
