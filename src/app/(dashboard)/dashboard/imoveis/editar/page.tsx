@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { prontidaoDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { Prontidao } from "@/lib/anuncio/prontidao";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
-import { hrefContinuarRascunho } from "@/lib/anuncio/cartao-rascunho";
+import { hrefContinuarRascunho, oQueFaltaNoRascunho } from "@/lib/anuncio/cartao-rascunho";
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { precoDoImovel } from "@/lib/precos";
 import { linhasDaEscolha, HREF_ANUNCIAR_OUTRA, TEXTO_ESCOLHER_CASA, type CasaDoDono } from "@/lib/menu-unico/escolher-casa";
@@ -43,7 +43,7 @@ export default async function EditarAnuncioPage() {
       bedrooms: p.bedrooms,
       mensal: precoDoImovel(p).mensal,
       foto: p.photos[0] ?? null,
-      faltam: pend ? pend.total : null,
+      falta: pend ? oQueFaltaNoRascunho(pend) : null,
       continuar: pend ? hrefContinuarRascunho(pend, p.id) : hrefPassoDoRascunho(p.id),
     };
   });
