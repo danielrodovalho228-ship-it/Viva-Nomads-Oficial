@@ -80,7 +80,8 @@ const daFonte = (f: FerramentaDoDono, texto = f.id === "garantias" ? CAUCAO_DA_G
   status: f.status,
 });
 
-const GRADE = "grid gap-3 sm:grid-cols-2 sm:gap-4 sm:[&>:last-child:nth-child(odd)]:col-span-full";
+// F0-6 (Pista 4, 14/12): a grade do mockup é 1fr 1fr — o cartão sozinho de um grupo fica numa coluna, não estica.
+const GRADE = "grid gap-3 sm:grid-cols-2 sm:gap-4";
 
 /**
  * Pista 4, ronda 7: a forma do mockup — uma linha compacta com o ícone num quadrado verde-claro, o título, a descrição e

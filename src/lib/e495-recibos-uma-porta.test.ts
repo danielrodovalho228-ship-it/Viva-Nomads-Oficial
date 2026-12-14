@@ -22,6 +22,8 @@ test("a porta que fica: Contratos › Recibos e documentos", () => {
   assert.equal(sub[0].rotulo, "Recibos e documentos");
 });
 
-test("grade par: grupo com número ímpar de cartões estica o último na linha inteira", () => {
-  assert.match(FERRAMENTAS, /sm:\[&>:last-child:nth-child\(odd\)\]:col-span-full/);
+// ASSERÇÃO ALTERADA (F0-6, Pista 4, 14/12): a grade do mockup aprovado é 1fr 1fr — o último cartão de um grupo ímpar
+// fica numa coluna, não estica na linha inteira.
+test("grade do mockup: grupo com número ímpar de cartões não estica o último", () => {
+  assert.doesNotMatch(FERRAMENTAS, /col-span-full/);
 });

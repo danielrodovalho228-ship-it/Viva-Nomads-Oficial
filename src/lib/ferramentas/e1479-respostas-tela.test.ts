@@ -13,8 +13,9 @@ import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const ler = (p: string) => readFileSync(p, "utf8");
 
-test("R1 o formulário: aberto sem nenhuma salva, ao editar ou ao pedir; fechado com a lista e sem pedido", () => {
-  assert.equal(formularioAberto({ pedido: false, editando: false, salvas: 0 }), true);
+test("R1 o formulário: aberto ao editar ou ao pedir; fechado com a lista e sem pedido, mesmo sem nenhuma salva", () => {
+  // ASSERÇÃO ALTERADA (F0-4, Pista 4, 14/12): sem nenhuma salva, a tela também abre na lista e no botão.
+  assert.equal(formularioAberto({ pedido: false, editando: false, salvas: 0 }), false);
   assert.equal(formularioAberto({ pedido: false, editando: false, salvas: 3 }), false);
   assert.equal(formularioAberto({ pedido: true, editando: false, salvas: 3 }), true);
   assert.equal(formularioAberto({ pedido: false, editando: true, salvas: 3 }), true);

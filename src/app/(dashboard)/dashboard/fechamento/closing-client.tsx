@@ -53,7 +53,8 @@ export function ClosingClient({ realCtx, fechos = null, pedido = false }: { real
   const pathname = usePathname() ?? "/dashboard/fechamento";
 
   // R11: a demonstração do admin fica como está — o exemplo fixo, sem lista.
-  if (demo) return <ClosingFlow ctx={SAMPLE_CTX} demo />;
+  // F0-2 (Pista 4, 14/12): o mesmo voltar do assistente — dentro de Ferramentas, nenhum "← Interessados" a mais.
+  if (demo) return <ClosingFlow ctx={SAMPLE_CTX} demo voltar={voltarDoAssistente(pathname)} />;
 
   // E1472 (7): lista OU detalhe, nunca empilhados (antes a lista ficava por cima do assistente). O `?c=` pedido abre o
   // detalhe; sem ele, com dois fechamentos ou mais, a lista; com um só, o detalhe.

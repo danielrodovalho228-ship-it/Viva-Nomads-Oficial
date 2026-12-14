@@ -460,6 +460,8 @@ function DemoFlow({
       <div>
         <DemoBadge />
       </div>
+      {/* Tela 18 (Pista 4, 14/12): também no demo, os 3 passos — do laudo de demonstração, quando já correu. */}
+      <PassosDaVerificacao passos={passosDaVerificacao(result && result.identity && result.liveness && result.document ? { estado: "confirmada", validoAte: null, vencidaEm: null, acao: null } : IDENTIDADE_SEM_LAUDO)} />
 
       {!result ? (
         <Panel className="text-center">
@@ -476,7 +478,7 @@ function DemoFlow({
             <Bullet>Análise antifraude, com um resumo do resultado para o proprietário (sem os documentos).</Bullet>
             <Bullet>Cobre brasileiros e estrangeiros (documento de estrangeiro CRNM/RNE).</Bullet>
           </div>
-          <Button variant="gold" className="mt-6" onClick={verify} disabled={loading}>
+          <Button id="verificacao-acao" variant="gold" className="mt-6 scroll-mt-24" onClick={verify} disabled={loading}>
             {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             {loading ? "Verificando..." : copy.button}
           </Button>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
+import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { getMeusContratos } from "@/lib/data/contratos-actions";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
@@ -31,14 +31,8 @@ export default async function MensagensProgramadasFerramentaPage() {
         </dl>
         <p className="mt-2 text-xs text-muted">{NOTA_PROGRAMADAS}</p>
       </Panel>
-      {contratos.length === 0 ? (
-        <EmptyState
-          ilustracao="contrato"
-          title="Nenhuma estadia ainda"
-          text="As mensagens programadas nascem com o contrato de cada estadia."
-          action={null}
-        />
-      ) : (
+      {/* F0-5 (Pista 4, 14/12): sem o estado vazio ilustrado — a tabela das 3 mensagens já diz tudo. */}
+      {contratos.length > 0 && (
         <ul className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="programadas-estadias">
           {contratos.map((c) => (
             <li key={c.id}>

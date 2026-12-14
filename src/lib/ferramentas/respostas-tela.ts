@@ -8,7 +8,8 @@ export const CTX_RESPOSTAS = `Até ${LIMITE_RESPOSTAS} respostas salvas para usa
 export const CTA_NOVA_RESPOSTA = "Nova resposta rápida";
 export const UM_TOQUE = "1 toque";
 
-/** O formulário (e os modelos) aparece sem nenhuma resposta salva, ao editar uma, ou quando se pede "Nova resposta rápida". */
+/** O formulário (e os modelos) aparece ao editar uma resposta ou quando se pede "Nova resposta rápida" — mesmo sem
+ *  nenhuma salva, a tela abre na lista e no botão (F0-4, Pista 4, 14/12; antes abria com o formulário). */
 export function formularioAberto(i: { pedido: boolean; editando: boolean; salvas: number }): boolean {
-  return i.pedido || i.editando || i.salvas === 0;
+  return i.pedido || i.editando;
 }

@@ -28,12 +28,13 @@ test("P2 os textos da tela 22", () => {
   assert.equal(HREF_CONTRATOS, "/dashboard/contratos");
 });
 
-test("P3 a página: a tabela antes de tudo, o botão em largura total, e o vazio sem 'Ver interessados'", () => {
+// ASSERÇÃO ALTERADA (F0-5, Pista 4, 14/12): sem o estado vazio ilustrado; a lista das estadias só aparece quando há.
+test("P3 a página: a tabela antes de tudo, o botão em largura total, e nenhum vazio ilustrado", () => {
   const t = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/ferramentas/mensagens-programadas/page.tsx"));
   assert.match(t, /subtitle=\{CTX_PROGRAMADAS\}/);
   assert.match(t, /linhasProgramadas\(\)\.map\(/);
   assert.match(t, /data-testid="programadas-tabela"/);
-  assert.ok(t.indexOf('data-testid="programadas-tabela"') < t.indexOf("contratos.length === 0"), "a tabela vem antes do vazio");
+  assert.ok(t.indexOf('data-testid="programadas-tabela"') < t.indexOf("contratos.length > 0 && ("), "a tabela vem antes das estadias");
   assert.match(t, /\{NOTA_PROGRAMADAS\}/);
   assert.match(t, /href=\{HREF_CONTRATOS\}[^>]*className="[^"]*w-full/);
   assert.doesNotMatch(t, /Ver interessados/);
