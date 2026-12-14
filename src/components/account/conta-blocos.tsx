@@ -2,12 +2,11 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, Clock, Eye, KeyRound, Briefcase, Mail, ShieldCheck, Smartphone, UserCheck } from "lucide-react";
+import { CheckCircle2, Circle, Clock, Eye, Briefcase, Smartphone, UserCheck } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { useViewMode } from "@/lib/roles";
 import { useProperties } from "@/lib/use-properties";
 import { useDisplayUser } from "@/lib/demo/demo-mode";
-import { createClient } from "@/lib/supabase/client";
 import { desconectarLinkedin, meuLinkedin, type MeuLinkedin } from "@/lib/linkedin/actions";
 import { ROTA_CONECTAR, TEXTO_DESCONECTAR, TEXTO_OPCIONAL, TEXTO_O_QUE_E, retornoLinkedin } from "@/lib/linkedin/textos";
 import { getTelefoneEstado } from "@/lib/data/telefone-actions";
@@ -130,7 +129,6 @@ const assinarBusca = (avisar: () => void) => {
  * cada item uma vez. O item "Verificação" do menu aponta para cá (/dashboard/conta/privacidade).
  */
 export function ConfiancaLista() {
-  const [emailOk, setEmailOk] = useState<boolean | null>(null);
   const [celular, setCelular] = useState<{ disponivel: boolean; verificado: boolean } | null>(null);
   // 63-B: o selo "LinkedIn conectado" (a URL do perfil saiu daqui: fica em Dados pessoais, só a Viva vê).
   const [linkedin, setLinkedin] = useState<MeuLinkedin | null>(null);
@@ -139,7 +137,6 @@ export function ConfiancaLista() {
   const [confirmarDesconexao, setConfirmarDesconexao] = useState(false);
   const busca = useSyncExternalStore(assinarBusca, () => window.location.search, () => "");
   const avisoLinkedin = retornoLinkedin(busca);
-  const [duasEtapas, setDuasEtapas] = useState<boolean | null>(null);
   // C6: nenhum estado aparece antes de chegar — sem "Não verificado + Verificar" que vira "Em breve" um instante depois.
   const [pronto, setPronto] = useState(false);
   // Identidade: o estado ÚNICO (complemento do prompt 23) — nenhum texto próprio aqui.
@@ -147,17 +144,7 @@ export function ConfiancaLista() {
 
   useEffect(() => {
     let vivo = true;
-    const sb = createClient();
     const leituras: Promise<unknown>[] = [];
-    if (sb) {
-      leituras.push(sb.auth.getUser().then(({ data }) => vivo && setEmailOk(Boolean(data.user?.email_confirmed_at))));
-      leituras.push(
-        sb.auth.mfa
-          .listFactors()
-          .then(({ data }) => vivo && setDuasEtapas(Boolean(data?.totp?.some((f) => f.status === "verified"))))
-          .catch(() => {}),
-      );
-    }
     leituras.push(
       getTelefoneEstado()
         // Sem resposta, o celular fica como "Em breve" (o mesmo estado de quando o SMS não está disponível), nunca alternando.
@@ -175,14 +162,9 @@ export function ConfiancaLista() {
     };
   }, []);
 
+  // E1494 (14/12): uma porta por ação. E-mail, duas etapas e senha têm o cartão deles nesta mesma página (o topo
+  // "Acesso e segurança", "Verificação em duas etapas" e "Alterar senha"): a lista fica só com as verificações.
   const itens: ItemConfianca[] = [
-    {
-      chave: "email",
-      icone: Mail,
-      rotulo: "E-mail",
-      situacao: emailOk ? "ok" : "falta",
-      detalhe: emailOk ? "Confirmado" : "Confirme pelo link que enviamos",
-    },
     {
       chave: "celular",
       icone: Smartphone,
@@ -223,22 +205,6 @@ export function ConfiancaLista() {
           },
         ]
       : []),
-    {
-      chave: "duas-etapas",
-      icone: ShieldCheck,
-      rotulo: "Verificação em duas etapas",
-      situacao: duasEtapas ? "ok" : "falta",
-      detalhe: duasEtapas ? "Ativa" : "Desativada",
-      acao: { texto: duasEtapas ? "Gerenciar" : "Ativar", href: "/dashboard/conta/seguranca" },
-    },
-    {
-      chave: "senha",
-      icone: KeyRound,
-      rotulo: "Senha",
-      situacao: "ok",
-      detalhe: "Troque quando quiser",
-      acao: { texto: "Alterar senha", href: "/dashboard/conta/seguranca" },
-    },
   ];
 
   const carregando = (chave: string) => !pronto || (chave === "identidade" && !identidade);

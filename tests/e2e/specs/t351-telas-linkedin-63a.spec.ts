@@ -104,7 +104,8 @@ test.describe("T351 — telas do selo LinkedIn conectado (63-A)", () => {
       const p = await comoAna(browser, w);
       // Chave desligada: nada do LinkedIn, nem com o parâmetro de retorno.
       await p.goto("/dashboard/conta/seguranca?linkedin=nome", { waitUntil: "domcontentloaded" });
-      await expect(p.getByTestId("confianca-email")).toBeVisible({ timeout: 20_000 });
+      // Asserção alterada (E1494, 14/12): a linha do e-mail saiu da lista (está no topo da tela); a lista carregada é a do celular.
+      await expect(p.getByTestId("confianca-celular")).toBeVisible({ timeout: 20_000 });
       await expect(p.getByTestId("confianca-linkedin")).toHaveCount(0);
       await expect(p.getByTestId("linkedin-retorno")).toHaveCount(0);
 

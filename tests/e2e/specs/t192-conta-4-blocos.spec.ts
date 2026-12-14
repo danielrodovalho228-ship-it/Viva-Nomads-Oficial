@@ -33,23 +33,26 @@ for (const [persona, rotulo] of [["proprietario", "dono"], ["inquilino", "inquil
         await expect(page.getByTestId("confianca-lista")).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
         const corpo = await page.locator("main").innerText();
         expect(corpo).not.toMatch(/Simulador tributário|Tributação das locações/);
-        // Fora da lista, a senha aparece uma vez (o painel). A linha "senha" da lista repete "Alterar senha" com link para a
-        // própria tela desde que a lista veio para cá (E66): L-58 (Pista A), anotado; o teste volta a pedir 1 no total
-        // quando a A corrigir.
+        // Asserção alterada (E1494, 14/12): uma porta por ação — a lista deixou de repetir a senha (L-58 corrigido). "Alterar
+        // senha" aparece uma vez na tela (o painel) e nenhuma na lista.
         const naLista = (await page.getByTestId("confianca-lista").innerText()).match(/Alterar senha/g)?.length ?? 0;
         const total = corpo.match(/Alterar senha/g)?.length ?? 0;
-        expect(total - naLista, "\"Alterar senha\" fora da lista de confiança").toBeLessThanOrEqual(1);
-        if (total > 1 && naLista > 0) test.info().annotations.push({ type: "L-58", description: `/dashboard/conta/seguranca: "Alterar senha" ${total}x (${naLista} na lista, com link para a própria tela)` });
+        expect(naLista, "\"Alterar senha\" na lista de confiança").toBe(0);
+        expect(total, "\"Alterar senha\" na tela").toBe(1);
         await expect(page.getByRole("heading", { name: "Verificação", exact: true })).toHaveCount(0);
 
         const lista = page.getByTestId("confianca-lista");
-        for (const chave of ["email", "celular", "identidade", "duas-etapas", "senha"]) await expect(lista.getByTestId(`confianca-${chave}`)).toHaveCount(1);
+        // Asserção alterada (E1494, 14/12): a lista fica com as verificações; e-mail, duas etapas e senha têm o cartão deles na
+        // mesma tela (o topo "Acesso e segurança", "Verificação em duas etapas" e "Alterar senha").
+        for (const chave of ["celular", "identidade"]) await expect(lista.getByTestId(`confianca-${chave}`)).toHaveCount(1);
+        for (const chave of ["email", "duas-etapas", "senha"]) await expect(lista.getByTestId(`confianca-${chave}`)).toHaveCount(0);
         // Conta de teste (laboratório) → "Verificar identidade (simulado — conta de teste)"; conta real → "Em breve" (src/lib/identidade/estado.ts).
         await expect(lista.getByTestId("confianca-identidade")).toContainText(/Em breve|simulado — conta de teste/);
         // 63-B: a linha do LinkedIn é o selo "LinkedIn conectado" e só existe com a chave LINKEDIN_CONECTAR_ATIVO (desligada
         // nesta rodada); o endereço do perfil saiu da lista de confiança e ficou em Dados pessoais (só a Viva vê).
         await expect(lista.getByTestId("confianca-linkedin")).toHaveCount(0);
-        await expect(lista.getByTestId("confianca-senha").getByRole("link")).toHaveAttribute("href", "/dashboard/conta/seguranca");
+        // Asserção alterada (E1494, 14/12): nenhum link da lista leva para a própria tela.
+        await expect(lista.locator('a[href="/dashboard/conta/seguranca"]')).toHaveCount(0);
         await semRolagemLateral(page);
         await page.screenshot({ path: `${SAIDA}/t192-conta-${rotulo}-${largura}.png`, fullPage: true });
 
