@@ -119,7 +119,9 @@ test("t2123: o assistente mostra o mesmo 'Faltam N itens · N%' do cartão de Me
   assert.match(previa, /data-testid="previa-pct">\s*\{p\.pronto\.pct\}%/);
   assert.match(previa, /import \{ textoFaltamItens \} from "@\/lib\/anuncio\/cartao-rascunho";/);
   assert.match(cartao, /const pend = comp \? pendenciasParaPublicar\(comp\) : null;/);
-  assert.match(cartao, /data-testid="cartao-faltam">\s*\{textoFaltamItens\(pend\.total\)\}/);
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o cartão de Meus imóveis nomeia o passo que falta, da mesma função
+  // (pendenciasParaPublicar); a prévia do assistente segue com a contagem. A percentagem continua a mesma nos dois.
+  assert.match(cartao, /data-testid="cartao-faltam">\s*\{textoPassoQueFalta\(pend\)\}/);
   assert.match(cartao, /data-testid="cartao-pct">\s*\{pend\.pct\}%/);
 });
 

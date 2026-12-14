@@ -38,6 +38,15 @@ export const TEXTO_LOJA = "Ao tocar em Avaliar agora, a loja do teu celular abre
 /** A loja do aplicativo: a mesma da faixa "Abrir no app" (components/app/links-do-app.tsx). */
 export const HREF_LOJA_DA_VIVA = "https://play.google.com/store/apps/details?id=br.com.vivanomads.app";
 
+/**
+ * E1482 (cura interina): o aplicativo só está na loja quando a chave da faixa "Abrir no app" diz "on"
+ * (NEXT_PUBLIC_APP_ANDROID_PUBLICADO). Sem ela, a página da loja responde 404 e o "Avaliar agora" fica inerte.
+ */
+export const aplicativoNaLoja = (chave: string | undefined): boolean => chave === "on";
+
+/** E1482: o estado honesto enquanto o aplicativo não está na loja. PROPOSTA DE TEXTO. */
+export const TEXTO_AINDA_NAO_NA_LOJA = "O aplicativo da Viva ainda não está na loja. Quando estiver, é por este botão que você vai avaliá-lo.";
+
 /* Tela 17 — Configurações: a conta e o aplicativo, num lugar só. */
 
 export const HREF_TELA_CONFIGURACOES = "/dashboard/configuracoes";

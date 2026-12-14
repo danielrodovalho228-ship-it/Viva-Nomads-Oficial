@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipHash, situacaoLimite } from "@/lib/limites";
 import { avaliarTentativaLogin, MSG_LOGIN_ESPERAR } from "@/lib/seguranca/limite-login";
+import { registrarEntradaNoLogin } from "@/lib/seguranca/registrar-entrada-servidor";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, codigo: "credenciais" }, { status: 401 });
   }
   const u = data.user;
+  // Segurança F2c (remordida da Pista 3): a entrada com senha grava a sessão aqui, sem SIGNED_IN no navegador; o registo
+  // do aparelho (e o alerta de aparelho novo) corre aqui, com a sessão nova e o aparelho do pedido. Nunca derruba a entrada.
+  await registrarEntradaNoLogin({ id: u.id, email: u.email ?? null }, data.session?.access_token, request.headers.get("user-agent"));
   return NextResponse.json({
     ok: true,
     user: { id: u.id, email: u.email ?? "", fullName: (u.user_metadata?.full_name as string | undefined) ?? null, role: (u.user_metadata?.role as string | undefined) ?? "tenant" },

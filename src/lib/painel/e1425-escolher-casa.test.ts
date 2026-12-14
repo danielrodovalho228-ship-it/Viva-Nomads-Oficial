@@ -12,5 +12,6 @@ import { tituloDaTelaApp } from "../nav-mobile.ts";
 test("o cabeçalho curto da escolha diz 'Editar anúncio' (não 'Anúncios'); o editor de uma casa segue igual", () => {
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/editar"), "Editar anúncio");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/editar"), "Editar anúncio");
-  assert.equal(tituloDaTelaApp("/dashboard/imoveis"), "Anúncios");
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a tela 7 chama-se "Meus imóveis", como no mockup.
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis"), "Meus imóveis");
 });
