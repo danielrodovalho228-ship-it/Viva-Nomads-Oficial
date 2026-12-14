@@ -135,5 +135,7 @@ test("AN-8 as telas: o alerta em Segurança e a entrada registrada no login", ()
   const p = ler("src/app/(dashboard)/dashboard/conta/seguranca/page.tsx");
   assert.ok(p.indexOf("<AlertasAparelho />") > 0 && p.indexOf("<AlertasAparelho />") < p.indexOf("<EstadoDeRelance />"));
   const ap = ler("src/components/auth-provider.tsx");
-  assert.match(ap, /if \(event === "SIGNED_IN"\) void registrarEntrada\(\)\.catch\(\(\) => undefined\);/);
+  // Asserção alterada (cura do lab-critico do #4714): o login segue a registar, mas uma vez por sessão — o SIGNED_IN
+  // também chega quando a sessão é restaurada (cada página); a regra mora em entrada-uma-vez.ts (EU-1 a EU-4).
+  assert.match(ap, /if \(event === "SIGNED_IN"\) \{[\s\S]{0,700}if \(entradaPorRegistar\(sid, ultima\)\) \{[\s\S]{0,400}void registrarEntrada\(\)\.catch\(\(\) => undefined\);/);
 });
