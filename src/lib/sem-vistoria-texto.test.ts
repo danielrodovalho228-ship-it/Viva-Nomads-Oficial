@@ -26,6 +26,8 @@ const ARQUIVOS = [
 // é a única "vistoria" aceite, e qualquer outra continua barrada.
 const VISTORIA_APROVADA: Record<string, string[]> = {
   "src/lib/atendimento/faq.ts": ["(recibo, contrato, laudo, vistoria do imóvel)"],
+  // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").
+  "src/lib/faixas.ts": ["A devolução acontece no fim, depois da vistoria de saída."],
   // Asserção alterada (Gerente, 14/12/2026: a "conferência de saída" das respostas da Viva e do llms.txt passa a
   // "vistoria de saída", pela decisão do Daniel, CK-22); estas frases são as únicas "vistoria" aceites nestes arquivos.
   "src/lib/atendimento/viva-prompt.ts": ["Volta no fim, depois da vistoria de saída."],

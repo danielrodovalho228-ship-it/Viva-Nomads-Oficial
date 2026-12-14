@@ -14,12 +14,15 @@ const STUBS = {
   servidor: `export async function createClient() { return globalThis.__e1308Sessao ?? null; }`,
   admin: `export function createAdminClient() { return globalThis.__e1308Admin ?? null; }`,
   integracoes: `export function cadastroFechado() { return globalThis.__e1308Fechado === true; }`,
+  // Segurança F2c (remordida da Pista 3, #4720): o registo da entrada é uma borda aqui; cada chamada fica registada.
+  entrada: `export async function registrarEntradaNoLogin(quem, token, ua) { (globalThis.__e1308Entradas ??= []).push({ quem, token, ua }); }`,
 };
 
 const TROCAS = new Map([
   [pr(RAIZ, "src/lib/supabase/server.ts"), "servidor"],
   [pr(RAIZ, "src/lib/supabase/admin.ts"), "admin"],
   [pr(RAIZ, "src/lib/integracoes.ts"), "integracoes"],
+  [pr(RAIZ, "src/lib/seguranca/registrar-entrada-servidor.ts"), "entrada"],
 ]);
 
 function tentar(base) {

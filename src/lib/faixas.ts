@@ -77,7 +77,7 @@ export const CAUCAO_FRASE =
  * devolução: no fim, após a conferência de saída. Nenhum prazo em
  * dias (atrás de CAUCAO_PRAZOS_ATIVA) e nenhuma retenção (à espera do parecer da Dra. Beatriz).
  */
-export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`;
+export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da vistoria de saída.`;
 
 export interface GarantiaCadastro {
   key: GarantiaKey;
