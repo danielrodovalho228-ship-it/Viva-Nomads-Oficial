@@ -64,7 +64,7 @@ export default async function EditarAnuncioPage() {
           <LinhaDoFim href={l.href} rotulo={l.rotulo} apoio={l.apoio} valor={l.valor} testId="escolher-casa-linha" imovel={l.id} />
         </CartaoDoFim>
       ))}
-      <ButtonLink href={HREF_ANUNCIAR_OUTRA} className="w-full" data-testid="escolher-casa-anunciar">
+      <ButtonLink href={HREF_ANUNCIAR_OUTRA} variant="fim" className="w-full" data-testid="escolher-casa-anunciar">
         {linhas.length === 0 ? "Anunciar uma casa" : "Anunciar outra casa"}
       </ButtonLink>
     </TelaDoFim>

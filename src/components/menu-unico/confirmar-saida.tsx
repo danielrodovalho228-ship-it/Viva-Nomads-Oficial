@@ -41,6 +41,7 @@ export function ConfirmarSaida() {
       </CartaoDoFim>
       <Button
         type="button"
+        variant="fim"
         disabled={saindo}
         onClick={() => {
           setSaindo(true);

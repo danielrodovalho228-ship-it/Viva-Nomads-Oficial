@@ -49,7 +49,7 @@ export default function TelaConfiguracoes() {
       <CartaoDoFim className="text-center">
         <p className={cn("text-muted", LETRA_DO_FIM.texto)} data-testid="config-versao">Versão {VERSAO_DA_VIVA}</p>
       </CartaoDoFim>
-      <Button type="button" disabled className="mt-3 w-full" data-testid="config-guardar">
+      <Button type="button" variant="fim" disabled className="mt-3 w-full" data-testid="config-guardar">
         Guardar
       </Button>
     </TelaDoFim>

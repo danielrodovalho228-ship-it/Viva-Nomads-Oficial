@@ -23,7 +23,7 @@ export default function TelaFaleComAViva() {
       <CartaoDoFim titulo="Emergência de verdade" testId="fale-emergencia">
         <p className={cn("text-muted", LETRA_DO_FIM.texto)}>{TEXTO_EMERGENCIA}</p>
       </CartaoDoFim>
-      <ButtonLink href={HREF_ENVIAR_MENSAGEM} className="mt-3 w-full" data-testid="fale-enviar">
+      <ButtonLink href={HREF_ENVIAR_MENSAGEM} variant="fim" className="mt-3 w-full" data-testid="fale-enviar">
         Enviar mensagem à equipe
       </ButtonLink>
     </TelaDoFim>

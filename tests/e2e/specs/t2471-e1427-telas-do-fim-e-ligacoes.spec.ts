@@ -205,6 +205,35 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     }
   });
 
+  // MU-7 (decisão do Gerente, E1427 fatia B): o botão principal das telas do fim é o .btn do mockup — #0B5136, 15 px,
+  // peso 800 (com o arquivo de 800 carregado, não um negrito falso), raio 12 — e continua o primário único da tela.
+  test("390 px — o botão principal das telas 15 a 18 é o do mockup: #0B5136, 15 px, peso 800, raio 12 (MU-7)", async ({ browser }) => {
+    const p = await entrar(browser, 390);
+    const telas = [
+      ["/dashboard/fale-com-a-viva", "fale-enviar"],
+      ["/dashboard/avalie-o-aplicativo", "avalie-agora"],
+      ["/dashboard/configuracoes", "config-guardar"],
+      ["/dashboard/sair", "sair-confirmar"],
+    ] as const;
+    for (const [rota, id] of telas) {
+      await p.goto(rota, { waitUntil: "domcontentloaded" });
+      const botao = p.getByTestId(id);
+      await expect(botao, rota).toBeVisible({ timeout: 30_000 });
+      const estilo = await botao.evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { fundo: c.backgroundColor, tamanho: c.fontSize, peso: c.fontWeight, raio: c.borderTopLeftRadius, cor: c.color };
+      });
+      expect(estilo, rota).toEqual({ fundo: "rgb(11, 81, 54)", tamanho: "15px", peso: "800", raio: "12px", cor: "rgb(255, 255, 255)" });
+      await expect(p.getByRole("main").locator('[data-cta="primary"]'), `${rota}: um primário só`).toHaveCount(1);
+      const carregado = await p.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].some((f) => f.weight === "800" && f.status === "loaded");
+      });
+      expect(carregado, `${rota}: a fonte de 800 carregada`).toBe(true);
+    }
+    await p.context().close();
+  });
+
   test("390 px — Sair (18): a confirmação; Ficar na Viva volta com a sessão; Sair sai deste aparelho", async ({ browser }) => {
     const p = await entrar(browser, 390);
     await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });

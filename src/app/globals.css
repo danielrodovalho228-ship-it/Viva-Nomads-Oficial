@@ -42,6 +42,8 @@
   --color-forest: #1c6b3a; /* primária (verde-marca, alinhado ao deck) */
   --color-forest-700: #123b26;
   --color-forest-600: #238049;
+  /* MU-7 (decisão do Gerente, E1427 fatia B): o fundo do botão das telas do fim do menu, o .btn do mockup. Só a variante "fim" do Button usa. */
+  --color-forest-800: #0b5136;
   --color-sage: #2e7d5b; /* secundária (verde médio) */
   --color-sage-100: #eef6ef;
   --color-sage-200: #dce9e0;
@@ -89,6 +91,8 @@
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --font-weight-black: 600;
+  /* MU-7 (decisão do Gerente, E1427 fatia B): o peso 800 do .btn do mockup, exceção nomeada à regra 400/600. Só a variante "fim" do Button usa. */
+  --font-weight-botao-fim: 800;
 
   /* Sombra: UMA no app inteiro, a do botão flutuante (shadow-flutuante). O resto sem sombra. */
   --shadow-flutuante: 0 6px 16px rgba(0, 0, 0, 0.12);

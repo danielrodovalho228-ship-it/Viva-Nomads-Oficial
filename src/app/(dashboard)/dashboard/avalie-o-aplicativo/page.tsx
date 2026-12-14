@@ -33,7 +33,7 @@ export default function TelaAvalieOAplicativo() {
           <CartaoDoFim>
             <p className={cn("text-muted", LETRA_DO_FIM.texto)}>{TEXTO_LOJA}</p>
           </CartaoDoFim>
-          <a href={HREF_LOJA_DA_VIVA} target="_blank" rel="noopener noreferrer" className={buttonClasses({ className: "mt-3 w-full" })} data-testid="avalie-agora">
+          <a href={HREF_LOJA_DA_VIVA} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: "fim", className: "mt-3 w-full" })} data-testid="avalie-agora">
             Avaliar agora
           </a>
         </>
@@ -42,7 +42,7 @@ export default function TelaAvalieOAplicativo() {
           <CartaoDoFim>
             <p className={cn("text-muted", LETRA_DO_FIM.texto)} data-testid="avalie-sem-loja">{TEXTO_AINDA_NAO_NA_LOJA}</p>
           </CartaoDoFim>
-          <Button type="button" disabled className="mt-3 w-full" data-testid="avalie-agora">
+          <Button type="button" variant="fim" disabled className="mt-3 w-full" data-testid="avalie-agora">
             Avaliar agora
           </Button>
         </>
