@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { faixa } from "../fixtures/menu-unico";
 
 /*
   T2397 — E1421 (ordem 2397) @E1421 — sem @ao-vivo-seguro: precisa de sessão e do laboratório.
@@ -31,7 +32,8 @@ const TELAS: Record<keyof typeof contas, [string, string][]> = {
     ["/dashboard/buscas", "Buscas salvas"],
   ],
   dono: [
-    ["/dashboard/imoveis", "Anúncios"],
+    // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a tela 7 chama-se "Meus imóveis" (e, desde a decisão seguinte do Gerente, a aba também).
+    ["/dashboard/imoveis", "Meus imóveis"],
     ["/dashboard/leads", "Interessados"],
     ["/dashboard/orcamentos", "Orçamentos"],
     ["/dashboard/pedidos-cidade", "Pedidos na cidade"],
@@ -92,7 +94,10 @@ test.describe("T2397 — E1421: tela de aba sem voltar, um nome só @E1421", () 
       for (const [rota, nome] of TELAS[papel]) {
         await abrirTela(p, rota, nome);
         await expect(p.locator("html")).toHaveAttribute("data-app", "1");
-        const cabecalho = p.locator("header.app-only-flex").first();
+        // Cura portada (E1427, #4618): com sessão, fora do /admin, a casca troca o AppHeader (header.app-only-flex) pela faixa
+        // do menu único (mu-faixa, dashboard-shell: `menuUnico ?? <AppHeader…>`), com o nome da tela no meio. O localizador
+        // é o da ajuda das specs (fixtures/menu-unico); a regra da E1421 (o nome da aba, sem seta) é a mesma.
+        const cabecalho = faixa(p);
         await expect(cabecalho, `${rota}: o cabeçalho do app diz "${nome}"`).toContainText(nome);
         await expect(cabecalho.getByRole("button", { name: "Voltar" }), `${rota}: sem a seta no cabeçalho`).toHaveCount(0);
         // A página abre direto no conteúdo: o H1 fica para o leitor de tela, fora da vista (mockup e1421).

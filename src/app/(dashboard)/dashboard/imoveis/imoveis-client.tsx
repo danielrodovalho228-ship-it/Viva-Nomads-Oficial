@@ -21,13 +21,14 @@ import { avisoExcluirRascunho, rotuloExcluirRascunho } from "@/lib/anuncio/exclu
 import { faixaDocumentoAprovado, hrefParaMelhorar, pendenciasComPrazo, type Prontidao } from "@/lib/anuncio/prontidao";
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
-import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoFaltamItens, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
+import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoPassoQueFalta, tituloNaLista } from "@/lib/anuncio/cartao-rascunho";
 import { cn, formatBRL } from "@/lib/utils";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
 import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
+import { linhaDaPausaNoCartao } from "@/lib/anuncio/pausa";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
 import { destinoNivel } from "@/lib/niveis/destino-nivel";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
@@ -36,6 +37,7 @@ import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoP
 const MIN_BARRA = 4;
 import { linhaDoNivel, linhasDoCartao, rotuloDoNivel, type CartaoDoImovel } from "@/lib/painel/imoveis-e-interessados";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { disponivelDoPrecoNoCartaoDoDono } from "@/lib/painel/ocupacao-meus-imoveis";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 /** Rótulo + tom do status do anúncio (rascunho/ativo/pausado/arquivado). */
@@ -57,12 +59,15 @@ export function MyPropertiesClient({
   prontidao = {},
   pausas = {},
   cartoes = {},
+  ocupacao = {},
 }: {
   properties: Property[];
   prontidao?: Record<string, Prontidao>;
   pausas?: Record<string, string | null>;
   /** E1467, fatia 2: os números do cartão e a linha do nível, por imóvel publicado (lidos no servidor). */
   cartoes?: Record<string, CartaoDoImovel>;
+  /** E1425 (tela 7 do mockup menu-destinos): a linha da ocupação de cada casa no ar (lida no servidor). Sem leitura, sem linha. */
+  ocupacao?: Record<string, string>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E1324 (PR 2): a identidade não é condição para publicar — saiu do cartão (o E699 (a) a punha no "Falta para publicar").
@@ -127,13 +132,13 @@ export function MyPropertiesClient({
   return (
     <>
       <PageTitle
-        title="Anúncios"
+        title="Meus imóveis"
         subtitle="Gerencie seus anúncios e o status de publicação."
         action={
           <div className="flex items-center gap-2">
             {demoOn && <DemoBadge />}
             <ButtonLink href="/dashboard/imoveis/novo" variant="gold">
-              <Plus className="h-4 w-4" /> Novo anúncio
+              <Plus className="h-4 w-4" /> Anunciar uma casa
             </ButtonLink>
           </div>
         }
@@ -236,6 +241,8 @@ export function MyPropertiesClient({
             // E510: foto e título levam ao mesmo destino dos botões do cartão (ativo → página; rascunho → onde parou;
             // pausado → editor). Na demonstração, o título segue como texto (não há edição de verdade).
             const destino = destinoDoCartao({ id: p.id, status: p.status, retomar: continuar });
+            // E1425 (tela 7, decisão do Gerente de 13/12/2026): "anúncio parado por você" só quando o dono pausou.
+            const pausaDoDono = linhaDaPausaNoCartao(p.status, pausas[p.id] ?? null);
             const temFoto = hasPhoto(p.photos[0]);
             return (
               <div
@@ -254,7 +261,7 @@ export function MyPropertiesClient({
                     <Link href={destino} tabIndex={-1} aria-hidden className="contents" data-testid="cartao-foto-link">
                       <BrandImage
                         src={p.photos[0]}
-                        alt={tituloDoCartao(p.title)}
+                        alt={tituloNaLista(p)}
                         sizes="200px"
                         className="aspect-[4/3] w-full shrink-0 sm:w-48 sm:self-start"
                         substituto={<IlustracaoViva nome="anunciar" className="h-24 w-32" />}
@@ -317,11 +324,16 @@ export function MyPropertiesClient({
                   {/* E510: o título é link em todo estado. Só o anúncio no ar tem página pública (rascunho e pausado davam 404 —
                       t249 D-V7): nos outros ele leva à edição, como "Continuar editando" / "Editar". */}
                   {demoItem ? (
-                    <span className="mt-2 font-title text-lg font-semibold text-ink">{tituloDoCartao(p.title)}</span>
+                    <span className="mt-2 font-title text-lg font-semibold text-ink">{tituloNaLista(p)}</span>
                   ) : (
                     <Link href={destino} className="mt-2 font-title text-lg font-semibold text-ink hover:text-forest" data-testid="cartao-titulo-link">
-                      {tituloDoCartao(p.title)}
+                      {tituloNaLista(p)}
                     </Link>
+                  )}
+                  {pausaDoDono && (
+                    <p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">
+                      {pausaDoDono}
+                    </p>
                   )}
                   <div className="mt-1 flex gap-4 text-sm text-muted">
                     {/* E1331 (PR 2): zero não aparece como dado — sem quartos/banheiros, sem o ícone. */}
@@ -381,6 +393,12 @@ export function MyPropertiesClient({
                       </p>
                     ) : null;
                   })()}
+                  {/* E1425 (mockup menu-destinos, tela 7): o estado verdadeiro da casa no ar — ocupada até quando, livre a partir de quando. */}
+                  {!demoItem && p.status === "active" && ocupacao[p.id] && (
+                    <p className="mt-2 text-sm text-ink" data-testid="meu-anuncio-ocupacao">
+                      {ocupacao[p.id]}
+                    </p>
+                  )}
                   {/* Prontidão (fonte única: lib/anuncio/prontidao). "Falta" só tem
                       obrigatórios; selo/vídeo aparecem à parte, como melhoria. */}
                   {!demoItem && comp && (() => {
@@ -413,13 +431,13 @@ export function MyPropertiesClient({
                       })}
                     </p>
                   )}
-                  {/* E1331 (PR 2): o cartão do rascunho diz QUANTO falta (contagem e barra da função única), nunca O QUE —
-                      os nomes dos itens moram nas etapas do assistente ("Para publicar, falta:") e no Passo 10. */}
+                  {/* E1331 (PR 2): a barra da função única. E1425 (tela 7, decisão do Gerente de 13/12/2026): o texto nomeia o PASSO
+                      que falta ("Falta o passo das fotos…"), não conta itens; os itens soltos moram nas etapas e no Passo 10. */}
                   {!demoItem && pend && !imovelPublicado(p) && (
                     <div className="mt-3" data-testid="prontidao">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-ink" data-testid="cartao-faltam">
-                          {textoFaltamItens(pend.total)}
+                          {textoPassoQueFalta(pend)}
                         </span>
                         <span className="text-muted" data-testid="cartao-pct">
                           {pend.pct}%
@@ -535,6 +553,6 @@ export function MyPropertiesClient({
  */
 function rotuloDoCartaoDoDono(p: Property) {
   const r = rotuloPreco({ mensal: precoDoImovel(p).totalPorMes, meses: mesesDoCartao(undefined, p.minPeriodDays), disponivelEm: p.availableFrom });
-  return { ...r, estadia: totalDoCartaoDoDono(p).estadia };
+  return { ...r, disponivel: disponivelDoPrecoNoCartaoDoDono(p.status, r.disponivel), estadia: totalDoCartaoDoDono(p).estadia };
 }
 

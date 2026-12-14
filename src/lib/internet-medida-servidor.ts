@@ -143,7 +143,7 @@ export async function estadoParaMedir(imovelId: string, origem: Origem): Promise
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, erro: "Entre na sua conta para medir." };
   const papel = await papelNoImovel(admin, user.id, imovelId, origem);
-  if (!papel) return { ok: false, erro: "Só o proprietário do imóvel (ou o morador, na conferência de entrada) mede a internet." };
+  if (!papel) return { ok: false, erro: "Só o proprietário do imóvel (ou o morador, na vistoria de entrada) mede a internet." };
   const agora = new Date();
   return {
     ok: true,
@@ -189,7 +189,7 @@ export async function registrarMedicao(entrada: {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, erro: "Entre na sua conta para medir." };
   const papel = await papelNoImovel(admin, user.id, imovelId, origem);
-  if (!papel) return { ok: false, erro: "Só o proprietário do imóvel (ou o morador, na conferência de entrada) mede a internet." };
+  if (!papel) return { ok: false, erro: "Só o proprietário do imóvel (ou o morador, na vistoria de entrada) mede a internet." };
   const agora = new Date();
   const feitasHoje = await medicoesHoje(admin, imovelId, agora);
   if (feitasHoje === null) return { ok: false, erro: "Não foi possível conferir o limite de medições agora. Tente de novo." };

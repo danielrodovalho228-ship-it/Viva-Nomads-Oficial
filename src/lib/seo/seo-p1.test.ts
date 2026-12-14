@@ -100,7 +100,9 @@ test("#9f68d9d3: robots libera bots de IA nas páginas públicas e mantém as á
 
 test("#bd33852c (#114): llms sem 'comissão'/'assinatura'/'vistoria', com o aviso de fase de testes", () => {
   for (const t of [llmsTxt(URL_SITE), llmsFullTxt(URL_SITE)]) {
-    assert.doesNotMatch(t, /comiss|assinatura|vistoria/i);
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes doesNotMatch /comiss|assinatura|vistoria/i,
+    // com as duas frases da FAQ aprovadas à parte. Agora "vistoria" é o nome certo e a guarda barra "conferência" nesse sentido.
+    assert.doesNotMatch(t, /comiss|assinatura|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)/i);
     assert.match(t, /Plataforma em fase de testes\. Lançamento oficial em 2027\./);
     assert.match(t, /12%/);
   }
