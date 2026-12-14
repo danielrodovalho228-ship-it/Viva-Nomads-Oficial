@@ -37,3 +37,9 @@ test("D4 parte do checklist vazio (a pré-conferência pode trazer itens marcado
   const travado = portoes.indexOf("await expect(aprovar).toBeDisabled()");
   assert.ok(desmarca > 0 && travado > desmarca, "desmarca antes da primeira verificação do Aprovar");
 });
+
+test("D5 (Pista 3) exige o checklist no cartão antes dos portões: sem itens, os laços não fazem nada e o teste mentia", () => {
+  const exige = portoes.search(/expect\(n,[^)]*\)\.toBeGreaterThan\(0\)/);
+  const desmarca = portoes.indexOf(".uncheck()");
+  assert.ok(exige > 0 && exige < desmarca, "o T-DOC exige n > 0 antes de desmarcar e de conferir o Aprovar");
+});
