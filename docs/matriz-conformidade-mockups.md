@@ -1269,3 +1269,23 @@ As diferenças de tamanho da matriz (d15 "16 px contra cerca de 13,5", d18 "tít
 | MU-4 | A barra do topo no celular tem o sino à esquerda, o nome ao centro e o avatar e o menu à direita. O mockup tem o logótipo "N Viva Nomads" à esquerda e o sino, "PM" e o menu verde à direita. | Fora do âmbito do #4744. |
 
 **Veredito da fatia A:** **conforme na letra**. Os 7 tamanhos batem com o mockup nas telas 15 a 18 e na 6, e as diferenças de tamanho da matriz estão curadas. As telas não ficam conformes por inteiro: faltam a fatia B (MU-7, MU-3, d15, d17 e MU-8), a cor do texto (MU-9, novo) e o MU-4.
+
+## Pista 4 — telas 15 a 18 do menu (14/12): fatia B do #4744@`814df061a`
+
+**Como foi visto:** demo local de proprietário, a 390 e a 1280, com as telas 15 a 18 e a 6. As medidas são de `getComputedStyle`, e as fontes carregadas foram lidas em `document.fonts`. A referência é a fatia A (`d0a7b5c92`) e o mockup `menu-destinos-celular.html`.
+**Varredura:** sem estouro, sem texto cortado e sem imagens, nas 5 telas e nas duas larguras. A letra da fatia A continua igual: os 7 tamanhos batem.
+
+| # | Diferença | Em `814df061a` | |
+|---|---|---|---|
+| MU-7 | Botão principal | `#0B5136` (`rgb(11,81,54)`), 15 px, peso 800, raio 12, nas 5 telas. A fonte Inter de 800 está carregada, por isso o 800 é desenhado de verdade (antes caía em 700). A altura fica em 52 px, contra cerca de 45 no mockup; é o alvo de toque declarado. O "Avaliar agora" desactivado é o mesmo botão, mais pálido. | ✓ curado |
+| MU-3 | Versão | No navegador mostra "Versão 0.1.0", a do site, conforme a decisão do Gerente ("a versão real da app, vinda da configuração"). Dentro do app mostra a do `app.json`. | ✓ conforme a decisão; o lado do app fica NÃO PROVADO visualmente, porque depende do User-Agent do app |
+| d15 | Emergência | "Gás, fogo ou perigo: ligue 190 primeiro.", o número do mockup. | ✓ curado |
+| d17 | Guardar | Está activo, no verde do MU-7. Visualmente, a lista Idioma · Privacidade · Acessibilidade · Sobre bate com o mockup. A gravação não foi provada (precisa de sessão). | ✓ na forma; a gravação fica NÃO PROVADA |
+| d17 | "Acessibilidade" | Continua com "em breve" e sem "›". O mockup tem "›". A dúvida 4 do PR (que fique) não está entre as "Decididas". | Aberto, à espera de decisão |
+| MU-8 | Tratamento | Coerente agora, em "você" nas 5 telas ("Você gosta da Viva?", "Sua avaliação", "Escreva aqui", "ligue 190", "Seus rascunhos"). **O mockup trata por "tu"** ("Gostas da Viva?", "A tua avaliação", "Escreve aqui", "liga 190"), por isso o texto deixa de ser o do mockup. A escolha de "você" não aparece nas "Decididas" do PR. | Mistura curada; o desvio do mockup fica para o Gerente confirmar |
+| MU-9 | Cor do texto | Sem mudança. Os títulos e as linhas estão a `#222222` e o apoio a `#3F3F3F`, contra `--ink` `#17323F` e `--mut` `#5D7280` no mockup. Medido nas 5 telas. A fatia B não toca nas cores. | **Aberto** |
+| MU-4 | Barra do topo | Sem mudança. | Fora do PR |
+
+**Achado do próprio PR, sem efeito visual no navegador:** as 4 telas do fim não estão em `ROTAS_APP`. Dentro do app, mostram "Esta parte fica no site". A Code 7 está a acrescentá-las. Fica NÃO PROVADO aqui, porque não há app no laboratório.
+
+**Veredito da fatia B:** MU-7, d15 e o Guardar estão curados; MU-3 está conforme a decisão. As telas 15 a 18 **ainda não estão conformes por inteiro**: falta o MU-9 (as cores) e ficam por decidir a seta da Acessibilidade e o "você" em vez do "tu" do mockup.
