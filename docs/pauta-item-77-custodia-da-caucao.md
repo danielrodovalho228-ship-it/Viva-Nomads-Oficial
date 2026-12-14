@@ -21,7 +21,7 @@ Para estadias de 30 a 180 dias, qual destas três formas de guardar a caução d
 1. **Parecer do proprietário:** até **7 dias corridos** depois do check-out. Se o proprietário ficar em silêncio, a devolução é **integral**.
 2. **Desconto só do dano provado:** o item da vistoria de saída que não estava na vistoria de entrada, com prova (fotos e laudo). Nunca se desconta a taxa da Viva nem aluguel sem acerto próprio.
 3. **Resposta do morador:** **5 dias** para aceitar ou contestar, item a item. Se não responder, o desconto fica confirmado.
-4. **Contestação:** decide a Central, com motivo escrito. Enquanto a disputa dura, o valor fica parado e a contagem suspende.
+4. **Contestação:** a máquina da caução regista uma decisão da Central, com motivo escrito (`central_decisao`). Enquanto a disputa dura, o valor fica parado e a contagem suspende. **Atenção:** a tela da disputa e o dossiê dizem hoje ao morador que "A Viva não decide a disputa" (`TEXTO_VIVA_NAO_DECIDE`). O parecer diz qual das duas vale.
 5. **Teto:** a devolução sai até **30 dias** depois do check-out confirmado, somando os dias suspensos pelas disputas. Do dia 31 em diante nasce uma pendência.
 6. **Libertação:** o termo do acerto separa a devolução para o morador do desconto para o proprietário. É esse termo que se apresenta à sociedade de capitalização, ao banco ou ao Asaas.
 
@@ -29,3 +29,4 @@ Para estadias de 30 a 180 dias, qual destas três formas de guardar a caução d
 - As três formas são garantias válidas da locação nestes prazos? Precisam de um formato de contrato próprio?
 - Se a resposta for a Forma 3: a Viva fica depositária do valor do morador? Que obrigações isso traz?
 - A regra da devolução acima respeita a lei da locação e o Código de Defesa do Consumidor?
+- A Central pode decidir a contestação (como regista a máquina da caução, `central_decisao`), ou a Viva só entrega o dossiê e oferece as saídas (acordo, vistoriador parceiro, Juizado Especial), como diz hoje o texto do produto (`TEXTO_VIVA_NAO_DECIDE`)? A resposta muda o que a Viva promete ao morador e ao proprietário.

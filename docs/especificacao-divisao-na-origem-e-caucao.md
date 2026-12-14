@@ -19,7 +19,7 @@
 O acerto atual não muda, só a origem do valor. Ele vive em `caucao_acertos` e `caucao_descontos` (migração 0036), com a máquina do E1248 e o parecer, a resposta e a disputa do E1261 (migrações 0371 a 0375):
 - **estados:** `aguardando_confirmacao`, `devolvida_integral`, `desconto_confirmado`, `desconto_contestado`;
 - **prazo de resposta do morador:** 5×24 h a contar do aviso;
-- **contestação:** com motivo e decisão da Central;
+- **contestação:** com motivo; a máquina regista a decisão da Central (`central_decisao`), mas o produto diz ao morador que "A Viva não decide a disputa" (`TEXTO_VIVA_NAO_DECIDE`). O parecer jurídico decide qual das duas vale (pauta, item 77);
 - **desconto:** só com o item de dano provado (vistoria de entrada contra a de saída, com fotos no dossiê).
 
 Para cada forma: **quem detém o valor durante a estadia, o que dispara a libertação, e como entra o desconto do dano provado.**
@@ -38,4 +38,5 @@ Para cada forma: **quem detém o valor durante a estadia, o que dispara a libert
 1. **Caução (jurídico):**
    - as três formas são garantias válidas da locação para estadias de 30 a 180 dias?;
    - na Forma 3, a retenção do saldo no Asaas faz a Viva depositária do valor do morador? Com que obrigações?
+   - a Central pode decidir a contestação (`central_decisao`), ou a Viva só entrega o dossiê e oferece as saídas, como diz hoje `TEXTO_VIVA_NAO_DECIDE`?
 2. **Receita (contábil):** com a divisão na origem, a receita da Viva é **só a percentagem**, ou o pagamento inteiro conta como receita com repasse ao proprietário? O mesmo vale para o saldo retido na Forma 3: é receita, passivo ou valor de terceiros?
