@@ -1289,3 +1289,40 @@ As diferenças de tamanho da matriz (d15 "16 px contra cerca de 13,5", d18 "tít
 **Achado do próprio PR, sem efeito visual no navegador:** as 4 telas do fim não estão em `ROTAS_APP`. Dentro do app, mostram "Esta parte fica no site". A Code 7 está a acrescentá-las. Fica NÃO PROVADO aqui, porque não há app no laboratório.
 
 **Veredito da fatia B:** MU-7, d15 e o Guardar estão curados; MU-3 está conforme a decisão. As telas 15 a 18 **ainda não estão conformes por inteiro**: falta o MU-9 (as cores) e ficam por decidir a seta da Acessibilidade e o "você" em vez do "tu" do mockup.
+
+## Pista 4 — re-conferência das linhas F0 no #4688 (14/12), cabeça `e3e7b6b6c`
+
+**A cabeça:**
+- O #4688 está empilhado sobre o F0 e contém o #4685@`4a72ceb32`, que é a cabeça actual do ramo do F0.
+- De `4a72ceb32` para `e3e7b6b6c` só mudam 4 ficheiros: `ferramentas/page.tsx`, `ferramentas-dono.ts`, `menu-por-papel.ts` e um teste.
+- Por isso, as linhas F0 valem aqui como no #4685.
+
+**Como foi visto:**
+- demo local de proprietário, a 390 e a 1280, nas 22 rotas das ferramentas;
+- medidas no navegador (`getComputedStyle`, `scrollWidth`) e contagem dos estilos de cartão por página.
+
+**Varredura:** as 22 rotas abrem com o h1 igual ao nome do cartão. Não há estouro: o `innerWidth` é 390 em todas, e o Fechamento já não alarga. Não há texto cortado nem imagens partidas. Os "largos" do Simulador, da Carteira, do Comparar e do Fechamento ficam dentro de faixas com rolagem.
+
+| Linha | Estado em `e3e7b6b6c` | Prova |
+|---|---|---|
+| F0-1 Fechamento com 685 px a 390 | ✓ curado | `innerWidth` 390 e `scrollWidth` 390 (antes 685/684) |
+| F0-2 dois voltar no demo | ✓ curado | Só "← Voltar" no demo |
+| F0-3 título, cartões e voltar | **½ curado** | O título está a 22 px/800 e o voltar a `#177245` (`rgb(23,114,69)`), 14,5 px, nas páginas de ferramenta. **Os cartões só mudaram onde a página usa `Panel`.** Continuam com contorno de 1 px e raio 12: os 3 cartões do Desempenho do anúncio, o vazio de Orçamentos, os 6 mosaicos da Carteira, os blocos do Simulador, os filtros de Recibos e os cartões do Fechamento. Estes estão a raio 16 com sombra no mockup. A cor do título continua `#222222` (MU-9). |
+| F0-4 Respostas rápidas | ✓ curado | Abre no vazio com "Nova resposta rápida"; sem modelos, sem formulário e sem Salvar |
+| F0-5 vazios a mais | ✓ curado | Garantia: sem ilustração, sem "Como funciona a caução" e com uma linha "Nenhuma caução nos seus contratos ainda.". Mensagens: sem o vazio, termina em "Ver em Contratos". |
+| F0-6 cartão sozinho a toda a largura (d1) | ✓ curado | No computador, os 20 cartões têm todos 576 px. "Importar calendário" é um link (151 px) depois dos grupos. |
+
+Os botões principais continuam com o estilo da casa, `#1C6B3A`, 14 px, peso 600 e raio 8 (família do MU-7, sem linha F0). O MU-7 só foi curado nas telas do fim do menu (#4744).
+
+### O ponto próprio do #4688 (o menu é a página)
+
+- **A página:** os 20 cartões pela ordem dos 4 grupos, mais "Importar calendário" pelo nome curto. Está conforme o que o PR descreve.
+- **O menu: NÃO PROVADO, e com um achado.**
+  - Nesta pilha, o proprietário não tem menu lateral: "Abrir menu" só existe na área da equipe (`dashboard-shell.tsx:450`). Por isso, o grupo de `menu-por-papel.ts` que o PR cura não aparece ao proprietário, nem a 390 nem a 1280.
+  - Na `main`, o menu do proprietário é o menu único (#4618). O grupo "Ferramentas do proprietário" vem de `menu-unico.ts` (`ferramentasDoProprietario`), com uma lista própria de 8 entradas (Visão geral, Todas as ferramentas, Ganhos, Simulador, Carteira, Contratos e blocos, Recibos, Agenda), e não lê `ferramentasDaPagina`.
+  - O `git merge-tree` do #4688 com a `main` dá conflito.
+  - **Achado R4688-1 (para numerar):** depois da fusão, "o grupo Ferramentas do menu é a página" não se cumpre no menu que o proprietário vê. A cura tem de passar para `menu-unico.ts`, ou ser decidida.
+
+**Veredito do #4688@`e3e7b6b6c`:** as linhas F0-1, F0-2, F0-4, F0-5 e F0-6 estão curadas. A F0-3 está curada em metade (faltam os cartões fora de `Panel`), e o MU-9 continua aberto. O ponto próprio do PR está NÃO PROVADO no ecrã, com o achado R4688-1. **Não conforme**, por F0-3 e R4688-1.
+
+**Nota para o #4685:** o código do F0 é o mesmo em `4a72ceb32`. O F0-3 a meio vale também lá.
