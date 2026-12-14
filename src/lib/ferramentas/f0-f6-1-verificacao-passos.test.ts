@@ -13,8 +13,10 @@ import { readFileSync } from "node:fs";
 const TELA = readFileSync(new URL("../../app/(dashboard)/dashboard/verificacao/page.tsx", import.meta.url), "utf8");
 
 test("F6-1 (F0): o texto do passo tem base de 12rem: a 390 o selo desce, o texto não encolhe", () => {
-  const passos = TELA.slice(TELA.indexOf("function PassosDaVerificacao"), TELA.indexOf("type StatusCaf"));
-  assert.ok(passos.length > 0, "a função dos passos existe");
-  assert.match(passos, /<li key=\{p\.id\} className="flex flex-wrap items-center gap-3/);
-  assert.match(passos, /<span className="min-w-0 flex-1 basis-48">\s*<span className="block text-sm font-semibold text-ink">\{p\.rotulo\}/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 18 na forma do mockup, o estado em vez dos 3 passos): sem passos, a linha do estado é rótulo → valor numa linha flexível que quebra; nenhum dos dois tem
+  // flex-1 de base 0, por isso, a 390, o valor desce inteiro para a linha seguinte em vez de encolher numa coluna.
+  const painel = TELA.slice(TELA.indexOf("function EstadoDaVerificacaoPainel"), TELA.indexOf("type StatusCaf"));
+  assert.match(painel, /<div key=\{l\.rotulo\} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2" data-testid="verificacao-estado-linha">/);
+  assert.match(painel, /<dd className="text-sm font-semibold text-ink">\{l\.valor\}<\/dd>/);
+  assert.doesNotMatch(painel, /flex-1/);
 });

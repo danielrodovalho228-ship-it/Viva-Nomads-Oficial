@@ -67,14 +67,16 @@ test("P5 a tela Comparar casas: as casas do dono lado a lado, o Preço justo de 
   assert.match(t, /PRECO_JUSTO_COMPARADOR/);
   assert.match(t, /data-testid="comparar-casas-vazio"/);
   assert.match(t, /title=\{SEM_CASAS\.titulo\}/);
-  assert.match(t, /data-testid="comparar-casas-tabela"/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 9 na forma do mockup, lista com barras, não tabela): antes "comparar-casas-tabela".
+  assert.match(t, /data-testid="comparar-casas-lista"/);
   assert.match(t, /data-testid="comparar-casa"/);
   // ASSERÇÃO ALTERADA (cura da mordida do #4676): a linha vem de telaComparar; sem a coluna, pj é null.
   assert.match(t, /data-preco-justo=\{pj\?\.estado\}/);
   assert.match(t, /<PrecoJustoBadge \/>/);
   assert.match(t, /data-testid="comparar-casas-pj-indisponivel"/);
   assert.match(t, /\{UMA_CASA\}/);
-  assert.match(t, /precoDoImovel\(/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 9 na forma do mockup, lista com barras, não tabela): saiu a coluna "Total por mês" (precoDoImovel); a tela diz a média dos 6 meses, como o mockup.
+  assert.doesNotMatch(t, /<table/);
   assert.match(SEM_CASAS.texto, /Preço justo/);
   assert.match(UMA_CASA, /segunda casa/);
   // O motor: a mesma leitura do selo (preco_justo_airbnb + decidirSelo), só para os imóveis deste dono.

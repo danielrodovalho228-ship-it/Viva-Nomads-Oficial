@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mediaSeisMesesPorCasa, ondeGanhaMais, NOTA_FONTE_COMPARAR, TITULO_MEDIA_SEIS_MESES } from "./comparar.ts";
+import { mediaSeisMesesPorCasa, ondeGanhaMais, NOTA_FONTE_COMPARAR } from "./comparar.ts";
 import { formatBRL } from "../utils.ts";
 
 const PAGINA = readFileSync(new URL("../../app/(dashboard)/dashboard/comparar-casas/page.tsx", import.meta.url), "utf8");
@@ -39,10 +39,11 @@ test("M2: onde ganha mais — a casa de maior média, com duas casas ou mais e a
 
 test("M3: os textos e a página", () => {
   assert.equal(NOTA_FONTE_COMPARAR, "Só as suas casas, com os seus números. Nada de médias de outras pessoas.");
-  assert.equal(TITULO_MEDIA_SEIS_MESES, "Por mês (média de 6 meses)");
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 9 na forma do mockup, lista com barras, não tabela): saiu o título da coluna (TITULO_MEDIA_SEIS_MESES), que só servia à tabela.
   assert.match(PAGINA, /mediaSeisMesesPorCasa\(/);
   assert.match(PAGINA, /data-testid="comparar-casa-media"/);
-  assert.match(PAGINA, /\{medias \? formatBRL\(medias\.get\(c\.id\) \?\? 0\) : TRACO_SEM_LEITURA\}/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 9 na forma do mockup, lista com barras, não tabela): o valor (ou o traço sem leitura) vem de barrasComparar, testada em f6-tela9-forma (B1, B2).
+  assert.match(PAGINA, /\{b\.valor\}/);
   assert.match(PAGINA, /data-testid="comparar-onde-ganha-mais"/);
   assert.match(PAGINA, /href="\/dashboard\/mobilia"[^>]*>\s*Ver o retorno da mobília/);
   assert.match(PAGINA, /\{NOTA_FONTE_COMPARAR\}/);

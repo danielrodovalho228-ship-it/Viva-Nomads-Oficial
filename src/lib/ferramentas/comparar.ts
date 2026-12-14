@@ -130,7 +130,6 @@ export const UMA_CASA = "Com a segunda casa, a comparação fica lado a lado.";
   (seisMesesDeGanhos, a regra dos 6 meses de Ganhos) de cada casa. null = os pagamentos não se leram.
 */
 export const NOTA_FONTE_COMPARAR = "Só as suas casas, com os seus números. Nada de médias de outras pessoas.";
-export const TITULO_MEDIA_SEIS_MESES = "Por mês (média de 6 meses)";
 
 export function mediaSeisMesesPorCasa(
   contratos: readonly (ContratoParaGanhos & { propertyId: string })[] | null,
@@ -165,4 +164,36 @@ export function rotuloDoSelo(selo: boolean): string {
 export function comparacaoAFazer(casas: readonly { id: string; title: string; estado: EstadoSelo }[]): { texto: string; href: string } | null {
   const c = casas.find((x) => x.estado === "sem_link" || x.estado === "bloqueado");
   return c ? { texto: `Fazer a comparação de ${c.title}`, href: `/dashboard/imoveis/${c.id}/editar` } : null;
+}
+
+/*
+  E1471 F6+, tela 9 na forma do mockup (veredito DEFEITO da Pista 4 à F6, 7717579466: "a tela 9 está em tabela"): uma
+  lista, não uma tabela. Cada casa com o nome, uma barra e "R$ X por mês". A barra mede a média dos 6 meses contra a
+  maior das casas; a maior vai a 92% da largura e leva a cor forte, como no mockup. Sem leitura dos pagamentos, sem
+  barra e com o traço; uma casa sem receita fica com a barra vazia.
+*/
+export const LARGURA_MAIOR_BARRA = 92;
+
+export interface BarraDaCasa {
+  id: string;
+  /** Largura da barra, em % (0 a LARGURA_MAIOR_BARRA). null = os pagamentos não se leram. */
+  largura: number | null;
+  /** A casa de maior média (a cor forte do mockup). */
+  maior: boolean;
+  /** "R$ X por mês", ou o traço sem leitura. */
+  valor: string;
+}
+
+export function barrasComparar(casas: readonly { id: string }[], medias: ReadonlyMap<string, number> | null): BarraDaCasa[] {
+  if (!medias) return casas.map((c) => ({ id: c.id, largura: null, maior: false, valor: TRACO_SEM_LEITURA }));
+  const maximo = Math.max(0, ...casas.map((c) => medias.get(c.id) ?? 0));
+  return casas.map((c) => {
+    const v = medias.get(c.id) ?? 0;
+    return {
+      id: c.id,
+      largura: maximo > 0 ? Math.round((v / maximo) * LARGURA_MAIOR_BARRA) : 0,
+      maior: maximo > 0 && v === maximo,
+      valor: `${formatBRL(v)} por mês`,
+    };
+  });
 }

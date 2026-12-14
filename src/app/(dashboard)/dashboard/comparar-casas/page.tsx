@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { entradasPrecoJusto } from "@/lib/comparador-airbnb/painel-dono";
 import {
+  barrasComparar,
   casasParaComparar,
   lerPrecoJustoParaTela,
   mediaSeisMesesPorCasa,
@@ -16,19 +17,14 @@ import {
   telaComparar,
   NOTA_FONTE_COMPARAR,
   SEM_CASAS,
-  TITULO_MEDIA_SEIS_MESES,
-  TRACO_SEM_LEITURA,
   UMA_CASA,
 } from "@/lib/ferramentas/comparar";
 import { getMeusContratos } from "@/lib/data/contratos-actions";
 import { isSupabaseConfigured } from "@/lib/env";
-import { precoDoImovel } from "@/lib/precos";
-import { formatBRL, hojeBR } from "@/lib/utils";
+import { hojeBR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/comparar-casas"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
-
-const SITUACAO: Record<string, string> = { active: "Ativo", paused: "Pausado" };
 
 /** A leitura do servidor; sem o cliente de serviço também não se leu (lança → a tela dá o aviso, nunca "sem link"). */
 async function lerDoServidor(ids: string[]) {
@@ -52,6 +48,7 @@ export default async function CompararCasasPage() {
   // E1471 F6+, tela 9: o que cada casa rendeu por mês nos últimos 6 meses (null = os pagamentos não se leram → "—").
   const medias = casas.length ? mediaSeisMesesPorCasa(await contratosDaConta(), casas.map((c) => c.id), hojeBR()) : null;
   const ganhaMais = ondeGanhaMais(casas, medias);
+  const barras = barrasComparar(casas, medias);
 
   return (
     <div data-testid="comparar-casas">
@@ -76,53 +73,42 @@ export default async function CompararCasasPage() {
               Não conseguimos ler o Preço justo das suas casas agora. O resto da comparação está certo; tente de novo em instantes.
             </p>
           )}
-          <div data-cartao className="overflow-x-auto rounded-xl border border-sage-200 bg-white">
-            <table className="w-full min-w-[640px] text-sm" data-testid="comparar-casas-tabela">
-              <thead>
-                <tr className="border-b border-line text-left text-sm text-apoio">
-                  <th className="p-3 font-medium">Casa</th>
-                  <th className="p-3 font-medium">Situação</th>
-                  <th className="p-3 text-right font-medium">Total por mês</th>
-                  <th className="p-3 text-right font-medium">{TITULO_MEDIA_SEIS_MESES}</th>
-                  <th className="p-3 text-right font-medium">Quartos</th>
-                  {tela.colunaPJ && <th className="p-3 font-medium">Preço justo</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {tela.linhas.map(({ casa: c, pj }) => {
-                  return (
-                    <tr key={c.id} className="border-b border-divisor align-top text-ink last:border-0" data-testid="comparar-casa" data-preco-justo={pj?.estado}>
-                      <td className="p-3">
-                        <Link href={`/dashboard/imoveis/${c.id}/editar`} className="font-semibold text-ink underline-offset-2 hover:underline">
-                          {c.title}
-                        </Link>
-                        <span className="block text-xs text-muted">{c.city}</span>
-                      </td>
-                      <td className="p-3">{SITUACAO[c.status] ?? c.status}</td>
-                      <td className="p-3 text-right font-semibold tabular-nums">{formatBRL(precoDoImovel(c).totalPorMes)}</td>
-                      <td className="p-3 text-right tabular-nums" data-testid="comparar-casa-media">
-                        {medias ? formatBRL(medias.get(c.id) ?? 0) : TRACO_SEM_LEITURA}
-                      </td>
-                      <td className="p-3 text-right tabular-nums">{c.bedrooms}</td>
-                      {tela.colunaPJ && pj && (
-                        <td className="p-3" data-testid="comparar-casa-preco-justo">
-                          {pj.estado === "indisponivel" ? (
-                            <span className="text-xs text-muted">{pj.texto}</span>
-                          ) : (
-                            <>
-                              {pj.selo && <PrecoJustoBadge />}
-                              <span className="mt-1 block text-xs text-muted" data-testid="comparar-casa-preco-justo-texto">
-                                {pj.texto}
-                              </span>
-                            </>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          {/* Tela 9 na forma do mockup (veredito da Pista 4 à F6): uma lista com a barra da média dos 6 meses, não uma tabela. */}
+          <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-casas-lista">
+            <ul className="space-y-4">
+              {tela.linhas.map(({ casa: c, pj }, i) => {
+                const b = barras[i];
+                return (
+                  <li key={c.id} data-testid="comparar-casa" data-preco-justo={pj?.estado}>
+                    <Link href={`/dashboard/imoveis/${c.id}/editar`} className="text-sm font-semibold text-ink underline-offset-2 hover:underline">
+                      {c.title} · {c.city}
+                    </Link>
+                    {b.largura !== null && (
+                      <div className="mt-1 h-5 overflow-hidden rounded-lg bg-sage-200" data-testid="comparar-casa-barra">
+                        <div className={`h-full rounded-lg ${b.maior ? "bg-forest" : "bg-sage"}`} style={{ width: `${b.largura}%` }} />
+                      </div>
+                    )}
+                    <p className="mt-1 text-sm font-semibold tabular-nums text-ink" data-testid="comparar-casa-media">
+                      {b.valor}
+                    </p>
+                    {tela.colunaPJ && pj && (
+                      <div className="mt-1" data-testid="comparar-casa-preco-justo">
+                        {pj.estado === "indisponivel" ? (
+                          <span className="text-xs text-muted">{pj.texto}</span>
+                        ) : (
+                          <>
+                            {pj.selo && <PrecoJustoBadge />}
+                            <span className="mt-1 block text-xs text-muted" data-testid="comparar-casa-preco-justo-texto">
+                              {pj.texto}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
           {tela.umaCasa && (
             <p className="mt-4 text-sm text-muted" data-testid="comparar-casas-uma">
