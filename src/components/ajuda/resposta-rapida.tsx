@@ -16,7 +16,7 @@ export function RespostaRapida({ faqId, className }: { faqId: string; className?
   const p = FAQ.find((f) => f.id === faqId);
   if (!p) return null;
   return (
-    <aside className={className ?? "mt-6 rounded-xl border border-line bg-white p-4"} data-testid="resposta-rapida" data-faq={faqId}>
+    <aside data-cartao className={className ?? "mt-6 rounded-xl border border-line bg-white p-4"} data-testid="resposta-rapida" data-faq={faqId}>
       <p className="text-sm font-semibold text-ink">{p.pergunta}</p>
       <p className="mt-1 text-sm text-muted">{primeiraFrase(p.resposta)}</p>
       <Link href="/ajuda" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest">

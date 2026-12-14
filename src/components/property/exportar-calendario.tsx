@@ -57,7 +57,7 @@ export function ExportarCalendario({ propertyId }: { propertyId: string }) {
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-line bg-white p-4" data-testid="exportar-calendario">
+    <div data-cartao className="mt-4 rounded-xl border border-line bg-white p-4" data-testid="exportar-calendario">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
         <Share2 className="h-4 w-4 text-sage" aria-hidden /> Exportar para outro site
       </h3>

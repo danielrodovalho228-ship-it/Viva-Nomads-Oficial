@@ -145,7 +145,7 @@ export default function SimuladorPage() {
       {/* Cura da Pista 4 (ronda 7, tela 2/d2): o resultado à vista no topo, com os 3 campos que mudam a conta. Os mesmos
           números do formulário completo (o mesmo estado), que continua abaixo, em "Mais campos". */}
       <section className="grid gap-4 lg:grid-cols-2" data-testid="sim-rapido" aria-label="A sua conta">
-        <div className="space-y-3 rounded-xl border border-sage-200 bg-white p-4">
+        <div data-cartao className="space-y-3 rounded-xl border border-sage-200 bg-white p-4">
           <NumInput label="Valor mensal" value={e.valorMensal} onChange={muda("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-rapido-aluguel" marca={marca("valorMensal")} />
           <NumInput label="Meses ocupados por ano" value={e.mesesOcupados} onChange={(v) => muda("mesesOcupados")(Math.min(12, v))} step={1} max={12} vazioQuandoZero testid="sim-rapido-meses" marca={marca("mesesOcupados")} />
           <NumInput label="Custos seus por mês (condomínio, contas)" value={e.condoIptu} onChange={muda("condoIptu")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-rapido-custos" marca={marca("condoIptu")} />
@@ -160,7 +160,7 @@ export default function SimuladorPage() {
             <Home className="h-3.5 w-3.5" /> Usar dados do meu imóvel
           </button>
         </div>
-        <div className="rounded-xl border border-forest bg-forest p-4 text-white" data-testid="sim-rapido-resultado" role="status">
+        <div data-cartao className="rounded-xl border border-forest bg-forest p-4 text-white" data-testid="sim-rapido-resultado" role="status">
           {calc.pronto ? (
             <dl className="grid grid-cols-2 gap-4">
               {[
@@ -188,7 +188,7 @@ export default function SimuladorPage() {
       </div>
 
       {calc.pronto && (
-        <section className="mt-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-casa-parada" aria-labelledby="sim-casa-parada-titulo">
+        <section data-cartao className="mt-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-casa-parada" aria-labelledby="sim-casa-parada-titulo">
           <h2 id="sim-casa-parada-titulo" className="font-title text-lg font-semibold text-ink">
             E a casa parada?
           </h2>
@@ -224,7 +224,7 @@ export default function SimuladorPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {/* Entradas */}
         <div className="space-y-4">
-          <div className="rounded-xl border border-sage-200 bg-white p-4">
+          <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-title text-lg font-semibold text-ink">Mobiliado na Viva</h2>
               <button
@@ -361,7 +361,7 @@ export default function SimuladorPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="roi-tradicional">
+          <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="roi-tradicional">
             <h2 className="font-title text-lg font-semibold text-ink">Contrato tradicional (opcional, para comparar)</h2>
             <p className="mt-1 text-xs text-muted">Digite os números do contrato tradicional que você tem ou que a sua imobiliária ofereceu. Sem o valor mensal, não há comparação.</p>
             <div className="mt-4 space-y-4">
@@ -407,7 +407,7 @@ export default function SimuladorPage() {
             {O_QUE_NAO_INCLUI}
           </p>
           {!calc.pronto ? (
-            <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-vazio">
+            <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-vazio">
               <p className="font-title text-base font-semibold text-ink">Digite os seus números para ver a conta</p>
               <p className="mt-1 text-sm text-muted">
                 Comece pelo valor mensal pretendido e pelos meses ocupados no ano. O resto é opcional: custos, mobília, valor do imóvel e, para comparar, o contrato tradicional.
@@ -436,7 +436,7 @@ export default function SimuladorPage() {
               <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-muted" data-testid="sim-taxa-rotulo">
                 {rotuloTaxaServico(faixa.taxa, e.valorMensal, Math.min(12, e.mesesOcupados), res.comissaoAnual)} no ano.
               </p>
-              <div className="rounded-xl border border-forest bg-forest p-4 text-white" data-testid="sim-liquida">
+              <div data-cartao className="rounded-xl border border-forest bg-forest p-4 text-white" data-testid="sim-liquida">
                 <p className="text-sm text-white/80">Receita líquida estimada / ano</p>
                 <p className="font-title text-2xl font-semibold">{formatBRL(res.receitaLiquidaAnual)}</p>
                 <p className="mt-1 text-sm text-white/85">
@@ -454,7 +454,7 @@ export default function SimuladorPage() {
                 )}
               </div>
 
-              <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-grafico">
+              <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-grafico">
                 <p className="text-sm font-medium text-ink">Para onde vai a receita do ano</p>
                 <div className="mt-3 space-y-2">
                   <BarraValor label="Receita bruta" valor={res.receitaBrutaAnual} max={maxBarra} tone="sage" formatar={formatBRL} />
@@ -485,7 +485,7 @@ export default function SimuladorPage() {
                     <ResultCard label="Líquido do mobiliado / ano" value={formatBRL(cmp.netMobiliadoAnual)} />
                     <ResultCard label="Líquido do tradicional / ano" value={formatBRL(cmp.netVazioAnual)} />
                   </div>
-                  <div className="rounded-xl border border-forest/30 bg-sage-100/50 p-4" data-testid="roi-equilibrio">
+                  <div data-cartao className="rounded-xl border border-forest/30 bg-sage-100/50 p-4" data-testid="roi-equilibrio">
                     <p className="flex items-center gap-2 text-sm font-semibold text-forest">
                       <Scale className="h-4 w-4" aria-hidden /> Ponto de equilíbrio com o tradicional
                     </p>
@@ -525,7 +525,7 @@ export default function SimuladorPage() {
                       )}
                     </ul>
                   </div>
-                  <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="roi-grafico">
+                  <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="roi-grafico">
                     <p className="text-sm font-medium text-ink">Acumulado — mobiliado × tradicional</p>
                     <div className="mt-4">
                       <GraficoColunas
@@ -542,7 +542,7 @@ export default function SimuladorPage() {
                     <p className="mt-3 text-[11px] text-muted">O mobiliado desconta o investimento no ano 1 — por isso pode começar atrás e ultrapassar depois.</p>
                   </div>
                   {/* E1361: o ponto em que a mobília se paga — PROPOSTA DE TEXTO */}
-                  <p className="rounded-xl border border-forest/30 bg-sage-100/50 p-4 text-sm text-ink" data-testid="sim-mobilia-se-paga">
+                  <p data-cartao className="rounded-xl border border-forest/30 bg-sage-100/50 p-4 text-sm text-ink" data-testid="sim-mobilia-se-paga">
                     {calc.mobiliaSePaga === null ? (
                       <>Com estes números, a mobília não se paga: o mobiliado não rende mais que o tradicional.</>
                     ) : calc.mobiliaSePaga.meses === 0 ? (
@@ -553,7 +553,7 @@ export default function SimuladorPage() {
                       </>
                     )}
                   </p>
-                  <div className="rounded-xl border border-sage-200 bg-white p-4">
+                  <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4">
                     <p className="text-sm font-medium text-ink">Acumulado ano a ano</p>
                     <div className="mt-3 overflow-x-auto">
                       <table className="w-full min-w-[18rem] text-left text-sm" data-testid="sim-acumulado-tabela">
@@ -606,7 +606,7 @@ export default function SimuladorPage() {
       </div>
 
       {calc.pronto && (
-        <section aria-labelledby="sim-cenarios-titulo" className="mt-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-cenarios">
+        <section data-cartao aria-labelledby="sim-cenarios-titulo" className="mt-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-cenarios">
           <h2 id="sim-cenarios-titulo" className="font-title text-lg font-semibold text-ink">
             Cenários
           </h2>
@@ -650,7 +650,7 @@ export default function SimuladorPage() {
       )}
 
       {cmp && (
-        <section aria-labelledby="comparar-canais" className="mt-6 rounded-xl border border-sage-200 bg-white p-4">
+        <section data-cartao aria-labelledby="comparar-canais" className="mt-6 rounded-xl border border-sage-200 bg-white p-4">
           <h2 id="comparar-canais" className="font-title text-lg font-semibold text-ink">
             Quanto fica de cada mês em cada canal
           </h2>

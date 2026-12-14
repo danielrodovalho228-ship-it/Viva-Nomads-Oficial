@@ -384,6 +384,9 @@ main[data-ferramenta] h1[data-titulo-pagina] {
   font-weight: 800;
   line-height: 1.2;
 }
+/* F0-3 completo: no Fechamento o cartão é marcado pela classe vn-caixa (as travas do texto regulado do fecho não
+   admitem atributos fora da lista nem a família da palavra "cartão"); o padrão é o mesmo. */
+main[data-ferramenta] .vn-caixa,
 main[data-ferramenta] [data-cartao] {
   border-color: transparent;
   border-radius: 16px;

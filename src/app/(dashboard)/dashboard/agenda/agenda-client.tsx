@@ -304,7 +304,7 @@ export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { 
       </Panel>
 
       {/* Pista 4, ronda 7 (tela 6 do mockup): o cartão do calendário ligado, com o aviso do link novo (E2411) à vista. */}
-      <section className="rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="agenda-calendario-ligado">
+      <section data-cartao className="rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="agenda-calendario-ligado">
         <h2 className="font-title text-base font-semibold text-ink">O seu calendário, ligado</h2>
         <p className="mt-1 text-sm text-muted">
           A Viva lê de hora em hora o calendário de fora que ligar a cada imóvel (Airbnb, Booking) e bloqueia os dias ocupados. {AVISO_LINK_NA_AGENDA}

@@ -22,7 +22,7 @@ export default async function ManutencaoFerramentaPage() {
   return (
     <div data-testid="ferramenta-manutencao">
       <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/solicitacoes-de-manutencao")} subtitle={CTX_MANUTENCAO} />
-      <div className="rounded-xl border border-sage-200 bg-white" data-testid="manutencao-lista">
+      <div data-cartao className="rounded-xl border border-sage-200 bg-white" data-testid="manutencao-lista">
         {lidas === undefined ? (
           <p className="p-4 text-sm text-muted" role="status" data-testid="manutencao-indisponivel">
             Não conseguimos ler os chamados agora. Tente de novo em instantes.
