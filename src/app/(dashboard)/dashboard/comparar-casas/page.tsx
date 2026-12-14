@@ -72,11 +72,11 @@ export default async function CompararCasasPage() {
       ) : (
         <>
           {tela.aviso && (
-            <p className="mb-4 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="comparar-casas-pj-indisponivel">
+            <p data-cartao className="mb-4 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="comparar-casas-pj-indisponivel">
               Não conseguimos ler o Preço justo das suas casas agora. O resto da comparação está certo; tente de novo em instantes.
             </p>
           )}
-          <div className="overflow-x-auto rounded-xl border border-sage-200 bg-white">
+          <div data-cartao className="overflow-x-auto rounded-xl border border-sage-200 bg-white">
             <table className="w-full min-w-[640px] text-sm" data-testid="comparar-casas-tabela">
               <thead>
                 <tr className="border-b border-line text-left text-sm text-apoio">
@@ -130,7 +130,7 @@ export default async function CompararCasasPage() {
             </p>
           )}
           {ganhaMais && (
-            <div className="mt-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-onde-ganha-mais">
+            <div data-cartao className="mt-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-onde-ganha-mais">
               <p className="font-title text-base font-semibold text-ink">Onde ganha mais</p>
               <p className="mt-1 text-sm text-ink">{ganhaMais}</p>
             </div>

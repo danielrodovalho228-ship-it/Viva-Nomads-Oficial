@@ -64,7 +64,7 @@ export function ImpostosClient() {
       </p>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-xl border border-sage-200 bg-white">
+          <div data-cartao className="overflow-x-auto rounded-xl border border-sage-200 bg-white">
             <table className="w-full text-sm" data-testid="impostos-tabela">
               <thead>
                 <tr className="border-b border-line text-left text-sm text-apoio">
@@ -105,7 +105,7 @@ export function ImpostosClient() {
           </p>
           {pronto ? (
             <>
-              <figure className="rounded-xl border border-sage-200 bg-white p-4" data-testid="impostos-barras">
+              <figure data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="impostos-barras">
                 <figcaption className="mb-3 font-title font-semibold text-ink">A diferença, em barras</figcaption>
                 {(["pf", "pj"] as const).map((k) => (
                   <div key={k} className="mb-3 last:mb-0" data-testid="impostos-barra" data-caminho={k} data-valor={r.sobraNoAno[k]}>
@@ -122,7 +122,7 @@ export function ImpostosClient() {
                   </div>
                 ))}
               </figure>
-              <details className="rounded-xl border border-sage-200 bg-white" data-testid="impostos-detalhe">
+              <details data-cartao className="rounded-xl border border-sage-200 bg-white" data-testid="impostos-detalhe">
                 <summary className="cursor-pointer p-3 font-medium text-ink">A conta do ano, linha a linha</summary>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm" data-testid="impostos-tabela-ano">
@@ -140,13 +140,13 @@ export function ImpostosClient() {
               </details>
             </>
           ) : (
-            <p className="rounded-xl border border-sage-200 bg-white p-4 text-muted" data-testid="impostos-vazio">
+            <p data-cartao className="rounded-xl border border-sage-200 bg-white p-4 text-muted" data-testid="impostos-vazio">
               Digite o valor mensal que recebe para ver a comparação.
             </p>
           )}
         </div>
         <div className="space-y-4">
-          <div className="space-y-3 rounded-xl border border-sage-200 bg-white p-4" data-testid="impostos-campos">
+          <div data-cartao className="space-y-3 rounded-xl border border-sage-200 bg-white p-4" data-testid="impostos-campos">
             <NumInput
               label="Valor mensal recebido (todos os imóveis)"
               value={e.valorMensal}
@@ -163,7 +163,7 @@ export function ImpostosClient() {
             <NumInput label="Outros rendimentos tributáveis por mês (salário, pró-labore)" value={e.outrosRendimentosMensais} onChange={muda("outrosRendimentosMensais")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL * 50} vazioQuandoZero testid="impostos-outros" />
             <NumInput label="Custo de manter a empresa por ano (contador, taxas)" value={e.custoEmpresaAnual} onChange={muda("custoEmpresaAnual")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL * 50} vazioQuandoZero testid="impostos-custo-empresa" />
           </div>
-          <section className="rounded-xl border border-sage-200 bg-white p-4" data-testid="impostos-recibos">
+          <section data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="impostos-recibos">
             <h2 className="font-title font-semibold text-ink">O que a Viva lhe dá para isso</h2>
             <p className="mt-1 text-sm text-muted">Os recibos de cada pagamento ficam em Recibos e documentos, para si e para o seu contador, seja PF ou PJ.</p>
             <Link href="/dashboard/recibos" className={buttonClasses({ variant: "secondary", size: "md", className: "mt-3" })}>

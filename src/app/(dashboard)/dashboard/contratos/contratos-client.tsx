@@ -216,7 +216,7 @@ export function ContratosClient({
       <ValorDiretoAoProprietario className="-mt-2 mb-4 text-sm text-muted" />
 
       {/* Regra de ouro — sempre visível no topo. */}
-      <div className="mb-6 flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
+      <div data-cartao className="mb-6 flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
         <Lock className="mt-1 h-4 w-4 shrink-0 text-sage" />
         <span>{REGRA_PAGAMENTO}</span>
       </div>
@@ -373,7 +373,7 @@ function ContratoCard({
 
       {/* Caução do CONTRATO (complemento do #884): item próprio, fora dos cartões de bloco: a Caução nunca leva número de bloco. */}
       {caucaoTotal > 0 && (
-        <div className="mt-4 rounded-xl border border-sage-200 p-4" data-testid="caucao-contrato">
+        <div data-cartao className="mt-4 rounded-xl border border-sage-200 p-4" data-testid="caucao-contrato">
           <p className="text-sm font-medium text-ink" data-testid="caucao-contrato-rotulo">
             Caução do contrato — {formatBRL(caucaoTotal)}
           </p>
@@ -790,7 +790,7 @@ function RegistrarRecebimento({
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-sage-200 bg-white p-3">
+    <div data-cartao className="mt-3 rounded-xl border border-sage-200 bg-white p-3">
       <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink">
         <ShieldCheck className="h-3.5 w-3.5 text-sage" /> Registrar recebimento (você declara; a plataforma só registra)
       </p>

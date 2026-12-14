@@ -377,7 +377,7 @@ function RealNaoVerificado({ copy, perfil }: { copy: VerifyCopy; perfil: "tenant
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border border-sage-200 bg-surface-2 p-4">
+        <div data-cartao className="mt-4 rounded-xl border border-sage-200 bg-surface-2 p-4">
           <p className="text-sm font-medium text-ink">O que a verificação destrava:</p>
           <ul className="mt-2 space-y-2">
             {copy.unlocks.map((u) => (

@@ -81,7 +81,7 @@ export function CarteiraClient({ itens, seisMeses }: { itens: ItemCarteira[]; se
             destaque={meses[meses.length - 1]?.mes}
           />
         ) : (
-          <p className="rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="carteira-seis-meses-indisponivel">
+          <p data-cartao className="rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="carteira-seis-meses-indisponivel">
             Não conseguimos ler os pagamentos dos seus contratos agora, então a receita dos 6 meses não aparece. Tente de novo em instantes.
           </p>
         )}

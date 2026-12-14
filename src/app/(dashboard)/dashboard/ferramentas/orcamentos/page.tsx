@@ -21,7 +21,7 @@ export default async function OrcamentosFerramentaPage() {
   return (
     <div data-testid="ferramenta-orcamentos">
       <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/orcamentos")} subtitle={CTX_ORCAMENTOS} />
-      <div className="rounded-xl border border-sage-200 bg-white" data-testid="orcamentos-lista">
+      <div data-cartao className="rounded-xl border border-sage-200 bg-white" data-testid="orcamentos-lista">
         {linhas.length === 0 ? (
           <p className="p-4 text-sm text-muted" data-testid="orcamentos-vazio">
             {SEM_ORCAMENTOS}

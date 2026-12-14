@@ -72,7 +72,7 @@ export default async function DesempenhoFerramentaPage() {
                 pedidos ? (pedidos.get(c.id) ?? null) : null,
               );
               return (
-                <li
+                <li data-cartao
                   key={c.id}
                   className="rounded-xl border border-sage-200 bg-white p-4"
                   data-testid="desempenho-casa"
@@ -109,7 +109,7 @@ export default async function DesempenhoFerramentaPage() {
               casas.map((c, i) => ({ titulo: c.title, nota: paineis[i]?.nota ?? null, acoes: paineis[i]?.acoes ?? [] })),
             );
             return dica ? (
-              <p className="mt-4 rounded-xl border border-line bg-white p-4 text-sm text-ink" data-testid="desempenho-dica">
+              <p data-cartao className="mt-4 rounded-xl border border-line bg-white p-4 text-sm text-ink" data-testid="desempenho-dica">
                 {dica}
               </p>
             ) : null;

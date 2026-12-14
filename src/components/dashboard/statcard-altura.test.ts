@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("./primitives.tsx", import.meta.url), "utf8");
 
 test("StatCard ocupa a altura da célula da grade (com e sem link)", () => {
+  // ASSERÇÃO ALTERADA (F0-3 completo, Gerente 14/12): o StatCard leva data-cartao (o cartão do mockup nas ferramentas).
   assert.match(src, /className="group relative block h-full rounded-xl border border-sage-200 bg-white p-3/);
-  assert.match(src, /return <div className="h-full rounded-xl border border-sage-200 bg-white p-3 sm:p-4">\{body\}<\/div>;/);
+  assert.match(src, /return <div data-cartao className="h-full rounded-xl border border-sage-200 bg-white p-3 sm:p-4">\{body\}<\/div>;/);
 });

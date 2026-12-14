@@ -12,7 +12,7 @@ export function GraficoAnoMesAMes({ meses }: { meses: MesDoAno[] }) {
   const maior = Math.max(1, ...meses.map((m) => Math.abs(m.valor)));
   const vazios = meses.filter((m) => m.vazio).length;
   return (
-    <figure className="rounded-xl border border-sage-200 bg-white p-4" data-testid="grafico-ano">
+    <figure data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="grafico-ano">
       <figcaption className="mb-3">
         <span className="block font-title font-semibold text-ink">O seu ano, mês a mês</span>
         <span className="block text-xs text-apoio">
@@ -49,7 +49,7 @@ export function GraficoAnoMesAMes({ meses }: { meses: MesDoAno[] }) {
 /** A escada da taxa: os degraus publicados, o do dono marcado, e a frase dita. */
 export function EscadaDaTaxa({ escada }: { escada: Escada }) {
   return (
-    <section className="rounded-xl border border-sage-200 bg-white p-4" aria-labelledby="escada-taxa-titulo" data-testid="escada-taxa">
+    <section data-cartao className="rounded-xl border border-sage-200 bg-white p-4" aria-labelledby="escada-taxa-titulo" data-testid="escada-taxa">
       <h2 id="escada-taxa-titulo" className="font-title font-semibold text-ink">A taxa de serviço, pela escada</h2>
       <p className="mt-1 text-sm text-ink" data-testid="escada-taxa-frase">{escada.frase}</p>
       <ol className="mt-3 grid gap-2 sm:grid-cols-5">
@@ -83,7 +83,7 @@ export function CurvaDaMobilia({ curva }: { curva: CurvaMobilia }) {
   const y = (v: number) => A - ((v - min) / faixa) * A;
   const linha = curva.pontos.map((p) => `${x(p.mes).toFixed(1)},${y(p.acumulado).toFixed(1)}`).join(" ");
   return (
-    <figure className="rounded-xl border border-sage-200 bg-white p-4" data-testid="curva-mobilia" data-paga-no-mes={curva.pagaNoMes ?? ""}>
+    <figure data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="curva-mobilia" data-paga-no-mes={curva.pagaNoMes ?? ""}>
       <figcaption className="mb-3">
         <span className="block font-title font-semibold text-ink">Quando a mobília se paga</span>
         <span className="block text-xs text-apoio">O investimento que volta, mês a mês, com o ganho a mais sobre o contrato tradicional.</span>
@@ -126,7 +126,7 @@ export function GraficoMeses({
   const maior = Math.max(1, ...meses.map((m) => m.valor));
   const colunas = meses.length === 12 ? "grid-cols-12" : "grid-cols-6";
   return (
-    <figure className="rounded-xl border border-sage-200 bg-white p-4" data-testid={testid}>
+    <figure data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid={testid}>
       <figcaption className="mb-3">
         <span className="block font-title font-semibold text-ink">{titulo}</span>
         <span className="block text-xs text-apoio">{texto}</span>
@@ -178,7 +178,7 @@ export function BarrasDaMobilia({ r }: { r: RetornoSimplesMobilia }) {
   const topo = Math.max(r.custo, ...r.barras.map((b) => b.acumulado)) || 1;
   const linha = Math.round((r.custo / topo) * 100);
   return (
-    <figure className="rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-barras" data-paga-no-mes={r.pagaNoMes}>
+    <figure data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-barras" data-paga-no-mes={r.pagaNoMes}>
       <figcaption className="mb-3 font-title font-semibold text-ink">Quando a mobília se paga</figcaption>
       <div className="relative h-40">
         <ol className="grid h-full items-end gap-px" style={{ gridTemplateColumns: `repeat(${r.barras.length}, minmax(0, 1fr))` }} aria-label="Aluguel a mais acumulado, mês a mês">

@@ -64,7 +64,7 @@ export default async function PrecoJustoPage() {
           const fazer = comparacaoAFazer(linhas.map((l) => ({ id: l.casa.id, title: l.casa.title, estado: l.pj.estado })));
           return (
             <>
-              <ul className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="preco-justo-casas">
+              <ul data-cartao className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="preco-justo-casas">
                 {linhas.map(({ casa: c, pj }) => (
                   <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" data-testid="preco-justo-casa" data-estado={pj.estado}>
                     <span className="min-w-0">
