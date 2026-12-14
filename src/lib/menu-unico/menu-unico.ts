@@ -26,6 +26,7 @@ import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPain
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
+import { HREF_MINHAS_VERIFICACOES } from "../verificacoes/minhas-verificacoes.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 
 export type IconeMenuUnico =
@@ -112,7 +113,7 @@ export const DESTINOS_DO_MAPA = {
   meusPedidos: hrefDaSub(ABAS_MORADOR, "pedidos", "pedidos"), // 4
   minhaEstadia: hrefDaSub(ABAS_MORADOR, "estadia", "estadia"), // o conjunto da Estadia
   chamados: hrefDaSub(ABAS_MORADOR, "estadia", "solicitacoes"), // o conjunto dos Chamados
-  verificacoes: "/dashboard/verificacao?como=inquilino", // 5
+  verificacoes: HREF_MINHAS_VERIFICACOES, // 5: a tela própria (menu, tela 5); o fluxo da verificação segue em /dashboard/verificacao
   proprietarioVisaoGeral: `${HREF_VISAO_GERAL}?modo=proprietario`, // o Início do proprietário
   editarAnuncio: "/dashboard/imoveis/editar", // 6: a lista de escolha, sempre (Gerente, 21:40 CST de 12/12; mockup aprovado da tela 6)
   meusImoveis: hrefDaAba(ABAS_PROPRIETARIO, "anuncios"), // 7

@@ -36,7 +36,7 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
     meusPedidos: "/dashboard/pedidos", // 4
     minhaEstadia: "/dashboard/locacoes", // o conjunto da Estadia
     chamados: "/dashboard/solicitacoes", // o conjunto dos Chamados
-    verificacoes: "/dashboard/verificacao?como=inquilino", // 5
+    verificacoes: "/dashboard/verificacoes", // 5 — asserção alterada (menu, tela 5): a tela própria (antes, o fluxo da verificação)
     proprietarioVisaoGeral: "/dashboard?modo=proprietario", // o Início do proprietário
     editarAnuncio: "/dashboard/imoveis/editar", // 6
     meusImoveis: "/dashboard/imoveis", // 7
