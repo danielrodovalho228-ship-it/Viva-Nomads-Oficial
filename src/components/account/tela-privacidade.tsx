@@ -6,7 +6,7 @@ import { Download } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { getPrivacidade, setPrivacidade } from "@/lib/data/privacidade-actions";
-import { CHAVES_PRIVACIDADE, RODAPE_PRIVACIDADE, type ChavePrivacidade, type Privacidade } from "@/lib/conta/tela-privacidade";
+import { CHAVES_PRIVACIDADE, RODAPE_PRIVACIDADE, estadoEscrito, type ChavePrivacidade, type Privacidade } from "@/lib/conta/tela-privacidade";
 
 /**
  * A5 — Conta › Privacidade (mockup perfil-05): o cartão das três chaves (gravam no toque), "Baixar meus dados",
@@ -52,7 +52,13 @@ export function TelaPrivacidade() {
                 <span className="block text-sm text-ink">{c.texto}</span>
               </span>
               {p ? (
-                <Switch checked={p[c.chave]} onChange={(v) => void alternar(c.chave, v)} label={c.titulo} testId={`privacidade-${c.chave}`} />
+                // E1494: o estado por escrito ao lado da chave (não só pela cor do trilho).
+                <span className="flex shrink-0 items-center gap-3">
+                  <span className="text-sm font-medium text-ink" data-testid={`privacidade-${c.chave}-estado`}>
+                    {estadoEscrito(p[c.chave])}
+                  </span>
+                  <Switch checked={p[c.chave]} onChange={(v) => void alternar(c.chave, v)} label={c.titulo} testId={`privacidade-${c.chave}`} />
+                </span>
               ) : (
                 <span className="block h-6 w-11 shrink-0 rounded-full bg-surface-2" aria-hidden data-testid={`privacidade-${c.chave}-carregando`} />
               )}

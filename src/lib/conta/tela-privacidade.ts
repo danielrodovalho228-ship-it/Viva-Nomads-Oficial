@@ -41,3 +41,6 @@ export const COLUNAS_EXPORT_CONTRATOS =
 export const COLUNAS_EXPORT_LEADS = "id, property_id, status, contact_unlocked, accepted_at, rejected_at, created_at";
 export const COLUNAS_EXPORT_AVALIACOES =
   "id, contrato_id, imovel_id, papel_autor, nota_geral, notas_categorias, comentario_publico, recomendaria, etiquetas, status, enviada_em, publicada_em";
+
+/** E1494 (14/12): o estado de cada chave, por escrito, ao lado do interruptor. */
+export const estadoEscrito = (ligado: boolean): "Ligado" | "Desligado" => (ligado ? "Ligado" : "Desligado");

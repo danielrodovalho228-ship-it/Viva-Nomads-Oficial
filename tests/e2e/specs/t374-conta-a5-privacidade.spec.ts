@@ -46,6 +46,10 @@ test.describe("T374 — CONTA-A A5: Privacidade (perfil-05)", () => {
       await expect(p.getByTestId("privacidade-mostrar_perfil")).toHaveAttribute("aria-checked", "true", { timeout: 20_000 });
       await expect(p.getByTestId("privacidade-aparecer_busca")).toHaveAttribute("aria-checked", "true");
       await expect(p.getByTestId("privacidade-dados_uso")).toHaveAttribute("aria-checked", "false");
+      // E1494: o estado por escrito ao lado de cada chave.
+      await expect(p.getByTestId("privacidade-mostrar_perfil-estado")).toHaveText("Ligado");
+      await expect(p.getByTestId("privacidade-aparecer_busca-estado")).toHaveText("Ligado");
+      await expect(p.getByTestId("privacidade-dados_uso-estado")).toHaveText("Desligado");
       await expect(p.getByTestId("privacidade-baixar")).toHaveAttribute("href", "/api/conta/meus-dados");
       // Asserções alteradas (E1349): "Apagar minha conta" abre a tela própria; "Sair da Viva" (pausar) fica num link à parte.
       await expect(p.getByTestId("privacidade-excluir")).toHaveAttribute("href", "/dashboard/conta/apagar");
