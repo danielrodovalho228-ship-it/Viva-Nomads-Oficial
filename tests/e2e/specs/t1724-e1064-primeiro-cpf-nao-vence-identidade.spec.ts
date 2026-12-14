@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cpfAleatorio, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { comCodigoDoEmail } from "../fixtures/confirmacao-dinheiro";
 
 /*
   T1724 — E1064 @E1064, perna 1 (ORDEM-DUET-392/406): o selo "Identidade pendente" da moradora com a identidade
@@ -79,7 +80,8 @@ test.describe("T1724 — E1064: cadastrar o primeiro CPF não vence a identidade
     const secao = moradora.getByTestId("documento-secao");
     await expect(secao).toBeVisible({ timeout: 20_000 });
     await secao.getByPlaceholder("000.000.000-00").fill(cpfAleatorio());
-    await secao.getByRole("button", { name: "Salvar documento" }).click();
+    // Segurança F2b: o documento pede o código da confirmação extra.
+    await comCodigoDoEmail(secao, "documento", inq.email, () => secao.getByRole("button", { name: "Salvar documento" }).click());
     await expect(secao.getByTestId("documento-cadastrado")).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => ((await adm().from("profiles").select("cpf").eq("id", ids.inq!).single()).data?.cpf as string | null) ?? null, { timeout: 15_000 }).not.toBeNull();
 

@@ -14,7 +14,6 @@ export interface ChaveAmbiente {
 export const CHAVES_AMBIENTE: readonly ChaveAmbiente[] = [
   { nome: "PRE_LANCAMENTO", rotulo: "Pré-lançamento (aviso de 2027 e assinatura travada)", variavel: "NEXT_PUBLIC_PRE_LANCAMENTO" },
   { nome: "PROGRAMA_INDICACAO", rotulo: "Programa de indicação", variavel: "NEXT_PUBLIC_PROGRAMA_INDICACAO" },
-  { nome: "SELO_NF_UI", rotulo: "Selo \"Emite Nota Fiscal\" nos anúncios", variavel: "NEXT_PUBLIC_SELO_NF_UI" },
   { nome: "NFSE_ATIVA", rotulo: "Nota fiscal de serviço da Viva", variavel: "NEXT_PUBLIC_NFSE_ATIVA" },
   { nome: "PLANO_FUNDADOR", rotulo: "Plano Fundador em /precos", variavel: "NEXT_PUBLIC_PLANO_FUNDADOR" },
   { nome: "KYC_PORTAO_RIGIDO", rotulo: "Verificação obrigatória no Fechamento", variavel: "NEXT_PUBLIC_KYC_PORTAO_RIGIDO" },
@@ -30,6 +29,8 @@ export const CHAVES_AMBIENTE: readonly ChaveAmbiente[] = [
   { nome: "COBRANCA_MENSAL_ATIVA", rotulo: "Cobrança mensal de contratos de 91 a 180 dias: cronograma, livro e lembretes (só com o parecer da Dra. Beatriz)", variavel: "NEXT_PUBLIC_COBRANCA_MENSAL_ATIVA" },
   { nome: "FORMA_PAGAMENTO_DONO_ATIVA", rotulo: "Forma de pagamento (bloco, mensal ou ambos) escolhida pelo dono no anúncio, nas faixas de 30–90 e 91–180 dias (só a parte neutra; atraso e encargos seguem travados até o parecer da Dra. Beatriz)", variavel: "NEXT_PUBLIC_FORMA_PAGAMENTO_DONO_ATIVA" },
   { nome: "CAUCAO_PRAZOS_ATIVA", rotulo: "Prazos da caução: parecer em 7 dias, devolução em 30 (só com o parecer da Dra. Beatriz)", variavel: "NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA" },
+  { nome: "CAUCAO_CUSTODIA_ATIVA", rotulo: "Caução guardada e devolvida pelo termo do acerto: lugar da cláusula e ordem de libertação (só com o parecer jurídico)", variavel: "NEXT_PUBLIC_CAUCAO_CUSTODIA_ATIVA" },
+  { nome: "DIVISAO_NA_ORIGEM_ATIVA", rotulo: "Pagamento pela plataforma com divisão na origem: lugar da cláusula e plano das parcelas (só com o CNPJ e os pareceres)", variavel: "NEXT_PUBLIC_DIVISAO_NA_ORIGEM_ATIVA" },
   { nome: "PRE_ACEITACAO_72H_ATIVA", rotulo: "Pré-aceitação de 72 horas para concluir o contrato (lembretes, expiração sem punição, até 2 reaberturas)", variavel: "NEXT_PUBLIC_PRE_ACEITACAO_72H_ATIVA" },
   { nome: "VISTORIA_PARECER_14", rotulo: "Parecer jurídico do item 14 (avaliação do imóvel)", variavel: "NEXT_PUBLIC_VISTORIA_PARECER_14" },
   { nome: "LINKEDIN_CONECTAR_ATIVO", rotulo: "Conectar LinkedIn (selo de confiança)", variavel: "NEXT_PUBLIC_LINKEDIN_CONECTAR_ATIVO" },
