@@ -38,7 +38,10 @@ test("o Início lê cada lista com exigir, registra a falha e mostra o aviso no 
     assert.match(pg, new RegExp(`ou\\("${fonte}", ${chamada}`), fonte);
   }
   assert.doesNotMatch(pg, /listarPropostas\(\)\.catch\(\(\) => \[\]\)|listConversations\(\)\.catch\(\(\) => \[\]\)/);
-  assert.match(pg, /data-testid="inicio-sem-leitura"/);
+  // Asserção alterada (E1425, primeira carga das rondas de 13/12): a faixa mora no AvisoSemLeituraInicio (linha calma
+  // enquanto relê; faixa de erro se a falha continuar). Antes: `data-testid="inicio-sem-leitura"` direto no Início.
+  assert.match(pg, /<AvisoSemLeituraInicio key=\{agora\.getTime\(\)\} texto=\{avisoInicioSemLeitura\(semLeitura\) \?\? ""\} \/>/);
+  assert.match(ler("src/components/painel/reler-inicio.tsx"), /data-testid="inicio-sem-leitura"/);
   const vg = ler("src/app/(dashboard)/dashboard/visao-geral-client.tsx");
   assert.doesNotMatch(vg, /String\(totalConversas\)|String\(totalCandidaturas\)|String\(totalBuscasSalvas\)/);
   assert.match(ler("src/lib/data/estadia.ts"), /if \(error && opcoes\.exigir\) throw new Error\("Não foi possível ler as suas estadias agora\."\)/);

@@ -107,10 +107,14 @@ test("4. a releitura do Início: uma vez, e não outra nos 10 s seguintes (nunca
 
 test("4. o Início monta a releitura só quando alguma leitura falhou; o componente usa a regra e o router.refresh", () => {
   const inicio = semComentarios(ler("src/app/(dashboard)/dashboard/inicio-dados.tsx"));
-  assert.match(inicio, /\{semLeitura\.length > 0 && <RelerInicio \/>\}/);
+  // Asserção alterada (E1425, primeira carga das rondas de 13/12): a releitura mora no AvisoSemLeituraInicio, que decide
+  // pela mesma regra (estadoDoAvisoInicio = deveRelerOInicio) e mostra a linha calma enquanto relê. Antes:
+  // `<RelerInicio />` e `if (!deveRelerOInicio(ultima, agora)) return;`.
+  assert.match(inicio, /\{semLeitura\.length > 0 && <AvisoSemLeituraInicio key=\{agora\.getTime\(\)\} texto=/);
   const c = semComentarios(ler("src/components/painel/reler-inicio.tsx"));
   assert.match(c, /^"use client";/);
-  assert.match(c, /if \(!deveRelerOInicio\(ultima, agora\)\) return;/);
+  assert.match(c, /return estadoDoAvisoInicio\(ultima, Date\.now\(\)\);/);
+  assert.match(c, /if \(decisao !== "relendo"\) return;/);
   assert.match(c, /router\.refresh\(\)/);
   assert.match(c, /window\.clearTimeout\(t\)/);
 });

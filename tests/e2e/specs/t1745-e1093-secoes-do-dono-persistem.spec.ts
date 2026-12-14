@@ -46,6 +46,8 @@ async function conferirInicioDeDona(page: Page, w: number, quando: string) {
   await expect(bloco, `${quando}: o bloco é de quem tem anúncios`).toHaveAttribute("data-tipo", /^(em_dia|decisao)$/);
   await expect(bloco, `${quando}: nunca "primeiro imóvel" para quem tem imóveis`).not.toContainText("Anuncie seu primeiro imóvel");
   await expect(page.getByTestId("inicio-sem-leitura"), `${quando}: sem aviso de leitura falhada`).toHaveCount(0);
+  // E1425: a linha calma da releitura também só aparece quando alguma leitura falhou.
+  await expect(page.getByTestId("inicio-relendo"), `${quando}: sem releitura a caminho`).toHaveCount(0);
   await expect(page.getByTestId("inicio-so-morador"), `${quando}: não é o Início do morador`).toHaveCount(0);
   // Asserção alterada (E1404, 11/12): 6 abas e "Interesse". Asserção alterada (E1427): a barra volta a 5 abas, com o nome
   // inteiro; no computador as secções do dono estão no menu (grupos "Meus imóveis" e "Contratos e dinheiro").

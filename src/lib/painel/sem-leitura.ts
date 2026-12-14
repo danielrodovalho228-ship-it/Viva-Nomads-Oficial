@@ -50,3 +50,29 @@ export function deveRelerOInicio(ultima: number | null, agora: number): boolean 
   if (ultima > agora) return true;
   return agora - ultima >= INTERVALO_RELEITURA_INICIO_MS;
 }
+
+/*
+  E1425 (rondas de prova das 12h e das 15h, 13/12/2026): na primeira carga a faixa de ERRO aparecia e, 1,5 s depois, a
+  releitura trazia o painel completo. Enquanto a releitura automática vai a caminho, a linha é a calma; a faixa de erro
+  fica para quando a releitura já aconteceu (nos 10 s anteriores) e a falha continua.
+*/
+export const TEXTO_RELENDO_INICIO = "A atualizar os dados do Início…";
+
+/** "relendo": esta carga vai pedir a releitura (linha calma). "aviso": a releitura já foi pedida e falhou de novo. */
+export function estadoDoAvisoInicio(ultima: number | null, agora: number): "relendo" | "aviso" {
+  return deveRelerOInicio(ultima, agora) ? "relendo" : "aviso";
+}
+
+/** O motivo de uma leitura falhada, para o registo: tempo, sessão ou o NOME do erro (a mensagem pode trazer dados). */
+export function motivoDaFalhaInicio(e: unknown): string {
+  if (!e || typeof e !== "object") return "erro";
+  const { name, message } = e as { name?: unknown; message?: unknown };
+  if (message === "tempo esgotado") return "tempo";
+  if (name === "SessaoNaoConfirmada") return "sessao";
+  return typeof name === "string" && name ? `erro:${name}` : "erro";
+}
+
+/** Uma linha por leitura falhada no registo do servidor: a prova da causa (antes a falha era silenciosa). */
+export function linhaDoRegistoSemLeitura(fonte: FonteDoInicio, motivo: string, ms: number): string {
+  return `[inicio-sem-leitura] fonte=${fonte} motivo=${motivo} ms=${Math.round(ms)}`;
+}
