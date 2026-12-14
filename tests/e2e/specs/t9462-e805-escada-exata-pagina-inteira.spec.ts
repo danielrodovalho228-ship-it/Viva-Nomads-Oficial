@@ -49,6 +49,7 @@ for (const largura of [390, 1280] as const) {
       lidoEm: new Date().toISOString(),
       linhasDeFaixa: faixas,
     };
+    console.log(`FICHA t9462 ${largura}: ${JSON.stringify(ficha)}`);
     await testInfo.attach(`t9462-ficha-${largura}.json`, { body: JSON.stringify(ficha, null, 2), contentType: "application/json" });
     await testInfo.attach(`t9462-pagina-${largura}.png`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
     expect(r?.status()).toBe(200);

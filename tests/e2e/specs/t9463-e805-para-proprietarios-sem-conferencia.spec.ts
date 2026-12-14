@@ -36,6 +36,7 @@ for (const largura of [390, 1280] as const) {
       trechosComConferencia: trechos,
       trechosComConferenciaNoHtml: trechosHtml,
     };
+    console.log(`FICHA t9463 ${largura}: ${JSON.stringify(ficha)}`);
     await testInfo.attach(`t9463-ficha-${largura}.json`, { body: JSON.stringify(ficha, null, 2), contentType: "application/json" });
     await testInfo.attach(`t9463-pagina-${largura}.png`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
     expect(r?.status()).toBe(200);
