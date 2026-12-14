@@ -38,7 +38,7 @@ import { SITE_URL } from "@/lib/site";
 import { HOME_PASSOS_IMAGENS, HOME_PROPRIETARIOS_FUNDO, quantosDestaques } from "@/lib/home-imagens";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
-import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { PASSO_ASSINATURA_HOME } from "@/lib/faixas";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 
@@ -256,7 +256,7 @@ export default async function HomePage() {
           <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mt-12" data-testid="passos-home">
             <Step n="1" img={HOME_PASSOS_IMAGENS[0]} icon={Search} title="Busque" text="Encontre imóveis mobiliados pela cidade, período e orçamento. Filtre por Pronto para Morar." />
             <Step n="2" img={HOME_PASSOS_IMAGENS[1]} icon={MessageSquare} title="Converse" text={PASSO_CONVERSE_TEXTO} />
-            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica.`} />
+            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={PASSO_ASSINATURA_HOME} />
             <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Vistoria de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
           </div>
         </div>

@@ -29,6 +29,8 @@ import {
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { MolduraAssistente, ehAssistenteCadastro } from "@/components/layout/moldura-assistente";
+import { CascaCentral } from "@/components/layout/casca-central";
+import { ehTelaDaCentral } from "@/lib/central/casca-central";
 import { PularParaConteudo } from "@/components/layout/pular-para-conteudo";
 import { AppHeader } from "@/components/app/app-header";
 import { useDemoMode, DemoToggle, DemoBanner, useDisplayUser } from "@/lib/demo/demo-mode";
@@ -404,6 +406,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   // CADASTRO-MOLDURA (E89): no assistente de cadastro, a casca do painel sai de cena (topo mínimo e rodapé do fluxo).
   if (ehAssistenteCadastro(pathname)) return <MolduraAssistente>{children}</MolduraAssistente>;
+  // Central da equipe (Pista 4 no #4610, decisão do Gerente de 12/12): nas telas da Central, o cabeçalho do mockup
+  // aprovado no lugar da casca do admin (sem barra lateral, hambúrguer, "Equipe ▾" nem "‹ Voltar ao site").
+  if (ehTelaDaCentral(pathname)) return <CascaCentral>{children}</CascaCentral>;
 
   return (
     // App-shell: no desktop a altura trava na viewport e SÓ o conteúdo (main)

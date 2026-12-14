@@ -88,7 +88,8 @@ test("apresentacao.html: identidade em preparação, caução com o proprietári
   const h = ler("public/apresentacao.html");
   assert.doesNotMatch(h, IDENTIDADE_ATIVA);
   assert.doesNotMatch(h, /conta vinculada|com a emissora/i);
-  assert.match(h, /A caução é paga direto ao proprietário, fica com ele e é devolvida por ele no fim da estadia, depois da conferência de saída\./);
+  // Asserção alterada (Gerente, ronda de 14/12/2026: o resto da "conferência" no texto público passa a "vistoria", pela decisão do Daniel, CK-22): antes "…depois da conferência de saída.".
+  assert.match(h, /A caução é paga direto ao proprietário, fica com ele e é devolvida por ele no fim da estadia, depois da vistoria de saída\./);
   assert.match(h, /<h4>🔎 Verificação de identidade<\/h4><p>Em preparação: ainda não funciona para contas reais\.<\/p>/);
   assert.match(h, /Recebe candidaturas de inquilinos \(a verificação de identidade está em preparação\)/);
 });
