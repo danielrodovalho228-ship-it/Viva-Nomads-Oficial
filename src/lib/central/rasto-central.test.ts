@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { TEXTO_RASTO_REGRAS, celula, csvDoCaso, eventosDoCaso, lerBuscaDoCaso, nomeDoFicheiroDoCaso, quandoNoCaso } from "./rasto-central.ts";
+import { LIMITE_DO_CASO, TEXTO_RASTO_REGRAS, avisoDeCorte, celula, csvDoCaso, eventosDoCaso, lerBuscaDoCaso, nomeDoFicheiroDoCaso, quandoNoCaso } from "./rasto-central.ts";
 
 /* Central, fatia 4e — Investigações e rasto: a busca, a linha do tempo, o ficheiro e as amarras do servidor e da tela. */
 
@@ -21,7 +21,8 @@ test("a linha do tempo junta tudo, por ordem; o que a equipe fez e viu vem marca
     contrato: { id: ID, created_at: "2026-11-05T12:00:00Z", assinado_proprietario_em: "2026-11-06T12:00:00Z", assinado_inquilino_em: "2026-11-06T13:00:00Z", encerrado_em: null },
     pagamentos: [{ tipo: "caucao", valor: "8450", forma: "pix", created_at: "2026-11-06T16:00:00Z", confirmado_em: "2026-11-06T17:03:00Z", anulado_em: null }],
     vistorias: [{ tipo: "entrada", selada_em: "2026-11-07T12:00:00Z" }, { tipo: "saida", selada_em: null }],
-    acertos: [{ valor_devolvido: 8450, created_at: "2026-12-01T12:00:00Z", confirmado_em: null, status: "aguardando_confirmacao" }],
+    // Pista 3 (#4658, R10): a confirmação do morador fecha o caso da caução e entra na linha.
+    acertos: [{ valor_devolvido: 8450, created_at: "2026-12-01T12:00:00Z", confirmado_em: "2026-12-02T09:30:00Z", status: "confirmado" }],
     acoes: [{ acao: "caso_consultado", autor_nome: "Allinne", motivo: null, criado_em: "2026-11-06T17:20:00Z" }],
   });
   assert.deepEqual(
@@ -35,6 +36,7 @@ test("a linha do tempo junta tudo, por ordem; o que a equipe fez e viu vem marca
       ["Caso aberto pela equipe", "por Allinne", true],
       ["Vistoria de entrada assinada", "Pelos dois lados", false],
       ["Devolução da caução registada", "R$ 8.450 · pelo proprietário", false],
+      ["Devolução da caução confirmada", "R$ 8.450 · pelo morador", false],
     ],
   );
 });
@@ -70,6 +72,14 @@ test("a acção que o rasto não conhece aparece pelo código, com o motivo; nad
 test("o ficheiro: datas em Brasília, ';' como separador, células seguras", () => {
   assert.equal(quandoNoCaso("2026-11-06T17:03:00Z"), "06/11/2026 14:03");
   assert.equal(celula("=SOMA(A1)"), "'=SOMA(A1)");
+  // Pista 3 (#4658, R1–R3): o "+", o "-" e o "@" também ganham o apóstrofo; a quebra de linha vai entre aspas (um motivo
+  // da equipe com Enter não parte a linha do CSV).
+  assert.equal(celula("+55 34 9999"), "'+55 34 9999");
+  assert.equal(celula("-1+2"), "'-1+2");
+  assert.equal(celula("@SOMA(A1)"), "'@SOMA(A1)");
+  assert.equal(celula("linha 1\nlinha 2"), '"linha 1\nlinha 2"');
+  assert.equal(celula("linha 1\r\nlinha 2"), '"linha 1\r\nlinha 2"');
+  assert.equal(celula("Caução devolvida"), "Caução devolvida");
   assert.equal(celula("a;b"), '"a;b"');
   assert.equal(celula('diz "olá"'), '"diz ""olá"""');
   assert.equal(celula('a;"b"'), '"a;""b"""');
@@ -121,4 +131,22 @@ test("a exportação: admin sem observador; regista ANTES do ficheiro; sem regis
   assert.match(r, /catch \{\s*return NextResponse\.json\(\{ error: "Não foi possível exportar o caso agora\." \}, \{ status: 503 \}\);/);
   assert.match(r, /"cache-control": "private, no-store"/);
   assert.match(r, /if \(!busca \|\| !\("id" in busca\)\) return/);
+});
+
+test("o caso maior do que a linha: o aviso diz o que ficou de fora, na tela e no ficheiro (Pista 3, #4658)", () => {
+  assert.equal(LIMITE_DO_CASO, 500);
+  assert.equal(avisoDeCorte([{ o_que: "registo da equipe", total: 500, mostrados: 500 }]), null);
+  assert.equal(avisoDeCorte([]), null);
+  const aviso = avisoDeCorte([
+    { o_que: "pagamentos", total: 12, mostrados: 12 },
+    { o_que: "registo da equipe", total: 812, mostrados: 500 },
+  ]);
+  assert.equal(aviso, "O caso não cabe inteiro nesta linha: do registo da equipe, mostram-se as 500 entradas mais recentes de 812. As mais antigas ficam de fora.");
+  const csv = csvDoCaso("VN-CT-11281A61", [], "2026-12-13T12:00:00Z", "Allinne", aviso);
+  assert.match(csv, /\r\nAviso;O caso não cabe inteiro nesta linha: do registo da equipe, mostram-se as 500 entradas mais recentes de 812\. As mais antigas ficam de fora\.\r\n/);
+  assert.doesNotMatch(csvDoCaso("VN-CT-11281A61", [], "2026-12-13T12:00:00Z", "Allinne"), /Aviso;/);
+  const p = readFileSync(new URL("../../app/(dashboard)/admin/rasto/page.tsx", import.meta.url), "utf8");
+  assert.match(p, /data-testid="rasto-cortado"/);
+  const r = readFileSync(new URL("../../app/api/admin/rasto/[id]/exportar/route.ts", import.meta.url), "utf8");
+  assert.match(r, /csvDoCaso\(ref, eventosDoCaso\(caso\), agora, [^\n]*, avisoDeCorte\(caso\.cortes\)\)/);
 });
