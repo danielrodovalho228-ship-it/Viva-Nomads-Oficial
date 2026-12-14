@@ -8,7 +8,7 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, no
  *   E69. Celular: o "voltar" das subtelas da Conta leva de volta para onde a pessoa estava; aberta direto, para a Conta.
  *        No computador o voltar não aparece.
  *   E70. Pagamentos: foto carregando nos três cartões; cartão "em breve" com "Avise-me quando estiver disponível"
- *        (grava e confirma); o cartão de parceiro é convite com "Cadastrar meu serviço"; "Salvar chave" travado mostra a dica.
+ *        (grava e confirma); sem cartão de parceiro (E1493); "Salvar chave" travado mostra a dica.
  *   E71. Ajuda: "Fale com a Viva" em destaque, com foto e a frase do atendimento; descrições das linhas; "Sair da conta"
  *        dentro do mesmo cartão.
  *   E75. Toda tela da Conta (e o menu do celular) fecha em "Viva Nomads · Uberlândia, MG", sem vão depois.
@@ -85,11 +85,10 @@ test.describe("T402 — Conta leva 2: E68, E69, E70, E71, E75, E76", () => {
     test(`E70 + E75. a ${w} px: Pagamentos com fotos, "em breve" honesto, convite de parceiro e dica do Salvar chave`, async ({ browser }) => {
       const p = await abrir(browser, w, "/dashboard/conta/pagamentos");
       await p.getByTestId("conta-pagamentos").waitFor({ timeout: 20_000 });
-      for (const c of ["conta-pix", "conta-pag-morador", "conta-pag-parceiro"]) await fotoCarregou(p, c);
+      // Asserção alterada (E1493, 14/12): sem o cartão do parceiro (mockup perfil-07); as fotos dos dois cartões do desenho.
+      for (const c of ["conta-pix", "conta-pag-morador"]) await fotoCarregou(p, c);
       await expect(p.getByTestId("conta-cartao-em-breve")).toHaveText("Pagamento com cartão: em breve.");
-      await expect(p.getByTestId("conta-parceiro-nota")).toHaveText("Ofereça serviços para moradores e proprietários e receba direto.");
-      await expect(p.getByTestId("conta-parceiro-botao")).toHaveText("Cadastrar meu serviço");
-      await expect(p.getByTestId("conta-parceiro-botao")).toHaveAttribute("href", "/dashboard/parceiro");
+      await expect(p.getByTestId("conta-pag-parceiro")).toHaveCount(0);
       await expect(p.getByTestId("conta-pix-salvar")).toBeDisabled();
       await expect(p.getByTestId("conta-pix-dica")).toHaveText("Preencha a chave para salvar.");
       await p.getByTestId("conta-pix-chave").fill("rui@exemplo.com");

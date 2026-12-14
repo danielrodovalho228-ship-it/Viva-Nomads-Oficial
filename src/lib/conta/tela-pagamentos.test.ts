@@ -44,13 +44,13 @@ test("a coluna não alarga com chave Pix longa (390 px sem rolagem lateral)", ()
   assert.match(tela, /mt-4 grid grid-cols-\[minmax\(0,1fr\)\] gap-3/);
 });
 
-test("E70: três cartões com a foto do acervo (padrão dos Papéis); o do parceiro fala em taxa de serviço e faz ponte", async () => {
+// Asserção alterada (E1493, 14/12): eram três cartões com o do parceiro (E70); o mockup perfil-07 tem dois, o do parceiro sai.
+test("E70 + E1493: os dois cartões do desenho com a foto do acervo (padrão dos Papéis); sem cartão do parceiro", async () => {
   const tela = ler("src/components/account/pagamentos-conta.tsx");
-  for (const k of ["proprietario", "morador", "parceiro"]) assert.match(tela, new RegExp(`<CartaoComFoto foto=\\{PHOTOS\\.pagamentos\\.${k}\\}`), k);
-  assert.match(tela, /href="\/dashboard\/parceiro"/);
+  for (const k of ["proprietario", "morador"]) assert.match(tela, new RegExp(`<CartaoComFoto foto=\\{PHOTOS\\.pagamentos\\.${k}\\}`), k);
+  assert.doesNotMatch(tela, /PHOTOS\.pagamentos\.parceiro|href="\/dashboard\/parceiro"/);
   const t = await import("./tela-pagamentos.ts");
-  assert.match(t.NOTA_PARCEIRO, /90%/);
-  assert.match(t.NOTA_PARCEIRO, /taxa de serviço/);
-  for (const x of [t.NOTA_PARCEIRO, t.CONVITE_PARCEIRO, t.CARTAO_EM_BREVE, t.AVISE_CARTAO]) assert.doesNotMatch(x, /comiss|h[oó]spede|reserva/i);
+  assert.ok(!("NOTA_PARCEIRO" in t) && !("CONVITE_PARCEIRO" in t));
+  for (const x of [t.CARTAO_EM_BREVE, t.AVISE_CARTAO]) assert.doesNotMatch(x, /comiss|h[oó]spede|reserva/i);
   assert.equal(t.DICA_SALVAR_CHAVE, "Preencha a chave para salvar.");
 });

@@ -84,7 +84,10 @@ test.describe("T399 — E100 (câmera na vista inicial) e E70 (bloco do dono em 
     await mor.goto("/dashboard/conta/pagamentos", { waitUntil: "domcontentloaded" });
     await expect(mor.getByTestId("conta-pagamentos")).toBeVisible({ timeout: 30_000 });
     await mor.waitForTimeout(2_000);
-    await expect(mor.getByTestId("conta-pix")).toHaveCount(0);
+    // Asserção alterada (E1493, 14/12): era toHaveCount(0); a chave Pix é de toda a conta (os dois papéis ao mesmo tempo),
+    // o que fica só para quem tem anúncio é o Plano do dono.
+    await expect(mor.getByTestId("conta-pix")).toBeVisible();
+    await expect(mor.getByTestId("conta-plano-gestor")).toHaveCount(0);
     await mor.context().close();
   });
 });
