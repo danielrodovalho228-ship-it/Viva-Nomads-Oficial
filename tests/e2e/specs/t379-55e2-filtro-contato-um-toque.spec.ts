@@ -69,6 +69,8 @@ test.describe("T379 — 55-E2: filtro de contato bloqueando de verdade e o 1 toq
   test("0. o dono cria a resposta rápida de teste pela tela", async ({ browser }) => {
     const p = await entrar(browser, dono.email, senha);
     await p.goto("/dashboard/respostas-rapidas", { waitUntil: "domcontentloaded" });
+    // ASSERÇÃO ALTERADA (F0-4, Pista 4, 14/12): a tela abre na lista; o formulário abre com "Nova resposta rápida".
+    await p.getByTestId("resposta-nova").click({ timeout: 30_000 });
     await expect(p.getByText("Telefone, e-mail, link de WhatsApp, rede social ou documento não podem ir no texto: a conversa fica registrada na Viva.")).toBeVisible();
     await p.getByTestId("resposta-titulo").fill(RESPOSTA.titulo);
     await p.getByTestId("resposta-texto").fill(RESPOSTA.texto);
