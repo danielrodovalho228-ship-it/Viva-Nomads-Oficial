@@ -17,7 +17,8 @@ test("os três tipos e os três canais na ordem do desenho", () => {
 test("vocabulário: sem check-in, check-out, reserva nem viagens", () => {
   const textos = [...TIPOS_AVISO, ...CANAIS_AVISO].map((t) => `${t.titulo} ${t.texto}`).join(" ");
   assert.doesNotMatch(textos, /check-in|check-out|reserva|viage|acomoda|hósped|temporada/i);
-  assert.match(textos, /conferência de entrada e de saída/);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz vistoria de entrada e de saída.
+  assert.match(textos, /vistoria de entrada e de saída/);
   assert.match(textos, /imóveis mobiliados/);
 });
 

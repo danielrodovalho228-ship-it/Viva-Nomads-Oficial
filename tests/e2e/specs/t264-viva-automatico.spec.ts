@@ -419,7 +419,6 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     }
     expect(pedido, "a conferência fechada gera a manutenção").not.toBeNull();
     expect(pedido!.aguardando_dono).toBe(true);
-    // Asserção alterada (Gerente, 14/12/2026: nas automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22).
     expect(pedido!.descricao).toContain("Reparos apontados na vistoria de saída:\n- Banheiro: Torneira pingando (1 foto)");
 
     // O parceiro ainda não vê; o dono confirma pelo cartão "Depois da saída".
@@ -430,7 +429,8 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     await d.goto(`/dashboard/estadia/${ids.contrato}`, { waitUntil: "domcontentloaded" });
     await d.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     const cartao = d.getByTestId("estadia-depois-da-saida");
-    await expect(cartao).toContainText("Reparo depois da conferência");
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes "Reparo depois da conferência".
+    await expect(cartao).toContainText("Reparo depois da vistoria");
     await expect(cartao).toContainText("Espera a sua confirmação");
     await d.setViewportSize({ width: 390, height: 844 });
     await semRolagemLateral(d);

@@ -32,9 +32,10 @@ test("a frase diz o que a conta faz: 31 dias → metade do aluguel da estadia; e
 });
 
 test("a nota da linha 'Caução' do anúncio diz a regra decidida, não '50% do valor de cada bloco'", () => {
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes "após a conferência de saída".
   assert.equal(
     NOTA_CAUCAO,
-    "50% do aluguel da estadia, no máximo 3 vezes o valor mensal no contrato. Paga direto ao proprietário e devolvida no fim, após a conferência de saída. A Viva não recebe nem segura esse dinheiro.",
+    "50% do aluguel da estadia, no máximo 3 vezes o valor mensal no contrato. Paga direto ao proprietário e devolvida no fim, após a vistoria de saída. A Viva não recebe nem segura esse dinheiro.",
   );
   assert.ok(NOTA_CAUCAO.startsWith(REGRA_CAUCAO));
   assert.doesNotMatch(NOTA_CAUCAO, /de cada bloco/);
@@ -52,7 +53,7 @@ test("a página Caução do painel e o llms.txt dizem a mesma regra, da mesma fo
   assert.match(painel, /\{REGRA_CAUCAO_FRASE\}/);
   assert.doesNotMatch(painel, /% de cada bloco/);
   const llms = llmsFullTxt("https://exemplo.test");
-  // Asserção alterada (Gerente, 14/12/2026: no llms.txt a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22).
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o llms.txt diz vistoria de saída.
   assert.ok(llms.includes(`- Caução: ${REGRA_CAUCAO}; volta no fim, depois da vistoria de saída.`));
   // ORDEM-DUET-1826 (asserção alterada, declarada): o llms.txt traz a resposta do assistente, que diz agora "paga à vista,
   // no início de cada bloco" (o momento do pagamento, texto do coordenador). O que fica proibido é a regra antiga,

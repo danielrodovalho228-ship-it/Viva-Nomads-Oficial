@@ -15,7 +15,7 @@ const PROIBIDAS = /comiss[ãa]o|aluguel/i;
 test("saída (3 dias): imóvel, data e horário da saída no assunto, no corpo e no bloco", () => {
   const c = corpoAutomacao("saida_lembrete", { imovel: IMOVEL, data: "2026-11-03", horario: "11:00:00" });
   assert.equal(c.subject, "Saída de Apto Santa Mônica em 03/11");
-  // Asserção alterada (Gerente, 14/12/2026: nas automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22).
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz vistoria de saída.
   assert.equal(c.body("Lara"), "Olá Lara, a saída de Apto Santa Mônica é em 03/11/2026 (até as 11:00). Combine a vistoria de saída pela plataforma.");
   assert.deepEqual(c.linhas, [
     { rotulo: "Imóvel", valor: "Apto Santa Mônica · Santa Mônica, Uberlândia" },

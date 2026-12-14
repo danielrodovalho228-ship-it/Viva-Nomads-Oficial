@@ -136,7 +136,8 @@ test("itens 3 e 5: modelo único, um botão, nenhum endereço cru, links com ró
 });
 
 test("vocabulário: sem 'aluguel', 'comissão', 'intermediação', 'vistoria'; Caução com maiúscula no texto novo", () => {
-  const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|vistoria|temporada|\[TESTE\]|✅/i;
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" sai; "conferência" no sentido da vistoria entra.
+  const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|temporada|\[TESTE\]|✅/i;
   for (const e of todos) {
     // Asserção alterada (Gerente, 14/12/2026: nos e-mails das automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22); "vistoria de saída" é a única "vistoria" aceite aqui.
     assert.doesNotMatch(`${e.assunto} ${visivel(e.html)}`.replace(/[Vv]istoria de saída/g, ""), PROIBIDAS, e.chave);

@@ -56,11 +56,11 @@ test("textos seguem o vocabulário da Viva (sem aluguel, comissão, vistoria, te
   for (const t of tipos) {
     const txt = detalheAutomacao(t, { imovel: "Apartamento no Centro", fim: "2026-11-04", dias: 3 });
     assert.ok(txt.length > 20, t);
-    // Asserção alterada (Gerente, 14/12/2026: nas automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22); "vistoria de saída" é a única "vistoria" aceite aqui.
-    assert.doesNotMatch(txt.replace(/vistoria de saída/g, ""), /alugu|comiss|corretag|intermedi|vistoria|temporada|hóspede/i, t);
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a guarda passa a barrar "conferência" no sentido da vistoria.
+    assert.doesNotMatch(txt, /alugu|comiss|corretag|intermedi|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|temporada|hóspede/i, t);
   }
   assert.match(detalheAutomacao("saida_lembrete", { fim: "2026-11-04" }), /04\/11\/2026/);
-  assert.match(detalheAutomacao("saida_lembrete", {}), /vistoria de saída/);
+  assert.match(detalheAutomacao("saida_lembrete", {}), /vistoria de saída/); // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes /conferência de saída/.
 });
 
 test("cron de automações só envia de verdade com AUTOMACOES_ATIVO=1 (trava do Moacir, #658)", () => {

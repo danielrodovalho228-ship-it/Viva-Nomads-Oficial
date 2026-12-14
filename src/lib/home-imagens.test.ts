@@ -36,12 +36,12 @@ test("H3: faixa de confiança tem os 4 selos reais, sem citar lei", () => {
   assert.doesNotMatch(home, /art\. ?48|8\.245/i);
 });
 
-test("H1: 4 passos, o 4º é Vistoria de entrada (a única 'vistoria' da home)", () => {
-  // Asserção alterada (decisão do Gerente de 14/12/2026, prova das 18h: na home a palavra passa a "vistoria", pela regra CK-22 estendida).
+// ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o nome do teste segue a regra nova.
+test("H1: 4 passos, o 4º é Vistoria de entrada (nunca conferência)", () => {
   assert.match(home, /Do anúncio ao contrato em 4 passos/);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o 4º passo da home diz Vistoria de entrada.
   assert.match(home, /title="Vistoria de entrada"/);
-  assert.doesNotMatch(home.replace('title="Vistoria de entrada"', ""), /vistoria/i);
-  assert.doesNotMatch(home, /Confer[êe]ncia de entrada/);
+  assert.doesNotMatch(home, /confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)/i); // ASSERÇÃO ALTERADA: antes /vistoria/i.
 });
 
 test("QA do Muse: nenhum \"Foto do passo em breve\" na home", () => {

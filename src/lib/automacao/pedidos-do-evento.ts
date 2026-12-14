@@ -32,7 +32,7 @@ export type Gatilho = "saida_limpeza" | "saida_lavanderia" | "reparo_manutencao"
 export const ROTULO_GATILHO: Record<Gatilho, string> = {
   saida_limpeza: "Limpeza na saída",
   saida_lavanderia: "Lavanderia na saída",
-  reparo_manutencao: "Reparo depois da conferência",
+  reparo_manutencao: "Reparo depois da vistoria",
 };
 
 /** A limpeza (e a lavanderia) é pedida/avisada 5 dias antes da saída; as sugestões ao morador, 7 dias antes. */

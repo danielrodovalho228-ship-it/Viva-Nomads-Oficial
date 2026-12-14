@@ -72,7 +72,7 @@ test("manutenção só com item 'precisa de reparo', sempre confirmar, com itens
   assert.ok(r[0].tipo === "criar");
   assert.equal(r[0].aguardandoDono, true, "custo varia: sempre confirmar");
   assert.equal(r[0].chave, "im1:manutencao:ct1:reparo");
-  // Asserção alterada (Gerente, 14/12/2026: nas automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22).
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz vistoria de saída.
   assert.equal(r[0].descricao, "Reparos apontados na vistoria de saída:\n- Banheiro: Torneira pingando (2 fotos)\n- Quarto: Porta raspando");
 });
 

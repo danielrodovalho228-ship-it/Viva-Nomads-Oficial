@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PARTE = { proprietario: "Proprietário", inquilino: "Inquilino" } as const;
-const TIPO = { entrada: "Conferência de entrada", saida: "Conferência de saída" } as const;
+const TIPO = { entrada: "Vistoria de entrada", saida: "Vistoria de saída" } as const;
 
 /**
  * Admin › contrato, SÓ LEITURA (Prompt 35B, F5). A guarda é no servidor: ehAdmin (com AAL2) antes de qualquer
@@ -149,14 +149,14 @@ export default async function AdminContratoPage({ params }: { params: Promise<{ 
         </ul>
       </Panel>
 
-      <Panel title="Conferências" className="mt-4" data-testid="admin-contrato-conferencias">
+      <Panel title="Vistorias" className="mt-4" data-testid="admin-contrato-conferencias">
         {c.prazoEntradaEm && (
           <p className="mb-3 text-sm text-muted" data-testid="admin-conferencia-prazo" data-prazo={c.prazoEntradaEm}>
-            Prazo da conferência de entrada: {textoPrazoConferencia(c.prazoEntradaEm)}.
+            Prazo da vistoria de entrada: {textoPrazoConferencia(c.prazoEntradaEm)}.
           </p>
         )}
         {c.conferencias.length === 0 ? (
-          <p className="text-sm text-muted">Nenhuma conferência aberta.</p>
+          <p className="text-sm text-muted">Nenhuma vistoria aberta.</p>
         ) : (
           <div className="grid gap-4">
             {c.conferencias.map((conf) => (
@@ -211,7 +211,7 @@ function ConferenciaBloco({ conf }: { conf: ConferenciaAdmin }) {
         );
       })}
       <ul className="mt-3 space-y-1 text-sm text-ink" data-testid={`admin-conferencia-${conf.tipo}-respostas`}>
-        {conf.respostas.length === 0 && <li className="text-muted" data-testid={`admin-conferencia-${conf.tipo}-sem-resposta`}>Nenhuma das partes respondeu a esta conferência ainda.</li>}
+        {conf.respostas.length === 0 && <li className="text-muted" data-testid={`admin-conferencia-${conf.tipo}-sem-resposta`}>Nenhuma das partes respondeu a esta vistoria ainda.</li>}
         {conf.respostas.map((r) => (
           <li key={r.parte} className="break-words">
             {PARTE[r.parte]} {r.decisao === "confirmou" ? "confirmou" : "contestou"} em {dataHoraBRT(r.em, { semEtiqueta: true })}
