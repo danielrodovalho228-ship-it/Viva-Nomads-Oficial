@@ -65,6 +65,9 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
   test.beforeAll(async () => {
     ids.tres = await criarConta(tres, senha);
     ids.morador = await criarConta(morador, senha);
+    // Asserção alterada (E1486 peça 5, 14/12): sem nada, o morador vê o Início vazio do mockup 4A/4B, sem o guia; o morador
+    // desta conferência guarda uma busca (o 1º passo), para o guia "Para encontrar seu imóvel" aparecer. Antes: conta nova.
+    { const { error } = await adm().from("buscas_salvas").insert({ usuario_id: ids.morador, parametros: "local=Uberl%C3%A2ndia", resumo: "Uberlândia" }); if (error) throw error; }
     ids.imovel = await criarImovelPronto(ids.tres, TITULO, { ativo: true });
     const { error } = await adm()
       .from("parceiros")

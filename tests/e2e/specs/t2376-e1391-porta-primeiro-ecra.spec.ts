@@ -5,7 +5,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   T2376 — E1391 (lote 1, a porta): a regra do Daniel — "Publicar pedido de moradia" (a secção "Peça na Viva") sempre
   visível no ecrã principal. A trava MEDE a posição do botão no primeiro ecrã do Início, a 390 e a 1280, nos estados em
   que a ronda a viu descer abaixo da dobra:
-    • morador recém-chegado: primeiros passos ("Para encontrar seu imóvel") + convite da foto;
+    • morador recém-chegado: o Início vazio (E1486 peça 5) + convite da foto;
     • morador com decisões pendentes (duas ofertas recebidas no pedido) + convite da foto;
     • proprietário recém-chegado: os primeiros passos dentro do bloco principal + convite da foto;
     • proprietário com decisão pendente (pedido compatível avisado) + convite da foto.
@@ -102,9 +102,11 @@ test.describe("T2376 — E1391: a porta Publicar pedido no primeiro ecrã do In�
 
   const curto = { timeout: 5_000 };
   for (const largura of [390, 1280]) {
-    test(`morador recém-chegado (primeiros passos + convite da foto), a ${largura}`, async () => {
+    test(`morador recém-chegado (o Início vazio + convite da foto), a ${largura}`, async () => {
       await portaNoPrimeiroEcra(paginas.moradorNovo, largura, async (p) => {
-        await expect(p.getByText("Para encontrar seu imóvel")).toBeVisible(curto);
+        // Asserção alterada (E1486 peça 5, 14/12): o morador sem nada vê o Início vazio do mockup 4A/4B (a cena, a frase e
+        // os dois caminhos); a porta Publicar pedido de moradia é um deles. Antes: os primeiros passos "Para encontrar seu imóvel".
+        await expect(p.getByTestId("inicio-morador-vazio")).toContainText("Ainda não tem nada por aqui", curto);
         await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
       });
     });
