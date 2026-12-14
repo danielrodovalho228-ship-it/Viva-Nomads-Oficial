@@ -29,6 +29,7 @@ export const AGENDA_TESTE = {
   "contratos-sem-taxa": "21 * * * *",
   "assinatura-entrada": "36 * * * *",
   "devolucao-caucao": "49 * * * *",
+  "documentos-pagamentos": "53 10 * * *",
 };
 
 /**

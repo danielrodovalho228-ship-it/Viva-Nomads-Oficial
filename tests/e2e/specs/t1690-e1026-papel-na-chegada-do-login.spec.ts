@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
+import { abrirMenu, faixa } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
 /*
@@ -12,20 +13,22 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
     3) sem atraso nenhum, a tela aberta logo depois do login nasce certa mesmo quando a leitura do perfil da chegada
        terminou sem ser aplicada (o modo mudou no meio) — o caminho que fazia o t886 falhar às vezes.
   O t886 cobre as cargas seguintes das telas da Conta; este cobre o intervalo logo depois do login, que ele não mede.
+  E1427 (menu único, 11/12): a faixa de cima é a MESMA para todos os papéis (sino · nome · foto · ≡) — o cabeçalho já não
+  pode nascer "do dono". O que segue o papel desde o 1º quadro é a barra de baixo do celular (data-papel) e, no menu, o grupo
+  "Meu trabalho de avaliador". A 390 px confere-se a barra (nunca a do dono); a 1280 px, a faixa e o grupo do avaliador.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const pessoa = { email: `chegada.t1690.${sufixo}@lab.vivanomads.test`, nome: "Paula Parceira", role: "owner" as const };
 const ids: Record<string, string> = {};
 
-/** Anota, desde o 1º quadro de cada carga, os papéis que o cabeçalho mostrou (topo do computador e sino do celular). */
+/** Anota, desde o 1º quadro de cada carga, os papéis que a barra de baixo mostrou (E1427: a faixa não tem papel). */
 async function anotarPapeis(ctx: BrowserContext) {
   await ctx.addInitScript(() => {
     const g = window as unknown as { __papeis: string[] };
     g.__papeis = [];
     const anota = () => {
-      for (const e of document.querySelectorAll<HTMLElement>("header[data-papel]")) if (e.offsetParent) g.__papeis.push(`topo:${e.dataset.papel}`);
-      for (const e of document.querySelectorAll<HTMLElement>('[data-testid^="sino-"][data-testid$="-celular"]')) if (e.offsetParent) g.__papeis.push(`sino:${e.dataset.testid}`);
+      for (const e of document.querySelectorAll<HTMLElement>('nav[data-testid="mu-barra"][data-papel]')) if (e.offsetParent) g.__papeis.push(`barra:${e.dataset.papel}`);
     };
     new MutationObserver(anota).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-papel", "data-testid"] });
   });
@@ -53,28 +56,33 @@ test.describe("T1690 — o cabeçalho do parceiro logo depois do login (E1026)",
     await apagarContas([ids.pessoa]);
   });
 
-  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-  for (const w of [768, 1280] as const) {
+  // Asserção alterada (E1404, 11/12): 768 em vez de 390 (o celular não tinha topo). Asserção alterada (E1427, menu único):
+  // a faixa existe em todas as larguras e é igual para todos os papéis; a 390 px o papel lê-se na barra de baixo (a do
+  // parceiro, nunca a do dono), a 1280 px na faixa (presente) e no grupo do avaliador dentro do menu.
+  for (const w of [390, 1280] as const) {
     const cabecalhoDoParceiro = (p: import("@playwright/test").Page) =>
-      w === 1280 ? p.getByTestId("topo-parceiro").getByTestId("sino-parceiro") : p.getByTestId("topo-celular").getByTestId("sino-parceiro-celular");
+      w === 1280 ? faixa(p) : p.locator('nav[data-testid="mu-barra"][data-papel="parceiro"]:visible').first();
     const deOutroPapel = async (p: import("@playwright/test").Page) => {
       const vistos = [...new Set(await p.evaluate(() => (window as unknown as { __papeis: string[] }).__papeis))];
-      return vistos.filter((v) => !v.endsWith("parceiro") && !v.endsWith("parceiro-celular"));
+      return vistos.filter((v) => !v.endsWith(":parceiro"));
     };
 
     test(`a ${w} px: a página de chegada do login nasce com o cabeçalho do parceiro`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       await anotarPapeis(ctx);
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
       await expect(cabecalhoDoParceiro(p), "cabeçalho do parceiro na chegada").toBeVisible({ timeout: 30_000 });
       await p.waitForTimeout(2500);
       expect(await deOutroPapel(p), `chegada do login (${new URL(p.url()).pathname}): cabeçalho de outro papel`).toEqual([]);
+      // O menu da conta parceira traz o trabalho de avaliador (a mesma lista no celular e no computador).
+      await abrirMenu(p);
+      await expect(p.getByTestId("mu-grupo-avaliador"), "o menu tem o trabalho de avaliador").toBeVisible();
       await p.screenshot({ path: `tests/laboratorio/saida/t1690-chegada-${w}.png` });
       await ctx.close();
     });
 
     test(`a ${w} px: com a leitura do perfil atrasada, a tela aberta logo depois do login nasce certa`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       await anotarPapeis(ctx);
       // Só as leituras que o NAVEGADOR faz do perfil atrasam; o servidor lê o banco por dentro.
       await ctx.route("**/rest/v1/profiles*", async (rota) => {
@@ -94,7 +102,7 @@ test.describe("T1690 — o cabeçalho do parceiro logo depois do login (E1026)",
       // null para o do servidor no meio, e o AuthProvider toma isso por troca da pessoa. O navegador fica a guardar "não é
       // parceiro", e a tela seguinte não pode acreditar nisso. Acontece numa parte das vezes (4 em 24 no laboratório, com a
       // 1ª versão desta correção); por isso o caso roda sem atraso nenhum, como o t886 faz, e conta com as repetições.
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       await anotarPapeis(ctx);
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
       await p.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });

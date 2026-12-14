@@ -1,4 +1,4 @@
-import { horaDeEntrada } from "@/lib/data/janela-conferencia";
+import { horaDeEntrada, horaDeSaida } from "@/lib/data/janela-conferencia";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notifications";
@@ -69,6 +69,8 @@ export async function GET(request: Request) {
         // E1089: a linha "Saída" do e-mail é o dia da SAÍDA (o dia seguinte à última noite gravada).
         saida: saidaPeloFim(blocos.map((b) => b.fim).sort().at(-1)) || null,
         horarioEntrada,
+        // E1240, fatia 2: a hora de saída das instruções do contrato; sem ela, a combinar.
+        horarioSaida: await horaDeSaida(admin, c.id),
       };
       for (const uid of [donoId, c.tenant_id as string]) {
         if (!uid) continue;

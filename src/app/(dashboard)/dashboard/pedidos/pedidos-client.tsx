@@ -47,6 +47,7 @@ import {
   textoQuartos,
 } from "@/lib/pedidos/campos";
 import { TEXTO_LIMITE, TEXTO_LIMITE_CHEIO, podePublicarOutro } from "@/lib/pedidos/vida-pedido";
+import { linhaDoAndamento, TEXTO_COMO_FUNCIONA_SINO } from "@/lib/pedidos/meus-pedidos-menu";
 
 /* Tipos frouxos (as linhas vêm do Supabase). */
 type Pedido = {
@@ -66,6 +67,8 @@ type Pedido = {
   expira_em: string;
   /** E1418 F2 (0410): quando foi pausado (o pausado conta para o limite nos primeiros 7 dias). */
   pausado_em?: string | null;
+  /** Menu tela 4: quantas casas combinavam no último cálculo do banco (ao publicar, ao editar, no recálculo). */
+  compativeis_ao_publicar?: number | null;
   bairros?: string[] | null;
   quartos_min?: number | null;
   necessidades?: string[] | null;
@@ -79,6 +82,7 @@ type Pedido = {
 type Resposta = {
   id: string;
   pedido_id: string;
+  proprietario_id: string;
   imovel_id: string;
   mensagem: string | null;
   status: string;
@@ -151,9 +155,13 @@ export function PedidosClient({
       />
 
       {visiveis.length > 0 && (
-        <p className="mb-4 text-sm text-muted" data-testid="pedidos-limite">
-          {temVaga ? TEXTO_LIMITE : TEXTO_LIMITE_CHEIO}
-        </p>
+        // Menu tela 4: o limite e o sino num bloco só, "Como funciona".
+        <div className="mb-4 rounded-xl border border-line bg-white p-3 text-sm" data-testid="pedidos-como-funciona">
+          <p className="font-medium text-ink">Como funciona</p>
+          <p className="mt-1 text-muted" data-testid="pedidos-limite">
+            {temVaga ? TEXTO_LIMITE : TEXTO_LIMITE_CHEIO} {TEXTO_COMO_FUNCIONA_SINO}
+          </p>
+        </div>
       )}
       {aviso && (
         <p role="status" className="mb-4 rounded-lg bg-sage-100 px-3 py-2 text-sm text-forest" data-testid="pedidos-aviso">
@@ -172,6 +180,7 @@ export function PedidosClient({
         <div className="space-y-4">
           {visiveis.map((p) => {
             const rs = respostasPorPedido(p.id);
+            const andamento = linhaDoAndamento(p, rs);
             const expira = Date.parse(p.expira_em);
             const pertoDeVencer = p.status === "ativo" && expira > agora && expira - agora <= DIAS_AVISO_RENOVAR * 86_400_000;
             const extras = [...textoNecessidades(p.necessidades), textoInternetPedido(p.internet_min_mbps), p.pets ? textoPortePet(p.porte_pet) : null, p.criancas ? "Com crianças" : null].filter(Boolean);
@@ -211,6 +220,12 @@ export function PedidosClient({
                       {textoFaixaValor(p.orcamento_min, p.orcamento_mensal)}/mês
                     </p>
                     {extras.length > 0 && <p className="mt-1 text-xs text-muted">{extras.join(" · ")}</p>}
+                    {/* Menu tela 4: as casas que combinam e os proprietários que convidaram (só no pedido ativo). */}
+                    {andamento && (
+                      <p className="mt-1 text-sm font-medium text-forest" data-testid="meu-pedido-andamento">
+                        {andamento}
+                      </p>
+                    )}
                     {/* E371: destino, transporte e tempo até lá (antes só estavam no formulário). */}
                     {textoDestinoPedido(p.destino) && (
                       <p className="mt-1 text-sm text-ink" data-testid="meu-pedido-destino">

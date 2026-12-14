@@ -154,9 +154,10 @@ test("E251 (b): cada grupo feito da lista de conferência tem 'Editar' que volta
   // linha "Editar" dos feitos — voltam-se pela barra do topo); o pendente segue com "Resolver", menos o próprio Passo 10.
   const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
   assert.doesNotMatch(revisar, /conferencia-editar-/);
-  assert.match(revisar, /\.filter\(\(e\) => e\.faltam\.length > 0\)/);
-  assert.match(revisar, /const pendente = e\.n !== 10 \? primeiroPendente\(e\.n\) : undefined;/);
-  assert.match(revisar, /data-testid=\{`conferencia-resolver-\$\{e\.id\}`\}/);
+  // Asserção alterada (etapa 10: um "Resolver" por item, também no Passo 10 — desce ao bloco —, 11/12). O primeiro de cada
+  // passo de 1 a 9 guarda o nome de antes (conferencia-resolver-<passo>).
+  assert.match(revisar, /\.filter\(\(g\) => g\.itens\.length > 0\)/);
+  assert.match(revisar, /data-testid=\{e\.n !== 10 && k === 0 \? `conferencia-resolver-\$\{e\.id\}` : `revisao-resolver-\$\{i\.key\}`\}/);
 });
 
 test("varredura 31/10: o motivo do Publicar travado aparece inteiro (quebra a linha, não corta com reticências)", () => {
