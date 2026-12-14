@@ -377,6 +377,18 @@ html[data-app] main[data-tela-aba] h1[data-titulo-pagina] {
   white-space: nowrap;
   border: 0;
 }
+/* F0-3 (Pista 4, 14/12; mockup ferramentas-proprietario, .ttl e .card): dentro das ferramentas, o título com 22 px e
+   peso 800, e os cartões (Panel) com raio 16, sem contorno e com a sombra do mockup. Só debaixo de /dashboard/ferramentas/. */
+main[data-ferramenta] h1[data-titulo-pagina] {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+main[data-ferramenta] [data-cartao] {
+  border-color: transparent;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(20, 50, 40, 0.06);
+}
 /* A barra inferior do app aparece em qualquer largura dentro do app. */
 html[data-app] .vn-tabbar {
   display: block !important;

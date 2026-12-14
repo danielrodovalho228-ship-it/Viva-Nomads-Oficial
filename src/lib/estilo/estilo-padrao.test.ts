@@ -254,8 +254,13 @@ test("tokens: uma cor de marca, neutros, três raios, uma sombra e pesos 400/600
   assert.match(tema, /--shadow-flutuante: [^;]+;/);
   for (const peso of ["bold", "extrabold", "black"]) assert.match(tema, new RegExp(`--font-weight-${peso}: 600;`));
   // Nenhuma sombra de CSS solto além do "none" (o popup do mapa zera a moldura do Leaflet/Mapbox).
+  // ASSERÇÃO ALTERADA (F0-3, decisão do Gerente de 14/12: nas ferramentas vale o mockup aprovado — peso 800, raio 16 e a
+  // sombra do mockup). A única sombra solta a mais é a dos cartões das ferramentas, e só debaixo de main[data-ferramenta].
   const sombras = [...css.matchAll(/box-shadow:\s*([^;]+);/g)].map((m) => m[1].trim());
-  assert.deepEqual([...new Set(sombras)], ["none"]);
+  assert.deepEqual([...new Set(sombras)], ["0 2px 10px rgba(20, 50, 40, 0.06)", "none"]);
+  const regraFerramenta = css.match(/main\[data-ferramenta\] \[data-cartao\] \{[^}]*\}/)?.[0] ?? "";
+  assert.match(regraFerramenta, /box-shadow: 0 2px 10px rgba\(20, 50, 40, 0\.06\);/);
+  assert.equal(css.split("0 2px 10px rgba(20, 50, 40, 0.06)").length - 1, 1, "a sombra do mockup só nos cartões das ferramentas");
   // Teto de tamanho: hero até 40 px, títulos de seção até 28 px.
   assert.match(css, /\.display-xl \{\s*font-size: clamp\([^,]+, [^,]+, 2\.5rem\);/);
   assert.match(css, /\.display-lg \{\s*font-size: clamp\([^,]+, [^,]+, 1\.75rem\);/);

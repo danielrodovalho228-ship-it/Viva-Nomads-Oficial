@@ -2,7 +2,8 @@
   Pista 4, ronda F0 de 14/12 (comentário 7683104541 no #4685), cabeça f4c8c9e7c: as linhas F0-1 a F0-6 e a tela 18.
    F0-1 os porquês (sr-only) dos passos fechados do Fechamento escapavam à faixa com rolagem e alargavam a página a 390;
    F0-2 o demo do Fechamento mostrava "← Voltar" e "← Interessados" seguidos;
-   F0-3 (h1 22/800, cartões raio 16 com sombra, voltar #177245/700) fica fora: conflita com os tokens da casa (Prompt 45);
+   F0-3 nas ferramentas (decisão do Gerente, 14/12: vale o mockup — peso 800, raio 16 e a sombra do mockup): h1 22 px/800,
+   cartões com raio 16, sem contorno e com a sombra, e o voltar #177245 (o "bold" da casa é 600: a classe é a do 600);
    F0-4 Respostas rápidas abre na lista e em "Nova resposta rápida", nunca com o formulário de saída;
    F0-5 Garantia e Mensagens sem o estado vazio ilustrado; a Garantia das ferramentas sem "Como funciona a caução";
    F0-6 no computador, o cartão sozinho de um grupo fica numa coluna (a grade do mockup é 1fr 1fr);
@@ -12,6 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { formularioAberto } from "./respostas-tela.ts";
+import { paginaDeFerramenta } from "../../config/ferramentas-dono.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const ler = (p: string) => readFileSync(p, "utf8");
@@ -30,9 +32,19 @@ test("F0-2 o demo do Fechamento recebe o mesmo voltar do assistente (um voltar s
   assert.match(c, /if \(demo\) return <ClosingFlow ctx=\{SAMPLE_CTX\} demo voltar=\{voltarDoAssistente\(pathname\)\} \/>;/);
 });
 
-// F0-3 (título 22/800, cartões raio 16 sem contorno com sombra, voltar #177245/700): NÃO aplicado. O sistema de estilo
-// da casa (Prompt 45; src/lib/estilo, globals.css) só admite os pesos 400/600, os raios 8/12/pill e uma sombra — a
-// mesma família do MU-7. Fica para decisão do Gerente; até lá, os tokens da casa.
+test("F0-3 nas ferramentas: o título, os cartões e o voltar na forma do mockup, em toda página de ferramenta", () => {
+  const sh = src("src/components/layout/dashboard-shell.tsx");
+  assert.match(sh, /data-ferramenta=\{paginaDeFerramenta\(pathname\) \? "" : undefined\}/);
+  // A mesma fonte do Voltar e do título: as ferramentas que moram fora de /dashboard/ferramentas/ também contam.
+  for (const p of ["/dashboard/ferramentas", "/dashboard/carteira", "/dashboard/comparar-casas", "/dashboard/ferramentas/ganhos"]) assert.ok(paginaDeFerramenta(p), p);
+  assert.equal(paginaDeFerramenta("/dashboard/garantias"), false);
+  const css = ler("src/app/globals.css");
+  assert.match(css, /main\[data-ferramenta\] h1\[data-titulo-pagina\] \{\s*font-size: 22px;\s*font-weight: 800;\s*line-height: 1\.2;\s*\}/);
+  assert.match(css, /main\[data-ferramenta\] \[data-cartao\] \{\s*border-color: transparent;\s*border-radius: 16px;\s*box-shadow: 0 2px 10px rgba\(20, 50, 40, 0\.06\);\s*\}/);
+  assert.match(src("src/components/dashboard/primitives.tsx"), /<section \{\.\.\.resto\} data-cartao className=/);
+  const v = src("src/components/layout/voltar-painel.tsx");
+  assert.match(v, /text-\[14\.5px\] font-semibold text-\[#177245\] hover:underline" data-testid="voltar-ferramentas"/);
+});
 
 test("F0-4 Respostas rápidas: o formulário só quando se pede ou se edita, mesmo sem nenhuma salva", () => {
   assert.equal(formularioAberto({ pedido: false, editando: false, salvas: 0 }), false);
