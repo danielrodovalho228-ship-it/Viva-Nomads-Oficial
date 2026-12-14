@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
  * Roda depois da migração 0159 (a Action de produção aplica no merge).
  */
 for (const largura of [390, 1280]) {
-  test(`${largura} px: /pedidos/novo convida a deixar interesse em cidade fechada e não em Uberlândia`, async ({ page }) => {
+  test(`${largura} px: /pedidos/novo convida a deixar interesse em cidade fechada e não em Uberlândia @chave-build`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: 900 });
 
     await page.goto("/pedidos/novo?cidade=Goi%C3%A2nia&uf=GO", { waitUntil: "domcontentloaded" });
