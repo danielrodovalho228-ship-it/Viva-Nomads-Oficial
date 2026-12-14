@@ -12,7 +12,7 @@ export const ANCORA_ENQUADRAMENTO = "enquadramento-reforma";
 /** E255 — o aviso (só nos limiares; quem decide é o servidor): leva à conferência, em Ganhos. */
 export function AvisoReforma() {
   return (
-    <Link
+    <Link data-cartao
       href={`/dashboard/ganhos#${ANCORA_ENQUADRAMENTO}`}
       className="flex items-start gap-3 rounded-xl border border-line bg-white p-4 text-sm text-ink hover:border-forest"
       data-testid="aviso-reforma"
@@ -41,7 +41,7 @@ export function EnquadramentoReforma(p: { ano: number; imoveisComContrato: numbe
   });
   const linhas = linhasDoResultado(r);
   return (
-    <section id={ANCORA_ENQUADRAMENTO} className="mt-12 scroll-mt-24 rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="enquadramento-reforma" aria-labelledby="enquadramento-titulo">
+    <section data-cartao id={ANCORA_ENQUADRAMENTO} className="mt-12 scroll-mt-24 rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="enquadramento-reforma" aria-labelledby="enquadramento-titulo">
       <h2 id="enquadramento-titulo" className="font-title text-xl font-semibold text-ink">
         Você entra na regra nova?
       </h2>

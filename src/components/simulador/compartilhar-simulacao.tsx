@@ -118,7 +118,7 @@ export function CompartilharSimulacao({
         </p>
       )}
       {url && (
-        <div className="rounded-xl border border-sage-200 bg-white p-4" role="status">
+        <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" role="status">
           {/* PROPOSTA DE TEXTO (E1362) */}
           <p className="text-sm text-ink">Link só de leitura, com os números e o resultado desta simulação. Não mostra nada da sua conta.</p>
           <p className="mt-2 break-all rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink" data-testid="sim-compartilhar-link">
@@ -141,7 +141,7 @@ export function CompartilharSimulacao({
         </div>
       )}
       {links.length > 0 && (
-        <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-links-lista">
+        <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-links-lista">
           {/* PROPOSTA DE TEXTO (E1362) */}
           <p className="text-sm font-medium text-forest">Seus links compartilhados</p>
           <p className="mt-1 text-xs text-muted">Revogado, o link deixa de abrir para quem o recebeu.</p>
