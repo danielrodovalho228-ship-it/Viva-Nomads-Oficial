@@ -73,6 +73,10 @@ export const INVENTARIO: ItemInventario[] = [
   // E1362 (compartilhamento da simulação): o link só de leitura. A folha não tem dado da pessoa; o autor liga o link à
   // conta só para ele deixar de abrir quando a conta é apagada (a página confere profiles.apagada_em).
   i("simulacoes_compartilhadas", "public.simulacoes_compartilhadas", "token do link, a folha da simulação (números do imóvel, sem dado da pessoa) e o autor", "a pessoa compartilhar a simulação com quem quiser", CONTA, "nada na página pública; com a conta apagada, o link deixa de abrir"),
+  // Segurança F2c (0419): os aparelhos que a conta já usou, os alertas de aparelho novo e a trava do dinheiro.
+  i("aparelhos_conhecidos", "public.aparelhos_conhecidos", "o rótulo dos aparelhos que a conta já usou (navegador e sistema)", "avisar de uma entrada num aparelho novo", CONTA),
+  i("alertas_aparelho", "public.alertas_aparelho", "o aparelho e a hora de cada entrada num aparelho novo, e a resposta (Fui eu / Não fui eu)", "a pessoa confirmar se a entrada foi dela", CONTA),
+  i("travas_dinheiro", "public.travas_dinheiro", "desde quando as mudanças de dinheiro estão paradas", "proteger o dinheiro depois de um \"Não fui eu\"", CONTA),
   i("tenant_verifications", "public.tenant_verifications", "veredito da identidade (CAF: semáforo, confere nome/CPF)", "confiança", CONTA, "só o veredito; a Viva não grava imagem de documento nem selfie"),
   i("messages", "public.messages", "mensagens do chat", "conversa entre as partes", DISPUTA),
   // E445 item 5: foto ou PDF enviado no chat (bucket privado; só as partes abrem, por URL assinada de 10 min).
