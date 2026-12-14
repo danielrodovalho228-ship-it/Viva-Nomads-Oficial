@@ -42,9 +42,10 @@ test("E1421: as telas de fluxo e de detalhe guardam o seu voltar", () => {
 });
 
 test("E1421: o cabeçalho do app diz o nome da aba do papel (Contrato para o morador, Contratos para o dono)", () => {
-  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a tela 7 diz "Meus imóveis" no cabeçalho
-  // (o mockup), e a aba do dono continua "Anúncios" até o Gerente decidir o nome da aba (Dúvidas do PR). Única exceção.
-  for (const { caminho, nome, papel } of telasDeAba()) assert.equal(tituloDaTelaApp(caminho, ABAS[papel]), caminho === "/dashboard/imoveis" ? "Meus imóveis" : nome, `${papel} ${caminho}`);
+  // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026): a exceção da tela 7 (#4738) sai; o cabeçalho volta a
+  // dizer o nome da aba em todas as telas de aba.
+  for (const { caminho, nome, papel } of telasDeAba()) assert.equal(tituloDaTelaApp(caminho, ABAS[papel]), nome, `${papel} ${caminho}`);
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis", ABAS.proprietario), "Meus imóveis");
   assert.equal(tituloDaTelaApp("/dashboard/contratos", ABAS_MORADOR), "Contrato");
   assert.equal(tituloDaTelaApp("/dashboard/contratos", ABAS_PROPRIETARIO), "Contratos");
 });
@@ -109,10 +110,9 @@ test("E1421: o título da página diz o nome da aba do papel", () => {
     // Contratos: a seção do morador mora no contratos-por-modo; a do dono no contratos-client.
     const titulos = caminho === "/dashboard/contratos" && papel === "morador" ? tituloDoMoradorEmContratos() : titulosDaPagina(PAGINAS + arquivo);
     assert.ok(titulos.length > 0, `sem PageTitle em ${arquivo}`);
-    // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a tela 7 chama-se "Meus imóveis" (o mockup), e a aba
-    // do dono continua "Anúncios" até o Gerente decidir o nome da aba (Dúvidas do PR). Única exceção.
-    const esperado = caminho === "/dashboard/imoveis" ? "Meus imóveis" : nome;
-    for (const t of titulos) assert.equal(t, esperado, `${papel} ${arquivo}`);
+    // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026): a exceção da tela 7 (#4738) sai; o título da página
+    // volta a ser o nome da aba em todas as telas de aba.
+    for (const t of titulos) assert.equal(t, nome, `${papel} ${arquivo}`);
   }
 });
 

@@ -189,7 +189,8 @@ for (const largura of LARGURAS) {
 // MENUS-5 (#1392): as abas saem de src/config/abas-painel.ts (fonte única; o teste tests/laboratorio/t262-abas-fonte-unica
 // confere estas listas com ela). O Perfil saiu da barra: a Conta abre no avatar do topo (conta-<papel>-celular).
 const NOMES_MORADOR = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]; // E176 (D1): "Estadia" sempre, com ou sem contrato
-const NOMES_PROPRIETARIO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
+// Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+const NOMES_PROPRIETARIO = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
 const NOMES_PARCEIRO = ["Início", "Pedidos", "Agenda", "Ganhos", "Mensagens"];
 // Asserção alterada (E1404, 11/12): no site, a barra de baixo ganhou a 6ª aba (Conta, no lugar do avatar do topo, que
 // saiu no celular) e, com mais de cinco abas, os nomes curtos ("Chat", "Interesse"). A barra do app segue com as 5 de sempre.
@@ -258,7 +259,7 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
   test.describe("proprietário", () => {
     test.skip(!hasAccount("proprietario"), "sem a conta do proprietário");
     test.use({ storageState: authFile("proprietario") });
-    test("Início · Anúncios · Interessados · Contratos · Mensagens; a Conta no avatar do topo", async ({ page }) => {
+    test("Início · Meus imóveis · Interessados · Contratos · Mensagens; a Conta no avatar do topo", async ({ page }) => {
       await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
       await expect(async () => {
         expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_PROPRIETARIO); // Asserção alterada (E1404, 11/12; E1427: as 5 abas, sem Conta)

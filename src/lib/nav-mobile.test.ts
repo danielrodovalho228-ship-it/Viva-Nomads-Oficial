@@ -22,7 +22,8 @@ import {
 // MENUS-5: as mesmas abas do topo do computador (config/abas-painel.ts); "Perfil" saiu (a Conta abre no avatar).
 const ROTULOS: Record<PapelBarra, string[]> = {
   morador: ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"],
-  proprietario: ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"],
+  // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+  proprietario: ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"],
   parceiro: ["Início", "Pedidos", "Agenda", "Ganhos", "Mensagens"],
 };
 
