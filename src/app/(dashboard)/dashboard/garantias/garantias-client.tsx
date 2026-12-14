@@ -11,7 +11,7 @@ import { useExemplos } from "@/lib/demo/usar-exemplos";
 import type { DemoContract } from "@/lib/demo/seed";
 import type { ContratoView } from "@/lib/data/contratos-actions";
 import { formatBRL } from "@/lib/utils";
-import { estadoCaucao } from "@/lib/caucao-estado";
+import { CAUCAO_ONDE_FICA, estadoCaucao } from "@/lib/caucao-estado";
 import { REGRA_CAUCAO_FRASE } from "@/lib/caucao-regra";
 import { AVISO_CAUCAO_DE_MORADOR, ROTULO_VER_CONTRATO, linhasCaucaoPorBloco, type ContratoParaCaucao, type LinhaCaucaoBloco } from "@/lib/contratos/area-dono";
 
@@ -151,7 +151,8 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
           </li>
           <li>Uma garantia por contrato: caução e seguro-fiança não se somam. Seguro-fiança via parceiro — em estruturação.</li>
           <li>Na devolução, descontam-se só débitos ou danos comprovados na conferência de saída; o restante volta ao morador.</li>
-          <li>O dinheiro da caução nunca fica com a plataforma: o morador paga direto a você.</li>
+          {/* A frase única da caução (decisão do Gerente, ronda de 14/12): governa todas as superfícies. */}
+          <li>Onde fica: {CAUCAO_ONDE_FICA}.</li>
         </ul>
       </details>
       )}

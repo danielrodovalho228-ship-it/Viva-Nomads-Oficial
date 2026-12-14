@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { CAUCAO_ONDE_FICA } from "@/lib/caucao-estado";
 import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, IMPORTAR_CALENDARIO, SEM_CASA_DIA, type FerramentaDoDono } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
 import { temImovelAnunciado } from "@/lib/data/menu-actions";
@@ -70,8 +71,9 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
   "mensagens-programadas": CalendarClock,
 };
 
-// E1110 (texto regulado): o cartão da garantia diz a caução pela frase-fonte — o dinheiro nunca fica com a plataforma.
-const CAUCAO_DA_GARANTIA = `Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma.`;
+// E1110 (texto regulado): o cartão da garantia diz a caução pela frase-fonte (REGRA_CAUCAO), e onde fica pela frase
+// única da caução (CAUCAO_ONDE_FICA; decisão do Gerente, ronda de 14/12: governa todas as superfícies).
+const CAUCAO_DA_GARANTIA = `Caução Viva: ${REGRA_CAUCAO}, devolvível · ${CAUCAO_ONDE_FICA}.`;
 const daFonte = (f: FerramentaDoDono, texto = f.id === "garantias" ? CAUCAO_DA_GARANTIA : f.descricao): Ferramenta => ({
   href: f.href,
   titulo: f.rotulo,
