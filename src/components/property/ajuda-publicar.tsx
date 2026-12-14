@@ -158,7 +158,7 @@ export function AjudaPublicar({ abertoInicial = false }: { /** Prompt 20: aberto
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" variant="gold" onClick={enviar} disabled={enviando || subindo} data-testid="ajuda-publicar-enviar">
+        <Button size="sm" variant="secondary" onClick={enviar} disabled={enviando || subindo} data-testid="ajuda-publicar-enviar">
           {enviando ? "Enviando…" : "Enviar pedido"}
         </Button>
         <Button size="sm" variant="outline" onClick={() => setAberto(false)}>
