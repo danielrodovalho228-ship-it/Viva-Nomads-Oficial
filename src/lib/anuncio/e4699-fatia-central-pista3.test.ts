@@ -56,5 +56,6 @@ test("P3-P5/K1/K2: a fiação da contagem e do resumo do nível", () => {
   assert.match(cadastro, /textoContagemPadrao\(ITENS_CONFORTO\.filter\(\(i\) => conforto\.includes\(i\.chave\)\)\.length, ITENS_CONFORTO\.length\)/);
   const nivel = readFileSync("src/components/niveis/nivel-cadastro.tsx", "utf8");
   assert.match(nivel, /const falta = faltaSemSugestao\(faltaTudo, new Set\(sugeridas\)\);/);
-  assert.match(nivel, /resumoDoNivelPasso4\(\{ nivel, proximo, porArea: nivelDoImovel\(entradaNivel\)\.porArea, falta \}\)/);
+  // Asserção alterada (divergência 2 do #4699, Gerente, 14/12): o resumo recebe também se a internet tem medição ("por medir").
+  assert.match(nivel, /resumoDoNivelPasso4\(\{ nivel, proximo, porArea: nivelDoImovel\(entradaNivel\)\.porArea, falta, internetMedida: base\.medidas\.length > 0 \}\)/);
 });

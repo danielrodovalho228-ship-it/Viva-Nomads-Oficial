@@ -45,39 +45,44 @@ export interface ItemNivel {
   rotulo: string;
   criterio: string;
   prova: ProvaItem;
+  /**
+   * Só nos itens de foto: o que a foto mostra, com o artigo ("a mesa e a cadeira de trabalho"), para as frases do
+   * Passo 4 ("Tire a foto da mesa e da cadeira de trabalho", mockup e1436, Etapa 4).
+   */
+  fotoDe?: string;
 }
 
 /** Itens de Conforto e Premium (os do Essencial são os 12 do padrão mínimo). */
 export const ITENS_NIVEL = [
   // Sono
-  { chave: "sono_dois_jogos", rotulo: "2 jogos de roupa de cama", criterio: "Dois jogos de roupa de cama por cama.", prova: "foto" },
-  { chave: "sono_dois_travesseiros", rotulo: "2 travesseiros por pessoa", criterio: "Dois travesseiros por pessoa.", prova: "foto" },
-  { chave: "sono_padrao_hotel", rotulo: "Cama padrão hotel", criterio: "Colchão sem afundamento e com protetor, 2 jogos de enxoval por cama e edredom ou cobertor por estação.", prova: "foto" },
-  { chave: "sono_cortina_escura", rotulo: "Cortina que escurece", criterio: "Cortina que escurece o quarto.", prova: "foto" },
+  { chave: "sono_dois_jogos", rotulo: "2 jogos de roupa de cama", criterio: "Dois jogos de roupa de cama por cama.", prova: "foto", fotoDe: "os 2 jogos de roupa de cama" },
+  { chave: "sono_dois_travesseiros", rotulo: "2 travesseiros por pessoa", criterio: "Dois travesseiros por pessoa.", prova: "foto", fotoDe: "os 2 travesseiros por pessoa" },
+  { chave: "sono_padrao_hotel", rotulo: "Cama padrão hotel", criterio: "Colchão sem afundamento e com protetor, 2 jogos de enxoval por cama e edredom ou cobertor por estação.", prova: "foto", fotoDe: "a cama padrão hotel" },
+  { chave: "sono_cortina_escura", rotulo: "Cortina que escurece", criterio: "Cortina que escurece o quarto.", prova: "foto", fotoDe: "a cortina que escurece" },
   // Clima
-  { chave: "ar_quarto_principal", rotulo: "Ar-condicionado no quarto principal", criterio: "Ar-condicionado funcionando no quarto principal.", prova: "foto" },
-  { chave: "ar_todos_quartos", rotulo: "Ar-condicionado em todos os quartos", criterio: "Ar-condicionado em cada quarto (uma foto mostrando os aparelhos).", prova: "foto" },
-  { chave: "ar_sala", rotulo: "Ar-condicionado na sala", criterio: "Ar-condicionado na sala.", prova: "foto" },
+  { chave: "ar_quarto_principal", rotulo: "Ar-condicionado no quarto principal", criterio: "Ar-condicionado funcionando no quarto principal.", prova: "foto", fotoDe: "o ar-condicionado do quarto principal" },
+  { chave: "ar_todos_quartos", rotulo: "Ar-condicionado em todos os quartos", criterio: "Ar-condicionado em cada quarto (uma foto mostrando os aparelhos).", prova: "foto", fotoDe: "o ar-condicionado de todos os quartos" },
+  { chave: "ar_sala", rotulo: "Ar-condicionado na sala", criterio: "Ar-condicionado na sala.", prova: "foto", fotoDe: "o ar-condicionado da sala" },
   // Banho
-  { chave: "banho_dois_jogos_toalhas", rotulo: "2 jogos de toalhas por pessoa", criterio: "Dois jogos de toalhas (banho e rosto) por pessoa.", prova: "foto" },
-  { chave: "banho_rosto_tapete", rotulo: "Toalha de rosto e tapete", criterio: "Toalha de rosto e tapete de banheiro.", prova: "foto" },
+  { chave: "banho_dois_jogos_toalhas", rotulo: "2 jogos de toalhas por pessoa", criterio: "Dois jogos de toalhas (banho e rosto) por pessoa.", prova: "foto", fotoDe: "os 2 jogos de toalhas por pessoa" },
+  { chave: "banho_rosto_tapete", rotulo: "Toalha de rosto e tapete", criterio: "Toalha de rosto e tapete de banheiro.", prova: "foto", fotoDe: "a toalha de rosto e o tapete" },
   // Cozinha e refeição
-  { chave: "cozinha_microondas", rotulo: "Micro-ondas", criterio: "Micro-ondas funcionando.", prova: "foto" },
-  { chave: "mesa_jantar_todos", rotulo: "Mesa de jantar para todos", criterio: "Mesa e cadeiras de jantar para todos os ocupantes.", prova: "foto" },
-  { chave: "cozinha_forno", rotulo: "Forno", criterio: "Forno funcionando.", prova: "foto" },
-  { chave: "louca_completa", rotulo: "Louça completa", criterio: "Louça e utensílios completos para todos os ocupantes.", prova: "foto" },
+  { chave: "cozinha_microondas", rotulo: "Micro-ondas", criterio: "Micro-ondas funcionando.", prova: "foto", fotoDe: "o micro-ondas" },
+  { chave: "mesa_jantar_todos", rotulo: "Mesa de jantar para todos", criterio: "Mesa e cadeiras de jantar para todos os ocupantes.", prova: "foto", fotoDe: "a mesa de jantar para todos" },
+  { chave: "cozinha_forno", rotulo: "Forno", criterio: "Forno funcionando.", prova: "foto", fotoDe: "o forno" },
+  { chave: "louca_completa", rotulo: "Louça completa", criterio: "Louça e utensílios completos para todos os ocupantes.", prova: "foto", fotoDe: "a louça completa" },
   // Sala
-  { chave: "sala_assentos", rotulo: "Assento para todos na sala", criterio: "Assento na sala para todos os ocupantes.", prova: "foto" },
+  { chave: "sala_assentos", rotulo: "Assento para todos na sala", criterio: "Assento na sala para todos os ocupantes.", prova: "foto", fotoDe: "os assentos da sala para todos" },
   // Trabalho
-  { chave: "trabalho_mesa_cadeira", rotulo: "Mesa e cadeira de trabalho", criterio: "Mesa de trabalho e cadeira.", prova: "foto" },
-  { chave: "trabalho_cadeira_regulavel", rotulo: "Cadeira com regulagem de altura", criterio: "Cadeira de trabalho com regulagem de altura.", prova: "foto" },
+  { chave: "trabalho_mesa_cadeira", rotulo: "Mesa e cadeira de trabalho", criterio: "Mesa de trabalho e cadeira.", prova: "foto", fotoDe: "a mesa e a cadeira de trabalho" },
+  { chave: "trabalho_cadeira_regulavel", rotulo: "Cadeira com regulagem de altura", criterio: "Cadeira de trabalho com regulagem de altura.", prova: "foto", fotoDe: "a cadeira com regulagem de altura" },
   // Internet (medida do Prompt 57, por ponto)
   { chave: "internet_medida_quarto", rotulo: "Internet medida no quarto principal", criterio: "Medição válida no quarto principal.", prova: "medida" },
   { chave: "internet_medida_trabalho", rotulo: "Internet medida no ponto de trabalho", criterio: "Medição válida no ponto de trabalho.", prova: "medida" },
   { chave: "internet_videochamada_trabalho", rotulo: "Videochamada no ponto de trabalho", criterio: "A medição do ponto de trabalho passa a regra de videochamada.", prova: "medida" },
   // Lavanderia
-  { chave: "lavadora_no_imovel", rotulo: "Máquina de lavar no imóvel", criterio: "Máquina de lavar dentro do imóvel.", prova: "foto" },
-  { chave: "lavadora_secadora", rotulo: "Lavadora e secadora", criterio: "Lavadora e secadora, ou lava e seca, no imóvel.", prova: "foto" },
+  { chave: "lavadora_no_imovel", rotulo: "Máquina de lavar no imóvel", criterio: "Máquina de lavar dentro do imóvel.", prova: "foto", fotoDe: "a máquina de lavar no imóvel" },
+  { chave: "lavadora_secadora", rotulo: "Lavadora e secadora", criterio: "Lavadora e secadora, ou lava e seca, no imóvel.", prova: "foto", fotoDe: "a lavadora e a secadora" },
   // Ruído
   { chave: "ruido_controlado", rotulo: "Ruído sob controle", criterio: "Ruído não é alto, ou é alto com janela de isolamento acústico.", prova: "ruido" },
 ] as const satisfies readonly ItemNivel[];

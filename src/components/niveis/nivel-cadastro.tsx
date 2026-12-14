@@ -117,7 +117,7 @@ export function NivelNoCadastro({
   const { nivel, proximo, falta: faltaTudo } = nivelAgoraEFalta(entradaNivel);
   const falta = faltaSemSugestao(faltaTudo, new Set(sugeridas));
   // E1436 (fatia central): o porquê, "Como chegar ao …" numerado, a linha do Premium e área a área (mockup, Etapa 4).
-  const resumo = resumoDoNivelPasso4({ nivel, proximo, porArea: nivelDoImovel(entradaNivel).porArea, falta });
+  const resumo = resumoDoNivelPasso4({ nivel, proximo, porArea: nivelDoImovel(entradaNivel).porArea, falta, internetMedida: base.medidas.length > 0 });
   const recusa = new Map(base.fotos.filter((f) => f.status === "recusada").map((f) => [f.chave, f.motivo]));
 
   const recebida = (m: string) => {
