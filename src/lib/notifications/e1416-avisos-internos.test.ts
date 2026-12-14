@@ -73,3 +73,19 @@ test("nenhum dos 2 avisos internos manda HTML cru (fora da moldura)", () => {
     assert.doesNotMatch(ler(f), /html: `</, `${f}: html cru, sem a moldura`);
   }
 });
+
+test("carteiras (Pista 3): a moldura do aviso leva o endereço absoluto do site (logótipo e ligações abrem no cliente de e-mail)", async () => {
+  const antes = process.env.NEXT_PUBLIC_PLANO_GESTOR_PUBLICO;
+  process.env.NEXT_PUBLIC_PLANO_GESTOR_PUBLICO = "1";
+  g.__e1375Envios = [];
+  try {
+    const lead = { nome: "Ana", email: "ana@exemplo.com", telefone: "(34) 99999-0000", imoveis: 25 };
+    await POST(new Request("http://x/api/plano-gestor", { method: "POST", body: JSON.stringify(lead) }));
+  } finally {
+    if (antes === undefined) delete process.env.NEXT_PUBLIC_PLANO_GESTOR_PUBLICO;
+    else process.env.NEXT_PUBLIC_PLANO_GESTOR_PUBLICO = antes;
+  }
+  const html = g.__e1375Envios[0].html;
+  assert.match(html, /<img src="https?:\/\/[^"/]+\/email-mark\.png"/, "o logótipo com endereço absoluto");
+  assert.doesNotMatch(html, /(src|href)="\//, "nenhuma imagem nem ligação relativa");
+});
