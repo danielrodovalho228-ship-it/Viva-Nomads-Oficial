@@ -1386,6 +1386,18 @@
         "t1461-varredura-bloco523"
       ]
     },
+    "/dashboard/conta/taxas-e-pagamentos": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2498-menu-tela-10-taxas"
+      ]
+    },
     "/dashboard/conta/excluir": {
       "personas": [
         "inquilino",

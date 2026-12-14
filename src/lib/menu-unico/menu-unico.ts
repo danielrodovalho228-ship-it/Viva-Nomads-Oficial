@@ -26,6 +26,7 @@ import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPain
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
+import { HREF_TAXAS_E_PAGAMENTOS, TITULO_TAXAS_E_PAGAMENTOS } from "../conta/taxas-e-pagamentos.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 
 export type IconeMenuUnico =
@@ -118,7 +119,7 @@ export const DESTINOS_DO_MAPA = {
   meusImoveis: hrefDaAba(ABAS_PROPRIETARIO, "anuncios"), // 7
   favoritos: hrefDaSub(ABAS_MORADOR, "buscar", "favoritos"), // 8
   buscas: hrefDaSub(ABAS_MORADOR, "buscar", "buscas"), // 9
-  taxasEPagamentos: "/dashboard/conta/taxas-e-pagamentos", // 10 (lacuna)
+  taxasEPagamentos: HREF_TAXAS_E_PAGAMENTOS, // 10: a tela própria (menu, tela 10)
   notificacoes: itemDaSecao("notificacoes").href, // 11
   documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12 (lacuna)
   dadosFiscais: "/dashboard/conta/dados-fiscais", // 13 (lacuna)
@@ -140,7 +141,6 @@ export interface LacunaDoMapa {
 
 /** As telas do mapa que ainda não existem em produção (relatadas ao Gerente; nenhuma página inventada aqui). */
 export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [
-  { tela: 10, rota: DESTINOS_DO_MAPA.taxasEPagamentos, hoje: "a seção Pagamentos da Conta (o plano e para onde vai o valor)", falta: "o cartão das taxas, a última taxa por contrato e o extrato" },
   { tela: 12, rota: DESTINOS_DO_MAPA.documentosEVerificacao, hoje: "a seção Segurança e verificações da Conta", falta: "os documentos de cada casa, com o estado (em dia, falta enviar)" },
   { tela: 13, rota: DESTINOS_DO_MAPA.dadosFiscais, hoje: "a seção Dados da Conta (nome, contato e documento)", falta: "o tipo (pessoa física ou jurídica) e o endereço fiscal do recibo" },
 ];
@@ -202,7 +202,8 @@ function conta(): ItemMenuUnico {
     rotulo: "Conta",
     icone: "conta",
     filhos: [
-      { id: "taxas-e-pagamentos", rotulo: nomeDaPagina("pagamentos"), href: D.taxasEPagamentos, saida: true },
+      // Menu, tela 10: a página própria (Taxas e pagamentos), com o nome dela.
+      { id: "taxas-e-pagamentos", rotulo: TITULO_TAXAS_E_PAGAMENTOS, href: D.taxasEPagamentos, saida: true },
       { id: "notificacoes", rotulo: nomeDaPagina("notificacoes"), href: D.notificacoes, contador: "avisos", saida: true },
       { id: "documentos-e-verificacao", rotulo: nomeDaPagina("seguranca"), href: D.documentosEVerificacao },
       { id: "dados-fiscais", rotulo: nomeDaPagina("dados"), href: D.dadosFiscais },

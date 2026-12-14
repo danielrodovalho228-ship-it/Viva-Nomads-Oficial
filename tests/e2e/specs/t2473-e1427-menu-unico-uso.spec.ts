@@ -69,7 +69,7 @@ test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427", () 
     await page.getByTestId("mu-grupo-conta").click();
     await expect(page.getByTestId("mu-grupo-ferramentas-proprietario")).toHaveAttribute("aria-expanded", "false");
     const conta = page.getByTestId("mu-filhos-conta");
-    await expect(conta.getByTestId("mu-folha")).toHaveText(["Pagamentos", /^Notificações\d*$/, "Segurança e verificações", "Dados"]); // o selo dos avisos não lidos cola ao nome
+    await expect(conta.getByTestId("mu-folha")).toHaveText(["Taxas e pagamentos", /^Notificações\d*$/, "Segurança e verificações", "Dados"]); // o selo dos avisos não lidos cola ao nome; asserção alterada (menu, tela 10)
     await expect(conta.locator('[data-href="/dashboard/notificacoes"]')).toHaveCount(1);
     await conta.locator('[data-href="/dashboard/conta/documentos-e-verificacao"]').click();
     await expect(page.getByTestId("mu-painel")).toBeHidden();

@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
+import { HREF_TAXAS_E_PAGAMENTOS, TITULO_TAXAS_E_PAGAMENTOS } from "../conta/taxas-e-pagamentos.ts";
 import { ALIAS_SECAO, itemDaSecao, secaoDaRota } from "../conta/secoes.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
@@ -73,7 +74,7 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
   // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): as quatro folhas na ordem do mockup, cada uma com o
   // nome da página que abre (antes, os nomes do mockup). Os destinos seguem os do mapa.
   assert.deepEqual(m.itens.find((i) => i.id === "conta")!.filhos!.map((f) => [f.rotulo, f.href, !!f.saida]), [
-    ["Pagamentos", d.taxasEPagamentos, true],
+    ["Taxas e pagamentos", d.taxasEPagamentos, true], // asserção alterada (menu, tela 10): a página própria
     ["Notificações", d.notificacoes, true],
     ["Segurança e verificações", d.documentosEVerificacao, false],
     ["Dados", d.dadosFiscais, false],
@@ -132,11 +133,12 @@ test("as duas Visões gerais: o Início de cada papel (a casca grava o modo, com
 // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): a tela 6 saiu das lacunas — com um anúncio, direto à
 // edição; com vários, a tela de escolha, agora feita neste PR e provada em e1427-escolher-casa.test.ts (a decisão, as
 // linhas e a página). Antes: lacuna, e a rota só encaminhava (sem tela). As três da Conta seguem como lacunas.
+// Asserção alterada (menu, tela 10): a 10 saiu das lacunas — tem a página própria (conta/taxas-e-pagamentos, provada
+// em lib/conta/taxas-e-pagamentos.test.ts). O apelido fica, para a Conta acender a Pagamentos nela.
 test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página inventada das outras áreas", () => {
   assert.deepEqual(
     LACUNAS_DO_MAPA.map((l) => [l.tela, l.rota]),
     [
-      [10, DESTINOS_DO_MAPA.taxasEPagamentos],
       [12, DESTINOS_DO_MAPA.documentosEVerificacao],
       [13, DESTINOS_DO_MAPA.dadosFiscais],
     ],
@@ -169,7 +171,9 @@ test("cada folha da Conta tem o nome da página que abre (secoes.ts)", () => {
       const secao = secaoDaRota(f.href!);
       assert.ok(secao, `${f.href}: a rota abre uma seção da Conta`);
       const s = itemDaSecao(secao);
-      assert.equal(f.rotulo, s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
+      // Asserção alterada (menu, tela 10): a folha que abre uma página PRÓPRIA (não a seção) leva o nome dessa página.
+      const propria = f.href === HREF_TAXAS_E_PAGAMENTOS ? TITULO_TAXAS_E_PAGAMENTOS : null;
+      assert.equal(f.rotulo, propria ?? s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
     }
   }
 });
