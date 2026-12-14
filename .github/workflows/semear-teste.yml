@@ -5,10 +5,18 @@
 # segredo vai para um artefacto de 1 dia (nunca para o log), para o Daniel o gravar em TESTE_EQUIPE_TOTP.
 # Ordem do primeiro dia: o PREPARAR, depois esta semente, e só então um merge que traga um aplicar (a fumaça da esteira
 # entra com a equipe e uma persona).
+# T-DOC (Gerente, 14/12): com documento_pendente_t9, a corrida só deixa UM documento pendente sem imóvel (do
+# paulo.essencial, que tem CPF válido) para os portões do t9-documentos poderem correr (scripts/teste/documento-pendente.mjs)
+# e não semeia nada.
 name: Semear o ambiente de testes
 
 on:
   workflow_dispatch:
+    inputs:
+      documento_pendente_t9:
+        description: "T-DOC (Gerente, 14/12): só deixar um documento pendente para os portões do t9-documentos (sem semear)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,11 +38,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta
+        if: ${{ !inputs.documento_pendente_t9 }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_ACCESS_TOKEN: ${{ secrets.TESTE_SUPABASE_ACCESS_TOKEN }}
         run: node scripts/teste/auth-teste.mjs
       - name: A semente
+        if: ${{ !inputs.documento_pendente_t9 }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
@@ -44,9 +54,18 @@ jobs:
           SAIDA_TOTP: ${{ runner.temp }}/totp-equipe.txt
         run: node scripts/teste/semear.mjs
       - name: O segredo do TOTP da equipe (só se foi inscrito agora)
+        if: ${{ !inputs.documento_pendente_t9 }}
         uses: actions/upload-artifact@v4
         with:
           name: totp-equipe
           path: ${{ runner.temp }}/totp-equipe.txt
           retention-days: 1
           if-no-files-found: ignore
+      - name: Deixar um documento pendente para os portões do T-DOC (sem imóvel, do paulo.essencial)
+        if: ${{ inputs.documento_pendente_t9 }}
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+        run: node scripts/teste/documento-pendente.mjs

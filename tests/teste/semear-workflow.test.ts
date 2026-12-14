@@ -64,7 +64,14 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
   const job = wf.jobs.semear;
   assert.equal(job.if, "github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'");
   const nomes = job.steps.filter((s) => s.name).map((s) => s.name);
-  assert.deepEqual(nomes, ["O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta", "A semente", "O segredo do TOTP da equipe (só se foi inscrito agora)"]);
+  // ASSERÇÃO ALTERADA (T-DOC, Gerente 14/12): antes só os três passos da semente. Entra o quarto, que só corre com
+  // documento_pendente_t9 (e então os três primeiros ficam de fora): ver tests/teste/ordem-t9-documento-pendente.test.ts.
+  assert.deepEqual(nomes, [
+    "O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta",
+    "A semente",
+    "O segredo do TOTP da equipe (só se foi inscrito agora)",
+    "Deixar um documento pendente para os portões do T-DOC (sem imóvel, do paulo.essencial)",
+  ]);
   const auth = job.steps.find((s) => s.name?.startsWith("O Auth"))!;
   assert.equal(auth.run, "node scripts/teste/auth-teste.mjs");
   assert.deepEqual(auth.env, { TESTE_SUPABASE_URL: S("TESTE_SUPABASE_URL"), TESTE_SUPABASE_ACCESS_TOKEN: S("TESTE_SUPABASE_ACCESS_TOKEN") });
