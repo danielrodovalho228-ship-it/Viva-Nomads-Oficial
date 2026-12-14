@@ -48,7 +48,8 @@ test("K2: o cartão da estadia a chegar — entrada paga, caução e conferênci
   assert.deepEqual(c.linhas.map((l) => [l.id, l.rotulo, l.feito]), [
     ["entrada", "Entrada paga", true],
     ["caucao", "Caução", true],
-    ["conferencia", "Conferência de entrada", false],
+    // ASSERÇÃO ALTERADA (Zeus, prova das 18h): o rótulo do checklist passa a "Vistoria de entrada" (a mesma fonte).
+    ["conferencia", "Vistoria de entrada", false],
   ]);
   assert.match(c.linhas[0].valor ?? "", /8\.450,00/);
   assert.match(c.linhas[1].valor ?? "", /4\.100,00/);

@@ -59,6 +59,18 @@ export const STATUS_ABERTURA_SAIDA: readonly string[] = ["ativo", "concluido", "
 
 const prazoValido = (iso: string | null) => (iso && Number.isFinite(new Date(iso).getTime()) ? iso : null);
 
+/**
+ * Zeus, item 4: a página da estadia liga cada etapa da vistoria (na linha do tempo) à sua abertura, só nos estados em
+ * que aberturaDaConferencia abre — as duas assinaturas; a entrada no contrato ativo; a saída também depois do fim.
+ */
+export function hrefsDaVistoriaNaEstadia(p: { contratoId: string; assinadoPorAmbos: boolean; status: string }): { conferencia?: string; conferencia_saida?: string } {
+  if (!p.assinadoPorAmbos) return {};
+  return {
+    ...(STATUS_ABERTURA_ENTRADA.includes(p.status) ? { conferencia: HREF_ABERTURA_CONFERENCIA(p.contratoId, "entrada") } : {}),
+    ...(STATUS_ABERTURA_SAIDA.includes(p.status) ? { conferencia_saida: HREF_ABERTURA_CONFERENCIA(p.contratoId, "saida") } : {}),
+  };
+}
+
 export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia | null {
   // Como a conferência de sempre: as duas assinaturas; a entrada só no contrato ativo; a saída (tela 4) também depois
   // do fim do contrato (STATUS_SAIDA do servidor).

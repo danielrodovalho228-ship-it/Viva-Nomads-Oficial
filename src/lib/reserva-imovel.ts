@@ -77,7 +77,7 @@ function textoCaucaoDaSolicitacao(monthlyPrice: number, dias: number | null | un
 }
 
 /** Texto da regra da Caução, sem número (o mesmo em todo lugar do anúncio). E1076: a regra vem da fonte única. */
-export const NOTA_CAUCAO_DEVOLUCAO = "Paga direto ao proprietário e devolvida no fim, após a conferência de saída. A Viva não recebe nem segura esse dinheiro.";
+export const NOTA_CAUCAO_DEVOLUCAO = "Paga direto ao proprietário e devolvida no fim, após a vistoria de saída. A Viva não recebe nem segura esse dinheiro.";
 export const NOTA_CAUCAO = `${REGRA_CAUCAO} no contrato. ${NOTA_CAUCAO_DEVOLUCAO}`;
 
 /** I3 (delta da Charlie): a linha separada da caução na página do anúncio. A caução NUNCA entra em total nenhum. */

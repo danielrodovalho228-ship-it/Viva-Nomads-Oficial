@@ -100,13 +100,9 @@ test("#9f68d9d3: robots libera bots de IA nas páginas públicas e mantém as á
 
 test("#bd33852c (#114): llms sem 'comissão'/'assinatura'/'vistoria', com o aviso de fase de testes", () => {
   for (const t of [llmsTxt(URL_SITE), llmsFullTxt(URL_SITE)]) {
-    // Asserção alterada (decisão do Gerente de 13/12/2026: "vistoria" em todo o texto que nomeie a vistoria de entrada e
-    // de saída): antes doesNotMatch /comiss|assinatura|vistoria/i no texto inteiro. O llms-full traz a FAQ, e a resposta
-    // "conferir-documento" diz agora "laudo, vistoria do imóvel" (na frase de abertura e na lista CONFERENCIA_DEVOLVE);
-    // essas duas são as únicas "vistoria" aceites.
-    // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a única "vistoria" aceite aqui.
-    const semAprovadas = t.replace("(recibo, contrato, laudo, vistoria do imóvel)", "").replace("(recibo, contrato, laudo, vistoria do imóvel…)", "").replace(/[Vv]istoria de entrada/g, "");
-    assert.doesNotMatch(semAprovadas, /comiss|assinatura|vistoria/i);
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes doesNotMatch /comiss|assinatura|vistoria/i,
+    // com as duas frases da FAQ aprovadas à parte. Agora "vistoria" é o nome certo e a guarda barra "conferência" nesse sentido.
+    assert.doesNotMatch(t, /comiss|assinatura|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)/i);
     assert.match(t, /Plataforma em fase de testes\. Lançamento oficial em 2027\./);
     assert.match(t, /12%/);
   }

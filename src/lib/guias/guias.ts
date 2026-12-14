@@ -69,7 +69,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Para o morador",
         paragrafos: [
-          "A Caução é paga direto ao proprietário e volta para você no fim do contrato, depois da conferência de saída, se não houver pendência combinada entre as partes.",
+          "A Caução é paga direto ao proprietário e volta para você no fim do contrato, depois da vistoria de saída, se não houver pendência combinada entre as partes.",
           "A plataforma não recebe nem guarda esse dinheiro. Desconfie de qualquer pedido de pagamento fora do que está no contrato (veja /seguranca).",
         ],
       },
@@ -138,7 +138,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Por que importa",
         paragrafos: [
-          "No fim do contrato, a conferência de saída é comparada com a de entrada. Ela é a base para a devolução da Caução.",
+          "No fim do contrato, a vistoria de saída é comparada com a de entrada. Ela é a base para a devolução da Caução.",
         ],
       },
     ],

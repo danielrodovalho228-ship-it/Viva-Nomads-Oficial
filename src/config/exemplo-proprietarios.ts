@@ -94,7 +94,7 @@ const AVALIACOES: Record<string, AvaliacaoExemplo[]> = {
   ],
   "ube-002": [
     { autor: "Eduardo L.", nota: 5, titulo: "Estadia de 2 meses", mes: "2026-05", texto: "Studio prático no Centro, deu para fazer tudo a pé. Valor mensal claro desde o anúncio, sem surpresa no contrato.", resposta: "Valeu, Eduardo! Boa sorte no novo projeto." },
-    { autor: "Camila F.", nota: 5, titulo: "Estadia de 3 meses", mes: "2026-02", texto: "Silencioso para o Centro e muito limpo. A Caução ficou registrada no contrato e foi devolvida logo depois da conferência de saída." },
+    { autor: "Camila F.", nota: 5, titulo: "Estadia de 3 meses", mes: "2026-02", texto: "Silencioso para o Centro e muito limpo. A Caução ficou registrada no contrato e foi devolvida logo depois da vistoria de saída." },
   ],
   "ube-003": [
     { autor: "Renata G.", nota: 5, titulo: "Estadia de 5 meses", mes: "2026-03", texto: "Mudamos de cidade com dois filhos e a casa já estava pronta para o primeiro dia. Quintal ótimo para as crianças.", resposta: "Que bom que a mudança foi tranquila, Renata. Abraço para a família!" },
@@ -140,7 +140,7 @@ const AVALIACOES: Record<string, AvaliacaoExemplo[]> = {
   ],
   "ube-013": [
     { autor: "Simone P.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-03", texto: "Casa com quintal, perfeita para nosso cachorro. Bairro residencial e calmo.", resposta: "Simone, mande um abraço para o Thor! Foi ótimo receber vocês." },
-    { autor: "Bruno W.", nota: 5, titulo: "Estadia de 3 meses", mes: "2025-11", texto: "Igual às fotos e muito bem cuidada. A conferência de saída foi rápida e a Caução voltou sem desconto." },
+    { autor: "Bruno W.", nota: 5, titulo: "Estadia de 3 meses", mes: "2025-11", texto: "Igual às fotos e muito bem cuidada. A vistoria de saída foi rápida e a Caução voltou sem desconto." },
   ],
   "ube-014": [
     { autor: "Carolina S.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-06", texto: "Imóvel amplo e de alto padrão, ideal para a família durante a transferência do trabalho. Tudo impecável.", resposta: "Obrigada, Carolina! Boa adaptação na cidade." },

@@ -56,7 +56,7 @@ export function llmsFullTxt(siteUrl: string): string {
     "",
     "## Regras do contrato",
     `- Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias, em blocos de até ${REGRAS_CONTRATO.maxDiasBloco} dias.`,
-    `- Caução: ${REGRA_CAUCAO}; volta no fim, depois da conferência de saída.`,
+    `- Caução: ${REGRA_CAUCAO}; volta no fim, depois da vistoria de saída.`,
     "",
     "## Perguntas frequentes",
     ...FAQ.flatMap((p) => [`### ${p.pergunta}`, p.resposta, ""]),

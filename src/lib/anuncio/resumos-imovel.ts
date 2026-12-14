@@ -77,7 +77,7 @@ export const MAX_RESUMO_REGRAS = 2;
 export const CANCELAMENTO_DETALHE: readonly string[] = [
   "A estadia só é confirmada com o contrato assinado pelas duas partes.",
   "Antes da assinatura, nada é cobrado.",
-  "A Caução fica registrada pela plataforma e é devolvida após a conferência de saída.",
+  "A Caução fica registrada pela plataforma e é devolvida após a vistoria de saída.",
   "As condições de saída antecipada estão no contrato, que o morador lê antes de assinar.",
   "O valor mensal vai direto para o proprietário — a Viva nunca retém o valor mensal.",
 ];
@@ -143,7 +143,7 @@ export function linhaManutencaoBomSaber(): LinhaBomSaber {
 */
 export const CAUCAO_PAGAMENTO_RESUMO = "O valor mensal vai direto ao proprietário";
 export const CAUCAO_PAGAMENTO_DETALHE =
-  "Caução conforme contrato, registrada e documentada pela plataforma, e devolvida após a conferência de saída. O pagamento do valor mensal é feito direto ao proprietário. A plataforma conecta, confere a documentação do imóvel e registra a negociação, mas nunca recebe o dinheiro.";
+  "Caução conforme contrato, registrada e documentada pela plataforma, e devolvida após a vistoria de saída. O pagamento do valor mensal é feito direto ao proprietário. A plataforma conecta, confere a documentação do imóvel e registra a negociação, mas nunca recebe o dinheiro.";
 export const ACEITA_SEGURO_FIANCA = "Aceita Seguro-Fiança.";
 
 /** As 4 linhas do bloco "Bom saber": caução e pagamento, cancelamento, segurança e manutenção. */

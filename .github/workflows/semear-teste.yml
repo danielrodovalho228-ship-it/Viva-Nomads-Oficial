@@ -5,10 +5,20 @@
 # segredo vai para um artefacto de 1 dia (nunca para o log), para o Daniel o gravar em TESTE_EQUIPE_TOTP.
 # Ordem do primeiro dia: o PREPARAR, depois esta semente, e só então um merge que traga um aplicar (a fumaça da esteira
 # entra com a equipe e uma persona).
+# Z-067 (Gerente): depois da semente, a estadia do Zeus (Imóvel 7) é assinada pelas duas contas pelo fluxo REAL do site
+# de testes (scripts/teste/assinar-estadia.mjs), para o dossiê ficar com a prova da assinatura; o código lê-se na caixa
+# simulada e nunca vai para o log. Só a base de testes; o contrato-semente VN-CT-9CC98299 é recusado.
+# Z-066 (Gerente, 13/12): com aprovar_documento_z066, a corrida só aprova o documento de teste 018f02bc (em nome da
+# equipe, scripts/teste/aprovar-documento.mjs) e não semeia nada.
 name: Semear o ambiente de testes
 
 on:
   workflow_dispatch:
+    inputs:
+      aprovar_documento_z066:
+        description: "Z-066 (Gerente, 13/12): só aprovar o documento de teste 018f02bc, em nome da equipe (sem semear)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +31,7 @@ jobs:
   semear:
     if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,11 +40,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta
+        if: ${{ !inputs.aprovar_documento_z066 }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_ACCESS_TOKEN: ${{ secrets.TESTE_SUPABASE_ACCESS_TOKEN }}
         run: node scripts/teste/auth-teste.mjs
       - name: A semente
+        if: ${{ !inputs.aprovar_documento_z066 }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
@@ -44,9 +56,32 @@ jobs:
           SAIDA_TOTP: ${{ runner.temp }}/totp-equipe.txt
         run: node scripts/teste/semear.mjs
       - name: O segredo do TOTP da equipe (só se foi inscrito agora)
+        if: ${{ !inputs.aprovar_documento_z066 }}
         uses: actions/upload-artifact@v4
         with:
           name: totp-equipe
           path: ${{ runner.temp }}/totp-equipe.txt
           retention-days: 1
           if-no-files-found: ignore
+      - name: Instalar o Chromium do Playwright
+        if: ${{ !inputs.aprovar_documento_z066 }}
+        timeout-minutes: 15
+        run: npx playwright install --with-deps chromium
+      - name: Assinar a estadia da Z-067 pelo site de testes (a prova no dossiê)
+        if: ${{ !inputs.aprovar_documento_z066 }}
+        timeout-minutes: 10
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          TESTE_VERCEL_BYPASS: ${{ secrets.TESTE_VERCEL_BYPASS }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+        run: node scripts/teste/assinar-estadia.mjs
+      - name: Aprovar o documento de teste da Z-066 (só o registo 018f02bc, em nome da equipe)
+        if: ${{ inputs.aprovar_documento_z066 }}
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+        run: node scripts/teste/aprovar-documento.mjs
