@@ -4,7 +4,7 @@ import { noPasso } from "../fixtures/cadastro";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
-  T2490 — Revisão × porta do perfil (jornada de teste do cadastro, Gerente 13/12).
+  T2494 — Revisão × porta do perfil (jornada de teste do cadastro, Gerente 13/12).
   O defeito: com os Passos 1 a 10 resolvidos e o perfil de proprietário sem telefone, a revisão dizia "Tudo pronto para
   publicar" e o "Publicar anúncio" só falhava no servidor ("Complete seu perfil de proprietário (nome e telefone) em
   Conta antes de publicar"). Agora a revisão conta a porta: sem o telefone, o título diz o que falta e o botão trava;
@@ -15,7 +15,7 @@ const sufixo = novoSufixo();
 const donoDe = (largura: number) => ({ email: `dono.perfil.${largura}.${sufixo}@lab.vivanomads.test`, nome: "Rita Perfil", role: "owner" as const });
 const contas: string[] = [];
 
-test.describe("T2490 — a revisão conta a porta do perfil de proprietário", () => {
+test.describe("T2494 — a revisão conta a porta do perfil de proprietário", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
@@ -106,7 +106,7 @@ test.describe("T2490 — a revisão conta a porta do perfil de proprietário", (
       await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0, { timeout: 20_000 });
       await expect(titulo).toHaveText("Falta: perfil de proprietário (nome e telefone), em Conta", { timeout: 20_000 });
       await expect(publicar).toBeDisabled();
-      await lista.screenshot({ path: `tests/laboratorio/saida/t2490-sem-perfil-${largura}.png` });
+      await lista.screenshot({ path: `tests/laboratorio/saida/t2494-sem-perfil-${largura}.png` });
 
       // Com o telefone no perfil, a mesma revisão libera.
       const { error: e2 } = await adm().from("profiles").update({ phone: TELEFONE_LAB }).eq("id", dono);
