@@ -26,3 +26,9 @@ test("o servidor só escreve o que vem (sem o campo, false) — por isso a tela 
   const a = ler("src/lib/data/actions.ts");
   assert.equal(a.match(/issues_invoice: input\.issuesInvoice \?\? false,/g)?.length, 2);
 });
+
+// Mutante S9: um interruptor "Este imóvel emite NF do valor mensal" passava no N1, que só procura "nota fiscal".
+test("passo do preço: nem 'NF' abreviado volta (o aluguel tem recibo, não nota)", () => {
+  const s = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-preco.tsx");
+  assert.doesNotMatch(s, /\bNF\b|\bNFS-?e\b|nota\s+fiscal/i);
+});
