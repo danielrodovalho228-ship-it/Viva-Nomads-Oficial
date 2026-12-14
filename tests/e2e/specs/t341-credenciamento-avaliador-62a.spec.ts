@@ -144,6 +144,17 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
       for (const k of ["experiencia", "conduta", "relacoes"]) await expect(p.getByTestId(`passo-${k}`)).toHaveAttribute("data-feito", "1");
       await expect(p.getByTestId("passo-teste")).toHaveAttribute("data-feito", "0");
       await expect(p.getByTestId("credenciamento-pendencia").getByRole("link", { name: "Verificar a identidade" })).toHaveAttribute("href", "/dashboard/verificacao");
+      // E1486 peça 4: em análise, o topo diz o que acontece a seguir (mockup, secção 3), sem prazo nenhum.
+      const analise = p.getByTestId("candidatura-em-analise");
+      await expect(analise).toContainText("Candidatura enviada.");
+      await expect(analise.locator("li")).toHaveText([/Candidatura enviada/, /Análise da Viva/, /Avaliação de teste/, /Painel liberado/]);
+      await expect(analise.locator("li").first()).toHaveAttribute("data-estado", "feito");
+      await expect(analise.locator("li").nth(1)).toHaveAttribute("data-estado", "atual");
+      expect(await analise.innerText()).not.toMatch(/dias? úte|\bdias?\b|\bhoras?\b|semana/i);
+      await expect(analise.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/dashboard");
+      const caixaTopo = await analise.boundingBox();
+      const caixaSituacao = await p.getByTestId("credenciamento-situacao").boundingBox();
+      expect(caixaTopo!.y, "o bloco vem antes do painel do credenciamento").toBeLessThan(caixaSituacao!.y);
       await semRolagemLateral(p);
       await p.screenshot({ path: `${SAIDA}/t341-1-em-analise-${w}.png`, fullPage: true });
     }
