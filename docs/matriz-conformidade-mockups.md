@@ -1328,3 +1328,64 @@ Os botões principais continuam com o estilo da casa, `#1C6B3A`, 14 px, peso 600
 **Nota para o #4685:** o código do F0 é o mesmo em `4a72ceb32`. O F0-3 a meio vale também lá.
 
 **Nota (#4744, 14/12):** a cabeça avançou para `ef3acde89`, que só acrescenta as 4 telas do fim a `ROTAS_APP` (`rotas-app.ts` e testes). Não há mudança visual no navegador, por isso o veredito da fatia B vale para `ef3acde89`. O efeito dentro do app fica NÃO PROVADO.
+
+## Pista 4 — ronda de 14/12 (tarde): #4753 F6, #4744 depois do MU-9, pilha F0
+
+### #4753 (F6) na cabeça `8f1b2d4bf`
+
+**Como foi visto:**
+- demo local de proprietário, a 390 e a 1280, nas telas 9, 10, 12 a 22;
+- lado a lado com o mockup e com o F0 (`e3e7b6b6c`);
+- medidas no navegador.
+
+**Varredura:** sem estouro (`innerWidth` 390 em todas), sem imagens partidas. Os "largos" da Carteira, do Comparar e do Fechamento ficam em faixas com rolagem. **Há texto esmagado na tela 18** (F6-1).
+
+| Tela | Veredito | Diferenças |
+|---|---|---|
+| 9 Comparar | Não conforme | Subtítulo e "Ver o retorno da mobília" entraram. Continua uma tabela (Casa · Situação · Total…) que a 390 rola de lado, onde o mockup tem barras por casa com a ocupação e "Onde ganha mais" com a conta da mobília. As duas últimas estão declaradas como dúvida 2. O botão é contornado preto (família do MU-7). |
+| 10 Preço Justo | Só o vazio | O subtítulo é o do mockup. O demo não tem comparação ligada, por isso "Selo ativo"/"Sem selo" e "Fazer a comparação…" ficam NÃO PROVADOS. |
+| 12 Análise da carteira | Quase conforme na cabeça | Subtítulo "As suas 8 casas juntas…", os 4 números do mockup (Receita do mês "—" no demo, Ocupação, Casas ativas, Próximo vencimento) e "Vencimentos a chegar" com a nota da renovação. "Ocupação" em vez de "Ocupação média" está declarado (dúvida 1). O detalhe antigo (Reservados, Vagos, Como calculamos, a tabela) continua por baixo, a mais face ao mockup. |
+| 13 Desempenho | Como no F0 | A dica do fim fica NÃO PROVADA: precisa da nota real. |
+| 15 Fechamento | Subtítulo ✓ | "…num fluxo só, por contrato." A lista fica NÃO PROVADA (o demo abre o exemplo). |
+| 16 Contratos e blocos | Só o vazio | O subtítulo é o do mockup. O cartão com "VN-CT-…", a regra e "Caução · Guardada na Viva" fica NÃO PROVADO no ecrã: o demo não tem contrato. Foi lido no código (`contratos-tela.ts:7`). |
+| 17 Garantia | Subtítulo ✓ | "O que guarda cada contrato: a caução ou o seguro-fiança, sem surpresas." Ver o ponto da caução abaixo. A linha por contrato fica NÃO PROVADA (o demo está vazio). |
+| 18 Verificação | **Não conforme** | O painel "A sua verificação" e o "Como funciona" entraram, mas com os 3 passos (F6-1) em vez do estado do mockup (Identidade confirmada · Confirmada em · Válida até · Checagens). A peça antiga "Construa a confiança do seu anúncio" continua por baixo, a mais. |
+| 21 Respostas rápidas | Como no F0 | O item "Do seu anúncio" fica NÃO PROVADO: o demo não tem mensagem de anúncio. |
+| 14, 19, 20, 22 | Sem mudança desde o F0 | |
+
+**F6-1 (novo, para numerar): tela 18, texto dos passos esmagado a 390.**
+- Em cada passo, o nome e o detalhe ficam numa coluna de **31 px**: "Documento / com / foto / Abre / com / o / parceiro…", uma palavra por linha, com 60 px de altura para o nome. A 1280, a mesma coluna tem 825 px.
+- Causa: `verificacao/page.tsx:136-144`. A linha é `flex flex-wrap` e o texto tem `flex-1 min-w-0`, sem base. A pílula "A fazer" e o link "Avisar-me quando abrir" não quebram para a linha seguinte, e o texto encolhe até 31 px.
+- Já está no F0 (`4a72ceb32`/`e3e7b6b6c`, que tem os mesmos passos). Na ronda do F0 não o vi, porque o demo mostrava então a peça antiga por cima.
+
+### Ponto nomeado: os três textos da caução, contra os mockups aprovados
+
+| Onde | Texto no PR | Mockup aprovado |
+|---|---|---|
+| Tela 16, cartão do contrato | "Caução · **Guardada na Viva**" (`contratos-tela.ts:7`, `CAUCAO_ONDE_FICA`) | "Caução · Guardada na Viva" → **conforme** |
+| Tela 17, regras (d8 no computador) | "Onde fica: **Paga direto a você**" (`garantia-tela.ts:15`) | "Onde fica: Guardada na Viva" (e d8: "Guardada na Viva", "R$ 4.100 guardados") → **não conforme** |
+| Estado da caução (linha por contrato da 17, Ganhos) | "Recebida (**em custódia do proprietário**)" (`caucao-estado.ts:48`) | O mockup não tem este estado; fala sempre em "guardada(s) na Viva" (telas 5, 8, 16, 17, d8) → **não conforme** |
+
+**Leitura:**
+- Contra a letra do mockup, só a tela 16 está conforme.
+- Contra o próprio produto, os três textos contradizem-se sobre o mesmo dinheiro:
+  - a mesma caução aparece "Guardada na Viva" na 16, "paga direto a você" na 17 e "em custódia do proprietário" no estado;
+  - **a própria tela 16 diz no aviso de cima "O pagamento é feito direto ao proprietário… não movimenta valores"**, logo por cima do cartão que diz "Guardada na Viva".
+- Na ronda 6, "guardada na Viva" foi registado como pendência conhecida do mockup, por causa da regra "o pagamento vai direto ao proprietário".
+- A decisão de 14/12 (tela 16 letra a letra) resolve a letra de uma tela e abre a contradição entre telas.
+- **Fica para o Gerente, e provavelmente para o Daniel, decidir uma frase só para os três lugares.**
+- A leitura mais conservadora (CLAUDE.md, regra 1) é a regra do dinheiro: "paga direto a você" / "em custódia do proprietário", com o mockup corrigido nas telas 5, 8, 16, 17 e d8.
+
+**Veredito do #4753@`8f1b2d4bf`:** **não conforme.** As cabeças da 12, dos subtítulos e da 15 estão bem. Bloqueiam: o F6-1 (texto esmagado na 18, que já vinha do F0), a 18 sem o estado do mockup e a peça antiga a mais, a 9 em tabela e a contradição da caução. O que precisa de dados (10, 13, 16, 17, 21) fica NÃO PROVADO no demo.
+
+### #4744 depois do MU-9
+
+- A cabeça é `13b342d2e`. De `ef3acde89` para cá só entrou a fusão da `main`; não há commits próprios.
+- Nos ficheiros das telas do fim e no `globals.css`, nada mudou na cor do texto: o `pecas.tsx` só mudou pela barra de baixo vinda da `main`.
+- **A cura do MU-9 ainda não chegou.** O MU-9 fica aberto como medido em `814df061a`.
+
+### Pilha F0 depois do F0-3 completo e da saída do menu do #4688
+
+- O #4685 continua em `4a72ceb32` e o #4688 em `e3e7b6b6c`, sem commits novos.
+- **As duas mudanças anunciadas ainda não estão nos ramos**, por isso a re-conferência anterior mantém-se: F0-3 a meio e R4688-1.
+- Soma-se o F6-1, que também está no F0.
