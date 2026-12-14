@@ -186,8 +186,9 @@ test.describe("T327 — 61-B: tipo de entrada, recado para quem pede e convidar 
     await c.getByRole("button", { name: "Entrar", exact: true }).click();
     await c.waitForURL(/\/auth\/intencao|\/convidado/, { timeout: 45_000 });
     if (c.url().includes("/auth/intencao")) {
+      // Asserção alterada (E1486 peça 1, 14/12): um toque no cartão já avança; não há "Continuar". (Com o destino do
+      // convite pendente, a tela nem aparece: o ramo fica só como rede.)
       await c.getByTestId("tela-intencao").getByTestId("intencao-morar").click();
-      await c.getByTestId("tela-intencao").getByTestId("intencao-continuar").click();
     }
     await c.waitForURL(/\/convidado$/, { timeout: 45_000 });
     const { data: usuarios } = await adm().auth.admin.listUsers({ page: 1, perPage: 1000 });
