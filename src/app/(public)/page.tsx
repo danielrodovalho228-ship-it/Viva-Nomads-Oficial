@@ -257,7 +257,7 @@ export default async function HomePage() {
             <Step n="1" img={HOME_PASSOS_IMAGENS[0]} icon={Search} title="Busque" text="Encontre imóveis mobiliados pela cidade, período e orçamento. Filtre por Pronto para Morar." />
             <Step n="2" img={HOME_PASSOS_IMAGENS[1]} icon={MessageSquare} title="Converse" text={PASSO_CONVERSE_TEXTO} />
             <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica.`} />
-            <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Conferência de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
+            <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Vistoria de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
           </div>
         </div>
       </section>
