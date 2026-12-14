@@ -8381,6 +8381,14 @@
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
       ]
+    },
+    "src/lib/data/perfil-dono-actions.ts#meuPerfilDonoCompleto": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2490-revisao-porta-perfil"
+      ]
     }
   }
 }
