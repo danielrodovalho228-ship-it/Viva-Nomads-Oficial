@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import { AVISO_ANTIGOLPE_LINHA, AVISO_ANTIGOLPE_TEXTO } from "@/lib/seguranca/antigolpe";
+import { AVISO_ANTIGOLPE_LINHA, AVISO_ANTIGOLPE_TEXTO, REGRA_ANTIGOLPE } from "@/lib/seguranca/antigolpe";
 
 /**
  * Aviso antigolpe curto (ordem 19cfa5b1): mesmo texto no anúncio, no pedido de moradia e em Mensagens.
@@ -10,10 +10,13 @@ export function AvisoAntigolpe({
   className = "",
   variante = "caixa",
   antes,
+  comRegra = false,
 }: {
   className?: string;
   variante?: "caixa" | "linha";
   antes?: React.ReactNode;
+  /** E1491: o aviso das Mensagens leva também a regra pública (nunca programas, acesso, senhas ou códigos). */
+  comRegra?: boolean;
 }) {
   if (variante === "linha") {
     return (
@@ -38,6 +41,7 @@ export function AvisoAntigolpe({
         <Link href="/seguranca" className="font-semibold underline underline-offset-2">
           Dicas de segurança
         </Link>
+        {comRegra && <span className="mt-1 block" data-testid="regra-antigolpe">{REGRA_ANTIGOLPE}</span>}
       </span>
     </p>
   );
