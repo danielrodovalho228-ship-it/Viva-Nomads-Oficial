@@ -119,7 +119,9 @@ test.describe("T2470 — E1458: o Pix do morador", () => {
       await expect(p.getByTestId("pix-linha-meses")).toHaveText("Primeiros 2 mesesR$ 8.200");
       await expect(p.getByTestId("pix-linha-preparo")).toHaveText("Limpeza de preparoR$ 250");
       await expect(p.getByTestId("pix-linha-total")).toHaveText("TotalR$ 8.450");
-      await expect(p.getByTestId("pix-documento")).toContainText("A caução de R$ 4.100 fica guardada na Viva e volta no check-out.");
+      // Asserção alterada (ronda do Gerente, 14/12): a caução diz a frase regulada (CAUCAO_FRASE), nunca "guardada na Viva".
+      await expect(p.getByTestId("pix-documento")).toContainText("paga direto ao proprietário — a Viva não recebe nem segura esse dinheiro.");
+      await expect(p.getByTestId("pix-documento")).not.toContainText("guardada na Viva");
       await expect(p.getByTestId("pix-instrucoes")).toHaveAttribute("href", `/dashboard/estadia/${contrato}`);
       await semEstouro(p);
       await capturar(p, "a4-confirmado", w);

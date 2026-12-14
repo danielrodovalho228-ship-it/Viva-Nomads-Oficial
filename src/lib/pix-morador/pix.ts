@@ -4,6 +4,7 @@
   e o código expirado (nada cobrado, a casa continua à espera). A tela segue o estado que o SERVIDOR devolver; o
   relógio do aparelho só antecipa o "expirou" quando o prazo de 30 minutos passa.
 */
+import { CAUCAO_FRASE } from "../faixas.ts";
 
 export const VALIDADE_PIX_MIN = 30;
 
@@ -81,9 +82,10 @@ export function quandoFoiPago(iso: string): string {
   return `${g("day")}/${g("month")}, às ${g("hour")}:${g("minute")}`;
 }
 
+/** Com caução, a frase regulada (CAUCAO_FRASE), tal e qual: o "guardada na Viva" do mockup não está no ar. */
 export function textoDoDocumento(caucao: number): string {
   const base = "O documento está nos documentos do contrato: recibo, se quem recebe é CPF; nota fiscal, se é CNPJ.";
-  return caucao > 0 ? `${base} A caução de ${brlPix(caucao)} fica guardada na Viva e volta no check-out.` : base;
+  return caucao > 0 ? `${base} ${CAUCAO_FRASE}` : base;
 }
 
 export const TEXTOS_PIX = {

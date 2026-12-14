@@ -108,7 +108,9 @@ test("P4: A4 confirmado, com o recibo e as instruções de chegada", () => {
   assert.match(html, /data-testid="pix-linha-meses"[^>]*><span>Primeiros 2 meses<\/span><span[^>]*>R\$ 8\.200<\/span>/);
   assert.match(html, /data-testid="pix-linha-preparo"[^>]*><span>Limpeza de preparo<\/span><span[^>]*>R\$ 250<\/span>/);
   assert.match(html, /data-testid="pix-linha-total"[^>]*><span>Total<\/span><span[^>]*>R\$ 8\.450<\/span>/);
-  tem(html, "A caução de R$ 4.100 fica guardada na Viva e volta no check-out.");
+  // Asserção alterada (ronda do Gerente, 14/12): a caução diz a frase regulada, não o "guardada na Viva" do mockup.
+  tem(html, "paga direto ao proprietário — a Viva não recebe nem segura esse dinheiro.");
+  assert.doesNotMatch(html, /guardada na Viva/);
   assert.match(html, new RegExp(`href="${ESTADIA}"[^>]*data-testid="pix-instrucoes"[^>]*>[\\s\\S]*?Ver as instruções de chegada`));
   assert.equal(primarios(html), 1);
 });

@@ -15,6 +15,7 @@ import {
   textoDoDocumento,
   type CobrancaPix,
 } from "./pix.ts";
+import { CAUCAO_FRASE } from "../faixas.ts";
 
 const AGORA = Date.parse("2026-12-10T17:00:00.000Z");
 const cobranca = (o: Partial<CobrancaPix> = {}): CobrancaPix => ({
@@ -74,10 +75,11 @@ test("X4: a hora do pagamento é a de Brasília, no formato do mockup", () => {
   assert.equal(quandoFoiPago("2026-01-02T03:05:00.000Z"), "02/01, às 00:05");
 });
 
-test("X5: o documento do pagamento: recibo para CPF, nota fiscal para CNPJ, e a caução guardada", () => {
+// Asserção alterada (ronda do Gerente, 14/12): a caução diz a frase regulada CAUCAO_FRASE, não o "guardada na Viva" do mockup.
+test("X5: o documento do pagamento: recibo para CPF, nota fiscal para CNPJ, e a caução pela frase regulada", () => {
   assert.equal(
     textoDoDocumento(4100),
-    "O documento está nos documentos do contrato: recibo, se quem recebe é CPF; nota fiscal, se é CNPJ. A caução de R$ 4.100 fica guardada na Viva e volta no check-out.",
+    `O documento está nos documentos do contrato: recibo, se quem recebe é CPF; nota fiscal, se é CNPJ. ${CAUCAO_FRASE}`,
   );
   assert.equal(textoDoDocumento(0), "O documento está nos documentos do contrato: recibo, se quem recebe é CPF; nota fiscal, se é CNPJ.");
 });
