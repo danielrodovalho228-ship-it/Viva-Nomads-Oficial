@@ -1,8 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BOTAO_PARCEIRO_ATIVO, BOTAO_QUERO_PARCEIRO } from "./tela-papeis.ts";
-import { BOTAO_PARCERIA_APROVADA } from "../parceiros/situacao-conta.ts";
 
 /**
  * E1028 (Gerente, ORDEM-DUET-129, 18/11/2026; era o D-V9 das varreduras) — Conta › Papéis estourava a 390 px.
@@ -34,21 +32,22 @@ test("a grelha da tela não alarga por causa de um cartão", () => {
   assert.match(tela, /<div className="grid grid-cols-\[minmax\(0,1fr\)\] gap-4" data-testid="tela-papeis">/);
 });
 
-test("os dois botões entram pela ação do cartão, não pelo conteúdo", () => {
+test("o botão entra pela ação do cartão, não pelo conteúdo", () => {
   assert.match(tela, /<CartaoPapel id="anunciar" foto=\{PHOTOS\.papeis\.anunciar\} ativo=\{anunciar\} acao=\{botaoAnunciar\}>/);
-  assert.match(tela, /<CartaoPapel id="parceiro" foto=\{PHOTOS\.papeis\.parceiro\} ativo=\{parceiro\} acao=\{botaoParceiro\}>/);
+  // Asserção alterada (E1494, 14/12): sai o cartão "Quero ser parceiro".
+  assert.doesNotMatch(tela, /<CartaoPapel id="parceiro"/);
   assert.match(tela, /const botaoAnunciar = \(\s+<ButtonLink href="\/dashboard\/imoveis\/novo" size="lg" className=\{BOTAO_DO_CARTAO\} data-testid="papel-comecar-anuncio">/);
-  assert.match(tela, /const botaoParceiro = \(\s+<ButtonLink href=\{HREF_ATIVAR_PARCERIA\} size="lg" className=\{BOTAO_DO_CARTAO\} data-testid="papel-parceiro-botao">/);
+  // Asserção alterada (E1494, 14/12): sai o cartão "Quero ser parceiro" (e o botão dele).
+  assert.doesNotMatch(tela, /botaoParceiro|papel-parceiro-botao/);
   // Dentro dos cartões (entre a abertura e o fecho) não fica nenhum botão: só o que entra por `acao`.
-  for (const id of ["anunciar", "parceiro"]) {
+  for (const id of ["anunciar"]) {
     const abre = tela.indexOf(`<CartaoPapel id="${id}"`);
     const miolo = tela.slice(abre, tela.indexOf("</CartaoPapel>", abre));
     assert.doesNotMatch(miolo, /<ButtonLink/, `${id}: botão dentro do conteúdo do cartão`);
   }
 });
 
-test("os rótulos do botão de parceiro são os três de sempre (a tela é medida com cada um no t1691)", () => {
-  assert.equal(BOTAO_QUERO_PARCEIRO, "Cadastrar meu serviço");
-  assert.equal(BOTAO_PARCEIRO_ATIVO, "Abrir meu painel de parceiro");
-  assert.equal(BOTAO_PARCERIA_APROVADA, "Parceria aprovada — ativar sua página");
+test("o botão de parceiro não volta à tela (o t1691 mede o cartão que sobra)", () => {
+  // Asserção alterada (E1494, 14/12): sai o cartão "Quero ser parceiro": os três rótulos dele saem da tela.
+  for (const r of ["Cadastrar meu serviço", "Abrir meu painel de parceiro", "BOTAO_PARCERIA_APROVADA"]) assert.equal(tela.includes(r), false, r);
 });

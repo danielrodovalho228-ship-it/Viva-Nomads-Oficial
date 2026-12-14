@@ -76,11 +76,14 @@ test.describe("T1691 — E1028: Conta › Papéis cabe a 390 px com qualquer ró
         await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
         await p.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
         await expect(p.getByTestId("tela-papeis")).toBeVisible({ timeout: 30_000 });
-        // O rótulo do botão depende da leitura da parceria: só mede depois de ele assentar.
-        await expect(p.getByTestId("papel-parceiro-botao")).toHaveText(caso.rotulo, { timeout: 20_000 });
+        // Asserção alterada (E1494, 14/12): sai o cartão "Quero ser parceiro"; em qualquer situação da parceria a tela tem os
+        // dois cartões e mede o botão que sobra.
+        await expect(p.getByTestId("papel-comecar-anuncio")).toBeVisible({ timeout: 20_000 });
+        await expect(p.getByTestId("papel-parceiro-botao")).toHaveCount(0);
         await p.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => undefined); // o painel mantém conexão aberta
         const m = await medir(p);
-        expect(m.cartoes.map((c) => c.id)).toEqual(["papel-cartao-morar", "papel-cartao-anunciar", "papel-cartao-parceiro"]);
+        // Asserção alterada (E1494, 14/12): dois cartões.
+        expect(m.cartoes.map((c) => c.id)).toEqual(["papel-cartao-morar", "papel-cartao-anunciar"]);
         expect(m.documento, `a página tem ${m.documento} px de largura numa tela de ${m.tela} px`).toBeLessThanOrEqual(m.tela);
         for (const c of m.cartoes) {
           expect(c.cartao.direita, `${c.id}: passa da direita da tela (${c.cartao.direita} > ${m.tela})`).toBeLessThanOrEqual(m.tela);

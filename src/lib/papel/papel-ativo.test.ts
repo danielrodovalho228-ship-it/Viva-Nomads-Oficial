@@ -110,9 +110,10 @@ test("fonte única: selo, barra, Conta, login e troca leem/gravam profiles.papel
   const intencao = ler("src/lib/data/intencao-servidor.ts");
   assert.match(intencao, /const primeiroAcesso = contaNoPrimeiroAcesso\(a\?\.intencao, a\?\.papel_ativo\);/);
   assert.match(intencao, /if \(primeiroAcesso && \(modo === "owner" \|\| modo === "tenant"\)\)/);
-  // A troca é a MESMA no selo e na Conta (um hook só).
+  // A troca do selo usa o hook único.
   assert.match(ler("src/components/papel/troca-papel.tsx"), /useTrocaPapel\(\)/);
-  assert.match(ler("src/components/account/seus-papeis.tsx"), /useTrocaPapel\(\)/);
+  // Asserção alterada (E1494, 14/12): na Conta os dois papéis ficam ativos ao mesmo tempo — o resumo não troca de papel.
+  assert.doesNotMatch(ler("src/components/account/seus-papeis.tsx"), /useTrocaPapel\(\)/);
   // A navegação coerente vale em todo o painel.
   assert.match(ler("src/app/(dashboard)/layout.tsx"), /<SincronizarPapel \/>/);
   const mig = ler("supabase/migrations/0222_papel_ativo.sql");

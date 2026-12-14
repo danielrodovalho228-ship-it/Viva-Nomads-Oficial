@@ -6,10 +6,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
  *   1. Cartão "Quero morar" (Ativo + interruptor, "Procurando imóvel de 1 a 6 meses em <cidade>", resumo com o pino);
  *      cartão "Quero anunciar" com "Começar um anúncio"; pílulas "Preferências salvas" e "Ajuda com o cadastro";
  *      sem "viajantes"/"curto prazo". 1280 e 390, com prints.
- *   1b. (perfil-03-papeis-com-fotos, 24/10) Três cartões num padrão só: "Quero ser parceiro" com "Cadastrar meu serviço";
- *      cada cartão com a foto do acervo à esquerda, carregando de verdade, do MESMO tamanho e na mesma coluna nos três.
- *   2. (E537) Com o morador em uso, "Quero morar" fica ligado e travado com a frase de "em uso"; numa conta em que o
- *      morador não está em uso, desligar grava na hora (sem botão de salvar) e volta depois de recarregar; ligar grava.
+ *   1b. (perfil-03-papeis-com-fotos, 24/10) Cartões num padrão só, cada um com a foto do acervo à esquerda, carregando
+ *      de verdade, do MESMO tamanho e na mesma coluna. E1494 (14/12): sem o cartão "Quero ser parceiro".
+ *   2. (E1494) Os dois papéis ficam ativos ao mesmo tempo: "Quero morar" nunca trava; desligar grava na hora (sem botão
+ *      de salvar) e volta depois de recarregar; ligar grava.
  */
 const SAIDA = "tests/laboratorio/saida";
 const ROTA = "/dashboard/conta/papeis";
@@ -47,13 +47,11 @@ test.describe("T370 — CONTA-A A3: Como você usa a Viva (perfil-03)", () => {
       await expect(morar).toContainText("Procurando imóvel de 1 a 6 meses em Uberlândia");
       await expect(p.getByTestId("papel-morar-resumo")).toHaveText("Uberlândia · 1–6 meses · Mobiliado");
       await expect(p.getByTestId("papel-comecar-anuncio")).toHaveAttribute("href", "/dashboard/imoveis/novo");
-      const parceiro = p.getByTestId("papel-cartao-parceiro");
-      await expect(parceiro).toContainText("Quero ser parceiro");
-      await expect(parceiro).toContainText("Ofereça serviços para moradores e proprietários");
-      await expect(p.getByTestId("papel-parceiro-botao")).toHaveText("Cadastrar meu serviço");
-      await expect(p.getByTestId("papel-parceiro-botao")).toHaveAttribute("href", "/dashboard/parceiro");
+      // Asserção alterada (E1494, 14/12): sai o cartão "Quero ser parceiro"; ficam dois cartões.
+      await expect(p.getByTestId("papel-cartao-parceiro")).toHaveCount(0);
+      await expect(p.locator("main")).not.toContainText("Quero ser parceiro");
       const caixas = [];
-      for (const c of ["morar", "anunciar", "parceiro"]) {
+      for (const c of ["morar", "anunciar"]) {
         const cartao = p.getByTestId(`papel-cartao-${c}`);
         const foto = cartao.getByTestId("papel-foto");
         const img = foto.locator("img");
@@ -63,14 +61,15 @@ test.describe("T370 — CONTA-A A3: Como você usa a Viva (perfil-03)", () => {
         const k = (await cartao.boundingBox())!;
         caixas.push({ w: Math.round(f.width), h: Math.round(f.height), dx: Math.round(f.x - k.x) });
       }
-      // Mesma medida e mesmo recuo à esquerda nos três cartões.
+      // Mesma medida e mesmo recuo à esquerda nos cartões.
       expect(new Set(caixas.map((c) => `${c.w}x${c.h}@${c.dx}`)).size, JSON.stringify(caixas)).toBe(1);
       await expect(p.getByTestId("papeis-preferencias")).toContainText("Preferências salvas");
       await expect(p.getByTestId("papeis-ajuda")).toHaveAttribute("href", "/ajuda");
       await expect(p.locator("main")).not.toContainText(/viajante|curto prazo|médio prazo/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-      // Nada fixo (barra de abas, "Fale com a Viva") cobre o botão de nenhum dos três cartões.
-      for (const id of ["papel-morar-toggle", "papel-comecar-anuncio", "papel-parceiro-botao"]) {
+      // Nada fixo (barra de abas, "Fale com a Viva") cobre o botão de nenhum dos cartões.
+      // Asserção alterada (E1494, 14/12): sem o botão do cartão de parceiro.
+      for (const id of ["papel-morar-toggle", "papel-comecar-anuncio"]) {
         const alvo = p.getByTestId(id);
         await alvo.scrollIntoViewIfNeeded();
         const livre = await alvo.evaluate((el) => {
@@ -89,17 +88,18 @@ test.describe("T370 — CONTA-A A3: Como você usa a Viva (perfil-03)", () => {
     });
   }
 
-  // E744 (asserção alterada, tabela da Fable #3832): pelo E537 o "Quero morar" fica LIGADO e TRAVADO enquanto o papel
-  // de morador está em uso (desligar ali não desligaria o papel). O "grava na hora" passa a ser cobrado numa conta de
-  // proprietário com a intenção "morar" (morador fora de uso: `estadoQueroMorar(["morar"], false)` não trava).
-  test("2. com o morador em uso o interruptor fica ligado e travado; fora de uso grava na hora e volta depois de recarregar", async ({ browser }) => {
+  // E744 (asserção alterada, tabela da Fable #3832): o "grava na hora" é cobrado numa conta de proprietário com a
+  // intenção "morar".
+  // Asserção alterada (E1494, 14/12): os dois papéis ficam ativos ao mesmo tempo — "Quero morar" não trava nem com o
+  // morador em uso, e não aparece a frase "Em uso".
+  test("2. o interruptor nunca trava; grava na hora e volta depois de recarregar", async ({ browser }) => {
     const p = await como(browser, 1280);
     await p.goto(ROTA, { waitUntil: "domcontentloaded" });
-    const travado = p.getByTestId("papel-morar-toggle");
-    await expect(travado).toHaveAttribute("aria-checked", "true", { timeout: 20_000 });
-    await expect(travado).toBeDisabled();
-    await expect(p.getByTestId("papel-morar-em-uso")).toBeVisible();
-    expect(await intencao(), "travado: nada foi gravado").toEqual(["morar"]);
+    const livre = p.getByTestId("papel-morar-toggle");
+    await expect(livre).toHaveAttribute("aria-checked", "true", { timeout: 20_000 });
+    await expect(livre).toBeEnabled();
+    await expect(p.getByTestId("papel-morar-em-uso")).toHaveCount(0);
+    expect(await intencao(), "só abrir a tela não grava nada").toEqual(["morar"]);
     await p.context().close();
 
     const dono = { email: `dono.t370.${novoSufixo()}@lab.vivanomads.test`, nome: "Otávio Dono", role: "owner" as const };

@@ -99,7 +99,9 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
       await page.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
       const papeis = page.getByTestId("seus-papeis").locator("visible=true").first();
       await expect(papeis).toBeVisible({ timeout: 25_000 });
-      for (const p of ["morador", "proprietario", "parceiro"]) await expect(papeis.locator(`[data-papel="${p}"]`)).toHaveAttribute("data-ativo", "1");
+      // Asserção alterada (E1494, 14/12): a linha do parceiro sai do resumo (limpeza de parcerias); os dois papéis seguem ativos.
+      for (const p of ["morador", "proprietario"]) await expect(papeis.locator(`[data-papel="${p}"]`)).toHaveAttribute("data-ativo", "1");
+      await expect(papeis.locator('[data-papel="parceiro"]')).toHaveCount(0);
       await expect(page.getByRole("radiogroup", { name: /modo/i })).toHaveCount(0);
       await expect(page.getByText(/Proprietário \| Inquilino/)).toHaveCount(0);
       if (largura === 390) {

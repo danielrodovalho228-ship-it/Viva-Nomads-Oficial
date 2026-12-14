@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Bell, ChevronRight, CircleHelp, CreditCard, FileText, Handshake, LayoutDashboard, LogOut, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
+import { ArrowLeftRight, Bell, ChevronRight, CircleHelp, CreditCard, FileText, LayoutDashboard, LogOut, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
 import { atalhosDaConta } from "@/lib/conta/atalhos-da-conta";
 import { useContaDaCasca } from "./conta-da-casca";
 import { useAvisos } from "@/components/painel/sino-avisos";
@@ -31,7 +31,6 @@ type Item = { href?: string; onClick?: () => void; label: string; descricao?: st
 const ATALHO: Record<string, { icon: Item["icon"]; descricao: string }> = {
   "modo-morador": { icon: ArrowLeftRight, descricao: "Ver a Viva como quem procura onde morar." },
   "modo-proprietario": { icon: ArrowLeftRight, descricao: "Ver os seus anúncios, interessados e contratos." },
-  parceiro: { icon: Handshake, descricao: "O seu painel de parceiro: pedidos, agenda e ganhos." },
   ajuda: { icon: CircleHelp, descricao: "Central de ajuda, termos e privacidade." },
   admin: { icon: LayoutDashboard, descricao: "A área da equipe." },
 };
@@ -60,7 +59,12 @@ function SeloNotificacoes() {
 export function ContaMenu() {
   const sair = useSair();
   const casca = useContaDaCasca();
-  const atalhos = casca ? atalhosDaConta(casca.itens).map((i) => paraItem(i, casca.onAcao)) : [];
+  // E1494: sem o atalho do parceiro na visão geral da Conta (sai com a limpeza de parcerias).
+  const atalhos = casca
+    ? atalhosDaConta(casca.itens)
+        .filter((i) => i.id !== "parceiro")
+        .map((i) => paraItem(i, casca.onAcao))
+    : [];
 
   // A1: o grupo "Conta" são as oito seções (a mesma lista do menu lateral do computador, lib/conta/secoes).
   const grupos: Grupo[] = [

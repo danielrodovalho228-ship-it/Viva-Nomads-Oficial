@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /**
  * Rodada da vigia 24/10 (Pista C): re-teste dos instáveis do #1230 (run 40072532185) e do #1232 (run 40075189536).
@@ -54,9 +55,12 @@ test.describe("T318 — papel ativo com fonte única (PAPEL-B)", () => {
       await p.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
       const papeis = p.getByTestId("seus-papeis").filter({ visible: true });
       await expect(p.getByRole("heading", { name: "Como você usa a Viva" })).toBeVisible({ timeout: 20_000 });
-      await expect(papeis.getByTestId(`usar-papel-${alvo}`)).toBeVisible({ timeout: 20_000 });
+      // Asserção alterada (E1494, 14/12): na Conta os dois papéis ficam ativos ao mesmo tempo — sem "Usar este". A troca
+      // explícita do papel ativo é a da Visão geral de cada grupo do menu (E1427).
+      await expect(papeis).toBeVisible({ timeout: 20_000 });
+      await expect(papeis.getByText("Usar este")).toHaveCount(0);
       await p.screenshot({ path: `${SAIDA}/t318-conta-papeis-${largura}.png`, fullPage: true });
-      await papeis.getByTestId(`usar-papel-${alvo}`).click();
+      await trocarPapelPeloMenu(p, alvo);
       await expect.poll(gravado, { timeout: 20_000 }).toBe(alvo);
       await p.waitForURL((u) => u.pathname === "/dashboard", { timeout: 20_000 });
       await expect(selo(p)).toHaveAttribute("data-papel", alvo, { timeout: 15_000 });
