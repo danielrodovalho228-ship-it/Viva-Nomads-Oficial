@@ -96,3 +96,52 @@ for (const papel of ["proprietario", "inquilino"] as const) {
     });
   });
 }
+
+/*
+  E1487, ronda do Gerente (14/12): "a verdade é a produção" — na conta real do Daniel (equipe), em /buscar no computador,
+  o ≡ abriu um painel à esquerda com os grupos de modo. A cura é servir o MESMO painel da direita em TODAS as telas com
+  sessão. Esta trava corre no build de produção do laboratório, com contas reais (proprietário, inquilino e a equipe, como
+  a do Daniel), nas telas públicas e nas do painel, a 1280 px: a faixa do menu único, nenhuma barra lateral/MenuCascata, o
+  ≡ no canto superior direito, o painel encostado à direita, "Início" à cabeça, sem "Ferramentas do …" nem ?modo=.
+*/
+const TELAS_COM_SESSAO = [
+  "/",
+  "/buscar",
+  "/como-funciona",
+  "/avaliadores",
+  "/dashboard",
+  "/dashboard/mensagens",
+  "/dashboard/favoritos",
+  "/dashboard/ferramentas",
+  "/dashboard/notificacoes",
+  "/dashboard/contratos",
+  "/dashboard/conta/perfil",
+];
+
+for (const papel of ["admin", "proprietario", "inquilino"] as const) {
+  test.describe(`T2493 — E1487 o painel da direita em todas as telas com sessão, a 1280 px (${papel})`, () => {
+    test.use({ storageState: authFile(papel) });
+
+    test("cada tela com sessão: faixa do menu único, ≡ à direita, painel à direita, lista v3.1", async ({ page }) => {
+      test.setTimeout(300_000);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      for (const tela of TELAS_COM_SESSAO) {
+        await test.step(tela, async () => {
+          await page.goto(tela, { waitUntil: "domcontentloaded" });
+          await expect(page.getByTestId("mu-faixa"), `${tela}: a faixa do menu único`).toBeVisible({ timeout: 30_000 });
+          await expect(page.locator('[data-testid="barra-lateral"]:visible, [data-testid="menu-cascata"]:visible'), `${tela}: sem o MenuCascata`).toHaveCount(0);
+          const botao = (await page.getByTestId("mu-faixa").getByTestId("mu-abrir-menu").boundingBox())!;
+          expect(botao.x + botao.width, `${tela}: o ≡ no canto superior direito`).toBeGreaterThan(1280 - 120);
+          const itens = await itensDoMenu(page);
+          const caixa = (await painelDoMenu(page).boundingBox())!;
+          expect(Math.round(caixa.x + caixa.width), `${tela}: o painel encosta à direita`).toBe(1280);
+          expect(caixa.x, `${tela}: o painel não começa à esquerda`).toBeGreaterThan(640);
+          expect(itens[0], `${tela}: Início à cabeça`).toBe("Início");
+          expect(itens.join(" | "), `${tela}: sem os grupos de modo`).not.toMatch(/Ferramentas do (morador|proprietário)|Visão geral/);
+          const comModo = (await enderecos(page)).filter((h) => /[?&]modo=/.test(h));
+          expect(comModo, `${tela}: nenhum item com ?modo=`).toEqual([]);
+        });
+      }
+    });
+  });
+}
