@@ -1,7 +1,7 @@
 "use client";
 
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
-import { CTX_CONTRATOS, REGRA_RECEBIMENTO } from "@/lib/ferramentas/contratos-tela";
+import { CAUCAO_ONDE_FICA, CTX_CONTRATOS, REGRA_RECEBIMENTO } from "@/lib/ferramentas/contratos-tela";
 import { duracaoDoBloco, rotuloPagamentoBloco } from "@/lib/pagamento-bloco";
 import { ROTULO_CONTAS, ROTULO_LIMPEZA, emAbertoNoBloco, encargosDosComponentes, somarComponentes, textoComponentes, type ComponentesBloco } from "@/lib/pagamento-componentes";
 import { estadoCaucao } from "@/lib/caucao-estado";
@@ -376,6 +376,9 @@ function ContratoCard({
         <div className="mt-4 rounded-xl border border-sage-200 p-4" data-testid="caucao-contrato">
           <p className="text-sm font-medium text-ink" data-testid="caucao-contrato-rotulo">
             Caução do contrato — {formatBRL(caucaoTotal)}
+          </p>
+          <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-onde">
+            Caução · {CAUCAO_ONDE_FICA}
           </p>
           {/* L2-B item 13: o mesmo estado que a Garantias e a tela do inquilino mostram (estadoCaucao). */}
           <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-estado" data-chave={contrato.caucao.chave}>
