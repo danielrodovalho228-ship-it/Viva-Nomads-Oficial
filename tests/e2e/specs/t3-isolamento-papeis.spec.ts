@@ -43,7 +43,7 @@ const ORDEM_DO_MENU = [
 // E595/E596 (05/11): /socios e /decisao foram eliminadas (o acesso direto redireciona — t908).
 const PAGINAS_INTERNAS = ["/simulacao", "/roi", "/modelodenegocio"];
 
-test.describe("T3 — Não-admin (proprietário) @criticos", () => {
+test.describe("T3 — Não-admin (proprietário) @criticos @chave-build", () => {
   test.use({ storageState: authFile("proprietario") });
 
   test("itens Admin/Moderar ausentes do DOM e rota /admin bloqueada", async ({ page }) => {

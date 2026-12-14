@@ -32,7 +32,7 @@ async function entrarNoApp(page: Page) {
   await page.evaluate(() => localStorage.setItem("vivanomads-role-asked", "1"));
 }
 
-test.describe("T46 — Modo do app", () => {
+test.describe("T46 — Modo do app @chave-build", () => {
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== "app-mobile", "só no projeto app-mobile");
     test.skip(!NO_LABORATORIO, "Só no laboratório.");

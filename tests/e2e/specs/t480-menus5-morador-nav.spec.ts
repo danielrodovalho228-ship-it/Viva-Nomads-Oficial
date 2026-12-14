@@ -27,7 +27,7 @@ const DONO_5 = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensag
 const rotulos = (p: import("@playwright/test").Page) => barraDoPapel(p).locator("[data-rotulo]");
 const acesa = (p: import("@playwright/test").Page) => barraDoPapel(p).locator('a[aria-current="page"] [data-rotulo]');
 
-test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem nada do dono", () => {
+test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem nada do dono @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 

@@ -60,7 +60,7 @@ async function comoApp(browser: Browser, p: Page): Promise<Page> {
   return ctx.newPage();
 }
 
-test.describe("T2397 — E1421: tela de aba sem voltar, um nome só @E1421", () => {
+test.describe("T2397 — E1421: tela de aba sem voltar, um nome só @E1421 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 420_000 });
   test.beforeAll(async () => {

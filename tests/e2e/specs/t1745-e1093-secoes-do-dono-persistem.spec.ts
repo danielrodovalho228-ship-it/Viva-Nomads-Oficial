@@ -72,7 +72,7 @@ async function conferirCartaoDaAvaliacao(page: Page, quando: string) {
   await expect(cartao).toContainText("Avaliação do imóvel");
 }
 
-test.describe("T1745 — E1093: as secções do painel do dono continuam lá depois de recarregar @E1093", () => {
+test.describe("T1745 — E1093: as secções do painel do dono continuam lá depois de recarregar @E1093 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 240_000 });
 

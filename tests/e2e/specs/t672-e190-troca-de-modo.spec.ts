@@ -92,7 +92,7 @@ async function navegarSemMudarPapel(p: Page, largura: number, papel: Papel) {
   expect(await papelNaTela(p), `@${largura}: depois de recarregar o papel continua ${papel}`).toBe(papel);
 }
 
-test.describe("T672 — E190: troca de modo em um clique, barras certas e papel estável", () => {
+test.describe("T672 — E190: troca de modo em um clique, barras certas e papel estável @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.beforeAll(async () => {

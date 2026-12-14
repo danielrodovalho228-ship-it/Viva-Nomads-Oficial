@@ -63,7 +63,7 @@ async function contaItens(page: Page) {
   return { menu, atalhos: atalhos.map((t) => t.split("\n")[0].trim()), todos: todos.map((t) => t.split("\n")[0].trim()) };
 }
 
-test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
+test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular @chave-build", () => {
   test.describe.configure({ mode: "serial", timeout: 200_000 });
 
   test("visitante 390: o aviso preto de testes fica no Início e na Busca, com o topo (E1461)", async ({ page }) => {

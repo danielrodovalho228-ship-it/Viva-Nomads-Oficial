@@ -30,7 +30,7 @@ async function conferirAbas(page: Page, abas: string[]) {
   for (const aba of abas) await expect(barra.getByRole("link", { name: aba })).toBeVisible();
 }
 
-test.describe("T14 — Modo app", () => {
+test.describe("T14 — Modo app @chave-build", () => {
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== "app-mobile", "só no projeto app-mobile");
   });

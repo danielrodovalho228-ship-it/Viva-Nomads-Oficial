@@ -43,7 +43,7 @@ async function semRolagemLateral(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 }
 
-test.describe("T280 — conta única e fluxos do Prompt 43", () => {
+test.describe("T280 — conta única e fluxos do Prompt 43 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial" });
   test.setTimeout(180_000);

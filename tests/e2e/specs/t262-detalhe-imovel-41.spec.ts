@@ -63,7 +63,7 @@ async function primariosSemMarca(page: Page): Promise<string[]> {
 // ─────────────────────────── 1. Página do imóvel ───────────────────────────
 
 for (const largura of LARGURAS) {
-  test.describe(`T262 — página do imóvel a ${largura} px`, () => {
+  test.describe(`T262 — página do imóvel a ${largura} px @chave-build`, () => {
     test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
 
     test("galeria: tela cheia + '1/N' + ícones (celular) · mosaico de 5 + 'Ver todas as fotos' (computador)", async ({ page }) => {

@@ -12,7 +12,7 @@ import { abrirConta, abrirMenu, barraDeBaixo, barraDoPapel, faixa, painelDoMenu 
  */
 const menu = (page: Page) => page.locator("aside").first().getByTestId("menu-cascata");
 
-test.describe("T81 — dono (já anunciou)", () => {
+test.describe("T81 — dono (já anunciou) @chave-build", () => {
   test.use({ storageState: authFile("proprietario") });
 
   test("a faixa e as abas do dono; a aba e a subaba da tela atual acendem; sem barra lateral", async ({ page }) => {
