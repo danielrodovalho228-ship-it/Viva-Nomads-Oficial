@@ -26,6 +26,7 @@ import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPain
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
+import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 
 export type IconeMenuUnico =
   | "pedidosMoradia" | "ferramentas" | "editar" | "imoveis" | "favoritos" | "buscas" | "conta" | "anunciar" | "fale"
@@ -121,7 +122,7 @@ export const DESTINOS_DO_MAPA = {
   notificacoes: itemDaSecao("notificacoes").href, // 11
   documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12 (lacuna)
   dadosFiscais: "/dashboard/conta/dados-fiscais", // 13 (lacuna)
-  anunciar: "/dashboard/imoveis/novo", // 14
+  anunciar: HREF_ENTRADA_ANUNCIAR, // 14: a entrada do Anuncie, que começa o cadastro direto no passo 1 (#4691)
   fale: HREF_TELA_FALE, // 15
   avalie: HREF_TELA_AVALIE, // 16
   configuracoes: HREF_TELA_CONFIGURACOES, // 17

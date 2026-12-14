@@ -10,6 +10,7 @@ import { join, relative, sep } from "node:path";
 export const TELAS_PAINEL = [
   "/dashboard",
   "/dashboard/agenda",
+  "/dashboard/anunciar", // menu tela 14
   "/dashboard/assinatura",
   "/dashboard/avaliacoes",
   "/dashboard/buscas",
