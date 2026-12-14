@@ -51,7 +51,9 @@ test("MU-7: as telas 15 a 18 e a escolha da casa usam a variante fim no botão p
   const avalie = fonte("app/(dashboard)/dashboard/avalie-o-aplicativo/page.tsx");
   assert.match(avalie, /className=\{buttonClasses\(\{ variant: "fim", className: "mt-3 w-full" \}\)\}[^>]*data-testid="avalie-agora"/);
   assert.match(avalie, /<Button type="button" variant="fim" disabled[^>]*data-testid="avalie-agora"/);
-  assert.match(fonte("app/(dashboard)/dashboard/configuracoes/page.tsx"), /<Button[^>]*variant="fim"[^>]*data-testid="config-guardar"/);
+  // Asserção alterada (decisão do Gerente, fatia B, d17): Guardar fica activo e grava; mora no formulário (cliente) das
+  // Configurações, com a mesma variante.
+  assert.match(fonte("components/menu-unico/form-configuracoes.tsx"), /<Button[^>]*variant="fim"[^>]*data-testid="config-guardar"/);
   assert.match(fonte("components/menu-unico/confirmar-saida.tsx"), /<Button\s+type="button"\s+variant="fim"(?:(?!<\/Button>)[\s\S])*?data-testid="sair-confirmar"/);
   assert.match(fonte("app/(dashboard)/dashboard/imoveis/editar/page.tsx"), /<ButtonLink href=\{HREF_ANUNCIAR_OUTRA\} variant="fim"[^>]*data-testid="escolher-casa-anunciar"/);
 });
@@ -60,7 +62,8 @@ test("MU-7: a exceção não se espalha — o tom e o peso só no Button; a vari
   const PERMITIDAS = new Set([
     "app/(dashboard)/dashboard/fale-com-a-viva/page.tsx",
     "app/(dashboard)/dashboard/avalie-o-aplicativo/page.tsx",
-    "app/(dashboard)/dashboard/configuracoes/page.tsx",
+    // Asserção alterada (fatia B, d17): o Guardar das Configurações passou ao formulário dela, a mesma lista curta.
+    "components/menu-unico/form-configuracoes.tsx",
     "components/menu-unico/confirmar-saida.tsx",
     "app/(dashboard)/dashboard/imoveis/editar/page.tsx",
   ]);

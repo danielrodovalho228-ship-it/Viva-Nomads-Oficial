@@ -113,15 +113,20 @@ test("tela 17 — Configurações: idioma, privacidade, acessibilidade, sobre a 
     assert.ok(existsSync(join(RAIZ, p)) || existsSync(join(RAIZ, "src/app/(dashboard)/dashboard/conta/[secao]/page.tsx")), href);
   }
   const fonte = fonteSemComentarios(ler(pagina(T.HREF_TELA_CONFIGURACOES)));
-  // O idioma: o português marcado e o inglês "em breve" (o seletor que já existe, PUBLICO-A) — nada muda de idioma.
-  assert.match(fonte, /IDIOMA_PADRAO\.nome/);
-  assert.match(fonte, /<SeletorIdioma celular/);
+  // Asserção alterada (decisão do Gerente, fatia B, d17: Guardar activo e ligado à gravação real): o idioma abre uma
+  // escolha de verdade (o guardado marcado, o inglês "em breve" sem se escolher), e a linha mostra o nome do guardado.
+  assert.match(fonte, /\{nomeDoIdioma\} ›/);
+  assert.match(fonte, /<EscolhaDoIdioma idioma=\{idioma\} \/>/);
   // A acessibilidade ainda não existe em produção: a linha diz "em breve" e não leva a lado nenhum.
   assert.match(fonte, /ROTULO_EM_BREVE/);
-  // A versão é a do site (a mesma do fim do menu).
-  assert.match(fonte, /Versão \{VERSAO_DA_VIVA\}/);
-  // Guardar: sem nada para guardar (idioma e acessibilidade ainda sem escolha), fica desligado.
-  assert.match(fonte, /<Button[^>]*disabled[^>]*>\s*Guardar\s*<\/Button>/);
+  // Asserção alterada (decisão do Gerente, fatia B, MU-3): a versão é a do app que abre a página (User-Agent) ou, no
+  // navegador, a do site — a mesma regra do fim do menu (travas em e1427-versao-e-guardar.test.ts).
+  assert.match(fonte, /Versão \{versao\}/);
+  assert.match(fonte, /const versao = versaoMostrada\(/);
+  // Asserção alterada (decisão do Gerente, fatia B, d17): Guardar activo, como no mockup, e ligado à gravação real; o
+  // botão mora no formulário que envolve os cartões (o desligado só enquanto grava).
+  assert.match(fonte, /<FormConfiguracoes>/);
+  assert.match(ler("src/components/menu-unico/form-configuracoes.tsx"), /<Button type="submit" variant="fim" disabled=\{gravando\}[^>]*>\s*Guardar\s*<\/Button>/);
 });
 
 test("tela 18 — Sair: a confirmação antes de sair; Ficar na Viva volta; Sair faz a saída de sempre (sairDaCasca)", () => {

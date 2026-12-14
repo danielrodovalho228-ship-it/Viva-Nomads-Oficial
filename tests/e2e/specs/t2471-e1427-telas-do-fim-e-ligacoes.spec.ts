@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirGrupo, abrirMenu, barraDoPapel, destinoDoMenu, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
@@ -156,14 +156,30 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await expect(tela.getByTestId("config-idioma")).toContainText("Português");
       await semRolagemDeLado(p);
       await p.screenshot({ path: `${SAIDA}/real-17-configuracoes-${largura}.png`, animations: "disabled" });
+      // Fatia B, d17: o formulário do Guardar envolve os cartões; entre eles fica o mesmo espaço de 12 px da tela.
+      const cartoes = await tela.locator("section").evaluateAll((ss) => ss.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }));
+      expect(cartoes.length, "os três cartões").toBe(3);
+      for (let i = 1; i < cartoes.length; i++) expect(cartoes[i][0] - cartoes[i - 1][1], "os cartões não se colam").toBeGreaterThanOrEqual(12);
       await tela.getByTestId("config-idioma").locator("summary").click();
-      await expect(tela.getByTestId("seletor-idioma-celular")).toBeVisible();
+      // Asserção alterada (decisão do Gerente, fatia B, d17: Guardar activo e ligado à gravação real): o idioma abre uma
+      // escolha de verdade — o português marcado, o inglês "em breve" sem se poder escolher.
+      await expect(tela.getByTestId("config-idioma-opcoes")).toBeVisible();
+      await expect(tela.getByTestId("config-idioma-pt").getByRole("radio")).toBeChecked();
+      await expect(tela.getByTestId("config-idioma-en").getByRole("radio")).toBeDisabled();
+      await expect(tela.getByTestId("config-idioma-en")).toContainText("em breve");
       await expect(tela.getByTestId("config-acessibilidade")).toContainText("em breve");
       await expect(tela.getByTestId("config-privacidade")).toHaveAttribute("href", "/dashboard/conta/privacidade");
       await expect(tela.getByTestId("config-sobre")).toHaveAttribute("href", "/sobre");
       await expect(tela.getByTestId("config-apagar")).toHaveAttribute("href", "/dashboard/conta/apagar");
       await expect(tela.getByTestId("config-versao")).toHaveText(/^Versão \d+\.\d+\.\d+$/);
-      await expect(tela.getByTestId("config-guardar")).toBeDisabled();
+      // Asserção alterada (decisão do Gerente, fatia B, d17): Guardar activo, como no mockup, e a gravação é real — a
+      // escolha chega à conta (user_metadata.idioma_app), lida do lado do servidor, e a tela diz que guardou.
+      await adm().auth.admin.updateUserById(ids[0], { user_metadata: { idioma_app: null } });
+      await expect(tela.getByTestId("config-guardar")).toBeEnabled();
+      await tela.getByTestId("config-guardar").click();
+      await expect(tela.getByTestId("config-guardado")).toHaveText("Guardado.", { timeout: 30_000 });
+      const { data: gravado } = await adm().auth.admin.getUserById(ids[0]);
+      expect(gravado.user?.user_metadata?.idioma_app, "o idioma gravado na conta").toBe("pt");
       await semRolagemDeLado(p);
       await tela.getByTestId("config-privacidade").click();
       await expect(p).toHaveURL(/\/dashboard\/conta\/privacidade/, { timeout: 30_000 });
@@ -203,6 +219,24 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/${imovel}/editar`), { timeout: 30_000 });
       await p.context().close();
     }
+  });
+
+  // MU-3 (decisão do Gerente, fatia B): dentro do app, a versão mostrada é a dele — a que o app anuncia no User-Agent
+  // (Constants.expoConfig.version, a do app.json) —, nas Configurações e no fim do menu; nunca o 1.0.0 do mockup.
+  test("390 px — dentro do app, a versão mostrada é a do app (o User-Agent dele), nas Configurações e no fim do menu (MU-3)", async ({ browser }) => {
+    const ctx = await browser.newContext({ userAgent: `${devicesUA()} VivaNomadsApp/9.8.7 (expo)`, viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await entrarNaPagina(p, dono.email, senha);
+    // O fim do menu, no painel (tela do app).
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
+    await abrirMenu(p);
+    await expect(painelDoMenu(p).getByTestId("mu-versao")).toHaveText("9.8.7");
+    // As Configurações leem o mesmo User-Agent no servidor. (Hoje a rota ainda não está em ROTAS_APP: dentro do app abre
+    // por cima o aviso "Esta parte fica no site" — relatado ao Gerente; a página por baixo já diz a versão do app.)
+    await p.goto("/dashboard/configuracoes", { waitUntil: "domcontentloaded" });
+    await expect(p.getByTestId("config-versao")).toHaveText("Versão 9.8.7", { timeout: 30_000 });
+    await ctx.close();
   });
 
   // MU-7 (decisão do Gerente, E1427 fatia B): o botão principal das telas do fim é o .btn do mockup — #0B5136, 15 px,
@@ -259,3 +293,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     await p.context().close();
   });
 });
+
+/** O User-Agent de um Android comum, ao qual o app acrescenta a sua marca. */
+function devicesUA(): string {
+  return "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+}
