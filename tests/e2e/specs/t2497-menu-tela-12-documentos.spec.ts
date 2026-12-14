@@ -1,0 +1,59 @@
+import { test, expect, type Page } from "@playwright/test";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+
+/*
+  T2497 — menu, tela 12 (mockup menu-destinos-celular.html, ramo mockups, aprovado pelo Daniel): Conta › Documentos e
+  verificação. Uma conta com três casas: uma com o documento aprovado (Em dia), uma na fila da equipe (Em análise) e um
+  rascunho sem documento (Falta enviar). A tela mostra a identidade e as três linhas, o botão leva ao Passo 10 do
+  rascunho que falta, e a folha do menu da Conta chega aqui. A 390 e a 1280 px, sem estouro horizontal.
+  Unitários: src/lib/conta/documentos-e-verificacao.test.ts.
+*/
+const senha = novaSenha();
+const sufixo = novoSufixo();
+const conta = { email: `dono.t2497.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
+const ids: Record<string, string> = {};
+const CAPTURAS = process.env.CAPTURAS_MENU;
+
+async function semEstouro(p: Page) {
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+}
+
+test.describe("T2497 — menu tela 12: Documentos e verificação", () => {
+  test.skip(!NO_LABORATORIO, "Só no laboratório.");
+  test.describe.configure({ mode: "serial", timeout: 180_000 });
+
+  test.beforeAll(async () => {
+    ids.conta = await criarConta(conta, senha);
+    ids.emDia = await criarImovelPronto(ids.conta, `Casa do Tibery ${sufixo}`);
+    ids.analise = await criarImovelPronto(ids.conta, `Apto do Centro ${sufixo}`, { documentoPendente: conta.nome });
+    const { data, error } = await adm()
+      .from("properties")
+      .insert({ owner_id: ids.conta, title: `Casa de Santa Mônica ${sufixo}`, property_type: "Casa", city: "Uberlândia", state: "MG", monthly_price: 2900, status: "draft" })
+      .select("id")
+      .single();
+    if (error) throw error;
+    ids.falta = data.id as string;
+  });
+  test.afterAll(async () => {
+    await apagarContas([ids.conta]);
+  });
+
+  for (const largura of [390, 1280] as const) {
+    test(`${largura} px — a identidade e cada casa com o estado; o botão leva ao documento que falta`, async ({ browser }) => {
+      const p = await entrar(browser, conta.email, senha);
+      await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
+      await p.goto("/dashboard/conta/documentos-e-verificacao");
+      await expect(p.getByRole("heading", { level: 1, name: "Documentos e verificação" })).toBeVisible({ timeout: 20_000 });
+      await expect(p.getByTestId("documentos-identidade")).toContainText("Identidade");
+      const casa = (t: string) => p.getByTestId("documentos-casa").filter({ hasText: t });
+      await expect(casa(`Casa do Tibery ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Em dia");
+      await expect(casa(`Apto do Centro ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Em análise");
+      await expect(casa(`Casa de Santa Mônica ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Falta enviar");
+      await expect(p.getByTestId("documentos-por-que")).toContainText("sem ele aprovado, a casa não é publicada");
+      await expect(p.getByTestId("documentos-enviar")).toHaveAttribute("href", `/dashboard/imoveis/novo?draft=${ids.falta}&etapa=9`);
+      await semEstouro(p);
+      if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/tela-12-${largura}.png`, fullPage: true, animations: "disabled" });
+      await p.context().close();
+    });
+  }
+});

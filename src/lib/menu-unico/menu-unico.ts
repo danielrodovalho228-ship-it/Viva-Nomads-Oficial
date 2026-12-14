@@ -26,6 +26,7 @@ import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPain
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
+import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 
 export type IconeMenuUnico =
@@ -120,7 +121,7 @@ export const DESTINOS_DO_MAPA = {
   buscas: hrefDaSub(ABAS_MORADOR, "buscar", "buscas"), // 9
   taxasEPagamentos: "/dashboard/conta/taxas-e-pagamentos", // 10 (lacuna)
   notificacoes: itemDaSecao("notificacoes").href, // 11
-  documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12 (lacuna)
+  documentosEVerificacao: HREF_DOCUMENTOS_E_VERIFICACAO, // 12: a tela própria (menu, tela 12)
   dadosFiscais: "/dashboard/conta/dados-fiscais", // 13 (lacuna)
   anunciar: HREF_ENTRADA_ANUNCIAR, // 14: a entrada do Anuncie, que começa o cadastro direto no passo 1 (#4691)
   fale: HREF_TELA_FALE, // 15
@@ -141,7 +142,6 @@ export interface LacunaDoMapa {
 /** As telas do mapa que ainda não existem em produção (relatadas ao Gerente; nenhuma página inventada aqui). */
 export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [
   { tela: 10, rota: DESTINOS_DO_MAPA.taxasEPagamentos, hoje: "a seção Pagamentos da Conta (o plano e para onde vai o valor)", falta: "o cartão das taxas, a última taxa por contrato e o extrato" },
-  { tela: 12, rota: DESTINOS_DO_MAPA.documentosEVerificacao, hoje: "a seção Segurança e verificações da Conta", falta: "os documentos de cada casa, com o estado (em dia, falta enviar)" },
   { tela: 13, rota: DESTINOS_DO_MAPA.dadosFiscais, hoje: "a seção Dados da Conta (nome, contato e documento)", falta: "o tipo (pessoa física ou jurídica) e o endereço fiscal do recibo" },
 ];
 
@@ -204,7 +204,8 @@ function conta(): ItemMenuUnico {
     filhos: [
       { id: "taxas-e-pagamentos", rotulo: nomeDaPagina("pagamentos"), href: D.taxasEPagamentos, saida: true },
       { id: "notificacoes", rotulo: nomeDaPagina("notificacoes"), href: D.notificacoes, contador: "avisos", saida: true },
-      { id: "documentos-e-verificacao", rotulo: nomeDaPagina("seguranca"), href: D.documentosEVerificacao },
+      // Menu, tela 12: a página própria (Documentos e verificação), com o nome dela.
+      { id: "documentos-e-verificacao", rotulo: TITULO_DOCUMENTOS_E_VERIFICACAO, href: D.documentosEVerificacao },
       { id: "dados-fiscais", rotulo: nomeDaPagina("dados"), href: D.dadosFiscais },
     ],
   };
