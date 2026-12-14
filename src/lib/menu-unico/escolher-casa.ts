@@ -5,7 +5,7 @@
   rascunho repetidas (E383), que não contam como casa.
 */
 import { gruposRascunhosDuplicados } from "../anuncio/rascunhos-duplicados.ts";
-import { mostrarPrecoNoCartao, tituloDoCartao } from "../anuncio/cartao-rascunho.ts";
+import { mostrarPrecoNoCartao, nomeDoRascunho, tituloDoCartao } from "../anuncio/cartao-rascunho.ts";
 import { formatBRL } from "../utils.ts";
 
 export interface CasaDoDono {
@@ -23,6 +23,8 @@ export interface CasaDoDono {
   falta: string | null;
   /** Rascunho: onde parou (hrefContinuarRascunho; sem a leitura, hrefPassoDoRascunho). */
   continuar: string;
+  /** O dia do cadastro (created_at, ISO); distingue os rascunhos sem título. Sem a leitura, null. */
+  criado?: string | null;
 }
 
 export interface LinhaDaEscolha {
@@ -50,6 +52,12 @@ function semCopias(casas: readonly CasaDoDono[]): CasaDoDono[] {
 
 const hrefDaCasa = (c: CasaDoDono): string => (c.status === "draft" ? c.continuar : `/dashboard/imoveis/${encodeURIComponent(c.id)}/editar`);
 
+/** E1425 (decisões do Gerente de 14/12/2026): o rascunho pela regra única do nome (nomeDoRascunho, a mesma de Meus imóveis,
+ *  do Início, de Anunciar e do e-mail); o anúncio no ar ou pausado, o título gravado. */
+function rotuloDaCasa(c: CasaDoDono): string {
+  return c.status === "draft" ? nomeDoRascunho(c.title, c.criado) : tituloDoCartao(c.title);
+}
+
 function apoioDaCasa(c: CasaDoDono): string {
   if (c.status === "draft") return c.falta === null ? "Rascunho" : `Rascunho · ${c.falta}`;
   const estado = c.status === "active" ? "Anúncio ativo" : "Anúncio pausado";
@@ -60,7 +68,7 @@ function apoioDaCasa(c: CasaDoDono): string {
 export function linhasDaEscolha(casas: readonly CasaDoDono[]): LinhaDaEscolha[] {
   return semCopias(casas).map((c) => ({
     id: c.id,
-    rotulo: tituloDoCartao(c.title),
+    rotulo: rotuloDaCasa(c),
     apoio: apoioDaCasa(c),
     valor: c.status === "draft" ? "Continuar" : "Editar",
     href: hrefDaCasa(c),

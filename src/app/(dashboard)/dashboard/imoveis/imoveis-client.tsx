@@ -21,7 +21,7 @@ import { avisoExcluirRascunho, rotuloExcluirRascunho } from "@/lib/anuncio/exclu
 import { faixaDocumentoAprovado, hrefParaMelhorar, pendenciasComPrazo, type Prontidao } from "@/lib/anuncio/prontidao";
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
-import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoPassoQueFalta, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
+import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoPassoQueFalta, tituloNaLista } from "@/lib/anuncio/cartao-rascunho";
 import { cn, formatBRL } from "@/lib/utils";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
@@ -260,7 +260,7 @@ export function MyPropertiesClient({
                     <Link href={destino} tabIndex={-1} aria-hidden className="contents" data-testid="cartao-foto-link">
                       <BrandImage
                         src={p.photos[0]}
-                        alt={tituloDoCartao(p.title)}
+                        alt={tituloNaLista(p)}
                         sizes="200px"
                         className="aspect-[4/3] w-full shrink-0 sm:w-48 sm:self-start"
                         substituto={<IlustracaoViva nome="anunciar" className="h-24 w-32" />}
@@ -323,10 +323,10 @@ export function MyPropertiesClient({
                   {/* E510: o título é link em todo estado. Só o anúncio no ar tem página pública (rascunho e pausado davam 404 —
                       t249 D-V7): nos outros ele leva à edição, como "Continuar editando" / "Editar". */}
                   {demoItem ? (
-                    <span className="mt-2 font-title text-lg font-semibold text-ink">{tituloDoCartao(p.title)}</span>
+                    <span className="mt-2 font-title text-lg font-semibold text-ink">{tituloNaLista(p)}</span>
                   ) : (
                     <Link href={destino} className="mt-2 font-title text-lg font-semibold text-ink hover:text-forest" data-testid="cartao-titulo-link">
-                      {tituloDoCartao(p.title)}
+                      {tituloNaLista(p)}
                     </Link>
                   )}
                   {pausaDoDono && (
