@@ -104,7 +104,8 @@ test("#bd33852c (#114): llms sem 'comissão'/'assinatura'/'vistoria', com o avis
     // de saída): antes doesNotMatch /comiss|assinatura|vistoria/i no texto inteiro. O llms-full traz a FAQ, e a resposta
     // "conferir-documento" diz agora "laudo, vistoria do imóvel" (na frase de abertura e na lista CONFERENCIA_DEVOLVE);
     // essas duas são as únicas "vistoria" aceites.
-    const semAprovadas = t.replace("(recibo, contrato, laudo, vistoria do imóvel)", "").replace("(recibo, contrato, laudo, vistoria do imóvel…)", "");
+    // Asserção alterada (Gerente, 14/12/2026: no llms.txt e nas respostas da Viva a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22); "vistoria de saída" é a única "vistoria" aceite aqui.
+    const semAprovadas = t.replace("(recibo, contrato, laudo, vistoria do imóvel)", "").replace("(recibo, contrato, laudo, vistoria do imóvel…)", "").replace(/[Vv]istoria de saída/g, "");
     assert.doesNotMatch(semAprovadas, /comiss|assinatura|vistoria/i);
     assert.match(t, /Plataforma em fase de testes\. Lançamento oficial em 2027\./);
     assert.match(t, /12%/);

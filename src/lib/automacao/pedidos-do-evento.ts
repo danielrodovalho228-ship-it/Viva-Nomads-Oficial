@@ -145,7 +145,7 @@ function descricaoLimpeza(categoria: "limpeza" | "lavanderia", j: Janela, instru
 
 function descricaoReparo(itens: ItemReparo[], instrucoes?: string | null): string {
   const linhas = itens.map((i) => `- ${i.comodo}: ${i.descricao}${i.fotos.length ? ` (${i.fotos.length} foto${i.fotos.length > 1 ? "s" : ""})` : ""}`);
-  return [`Reparos apontados na conferência de saída:`, ...linhas, ...(instrucoes?.trim() ? [`Instruções do proprietário: ${instrucoes.trim()}`] : [])].join("\n");
+  return [`Reparos apontados na vistoria de saída:`, ...linhas, ...(instrucoes?.trim() ? [`Instruções do proprietário: ${instrucoes.trim()}`] : [])].join("\n");
 }
 
 const ativo = (vinculos: Vinculo[], cat: CategoriaVinculo) => vinculos.find((v) => v.categoria === cat && v.status === "ativo") ?? null;

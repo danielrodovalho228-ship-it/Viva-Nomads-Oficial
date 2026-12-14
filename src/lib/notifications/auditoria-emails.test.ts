@@ -138,7 +138,8 @@ test("itens 3 e 5: modelo único, um botão, nenhum endereço cru, links com ró
 test("vocabulário: sem 'aluguel', 'comissão', 'intermediação', 'vistoria'; Caução com maiúscula no texto novo", () => {
   const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|vistoria|temporada|\[TESTE\]|✅/i;
   for (const e of todos) {
-    assert.doesNotMatch(`${e.assunto} ${visivel(e.html)}`, PROIBIDAS, e.chave);
+    // Asserção alterada (Gerente, 14/12/2026: nos e-mails das automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22); "vistoria de saída" é a única "vistoria" aceite aqui.
+    assert.doesNotMatch(`${e.assunto} ${visivel(e.html)}`.replace(/[Vv]istoria de saída/g, ""), PROIBIDAS, e.chave);
     assert.doesNotMatch(e.assunto, /\bcaução\b/, `${e.chave}: caução minúscula no assunto`);
   }
   assert.doesNotMatch(readFileSync(join(RAIZ, "src/lib/fiscal/documento.ts"), "utf8"), /"Recibo de aluguel"/);

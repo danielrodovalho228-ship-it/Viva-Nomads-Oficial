@@ -52,7 +52,8 @@ test("a página Caução do painel e o llms.txt dizem a mesma regra, da mesma fo
   assert.match(painel, /\{REGRA_CAUCAO_FRASE\}/);
   assert.doesNotMatch(painel, /% de cada bloco/);
   const llms = llmsFullTxt("https://exemplo.test");
-  assert.ok(llms.includes(`- Caução: ${REGRA_CAUCAO}; volta no fim, depois da conferência de saída.`));
+  // Asserção alterada (Gerente, 14/12/2026: no llms.txt a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22).
+  assert.ok(llms.includes(`- Caução: ${REGRA_CAUCAO}; volta no fim, depois da vistoria de saída.`));
   // ORDEM-DUET-1826 (asserção alterada, declarada): o llms.txt traz a resposta do assistente, que diz agora "paga à vista,
   // no início de cada bloco" (o momento do pagamento, texto do coordenador). O que fica proibido é a regra antiga,
   // "50% do valor de cada bloco" — a mesma forma que a varredura abaixo proíbe.
