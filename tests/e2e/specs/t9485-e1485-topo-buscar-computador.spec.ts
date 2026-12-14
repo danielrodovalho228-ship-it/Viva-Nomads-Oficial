@@ -21,7 +21,7 @@ const caixa = (p: Page, id: string): Promise<Caixa> =>
   });
 
 for (const largura of LARGURAS) {
-  test(`E1485: o topo da /buscar ocupa a linha inteira a ${largura} px`, async ({ page }) => {
+  test(`E1485: o topo da /buscar ocupa a linha inteira a ${largura} px @E1485`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: 900 });
     await page.goto("/buscar?exemplos=1");
     await expect(page.getByTestId("linha-pilulas")).toBeVisible();

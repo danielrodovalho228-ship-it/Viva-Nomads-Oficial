@@ -57,3 +57,10 @@ test("C4 E1489: a /buscar continua com uma busca só, a da própria página (a b
     assert.doesNotMatch(src, /type="search"|role="search"/);
   }
 });
+
+test("C5 a prova de ponta a ponta leva a etiqueta @E1485, senão o E2E da prévia (só @criticos + @E<n>) não a corre", () => {
+  const spec = readFileSync(new URL("tests/e2e/specs/t9485-e1485-topo-buscar-computador.spec.ts", RAIZ), "utf8");
+  const titulos = [...spec.matchAll(/\btest(?:\.describe)?\(\s*[`"]([^`"]+)[`"]/g)].map((m) => m[1]);
+  assert.ok(titulos.length > 0, "há títulos de teste");
+  assert.ok(titulos.some((t) => /@E1485(?![0-9])/.test(t)), `um título leva @E1485: ${titulos.join(" | ")}`);
+});
