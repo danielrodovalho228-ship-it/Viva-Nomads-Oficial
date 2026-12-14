@@ -47,7 +47,7 @@ async function rascunho(titulo: string, draftData: Record<string, unknown>): Pro
   return data.id as string;
 }
 
-test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade e garantia do rascunho @E556", () => {
+test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade e garantia do rascunho @E556 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
   // ORDEM-2159 (A): 120 s → 240 s — o orçamento da espera (até 90 s) mais as duas aberturas do Passo 10 (30 s cada).
   test.describe.configure({ mode: "serial", timeout: 240_000 });
