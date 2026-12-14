@@ -177,6 +177,11 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await page.getByTestId("conforto-salvar").click();
     await expect(page.getByTestId("conforto-resultado")).toHaveText("Padrão mínimo confirmado.", { timeout: 20_000 });
     await publicarPeloEditor(page, ids.novo!);
+    // ENSAIO PISTA 3 (diagnóstico, não vai para PR): o que o editor diz depois do clique.
+    await page.waitForTimeout(8_000);
+    console.log("DIAG-T292 erro do editor:", JSON.stringify(await page.locator("p.text-red-600").allInnerTexts()));
+    console.log("DIAG-T292 falta para publicar:", JSON.stringify((await page.locator("main").innerText()).slice(0, 1500)));
+    await page.screenshot({ path: "tests/laboratorio/saida/t292-diag-pos-publicar.png", fullPage: true });
     await expect.poll(() => statusDoImovel(ids.novo!), { timeout: 30_000 }).toBe("active");
     await page.context().close();
   });
