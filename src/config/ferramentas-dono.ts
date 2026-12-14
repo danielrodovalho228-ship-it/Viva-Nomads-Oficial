@@ -280,24 +280,6 @@ export const IMPORTAR_CALENDARIO = {
   href: "/dashboard/ferramentas/importar-calendario",
 } as const;
 
-/**
- * Produção dos destinos do menu (Gerente, 12/12/2026): a página Todas as ferramentas na ordem em que se lê — os quatro
- * grupos, pela ordem da fonte, e depois Importar calendário. Sem casa, só as de decidir (a tela 11). O grupo
- * Ferramentas do menu lê ESTA lista: os mesmos nomes, na mesma ordem, com os mesmos destinos.
- */
-export interface FerramentaDaPagina {
-  id: string;
-  rotulo: string;
-  href: string;
-  soComCasa: boolean;
-}
-export function ferramentasDaPagina(ctx: { temImovel: boolean }): FerramentaDaPagina[] {
-  const grupos = GRUPOS_FERRAMENTAS.flatMap((g) => FERRAMENTAS_DONO.filter((f) => f.grupo === g.id));
-  return [...grupos, { ...IMPORTAR_CALENDARIO, soComCasa: true }]
-    .filter((f) => !f.soComCasa || ctx.temImovel)
-    .map(({ id, rotulo, href, soComCasa }) => ({ id, rotulo, href, soComCasa }));
-}
-
 const PAGINAS: readonly { href: string; rotulo: string; descricao: string }[] = [...FERRAMENTAS_DONO, IMPORTAR_CALENDARIO];
 const semBarra = (p: string) => p.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 

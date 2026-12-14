@@ -11,7 +11,7 @@
  */
 
 import { PROGRAMA_INDICACAO } from "../lib/flags.ts";
-import { IMPORTAR_CALENDARIO, ferramentasDaPagina, type FerramentaDoDono } from "./ferramentas-dono.ts";
+import { FERRAMENTAS_DONO, type FerramentaDoDono } from "./ferramentas-dono.ts";
 
 export type IconeMenu =
   | "visao" | "moradia" | "buscar" | "favoritos" | "buscas" | "pedidos" | "candidaturas"
@@ -148,7 +148,7 @@ const PROPRIETARIO: ItemDoPapel[] = [
 // Prompt 31a: o papel de parceiro é a tabela parceiros (conta única); o item aparece quando ela existe.
 const PARCEIRO: ItemDoPapel[] = [{ id: "parceiro", rotulo: "Parceiro", icone: "parceiros", href: "/dashboard/parceiro" }];
 
-const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"] | typeof IMPORTAR_CALENDARIO.id, IconeMenu> = {
+const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"], IconeMenu> = {
   simulador: "simulador",
   mobilia: "roi",
   impostos: "documentos",
@@ -169,7 +169,6 @@ const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"] | typeof IMPORTAR_CALEN
   resumo: "documentos",
   respostas: "mensagens",
   "mensagens-programadas": "mensagens",
-  "importar-calendario": "visitas",
 };
 
 const CONTA_FILHOS: ItemDoPapel[] = [
@@ -185,12 +184,10 @@ const CONTA_FILHOS: ItemDoPapel[] = [
  */
 const FOLHAS_FORA: ItemDoPapel[] = [...MORADOR, ...COMUNICACAO, ...PROPRIETARIO, ...PARCEIRO].flatMap((g) => g.filhos ?? [g]).concat(CONTA_FILHOS);
 function itensDasFerramentas(): ItemDoPapel[] {
-  // Produção dos destinos do menu (Gerente, 12/12/2026): o grupo é a página Todas as ferramentas — a mesma lista, na
-  // mesma ordem (com Importar calendário no fim, como na página); o que só serve com casa entra com a casa.
-  return ferramentasDaPagina({ temImovel: true }).map((f) => ({
+  return FERRAMENTAS_DONO.map((f) => ({
     id: FOLHAS_FORA.some((x) => x.id === f.id) ? `ferramenta-${f.id}` : f.id,
     rotulo: f.rotulo,
-    icone: ICONE_DA_FERRAMENTA[f.id as keyof typeof ICONE_DA_FERRAMENTA],
+    icone: ICONE_DA_FERRAMENTA[f.id],
     href: f.href,
     ...(f.soComCasa ? { quando: (ctx: ContextoMenu) => ctx.temImovel } : {}),
   }));

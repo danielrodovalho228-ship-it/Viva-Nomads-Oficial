@@ -186,7 +186,7 @@ export default async function FerramentasPage() {
 
         {/* E1472 (1): importar o calendário do Airbnb/Booking tem a página dele (antes caía em Meus imóveis). */}
         <Link href={IMPORTAR_CALENDARIO.href} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
-          {IMPORTAR_CALENDARIO.rotulo}
+          Importar calendário do Airbnb ou Booking
           <ArrowRight className="h-4 w-4" />
         </Link>
 
