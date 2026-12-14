@@ -1,5 +1,7 @@
 "use client";
 
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
+
 import { ButtonLink } from "@/components/ui/button";
 import Link from "next/link";
 import { Building2, KeyRound, Wallet, AlertTriangle, CircleDot, CalendarClock, Hourglass } from "lucide-react";
@@ -26,7 +28,7 @@ export function CarteiraClient({ itens }: { itens: ItemCarteira[] }) {
   if (fonte.length === 0) {
     return (
       <>
-        <PageTitle title="Análise da carteira" subtitle="Ocupação, valor mensal e vencimentos de todos os seus imóveis ativos." />
+        <PageTitle title={nomeDaFerramenta("/dashboard/carteira")} subtitle="Ocupação, valor mensal e vencimentos de todos os seus imóveis ativos." />
         <EmptyState
           ilustracao="anunciar"
           title="Sua carteira está vazia"
@@ -41,7 +43,7 @@ export function CarteiraClient({ itens }: { itens: ItemCarteira[] }) {
   return (
     <div data-testid="carteira-analise">
       <PageTitle
-        title="Análise da carteira"
+        title={nomeDaFerramenta("/dashboard/carteira")}
         subtitle="Ocupação, valor mensal e vencimentos de todos os seus imóveis ativos."
         action={adminDemo ? <DemoBadge /> : undefined}
       />

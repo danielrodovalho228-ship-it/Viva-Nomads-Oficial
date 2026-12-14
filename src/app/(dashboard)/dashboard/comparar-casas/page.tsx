@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
@@ -11,7 +12,7 @@ import { casasParaComparar, lerPrecoJustoParaTela, telaComparar, SEM_CASAS, UMA_
 import { precoDoImovel } from "@/lib/precos";
 import { formatBRL } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Comparar casas", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/comparar-casas"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const SITUACAO: Record<string, string> = { active: "Ativo", paused: "Pausado" };
@@ -38,7 +39,7 @@ export default async function CompararCasasPage() {
 
   return (
     <div data-testid="comparar-casas">
-      <PageTitle title="Comparar casas" subtitle="As suas casas lado a lado, com o total por mês e o selo Preço justo de cada uma." />
+      <PageTitle title={nomeDaFerramenta("/dashboard/comparar-casas")} subtitle="As suas casas lado a lado, com o total por mês e o selo Preço justo de cada uma." />
       {tela.vazio ? (
         <div data-testid="comparar-casas-vazio">
           <EmptyState

@@ -1,7 +1,8 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import { ImpostosClient } from "./impostos-client";
 
-export const metadata: Metadata = { title: "Impostos: PF ou PJ?", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/tributacao"), robots: { index: false, follow: false } };
 
 /**
  * E1471, fatia 2 (ordem do Gerente de 12/12/2026, mockups aprovados pelo Daniel): a cara nova da ferramenta que já

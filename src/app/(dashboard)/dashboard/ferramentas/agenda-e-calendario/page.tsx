@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 
 /*
@@ -7,5 +8,5 @@ import type { Metadata } from "next";
 */
 export { default } from "../../agenda/page";
 
-export const metadata: Metadata = { title: "Agenda e calendário", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/agenda-e-calendario"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";

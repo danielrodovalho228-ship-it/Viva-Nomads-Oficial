@@ -98,8 +98,9 @@ test("C5 tela 3: o nível, o custo e o aluguel a mais, o resumo, as barras com a
 
 test("C6 tela 4: 'Impostos: PF ou PJ?', a tabela à vista desde o início, a sobra em barras e o cartão dos recibos", () => {
   const p = ler(IMP) + ler("src/app/(dashboard)/dashboard/tributacao/page.tsx");
-  assert.match(p, /title="Impostos: PF ou PJ\?"/);
-  assert.match(p, /title: "Impostos: PF ou PJ\?"/);
+  // ASSERÇÃO ALTERADA (decisão do Gerente, 14/12): o nome vem da fonte única (o rótulo do cartão, "Impostos: PF ou PJ?").
+  assert.match(p, /title=\{nomeDaFerramenta\("\/dashboard\/tributacao"\)\}/);
+  assert.match(p, /title: nomeDaFerramenta\("\/dashboard\/tributacao"\)/);
   const i = ler(IMP);
   // A tabela não depende de "pronto": está no ecrã desde o início.
   const tabela = i.indexOf('data-testid="impostos-tabela"');

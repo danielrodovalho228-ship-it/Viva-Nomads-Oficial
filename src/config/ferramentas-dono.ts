@@ -283,6 +283,14 @@ export const IMPORTAR_CALENDARIO = {
 const PAGINAS: readonly { href: string; rotulo: string; descricao: string }[] = [...FERRAMENTAS_DONO, IMPORTAR_CALENDARIO];
 const semBarra = (p: string) => p.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 
+/** Decisão do Gerente (14/12): o nome de uma ferramenta é um só, o do cartão, à letra — o separador do navegador e o
+ *  título da tela leem-no daqui. Uma ferramenta desconhecida lança (nenhum nome inventado na página). */
+export function nomeDaFerramenta(href: string): string {
+  const f = PAGINAS.find((x) => x.href === href);
+  if (!f) throw new Error(`Ferramenta desconhecida: ${href}`);
+  return f.rotulo;
+}
+
 /** A página de uma ferramenta (ou o índice Todas as ferramentas): é aqui que o cabeçalho fica estável. */
 export function paginaDeFerramenta(pathname: string): boolean {
   const p = semBarra(pathname);

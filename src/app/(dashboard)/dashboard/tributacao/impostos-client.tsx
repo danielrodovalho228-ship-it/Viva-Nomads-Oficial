@@ -1,5 +1,7 @@
 "use client";
 
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Info } from "lucide-react";
@@ -49,7 +51,7 @@ export function ImpostosClient() {
   return (
     <>
       <PageTitle
-        title="Impostos: PF ou PJ?"
+        title={nomeDaFerramenta("/dashboard/tributacao")}
         subtitle={
           pronto && doAnuncio
             ? `A sua renda ${e.imoveis === 1 ? "da casa" : `das ${e.imoveis} casas`}, ${formatBRL(e.valorMensal)} por mês, nos dois caminhos. Em estimativa.`

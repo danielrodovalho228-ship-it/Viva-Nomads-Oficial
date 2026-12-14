@@ -52,7 +52,8 @@ test("K3 a forma das entradas: linha compacta com ícone num quadrado verde-clar
   assert.match(card, /h-11 w-11[^"]*rounded-xl bg-sage-100/);
   assert.match(card, /aria-hidden[^>]*>\s*›\s*</);
   assert.doesNotMatch(p, /<Image\b|FOTOS_FERRAMENTAS|FOTO_DO_GRUPO|aspect-\[16\/7\]/, "sem fotografia de banco");
-  assert.match(p, /const GRADE = "grid gap-3 sm:grid-cols-2 sm:gap-4 sm:\[&>:last-child:nth-child\(odd\)\]:col-span-full";/);
+  // ASSERÇÃO ALTERADA (F0-6, Pista 4, 14/12): a grade do mockup é 1fr 1fr — o último cartão de um grupo ímpar não estica.
+  assert.match(p, /const GRADE = "grid gap-3 sm:grid-cols-2 sm:gap-4";/);
   assert.doesNotMatch(p, /function CardFerramenta/);
 });
 

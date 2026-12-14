@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 
 /*
@@ -7,5 +8,5 @@ import type { Metadata } from "next";
 */
 export { default } from "../../respostas-rapidas/page";
 
-export const metadata: Metadata = { title: "Respostas rápidas", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/respostas-rapidas"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";

@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { minhasSolicitacoes } from "@/lib/data/manutencao-actions";
 import { linhasManutencao, CTA_MANUTENCAO, CTX_MANUTENCAO, HREF_FILA, REGRA_PRAZOS, SEM_CHAMADOS } from "@/lib/ferramentas/manutencao-tela";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Solicitações de manutenção", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/solicitacoes-de-manutencao"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const TOM: Record<string, string> = { urgente: "text-red-700", vencido: "text-red-700", fechado: "text-forest", andamento: "text-ink", aberto: "text-ink" };
@@ -20,7 +21,7 @@ export default async function ManutencaoFerramentaPage() {
   const linhas = lidas ? linhasManutencao(lidas.comoDono, new Date()) : [];
   return (
     <div data-testid="ferramenta-manutencao">
-      <PageTitle title="Solicitações de manutenção" subtitle={CTX_MANUTENCAO} />
+      <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/solicitacoes-de-manutencao")} subtitle={CTX_MANUTENCAO} />
       <div className="rounded-xl border border-sage-200 bg-white" data-testid="manutencao-lista">
         {lidas === undefined ? (
           <p className="p-4 text-sm text-muted" role="status" data-testid="manutencao-indisponivel">

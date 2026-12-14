@@ -1,5 +1,7 @@
 "use client";
 
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { TrendingUp, Home, Download, Info, Scale } from "lucide-react";
@@ -138,7 +140,7 @@ export default function SimuladorPage() {
 
   return (
     <>
-      <PageTitle title="Simulador do imóvel" subtitle="Rentabilidade, comparação com o contrato tradicional e retorno da mobília numa conta só, com os seus números." />
+      <PageTitle title={nomeDaFerramenta("/dashboard/simulador")} subtitle="Rentabilidade, comparação com o contrato tradicional e retorno da mobília numa conta só, com os seus números." />
 
       {/* Cura da Pista 4 (ronda 7, tela 2/d2): o resultado à vista no topo, com os 3 campos que mudam a conta. Os mesmos
           números do formulário completo (o mesmo estado), que continua abaixo, em "Mais campos". */}

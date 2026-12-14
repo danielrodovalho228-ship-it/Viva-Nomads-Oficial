@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/ferramentas/desempenho-tela";
 
 export const metadata: Metadata = {
-  title: "Desempenho do anúncio",
+  title: nomeDaFerramenta("/dashboard/ferramentas/desempenho-do-anuncio"),
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function DesempenhoFerramentaPage() {
   ]);
   return (
     <div data-testid="ferramenta-desempenho">
-      <PageTitle title="Desempenho do anúncio" subtitle={CTX_DESEMPENHO} />
+      <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/desempenho-do-anuncio")} subtitle={CTX_DESEMPENHO} />
       {casas.length === 0 ? (
         <EmptyState
           ilustracao="anunciar"

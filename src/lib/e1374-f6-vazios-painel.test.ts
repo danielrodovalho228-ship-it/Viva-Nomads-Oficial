@@ -60,7 +60,7 @@ const VAZIOS: [string, string, string][] = [
   ["app/(dashboard)/dashboard/ferramentas/preco-justo/page.tsx", "SEM_CASAS.titulo", "anunciar"],
   ["app/(dashboard)/dashboard/ferramentas/desempenho-do-anuncio/page.tsx", "SEM_CASAS.titulo", "anunciar"],
   ["app/(dashboard)/dashboard/ferramentas/importar-calendario/page.tsx", "SEM_CASAS.titulo", "agenda"],
-  ["app/(dashboard)/dashboard/ferramentas/mensagens-programadas/page.tsx", '"Nenhuma estadia ainda"', "contrato"],
+  // SAIU (F0-5, Pista 4, 14/12): Mensagens programadas já não tem estado vazio — a tabela das 3 mensagens diz tudo.
 ];
 
 /**

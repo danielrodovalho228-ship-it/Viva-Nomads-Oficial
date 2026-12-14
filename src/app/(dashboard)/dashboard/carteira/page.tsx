@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
@@ -8,7 +9,7 @@ import { getCarteiraDoDono } from "@/lib/data/carteira";
 import { CarteiraClient } from "./carteira-client";
 
 export const metadata: Metadata = {
-  title: "Análise da carteira",
+  title: nomeDaFerramenta("/dashboard/carteira"),
 };
 
 /**
@@ -22,7 +23,7 @@ export default async function PortfolioPage() {
     const faltam = MIN_IMOVEIS_ANALISE_CARTEIRA - ativos;
     return (
       <>
-        <PageTitle title="Análise da carteira" />
+        <PageTitle title={nomeDaFerramenta("/dashboard/carteira")} />
         <div data-testid="carteira-fechada">
           <EmptyState
             ilustracao="cidade"

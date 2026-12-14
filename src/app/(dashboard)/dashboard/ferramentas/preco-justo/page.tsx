@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { casasParaComparar, precoJustoDaCasa, SEM_CASAS } from "@/lib/ferramenta
 import { PRECO_JUSTO_DESLIGADO } from "@/lib/ferramentas/paginas";
 import type { EntradaSelo } from "@/lib/comparador-airbnb/comparacao";
 
-export const metadata: Metadata = { title: "Preço Justo", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/preco-justo"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 /**
@@ -32,7 +33,7 @@ export default async function PrecoJustoPage() {
   }
   return (
     <div data-testid="preco-justo">
-      <PageTitle title="Preço Justo" />
+      <PageTitle title={nomeDaFerramenta("/dashboard/ferramentas/preco-justo")} />
       {casas.length === 0 ? (
         <EmptyState
           ilustracao="anunciar"

@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 
 /*
@@ -7,4 +8,4 @@ import type { Metadata } from "next";
 */
 export { default } from "../../recibos/page";
 
-export const metadata: Metadata = { title: "Recibos e documentos", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/ferramentas/recibos-e-documentos"), robots: { index: false, follow: false } };
