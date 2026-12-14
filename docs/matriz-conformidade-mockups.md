@@ -1230,3 +1230,42 @@ Isto difere do mockup **por decisão** (cura interina aceite pelo Gerente até o
 - **Barra de baixo.** O mockup das ferramentas usa a barra do morador (Início · Buscar · Pedidos · Mensagens · Estadia). O real usa a do proprietário com 6 entradas, a mesma questão do CK-24.
 
 **Veredito do F0:** conforme na estrutura e no padrão de página (URL, "← Voltar", h1, grupos). Das 8 curas da ronda 6, 6 estão curadas na forma (E1473, E1474, E1476, E1477, E1478 e E1480), a E1479 está curada em parte e a E1475 fica NÃO PROVADA no caminho real. A 18 continua não conforme no que se vê. **Não conforme em conjunto**, pelo F0-1 (estouro novo deste PR) e pelos F0-3 a F0-5. Os F0-3 e o MU-7 são do sistema de botões e títulos, não só deste PR.
+
+## Pista 4 — telas 15 a 18 do menu (14/12): fatia A do #4744@`d0a7b5c92`
+
+**Mockup:** `menu-destinos-celular.html`, telas 15 a 18 e 6 (Editar anúncio, as mesmas peças).
+**Como foi visto:** demo local de proprietário, a 390 e a 1280, comparado com as capturas da `main`@`6131f3c5` da varredura do menu. A letra foi medida no navegador (`getComputedStyle`) contra o CSS do mockup.
+
+**Nota sobre a cabeça.** A cabeça do PR já está em `814df061a`, com as fatias B1 a B3 por cima (MU-8, d15, MU-7, d17 e MU-3). Como foi pedido, a revisão é da fatia A em `d0a7b5c92`. A fatia B não é julgada aqui.
+
+**Varredura:** as 5 telas a 390 e a 1280 estão sem estouro, sem texto cortado e sem imagens.
+
+### A letra (a cura desta fatia)
+
+| Peça | Mockup | Real em `d0a7b5c92` | |
+|---|---|---|---|
+| Título (`h2.t`) | 21 px | 21 px (h1), nas 5 telas | ✓ |
+| Nome da linha (`.row b`) | 13,8 px | 13,8 px (d15, d17 e d6) | ✓ |
+| Apoio da linha (`.row span`) | 12,3 px | 12,3 px (d17 e d6) | ✓ |
+| Valor à direita (`.row .r`) | 12,8 px | 12,8 px ("Português ›", "Apagar ›", "Editar ›", "›") | ✓ |
+| Título do cartão (`.card h3`) | 14,5 px | 14,5 px ("Temas de ajuda", "Falar com a equipe", "Emergência de verdade") | ✓ |
+| Texto do cartão (`.card p`) | 12,8 px | 12,8 px (d15, d16 e d18) | ✓ |
+| Introdução (`p.intro`) | 13 px | 13 px (d16, d18 e d6) | ✓ |
+
+As diferenças de tamanho da matriz (d15 "16 px contra cerca de 13,5", d18 "título de 20 px", d6 "título do cartão de 16 px contra 13") estão **curadas**.
+
+### O que continua diferente nesta cabeça
+
+| # | Diferença | Estado |
+|---|---|---|
+| — | **Peso.** No mockup, os títulos, os nomes das linhas e os valores têm 700 (o negrito do navegador e o `.row .r`). No real têm 600. | Declarado no PR: as `regras-estilo` só permitem 400 e 600. Não conta como defeito desta fatia. |
+| — | **Altura das linhas.** No mockup, as linhas têm 10 px de margem por cima e por baixo. No real, a altura mínima é 48 px (o alvo de toque da casa), e os cartões ficam um pouco mais altos. | Declarado no PR. |
+| MU-9 (novo) | **Cor do texto.** O mockup usa `--ink` `#17323F` para os títulos e as linhas e `--mut` `#5D7280` para o apoio. O real usa `#222222` e `#3F3F3F`: um preto e um cinzento neutros, onde o mockup tem um azul-petróleo escuro e um cinzento-azulado. Medido nas 5 telas. | Aberto. É um token da casa, como o MU-7: quem decide é a pista dona do token. |
+| MU-7 | O botão principal mede `#1C6B3A`, 14 px, peso 600, raio 8 e 52 px de altura, contra `#0B5136`, 15 px, peso 800 e raio 12. | Aberto nesta cabeça. Vai na fatia B2. |
+| MU-3 | "Versão 0.1.0" contra "1.0.0". | Aberto nesta cabeça. Vai na fatia B3. |
+| d15 | "liga 193 ou 190 primeiro" contra "liga 190 primeiro". | Aberto nesta cabeça. Vai na fatia B1. |
+| d17 | "Acessibilidade" diz "em breve" e não tem "›". "Guardar" está desactivado e pálido. | Aberto nesta cabeça; a B3 trata do Guardar. |
+| MU-8 | No d16, "que você vai avaliá-lo", enquanto o resto da tela trata por "tu". | Aberto nesta cabeça. Vai na fatia B1. |
+| MU-4 | A barra do topo no celular tem o sino à esquerda, o nome ao centro e o avatar e o menu à direita. O mockup tem o logótipo "N Viva Nomads" à esquerda e o sino, "PM" e o menu verde à direita. | Fora do âmbito do #4744. |
+
+**Veredito da fatia A:** **conforme na letra**. Os 7 tamanhos batem com o mockup nas telas 15 a 18 e na 6, e as diferenças de tamanho da matriz estão curadas. As telas não ficam conformes por inteiro: faltam a fatia B (MU-7, MU-3, d15, d17 e MU-8), a cor do texto (MU-9, novo) e o MU-4.
