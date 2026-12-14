@@ -9,6 +9,8 @@ import type { IdEtapaAssistente } from "./assistente-dez-etapas.ts";
 
 /** PROPOSTA DE TEXTO. */
 export const TITULO_RASCUNHO_SEM_TITULO = "Rascunho sem título";
+/** O título que o assistente grava num rascunho guardado sem título (lib/data/actions.ts). Não é nome que o dono deu. */
+export const TITULO_AUTOMATICO_DO_RASCUNHO = "Rascunho de anúncio";
 /** PROPOSTA DE TEXTO — a linha do cartão sem foto (t622: sem área de foto vazia; a linha mora no corpo do cartão). */
 export const SEM_FOTOS_AINDA = "Sem fotos ainda";
 /** PROPOSTA DE TEXTO — o convite ao lado de "Sem fotos ainda". */

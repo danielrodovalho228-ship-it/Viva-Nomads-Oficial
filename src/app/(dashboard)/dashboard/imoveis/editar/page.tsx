@@ -45,6 +45,7 @@ export default async function EditarAnuncioPage() {
       foto: p.photos[0] ?? null,
       falta: pend ? oQueFaltaNoRascunho(pend) : null,
       continuar: pend ? hrefContinuarRascunho(pend, p.id) : hrefPassoDoRascunho(p.id),
+      criado: p.createdAt ?? null,
     };
   });
   const linhas = linhasDaEscolha(casas);
