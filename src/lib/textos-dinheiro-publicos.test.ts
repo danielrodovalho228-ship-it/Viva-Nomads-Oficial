@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 import { REGRA_CAUCAO } from "./caucao-regra.ts";
+import { PASSO_ASSINATURA_HOME } from "./faixas.ts";
 import { REGRAS_CONTRATO } from "../config/planos.ts";
 import * as faixas from "./faixas.ts";
 import * as precosPagina from "./precos-pagina.ts";
@@ -71,14 +72,20 @@ test("P2: a frase pública da regra (CAUCAO_REGRA_PUBLICA) vem de REGRA_CAUCAO, 
 test("P2: cada página pública da caução diz a regra pela constante (REGRA_CAUCAO ou CAUCAO_REGRA_PUBLICA), sem '50%' escrito à mão", () => {
   for (const arq of PAGINAS_CAUCAO) {
     const s = ler(arq);
-    assert.match(s, /\$?\{REGRA_CAUCAO\}|\$?\{CAUCAO_REGRA_PUBLICA\}|\bCAUCAO_REGRA_PUBLICA\b/, `${arq}: a regra da caução vem da constante`);
+    // ASSERÇÃO ALTERADA (Gerente, 14/12/2026: a frase do passo 3 da home tem fonte única): antes só REGRA_CAUCAO ou
+    // CAUCAO_REGRA_PUBLICA; agora a home lê PASSO_ASSINATURA_HOME (lib/faixas), que é feita de REGRA_CAUCAO.
+    assert.match(s, /\$?\{REGRA_CAUCAO\}|\$?\{CAUCAO_REGRA_PUBLICA\}|\bCAUCAO_REGRA_PUBLICA\b|\bPASSO_ASSINATURA_HOME\b/, `${arq}: a regra da caução vem da constante`);
     assert.doesNotMatch(s, /50 ?%[^\n]{0,40}(aluguel|estadia)/, `${arq}: sem a regra escrita à mão`);
   }
 });
 
 test("P2: home passo 3, empresas, para-proprietários (passo e benefício), como-funciona e preços — a frase de cada sítio", () => {
   const home = ler("app/(public)/page.tsx");
-  assert.match(home, /title="Assine com segurança" text=\{`Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica\.`\}/);
+  // ASSERÇÃO ALTERADA (Gerente, 14/12/2026: a frase oscilou entre rondas; fica numa fonte única, com a cláusula de
+  // devolução): antes o literal no JSX "…paga direto ao proprietário, e contrato assinado…"; agora a home importa
+  // PASSO_ASSINATURA_HOME, e a frase dela começa pela regra lida de REGRA_CAUCAO. Trava inteira: caucao-passo3-home-guardas.
+  assert.match(home, /title="Assine com segurança" text=\{PASSO_ASSINATURA_HOME\}/);
+  assert.ok(PASSO_ASSINATURA_HOME.startsWith(`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, `));
   assert.match(ler("app/(public)/empresas/page.tsx"), /`Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, e conversa direta pela plataforma\.`/);
   const prop = ler("app/(public)/para-proprietarios/page.tsx");
   assert.match(prop, /d: `Contrato digital de 30 a 180 dias, caução de \$\{REGRA_CAUCAO\} e o valor mensal direto na sua conta\.`/);

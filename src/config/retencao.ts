@@ -141,6 +141,8 @@ export const INVENTARIO: ItemInventario[] = [
   i("contrato_encerramento_pedidos", "public.contrato_encerramento_pedidos", "motivo e texto do encerramento", "registro da estadia", ESTADIA),
   i("documentos_fiscais", "public.documentos_fiscais", "nome, documento e endereço das partes; PDF", "obrigação fiscal", FISCAL),
   i("documentos", "bucket:documentos", "PDFs de recibos e documentos fiscais", "obrigação fiscal", FISCAL),
+  // Central, fatia 0 (0396): não se edita nem se apaga (gatilhos). O prazo de guarda é o da lei (item 13); até lá, nada sai.
+  i("registo_acoes_equipe", "public.registo_acoes_equipe", "nome de quem da equipe decidiu, o rótulo do alvo (anúncio, documento, conta) e o motivo escrito", "prova de quem da equipe mexeu no quê (registo de acções)", { prazoDias: null, gatilho: "criacao", modo: "apagar", base: "pendente", fase: 2 }),
   i("documentos_registro", "public.documentos_registro", "caminho do arquivo do documento registrado", "conferência pública do documento (56)", FISCAL),
   i("documents", "public.documents", "nome e contato do inquilino (legado)", "documentos antigos", FISCAL),
   i("leads", "public.leads", "motivo da recusa e dados da candidatura", "decidir a candidatura", ESTADIA, "veredito (aceito/recusado, data, quem decidiu)"),

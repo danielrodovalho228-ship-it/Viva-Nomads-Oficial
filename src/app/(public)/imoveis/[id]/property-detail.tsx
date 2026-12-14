@@ -37,13 +37,12 @@ import { alvoAbrir, urlLoginParaAbrir, type AlvoAbrir } from "@/lib/imovel/abrir
 import { urlEntrada } from "@/lib/auth/entrada";
 import { IdealPara } from "@/components/property/ideal-para";
 import { CompararNoAnuncio } from "@/components/property/comparar-no-anuncio";
-import { PropertyTags, InvoiceBadge, InsuranceBadge } from "@/components/ui/badge";
+import { PropertyTags, InsuranceBadge } from "@/components/ui/badge";
 import { SelosAnuncio } from "@/components/property/selos-anuncio";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { notaDoImovel } from "@/lib/imovel/nota-do-imovel";
 import { NotaDoImovelTopo } from "@/components/property/nota-do-imovel";
 import { ComparacaoAirbnbFicha } from "@/components/precos/comparacao-airbnb-ficha";
-import { SELO_NF_UI } from "@/lib/flags";
 import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
 import { PropertyGallery } from "@/components/property-gallery";
 import { VideoWalkthrough } from "@/components/video-walkthrough";
@@ -997,7 +996,6 @@ export function PropertyDetail({
                   igual à seção de avaliações. Sem review real → selo honesto. */}
               {/* E1345: a nota do imóvel numa fonte só (notaDoImovel) e num desenho só (NotaDoImovelTopo) — os mesmos do comparar. */}
               <NotaDoImovelTopo nota={nota} exemplo={exemplo} />
-              {SELO_NF_UI && property.issuesInvoice && <InvoiceBadge />}
               {seloSeguroVisivel(property.acceptsInsurance) && <InsuranceBadge />}
             </div>
             {/* E626: a lista completa dos selos do cartão, com símbolo + texto. E924: a MESMA composição e ordem do cartão do

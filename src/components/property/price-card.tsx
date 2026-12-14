@@ -1,11 +1,10 @@
 import { CaixaDoTotal } from "@/components/property/caixa-do-total";
 import { IconeRelogio } from "@/components/property/icones-desenho";
 import { isExemplo } from "@/lib/demo-listing";
-import { FileText, MapPinned } from "lucide-react";
+import { MapPinned } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { hojeBR, formatBRL } from "@/lib/utils";
 import { calcularTotalMensal } from "@/lib/precos";
-import { SELO_NF_UI } from "@/lib/flags";
 import { LINHA_CAUCAO, linhasDeTaxas } from "@/lib/reserva-imovel";
 import { fraseDescontoCard, ROTULO_VALOR_FIXO } from "@/lib/anuncio/negociacao";
 import { notaDataCalculada } from "@/lib/cartao-preco";
@@ -118,11 +117,6 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
               )}
             </li>
           ))}
-        {SELO_NF_UI && property.issuesInvoice && (
-          <li className="inline-flex items-center gap-1 text-xs font-medium text-blue-700">
-            <FileText className="h-3.5 w-3.5" /> Emite Nota Fiscal do valor mensal
-          </li>
-        )}
       </ul>
 
       {/* Ações (Enviar candidatura / Enviar mensagem / WhatsApp) — vêm da página. E528: o total mensal de novo logo acima, para

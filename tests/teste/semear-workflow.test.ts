@@ -75,6 +75,9 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
     // ASSERÇÃO ALTERADA (Z-066, Gerente, 13/12): mais um passo no fim, só com aprovar_documento_z066 — aprovar o
     // documento de teste 018f02bc (tests/teste/ordem-z066-aprovar-documento.test.ts); os cinco de cima ficam de fora nessa corrida.
     "Aprovar o documento de teste da Z-066 (só o registo 018f02bc, em nome da equipe)",
+    // ASSERÇÃO ALTERADA (T-DOC, Gerente 14/12; junção Pista 3 com a Z-066): mais um passo no fim, só com
+    // documento_pendente_t9 (tests/teste/ordem-t9-documento-pendente.test.ts); os cinco da semente ficam de fora nessa corrida.
+    "Deixar um documento pendente para os portões do T-DOC (sem imóvel, do paulo.essencial)",
   ]);
   const auth = job.steps.find((s) => s.name?.startsWith("O Auth"))!;
   assert.equal(auth.run, "node scripts/teste/auth-teste.mjs");

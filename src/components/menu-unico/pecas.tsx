@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FotoDoAvatar } from "@/components/ui/foto-do-avatar";
+import { Logo } from "@/components/ui/logo";
 import { rostoDoAvatar } from "@/lib/avatar";
 import { ENTRAR_VISITANTE, MENU_VISITANTE, ehExterno, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
 import { cn } from "@/lib/utils";
@@ -172,9 +173,8 @@ export function FaixaMenuUnico({
       {irPara ? (
         <span className={classeLogo}>Viva Nomads</span>
       ) : (
-        <Link href="/" prefetch={false} className={classeLogo} data-testid="mu-logo" data-logo>
-          Viva Nomads
-        </Link>
+        // E1484 (Daniel, 14/12): o logo oficial (símbolo e nome), e não o nome solto em texto verde.
+        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", pessoa ? "hidden lg:inline-flex" : "mr-auto")} />
       )}
       {irPara ? (
         <span className={CLASSE_BUSCA}>Buscar por cidade ou bairro</span>

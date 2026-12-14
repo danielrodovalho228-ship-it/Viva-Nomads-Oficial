@@ -524,6 +524,14 @@
         "t420-varredura-bloco37"
       ]
     },
+    "/admin/registo": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2441-central-f0-registo-acoes"
+      ]
+    },
     "/admin/retencao": {
       "personas": [
         "admin"
@@ -8456,6 +8464,14 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "src/lib/data/perfil-dono-actions.ts#meuPerfilDonoCompleto": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2494-revisao-porta-perfil"
       ]
     }
   }

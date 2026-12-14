@@ -54,6 +54,8 @@ import { lembretesDeBloco } from "@/lib/estadia/lembrete-bloco-servidor";
 import { expirarVisitasVencidas, vesperasDasVisitas } from "@/lib/visitas/avisos-servidor";
 import { acaoDoPasso, emSilencio, linhaOutrosRascunhos, rascunhosPorDono, textoRascunho } from "@/lib/lembretes/regras";
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
+// E1425: o nome do rascunho pela regra única (assunto, texto e a lista dos outros rascunhos do e-mail).
+import { nomeDoRascunho } from "@/lib/anuncio/cartao-rascunho";
 import { checklistAnuncio, prontidaoAnuncio } from "@/lib/anuncio/prontidao";
 import type { DadosDaDecisao } from "@/lib/notifications/regra-push";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
@@ -123,7 +125,7 @@ export async function GET(request: Request) {
   // sobram, o mais recente vai no assunto e no botão e os outros entram na linha "Você também tem…" (e ficam marcados).
   const candidatos = (emSilencio(new Date()) ? [] : (rascunhos ?? []))
     .filter((p) => p.owner_id && avisoAnuncioIncompleto(p.created_at as string, hoje))
-    .map((p) => ({ id: p.id as string, ownerId: p.owner_id as string, titulo: (p.title as string) || "", criadoEm: p.created_at as string, chave: chaveEnvio("anuncio_incompleto", p.id as string, p.owner_id as string, "3") }));
+    .map((p) => ({ id: p.id as string, ownerId: p.owner_id as string, titulo: nomeDoRascunho(p.title as string | null, p.created_at as string), criadoEm: p.created_at as string, chave: chaveEnvio("anuncio_incompleto", p.id as string, p.owner_id as string, "3") }));
   // Chave do dia por dono: uma 2ª rodada no mesmo dia (manual + agendada) não manda outro e-mail de rascunho.
   const chaveDoDia = (ownerId: string) => chaveEnvio("anuncio_incompleto", `dia-${hoje}`, ownerId);
   const jaAvisados = new Set<string>();
