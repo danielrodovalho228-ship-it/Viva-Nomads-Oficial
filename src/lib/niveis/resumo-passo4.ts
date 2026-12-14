@@ -6,9 +6,11 @@
 */
 import {
   AREAS,
+  ITENS_NIVEL,
   ROTULO_AREA,
   ROTULO_NIVEL,
   type Area,
+  type ItemNivel,
   type Nivel,
   type NivelOuAdequacao,
   type ProvaItem,
@@ -23,6 +25,8 @@ export interface EntradaResumoPasso4 {
     area: Area;
     itens: readonly { chave: string; rotulo: string; prova: ProvaItem }[];
   }[];
+  /** false = nenhuma medição da internet ainda: a área diz "por medir" (mockup). Omitido: mostra o nível. */
+  internetMedida?: boolean;
 }
 
 export interface ResumoNivelPasso4 {
@@ -54,14 +58,37 @@ export function listaPt(itens: readonly string[]): string {
   return `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
 }
 
+const CONTRACAO: Record<string, string> = { o: "do", a: "da", os: "dos", as: "das" };
+
+/** "a mesa e a cadeira de trabalho" → "da mesa e da cadeira de trabalho": "de" com cada artigo (mockup, Etapa 4). */
+export function comDe(t: string): string {
+  if (!/^(o|a|os|as) /.test(t)) return `de ${t}`;
+  return t
+    .replace(/^(o|a|os|as) /, (_, art: string) => `${CONTRACAO[art]} `)
+    .replace(/ e (o|a|os|as) /g, (_, art: string) => ` e ${CONTRACAO[art]} `);
+}
+
+/** O que a foto do item mostra, com o artigo (config/niveis.ts); sem ele, o rótulo em minúscula. */
+const fotoDe = (chave: string, rotulo: string) =>
+  (ITENS_NIVEL as readonly ItemNivel[]).find((i) => i.chave === chave)?.fotoDe ?? rotulo.toLowerCase();
+
 const rotuloNivel = (n: NivelOuAdequacao) =>
   n === "em_adequacao" ? "abaixo do Essencial" : ROTULO_NIVEL[n];
 
 export function resumoDoNivelPasso4(e: EntradaResumoPasso4): ResumoNivelPasso4 {
-  const areas = AREAS.map((a) => ({
-    area: a,
-    texto: `${ROTULO_AREA[a]}: ${rotuloNivel(e.porArea[a])}`,
-  }));
+  const alvo = e.proximo && e.proximo !== "essencial" ? e.proximo : null;
+  const fotosDaArea = (a: Area) => (alvo ? (e.falta.find((g) => g.area === a)?.itens ?? []).filter((i) => i.prova === "foto") : []);
+  // Área a área (mockup, Etapa 4): a área que trava diz que foto falta ("de trabalho" sai — a área já o diz), a internet
+  // sem medição diz "por medir" e o ruído diz de onde vem.
+  const areas = AREAS.map((a) => {
+    if (a === "internet" && e.internetMedida === false)
+      return { area: a, texto: "Internet: por medir. A medição é feita no imóvel, pelo celular" };
+    let texto = `${ROTULO_AREA[a]}: ${rotuloNivel(e.porArea[a])}`;
+    if (a === "ruido") texto += ", pelas perguntas do endereço";
+    const fotos = fotosDaArea(a).map((i) => comDe(fotoDe(i.chave, i.rotulo).replace(new RegExp(` de ${minuscula(a)}$`), "")));
+    if (fotos.length > 0) texto += `. Sem ${fotos.length === 1 ? "a foto" : "as fotos"} ${listaPt(fotos)}, esta área não sobe`;
+    return { area: a, texto };
+  });
 
   let frase: string;
   if (e.nivel === "em_adequacao") {
@@ -79,19 +106,21 @@ export function resumoDoNivelPasso4(e: EntradaResumoPasso4): ResumoNivelPasso4 {
     frase = `Hoje o seu anúncio está em ${ROTULO_NIVEL[e.nivel]}${porque}.`;
   }
 
-  const alvo = e.proximo && e.proximo !== "essencial" ? e.proximo : null;
   const comoChegar: string[] = [];
   if (alvo) {
     for (const g of e.falta)
       for (const i of g.itens) {
         const passo =
           i.prova === "foto"
-            ? `Tire a foto de ${i.rotulo.toLowerCase()}, no imóvel, pelo celular.`
+            ? `Tire a foto ${comDe(fotoDe(i.chave, i.rotulo))}, no imóvel, pelo celular.`
             : i.prova === "medida"
               ? "Meça a internet no imóvel, pelo celular, para a área de internet entrar na conta."
               : "Responda às perguntas do ruído do endereço.";
         if (!comoChegar.includes(passo)) comoChegar.push(passo);
       }
+    // "É o único item que falta." quando só uma foto falta (mockup, Etapa 4); a medição e o ruído não são fotos a tirar.
+    const fotos = comoChegar.filter((p) => p.startsWith("Tire a foto "));
+    if (fotos.length === 1) comoChegar[comoChegar.indexOf(fotos[0])] = `${fotos[0]} É o único item que falta.`;
   }
 
   const abaixo = AREAS.filter((a) => e.porArea[a] !== "premium");

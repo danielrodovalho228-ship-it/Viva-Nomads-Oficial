@@ -76,14 +76,16 @@ test("B2. 'Como chegar ao Conforto': um passo por item, numerado, com a prova ce
     proximo: "conforto",
     porArea: AREAS_CONFORTO,
     falta: [
-      { area: "trabalho", itens: [{ chave: "mesa_trabalho", rotulo: "Mesa e cadeira de trabalho", prova: "foto" }] },
+      { area: "trabalho", itens: [{ chave: "trabalho_mesa_cadeira", rotulo: "Mesa e cadeira de trabalho", prova: "foto" }] },
       { area: "internet", itens: [{ chave: "internet_medida_quarto", rotulo: "Internet medida no quarto", prova: "medida" }, { chave: "internet_medida_trabalho", rotulo: "Internet medida no trabalho", prova: "medida" }] },
       { area: "ruido", itens: [{ chave: "ruido_controlado", rotulo: "Ruído controlado", prova: "ruido" }] },
     ],
   });
   assert.equal(r.comoChegarTitulo, "Como chegar ao Conforto");
   assert.deepEqual(r.comoChegar, [
-    "Tire a foto de mesa e cadeira de trabalho, no imóvel, pelo celular.",
+    // Asserção alterada (divergência 1 do #4699, Gerente, 14/12): antes "Tire a foto de mesa e cadeira de trabalho, …" (do
+    // rótulo, sem artigos, e com uma chave de mentira); agora o texto do mockup, com os artigos e o único item que falta.
+    "Tire a foto da mesa e da cadeira de trabalho, no imóvel, pelo celular. É o único item que falta.",
     "Meça a internet no imóvel, pelo celular, para a área de internet entrar na conta.",
     "Responda às perguntas do ruído do endereço.",
   ]);
