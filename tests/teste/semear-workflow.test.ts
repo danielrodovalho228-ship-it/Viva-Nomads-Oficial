@@ -64,12 +64,19 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
   const job = wf.jobs.semear;
   assert.equal(job.if, "github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'");
   const nomes = job.steps.filter((s) => s.name).map((s) => s.name);
-  // ASSERÇÃO ALTERADA (T-DOC, Gerente 14/12): antes só os três passos da semente. Entra o quarto, que só corre com
-  // documento_pendente_t9 (e então os três primeiros ficam de fora): ver tests/teste/ordem-t9-documento-pendente.test.ts.
+  // ASSERÇÃO ALTERADA (Z-067, Gerente): mais dois passos no fim — instalar o Chromium e assinar a estadia do Zeus pelo
+  // site de testes (tests/teste/ordem-z067-assinatura-pelo-site.test.ts); antes, só os três primeiros.
+  // ASSERÇÃO ALTERADA (T-DOC, Gerente 14/12): mais um passo no fim, só com documento_pendente_t9 (e então os cinco
+  // da semente ficam de fora): ver tests/teste/ordem-t9-documento-pendente.test.ts.
   assert.deepEqual(nomes, [
     "O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta",
     "A semente",
     "O segredo do TOTP da equipe (só se foi inscrito agora)",
+    "Instalar o Chromium do Playwright",
+    "Assinar a estadia da Z-067 pelo site de testes (a prova no dossiê)",
+    // ASSERÇÃO ALTERADA (Z-066, Gerente, 13/12): mais um passo no fim, só com aprovar_documento_z066 — aprovar o
+    // documento de teste 018f02bc (tests/teste/ordem-z066-aprovar-documento.test.ts); os cinco de cima ficam de fora nessa corrida.
+    "Aprovar o documento de teste da Z-066 (só o registo 018f02bc, em nome da equipe)",
     "Deixar um documento pendente para os portões do T-DOC (sem imóvel, do paulo.essencial)",
   ]);
   const auth = job.steps.find((s) => s.name?.startsWith("O Auth"))!;

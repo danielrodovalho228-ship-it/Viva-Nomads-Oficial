@@ -127,5 +127,10 @@ test("o workflow: o input documento_pendente_t9 (falso por omissão) corre SÓ e
   const passo = passos.find((s) => s.run === "node scripts/teste/documento-pendente.mjs")!;
   assert.equal(passo.if, "${{ inputs.documento_pendente_t9 }}");
   assert.deepEqual(Object.keys(passo.env ?? {}).sort(), ["PRODUCAO_SUPABASE_HOST", "TESTE_SENHA", "TESTE_SUPABASE_SERVICE_ROLE_KEY", "TESTE_SUPABASE_URL"]);
-  for (const s of passos.filter((x) => x !== passo)) assert.equal(s.if, "${{ !inputs.documento_pendente_t9 }}", `${s.name} fica de fora`);
+  // ASSERÇÃO ALTERADA (junção com a main que traz o #4732, Gerente 14/12): antes todos os outros passos tinham
+  // `${{ !inputs.documento_pendente_t9 }}`. Agora há o outro passo isolado (aprovar_documento_z066), que corre só com o
+  // input dele; os da semente correm só com os dois desligados.
+  const z066 = passos.find((s) => s.run === "node scripts/teste/aprovar-documento.mjs")!;
+  assert.equal(z066.if, "${{ inputs.aprovar_documento_z066 }}");
+  for (const s of passos.filter((x) => x !== passo && x !== z066)) assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 }}", `${s.name} fica de fora`);
 });
