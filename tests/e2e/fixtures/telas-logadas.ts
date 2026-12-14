@@ -99,6 +99,7 @@ export const TELAS_ADMIN = [
   "/admin/eventos",
   "/admin/funil",
   "/admin/qualidade",
+  "/admin/registo",
 ] as const;
 
 /**

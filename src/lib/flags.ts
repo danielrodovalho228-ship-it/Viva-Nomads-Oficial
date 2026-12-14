@@ -7,13 +7,6 @@
 export const PROGRAMA_INDICACAO = process.env.NEXT_PUBLIC_PROGRAMA_INDICACAO === "on";
 
 /**
- * Selo "Emite Nota Fiscal" na UI pública. OFF por padrão: proprietário PF emite
- * recibo, não NF — o selo como está promete errado. O dado continua no banco; a
- * definição correta (recibo / NF só para PJ) sai depois com o jurídico.
- */
-export const SELO_NF_UI = process.env.NEXT_PUBLIC_SELO_NF_UI === "on";
-
-/**
  * NFS-e da Viva (só do que ela vende: assinatura e comissão, para o
  * proprietário). OFF até existir CNPJ e a emissão pelo Asaas (PR F2). Com OFF,
  * as telas dizem "emitida após a abertura do CNPJ" — nunca prometem o que ainda

@@ -1,6 +1,6 @@
 /*
   Central de Guias (ordem 1438f18d, Próximo do FF 6/6): textos escritos pela Viva, só com regras
-  que a plataforma já publica (prazo, Caução, conferência de entrada, taxa por faixa). Nenhum número
+  que a plataforma já publica (prazo, Caução, vistoria de entrada, taxa por faixa). Nenhum número
   de mercado: preço e bairro dependem do imóvel, e o guia diz isso em vez de inventar média.
   Puro e testável: o teste confere título ≤ 46 (+ sufixo da marca ≤ 60) e as palavras proibidas.
 */
