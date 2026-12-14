@@ -20,7 +20,7 @@ const { renderToStaticMarkup } = await import("react-dom/server");
 const { Button, ButtonLink } = await import("./button.tsx");
 
 const PILULAS = ["busca", "chip", "flutuante"] as const;
-const COMUNS = ["primary", "secondary", "tertiary", "destructive", "inverse", "inverseSecondary", "night", "accent", "gold", "outline"] as const;
+const COMUNS = ["primary", "secondary", "tertiary", "destructive", "inverse", "inverseSecondary", "night", "accent", "gold", "outline", "fim"] as const; // "fim": MU-7 (E1427), raio 12 mas não é pílula
 
 test("P1 — as variantes em pílula levam data-pilula (Button e ButtonLink); a marca de CTA continua", () => {
   for (const variant of PILULAS) {

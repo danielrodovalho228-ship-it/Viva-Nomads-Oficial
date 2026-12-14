@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirGrupo, abrirMenu, barraDoPapel, destinoDoMenu, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
@@ -118,7 +118,11 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await expect(p.getByText("← Voltar").or(p.getByTestId("voltar-painel")).filter({ visible: true }), "um Voltar só, o da casca").toHaveCount(1);
       await expect(tela.getByTestId("fale-temas").locator("a")).toHaveText([/Contratos e pagamentos/, /A minha estadia/, /Anunciar uma casa/, /Segurança e confiança/]);
       expect(await tela.getByTestId("fale-temas").locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(["/ajuda/contratos", "/ajuda/morador", "/ajuda/proprietarios", "/ajuda/seguranca"]);
-      await expect(tela.getByTestId("fale-emergencia")).toContainText("193 ou 190");
+      // Asserção alterada (decisão do Gerente, fatia B, d15 e MU-8): o número fixo segue o mockup (190) e o verbo vai para "você".
+      await expect(tela.getByTestId("fale-emergencia")).toContainText("ligue 190 primeiro");
+      // MU-9: o texto do cartão no apoio do mockup (#5D7280); o nome do tema na tinta (#17323F).
+      expect(await tela.getByTestId("fale-emergencia").locator("p").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(93, 114, 128)");
+      expect(await tela.getByTestId("fale-temas").locator("a").first().locator("span span").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(23, 50, 63)");
       await semRolagemDeLado(p);
       await p.screenshot({ path: `${SAIDA}/real-15-fale-${largura}.png`, animations: "disabled" });
       await tela.getByTestId("fale-enviar").click();
@@ -132,7 +136,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await destinoDoMenu(p, "/dashboard/avalie-o-aplicativo").click();
       const tela = p.getByTestId("tela-avalie");
       await expect(tela).toBeVisible({ timeout: 30_000 });
-      await expect(tela.getByRole("heading", { level: 1 })).toHaveText("Gostas da Viva?");
+      // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você", nunca "tu".
+      await expect(tela.getByRole("heading", { level: 1 })).toHaveText("Você gosta da Viva?");
       const agora = tela.getByTestId("avalie-agora");
       // Asserção alterada (E1482, cura interina): o aplicativo ainda não está na Play (a página responde 404) e a chave
       // NEXT_PUBLIC_APP_ANDROID_PUBLICADO não está ligada na Vercel; o botão fica desligado e a tela diz o estado. Ligada
@@ -155,14 +160,33 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await expect(tela.getByTestId("config-idioma")).toContainText("Português");
       await semRolagemDeLado(p);
       await p.screenshot({ path: `${SAIDA}/real-17-configuracoes-${largura}.png`, animations: "disabled" });
+      // Fatia B, d17: o formulário do Guardar envolve os cartões; entre eles fica o mesmo espaço de 12 px da tela.
+      const cartoes = await tela.locator("section").evaluateAll((ss) => ss.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }));
+      expect(cartoes.length, "os três cartões").toBe(3);
+      for (let i = 1; i < cartoes.length; i++) expect(cartoes[i][0] - cartoes[i - 1][1], "os cartões não se colam").toBeGreaterThanOrEqual(12);
       await tela.getByTestId("config-idioma").locator("summary").click();
-      await expect(tela.getByTestId("seletor-idioma-celular")).toBeVisible();
+      // Asserção alterada (decisão do Gerente, fatia B, d17: Guardar activo e ligado à gravação real): o idioma abre uma
+      // escolha de verdade — o português marcado, o inglês "em breve" sem se poder escolher.
+      await expect(tela.getByTestId("config-idioma-opcoes")).toBeVisible();
+      await expect(tela.getByTestId("config-idioma-pt").getByRole("radio")).toBeChecked();
+      await expect(tela.getByTestId("config-idioma-en").getByRole("radio")).toBeDisabled();
+      await expect(tela.getByTestId("config-idioma-en")).toContainText("em breve");
       await expect(tela.getByTestId("config-acessibilidade")).toContainText("em breve");
+      // Confirmação do Gerente (14/12): a Acessibilidade fica "em breve", sem a seta e sem levar a lado nenhum.
+      await expect(tela.getByTestId("config-acessibilidade")).not.toContainText("›");
+      expect(await tela.getByTestId("config-acessibilidade").evaluate((e) => e.tagName)).not.toBe("A");
       await expect(tela.getByTestId("config-privacidade")).toHaveAttribute("href", "/dashboard/conta/privacidade");
       await expect(tela.getByTestId("config-sobre")).toHaveAttribute("href", "/sobre");
       await expect(tela.getByTestId("config-apagar")).toHaveAttribute("href", "/dashboard/conta/apagar");
       await expect(tela.getByTestId("config-versao")).toHaveText(/^Versão \d+\.\d+\.\d+$/);
-      await expect(tela.getByTestId("config-guardar")).toBeDisabled();
+      // Asserção alterada (decisão do Gerente, fatia B, d17): Guardar activo, como no mockup, e a gravação é real — a
+      // escolha chega à conta (user_metadata.idioma_app), lida do lado do servidor, e a tela diz que guardou.
+      await adm().auth.admin.updateUserById(ids[0], { user_metadata: { idioma_app: null } });
+      await expect(tela.getByTestId("config-guardar")).toBeEnabled();
+      await tela.getByTestId("config-guardar").click();
+      await expect(tela.getByTestId("config-guardado")).toHaveText("Guardado.", { timeout: 30_000 });
+      const { data: gravado } = await adm().auth.admin.getUserById(ids[0]);
+      expect(gravado.user?.user_metadata?.idioma_app, "o idioma gravado na conta").toBe("pt");
       await semRolagemDeLado(p);
       await tela.getByTestId("config-privacidade").click();
       await expect(p).toHaveURL(/\/dashboard\/conta\/privacidade/, { timeout: 30_000 });
@@ -204,6 +228,111 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     }
   });
 
+  // MU-3 (decisão do Gerente, fatia B): dentro do app, a versão mostrada é a dele — a que o app anuncia no User-Agent
+  // (Constants.expoConfig.version, a do app.json) —, nas Configurações e no fim do menu; nunca o 1.0.0 do mockup.
+  test("390 px — dentro do app, a versão mostrada é a do app (o User-Agent dele), nas Configurações e no fim do menu (MU-3)", async ({ browser }) => {
+    const ctx = await browser.newContext({ userAgent: `${devicesUA()} VivaNomadsApp/9.8.7 (expo)`, viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await entrarNaPagina(p, dono.email, senha);
+    // O fim do menu, no painel (tela do app).
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
+    await abrirMenu(p);
+    await expect(painelDoMenu(p).getByTestId("mu-versao")).toHaveText("9.8.7");
+    // As Configurações leem o mesmo User-Agent no servidor (e, desde a ordem de 14/12, são tela do app: sem o aviso).
+    await p.goto("/dashboard/configuracoes", { waitUntil: "domcontentloaded" });
+    await expect(p.getByTestId("config-versao")).toHaveText("Versão 9.8.7", { timeout: 30_000 });
+    await ctx.close();
+  });
+
+  // Ordem do Gerente (14/12): as quatro telas do fim ficam em ROTAS_APP. Dentro do app, tocadas no menu, abrem a tela —
+  // não o aviso "Esta parte fica no site" — e o Sair sai de verdade.
+  test("390 px — dentro do app, as telas 15 a 18 abrem pelo menu sem o aviso de site, e o Sair sai (ROTAS_APP)", async ({ browser }) => {
+    const ctx = await browser.newContext({ userAgent: `${devicesUA()} VivaNomadsApp/9.8.7 (expo)`, viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await entrarNaPagina(p, dono.email, senha);
+    const aviso = p.getByRole("dialog", { name: "Esta parte fica no site" });
+    const telas = [
+      ["/dashboard/fale-com-a-viva", "tela-fale"],
+      ["/dashboard/avalie-o-aplicativo", "tela-avalie"],
+      ["/dashboard/configuracoes", "tela-configuracoes"],
+    ] as const;
+    for (const [rota, id] of telas) {
+      await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
+      await abrirMenu(p);
+      await destinoDoMenu(p, rota).click();
+      await expect(p).toHaveURL(new RegExp(`${rota}$`), { timeout: 30_000 });
+      await expect(p.getByTestId(id), rota).toBeVisible({ timeout: 30_000 });
+      await p.waitForLoadState("networkidle").catch(() => undefined);
+      await expect(aviso, `${rota}: sem o aviso de site`).toHaveCount(0);
+    }
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
+    await abrirMenu(p);
+    await painelDoMenu(p).getByTestId("mu-sair").click();
+    await expect(p.getByTestId("tela-sair")).toBeVisible({ timeout: 30_000 });
+    await p.waitForLoadState("networkidle").catch(() => undefined);
+    await expect(aviso, "Sair: sem o aviso de site").toHaveCount(0);
+    await p.getByTestId("sair-confirmar").click();
+    await expect(p).toHaveURL((u) => !u.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(p).toHaveURL(/\/(auth|app)/, { timeout: 30_000 });
+    await ctx.close();
+  });
+
+  // MU-7 (decisão do Gerente, E1427 fatia B): o botão principal das telas do fim é o .btn do mockup — #0B5136, 15 px,
+  // peso 800 (com o arquivo de 800 carregado, não um negrito falso), raio 12 — e continua o primário único da tela.
+  test("390 px — o botão principal das telas 15 a 18 é o do mockup: #0B5136, 15 px, peso 800, raio 12 (MU-7)", async ({ browser }) => {
+    const p = await entrar(browser, 390);
+    const telas = [
+      ["/dashboard/fale-com-a-viva", "fale-enviar"],
+      ["/dashboard/avalie-o-aplicativo", "avalie-agora"],
+      ["/dashboard/configuracoes", "config-guardar"],
+      ["/dashboard/sair", "sair-confirmar"],
+    ] as const;
+    for (const [rota, id] of telas) {
+      await p.goto(rota, { waitUntil: "domcontentloaded" });
+      const botao = p.getByTestId(id);
+      await expect(botao, rota).toBeVisible({ timeout: 30_000 });
+      const estilo = await botao.evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { fundo: c.backgroundColor, tamanho: c.fontSize, peso: c.fontWeight, raio: c.borderTopLeftRadius, cor: c.color };
+      });
+      expect(estilo, rota).toEqual({ fundo: "rgb(11, 81, 54)", tamanho: "15px", peso: "800", raio: "12px", cor: "rgb(255, 255, 255)" });
+      await expect(p.getByRole("main").locator('[data-cta="primary"]'), `${rota}: um primário só`).toHaveCount(1);
+      // MU-9 (decisão do Gerente, 14/12: "o mockup vence"): o título na tinta do mockup (#17323F).
+      expect(await p.getByRole("heading", { level: 1 }).evaluate((e) => getComputedStyle(e).color), `${rota}: título`).toBe("rgb(23, 50, 63)");
+      const carregado = await p.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].some((f) => f.weight === "800" && f.status === "loaded");
+      });
+      expect(carregado, `${rota}: a fonte de 800 carregada`).toBe(true);
+    }
+    await p.context().close();
+  });
+
+  // MU-10 (decisão do Gerente, 14/12): o "← Voltar" das telas do fim é o .voltar do mockup na cor e no tamanho — 13,5 px,
+  // #0A5C63 —, com o peso 600 da casa. Fora destas telas, o Voltar do painel fica o de sempre (14 px, #1C6B3A).
+  test("390 px — o Voltar das telas 15 a 18 e da 6 é o do mockup: 13,5 px, #0A5C63, peso 600 (MU-10)", async ({ browser }) => {
+    const p = await entrar(browser, 390);
+    const estiloDoVoltar = async (rota: string) => {
+      await p.goto(rota, { waitUntil: "domcontentloaded" });
+      const voltar = p.getByTestId("voltar-painel");
+      await expect(voltar, rota).toBeVisible({ timeout: 30_000 });
+      await expect(voltar).toHaveText(/Voltar/);
+      return voltar.evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { tamanho: c.fontSize, cor: c.color, peso: c.fontWeight };
+      });
+    };
+    for (const rota of ["/dashboard/fale-com-a-viva", "/dashboard/avalie-o-aplicativo", "/dashboard/configuracoes", "/dashboard/sair", "/dashboard/imoveis/editar"]) {
+      expect(await estiloDoVoltar(rota), rota).toEqual({ tamanho: "13.5px", cor: "rgb(10, 92, 99)", peso: "600" });
+    }
+    expect(await estiloDoVoltar("/dashboard/ferramentas"), "fora das telas do fim, o de sempre").toEqual({ tamanho: "14px", cor: "rgb(28, 107, 58)", peso: "600" });
+    await p.context().close();
+  });
+
   test("390 px — Sair (18): a confirmação; Ficar na Viva volta com a sessão; Sair sai deste aparelho", async ({ browser }) => {
     const p = await entrar(browser, 390);
     await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
@@ -229,3 +358,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     await p.context().close();
   });
 });
+
+/** O User-Agent de um Android comum, ao qual o app acrescenta a sua marca. */
+function devicesUA(): string {
+  return "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+}

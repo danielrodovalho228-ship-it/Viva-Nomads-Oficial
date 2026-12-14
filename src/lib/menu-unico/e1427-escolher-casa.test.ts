@@ -96,7 +96,8 @@ test("a página: a escolha sempre, nas peças do fim, sem lógica própria", () 
   // O botão principal (verde cheio) do mockup: o ButtonLink sem variante. Asserção alterada (decisão do Gerente de 21:40
   // CST): com a lista sempre, sem casa nenhuma o botão diz "Anunciar uma casa" (o vazio da página da Code 6); com casas,
   // "Anunciar outra casa", como antes.
-  assert.match(f, /<ButtonLink href=\{HREF_ANUNCIAR_OUTRA\} className="w-full" data-testid="escolher-casa-anunciar">\s*\{linhas\.length === 0 \? "Anunciar uma casa" : "Anunciar outra casa"\}/);
+  // Asserção alterada (decisão do Gerente, E1427 fatia B, MU-7): o botão é a variante "fim" (o .btn do mockup); o resto igual.
+  assert.match(f, /<ButtonLink href=\{HREF_ANUNCIAR_OUTRA\} variant="fim" className="w-full" data-testid="escolher-casa-anunciar">\s*\{linhas\.length === 0 \? "Anunciar uma casa" : "Anunciar outra casa"\}/);
   assert.deepEqual(violacoesEstilo(ler(PAGINA)), []);
 });
 
