@@ -1,11 +1,11 @@
 /*
   E1427 produção — "Editar anúncio" do menu (tela 6 do mapa). PURO (node --test). Decisão do Gerente de 21:40 CST
   (12/12/2026): a lista de escolha do mockup aparece sempre, mesmo com um só anúncio. Na junção com o #4687 (decisão do Gerente,
-  opção B, 13/12/2026) ficou este módulo; o da Code 6 (lib/painel/escolher-casa) saiu, sem duplicação. As peças são as de Meus imóveis (lib/anuncio): o título do cartão, a contagem do que falta (E1331) e as cópias de
+  opção B, 13/12/2026) ficou este módulo; o da Code 6 (lib/painel/escolher-casa) saiu, sem duplicação. As peças são as de Meus imóveis (lib/anuncio): o título do cartão, o passo que falta (E1425, no lugar da contagem do E1331) e as cópias de
   rascunho repetidas (E383), que não contam como casa.
 */
 import { gruposRascunhosDuplicados } from "../anuncio/rascunhos-duplicados.ts";
-import { mostrarPrecoNoCartao, textoFaltamItens, tituloDoCartao } from "../anuncio/cartao-rascunho.ts";
+import { mostrarPrecoNoCartao, tituloDoCartao } from "../anuncio/cartao-rascunho.ts";
 import { formatBRL } from "../utils.ts";
 
 export interface CasaDoDono {
@@ -19,8 +19,8 @@ export interface CasaDoDono {
   mensal: number | null;
   /** A primeira foto do anúncio (photos[0]), como gravada. */
   foto: string | null;
-  /** Rascunho: quantos itens faltam (pendenciasParaPublicar); sem a leitura, null. */
-  faltam: number | null;
+  /** Rascunho: o passo que falta, em texto (oQueFaltaNoRascunho, E1425: decisão do Gerente de 13/12/2026); sem a leitura, null. */
+  falta: string | null;
   /** Rascunho: onde parou (hrefContinuarRascunho; sem a leitura, hrefPassoDoRascunho). */
   continuar: string;
 }
@@ -38,7 +38,8 @@ export interface LinhaDaEscolha {
 /** A mesma regra do cartão de Meus imóveis: só um endereço (http(s) ou do site) é foto; o "nome" de uma foto não. */
 const fotoDeVerdade = (s: string | null): string | null => (typeof s === "string" && (/^https?:\/\//.test(s) || s.startsWith("/")) ? s : null);
 
-export const TEXTO_ESCOLHER_CASA = "Escolhe a casa que queres editar.";
+// E1425 (decisão do Gerente de 13/12/2026): o conteúdo do mockup em português do Brasil, não o de Portugal.
+export const TEXTO_ESCOLHER_CASA = "Escolha a casa que você quer editar.";
 export const HREF_ANUNCIAR_OUTRA = "/dashboard/imoveis/novo";
 
 /** As casas que contam: sem as cópias de um rascunho repetido (fica a primeira de cada grupo, como em Meus imóveis). */
@@ -50,7 +51,7 @@ function semCopias(casas: readonly CasaDoDono[]): CasaDoDono[] {
 const hrefDaCasa = (c: CasaDoDono): string => (c.status === "draft" ? c.continuar : `/dashboard/imoveis/${encodeURIComponent(c.id)}/editar`);
 
 function apoioDaCasa(c: CasaDoDono): string {
-  if (c.status === "draft") return c.faltam === null ? "Rascunho" : `Rascunho · ${textoFaltamItens(c.faltam)}`;
+  if (c.status === "draft") return c.falta === null ? "Rascunho" : `Rascunho · ${c.falta}`;
   const estado = c.status === "active" ? "Anúncio ativo" : "Anúncio pausado";
   return mostrarPrecoNoCartao(c.mensal) ? `${estado} · ${formatBRL(c.mensal!)}/mês` : estado;
 }
