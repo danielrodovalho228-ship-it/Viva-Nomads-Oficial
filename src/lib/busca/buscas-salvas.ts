@@ -110,6 +110,10 @@ export function resumoDaBusca(qs: string, nomeDoDestino?: (slug: string) => stri
  * o aviso das casas novas sai por e-mail (alerta-busca-servidor.ts, os proativos), não pelo sino. Desligado, o botão
  * "Alerta desligado" já diz tudo.
  */
-export function explicaAlertaBusca(ativo: boolean): string | null {
-  return ativo ? "Casas novas que combinam com esta busca chegam por e-mail." : null;
+export function explicaAlertaBusca(ativo: boolean): string {
+  // Prova das 18h ao #4691 (Gerente, 14/12): ligado E desligado, cada alerta diz o que faz (mockup: "Alerta ligado: …" /
+  // "Alerta desligado."). O canal é o e-mail (Dúvida 1 do #4691: o sino ainda não leva estes avisos).
+  return ativo
+    ? "Alerta ligado: casas novas que combinam com esta busca chegam por e-mail."
+    : "Alerta desligado: casas novas desta busca não chegam por e-mail. Toque em Alerta desligado para ligar.";
 }
