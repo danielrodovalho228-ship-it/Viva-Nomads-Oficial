@@ -1423,3 +1423,67 @@ Nesta cabeça, a letra (fatia A) e o botão, o 190 e o Guardar (fatia B) continu
 **Fora do PR:** MU-4, a barra do topo.
 
 **Veredito do #4744@`ba9b5b795`:** **conforme nas cores, na letra e no botão.** Fica por fechar o MU-10 (o voltar), mais os dois pontos que esperam decisão.
+
+## Pista 4 — pilha das ferramentas (14/12, noite): F0 `3a65111a7`, #4688 `ecbfb38bc`, F6 `074031cdc`
+
+**Como foi visto:**
+- dois servidores locais, um para o F0 (`3a65111a7`, que é também a árvore do #4688) e outro para o F6 (`074031cdc`);
+- demo de proprietário, a 390 e a 1280, nas 22 rotas das ferramentas;
+- medidas no navegador: estilo de cada caixa com pelo menos 150×40, título, `innerWidth`/`scrollWidth` e o texto visível, com os `<details>` abertos.
+
+**Varredura:** sem estouro em nenhuma das 22 rotas, nas duas larguras e nas duas pilhas (`scrollWidth` igual à largura). Sem texto cortado.
+
+### #4688 igual à árvore do F0
+
+`git rev-parse 3a65111a7^{tree} ecbfb38bc^{tree}` dá a mesma árvore nos dois: `ac24c72a094ad6579a0770959b3ea0010337a51c`. A igualação do menu saiu (`c18c8af98` desfaz `24a92dc32`), e o **R4688-1 fica fechado nesta pilha**, passando para a frente E1487. O #4688 não tem diferença própria; fechá-lo é decisão do Gerente.
+
+### F0-3 completo (F0 `3a65111a7`; o F6 herda-o)
+
+| | F0 | F6 |
+|---|---|---|
+| Título 22 px/800 | 22/22 rotas | 22/22 |
+| Cartões no padrão do mockup (raio 16, sombra `0 2px 10px rgba(20,50,40,.06)`, sem contorno), a 390 | 76 | 75 |
+| Caixas com contorno que sobram, a 390 | 10 | 10 |
+
+As 10 que sobram:
+- **Simulador:** as 4 opções da escada ("3–5 imóveis"…) e os 3 cenários (Conservador, Realista, Otimista), raio 8. São controlos de escolha, como o `.field` do mockup, e cabem na excepção declarada.
+- **Simulador:** a nota "O CDI do Banco Central não…", raio 8.
+- **Carteira:** "Atenção", um aviso de cor, na excepção declarada.
+- **Fechamento:** o cartão do anúncio no assistente ("Santa Mônica, Uberlândia…"), raio 12 com contorno.
+
+**F0-3: curado**, salvo dois resíduos menores sem número: a nota do CDI no Simulador e o cartão do anúncio no assistente do Fechamento (a vista de detalhe, que o mockup não desenha).
+
+### F6-1 (F6 `074031cdc`)
+
+Na tela 18, o texto de cada passo tem agora **202 px** a 390 (antes 31) e 825 px a 1280. Uma linha por nome, e o selo desce de linha. **Curado.**
+
+### A frase única da caução: "Guardada na Viva" (decisão do Gerente)
+
+| Lugar | Texto em `074031cdc` | |
+|---|---|---|
+| Tela 16, cartão do contrato | "Caução · Guardada na Viva" (`CAUCAO_ONDE_FICA`, agora em `caucao-estado.ts:47`) | ✓ (código; o demo não tem contrato) |
+| Tela 17, "Onde fica" | "Guardada na Viva", visto no ecrã | ✓ |
+| Tela 17, linha por contrato | "…de caução · Guardada na Viva (estado)" | ✓ (código; o demo está vazio) |
+| Estado da caução recebida | "Recebida · Guardada na Viva" (`caucao-estado.ts:54`) | ✓ (código) |
+
+Nos três lugares pedidos, a frase está unificada e bate com o mockup das telas 16 e 17.
+
+**Mas continuam à vista frases que dizem o contrário. Todas foram vistas no ecrã, no F6:**
+
+| # | Onde | Texto |
+|---|---|---|
+| CX-1 | **Todas as ferramentas, cartão "Garantia locatícia"** (`ferramentas/page.tsx:74`) | "Caução Viva: 50% do aluguel…, devolvível — **o dinheiro nunca fica com a plataforma.**" Um toque depois, a tela 17 diz "Onde fica: Guardada na Viva". |
+| CX-2 | **`/dashboard/garantias`, a mesma página** (`garantias-client.tsx:154`) | Mostra as regras com "Guardada na Viva" e, no "Como funciona a caução", "**O dinheiro da caução nunca fica com a plataforma: o morador paga direto a você.**" A Code 6 continuação já o tinha apontado como fora do âmbito. |
+| CX-3 | **Tela 16, aviso por cima do cartão** (`contratos-client.tsx:73`, também em `/dashboard/contratos`) | "O pagamento é feito direto ao proprietário. A plataforma registra e documenta — **não movimenta valores.**" Fica por cima do cartão "Caução · Guardada na Viva". O aviso fala do valor mensal, mas sem a palavra "aluguel", e lê-se como regra de todo o dinheiro. |
+
+**Leitura:**
+- A cura cumpre o pedido nos três lugares nomeados, e por isso o ponto pedido está **curado na letra**.
+- A contradição que a decisão quis fechar **continua**, agora noutros lugares: CX-1 e CX-2 na mesma navegação e CX-2 dentro da mesma página.
+- CX-1 a CX-3 são para o Gerente numerar e decidir: ou passam à frase única, ou a frase única restringe-se.
+- Os mockups das telas 5 e 8 ("Cauções guardadas na Viva") ficam com o Gerente, como ele disse. Ganhos e Resumo com dados ficam NÃO PROVADOS no demo.
+
+### Veredito por cabeça
+
+- **F0 #4685@`3a65111a7`:** F0-1 a F0-6 curados (o F0-3 com dois resíduos menores). **O F6-1 continua no F0:** na tela 18, a 390, o texto dos passos mede 31 px, porque a cura (`basis-48`) só está no F6. O F0 só fica conforme na tela 18 se a cura descer ao F0 ou se o F0 entrar só com o F6 por cima.
+- **#4688@`ecbfb38bc`:** a mesma árvore do F0, com o mesmo veredito (incluindo o F6-1 por descer). O R4688-1 está fechado nesta pilha.
+- **F6 #4753@`074031cdc`:** F6-1 curado; caução unificada nos três lugares pedidos; **não conforme por CX-1 e CX-2**, que contradizem a frase única no ecrã. Mantêm-se as diferenças de forma da ronda anterior (a 9 em tabela, a 18 com os passos e a peça antiga a mais) e os NÃO PROVADOS por falta de dados.
