@@ -15,7 +15,7 @@ const sufixo = novoSufixo();
 const conta = { email: `dono.t2493.${sufixo}@lab.vivanomads.test`, nome: "Paula Menu", role: "owner" as const };
 const ids: string[] = [];
 
-test.describe("T2493 — menu telas 8, 9 e 14: o que a prova das 18h não provou", () => {
+test.describe("T2493 — menu telas 8, 9 e 14: o que a prova das 18h não provou @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
