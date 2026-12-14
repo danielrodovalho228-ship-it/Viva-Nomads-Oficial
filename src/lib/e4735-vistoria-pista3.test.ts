@@ -9,15 +9,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 
 const PROIBIDA = /\bconfer[êe]ncias?\s+(?:de|da|do)\s+(?:entrada|sa[íi]da)\b/i;
 
 function semComentarios(fonte: string): string {
-  return fonte
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
+  return fonteSemComentarios(fonte)
     .split("\n")
-    .filter((l) => !/^\s*\/\//.test(l) && !/console\.(error|warn|log)\(/.test(l))
-    .map((l) => l.replace(/(^|[^:"'`\\])\/\/.*$/, "$1"))
+    .filter((l) => !/console\.(error|warn|log)\(/.test(l))
     .join("\n");
 }
 
@@ -39,5 +38,5 @@ test("nenhum texto de código diz 'conferência de entrada/saída' (é vistoria)
 test("a trava pega o texto do parceiro de manutenção na forma antiga", () => {
   assert.match("Pedida quando a conferência de saída fecha com item marcado", PROIBIDA);
   assert.doesNotMatch("Pedida quando a vistoria de saída fecha com item marcado", PROIBIDA);
-  assert.doesNotMatch(semComentarios("/* a conferência de saída */ const x = 1;"), PROIBIDA);
+  assert.doesNotMatch(semComentarios("/* a conferência de saída */\nconst x = 1;"), PROIBIDA);
 });
