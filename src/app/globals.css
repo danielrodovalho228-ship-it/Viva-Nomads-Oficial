@@ -404,7 +404,7 @@ html[data-app] .vn-tabbar-spacer {
   --folga-flutuante: 7rem;
   --folga-flutuante-celular: 6rem;
   --folga-rodape-imovel: 16rem;
-  /* E1427: a barra do menu único — 1 px de borda + 4 px + linha de 48 px (ícone 24 + 4 + rótulo 16) + 8 px = 61 px. */
+  /* E1427: a barra do menu único — 1 px de borda + 4 px + linha de 48 px (ícone 24 + rótulo até 2 linhas de 12, E1425) + 8 px = 61 px. */
   --altura-abas: 3.8125rem;
 }
 /* E60: no celular o "Fale com a Viva" nunca desce até a barra de abas — nem na posição padrão nem depois de arrastado
