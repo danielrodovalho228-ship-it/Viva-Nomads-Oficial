@@ -32,16 +32,18 @@ export const CONVITE_CELULAR_WHATSAPP = { texto: "Cadastre o seu celular para re
 export const TIPOS_AVISO: readonly { categoria: CategoriaComInterruptor; titulo: string; texto: string }[] = [
   { categoria: "mensagens", titulo: "Novas mensagens", texto: "Receba quando alguém te enviar uma mensagem" },
   { categoria: "lembretes", titulo: "Lembretes da estadia", texto: "Alertas sobre a vistoria de entrada e de saída e os detalhes da estadia" },
-  { categoria: "outros", titulo: "Novidades e dicas da Viva", texto: "Receba novidades, dicas e conteúdo sobre imóveis mobiliados" },
   // E264-B: os e-mails proativos (no máximo 1 por dia), com o descadastro de um clique em cada e-mail.
+  // Menu, tela 11: a ordem do mockup menu-destinos-celular (as casas que combinam, depois as novidades).
   { categoria: "sugestoes", titulo: "Sugestões e novidades", texto: "Imóveis novos para o seu pedido ou busca e pedidos que combinam com o seu imóvel" },
+  { categoria: "outros", titulo: "Novidades e dicas da Viva", texto: "Receba novidades, dicas e conteúdo sobre imóveis mobiliados" },
 ];
 
+/** Menu, tela 11: a ordem do mockup menu-destinos-celular — no aplicativo, WhatsApp, e-mail. */
 export const CANAIS_AVISO: readonly { canal: keyof CanaisAviso; titulo: string; texto: string }[] = [
-  // E1310: o rótulo e a dica do E1161 (PR #4323), à letra — o interruptor grava notif_email, o mesmo que o notify() lê.
-  { canal: "email", titulo: "Avisos por e-mail", texto: DICA_EMAIL },
   { canal: "push", titulo: "Notificação no celular (push)", texto: "Receba notificações push no seu celular" },
   { canal: "whatsapp", titulo: "WhatsApp", texto: "Receba avisos e lembretes no WhatsApp" },
+  // E1310: o rótulo e a dica do E1161 (PR #4323), à letra — o interruptor grava notif_email, o mesmo que o notify() lê.
+  { canal: "email", titulo: "Avisos por e-mail", texto: DICA_EMAIL },
 ];
 
 /**

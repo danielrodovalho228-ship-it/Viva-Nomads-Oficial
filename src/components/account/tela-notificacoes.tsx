@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { InterruptorSomMensagem } from "@/components/painel/som-mensagem";
+import { COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
+import { cn } from "@/lib/utils";
 import { getCanais, setCanais } from "@/lib/data/canais-actions";
 import { getCategoriasDesligadas, setCategoriasDesligadas } from "@/lib/data/notif-categorias-actions";
 import { getAlertasEquipe, setAlertasEquipe } from "@/lib/data/pedidos-actions";
@@ -16,7 +18,7 @@ type Tipos = Record<CategoriaComInterruptor, boolean>;
 
 /**
  * A6 — Conta › Notificações (mockup perfil-06): o cartão dos tipos de aviso (Novas mensagens, Lembretes da estadia,
- * Novidades e dicas, Sugestões e novidades) e o cartão "Canais" (E-mail, push, WhatsApp) com "Salvar preferências". Decisões e segurança
+ * Novidades e dicas, Sugestões e novidades) e o cartão "Canais" (push, WhatsApp, e-mail) e um só "Guardar" no fim (menu, tela 11). Decisões e segurança
  * sempre chegam (sem interruptor). Gravar a preferência não liga envio: WhatsApp e push seguem atrás das chaves.
  */
 export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIniciais | null }) {
@@ -89,25 +91,15 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
 
   return (
     <div className="grid gap-4" aria-busy={carregando || undefined} data-testid={carregando ? "tela-notificacoes-carregando" : "tela-notificacoes"}>
-      <section className="rounded-xl bg-white px-4 sm:px-6" aria-label="Tipos de aviso">
-        <ul className="divide-y divide-line">
-          {TIPOS_AVISO.map((t) => (
-            <Linha key={t.categoria} titulo={t.titulo} texto={t.texto}>
-              {tipos ? <Switch checked={tipos[t.categoria]} onChange={(v) => setTipos({ ...tipos, [t.categoria]: v })} label={t.titulo} testId={`notif-tipo-${t.categoria}`} /> : trilho}
-            </Linha>
-          ))}
-        </ul>
-      </section>
-      <p className="px-1 text-sm text-muted">Decisões que dependem de você e avisos de segurança chegam sempre.</p>
-
-      <section className="rounded-xl bg-white px-4 pb-4 pt-4 sm:px-6 sm:pb-6" aria-labelledby="notif-canais-titulo">
-        <h2 id="notif-canais-titulo" className="font-title text-2xl font-semibold text-ink">
+      {/* Menu, tela 11 (mockup menu-destinos-celular): os canais primeiro, depois os temas, o silêncio e um só Guardar. */}
+      <section className="rounded-xl border border-line bg-white px-4 pt-3 sm:px-6" aria-labelledby="notif-canais-titulo">
+        <h2 id="notif-canais-titulo" className={cn("font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.cartao)}>
           Canais
         </h2>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-divisor">
           {CANAIS_AVISO.map((c) => (
             <Linha key={c.canal} titulo={c.titulo} texto={c.texto} extra={c.canal === "whatsapp" && !temCelular ? (
-                <span className="mt-1 block text-sm text-muted" data-testid="notif-whatsapp-convite">
+                <span className={cn("mt-1 block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)} data-testid="notif-whatsapp-convite">
                   {CONVITE_CELULAR_WHATSAPP.texto}{" "}
                   <Link href={CONVITE_CELULAR_WHATSAPP.href} className="font-semibold text-forest underline">
                     {CONVITE_CELULAR_WHATSAPP.rotulo}
@@ -118,29 +110,42 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
             </Linha>
           ))}
         </ul>
-        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-          {msg && (
-            <p role="status" className={msg.ok ? "text-sm text-forest" : "text-sm text-red-700"} data-testid="notif-salvar-msg">
-              {msg.texto}
-            </p>
-          )}
-          <Button type="button" size="lg" onClick={salvar} disabled={salvando || carregando} data-testid="notif-salvar">
-            {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar preferências
-          </Button>
-        </div>
       </section>
+
+      <section className="rounded-xl border border-line bg-white px-4 sm:px-6" aria-label="Tipos de aviso">
+        <ul className="divide-y divide-divisor">
+          {TIPOS_AVISO.map((t) => (
+            <Linha key={t.categoria} titulo={t.titulo} texto={t.texto}>
+              {tipos ? <Switch checked={tipos[t.categoria]} onChange={(v) => setTipos({ ...tipos, [t.categoria]: v })} label={t.titulo} testId={`notif-tipo-${t.categoria}`} /> : trilho}
+            </Linha>
+          ))}
+        </ul>
+      </section>
+      <p className={cn("px-1", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>Decisões que dependem de você e avisos de segurança chegam sempre.</p>
 
       {/* Minha conta F3 (mockup minha-conta, tela 5): o horário de silêncio, da regra única — informação, sem interruptor. */}
-      <section className="rounded-xl bg-white px-4 py-4 sm:px-6" aria-labelledby="notif-silencio-titulo" data-testid="notif-silencio">
-        <h2 id="notif-silencio-titulo" className="text-lg font-semibold text-ink">
+      <section className="rounded-xl border border-line bg-white px-4 py-3 sm:px-6" aria-labelledby="notif-silencio-titulo" data-testid="notif-silencio">
+        <h2 id="notif-silencio-titulo" className={cn("font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.cartao)}>
           {HORARIO_SILENCIO.titulo}
         </h2>
-        <p className="mt-1 text-sm text-ink">{HORARIO_SILENCIO.texto}</p>
-        <p className="mt-1 text-sm text-muted">{HORARIO_SILENCIO.nota}</p>
+        <p className={cn("mt-1", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{HORARIO_SILENCIO.texto}</p>
+        <p className={cn("mt-1", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{HORARIO_SILENCIO.nota}</p>
       </section>
 
-      {/* E445 item 6: o som de mensagem nova é deste aparelho (grava na hora, fora do "Salvar preferências"). */}
-      <section className="rounded-xl bg-white px-4 sm:px-6" aria-label="Neste aparelho" data-testid="notif-neste-aparelho">
+      {/* Um só Guardar, no fim, como no mockup: grava os canais e os temas de uma vez. */}
+      <div className="grid gap-2">
+        <Button type="button" variant="fim" className="w-full" onClick={salvar} disabled={salvando || carregando} data-testid="notif-salvar">
+          {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Guardar
+        </Button>
+        {msg && (
+          <p role="status" className={msg.ok ? "text-center text-sm text-forest" : "text-center text-sm text-red-700"} data-testid="notif-salvar-msg">
+            {msg.texto}
+          </p>
+        )}
+      </div>
+
+      {/* E445 item 6: o som de mensagem nova é deste aparelho (grava na hora, fora do Guardar). */}
+      <section className="rounded-xl border border-line bg-white px-4 sm:px-6" aria-label="Neste aparelho" data-testid="notif-neste-aparelho">
         <ul>
           <Linha titulo="Som de mensagem nova" texto="Um toque discreto quando chega mensagem com o site aberto. Vale para este aparelho.">
             <InterruptorSomMensagem />
@@ -149,7 +154,7 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
       </section>
 
       {equipe !== null && (
-        <section className="rounded-xl bg-white px-4 sm:px-6" aria-label="Equipe">
+        <section className="rounded-xl border border-line bg-white px-4 sm:px-6" aria-label="Equipe">
           <ul>
             <Linha titulo="Receber alertas da equipe" texto="Documento na fila, chamado novo e parceiro aguardando aprovação.">
               <Switch checked={equipe} onChange={(v) => void alternarEquipe(v)} label="Receber alertas da equipe" testId="notif-equipe" />
@@ -163,10 +168,10 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
 
 function Linha({ titulo, texto, extra, children }: { titulo: string; texto: string; extra?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <li className="flex items-center justify-between gap-4 py-4">
+    <li className="flex min-h-12 items-center justify-between gap-4 py-3">
       <span className="min-w-0">
-        <span className="block text-lg font-semibold text-ink">{titulo}</span>
-        <span className="block text-sm text-ink">{texto}</span>
+        <span className={cn("block font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.rotulo)}>{titulo}</span>
+        <span className={cn("block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)}>{texto}</span>
         {extra}
       </span>
       {children}
