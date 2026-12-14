@@ -1389,3 +1389,37 @@ Os botões principais continuam com o estilo da casa, `#1C6B3A`, 14 px, peso 600
 - O #4685 continua em `4a72ceb32` e o #4688 em `e3e7b6b6c`, sem commits novos.
 - **As duas mudanças anunciadas ainda não estão nos ramos**, por isso a re-conferência anterior mantém-se: F0-3 a meio e R4688-1.
 - Soma-se o F6-1, que também está no F0.
+
+## Pista 4 — #4744 na cabeça `ba9b5b795` (14/12): a cura do MU-9
+
+**A cabeça:** `ba9b5b795` tem um commit próprio sobre `13b342d2e`, "MU-9: as cores de texto do mockup nas telas do fim", que mexe em 17 ficheiros: as 5 telas, `tela-do-fim.tsx`, `globals.css` e testes.
+
+**Como foi visto:**
+- demo local de proprietário, a 390 e a 1280, nas telas 15 a 18 e na 6;
+- cores medidas com `getComputedStyle`.
+
+**Varredura:** sem estouro, sem texto cortado e sem imagens, nas 10 capturas.
+
+| Peça | Mockup | Real em `ba9b5b795` | |
+|---|---|---|---|
+| Título, nomes das linhas, títulos dos cartões, "›" e valores | `--ink` `#17323F` | `rgb(23,50,63)` = `#17323F`, nas 5 telas | ✓ |
+| Apoio, textos dos cartões, introdução, "em breve", versão | `--mut` `#5D7280` | `rgb(93,114,128)` = `#5D7280`, nas 5 telas | ✓ |
+| Fora das telas do fim (`/dashboard/contratos`, `/dashboard/ferramentas`, `/dashboard/configuracoes/notificacoes`) | — | o h1 continua `#222222` | ✓ não se espalha |
+
+**MU-9: curado.**
+
+Nesta cabeça, a letra (fatia A) e o botão, o 190 e o Guardar (fatia B) continuam como medidos antes.
+
+**MU-10 (novo, para numerar, menor): o "← Voltar" das telas do fim.**
+- O mockup tem `.voltar` a 13,5 px, peso 700 e `--deep` `#0A5C63` (azul-petróleo).
+- O real tem 14 px, peso 600 e `#1C6B3A` (verde), nas 5 telas.
+- O peso 600 cabe na regra declarada da casa. A cor e o tamanho, não.
+- Não o nomeei nas rondas anteriores: medi os textos das linhas e dos cartões, mas não o voltar.
+
+**Continuam por decisão (sem mudança):**
+- "Acessibilidade" sem "›";
+- "você" contra o "tu" do mockup.
+
+**Fora do PR:** MU-4, a barra do topo.
+
+**Veredito do #4744@`ba9b5b795`:** **conforme nas cores, na letra e no botão.** Fica por fechar o MU-10 (o voltar), mais os dois pontos que esperam decisão.
