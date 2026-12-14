@@ -48,7 +48,8 @@ test("com mais de 5 abas, os nomes curtos: Chat e Interesse; com 5, os nomes de 
   const dono = abasDaBarraWeb("proprietario", { comContrato: false }, true);
   const rotulos = dono.map((a) => rotuloDaAba(a, dono.length));
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-  assert.deepEqual(rotulos, ["Início", "Meus imóveis", "Interesse", "Contratos", "Chat", "Conta"]);
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  assert.deepEqual(rotulos, ["Início", "Anúncios", "Interesse", "Contratos", "Chat", "Conta"]);
   const morador = abasDaBarraWeb("morador", { comContrato: false }, true);
   assert.deepEqual(morador.map((a) => rotuloDaAba(a, morador.length)), ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"]);
   // O nome acessível e o título da tela não mudam.

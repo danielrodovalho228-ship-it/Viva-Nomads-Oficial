@@ -79,7 +79,8 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
     // Agora a barra tem os 5 botões de trabalho do papel, com os nomes inteiros.
     const CONTAS = [
       // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-      { nome: "DONO17", email: process.env.TESTES_VARREDURA_DONO17_EMAIL, senha: process.env.TESTES_VARREDURA_DONO17_SENHA, abas: ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"] },
+      // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+      { nome: "DONO17", email: process.env.TESTES_VARREDURA_DONO17_EMAIL, senha: process.env.TESTES_VARREDURA_DONO17_SENHA, abas: ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"] },
       { nome: "INQUILINA", email: process.env.TESTES_VARREDURA_INQUILINA_EMAIL, senha: process.env.TESTES_VARREDURA_INQUILINA_SENHA, abas: ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"] },
     ];
     for (const c of CONTAS) {

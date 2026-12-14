@@ -52,7 +52,7 @@ async function conferirInicioDeDona(page: Page, w: number, quando: string) {
   if (w === 390) {
     const barra = barraDoDono(page);
     // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-    for (const aba of ["Meus imóveis", "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
+    for (const aba of ["Anúncios", "Interessados", "Contratos"]) /* ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */ await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
   } else {
     const painel = await abrirMenu(page);
     // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, os grupos

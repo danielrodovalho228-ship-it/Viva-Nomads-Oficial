@@ -24,7 +24,8 @@ const outro = { email: `outro.t672.${sufixo}@lab.vivanomads.test`, nome: "Otávi
 const ids: Record<string, string> = {};
 
 // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-const BARRA_DONO = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+const BARRA_DONO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) a barra do celular tinha a 6.ª aba Conta e os nomes
 // curtos; agora é a mesma lista de 5, com os nomes inteiros, nas duas larguras.
 const COMUNS = ["/dashboard/mensagens", "/dashboard/conta", "/dashboard/notificacoes", "/dashboard"];
@@ -146,7 +147,7 @@ test.describe("T672 — E190: troca de modo em um clique, barras certas e papel 
       console.log(`t672|${largura}|barra-morador|${JSON.stringify(barraMorador)}`);
       expect(barraMorador, `@${largura}: barra do morador com Estadia`).toContain("Estadia");
       // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-      for (const r of ["Meus imóveis", "Interessados", "Interesse"]) expect(barraMorador, `@${largura}: nada do dono na barra do morador`).not.toContain(r);
+      for (const r of ["Anúncios", "Meus imóveis", "Interessados", "Interesse"]) /* ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */ expect(barraMorador, `@${largura}: nada do dono na barra do morador`).not.toContain(r);
       await navegarSemMudarPapel(p, largura, "morador");
 
       // Menu do morador e um clique → proprietário.

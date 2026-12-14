@@ -85,7 +85,8 @@ test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427", () 
     await page.goto(rota("proprietario"));
     const abas = page.getByTestId("mu-barra").getByTestId("mu-aba");
     // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-    await expect(abas).toHaveText(["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"].map((t) => new RegExp(`^${t}`)));
+    // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+    await expect(abas).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"].map((t) => new RegExp(`^${t}`)));
     await abrirMenu(page);
     // Asserção alterada (E1427 atualizado, Gerente 12/12): "Imóveis favoritos" é um item da lista plana (antes, uma folha
     // do grupo Minha moradia). O que se prova é o mesmo: a barra segue a área da tela aberta.

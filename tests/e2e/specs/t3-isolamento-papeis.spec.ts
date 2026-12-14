@@ -17,7 +17,8 @@ import { abrirMenu, barraDeBaixo, enderecosDoMenu, faixa } from "../fixtures/men
 const FORA_DA_CASCA = ["/buscar", "/pedidos/novo", "/dashboard/imoveis/novo"];
 // A barra de baixo do dono (celular): os botões de trabalho, na ordem (fonte única config/abas-painel.ts).
 // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-const OWNER_MENU = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+const OWNER_MENU = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o trabalho na ordem v3.1
 // (Início, Meus imóveis, Contratos e dinheiro, Mensagens, Ferramentas, Minha moradia). Agora a lista inteira do mockup, na
 // ordem, com Sair no fim. "Editar anúncio" só aparece com UM anúncio (depende da conta de teste) e sai da comparação.

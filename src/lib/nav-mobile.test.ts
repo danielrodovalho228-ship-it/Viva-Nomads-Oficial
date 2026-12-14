@@ -23,7 +23,8 @@ import {
 const ROTULOS: Record<PapelBarra, string[]> = {
   morador: ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"],
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-  proprietario: ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"],
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  proprietario: ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"],
   parceiro: ["Início", "Pedidos", "Agenda", "Ganhos", "Mensagens"],
 };
 

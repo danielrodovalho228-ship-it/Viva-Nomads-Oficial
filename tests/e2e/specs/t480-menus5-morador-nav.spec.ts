@@ -23,7 +23,8 @@ const ids: Record<string, string> = {};
 
 const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
 // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-const DONO_5 = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+const DONO_5 = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 const rotulos = (p: import("@playwright/test").Page) => barraDoPapel(p).locator("[data-rotulo]");
 const acesa = (p: import("@playwright/test").Page) => barraDoPapel(p).locator('a[aria-current="page"] [data-rotulo]');
 

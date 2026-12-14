@@ -86,7 +86,8 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await expect(page.getByTestId("topo-dono")).toHaveCount(0);
     await expect(barraDeBaixo(page)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
     // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-    await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
+    // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+    await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
     // MENUS-5: no celular as subabas também aparecem (é o caminho para Caução, Recibos, Propostas…).
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("subabas-dono").filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });

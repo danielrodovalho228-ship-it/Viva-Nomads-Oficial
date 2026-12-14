@@ -51,7 +51,7 @@ const hasPhoto = (s?: string) =>
   typeof s === "string" && (/^https?:\/\//.test(s) || s.startsWith("/"));
 
 /**
- * Lista "Meus imóveis". Em modo demonstração (admin) a fonte vira o seed em
+ * Lista "Anúncios" (E1488, 14/12; antes "Meus imóveis"). O título da página é o nome da aba (E1421). Em modo demonstração (admin) a fonte vira o seed em
  * memória (8 imóveis fictícios); desligado, volta à lista real do servidor.
  */
 export function MyPropertiesClient({
@@ -132,7 +132,7 @@ export function MyPropertiesClient({
   return (
     <>
       <PageTitle
-        title="Meus imóveis"
+        title="Anúncios"
         subtitle="Gerencie seus anúncios e o status de publicação."
         action={
           <div className="flex items-center gap-2">
