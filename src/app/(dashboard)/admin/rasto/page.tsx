@@ -14,6 +14,7 @@ import {
   TEXTO_RASTO_REGRAS,
   TEXTO_RASTO_RESTRITO,
   TEXTO_RASTO_SEM_REGISTO,
+  avisoDeCorte,
   eventosDoCaso,
   lerBuscaDoCaso,
   quandoNoCaso,
@@ -29,7 +30,7 @@ type Estado =
   | { tipo: "nao_ha" }
   | { tipo: "sem_registo" }
   | { tipo: "erro" }
-  | { tipo: "caso"; id: string; ref: string; eventos: EventoDoCaso[] };
+  | { tipo: "caso"; id: string; ref: string; eventos: EventoDoCaso[]; aviso: string | null };
 
 /**
  * Central da equipe, fatia 4e — Investigações e rasto (mockup central-equipe-sequencia-completa, tela 15, aprovado pelo
@@ -72,7 +73,7 @@ export default async function RastoPage({ searchParams }: { searchParams: Promis
           if (!registou) estado = { tipo: "sem_registo" };
           else {
             const caso = await lerCaso(admin, id);
-            estado = caso ? { tipo: "caso", id, ref, eventos: eventosDoCaso(caso) } : { tipo: "nao_ha" };
+            estado = caso ? { tipo: "caso", id, ref, eventos: eventosDoCaso(caso), aviso: avisoDeCorte(caso.cortes) } : { tipo: "nao_ha" };
           }
         }
       } catch {
@@ -112,6 +113,11 @@ export default async function RastoPage({ searchParams }: { searchParams: Promis
       {estado.tipo === "caso" ? (
         <section data-testid="rasto-caso" data-contrato-id={estado.id} className="mb-6">
           <h2 className="mb-2 text-base font-semibold text-ink">Contrato {estado.ref}, a linha do tempo</h2>
+          {estado.aviso ? (
+            <p data-testid="rasto-cortado" role="status" className="mb-2 text-sm font-semibold text-ink">
+              {estado.aviso}
+            </p>
+          ) : null}
           <Panel className="!py-1 sm:!py-2">
             <ol>
               {estado.eventos.map((e, k) => (

@@ -6,7 +6,7 @@ import { ehObservadorQa } from "@/lib/qa/observador";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { hojeBR } from "@/lib/utils";
 import { lerCaso, registarNoRasto, resolverContrato } from "@/lib/central/rasto-servidor";
-import { csvDoCaso, eventosDoCaso, lerBuscaDoCaso, nomeDoFicheiroDoCaso } from "@/lib/central/rasto-central";
+import { avisoDeCorte, csvDoCaso, eventosDoCaso, lerBuscaDoCaso, nomeDoFicheiroDoCaso } from "@/lib/central/rasto-central";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     if (!caso) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
     const { data: perfil } = await admin.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
     const agora = new Date().toISOString();
-    const csv = csvDoCaso(ref, eventosDoCaso(caso), agora, (perfil as { full_name?: string | null } | null)?.full_name?.trim() || "Equipe Viva Nomads");
+    const csv = csvDoCaso(ref, eventosDoCaso(caso), agora, (perfil as { full_name?: string | null } | null)?.full_name?.trim() || "Equipe Viva Nomads", avisoDeCorte(caso.cortes));
     return new NextResponse(csv, {
       headers: {
         "content-type": "text/csv; charset=utf-8",

@@ -49,6 +49,18 @@ export type AcaoDoCaso = { acao: string; autor_nome: string; motivo: string | nu
 
 export type EventoDoCaso = { quando: string; titulo: string; detalhe: string; da_equipe: boolean };
 
+/** Quantas entradas de cada parte do caso se lêem, no máximo (as mais recentes). */
+export const LIMITE_DO_CASO = 500;
+/** Uma parte do caso (o registo, os pagamentos…) com o total que há e as entradas que entraram na linha. */
+export type CorteDoCaso = { o_que: string; total: number; mostrados: number };
+
+/** O aviso de que o caso não cabe inteiro (Pista 3, #4658: o rasto nunca sai incompleto em silêncio). null: cabe. */
+export function avisoDeCorte(cortes: readonly CorteDoCaso[]): string | null {
+  const c = cortes.filter((x) => x.total > x.mostrados);
+  if (!c.length) return null;
+  return `O caso não cabe inteiro nesta linha: ${c.map((x) => `do ${x.o_que}, mostram-se as ${x.mostrados} entradas mais recentes de ${x.total}`).join("; ")}. As mais antigas ficam de fora.`;
+}
+
 const FORMAS: Record<string, string> = { pix: "Pix", boleto: "Boleto", transferencia: "Transferência", dinheiro: "Dinheiro", outro: "Outra forma" };
 const ROTULO_ACAO: Record<string, string> = { caso_consultado: "Caso aberto pela equipe", caso_exportado: "Caso exportado pela equipe" };
 
@@ -106,11 +118,12 @@ export function celula(v: string): string {
 }
 
 /** O ficheiro do caso: CSV com ";" (abre no Excel em português), uma linha por evento, as datas em Brasília. */
-export function csvDoCaso(ref: string, eventos: readonly EventoDoCaso[], exportadoEm: string, exportadoPor: string): string {
+export function csvDoCaso(ref: string, eventos: readonly EventoDoCaso[], exportadoEm: string, exportadoPor: string, aviso: string | null = null): string {
   const linhas = [
     `Caso;${celula(ref)}`,
     `Exportado em;${quandoNoCaso(exportadoEm)} (Brasília)`,
     `Exportado por;${celula(exportadoPor)}`,
+    ...(aviso ? [`Aviso;${celula(aviso)}`] : []),
     "",
     "Quando (Brasília);O quê;Detalhe;Da equipe",
     ...eventos.map((e) => [quandoNoCaso(e.quando), celula(e.titulo), celula(e.detalhe), e.da_equipe ? "sim" : "não"].join(";")),

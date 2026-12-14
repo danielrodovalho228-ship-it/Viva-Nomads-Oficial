@@ -5,7 +5,7 @@ import "server-only";
   contrato e o próprio registo — nunca as conversas privadas entre morador e proprietário (cerca 2).
 */
 import type { createAdminClient } from "@/lib/supabase/admin";
-import type { AcaoDoCaso, AcertoDoCaso, ContratoDoCaso, PagamentoDoCaso, VistoriaDoCaso } from "./rasto-central";
+import { LIMITE_DO_CASO, type AcaoDoCaso, type AcertoDoCaso, type ContratoDoCaso, type CorteDoCaso, type PagamentoDoCaso, type VistoriaDoCaso } from "./rasto-central";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -34,24 +34,37 @@ export type CasoLido = {
   vistorias: VistoriaDoCaso[];
   acertos: AcertoDoCaso[];
   acoes: AcaoDoCaso[];
+  /** Cada parte do caso com o total que há e as entradas lidas: quando não cabe, a tela e o ficheiro dizem-no. */
+  cortes: CorteDoCaso[];
 };
 
-/** O caso inteiro de um contrato. Qualquer leitura que falha lança (o rasto nunca sai incompleto em silêncio). */
+/**
+ * O caso inteiro de um contrato. Qualquer leitura que falha lança. Cada parte lê as LIMITE_DO_CASO entradas mais recentes
+ * e conta o total: se não couber, o corte vem em `cortes` (o rasto nunca sai incompleto em silêncio, Pista 3 #4658).
+ */
 export async function lerCaso(admin: Admin, contratoId: string): Promise<CasoLido | null> {
+  const recentes = { ascending: false } as const;
   const [c, p, v, a, r] = await Promise.all([
     admin.from("contratos").select("id, created_at, assinado_proprietario_em, assinado_inquilino_em, encerrado_em").eq("id", contratoId).maybeSingle(),
-    admin.from("pagamentos_bloco").select("tipo, valor, forma, created_at, confirmado_em, anulado_em").eq("contrato_id", contratoId).limit(500),
-    admin.from("vistorias").select("tipo, selada_em").eq("contrato_id", contratoId).limit(50),
-    admin.from("caucao_acertos").select("valor_devolvido, created_at, confirmado_em, status").eq("contrato_id", contratoId).limit(50),
-    admin.from("registo_acoes_equipe").select("acao, autor_nome, motivo, criado_em").eq("alvo_tipo", "contrato").eq("alvo_id", contratoId).order("criado_em", { ascending: true }).limit(500),
+    admin.from("pagamentos_bloco").select("tipo, valor, forma, created_at, confirmado_em, anulado_em", { count: "exact" }).eq("contrato_id", contratoId).order("created_at", recentes).limit(LIMITE_DO_CASO),
+    admin.from("vistorias").select("tipo, selada_em", { count: "exact" }).eq("contrato_id", contratoId).order("selada_em", recentes).limit(LIMITE_DO_CASO),
+    admin.from("caucao_acertos").select("valor_devolvido, created_at, confirmado_em, status", { count: "exact" }).eq("contrato_id", contratoId).order("created_at", recentes).limit(LIMITE_DO_CASO),
+    admin.from("registo_acoes_equipe").select("acao, autor_nome, motivo, criado_em", { count: "exact" }).eq("alvo_tipo", "contrato").eq("alvo_id", contratoId).order("criado_em", recentes).limit(LIMITE_DO_CASO),
   ]);
   if (c.error || p.error || v.error || a.error || r.error) throw new Error("Não foi possível ler o caso.");
   if (!c.data) return null;
+  const corte = (o_que: string, q: { data: unknown[] | null; count: number | null }): CorteDoCaso => {
+    const mostrados = (q.data ?? []).length;
+    return { o_que, total: Math.max(q.count ?? mostrados, mostrados), mostrados };
+  };
+  // Lidas da mais nova para a mais antiga (para o corte deixar as recentes); a linha do tempo volta a ordenar.
+  const doTempo = <T,>(q: { data: unknown[] | null }) => ((q.data ?? []) as T[]).slice().reverse();
   return {
     contrato: c.data as ContratoDoCaso,
-    pagamentos: (p.data ?? []) as PagamentoDoCaso[],
-    vistorias: (v.data ?? []) as VistoriaDoCaso[],
-    acertos: (a.data ?? []) as AcertoDoCaso[],
-    acoes: (r.data ?? []) as AcaoDoCaso[],
+    pagamentos: doTempo<PagamentoDoCaso>(p),
+    vistorias: doTempo<VistoriaDoCaso>(v),
+    acertos: doTempo<AcertoDoCaso>(a),
+    acoes: doTempo<AcaoDoCaso>(r),
+    cortes: [corte("pagamentos", p), corte("vistorias", v), corte("devoluções da caução", a), corte("registo da equipe", r)],
   };
 }
