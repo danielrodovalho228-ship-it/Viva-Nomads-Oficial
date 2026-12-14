@@ -1624,3 +1624,26 @@ O que se vê no demo do Fechamento ("…paga direto ao proprietário, à vista, 
 **Seguem por ver até haver conta de teste (NÃO PROVADO):**
 - a caução nas telas 16 e 17 com contrato: o cartão do contrato e a linha por contrato com `CAUCAO_FRASE`;
 - a tela 12 com dados reais: identidade, documentos das casas e o botão para o rascunho certo.
+
+### F0 #4685 na cabeça `7f18f2f2a`: a conferência do F6-1 descido (14/12)
+
+**O que mudou desde `54388b046`:** um só commit, que dá `basis-48` ao texto do passo em `verificacao/page.tsx` e acrescenta o teste `f0-f6-1-verificacao-passos.test.ts`.
+
+**Como foi visto:** em `/dashboard/ferramentas/verificacao-de-identidade?demo=1`, conta demo local `captura-admin`, a 390 e a 1280. Medi com `getBoundingClientRect` e comparei com o F6 em `68984db2a`.
+
+| Medida | F0 `54388b046` | F6 `68984db2a` | F0 `7f18f2f2a` | |
+|---|---|---|---|---|
+| Texto dos passos a 390 | 31 px | 202 px | 202 px nos três passos | ✓ |
+| Texto dos passos a 1280 | — | 825 px | 825 px nos três passos | ✓ |
+| Nome do passo a 390 | partido | 1 linha (20 px) | 1 linha (20 px) | ✓ |
+| Estouro (`scrollWidth`) | — | 390 / 1280 | 390 / 1280 | ✓ |
+
+**À vista:** a 390, o selo "A fazer" fica à direita do texto, e "Avisar-me quando abrir" desce para a linha de baixo, como no F6.
+
+**A diferença com o laboratório da Code 6:** o laboratório deu 727 px a 1280. Aqui deu 825 px, igual ao F6. A diferença não muda o veredito.
+
+**Veredito do F6-1 no F0@`7f18f2f2a`:** **curado**, igual ao F6.
+
+**Segue NÃO PROVADO até haver conta de teste:**
+- a caução nas telas 16 e 17 com contrato;
+- a tela 12 com dados reais.
