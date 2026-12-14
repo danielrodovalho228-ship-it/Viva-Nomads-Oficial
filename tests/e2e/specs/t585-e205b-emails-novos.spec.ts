@@ -118,8 +118,8 @@ test.describe("T585 — E205-B: e-mails novos", () => {
     const p = await abrir(browser, c.email, "/auth/intencao");
     const tela = p.getByTestId("tela-intencao");
     await expect(tela).toBeVisible({ timeout: 20_000 });
+    // Asserção alterada (E1486 peça 1, 14/12): um toque no cartão já grava e avança; não há "Continuar".
     await tela.getByTestId("intencao-anunciar").click();
-    await tela.getByTestId("intencao-continuar").click();
     const corpo = await emailDe(c.id, "boas_vindas");
     expect(corpo).toContain("Boas-vindas: como anunciar o seu imóvel");
     expect(corpo).toContain("Como anunciar");
