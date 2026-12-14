@@ -11,6 +11,7 @@ import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta
   é fechada para ele), nem na Visão geral. O admin comum continua vendo o link. 1280 e 390.
   E591: no lugar da Caixa, a barra do observador tem "Premissas (leitura)" (/admin/premissas: o modelo do /simulacao em
   leitura, sem código); em /admin/socios ele vê o aviso com o motivo e o caminho. O admin comum não tem essa entrada.
+  Central, fatia 0: o grupo Equipe ganhou o "Registo de acções" (só leitura); o observador vê-o como o admin comum.
   Reconferência do E216 pedida pela vigia (31/10): rodada de novo no lab-crítico sobre a main atual.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -85,13 +86,14 @@ test.describe("T604 — E216: admin observador sem 'Caixa dos Sócios' na barra 
   });
 
   for (const largura of [1280, 390] as const) {
-    test(`${largura} px — observador: Equipe só com a Central de Agentes; nada da Caixa na Visão geral`, async ({ browser }) => {
+    test(`${largura} px — observador: Equipe sem a Caixa (Central de Agentes, Registo de acções e Premissas); nada da Caixa na Visão geral`, async ({ browser }) => {
       const page = await entrarObservador(browser, largura);
       const menu = await menuDoAdmin(page, largura);
       await expect(menu.locator('a[href="/admin/socios"]')).toHaveCount(0);
       await expect(menu.getByText("Caixa dos Sócios", { exact: true })).toHaveCount(0);
       // E591: as premissas em leitura, no lugar da Caixa.
       await expect(menu.locator('a[href="/admin/premissas"]')).toHaveText("Premissas (leitura)");
+      await expect(menu.locator('a[href="/admin/registo"]')).toHaveText("Registo de acções");
       await page.screenshot({ path: `${SAIDA}/t604-observador-menu-${largura}.png` });
       await page.goto("/admin", { waitUntil: "domcontentloaded" });
       await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
