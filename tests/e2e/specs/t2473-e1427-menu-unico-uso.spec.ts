@@ -15,7 +15,7 @@ async function abrirMenu(page: Page) {
   await expect(page.getByTestId("mu-painel")).toBeVisible();
 }
 
-test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427", () => {
+test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427 @chave-build", () => {
   for (const largura of [390, 1280]) {
     test(`${largura} px — o ≡ à direita abre o mesmo painel pela direita; X, Esc e o véu fecham`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });

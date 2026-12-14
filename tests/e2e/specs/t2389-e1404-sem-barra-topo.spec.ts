@@ -17,7 +17,7 @@ import { abrirConfiguracoes, abrirConta, abrirGrupo, barraDeBaixo, destinoDoMenu
 
 const barra = (page: Page) => page.locator("nav[aria-label='Navegação principal']");
 
-test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celular", () => {
+test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celular @chave-build", () => {
   test("visitante a 390: o topo com logo e ☰ (E1461), aba Entrar, nomes curtos; a busca depois do título", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");

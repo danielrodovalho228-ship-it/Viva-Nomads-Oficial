@@ -35,7 +35,7 @@ const MORADOR_BAIXO = MORADOR_5;
 // A troca de modo salva e recarrega o painel (E190): a leitura da barra no meio da recarga volta vazia e o poll tenta de novo.
 const barra = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
 
-test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", () => {
+test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 

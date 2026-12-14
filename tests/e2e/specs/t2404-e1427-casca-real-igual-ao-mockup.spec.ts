@@ -96,7 +96,7 @@ async function mockup(browser: Browser, papel: string, largura: number): Promise
   return p;
 }
 
-test.describe("t2404 — a casca real igual aos mockups aprovados @E1427", () => {
+test.describe("t2404 — a casca real igual aos mockups aprovados @E1427 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (contas reais com sessão).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.beforeAll(async () => {

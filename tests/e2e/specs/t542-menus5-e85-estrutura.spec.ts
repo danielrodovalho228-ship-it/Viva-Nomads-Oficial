@@ -51,7 +51,7 @@ async function barraEMenu(browser: import("@playwright/test").Browser, email: st
   return { noComputador, naBarra, hrefsComputador, hrefsBarra, noMenu, hrefBusca };
 }
 
-test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por destino", () => {
+test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por destino @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 120_000 });
 

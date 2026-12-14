@@ -38,7 +38,7 @@ async function medir(page: Page) {
   return { barra, m };
 }
 
-test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de 320 a 375 px (12 px a 390)", () => {
+test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de 320 a 375 px (12 px a 390) @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 120_000 });
 

@@ -28,7 +28,7 @@ const DE_DONO = ["Anúncios", "Interessados", "Contratos", "Ganhos", "Agenda", "
 const barraDeBaixo = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
 const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("[data-rotulo]").allInnerTexts()).map((t) => t.trim());
 
-test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (modelo de abas)", () => {
+test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (modelo de abas) @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 

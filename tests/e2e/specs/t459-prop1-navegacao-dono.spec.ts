@@ -21,7 +21,7 @@ const dono = { email: `dono.prop1.${sufixo}@lab.vivanomads.test`, nome: "Rui Nav
 const ids: { dono?: string } = {};
 const SAIDA = "tests/laboratorio/saida";
 
-test.describe("T459 — PROP-1: navegação do dono", () => {
+test.describe("T459 — PROP-1: navegação do dono @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (conta nova de proprietário).");
   test.describe.configure({ mode: "serial", timeout: 120_000 });
   test.beforeAll(async () => {
