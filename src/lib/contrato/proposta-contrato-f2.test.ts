@@ -61,14 +61,15 @@ test("C3: o lembrete — só quem já assinou, com a outra em falta e o prazo ab
   assert.ok(textoDoLembrete("Ana").startsWith(PREFIXO_LEMBRETE), "o prefixo é o que conta um por dia");
 });
 
-test("C4: a entrada só depois das duas assinaturas; o documento fiscal pelo tipo de quem recebe (CPF recibo, CNPJ nota)", async () => {
-  const { entradaDoContrato, documentoFiscalDeQuemRecebe } = await regras();
+test("C4: a entrada só depois das duas assinaturas; o documento de cada pagamento é o recibo de aluguel (CPF e CNPJ)", async () => {
+  const R = await regras();
+  const { entradaDoContrato } = R;
   assert.equal(entradaDoContrato({ assinadoPelasDuas: false, primeiroPagamento: 3650, caucao: 1500 }), null);
   assert.deepEqual(entradaDoContrato({ assinadoPelasDuas: true, primeiroPagamento: 3650.5, caucao: 1500 }), { primeiroPagamento: 3650.5, caucao: 1500, total: 5150.5 });
   assert.deepEqual(entradaDoContrato({ assinadoPelasDuas: true, primeiroPagamento: 3650, caucao: 0 }), { primeiroPagamento: 3650, caucao: null, total: 3650 });
-  assert.equal(documentoFiscalDeQuemRecebe("pf"), "recibo");
-  assert.equal(documentoFiscalDeQuemRecebe("pj"), "nota");
-  assert.equal(documentoFiscalDeQuemRecebe(null), null);
+  // Asserção alterada (regra única do Gerente, 13/12/2026, dúvidas do #4733: o aluguel não tem nota fiscal, nem para CPF
+  // nem para CNPJ; todo pagamento ao proprietário gera o recibo de aluguel). Guarda: aluguel-sem-nota-guardas.
+  assert.equal("documentoFiscalDeQuemRecebe" in R, false, "o documento já não depende do tipo de quem recebe");
 });
 
 test("C5: tela 13 — o dono assinou: prazo, o que acontece se passar, 'Lembrar Ana' e a conversa (sem canal novo)", async () => {
@@ -113,23 +114,21 @@ test("C7: as duas assinaram — sem prazo nem lembrete; tela 7 com a entrada dir
   assert.equal(h.entrada({ ...ambas, status: "concluido" }), "", "contrato encerrado: a entrada já não é a tela");
 });
 
-test("C8: tela 9 — os documentos: a regra, o recibo do CPF; no CNPJ, o pagamento confirmado sem nota aparece 'a anexar'", async () => {
+test("C8: tela 9 — os documentos: a regra do recibo de aluguel, igual para CPF e CNPJ; nada 'a anexar'", async () => {
+  // Asserção alterada (regra única do Gerente, 13/12/2026, dúvidas do #4733: o aluguel não tem nota fiscal, nem para CPF
+  // nem para CNPJ; todo pagamento ao proprietário gera o recibo de aluguel). Guarda: aluguel-sem-nota-guardas.
   const h = await harness();
   const { TEXTO_REGRA_DOCUMENTO_FISCAL } = await regras();
   const doc = { id: "d1", rotulo: "Recibo", numero: "R-0001", valor: 3650, criadoEm: "2026-12-12T12:00:00Z", anulada: false };
   const pago = { pagamentoId: "p2", tipo: "Aluguel", total: 3650, documentoId: null, anulada: false };
   const pf = h.documentos({ tipoPessoaDeQuemRecebe: "pf" }, { documentos: [doc], recibos: [{ ...pago, documentoId: "d1" }] });
   assert.ok(h.textoDe(pf).includes(TEXTO_REGRA_DOCUMENTO_FISCAL));
-  assert.match(pf, /data-tipo="recibo"/);
   assert.match(pf, /href="\/api\/documentos\/d1"/);
   assert.doesNotMatch(pf, /contrato-nota-a-anexar/);
   const pj = h.documentos({ tipoPessoaDeQuemRecebe: "pj" }, { documentos: [], recibos: [pago] });
-  assert.match(pj, /data-tipo="nota"/);
-  assert.match(h.textoDe(pj), /Aluguel · R\$ 3\.650 Nota fiscal a anexar por você/);
-  assert.match(h.textoDe(h.documentos({ tipoPessoaDeQuemRecebe: "pj", papel: "inquilino" }, { documentos: [], recibos: [pago] })), /a anexar pelo proprietário/);
-  const comNota = h.documentos({ tipoPessoaDeQuemRecebe: "pj" }, { documentos: [{ ...doc, rotulo: "Nota fiscal", numero: "NF-7" }], recibos: [{ ...pago, documentoId: "d1" }] });
-  assert.doesNotMatch(comNota, /contrato-nota-a-anexar/, "a nota já entrou: nada a anexar");
-  assert.match(h.textoDe(comNota), /Nota fiscal NF-7/);
+  assert.ok(h.textoDe(pj).includes(TEXTO_REGRA_DOCUMENTO_FISCAL));
+  assert.doesNotMatch(pj, /contrato-nota-a-anexar|data-tipo=/);
+  assert.doesNotMatch(h.textoDe(pj), /nota fiscal|a anexar/i);
   assert.match(h.documentos({}, "falhou"), /contrato-documentos-falhou/);
   assert.match(h.documentos({}, { documentos: [], recibos: [] }), /contrato-documentos-vazio/);
 });
