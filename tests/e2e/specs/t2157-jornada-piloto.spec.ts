@@ -128,10 +128,10 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // 2. a intenção: "Quero morar"
     const tela = page.getByTestId("tela-intencao");
+    // Asserção alterada (E1486 peça 1, 14/12): um toque em "Quero morar" já avança (sem "Continuar") e leva à busca.
+    // Antes: marcava (aria-pressed), "Continuar" e caía em /dashboard.
     await tela.getByTestId("intencao-morar").click();
-    await expect(tela.getByTestId("intencao-morar")).toHaveAttribute("aria-pressed", "true");
-    await tela.getByTestId("intencao-continuar").click();
-    await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 });
+    await page.waitForURL((url) => url.pathname === "/buscar", { timeout: 30_000 });
 
     // 3. no banco: a intenção gravada, e nenhuma senha (só a identidade de e-mail)
     await expect

@@ -8,6 +8,8 @@ import { PRAZOS, PROMESSA_HUMANA_H } from "../../config/atendimento.ts";
 import { hrefDoTema } from "../ajuda/temas.ts";
 import { HREF_FALE_COM_A_VIVA } from "../ajuda/rotas.ts";
 
+/* MU-8 (decisão do Gerente, fatia B): "você" em todo o produto, nunca "tu". */
+
 /* Tela 15 — Fale com a Viva: a central de ajuda dentro da Viva. */
 
 export const HREF_TELA_FALE = "/dashboard/fale-com-a-viva";
@@ -21,10 +23,10 @@ export const TEMAS_DA_FALE: readonly { rotulo: string; href: string }[] = [
 ];
 
 /** Os prazos vêm da fonte única do atendimento (E1385: nunca escritos à mão): urgente (P1) e o de uma pessoa. */
-export const TEXTO_FALAR_COM_A_EQUIPE = `Escreve aqui e a equipe responde dentro da Viva. Assuntos urgentes da estadia têm resposta em até ${PRAZOS.p1.primeiraResposta} horas; os outros, em até ${PROMESSA_HUMANA_H} horas.`;
+export const TEXTO_FALAR_COM_A_EQUIPE = `Escreva aqui e a equipe responde dentro da Viva. Assuntos urgentes da estadia têm resposta em até ${PRAZOS.p1.primeiraResposta} horas; os outros, em até ${PROMESSA_HUMANA_H} horas.`;
 
-/** O mockup diz "liga 190"; a regra da Central de ajuda é 193 (bombeiros) ou 190 — para gás e fogo, o 193 primeiro. */
-export const TEXTO_EMERGENCIA = "Gás, fogo ou perigo: liga 193 ou 190 primeiro. O chamado da estadia não é para emergências.";
+/** Decisão do Gerente (fatia B, d15): número que é texto fixo segue o mockup (190); número que é dado vivo vale o dado. */
+export const TEXTO_EMERGENCIA = "Gás, fogo ou perigo: ligue 190 primeiro. O chamado da estadia não é para emergências.";
 
 /** "Enviar mensagem à equipe": a conversa e o chamado que já existem (Fale com a Viva, E84). */
 export const HREF_ENVIAR_MENSAGEM = HREF_FALE_COM_A_VIVA;
@@ -32,9 +34,9 @@ export const HREF_ENVIAR_MENSAGEM = HREF_FALE_COM_A_VIVA;
 /* Tela 16 — Avalie o aplicativo: o item do fim do menu deles, na versão da Viva. */
 
 export const HREF_TELA_AVALIE = "/dashboard/avalie-o-aplicativo";
-export const TITULO_AVALIE = "Gostas da Viva?";
-export const TEXTO_AVALIE = "A tua avaliação ajuda outros moradores e proprietários a encontrarem a Viva.";
-export const TEXTO_LOJA = "Ao tocar em Avaliar agora, a loja do teu celular abre na página da Viva. Nada é publicado sem passares por lá.";
+export const TITULO_AVALIE = "Você gosta da Viva?";
+export const TEXTO_AVALIE = "Sua avaliação ajuda outros moradores e proprietários a encontrarem a Viva.";
+export const TEXTO_LOJA = "Ao tocar em Avaliar agora, a loja do seu celular abre na página da Viva. Nada é publicado sem você passar por lá.";
 /** A loja do aplicativo: a mesma da faixa "Abrir no app" (components/app/links-do-app.tsx). */
 export const HREF_LOJA_DA_VIVA = "https://play.google.com/store/apps/details?id=br.com.vivanomads.app";
 
@@ -61,18 +63,18 @@ export interface LinhaConfiguracoes {
 
 export const LINHAS_CONFIGURACOES: readonly LinhaConfiguracoes[] = [
   { id: "idioma", rotulo: "Idioma", apoio: "o idioma do aplicativo" },
-  { id: "privacidade", rotulo: "Privacidade", apoio: "o que o teu perfil mostra e os teus dados", href: "/dashboard/conta/privacidade" },
+  { id: "privacidade", rotulo: "Privacidade", apoio: "o que o seu perfil mostra e os seus dados", href: "/dashboard/conta/privacidade" },
   // Lacuna (relatada ao Gerente): o texto maior e o contraste ainda não existem em produção.
   { id: "acessibilidade", rotulo: "Acessibilidade", apoio: "texto maior e contraste" },
   { id: "sobre", rotulo: "Sobre a Viva", apoio: "quem somos, termos e privacidade", href: "/sobre" },
 ];
 
 /** A jornada de apagar a conta que já existe (E1349). */
-export const APAGAR_CONTA = { rotulo: "Apagar a minha conta", apoio: "apaga os teus dados; contratos em curso seguem até ao fim", href: "/dashboard/conta/apagar", valor: "Apagar" } as const;
+export const APAGAR_CONTA = { rotulo: "Apagar a minha conta", apoio: "apaga os seus dados; contratos em curso seguem até ao fim", href: "/dashboard/conta/apagar", valor: "Apagar" } as const;
 
 /* Tela 18 — Sair: o último item do menu, com a confirmação antes de sair. */
 
 export const HREF_TELA_SAIR = "/dashboard/sair";
 export const TITULO_SAIR = "Sair da Viva?";
-export const TEXTO_SAIR = "Os teus rascunhos, pedidos e buscas salvas ficam guardados na tua conta. Ao entrares outra vez, está tudo no mesmo lugar.";
-export const TEXTO_SO_ESTE_APARELHO = "Sair fecha só esta sessão neste aparelho. As tuas casas, contratos e conversas não mudam.";
+export const TEXTO_SAIR = "Seus rascunhos, pedidos e buscas salvas ficam guardados na sua conta. Quando você entrar outra vez, está tudo no mesmo lugar.";
+export const TEXTO_SO_ESTE_APARELHO = "Sair fecha só esta sessão neste aparelho. Suas casas, contratos e conversas não mudam.";
