@@ -26,7 +26,7 @@ for (const largura of [390, 1280]) {
       // "direto ao proprietário" mora na linha do topo do cartão, que vale para todo o dinheiro do anúncio. As duas
       // promessas continuam cobradas, cada uma onde a tela as mostra; e o "em partes" do #4452 não volta.
       await expect(caucao).toContainText("paga à vista, no início de cada bloco");
-      await expect(caucao).toContainText("A devolução acontece no fim, depois da conferência de saída");
+      await expect(caucao).toContainText("A devolução acontece no fim, depois da vistoria de saída");
       expect(await caucao.innerText()).not.toMatch(/em partes/i);
       await expect(page.getByTestId("cartao-nao-segura").first()).toHaveText("A Viva não segura dinheiro: o valor vai direto ao proprietário.");
       // O texto antigo ("depositada em poupança") não volta na linha da Caução.

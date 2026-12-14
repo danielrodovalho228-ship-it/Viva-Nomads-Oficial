@@ -42,7 +42,7 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await expect(faixa(page).getByTestId("sino-faixa")).toBeVisible();
     // Item 4 (nenhum item de morador à vista): com o menu fechado, nada de morador na tela; aberto, os destinos do morador
     // ficam dentro do grupo "Ferramentas do morador", fechado (E1427 atualizado).
-    for (const t of ["Buscar imóveis", "Buscas salvas", "Favoritos & comparações", "Meus pedidos", "Candidaturas", "Locações", "Conferência de entrada"]) {
+    for (const t of ["Buscar imóveis", "Buscas salvas", "Favoritos & comparações", "Meus pedidos", "Candidaturas", "Locações", "Vistoria de entrada"]) {
       await expect(page.getByRole("link", { name: t, exact: true }).filter({ visible: true }), t).toHaveCount(0);
     }
     await page.screenshot({ path: `${SAIDA}/t459-inicio-1280.png` });

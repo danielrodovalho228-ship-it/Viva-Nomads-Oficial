@@ -19,7 +19,7 @@ for (const id of ["ube-001", "ube-005"]) {
       const total = num((await card.getByTestId("total-por-mes").innerText()));
       expect(total).toBeGreaterThan(0);
       await expect(card.getByTestId("iptu-nota")).toContainText("IPTU não incluso");
-      await expect(card.locator('[data-taxa="caucao"]')).toContainText("conferência de saída");
+      await expect(card.locator('[data-taxa="caucao"]')).toContainText("vistoria de saída");
       // únicos não estão dentro da lista do total
       await expect(card.getByTestId("total-mensal").locator('[data-taxa="preparacao"], [data-taxa="saida"]')).toHaveCount(0);
       const txt = await card.innerText();

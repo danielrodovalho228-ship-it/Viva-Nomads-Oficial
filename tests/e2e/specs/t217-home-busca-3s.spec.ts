@@ -42,7 +42,7 @@ for (const largura of [390, 1280]) {
       await expect(passos.locator(":scope > *")).toHaveCount(4);
       // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes "Conferência de entrada"; agora o 4º passo é a vistoria.
       await expect(passos).toContainText("Vistoria de entrada");
-      await expect(passos).not.toContainText(/vistoria/i);
+      await expect(passos).not.toContainText(/conferência/i);
 
       const destaques = page.getByTestId("destaques-home");
       if ((await destaques.count()) > 0) {

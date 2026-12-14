@@ -419,7 +419,7 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     }
     expect(pedido, "a conferência fechada gera a manutenção").not.toBeNull();
     expect(pedido!.aguardando_dono).toBe(true);
-    expect(pedido!.descricao).toContain("Reparos apontados na conferência de saída:\n- Banheiro: Torneira pingando (1 foto)");
+    expect(pedido!.descricao).toContain("Reparos apontados na vistoria de saída:\n- Banheiro: Torneira pingando (1 foto)");
 
     // O parceiro ainda não vê; o dono confirma pelo cartão "Depois da saída".
     const r = await abrir(browser, reparo.email);

@@ -16,7 +16,7 @@ const TITULO: Record<CategoriaVinculo, string> = { limpeza: "Limpeza", manutenca
 const QUANDO: Record<CategoriaVinculo, string> = {
   limpeza: "Pedida 5 dias antes de cada saída, para depois que o morador sai.",
   lavanderia: "Vai junto com a limpeza da saída.",
-  manutencao: "Pedida quando a conferência de saída fecha com item marcado \"precisa de reparo\". Sempre com a sua confirmação.",
+  manutencao: "Pedida quando a vistoria de saída fecha com item marcado \"precisa de reparo\". Sempre com a sua confirmação.",
   fotografia: "Para pedir quando quiser, já com o parceiro escolhido.",
 };
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
