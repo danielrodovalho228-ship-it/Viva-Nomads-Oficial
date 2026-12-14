@@ -21,6 +21,7 @@ import { esperaResposta, podeMarcarResolvido } from "@/lib/atendimento/acolhimen
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, podeEnviar } from "@/lib/seguranca/captcha";
 import { emailMascaradoDaConta } from "@/lib/atendimento/identificacao-chamado";
+import { testIdDoLinkFaq } from "@/lib/ajuda/link-faq";
 import {
   abrirChamado,
   chamadoDeOutraConta,
@@ -348,8 +349,8 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
               {aberta === p.id && (
                 <div className="pb-3">
                   <p className="text-sm leading-relaxed text-muted"><TextoComRemissoes texto={respostaPara(p, perfil)} nomeados /></p>
-                  {p.links?.map((l) => (
-                    <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={`faq-link-${p.id}`}>
+                  {p.links?.map((l, i) => (
+                    <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={testIdDoLinkFaq(p.id, i)}>
                       {l.rotulo} <ChevronRight className="h-4 w-4" aria-hidden />
                     </Link>
                   ))}
