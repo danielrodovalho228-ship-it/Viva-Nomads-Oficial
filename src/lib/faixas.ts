@@ -79,6 +79,14 @@ export const CAUCAO_FRASE =
  */
 export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da vistoria de saída.`;
 
+/**
+ * FONTE ÚNICA da frase do passo 3 da home ("Assine com segurança"). Gerente, 14/12/2026: a frase oscilou entre rondas
+ * (com e sem a cláusula de devolução); fica aqui, numa constante só, e a home importa-a. A devolução segue a regra do
+ * Gerente de 12/12/2026 (#4594): paga direto ao proprietário, que a devolve no fim da estadia, depois da vistoria de saída.
+ * Mudar a frase é mudar esta constante e a trava src/lib/caucao-passo3-home-guardas.test.ts, no mesmo PR.
+ */
+export const PASSO_ASSINATURA_HOME = `Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, que a devolve no fim da estadia, depois da vistoria de saída. Contrato assinado digitalmente, com validade jurídica.`;
+
 export interface GarantiaCadastro {
   key: GarantiaKey;
   label: string;
