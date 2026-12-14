@@ -12,7 +12,6 @@
 import { PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
 import { ETAPAS_E1436 } from "../../anuncio/cadastro-e1436.ts";
 
-/** Dúvida 9 do #4699, opção (a) do Gerente (13/12): o Passo 3 do protótipo leva o porquê aprovado do E1436, como o real. */
 const PORQUE_ENDERECO = ETAPAS_E1436.find((e) => e.id === "endereco")!.porque;
 
 export { PARA_PUBLICAR_FALTA, VER_PREVIA, passoDoTopo };
@@ -49,7 +48,8 @@ export const AJUDA = {
   /** Uma linha, no máximo (do coordenador: "uma pergunta por bloco, um rótulo real e no máximo uma linha de ajuda"). */
   1: "Escolha o que mais se parece com o imóvel.",
   2: "A primeira foto é a capa. Arraste para mudar a ordem.",
-  /** E1436 (Dúvida 9 do #4699, opção (a)): o porquê do mockup; a frase do endereço exato abre o bloco. */
+  /** Dúvida 10 do #4587 (Gerente, 14/12, opção (a)): o porquê do E1436, o mesmo cabeçalho do assistente real; a
+   *  privacidade está no aviso que abre a etapa (E1432). */
   3: PORQUE_ENDERECO,
   4: "Conte só o que o morador vai usar.",
   7: "O título aparece na busca. A descrição, na página do anúncio.",
