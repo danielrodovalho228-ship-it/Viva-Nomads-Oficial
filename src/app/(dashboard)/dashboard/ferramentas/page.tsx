@@ -24,7 +24,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
-import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { CAUCAO_FRASE } from "@/lib/faixas";
 import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, IMPORTAR_CALENDARIO, SEM_CASA_DIA, type FerramentaDoDono } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
 import { temImovelAnunciado } from "@/lib/data/menu-actions";
@@ -70,8 +70,8 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
   "mensagens-programadas": CalendarClock,
 };
 
-// E1110 (texto regulado): o cartão da garantia diz a caução pela frase-fonte — o dinheiro nunca fica com a plataforma.
-const CAUCAO_DA_GARANTIA = `Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma.`;
+// E1110 (texto regulado): o cartão da garantia diz a caução pela frase pública regulada (CAUCAO_FRASE, coordenador 14/12).
+const CAUCAO_DA_GARANTIA = CAUCAO_FRASE;
 const daFonte = (f: FerramentaDoDono, texto = f.id === "garantias" ? CAUCAO_DA_GARANTIA : f.descricao): Ferramenta => ({
   href: f.href,
   titulo: f.rotulo,
@@ -198,8 +198,9 @@ export default async function FerramentasPage() {
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-sage" />
           {/* Pista 4, ronda 7: o texto num bloco só — solto, cada pedaço virava uma coluna do flex a 390. */}
           <span>
-            Em todas as ferramentas, a Viva Nomads <strong>calcula, conecta e documenta</strong> — o dinheiro (valor mensal,
-            caução, seguros) vai direto ao proprietário, à poupança da caução ou ao parceiro. A plataforma nunca retém valores.
+            {/* CX-4 (coordenador, 14/12): a caução pela frase pública regulada; sem a poupança da caução nem o parceiro, que
+                ainda não existem. */}
+            Em todas as ferramentas, a Viva Nomads <strong>calcula, conecta e documenta</strong> — o valor mensal vai direto ao proprietário. {CAUCAO_FRASE}
           </span>
         </p>
       </div>

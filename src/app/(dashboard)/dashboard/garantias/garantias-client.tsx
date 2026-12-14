@@ -13,6 +13,7 @@ import type { ContratoView } from "@/lib/data/contratos-actions";
 import { formatBRL } from "@/lib/utils";
 import { estadoCaucao } from "@/lib/caucao-estado";
 import { REGRA_CAUCAO_FRASE } from "@/lib/caucao-regra";
+import { CAUCAO_FRASE } from "@/lib/faixas";
 import { AVISO_CAUCAO_DE_MORADOR, ROTULO_VER_CONTRATO, linhasCaucaoPorBloco, type ContratoParaCaucao, type LinhaCaucaoBloco } from "@/lib/contratos/area-dono";
 
 /** Cauções de DEMONSTRAÇÃO: um bloco por contrato do seed (a segunda ainda a receber). */
@@ -145,7 +146,8 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
           </li>
           <li>Uma garantia por contrato: caução e seguro-fiança não se somam. Seguro-fiança via parceiro — em estruturação.</li>
           <li>Na devolução, descontam-se só débitos ou danos comprovados na conferência de saída; o restante volta ao morador.</li>
-          <li>O dinheiro da caução nunca fica com a plataforma: o morador paga direto a você.</li>
+          {/* A caução pela frase pública regulada (coordenador, 14/12): a verdade de hoje. */}
+          <li>{CAUCAO_FRASE}</li>
         </ul>
       </details>
       )}

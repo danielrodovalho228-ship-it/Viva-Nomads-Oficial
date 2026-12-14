@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { REGRAS_CAUCAO_VISIVEIS, NOTA_CAUCAO, SEGURO_FIANCA } from "./garantia-tela.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+import { CAUCAO_FRASE } from "../faixas.ts";
 
 const ler = (p: string) => readFileSync(p, "utf8");
 
@@ -16,7 +17,8 @@ test("G1 as quatro regras da caução, à vista, pela fonte única da regra", ()
   assert.deepEqual(REGRAS_CAUCAO_VISIVEIS.map((r) => r.rotulo), ["Valor", "Teto", "Onde fica", "Devolução"]);
   assert.equal(REGRAS_CAUCAO_VISIVEIS[0].valor, "50% do aluguel da estadia");
   assert.equal(REGRAS_CAUCAO_VISIVEIS[1].valor, "3 meses de aluguel");
-  assert.equal(REGRAS_CAUCAO_VISIVEIS[2].valor, "Paga direto a você");
+  // ASSERÇÃO ALTERADA (decisão do coordenador, ronda do Gerente de 14/12: a caução diz a verdade de hoje por uma só constante, CAUCAO_FRASE): antes "Paga direto a você".
+  assert.equal(REGRAS_CAUCAO_VISIVEIS[2].valor, CAUCAO_FRASE);
   assert.equal(REGRAS_CAUCAO_VISIVEIS[3].valor, "Depois da conferência de saída");
   assert.match(NOTA_CAUCAO, /só do que a conferência de saída provar/);
 });

@@ -194,6 +194,14 @@ export const ENQUADRAMENTO_REFORMA = process.env.NEXT_PUBLIC_ENQUADRAMENTO_REFOR
 export const SELETOR_IDIOMA = process.env.NEXT_PUBLIC_SELETOR_IDIOMA === "on";
 
 /**
+ * Transformação do dinheiro (decisão do coordenador, ronda do Gerente de 14/12): o último passo do mapa, depois do CNPJ e
+ * dos pareceres, troca de uma vez as frases da caução para a versão dos mockups ("Guardada na Viva"). Enquanto estiver
+ * DESLIGADA (padrão), as telas dizem a verdade de hoje (CAUCAO_FRASE) e a trava caucao-verdade-de-hoje barra qualquer
+ * texto construído que diga que a Viva guarda ou retém a caução. Só "on" liga.
+ */
+export const TRANSFORMACAO_DINHEIRO_ATIVA = process.env.NEXT_PUBLIC_TRANSFORMACAO_DINHEIRO === "on";
+
+/**
  * E375-B — resumo semanal de recomendações (às terças, no disparo diário /api/cron/resumo-pedidos). DESLIGADO por
  * padrão; só "1" liga (decisão posterior do Daniel). Desligado, o botão do QA em Admin → Dados de teste continua
  * gerando o resumo SÓ para as contas de teste.

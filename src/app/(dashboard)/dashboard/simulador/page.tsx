@@ -654,7 +654,7 @@ export default function SimuladorPage() {
           <h2 id="comparar-canais" className="font-title text-lg font-semibold text-ink">
             Quanto fica de cada mês em cada canal
           </h2>
-          <p className="mt-1 text-xs text-muted">Percentual do total pago pelo morador que o canal retém. A Viva é o preço dela; o Airbnb é o da página dele; o tradicional é o que você digitou.</p>
+          <p className="mt-1 text-xs text-muted">Percentual do total pago pelo morador que fica com o canal. A Viva é o preço dela; o Airbnb é o da página dele; o tradicional é o que você digitou.</p>
           <ul className="mt-3 space-y-2" data-testid="roi-canais">
             {comparativo.map((l) => (
               <li key={l.id} className="flex items-start justify-between gap-3 text-sm" data-testid="roi-canal">
