@@ -53,6 +53,9 @@ test.describe("T2499 — menu tela 5: As minhas verificações", () => {
       await expect(p.getByTestId("verificacoes-validade-valor")).toHaveText(`até ${mesAno}`);
       await expect(p.getByTestId("verificacoes-para-que")).toContainText("O selo que viaja com você mostra só o que está confirmado.");
       await expect(p.getByTestId("verificacoes-ver-conta")).toHaveAttribute("href", "/dashboard/conta");
+      // E1492: a tela 5 é o estado das verificações; nenhum documento de casa aqui, e a ponte para a tela 12.
+      await expect(p.getByTestId("verificacoes-documentos")).toHaveAttribute("href", "/dashboard/conta/documentos-e-verificacao");
+      await expect(p.getByTestId("tela-verificacoes")).not.toContainText("Documento da casa");
       await expect(p.getByRole("link", { name: /Voltar/ }).filter({ visible: true }).first()).toBeVisible();
       await semEstouro(p);
       if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/tela-5-${largura}.png`, fullPage: true, animations: "disabled" });

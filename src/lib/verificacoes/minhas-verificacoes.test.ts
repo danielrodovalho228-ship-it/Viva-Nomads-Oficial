@@ -108,3 +108,35 @@ test("MV-7: a faixa do app diz o nome da tela e o Voltar leva a letra do mockup"
   assert.equal(painelMostraVoltar(HREF_MINHAS_VERIFICACOES), true);
   assert.equal(voltarDoFim(HREF_MINHAS_VERIFICACOES), true);
 });
+
+/*
+  E1492 (decisão do Daniel, 14/12; ordem do Gerente): a tela 5 e a tela 12 têm nomes parecidos e conteúdos diferentes.
+  A tela 5 é o ESTADO das verificações da pessoa (identidade, telefone, e-mail, validade); a tela 12 são os DOCUMENTOS
+  da conta e dos imóveis (Conta › Documentos e verificação, #4768). A tela 5 não lista documento de casa nenhum e diz
+  onde eles moram; a tela 12, quando estiver na árvore, não lista telefone nem e-mail.
+*/
+test("MV-8 (E1492): a tela 5 é o estado das verificações, distinta da tela 12, e aponta para onde moram os documentos", async () => {
+  const { HREF_DOCUMENTOS_DA_CONTA, NOTA_DOCUMENTOS } = await import("./minhas-verificacoes.ts");
+  assert.equal(HREF_DOCUMENTOS_DA_CONTA, "/dashboard/conta/documentos-e-verificacao");
+  assert.equal(NOTA_DOCUMENTOS, "Os documentos da conta e das suas casas ficam em Conta › Documentos e verificação.");
+  // Nome distinto: nem "Documentos" no título da tela 5, nem o título da tela 12.
+  assert.doesNotMatch(TITULO_MINHAS_VERIFICACOES, /documento/i);
+  assert.notEqual(TITULO_MINHAS_VERIFICACOES, "Documentos e verificação");
+  // Conteúdo distinto: só as quatro linhas do estado, nenhuma de documento de casa ou de matrícula.
+  const modulo = ler("src/lib/verificacoes/minhas-verificacoes.ts");
+  const titulos = [...modulo.matchAll(/const titulo = "([^"]+)"|titulo: "([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+  assert.deepEqual([...new Set(titulos)].sort(), ["E-mail", "Identidade", "Telefone", "Validade da identidade"]);
+  const p = ler("src/app/(dashboard)/dashboard/verificacoes/page.tsx");
+  assert.doesNotMatch(p, /statusPorImovel|qualification_checklists|matr[ií]cula|documentos-casa/);
+  assert.doesNotMatch(ler("src/lib/data/minhas-verificacoes.ts"), /properties|qualification_checklists|statusPorImovel/);
+  // A ponte para a tela 12, no fim do "Para que serve".
+  assert.match(p, /<Link href=\{HREF_DOCUMENTOS_DA_CONTA\}[^>]*data-testid="verificacoes-documentos">/);
+  assert.match(p, /\{NOTA_DOCUMENTOS\}/);
+  // O par: quando a tela 12 estiver na árvore (#4768), ela não lista telefone nem e-mail, que são da tela 5.
+  const t12 = "src/lib/conta/documentos-e-verificacao.ts";
+  if ((await import("node:fs")).existsSync(t12)) {
+    const doze = ler(t12);
+    assert.doesNotMatch(doze, /titulo = "Telefone"|titulo = "E-mail"|titulo: "Telefone"|titulo: "E-mail"/);
+    assert.match(doze, /TITULO_DOCUMENTOS_E_VERIFICACAO = "Documentos e verificação"/);
+  }
+});

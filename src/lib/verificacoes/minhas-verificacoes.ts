@@ -17,6 +17,12 @@ export const HREF_MINHAS_VERIFICACOES = "/dashboard/verificacoes";
 export const TITULO_MINHAS_VERIFICACOES = "As minhas verificações";
 export const HREF_VER_CONTA = "/dashboard/conta";
 export const ROTULO_VER_CONTA = "Ver a minha conta";
+/**
+ * E1492 (decisão do Daniel, 14/12): esta tela é o ESTADO das verificações da pessoa; os DOCUMENTOS da conta e das casas
+ * são da tela 12 (Conta › Documentos e verificação). Esta tela não lista documento nenhum e diz onde eles moram.
+ */
+export const HREF_DOCUMENTOS_DA_CONTA = "/dashboard/conta/documentos-e-verificacao";
+export const NOTA_DOCUMENTOS = "Os documentos da conta e das suas casas ficam em Conta › Documentos e verificação.";
 /** Onde o e-mail se vê e se troca (Conta › Dados). */
 export const HREF_DADOS_DA_CONTA = "/dashboard/conta/dados";
 

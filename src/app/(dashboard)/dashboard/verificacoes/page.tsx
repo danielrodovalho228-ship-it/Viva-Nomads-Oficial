@@ -3,7 +3,14 @@ import { CheckCircle2, Circle, Clock } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
 import { minhasVerificacoes } from "@/lib/data/minhas-verificacoes";
-import { HREF_VER_CONTA, ROTULO_VER_CONTA, TITULO_MINHAS_VERIFICACOES, type LinhaVerif } from "@/lib/verificacoes/minhas-verificacoes";
+import {
+  HREF_DOCUMENTOS_DA_CONTA,
+  HREF_VER_CONTA,
+  NOTA_DOCUMENTOS,
+  ROTULO_VER_CONTA,
+  TITULO_MINHAS_VERIFICACOES,
+  type LinhaVerif,
+} from "@/lib/verificacoes/minhas-verificacoes";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +48,12 @@ export default async function MinhasVerificacoesPage() {
           </CartaoDoFim>
           <CartaoDoFim titulo="Para que serve" testId="verificacoes-para-que">
             <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{v.paraQueServe}</p>
+            {/* E1492: esta tela é o estado das verificações; os documentos da conta e das casas são da tela 12. */}
+            <p className={cn("mt-2", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>
+              <Link href={HREF_DOCUMENTOS_DA_CONTA} className="font-semibold text-forest underline underline-offset-2" data-testid="verificacoes-documentos">
+                {NOTA_DOCUMENTOS}
+              </Link>
+            </p>
           </CartaoDoFim>
         </>
       )}
