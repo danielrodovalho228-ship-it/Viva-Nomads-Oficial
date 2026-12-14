@@ -27,51 +27,68 @@ export interface LinhaDocumentoConta {
   tom: TomLinha;
   /** Onde se resolve (enviar, enviar de novo, confirmar); null quando não há nada a fazer. */
   href: string | null;
+  /** Linha do documento de uma casa (o botão "Enviar o documento que falta" é o caminho dela; TD-5). */
+  casa: boolean;
 }
 
-const nomeDaCasa = (t: string | null | undefined) => (t ?? "").trim() || "seu imóvel";
+/*
+  TD-4 (Pista 4, #4768): o nome da linha é o do mockup, "Documento da casa do Tibery". Quando o título começa pelo tipo do
+  imóvel, o tipo vai em minúscula com o artigo dele; outro nome vai com "de" ("Documento de Refúgio Verde").
+*/
+const TIPOS_FEMININOS = new Set(["casa", "kitnet", "kitinete", "chácara", "cobertura", "suíte", "república", "edícula"]);
+const TIPOS_MASCULINOS = new Set(["apartamento", "apto", "studio", "estúdio", "quarto", "loft", "sobrado", "flat", "imóvel"]);
+export function tituloDoDocumentoDaCasa(t: string | null | undefined): string {
+  const nome = (t ?? "").trim().replace(/\s+/g, " ");
+  if (!nome) return "Documento do seu imóvel";
+  const primeira = nome.split(" ")[0];
+  const tipo = primeira.toLocaleLowerCase("pt-BR");
+  const resto = nome.slice(primeira.length);
+  if (TIPOS_FEMININOS.has(tipo)) return `Documento da ${tipo}${resto}`;
+  if (TIPOS_MASCULINOS.has(tipo)) return `Documento do ${tipo}${resto}`;
+  return `Documento de ${nome}`;
+}
 
 /** O passo do cadastro onde o documento do imóvel mora (o mesmo link da lista da prontidão). */
 export const hrefDoDocumentoDaCasa = (id: string) => `/dashboard/imoveis/novo?draft=${encodeURIComponent(id)}&etapa=${ETAPA.revisao}`;
 
 export function linhaDoDocumentoDaCasa(casa: { id: string; titulo: string | null }, status: StatusDocumento | undefined): LinhaDocumentoConta {
-  const titulo = `Documento: ${nomeDaCasa(casa.titulo)}`;
+  const titulo = tituloDoDocumentoDaCasa(casa.titulo);
   switch (status) {
     case "approved":
-      return { titulo, detalhe: "recebido e conferido", estado: "Em dia", tom: "ok", href: null };
+      return { titulo, detalhe: "recebido e conferido", estado: "Em dia", tom: "ok", href: null, casa: true };
     case "pending":
-      return { titulo, detalhe: "a equipe está conferindo; avisamos por e-mail quando terminar", estado: "Em análise", tom: "neutro", href: null };
+      return { titulo, detalhe: "a equipe está conferindo; avisamos por e-mail quando terminar", estado: "Em análise", tom: "neutro", href: null, casa: true };
     case "rejected":
-      return { titulo, detalhe: "reprovado: o cadastro pede um documento novo", estado: "Envie de novo", tom: "atencao", href: hrefDoDocumentoDaCasa(casa.id) };
+      return { titulo, detalhe: "reprovado: o cadastro pede um documento novo", estado: "Envie de novo", tom: "atencao", href: hrefDoDocumentoDaCasa(casa.id), casa: true };
     default:
       // Sem linha nenhuma é o "ainda não enviado" da regra única (none), nunca "Em dia".
-      return { titulo, detalhe: "o cadastro pede este documento para publicar", estado: "Falta enviar", tom: "atencao", href: hrefDoDocumentoDaCasa(casa.id) };
+      return { titulo, detalhe: "o cadastro pede este documento para publicar", estado: "Falta enviar", tom: "atencao", href: hrefDoDocumentoDaCasa(casa.id), casa: true };
   }
 }
 
 export function linhaDaIdentidade(e: EstadoIdentidade | null): LinhaDocumentoConta {
   const titulo = "Identidade";
-  if (!e || e.estado === "indisponivel") return { titulo, detalhe: "tente de novo em instantes", estado: "Não foi possível ler agora", tom: "neutro", href: null };
+  if (!e || e.estado === "indisponivel") return { titulo, detalhe: "tente de novo em instantes", estado: "Não foi possível ler agora", tom: "neutro", href: null, casa: false };
   switch (e.estado) {
     case "confirmada": {
       const ate = dataIdentidade(e.validoAte);
-      return { titulo, detalhe: `documento e selfie conferidos${ate ? ` · válida até ${ate}` : ""}`, estado: "Confirmada", tom: "ok", href: null };
+      return { titulo, detalhe: `documento e selfie conferidos${ate ? ` · válida até ${ate}` : ""}`, estado: "Confirmada", tom: "ok", href: null, casa: false };
     }
     case "vencida":
-      return { titulo, detalhe: e.texto, estado: "Vencida", tom: "atencao", href: e.acao?.href ?? null };
+      return { titulo, detalhe: e.texto, estado: "Vencida", tom: "atencao", href: e.acao?.href ?? null, casa: false };
     case "conferida_equipe":
-      return { titulo, detalhe: "pela equipe da Viva", estado: "Conferida", tom: "ok", href: null };
+      return { titulo, detalhe: "pela equipe da Viva", estado: "Conferida", tom: "ok", href: null, casa: false };
     case "simulavel":
-      return { titulo, detalhe: "conta de teste: a verificação é simulada", estado: "Por confirmar", tom: "neutro", href: e.acao?.href ?? null };
+      return { titulo, detalhe: "conta de teste: a verificação é simulada", estado: "Por confirmar", tom: "neutro", href: e.acao?.href ?? null, casa: false };
     default:
       // em_breve: a confirmação com documento e selfie ainda não está aberta para contas reais (comoEmBreve: não trava nada).
-      return { titulo, detalhe: "ainda sem a confirmação com documento e selfie; nada fica travado por isso", estado: "Por confirmar", tom: "neutro", href: e.acao?.href ?? null };
+      return { titulo, detalhe: "ainda sem a confirmação com documento e selfie; nada fica travado por isso", estado: "Por confirmar", tom: "neutro", href: e.acao?.href ?? null, casa: false };
   }
 }
 
 /** O primeiro documento de casa por enviar (falta ou reprovado), na ordem da lista; nada a enviar → null. */
 export function documentoQueFalta(linhas: readonly LinhaDocumentoConta[]): string | null {
-  return linhas.find((l) => l.titulo.startsWith("Documento:") && l.href)?.href ?? null;
+  return linhas.find((l) => l.casa && l.href)?.href ?? null;
 }
 
 /** "Por que pedimos": a casa só para quem tem casa. */

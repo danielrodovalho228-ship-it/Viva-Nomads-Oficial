@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, Circle, Clock } from "lucide-react";
 import { CascaConta } from "@/components/account/casca-conta";
-import { Panel } from "@/components/dashboard/primitives";
+import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { ButtonLink } from "@/components/ui/button";
 import { documentosDaConta } from "@/lib/data/documentos-e-verificacao";
 import {
@@ -27,34 +27,33 @@ export default async function DocumentosEVerificacaoPage() {
   const d = await documentosDaConta();
   const enviar = d ? documentoQueFalta(d.casas) : null;
   return (
-    <CascaConta ativo="seguranca" titulo={TITULO_DOCUMENTOS_E_VERIFICACAO} subtitulo={SUBTITULO_DOCUMENTOS_E_VERIFICACAO}>
+    <CascaConta ativo="seguranca" cabecaDoMenu titulo={TITULO_DOCUMENTOS_E_VERIFICACAO} subtitulo={SUBTITULO_DOCUMENTOS_E_VERIFICACAO}>
       {d && (
-        <>
-          <Panel className="mt-6">
-            <ul className="divide-y divide-sage-200">
+        <div className="flex flex-col gap-3">
+          {/* TD-6: as linhas num cartão branco do mockup (.card com .row), como as telas do fim do menu. */}
+          <CartaoDoFim testId="documentos-lista">
+            <ul className="divide-y divide-divisor">
               <Linha linha={d.identidade} testid="documentos-identidade" />
               {d.casas.map((c, i) => (
                 <Linha key={`${c.titulo}-${i}`} linha={c} testid="documentos-casa" />
               ))}
             </ul>
             {d.casasFalhou && (
-              <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-ink" data-testid="documentos-casas-falha">
+              <p role="alert" className="my-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-ink" data-testid="documentos-casas-falha">
                 {MSG_CASAS_FALHA}
               </p>
             )}
-          </Panel>
-          <section className="mt-6 rounded-xl border border-sage-200 bg-surface-2 p-4" data-testid="documentos-por-que" aria-labelledby="documentos-por-que-titulo">
-            <h2 id="documentos-por-que-titulo" className="text-sm font-semibold text-ink">
-              Por que pedimos
-            </h2>
-            <p className="mt-1 text-sm text-muted">{porQuePedimos(d.casas.length > 0)}</p>
-          </section>
+          </CartaoDoFim>
+          <CartaoDoFim titulo="Por que pedimos" testId="documentos-por-que">
+            <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{porQuePedimos(d.casas.length > 0)}</p>
+          </CartaoDoFim>
+          {/* TD-3: o botão das telas do menu (variante "fim", o .btn do mockup). */}
           {enviar && (
-            <ButtonLink href={enviar} className="mt-6 w-full sm:w-auto" data-testid="documentos-enviar">
+            <ButtonLink href={enviar} variant="fim" className="w-full" data-testid="documentos-enviar">
               {ROTULO_ENVIAR_QUE_FALTA}
             </ButtonLink>
           )}
-        </>
+        </div>
       )}
     </CascaConta>
   );
@@ -65,9 +64,10 @@ function Linha({ linha, testid }: { linha: LinhaDocumentoConta; testid: string }
   return (
     <li className="py-3" data-testid={testid} data-tom={linha.tom}>
       <div className="flex min-h-11 items-center gap-3">
+        {/* TD-2: a letra e as tintas do mockup (.row b e .row span), pelas classes únicas das telas do menu. */}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-ink">{linha.titulo}</p>
-          <p className="mt-1 text-xs text-muted">{linha.detalhe}</p>
+          <span className={cn("block font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.rotulo)}>{linha.titulo}</span>
+          <span className={cn("block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)}>{linha.detalhe}</span>
         </div>
         <span
           className={cn(
@@ -80,9 +80,10 @@ function Linha({ linha, testid }: { linha: LinhaDocumentoConta; testid: string }
           {linha.estado}
         </span>
       </div>
-      {linha.href && linha.tom !== "ok" && (
+      {/* TD-5: a casa não repete o botão de baixo; só a identidade (vencida, simulada) tem o caminho na linha. */}
+      {linha.href && !linha.casa && linha.tom !== "ok" && (
         <Link href={linha.href} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-2" data-testid={`${testid}-resolver`}>
-          {linha.titulo.startsWith("Documento:") ? (linha.estado === "Envie de novo" ? "Enviar de novo" : "Enviar") : "Confirmar"}
+          Confirmar
         </Link>
       )}
     </li>

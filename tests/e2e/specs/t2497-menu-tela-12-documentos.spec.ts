@@ -51,6 +51,13 @@ test.describe("T2497 — menu tela 12: Documentos e verificação", () => {
       await expect(casa(`Casa de Santa Mônica ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Falta enviar");
       await expect(p.getByTestId("documentos-por-que")).toContainText("sem ele aprovado, a casa não é publicada");
       await expect(p.getByTestId("documentos-enviar")).toHaveAttribute("href", `/dashboard/imoveis/novo?draft=${ids.falta}&etapa=9`);
+      // Curas da Pista 4 (TD-1, TD-4, TD-5, TD-6): a cabeça do mockup, o nome da linha do mockup, a casa sem o link que
+      // repetia o botão e sem a linha de fechamento.
+      await expect(p.getByTestId("conta-voltar-menu")).toHaveText("← Conta");
+      await expect(casa(`Casa do Tibery ${sufixo}`)).toContainText(`Documento da casa do Tibery ${sufixo}`);
+      await expect(casa(`Casa de Santa Mônica ${sufixo}`)).toContainText(`Documento da casa de Santa Mônica ${sufixo}`);
+      await expect(p.getByTestId("documentos-casa-resolver")).toHaveCount(0);
+      await expect(p.getByTestId("conta-fechamento")).toHaveCount(0);
       await semEstouro(p);
       if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/tela-12-${largura}.png`, fullPage: true, animations: "disabled" });
       await p.context().close();

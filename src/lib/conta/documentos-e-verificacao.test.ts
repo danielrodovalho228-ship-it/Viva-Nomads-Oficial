@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import type { EstadoIdentidade } from "../identidade/estado.ts";
+import { dataIdentidade, type EstadoIdentidade } from "../identidade/estado.ts";
 import {
   HREF_DOCUMENTOS_E_VERIFICACAO,
   TITULO_DOCUMENTOS_E_VERIFICACAO,
@@ -35,8 +35,18 @@ test("DV-1: o documento de cada casa, pelos quatro estados da regra única", () 
   assert.deepEqual([rec.estado, rec.tom, rec.href], ["Envie de novo", "atencao", "/dashboard/imoveis/novo?draft=c1&etapa=9"]);
   // Sem linha nenhuma na tabela é "ainda não enviado" (o none da regra única), nunca "Em dia".
   assert.equal(linhaDoDocumentoDaCasa(CASA, undefined).estado, "Falta enviar");
-  assert.equal(linhaDoDocumentoDaCasa(CASA, "approved").titulo, "Documento: Casa do Tibery");
-  assert.equal(linhaDoDocumentoDaCasa({ id: "a b", titulo: "  " }, "none").titulo, "Documento: seu imóvel");
+  // Asserção alterada (cura TD-4 da Pista 4, #4768): o nome da linha é o do mockup, "Documento da casa do Tibery" (antes,
+  // "Documento: Casa do Tibery"). O tipo do imóvel no começo do título leva o artigo certo; outro nome vai com "de".
+  assert.equal(linhaDoDocumentoDaCasa(CASA, "approved").titulo, "Documento da casa do Tibery");
+  assert.equal(linhaDoDocumentoDaCasa({ id: "x", titulo: "Casa de Santa Mônica" }, "none").titulo, "Documento da casa de Santa Mônica");
+  assert.equal(linhaDoDocumentoDaCasa({ id: "x", titulo: "Apto do Centro" }, "none").titulo, "Documento do apto do Centro");
+  assert.equal(linhaDoDocumentoDaCasa({ id: "x", titulo: "Studio Jardim Finotti" }, "none").titulo, "Documento do studio Jardim Finotti");
+  assert.equal(linhaDoDocumentoDaCasa({ id: "x", titulo: "Kitnet perto da UFU" }, "none").titulo, "Documento da kitnet perto da UFU");
+  assert.equal(linhaDoDocumentoDaCasa({ id: "x", titulo: "Refúgio Verde" }, "none").titulo, "Documento de Refúgio Verde");
+  assert.equal(linhaDoDocumentoDaCasa({ id: "x", titulo: "Casarão" }, "none").titulo, "Documento de Casarão");
+  assert.equal(linhaDoDocumentoDaCasa({ id: "a b", titulo: "  " }, "none").titulo, "Documento do seu imóvel");
+  for (const st of ["approved", "pending", "rejected", "none", undefined] as const) assert.equal(linhaDoDocumentoDaCasa(CASA, st).casa, true, String(st));
+  assert.equal(linhaDaIdentidade(null).casa, false);
   assert.equal(linhaDoDocumentoDaCasa({ id: "a b", titulo: "" }, "none").href, "/dashboard/imoveis/novo?draft=a%20b&etapa=9");
 });
 
@@ -62,6 +72,10 @@ test("DV-3: o botão leva ao primeiro documento que falta; sem falta, não há b
   const linhas = [linhaDoDocumentoDaCasa({ id: "a", titulo: "A" }, "approved"), linhaDoDocumentoDaCasa({ id: "b", titulo: "B" }, "pending"), linhaDoDocumentoDaCasa({ id: "c", titulo: "C" }, "rejected"), linhaDoDocumentoDaCasa({ id: "d", titulo: "D" }, "none")];
   assert.equal(documentoQueFalta(linhas), "/dashboard/imoveis/novo?draft=c&etapa=9");
   assert.equal(documentoQueFalta(linhas.slice(0, 2)), null);
+  // A identidade com caminho (vencida) não é "o documento que falta": o botão é só das casas.
+  const vencida = linhaDaIdentidade(ident({ estado: "vencida", texto: "x", acao: { texto: "Confirmar de novo", href: "/dashboard/verificacao" } }));
+  assert.equal(documentoQueFalta([vencida, ...linhas]), "/dashboard/imoveis/novo?draft=c&etapa=9");
+  assert.equal(documentoQueFalta([vencida]), null);
   assert.equal(documentoQueFalta([]), null);
 });
 
@@ -82,13 +96,15 @@ test("DV-5: a tela 12 é a rota do mapa, sai das lacunas, e a folha do menu tem 
 
 test("DV-6: a página lê pela regra única e mostra cada linha, o botão e o porquê", () => {
   const p = ler("src/app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx");
-  assert.match(p, /<CascaConta ativo="seguranca" titulo=\{TITULO_DOCUMENTOS_E_VERIFICACAO\}/);
+  // Asserção alterada (cura TD-1): a casca com a cabeça do mockup (cabecaDoMenu).
+  assert.match(p, /<CascaConta ativo="seguranca" cabecaDoMenu titulo=\{TITULO_DOCUMENTOS_E_VERIFICACAO\}/);
   assert.match(p, /await documentosDaConta\(\)/);
   assert.match(p, /<Linha linha=\{d\.identidade\} testid="documentos-identidade" \/>/);
   assert.match(p, /<Linha key=\{`\$\{c\.titulo\}-\$\{i\}`\} linha=\{c\} testid="documentos-casa" \/>/);
   assert.match(p, /data-testid=\{testid\} data-tom=\{linha\.tom\}/);
   assert.match(p, /data-testid="documentos-enviar"/);
-  assert.match(p, /data-testid="documentos-por-que"/);
+  // Asserção alterada (cura TD-6): o "Por que pedimos" é um CartaoDoFim, o testid vai pela prop (provado no DV-9).
+  assert.match(p, /testId="documentos-por-que"/);
   assert.match(p, /data-testid="documentos-casas-falha"/);
   const d = ler("src/lib/data/documentos-e-verificacao.ts");
   assert.match(d, /statusPorImovel\(/);
@@ -100,4 +116,48 @@ test("DV-7: a faixa do app diz o nome da tela, não o \"Conta\" genérico", asyn
   const { tituloDaTelaApp } = await import("../nav-mobile.ts");
   assert.equal(tituloDaTelaApp(HREF_DOCUMENTOS_E_VERIFICACAO), TITULO_DOCUMENTOS_E_VERIFICACAO);
   assert.equal(tituloDaTelaApp("/dashboard/conta/seguranca"), "Senha e segurança");
+});
+
+test("DV-8: a validade guardada só como data não perde um dia; o instante segue o fuso de Brasília", () => {
+  // Observação da Pista 4 (#4768): "2027-11-30" aparecia "29/11/2027" (a data lida como meia-noite UTC, mostrada em São Paulo).
+  assert.equal(dataIdentidade("2027-11-30"), "30/11/2027");
+  assert.equal(dataIdentidade("2027-01-01"), "01/01/2027");
+  assert.equal(dataIdentidade("2027-11-30T15:00:00+00:00"), "30/11/2027");
+  // Um instante de verdade (timestamptz, a coluna valid_until) continua no fuso de Brasília: 01/12 01h UTC = 30/11 22h.
+  assert.equal(dataIdentidade("2027-12-01T01:00:00Z"), "30/11/2027");
+  assert.equal(dataIdentidade("2027-02-30"), "");
+  assert.equal(dataIdentidade("2027-11-00"), "");
+  assert.equal(dataIdentidade("2027-13-01"), "");
+  assert.equal(dataIdentidade(null), "");
+  assert.equal(dataIdentidade("lixo"), "");
+  const conf = linhaDaIdentidade(ident({ estado: "confirmada", validoAte: "2027-11-30" }));
+  assert.equal(conf.detalhe, "documento e selfie conferidos · válida até 30/11/2027");
+});
+
+test("DV-9: a letra, as cores, o botão e o cartão do mockup (curas TD-2, TD-3, TD-5 e TD-6 da Pista 4)", () => {
+  const p = ler("src/app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx");
+  // TD-2: o nome da linha e o apoio pelas classes únicas das telas do menu (LETRA_DO_FIM, COR_DO_FIM do #4744).
+  assert.match(p, /className=\{cn\("block font-semibold", COR_DO_FIM\.tinta, LETRA_DO_FIM\.rotulo\)\}>\{linha\.titulo\}/);
+  assert.match(p, /className=\{cn\("block", COR_DO_FIM\.apoio, LETRA_DO_FIM\.apoio\)\}>\{linha\.detalhe\}/);
+  assert.doesNotMatch(p, /text-sm font-medium text-ink|text-xs text-muted/);
+  // TD-3: o botão é a variante "fim" (o .btn do mockup).
+  assert.match(p, /<ButtonLink href=\{enviar\} variant="fim"[^>]*data-testid="documentos-enviar"/);
+  // TD-5: a linha da casa não repete o botão — só a identidade tem o seu caminho na linha.
+  assert.match(p, /\{linha\.href && !linha\.casa && linha\.tom !== "ok" && \(/);
+  // TD-6: as linhas e o "Por que pedimos" em cartões brancos do mockup (CartaoDoFim), o texto na letra do cartão.
+  assert.match(p, /<CartaoDoFim testId="documentos-lista">/);
+  assert.match(p, /<CartaoDoFim titulo="Por que pedimos" testId="documentos-por-que">/);
+  assert.match(p, /<p className=\{cn\(COR_DO_FIM\.apoio, LETRA_DO_FIM\.texto\)\}>\{porQuePedimos\(/);
+  assert.doesNotMatch(p, /<Panel|bg-surface-2 p-4/);
+});
+
+test("DV-10: a cabeça do mockup na casca da Conta (cura TD-1): ← Conta à esquerda, título de 21 px, sem subtítulo nem rodapé", () => {
+  const c = ler("src/components/account/casca-conta.tsx");
+  assert.match(c, /cabecaDoMenu\?: boolean;/);
+  assert.match(c, /data-testid=\{tid\("conta-voltar-menu"\)\}/);
+  assert.match(c, /text-\[13\.5px\] font-semibold text-voltar-fim/);
+  assert.match(c, /← Conta/);
+  assert.match(c, /cn\("font-title font-semibold", COR_DO_FIM\.tinta, LETRA_DO_FIM\.titulo\)/);
+  assert.match(c, /\{subtitulo && <p className="sr-only">\{subtitulo\}<\/p>\}/);
+  assert.match(c, /\{!provisoria && !cabecaDoMenu && <FechamentoConta \/>\}/);
 });
