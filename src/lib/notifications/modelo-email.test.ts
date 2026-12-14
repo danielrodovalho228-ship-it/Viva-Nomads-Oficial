@@ -57,8 +57,7 @@ test("eventos: cada um tem botão específico e destino interno, e texto sem ter
   for (const [ev, t] of eventos) {
     assert.ok(t.cta.length > 2 && t.cta !== "Abrir no Viva Nomads", `${ev}: botão genérico`);
     assert.match(t.path, /^\/(?!\/)/, `${ev}: destino deve ser caminho interno`);
-    // Asserção alterada (Gerente, 14/12/2026: nos e-mails das automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22); "vistoria de saída" é a única "vistoria" aceite aqui.
-    assert.doesNotMatch(`${t.subject} ${t.body("Ana")} ${t.cta}`.replace(/[Vv]istoria de saída/g, ""), PROIBIDAS, `${ev}: termo proibido`);
+    assert.doesNotMatch(`${t.subject} ${t.body("Ana")} ${t.cta}`, PROIBIDAS, `${ev}: termo proibido`);
   }
 });
 

@@ -139,8 +139,7 @@ test("vocabulário: sem 'aluguel', 'comissão', 'intermediação', 'vistoria'; C
   // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" sai; "conferência" no sentido da vistoria entra.
   const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|temporada|\[TESTE\]|✅/i;
   for (const e of todos) {
-    // Asserção alterada (Gerente, 14/12/2026: nos e-mails das automações a "conferência de saída" passa a "vistoria de saída", pela decisão do Daniel, CK-22); "vistoria de saída" é a única "vistoria" aceite aqui.
-    assert.doesNotMatch(`${e.assunto} ${visivel(e.html)}`.replace(/[Vv]istoria de saída/g, ""), PROIBIDAS, e.chave);
+    assert.doesNotMatch(`${e.assunto} ${visivel(e.html)}`, PROIBIDAS, e.chave);
     assert.doesNotMatch(e.assunto, /\bcaução\b/, `${e.chave}: caução minúscula no assunto`);
   }
   assert.doesNotMatch(readFileSync(join(RAIZ, "src/lib/fiscal/documento.ts"), "utf8"), /"Recibo de aluguel"/);
