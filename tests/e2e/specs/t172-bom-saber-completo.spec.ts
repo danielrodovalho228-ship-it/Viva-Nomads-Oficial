@@ -34,7 +34,7 @@ for (const largura of [390, 1280]) {
           expect(achadosNoTexto(texto, { termos: true, vocabulario: true }), `${id} · ${chave}`).toEqual([]);
           if (chave === "cancelamento") {
             await expect(janela).toContainText("Antes da assinatura, nada é cobrado.");
-            await expect(janela).toContainText("conferência de saída");
+            await expect(janela).toContainText("vistoria de saída");
             await expect(janela).toContainText("nunca retém o valor mensal");
           }
           if (chave === "seguranca") {

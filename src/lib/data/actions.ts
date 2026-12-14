@@ -23,6 +23,7 @@ import { perfilDonoCompleto, MSG_PERFIL_DONO_INCOMPLETO, MSG_PERFIL_SEM_LEITURA 
 import { atualizarRascunhoDoDono, rascunhoVazioRecente } from "@/lib/data/rascunho-dono";
 import { camposDeConteudoDoRascunho } from "@/lib/data/rascunho-campos";
 import { destinoPendencia } from "@/lib/anuncio/destino-pendencia";
+import { TITULO_AUTOMATICO_DO_RASCUNHO } from "@/lib/anuncio/cartao-rascunho";
 import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/ligar-qualificacao";
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
@@ -2295,7 +2296,7 @@ export async function saveDraftData(snap: {
   const fields = {
     owner_id: user.id,
     status: "draft" as const,
-    title: (snap.title?.trim() || "Rascunho de anúncio").slice(0, 200),
+    title: (snap.title?.trim() || TITULO_AUTOMATICO_DO_RASCUNHO).slice(0, 200),
     city: snap.city?.trim() || "Uberlândia",
     monthly_price: Number.isFinite(snap.monthlyPrice) ? (snap.monthlyPrice as number) : 0,
     // Colunas que a prontidão lê (Visão geral, Meus imóveis): endereço e detalhes não ficam só no draft_data.
@@ -2462,6 +2463,8 @@ export async function enderecoGravadoDoImovel(id: string): Promise<{ cep: string
 export async function getLatestDraft(): Promise<{
   id: string;
   title: string;
+  /** O dia do cadastro (created_at, ISO): o nome do rascunho sem título (nomeDoRascunho, E1425). */
+  criadoEm: string | null;
   data: unknown;
   /** Prontidão real (fonte única) — o "% completo" e o "falta" de todas as telas. */
   prontidao: Prontidao | null;
@@ -2474,7 +2477,7 @@ export async function getLatestDraft(): Promise<{
   if (!user) return null;
   const { data } = await supabase
     .from("properties")
-    .select("id, title")
+    .select("id, title, created_at")
     .eq("owner_id", user.id)
     .eq("status", "draft")
     .order("created_at", { ascending: false })
@@ -2489,7 +2492,8 @@ export async function getLatestDraft(): Promise<{
   const prontidao = fatos ? prontidaoAnuncio(fatos) : null;
   return {
     id: data.id as string,
-    title: (data.title as string) || "Rascunho de anúncio",
+    title: (data.title as string) || TITULO_AUTOMATICO_DO_RASCUNHO,
+    criadoEm: (data.created_at as string | null) ?? null,
     data: await semFotosApagadas((row as { draft_data?: unknown } | null)?.draft_data ?? null, user.id),
     prontidao,
   };

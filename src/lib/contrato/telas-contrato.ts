@@ -5,7 +5,7 @@
    - o prazo da assinatura: a data de entrada (a âncora que fecha a assinatura, E1283) e o que acontece se passar;
    - o lembrete à outra parte: uma mensagem pronta na MESMA conversa das Mensagens, no máximo uma por dia;
    - a entrada depois das duas assinaturas (tela 7): o 1.º pagamento e a caução, pagos direto ao proprietário;
-   - os documentos do contrato (tela 9): a regra decidida do documento fiscal de quem recebe.
+   - os documentos do contrato (tela 9): o recibo de aluguel de cada pagamento (regra única, 13/12/2026).
 */
 
 export type Papel = "proprietario" | "inquilino";
@@ -111,15 +111,7 @@ export function entradaDoContrato(o: { assinadoPelasDuas: boolean; primeiroPagam
 export const TEXTO_ENTRADA_DIRETA = "O pagamento da entrada vai direto ao proprietário, como combinado no contrato. A Viva não recebe esse valor.";
 
 /**
- * Os documentos do contrato (tela 9): a regra decidida do documento fiscal de quem recebe. A cada pagamento confirmado,
- * recibo se quem recebe for CPF (a plataforma gera), nota fiscal se for CNPJ (quem recebe emite e anexa).
+ * Os documentos do contrato (tela 9). Regra única do Gerente (13/12/2026): o aluguel não tem nota fiscal, nem para CPF
+ * nem para CNPJ; todo pagamento ao proprietário gera o recibo de aluguel (o servidor emite-o, fiscal/emitir.ts).
  */
-export const TEXTO_REGRA_DOCUMENTO_FISCAL =
-  "A cada pagamento confirmado, o documento fiscal de quem recebe entra aqui: recibo se for CPF, nota fiscal se for CNPJ.";
-
-/** O documento fiscal de cada pagamento, pelo tipo de quem recebe (o proprietário): CPF = recibo; CNPJ = nota fiscal. */
-export function documentoFiscalDeQuemRecebe(tipoPessoa: string | null | undefined): "recibo" | "nota" | null {
-  if (tipoPessoa === "pf") return "recibo";
-  if (tipoPessoa === "pj") return "nota";
-  return null;
-}
+export const TEXTO_REGRA_DOCUMENTO_FISCAL = "A cada pagamento confirmado, o recibo de aluguel entra aqui.";

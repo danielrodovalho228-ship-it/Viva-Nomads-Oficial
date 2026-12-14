@@ -276,7 +276,8 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     // esqueleto, o ciclo saía à 1.ª volta e os rascunhos ficavam por apagar (verde que deixava o terreno sujo).
     await esperarSemEsqueleto(page, "Meus imóveis (limpeza)");
     // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Anúncios").
-    await expect(page.getByRole("heading", { level: 1, name: "Anúncios", exact: true }), "a lista dos imóveis abriu").toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a lista chama-se "Meus imóveis", como no mockup.
+    await expect(page.getByRole("heading", { level: 1, name: "Meus imóveis", exact: true }), "a lista dos imóveis abriu").toBeVisible({ timeout: 30_000 });
     for (let i = 0; i < 20; i++) {
       // ORDEM-DUET-2007: só um botão ATIVO — o do rascunho que ainda está a ser apagado fica desativado (excluindo === p.id),
       // e pegar o primeiro da lista fazia o clique esperar por ele até o gancho rebentar.
