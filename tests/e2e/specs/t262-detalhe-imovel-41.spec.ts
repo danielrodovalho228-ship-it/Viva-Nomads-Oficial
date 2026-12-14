@@ -439,6 +439,8 @@ const ROTAS_PRIMARIO: Record<"inquilino" | "proprietario" | "admin", string[]> =
     "/dashboard/assinatura",
     "/dashboard/solicitacoes",
     "/dashboard/imoveis/novo",
+    // Dúvida 10 do #4699 (13/12): o Passo 1 com o grupo "Pedir ajuda para publicar" aberto (de /para-proprietarios).
+    "/dashboard/imoveis/novo?etapa=tipo&ajuda=1",
     "/qualificar",
     "/dashboard/conta",
   ],
