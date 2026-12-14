@@ -9,7 +9,7 @@
        entram sozinhas nos termos da proposta (termosDaEstadiaDoImovel → limpezaUnica) — o morador não escolhe. Logo,
        havendo limpeza única no anúncio, ela é obrigatória;
     R4 a linha da caução: "Caução: {REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim,
-       depois da conferência de saída."
+       depois da vistoria de saída." (Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").)
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -117,6 +117,7 @@ test("R3 o aviso do cartão só com limpezas obrigatórias (as do anúncio), sem
 
 test("R4 a linha da caução, com o texto aprovado", () => {
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").
   // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a linha diz vistoria de saída.
   assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da vistoria de saída.`);
   const caixa = ler("src/components/property/price-card.tsx");
