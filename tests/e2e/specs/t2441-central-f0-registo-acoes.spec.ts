@@ -135,11 +135,14 @@ test.describe("T2441 — Central, fatia 0: o registo de acções @central-f0", (
       await expect(page.getByText("Voltar ao site")).toHaveCount(0);
       await expect(page.getByText(/^Equipe$/)).toHaveCount(0);
       await page.screenshot({ path: `${SAIDA}/t2441-registo-${w}.png`, fullPage: true });
-      // A barra do admin leva ao registo: o "← Voltar" abre o início do admin, e lá está o item (no celular, pelo menu).
+      // A barra do admin leva ao registo: o "← Voltar" abre o início do admin; lá, o item está no grupo "Equipe" da barra
+      // (que só abre sozinho na tela atual; no celular, a barra abre pelo menu).
       await page.getByTestId("central-voltar").click();
       await page.waitForURL(/\/admin$/, { timeout: 30_000 });
-      if (w === 1280) await expect(page.locator('a[href="/admin/registo"]').first()).toBeVisible({ timeout: 30_000 });
-      else await expect(page.locator('a[href="/admin/registo"]')).not.toHaveCount(0, { timeout: 30_000 });
+      if (w !== 1280) await page.getByTestId("admin-abrir-menu").click();
+      const barra = page.getByTestId("menu-cascata").filter({ visible: true });
+      await barra.locator('[data-menu-grupo="admin-equipe"] > button').click();
+      await expect(barra.locator('a[href="/admin/registo"]')).toHaveText("Registo de acções", { timeout: 30_000 });
       await page.context().close();
     });
   }
