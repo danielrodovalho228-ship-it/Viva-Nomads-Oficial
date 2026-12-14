@@ -174,7 +174,7 @@ export function eventosDaLinhaDoTempo(f: FatosDaLinhaDoTempo): EventoDaLinhaDoTe
   const e: EventoDaLinhaDoTempo[] = [];
   const outro = (p: "dono" | "morador") => (p === "dono" ? "morador" : "dono");
   if (f.saida) e.push({ em: `${f.saida}T15:00:00.000Z`, texto: "Saída do imóvel", soData: true });
-  if (f.conferenciaSaidaFechadaEm) e.push({ em: f.conferenciaSaidaFechadaEm, texto: "Conferência da saída fechada" });
+  if (f.conferenciaSaidaFechadaEm) e.push({ em: f.conferenciaSaidaFechadaEm, texto: "Vistoria da saída fechada" });
   if (f.parecer) e.push({ em: f.parecer.em, texto: f.parecer.n ? `Parecer dado com ${f.parecer.n} desconto(s), somando ${brl(f.parecer.soma)}` : "Parecer dado sem desconto" });
   if (f.liberacaoSilencio) e.push({ em: f.liberacaoSilencio.em, texto: `Caução liberada por inteiro: sem parecer até ${diaBR(f.liberacaoSilencio.parecerAte)}` });
   for (const r of f.retiradas) e.push({ em: r.em, texto: `Desconto retirado pelo proprietário: ${r.tipo}, ${r.comodo}, ${brl(r.valor)}` });

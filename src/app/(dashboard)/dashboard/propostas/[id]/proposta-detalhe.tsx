@@ -44,6 +44,17 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { listaDePropostasDoPapel } from "@/lib/propostas/lista-do-papel";
 import { estadiaDaProposta } from "@/lib/propostas/estadia-da-proposta";
 import { NotaDiasUteis } from "@/components/ui/nota-dias-uteis";
+import { CONTATO_NUNCA_TROCADO } from "@/config/textos-regulados";
+import {
+  TEXTO_AO_ACEITAR,
+  TEXTO_EXPIRADA_DONO,
+  TEXTO_REENVIAR,
+  hrefReenviar,
+  linhaDaVersao,
+  pilulaDoPrazo,
+  resumoDoAceite,
+  tituloDaProposta,
+} from "@/lib/propostas/telas-proposta";
 
 /** PROP-2: o preço da versão pela fonte única (rótulos e conta aberta). */
 const precoDaVersao = (v: VersaoView) => precoDaProposta({ ...v.termos, valorMensal: v.totais.valorMensal });
@@ -90,7 +101,8 @@ function LinhaCaucao({ v }: { v: VersaoView }) {
   );
 }
 
-function Valores({ v }: { v: VersaoView }) {
+/** Os valores da versão, como a moradora os vê. Exportado para a prévia da montagem (tela 14): a prévia é esta mesma tela. */
+export function Valores({ v }: { v: VersaoView }) {
   const t = v.termos;
   const desconto = t.descontoPct + t.descontoEstadiaPct;
   const preco = precoDaVersao(v);
@@ -146,6 +158,43 @@ function Valores({ v }: { v: VersaoView }) {
   );
 }
 
+/** Conversa protegida (telas 3, 10 e 12): a mesma conversa das Mensagens, sem canal novo. */
+export const TEXTO_CONVERSA_PROTEGIDA = `Conversa protegida, para os dois lados: ${CONTATO_NUNCA_TROCADO}. A conversa fica toda dentro da Viva.`;
+
+/**
+ * Proposta e contrato, fatia 1 (tela 4): o aceite passa por um resumo antes de valer — casa, período, total por mês e o
+ * que se paga na entrada (o 1º pagamento + a caução). O botão de confirmar é o único que aceita.
+ */
+export function ConfirmarAceite({ v, casa, papel, enviando, onConfirmar, onVoltar }: { v: VersaoView; casa: string; papel: "owner" | "tenant"; enviando: boolean; onConfirmar: () => void; onVoltar: () => void }) {
+  const preco = precoDaVersao(v);
+  const caucao = caucaoDaProposta(v.termos, v.totais.valorMensal);
+  const r = resumoDoAceite({ totalPorMes: preco.totalPorMes, primeiroPagamento: primeiroPagamentoDaVersao(v), caucao: caucao?.valor ?? null });
+  return (
+    <div className="mt-4 space-y-3" data-testid="proposta-confirmar-aceite-painel">
+      <p className="font-semibold text-ink">Confirmar o aceite</p>
+      <p className="text-sm text-muted">Leia o resumo. É isto que entra no contrato.</p>
+      <dl className="rounded-lg border border-sage-200 p-3 text-sm" data-testid="proposta-resumo-aceite">
+        <Linha rotulo="Casa" valor={casa} />
+        <Linha rotulo="Período" valor={estadiaDaProposta(v.termos).rotulo} />
+        <Linha rotulo={ROTULO_TOTAL_MES} valor={formatBRLExato(r.totalPorMes)} forte />
+        <div data-testid="proposta-resumo-entrada">
+          <Linha rotulo="Na entrada" valor={r.caucao ? `${formatBRLExato(r.naEntrada)} + caução ${formatBRLExato(r.caucao)}` : formatBRLExato(r.naEntrada)} forte />
+        </div>
+      </dl>
+      <p className="text-[13px] text-muted">Na entrada paga-se o 1º pagamento (com a limpeza de preparo){r.caucao ? ", mais a caução" : ""}.</p>
+      <p className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900" data-testid="proposta-ao-aceitar">{TEXTO_AO_ACEITAR}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onConfirmar} disabled={enviando} data-testid="proposta-confirmar-aceite">
+          <Check className="h-4 w-4" /> {papel === "owner" ? "Aceitar a contraproposta" : "Confirmar o aceite"}
+        </Button>
+        <Button variant="ghost" onClick={onVoltar} disabled={enviando} data-testid="proposta-voltar-do-aceite">
+          Voltar à proposta
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Detalhe e resposta da proposta (prompt 17). Aceitar, recusar com motivo ou contrapropor — só os itens que o
  * proprietário liberou, até 3 versões no total. O resumo do que mudou aparece antes de enviar; abaixo do mínimo
@@ -155,7 +204,7 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
   const router = useRouter();
   // E536: "ver todas" leva à lista do papel de quem vê (morador fica na área dele).
   const lista = listaDePropostasDoPapel(p.papel);
-  const [modo, setModo] = useState<"nada" | "recusar" | "contrapropor">("nada");
+  const [modo, setModo] = useState<"nada" | "recusar" | "contrapropor" | "confirmar">("nada");
   const [motivo, setMotivo] = useState("");
   const [textoRecusa, setTextoRecusa] = useState("");
   const [mud, setMud] = useState<Mudancas & { formaPagamento?: "bloco" | "mensal" | null }>({});
@@ -173,6 +222,14 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
   }
 
   const atual = p.atual;
+  // Proposta e contrato, fatia 1: o título da tela e a pílula do prazo (telas 2, 3 e 11).
+  const aberta = estaAberta(p.status);
+  const titulo = tituloDaProposta({ papel: p.papel, vez: p.vez, aberta, versao: atual.versao, outraParte: p.outraParte });
+  // A hora da abertura da tela (estável entre renderizações; a página volta a ler ao responder).
+  const [agoraMs] = useState(() => Date.now());
+  const pilula = aberta ? pilulaDoPrazo({ validaAte: p.validaAte, agoraMs, minhaVez: p.vez === p.papel }) : null;
+  // A contraproposta recebida (tela 11): o que era a proposta anterior, de quem agora responde.
+  const anterior = p.versoes.length > 1 ? p.versoes[p.versoes.length - 2] : null;
   const libera = (item: string) => p.itensLiberados.includes(item);
   const nova = aplicarContraproposta(atual.termos, mud, p.descontos);
   const mudou = diferencas(atual.termos, nova);
@@ -223,7 +280,20 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
         <div className="space-y-4">
           {/* Ficha do pet da candidatura: só para o dono (o servidor confere a candidatura). */}
           {p.papel === "owner" && <FichaPetCandidatura alvo={{ leadId: p.leadId }} className="rounded-xl border border-sage-200 bg-white p-3" />}
+          {(titulo || pilula) && (
+            <div data-testid="proposta-cabeca-tela">
+              {titulo && <p className="font-title text-xl font-semibold text-ink" data-testid="proposta-titulo-tela">{titulo}</p>}
+              {pilula && (
+                <span className="mt-2 inline-block rounded-full border border-dashed border-sage-200 px-3 py-1 text-xs font-semibold text-forest" data-testid="proposta-prazo-pilula" suppressHydrationWarning>
+                  {pilula}
+                </span>
+              )}
+            </div>
+          )}
           <Panel data-testid="proposta-atual">
+            <p className="mb-2 font-semibold text-ink" data-testid="proposta-tudo-a-vista">
+              {p.papel === "tenant" ? "Quanto fica, tudo à vista" : p.vez === "owner" && aberta && atual.autor === "tenant" ? "A oferta" : "O que foi proposto"}
+            </p>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-ink">
                 Versão {atual.versao} · {quem(atual.autor)}
@@ -246,6 +316,11 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
               </p>
             )}
             <Valores v={atual} />
+            {anterior && aberta && p.vez === p.papel && atual.autor !== p.papel && anterior.autor === p.papel && (
+              <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink" data-testid="proposta-anterior">
+                A sua proposta era {linhaDaVersao({ totalPorMes: precoDaVersao(anterior).totalPorMes, periodo: estadiaDaProposta(anterior.termos).rotulo }, formatBRLExato)}.
+              </p>
+            )}
             {atual.mensagem && <p className="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink" data-testid="proposta-mensagem">“{atual.mensagem}”</p>}
             {/* E315 (QA 31/10): a validade aparece sempre no detalhe, com o mesmo rótulo da lista ("Validade: dd/mm/aaaa"),
                 inclusive depois de aceita, recusada ou expirada — antes só aparecia com a proposta em aberto. */}
@@ -271,16 +346,25 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
             )}
             {p.status === "expirada" && (
               <p className="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted" data-testid="proposta-expirada">
-                A validade passou e esta proposta expirou. Para seguir, o proprietário envia uma nova.
+                {p.papel === "owner" ? TEXTO_EXPIRADA_DONO : "A validade passou e esta proposta expirou. Para seguir, o proprietário envia uma nova."}
               </p>
+            )}
+            {p.status === "expirada" && p.papel === "owner" && (
+              <div className="mt-3 space-y-2" data-testid="proposta-reenviar-bloco">
+                <ButtonLink href={hrefReenviar({ leadId: p.leadId, propostaId: p.id })} className="w-full" data-testid="proposta-reenviar">
+                  Reenviar a proposta
+                </ButtonLink>
+                <p className="text-[13px] text-muted">{TEXTO_REENVIAR}</p>
+              </div>
             )}
           </Panel>
 
           {p.podeResponder && (
             <Panel title="Sua resposta" data-testid="proposta-acoes">
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => enviar({ acao: "aceitar" })} disabled={enviando} data-testid="proposta-aceitar">
-                  <Check className="h-4 w-4" /> Aceitar
+                {/* Fatia 1 (tela 4): "Aceitar" abre o resumo; só o botão de confirmar aceita. */}
+                <Button onClick={() => setModo(modo === "confirmar" ? "nada" : "confirmar")} disabled={enviando} data-testid="proposta-aceitar">
+                  <Check className="h-4 w-4" /> {p.papel === "owner" ? "Aceitar a contraproposta" : "Aceitar a proposta"}
                 </Button>
                 {!p.bloqueioContraproposta && (
                   <Button variant="secondary" onClick={() => setModo(modo === "contrapropor" ? "nada" : "contrapropor")} data-testid="proposta-contrapropor">
@@ -292,6 +376,10 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
                 </Button>
               </div>
               {p.bloqueioContraproposta && p.bloqueioContraproposta !== TEXTO_RODADAS_ESGOTADAS && p.papel === "tenant" && <p className="mt-2 text-[13px] text-muted">{p.bloqueioContraproposta}</p>}
+
+              {modo === "confirmar" && (
+                <ConfirmarAceite v={atual} casa={p.imovel.titulo} papel={p.papel} enviando={enviando} onConfirmar={() => enviar({ acao: "aceitar" })} onVoltar={() => setModo("nada")} />
+              )}
 
               {modo === "recusar" && (
                 <div className="mt-4 space-y-3" data-testid="form-recusa">
@@ -452,6 +540,15 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
                 </p>
               )}
             </Panel>
+          )}
+
+          {p.conversaUrl && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900" data-testid="proposta-conversa">
+              <p>{TEXTO_CONVERSA_PROTEGIDA}</p>
+              <Link href={p.conversaUrl} className="mt-2 inline-block font-semibold text-forest underline" data-testid="proposta-ver-conversa">
+                {p.status === "expirada" ? `Falar com ${p.outraParte}` : p.podeResponder ? "Tirar dúvidas na conversa" : "Ver na conversa"}
+              </Link>
+            </div>
           )}
 
           {!p.podeResponder && estaAberta(p.status) && (

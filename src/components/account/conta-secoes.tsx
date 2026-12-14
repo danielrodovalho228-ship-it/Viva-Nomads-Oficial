@@ -23,8 +23,13 @@ import { getNascimento, salvarNascimento } from "@/lib/data/nascimento-actions";
 import { AVISO_NASCIMENTO_FALHOU, mascararNascimento, validarNascimento } from "@/lib/conta/nascimento";
 import { PILULA_EMAIL } from "@/lib/perfil/espelho";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
-import { removerTodosPushTokens } from "@/lib/data/push-actions";
-import { ESCOPO_SAIR_DE_TODOS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
+import { ConfirmarComCodigo } from "@/components/seguranca/confirmar-com-codigo";
+import { enviarCodigoDeDinheiro } from "@/lib/data/confirmacao-dinheiro-actions";
+import { validarDocumento } from "@/lib/documento-pessoa";
+import { emiteNotaLocacaoParaGravar } from "@/lib/fiscal/nota-locacao";
+import { removerPushTokensDosOutros, removerTodosPushTokens } from "@/lib/data/push-actions";
+import { ESCOPO_SAIR_DE_TODOS, TEXTO_FECHAR_OUTRAS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
+import { fecharOutrasSessoes } from "@/lib/sessao/fechar-outras";
 
 
 /*
@@ -268,6 +273,9 @@ export function DocumentoPessoa() {
   const [cpfRep, setCpfRep] = useState("");
   const [notaLoc, setNotaLoc] = useState<boolean | null>(null);
   const [salvandoNota, setSalvandoNota] = useState(false);
+  // Segurança F2b: cadastrar o documento e mudar a resposta da nota pedem o código da confirmação extra.
+  const [confirmandoDoc, setConfirmandoDoc] = useState(false);
+  const [notaPendente, setNotaPendente] = useState<boolean | null>(null);
   const [erroNota, setErroNota] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -295,17 +303,35 @@ export function DocumentoPessoa() {
     };
   }, [tentativa]);
 
+  const entradaDoc = doc?.tipo === "pj" ? { cnpj, razaoSocial: razao, cpfRepresentante: cpfRep, emiteNotaLocacao: notaLoc } : { cpf };
+
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    // O documento inválido é dito antes de gastar um código.
+    const tipo = doc?.tipo === "pj" ? "pj" : "pf";
+    const v = validarDocumento({ ...entradaDoc, tipo });
+    if (!v.ok) return setErro(v.erro);
+    const nota = emiteNotaLocacaoParaGravar(tipo, notaLoc);
+    if (!nota.ok) return setErro(nota.erro);
     setSalvando(true);
-    const r = await salvarMeuDocumento(doc?.tipo === "pj" ? { cnpj, razaoSocial: razao, cpfRepresentante: cpfRep, emiteNotaLocacao: notaLoc } : { cpf }).catch(() => ({
+    const r = await enviarCodigoDeDinheiro().catch(() => ({ ok: false, erro: "Sem conexão. Tente de novo." }));
+    setSalvando(false);
+    if (!r.ok) return setErro(r.erro ?? "Não foi possível enviar o código agora.");
+    setConfirmandoDoc(true);
+  }
+
+  async function confirmarDoc(codigo: string) {
+    setErro(null);
+    setSalvando(true);
+    const r = await salvarMeuDocumento(entradaDoc, codigo).catch(() => ({
       ok: false as const,
       error: "Sem conexão. Tente de novo.",
       documento: undefined,
     }));
     setSalvando(false);
     if (!r.ok) return setErro(r.error ?? "Não foi possível salvar.");
+    setConfirmandoDoc(false);
     if (r.documento) setDoc(r.documento);
     setOk(true);
   }
@@ -313,9 +339,20 @@ export function DocumentoPessoa() {
   async function salvarNota(v: boolean) {
     setErroNota(null);
     setSalvandoNota(true);
-    const r = await salvarMinhaNotaLocacao(v).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", documento: undefined }));
+    const r = await enviarCodigoDeDinheiro().catch(() => ({ ok: false, erro: "Sem conexão. Tente de novo." }));
+    setSalvandoNota(false);
+    if (!r.ok) return setErroNota(r.erro ?? "Não foi possível enviar o código agora.");
+    setNotaPendente(v);
+  }
+
+  async function confirmarNota(codigo: string) {
+    if (notaPendente === null) return;
+    setErroNota(null);
+    setSalvandoNota(true);
+    const r = await salvarMinhaNotaLocacao(notaPendente, codigo).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", documento: undefined }));
     setSalvandoNota(false);
     if (!r.ok) return setErroNota(r.error ?? "Não foi possível salvar.");
+    setNotaPendente(null);
     if (r.documento) setDoc(r.documento);
   }
 
@@ -382,6 +419,15 @@ export function DocumentoPessoa() {
             {pj && (
               <>
                 <PerguntaNotaLocacao valor={doc.emiteNotaLocacao} onChange={salvarNota} pendente={doc.faltaNotaLocacao} desabilitado={salvandoNota} />
+                {notaPendente !== null && (
+                  <ConfirmarComCodigo
+                    prefixo="nota-locacao"
+                    ocupado={salvandoNota}
+                    onConfirmar={(c) => void confirmarNota(c)}
+                    onOutroCodigo={() => void salvarNota(notaPendente)}
+                    onCancelar={() => setNotaPendente(null)}
+                  />
+                )}
                 {erroNota && (
                   <p role="alert" className="text-sm text-red-600 sm:col-span-2">
                     {erroNota}
@@ -408,6 +454,15 @@ export function DocumentoPessoa() {
               <p role="alert" className="mt-3 text-sm text-red-600">
                 {erro}
               </p>
+            )}
+            {confirmandoDoc && (
+              <ConfirmarComCodigo
+                prefixo="documento"
+                ocupado={salvando}
+                onConfirmar={(c) => void confirmarDoc(c)}
+                onOutroCodigo={() => void enviarCodigoDeDinheiro().catch(() => undefined)}
+                onCancelar={() => setConfirmandoDoc(false)}
+              />
             )}
             {ok && <p className="mt-3 text-sm text-forest">Documento salvo.</p>}
             <div className="mt-4">
@@ -542,7 +597,7 @@ export function ChangePassword() {
   }
 
   return (
-    <Panel title="Alterar senha" className="mt-6">
+    <Panel id="trocar-senha" title="Alterar senha" className="mt-6">
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <PwdField label="Senha atual" value={current} onChange={setCurrent} autoComplete="current-password" />
         <span className="hidden sm:block" />
@@ -647,6 +702,58 @@ export function SairDeTodosAparelhos() {
       >
         <LogOut className="h-4 w-4" /> {TEXTO_SAIR_DE_TODOS.titulo}
       </ConfirmarNaPagina>
+      {erro && (
+        <p role="alert" className="mt-3 text-sm text-red-600">
+          {erro}
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * Segurança F1 — "Fechar as outras sessões": os outros aparelhos saem (signOut com scope "others") e deixam de receber
+ * as notificações (os tokens deles saem antes, ainda com sessão); ESTE aparelho continua com a sessão aberta.
+ */
+export function FecharOutrasSessoes() {
+  const [erro, setErro] = useState<string | null>(null);
+  const [feito, setFeito] = useState(false);
+
+  async function fecharOutras() {
+    setErro(null);
+    setFeito(false);
+    const supabase = createClient();
+    if (!supabase) return;
+    // Cura da Pista 3 (#4714): o passo a passo e o resultado vêm de fecharOutrasSessoes (testada com dependências falsas).
+    const r = await fecharOutrasSessoes({
+      tokenDeste: () => localStorage.getItem("vn-push-token"),
+      removerDosOutros: removerPushTokensDosOutros,
+      signOut: (o) => supabase.auth.signOut(o),
+    });
+    if (r === "erro") {
+      setErro(TEXTO_FECHAR_OUTRAS.erro);
+      return;
+    }
+    setFeito(true);
+  }
+
+  return (
+    <Panel title={TEXTO_FECHAR_OUTRAS.titulo} className="mt-6">
+      <p className="text-sm text-muted">{TEXTO_FECHAR_OUTRAS.explicacao}</p>
+      <ConfirmarNaPagina
+        className="mt-4"
+        aviso={TEXTO_FECHAR_OUTRAS.aviso}
+        confirmar={TEXTO_FECHAR_OUTRAS.confirmar}
+        onConfirmar={fecharOutras}
+        testid="fechar-outras"
+      >
+        <LogOut className="h-4 w-4" /> {TEXTO_FECHAR_OUTRAS.titulo}
+      </ConfirmarNaPagina>
+      {feito && (
+        <p role="status" className="mt-3 text-sm text-ink" data-testid="fechar-outras-feito">
+          {TEXTO_FECHAR_OUTRAS.feito}
+        </p>
+      )}
       {erro && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {erro}

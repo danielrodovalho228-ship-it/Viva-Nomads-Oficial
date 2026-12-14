@@ -13,7 +13,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } 
 
 // Barra por papel (5 itens), conforme src/config/abas-painel.ts (MENUS-5: "Pedidos", "Estadia", "Interessados", "Contratos"); admin só não tem barra nas telas /admin (PAPEL-B).
 const ABAS_INQUILINO = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
-const ABAS_PROPRIETARIO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
+// Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+const ABAS_PROPRIETARIO = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
 
 function barraDoApp(page: Page) {
   return page.locator("nav.vn-tabbar");

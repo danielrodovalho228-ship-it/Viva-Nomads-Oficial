@@ -30,6 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/guia-fotos",
     "/precos",
     "/seguranca",
+    // Segurança F3c: A Viva nunca pede o seu código.
+    "/seguranca/codigo",
     "/ajuda",
     "/guias",
     ...GUIAS.map((g) => `/guias/${g.slug}`),

@@ -2,6 +2,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
+import { comCodigoDoEmail } from "../fixtures/confirmacao-dinheiro";
 
 /**
  * T31 — CADASTRO CONFIÁVEL (laboratório): CPF/CNPJ antes de aceitar, assinar e fechar.
@@ -119,11 +120,16 @@ test.describe("T31 — Cadastro confiável: documento da pessoa", () => {
     // CPF que já é de outra conta (uma persona do laboratório) → recusado.
     const { data: outro } = await adm().from("profiles").select("cpf").not("cpf", "is", null).neq("id", ids.dono!).limit(1).single();
     await secao.getByLabel("CPF").fill(outro!.cpf as string);
-    await secao.getByRole("button", { name: "Salvar documento" }).click();
+    // Segurança F2b: o CPF válido pede o código da confirmação extra; a duplicidade só aparece ao gravar.
+    await comCodigoDoEmail(secao, "documento", dono.email, () => secao.getByRole("button", { name: "Salvar documento" }).click());
     await expect(secao).toContainText("já está cadastrado em outra conta", { timeout: 15_000 });
 
     await secao.getByLabel("CPF").fill(CPF_DONO);
-    await secao.getByRole("button", { name: "Salvar documento" }).click();
+    // Código errado: nada gravado.
+    await comCodigoDoEmail(secao, "documento", dono.email, () => secao.getByRole("button", { name: "Salvar documento" }).click(), "000000");
+    await expect(secao).toContainText("Nada foi mudado", { timeout: 15_000 });
+    expect((await adm().from("profiles").select("cpf").eq("id", ids.dono!).single()).data!.cpf).toBeNull();
+    await comCodigoDoEmail(secao, "documento", dono.email, () => secao.getByTestId("documento-outro-codigo").click());
     await expect(page.getByTestId("documento-cadastrado")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("documento-cadastrado").getByLabel("CPF")).toHaveValue("***.982.247-**");
     expect((await adm().from("profiles").select("cpf").eq("id", ids.dono!).single()).data!.cpf).toBe("52998224725");

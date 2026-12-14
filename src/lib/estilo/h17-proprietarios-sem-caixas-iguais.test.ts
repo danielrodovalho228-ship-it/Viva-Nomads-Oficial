@@ -37,7 +37,9 @@ test("a fileira de 4 cartões de valor, na ordem: os 3 do mockup e o Endereço p
   const lista = [...cartoes.matchAll(/titulo: "([^"]+)",\s*texto:\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(lista, [
     ["Pedidos de moradia da sua cidade chegam até você", "Receba solicitações compatíveis perto do seu imóvel"],
-    ["Contrato digital e recibos automáticos", "Assine e envie tudo digitalmente, sem burocracia"],
+    // Asserção alterada (regra decidida pelo Gerente, 13/12/2026: o aluguel não é serviço e não tem nota fiscal; o documento
+    // de cada pagamento ao proprietário é o recibo de aluguel). O cartão nomeia o recibo de aluguel; guarda: anunciar-aluguel-guardas.
+    ["Contrato digital e recibo de aluguel", "Assine tudo digitalmente; cada pagamento confirmado gera o recibo de aluguel"],
     ["Você recebe direto, sem a Viva segurar o pagamento", "Transferência direto para sua conta, de forma segura"],
     // A frase decidida pelo coordenador (05/12, lida no código): pedir visita não exige candidatura; o endereço exato
     // aparece com a candidatura aceita ou com uma visita presencial confirmada.

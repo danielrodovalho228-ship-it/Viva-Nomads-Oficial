@@ -6,7 +6,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 /**
  * T431 — PERTO-A: a tela do "O que tem por perto". 390 e 1280, com prints.
  *   1. Cadastro, os três estados (a busca é simulada pela rota, para cada estado aparecer de propósito):
- *      carregando ("Procurando…"); achou (as 5 categorias, até 3 em cada, "Mostrar" ligado e "Está errado");
+ *      carregando ("Procurando…"); achou (E1434: as 8 categorias do mockup, até 3 em cada, "Mostrar" ligado e "Está errado");
  *      não achou ("Não achamos…" e "Adicionar um lugar", que abre o formulário do lugar).
  *   2. Desligar "Mostrar" marca o lugar como fora do anúncio.
  *   3. Página do imóvel: "O que tem por perto" agrupado por categoria, na ordem fixa, só com a distância calculada.
@@ -16,7 +16,8 @@ const L = (tipo: string, categoria: string, nome: string, distanciaM: number) =>
 const ACHADOS = [
   L("hospital", "saude", "Hospital Santa Clara (lab)", 900),
   L("farmacia", "saude", "Farmácia do Centro (lab)", 220),
-  L("academia", "saude", "Academia Movimento (lab)", 450),
+  // E1434: a academia é de Corpo e bem-estar (a busca já responde assim; a tela também a tira da Saúde pelo tipo).
+  L("academia", "bem_estar", "Academia Movimento (lab)", 450),
   L("universidade", "educacao", "Universidade Federal (lab)", 1400),
   L("escola", "educacao", "Escola Estadual (lab)", 600),
   L("coworking", "trabalho", "Coworking Praça (lab)", 750),
@@ -65,7 +66,7 @@ test.describe("T431 — PERTO-A: O que tem por perto", () => {
   }
 
   for (const w of [390, 1280]) {
-    test(`1. a ${w} px: carregando, achou (5 categorias, até 3) e não achou`, async ({ browser }) => {
+    test(`1. a ${w} px: carregando, achou (as 8 categorias do E1434, até 3) e não achou`, async ({ browser }) => {
       // Carregando: a rota segura a resposta até o print.
       let soltar: () => void = () => {};
       const espera = new Promise<void>((ok) => (soltar = ok));
@@ -80,13 +81,15 @@ test.describe("T431 — PERTO-A: O que tem por perto", () => {
       await printBloco(p, "carregando", w);
       soltar();
 
-      // Achou: as 5 categorias na ordem, até 3 por categoria, "Mostrar" ligado, "Está errado" em cada um (rascunho salvo).
+      // Achou (E1434): as 8 categorias do mockup na ordem, até 3 por categoria, "Mostrar" ligado, "Está errado" em cada um.
       await expect(bloco).toHaveAttribute("data-estado", "achou", { timeout: 20_000 });
-      for (const [c, n] of [["saude", 3], ["educacao", 2], ["trabalho", 1], ["mercado", 1], ["transporte", 1]] as const) {
+      const qtd = [["saude", 2], ["educacao", 2], ["mercado", 1], ["comer_beber", 0], ["bem_estar", 1], ["trabalho", 1], ["transporte", 1], ["lazer", 0]] as const;
+      for (const [c, n] of qtd) {
         await expect(p.getByTestId(`proximidades-cat-${c}`), c).toHaveAttribute("data-qtd", String(n));
       }
       const ordem = await bloco.locator("[data-testid^='proximidades-cat-']").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-      expect(ordem).toEqual(["saude", "educacao", "trabalho", "mercado", "transporte"].map((c) => `proximidades-cat-${c}`));
+      expect(ordem).toEqual(qtd.map(([c]) => `proximidades-cat-${c}`));
+      await expect(p.getByTestId("proximidades-cat-lazer")).toContainText("Nada achado nesta categoria.");
       const itens = bloco.getByTestId("proximidade-item");
       await expect(itens).toHaveCount(8);
       for (const i of await itens.all()) await expect(i.getByTestId("proximidade-mostrar")).toHaveAttribute("aria-checked", "true");
@@ -113,7 +116,7 @@ test.describe("T431 — PERTO-A: O que tem por perto", () => {
       await academia.getByTestId("proximidade-mostrar").click();
       await academia.getByTestId("proximidade-ocultar-confirmar").click();
       await expect(academia).toHaveAttribute("data-mostrar", "0");
-      await expect(academia.getByTestId("proximidade-distancia")).toContainText("não aparece no anúncio");
+      await expect(academia.getByTestId("proximidade-distancia")).toContainText("desligado, não aparece");
       await p.context().close();
 
       // Não achou: mensagem + "Adicionar um lugar", que abre o formulário.
