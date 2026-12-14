@@ -203,8 +203,16 @@ const TITULOS_APP: [RegExp, string][] = [
  * DO PAPEL de quem está nela — o mesmo endereço pode ter nomes diferentes por papel (/dashboard/contratos: "Contrato"
  * para o morador, "Contratos" para o dono). Sem as abas do papel, vale a lista por endereço.
  */
+/**
+ * E1425 (tela 7, decisão do Gerente de 13/12/2026): a tela com nome próprio do mockup, que vale por cima do nome da aba.
+ * A aba do dono segue "Anúncios" (Dúvidas do #4738); a faixa e o H1 dizem "Meus imóveis". Só esta rota.
+ */
+const TITULO_DA_TELA_SOBRE_A_ABA: Readonly<Record<string, string>> = { "/dashboard/imoveis": "Meus imóveis" };
+
 export function tituloDaTelaApp(pathname: string, abas?: readonly AbaPainel[]): string {
   const p = pathname.replace(/\/+$/, "") || "/";
+  const proprio = TITULO_DA_TELA_SOBRE_A_ABA[p];
+  if (proprio) return proprio;
   const daAba = (abas ?? []).flatMap((a) => (a.subabas?.length ? a.subabas : [a])).find((i) => !i.href.includes("#") && i.href.split("?")[0] === p);
   if (daAba && p !== "/dashboard") return daAba.rotulo;
   for (const [re, t] of TITULOS_APP) if (re.test(pathname)) return t;
