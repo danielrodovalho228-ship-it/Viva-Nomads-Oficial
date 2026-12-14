@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  avisoAnuncioIncompleto,
   lembreteDeSaida,
   pedirAvaliacao,
   avisarRenovacao,
@@ -12,18 +11,12 @@ import {
   modoSimulado,
 } from "./regras.ts";
 
-test("rascunho parado (Prompt 50): um aviso a partir do 3º dia; antes, nada", () => {
-  const hoje = "2026-10-20";
-  assert.equal(avisoAnuncioIncompleto("2026-10-19T15:00:00Z", hoje), null);
-  assert.equal(avisoAnuncioIncompleto("2026-10-18T15:00:00Z", hoje), null);
-  assert.equal(avisoAnuncioIncompleto("2026-10-17T15:00:00Z", hoje), 3);
-  assert.equal(avisoAnuncioIncompleto("2026-10-10T15:00:00Z", hoje), 3); // a chave de envio garante 1×
-  assert.equal(avisoAnuncioIncompleto("2026-10-20T15:00:00Z", hoje), null);
-});
-
-test("a data do rascunho conta em Brasília (02h UTC ainda é o dia anterior)", () => {
+// Asserção alterada (E1486 peça 3, 14/12): o aviso do rascunho parado saiu daqui; a regra é a do lembrete único do E1486 (24 h desde a última
+// gravação, lembretes/lembrete-rascunho.ts). Antes: a partir do 3.º dia, pela data de criação em Brasília.
+test("rascunho parado: a regra saiu daqui para o lembrete do E1486 (24 h); a data em Brasília continua", async () => {
+  const r = await import("./regras.ts");
+  assert.equal("avisoAnuncioIncompleto" in r, false);
   assert.equal(dataEmBrasilia("2026-10-19T02:00:00Z"), "2026-10-18");
-  assert.equal(avisoAnuncioIncompleto("2026-10-19T02:00:00Z", "2026-10-21"), 3);
 });
 
 test("saída 3 dias antes, avaliação 1 dia depois, renovação 15 dias antes", () => {

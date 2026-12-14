@@ -1,7 +1,7 @@
 /* Roda: node --test src/lib/lembretes/regras.test.ts — Prompt 50: lembretes honestos e o silêncio 22h–7h. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chamadoForaDaPromessa, emSilencio, estadoDoChamado, parceiroSemResposta, proximoEnvioPermitido, rascunhoParado, textoRascunho, verificacaoParada } from "./regras.ts";
+import { chamadoForaDaPromessa, emSilencio, estadoDoChamado, parceiroSemResposta, proximoEnvioPermitido, verificacaoParada } from "./regras.ts";
 import { MOTIVOS_VERIFICACAO, motivoDaReprovacao, proximaAcaoVerificacao } from "../../config/verificacao-motivos.ts";
 
 const brt = (iso: string) => new Date(`${iso}-03:00`);
@@ -22,12 +22,15 @@ test("silêncio das 22h às 7h (Brasília) e a próxima saída", () => {
   }
 });
 
-test("rascunho parado 3 dias; texto com os passos", () => {
-  assert.equal(rascunhoParado("2026-10-20T12:00:00Z", new Date("2026-10-23T11:59:00Z")), false);
-  assert.equal(rascunhoParado("2026-10-20T12:00:00Z", new Date("2026-10-23T12:00:00Z")), true);
-  assert.equal(textoRascunho(3, "Studio Centro"), "Faltam 3 passos para publicar Studio Centro");
-  assert.equal(textoRascunho(1, "Studio Centro"), "Falta 1 passo para publicar Studio Centro");
-  assert.equal(textoRascunho(2, " "), "Faltam 2 passos para publicar seu imóvel");
+// Asserção alterada (E1486 peça 3, 14/12): o rascunho parado é o lembrete único do E1486, 24 h depois da última gravação, com o texto do
+// mockup (lembrete-rascunho.ts, trava e1486-lembrete-rascunho.test.ts). Antes: 3 dias e "Faltam N passos para publicar X".
+test("rascunho parado: a regra única é a do lembrete do E1486 (24 h), não os 3 dias de antes", async () => {
+  const r = await import("./regras.ts");
+  assert.equal("rascunhoParado" in r, false);
+  assert.equal("textoRascunho" in r, false);
+  const { lembreteRascunhoDevido } = await import("./lembrete-rascunho.ts");
+  assert.equal(lembreteRascunhoDevido("2026-10-20T12:00:00Z", new Date("2026-10-21T11:59:00Z")), false);
+  assert.equal(lembreteRascunhoDevido("2026-10-20T12:00:00Z", new Date("2026-10-21T12:00:00Z")), true);
 });
 
 // E791 (vigia, 12/11/2026): o alerta à equipe usa o MESMO prazo público da parceria (PRAZO_RESPOSTA_PARCERIA, 7 dias); antes, 1 dia útil.

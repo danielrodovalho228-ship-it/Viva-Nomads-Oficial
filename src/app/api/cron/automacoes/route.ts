@@ -17,7 +17,6 @@ import { blocoDados } from "@/lib/notifications/modelo-email";
 import { escaparHtml } from "@/lib/escapar-html";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import {
-  avisoAnuncioIncompleto,
   avisarRenovacao,
   chaveEnvio,
   detalheAutomacao,
@@ -52,11 +51,14 @@ import { avisosDeRemedicao } from "@/lib/internet-medida-servidor";
 import { lembretesDoFunil } from "@/lib/lembretes/servidor";
 import { lembretesDeBloco } from "@/lib/estadia/lembrete-bloco-servidor";
 import { expirarVisitasVencidas, vesperasDasVisitas } from "@/lib/visitas/avisos-servidor";
-import { acaoDoPasso, emSilencio, linhaOutrosRascunhos, rascunhosPorDono, textoRascunho } from "@/lib/lembretes/regras";
+import { emSilencio, linhaOutrosRascunhos, rascunhosPorDono } from "@/lib/lembretes/regras";
+import { etapasQueFaltam, htmlLembreteRascunho, lembreteRascunhoDevido, linhaEtapasQueFaltam, textoLembreteRascunho } from "@/lib/lembretes/lembrete-rascunho";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
+import { SITE_URL } from "@/lib/site";
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 // E1425: o nome do rascunho pela regra única (assunto, texto e a lista dos outros rascunhos do e-mail).
 import { nomeDoRascunho } from "@/lib/anuncio/cartao-rascunho";
-import { checklistAnuncio, prontidaoAnuncio } from "@/lib/anuncio/prontidao";
+import { hrefRetomarRascunho, prontidaoAnuncio } from "@/lib/anuncio/prontidao";
 import type { DadosDaDecisao } from "@/lib/notifications/regra-push";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 
@@ -113,18 +115,20 @@ export async function GET(request: Request) {
   const dia = (n: number) => new Date(Date.parse(hoje) + n * 86_400_000).toISOString().slice(0, 10);
   const alvos: Alvo[] = [];
 
-  // 1) Rascunho de imóvel parado há 3 dias → proprietário (Prompt 50): UM e-mail "Faltam N passos para publicar
-  // [título]", com o botão para o passo exato; a chave de envio garante 1× por rascunho. Nunca no silêncio 22h–7h.
+  // 1) Rascunho de imóvel parado há 24 h (desde a última gravação) → proprietário (E1486 peça 3, mockup aprovado): o
+  // lembrete único, com o cartão do rascunho e o botão para o passo exato; a chave de envio garante 1× por rascunho (a
+  // mesma chave de antes: um rascunho já avisado não recebe outro). Nunca no silêncio 22h–7h.
+  const agoraRascunho = new Date();
   const { data: rascunhos } = await admin
     .from("properties")
-    .select("id, owner_id, title, created_at")
+    .select("id, owner_id, title, created_at, updated_at")
     .eq("status", "draft")
     .gte("created_at", `${dia(-30)}T00:00:00Z`)
     .limit(500);
   // E203: no máximo 1 e-mail de rascunho por dono por dia. Rascunhos já avisados (chave de envio) saem antes; dos que
   // sobram, o mais recente vai no assunto e no botão e os outros entram na linha "Você também tem…" (e ficam marcados).
   const candidatos = (emSilencio(new Date()) ? [] : (rascunhos ?? []))
-    .filter((p) => p.owner_id && avisoAnuncioIncompleto(p.created_at as string, hoje))
+    .filter((p) => p.owner_id && lembreteRascunhoDevido((p.updated_at ?? p.created_at) as string, agoraRascunho))
     .map((p) => ({ id: p.id as string, ownerId: p.owner_id as string, titulo: nomeDoRascunho(p.title as string | null, p.created_at as string), criadoEm: p.created_at as string, chave: chaveEnvio("anuncio_incompleto", p.id as string, p.owner_id as string, "3") }));
   // Chave do dia por dono: uma 2ª rodada no mesmo dia (manual + agendada) não manda outro e-mail de rascunho.
   const chaveDoDia = (ownerId: string) => chaveEnvio("anuncio_incompleto", `dia-${hoje}`, ownerId);
@@ -136,22 +140,26 @@ export async function GET(request: Request) {
   }
   const pendentes = candidatos.filter((c) => !jaAvisados.has(c.chave) && !jaAvisados.has(chaveDoDia(c.ownerId)));
   for (const { principal, outros } of rascunhosPorDono(pendentes)) {
-    const dias = 3;
     const fatos = (await fatosDosImoveis(admin, principal.ownerId, [principal.id]).catch(() => new Map())).get(principal.id);
-    const lista = fatos ? checklistAnuncio(prontidaoAnuncio(fatos), principal.id) : null;
-    const faltam = (lista?.itens ?? []).filter((i) => !i.ok);
-    const outrosTexto = linhaOutrosRascunhos(outros.map((o) => o.titulo));
+    const prontidao = fatos ? prontidaoAnuncio(fatos) : null;
+    const dados = {
+      siteUrl: SITE_URL,
+      titulo: principal.titulo,
+      linha: linhaEtapasQueFaltam(etapasQueFaltam(prontidao ? pendenciasParaPublicar(prontidao) : { etapas: [] })),
+      // O destino único de "Continuar de onde parou" (o 1.º passo que falta).
+      href: hrefRetomarRascunho(prontidao, principal.id),
+      outros: linhaOutrosRascunhos(outros.map((o) => o.titulo)),
+    };
     alvos.push({
       tipo: "anuncio_incompleto",
       usuarioId: principal.ownerId,
       refId: principal.id,
       imovelId: principal.id,
-      variante: String(dias),
-      url: lista?.proximo?.href ?? `/dashboard/imoveis/novo?draft=${encodeURIComponent(principal.id)}`,
-      subject: faltam.length ? textoRascunho(faltam.length, principal.titulo) : undefined,
-      // O botão nomeia o PRÓXIMO passo como ação ("Preencher o endereço"), não o rótulo do item.
-      ctaLabel: lista?.proximo ? acaoDoPasso(lista.proximo) : undefined,
-      detalhe: [detalheAutomacao("anuncio_incompleto", { imovel: principal.titulo || undefined, dias, faltam: faltam.map((i) => acaoDoPasso(i)) }), outrosTexto].filter(Boolean).join(" "),
+      variante: "3",
+      url: dados.href,
+      // O botão "Continuar o anúncio" vai no cartão (detailsHtml), na ordem do mockup.
+      detailsHtml: htmlLembreteRascunho(dados),
+      detalhe: textoLembreteRascunho(dados),
       // Os outros rascunhos do mesmo dono já foram citados: marcados como avisados (não viram e-mail próprio amanhã).
       depois: async () =>
         admin
