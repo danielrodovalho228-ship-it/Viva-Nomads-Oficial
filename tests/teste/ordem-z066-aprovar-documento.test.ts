@@ -141,8 +141,8 @@ test("o workflow: o passo corre só quando pedido (aprovar_documento_z066) e, en
   for (const nome of ["O Auth do projeto de testes", "A semente", "O segredo do TOTP da equipe", "Instalar o Chromium do Playwright", "Assinar a estadia da Z-067"]) {
     const i = wf.indexOf(`- name: ${nome}`);
     assert.ok(i >= 0, nome);
-    // ASSERÇÃO ALTERADA (junção com o #4752, T-DOC, Gerente 14/12): antes `if: ${{ !inputs.aprovar_documento_z066 }}`.
-    // Com o segundo passo isolado (documento_pendente_t9), a semente só corre com os dois desligados.
+    // ASSERÇÃO ALTERADA (junção Pista 3 com o T-DOC, 14/12): antes "!inputs.aprovar_documento_z066"; a semente fica de
+    // fora também com documento_pendente_t9.
     assert.match(wf.slice(i, i + 200), /if: \$\{\{ !inputs\.aprovar_documento_z066 && !inputs\.documento_pendente_t9 \}\}/, nome);
   }
 });
