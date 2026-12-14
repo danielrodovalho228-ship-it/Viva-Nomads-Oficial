@@ -28,6 +28,8 @@ const VISTORIA_APROVADA: Record<string, string[]> = {
   "src/lib/atendimento/faq.ts": ["(recibo, contrato, laudo, vistoria do imóvel)"],
   // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a única "vistoria" aceite aqui.
   "src/lib/seo/llms.ts": ["Caução, vistoria de entrada, bairro e documentos"],
+  // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").
+  "src/lib/faixas.ts": ["A devolução acontece no fim, depois da vistoria de saída."],
 };
 
 for (const arq of ARQUIVOS) {

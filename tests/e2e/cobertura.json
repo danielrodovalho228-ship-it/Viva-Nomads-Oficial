@@ -656,7 +656,8 @@
         "t1423-varredura-bloco497",
         "t1448-varredura-bloco514",
         "t1645-reprovas-e916-e915-e887-e931",
-        "t1677-p078-escada-sem-gestor"
+        "t1677-p078-escada-sem-gestor",
+        "t2476-seguranca-f3b-celular-e-identidade"
       ]
     },
     "/ajuda/fale-com-a-viva": {
@@ -1411,7 +1412,8 @@
         "t608-e174-vinculo-pela-tela",
         "t1411-varredura-bloco489",
         "t1439-varredura-bloco506",
-        "t1461-varredura-bloco523"
+        "t1461-varredura-bloco523",
+        "t2476-seguranca-f3b-celular-e-identidade"
       ]
     },
     "/dashboard/contratos": {
@@ -3136,7 +3138,16 @@
         "t1405-varredura-bloco483",
         "t1426-varredura-bloco500",
         "t1451-varredura-bloco517",
-        "t1457-c10-c7-seguranca-e-botao-na-dobra"
+        "t1457-c10-c7-seguranca-e-botao-na-dobra",
+        "t2477-seguranca-f3c-nunca-pede-codigo"
+      ]
+    },
+    "/seguranca/codigo": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2477-seguranca-f3c-nunca-pede-codigo"
       ]
     },
     "/simulacao": {
@@ -4866,6 +4877,42 @@
       ],
       "specs": []
     },
+    "src/lib/data/aparelho-novo-actions.ts#meusAlertasDeAparelho": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#minhaTravaDeDinheiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#registrarEntrada": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#responderAlerta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
     "src/lib/data/avatar-actions.ts#setMyAvatarPath": {
       "personas": [
         "inquilino",
@@ -5237,6 +5284,14 @@
       ],
       "specs": [
         "t85-conferencia-entrada-saida"
+      ]
+    },
+    "src/lib/data/confirmacao-dinheiro-actions.ts#enviarCodigoDeDinheiro": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t362-perfil-avaliacoes-pix"
       ]
     },
     "src/lib/data/conforto-actions.ts#agirNaPendencia": {
@@ -6890,6 +6945,13 @@
       ],
       "specs": []
     },
+    "src/lib/data/push-actions.ts#removerPushTokensDosOutros": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/push-actions.ts#removerTodosPushTokens": {
       "personas": [
         "inquilino",
@@ -7008,6 +7070,20 @@
     "src/lib/data/servicos-morador-actions.ts#pedidosServicoAdmin": {
       "personas": [
         "admin"
+      ],
+      "specs": []
+    },
+    "src/lib/data/sessoes-actions.ts#fecharSessao": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/sessoes-actions.ts#minhasSessoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
       ],
       "specs": []
     },

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GUIAS, artigoGuia, guiaPorSlug, textoDoGuia } from "./guias.ts";
 import { semFraseDaCaucao } from "../varredura-texto.ts";
+import { CAUCAO_REGRA_PUBLICA } from "../faixas.ts";
 
 const SUFIXO = " · Viva Nomads";
 
@@ -23,8 +24,10 @@ test("#1438f18d: título com a marca <= 60 e descrição preenchida", () => {
 test("#1438f18d: regras de texto (sem temporada, vistoria, aluguel, comissão, corretagem…)", () => {
   for (const g of GUIAS) {
     const t = textoDoGuia(g);
-    // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a única "vistoria" aceite aqui.
-    assert.doesNotMatch((t).replace(/[Vv]istoria de entrada/g, ""), /temporada|vistoria|comiss|corretag|intermedia|art\.? ?48/i, g.slug);
+    // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").
+    // A frase única da regra da Caução (CAUCAO_REGRA_PUBLICA) é uma "vistoria" aceite nos guias; solta, continua barrada.
+    // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a outra "vistoria" aceite aqui.
+    assert.doesNotMatch(t.split(CAUCAO_REGRA_PUBLICA).join("").replace(/[Vv]istoria de entrada/g, ""), /temporada|vistoria|comiss|corretag|intermedia|art\.? ?48/i, g.slug);
     // “aluguel” só vem da frase única da regra da Caução (exceção nomeada E1119, semFraseDaCaucao); solto, não.
     assert.doesNotMatch(semFraseDaCaucao(t), /alugu?[eé]|alugar/i, g.slug);
     assert.doesNotMatch(t, /garantia/i, g.slug);
