@@ -232,10 +232,45 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
     await abrirMenu(p);
     await expect(painelDoMenu(p).getByTestId("mu-versao")).toHaveText("9.8.7");
-    // As Configurações leem o mesmo User-Agent no servidor. (Hoje a rota ainda não está em ROTAS_APP: dentro do app abre
-    // por cima o aviso "Esta parte fica no site" — relatado ao Gerente; a página por baixo já diz a versão do app.)
+    // As Configurações leem o mesmo User-Agent no servidor (e, desde a ordem de 14/12, são tela do app: sem o aviso).
     await p.goto("/dashboard/configuracoes", { waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("config-versao")).toHaveText("Versão 9.8.7", { timeout: 30_000 });
+    await ctx.close();
+  });
+
+  // Ordem do Gerente (14/12): as quatro telas do fim ficam em ROTAS_APP. Dentro do app, tocadas no menu, abrem a tela —
+  // não o aviso "Esta parte fica no site" — e o Sair sai de verdade.
+  test("390 px — dentro do app, as telas 15 a 18 abrem pelo menu sem o aviso de site, e o Sair sai (ROTAS_APP)", async ({ browser }) => {
+    const ctx = await browser.newContext({ userAgent: `${devicesUA()} VivaNomadsApp/9.8.7 (expo)`, viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await entrarNaPagina(p, dono.email, senha);
+    const aviso = p.getByRole("dialog", { name: "Esta parte fica no site" });
+    const telas = [
+      ["/dashboard/fale-com-a-viva", "tela-fale"],
+      ["/dashboard/avalie-o-aplicativo", "tela-avalie"],
+      ["/dashboard/configuracoes", "tela-configuracoes"],
+    ] as const;
+    for (const [rota, id] of telas) {
+      await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
+      await abrirMenu(p);
+      await destinoDoMenu(p, rota).click();
+      await expect(p).toHaveURL(new RegExp(`${rota}$`), { timeout: 30_000 });
+      await expect(p.getByTestId(id), rota).toBeVisible({ timeout: 30_000 });
+      await p.waitForLoadState("networkidle").catch(() => undefined);
+      await expect(aviso, `${rota}: sem o aviso de site`).toHaveCount(0);
+    }
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
+    await abrirMenu(p);
+    await painelDoMenu(p).getByTestId("mu-sair").click();
+    await expect(p.getByTestId("tela-sair")).toBeVisible({ timeout: 30_000 });
+    await p.waitForLoadState("networkidle").catch(() => undefined);
+    await expect(aviso, "Sair: sem o aviso de site").toHaveCount(0);
+    await p.getByTestId("sair-confirmar").click();
+    await expect(p).toHaveURL((u) => !u.pathname.startsWith("/dashboard"), { timeout: 30_000 });
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(p).toHaveURL(/\/(auth|app)/, { timeout: 30_000 });
     await ctx.close();
   });
 
