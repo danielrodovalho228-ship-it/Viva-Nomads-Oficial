@@ -207,9 +207,9 @@ async function contaNoMenu(page: Page) {
   // grupo Conta continua no ≡.
   await abrirConta(page);
   await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toBeVisible();
-  // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Ver perfil" cai na tela 1 do mapa, o perfil
-  // público (/dashboard/conta/perfil-publico); a foto da faixa segue no Perfil da Conta.
-  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toHaveAttribute("href", "/dashboard/conta/perfil-publico");
+  // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, "Ver perfil" ia ao perfil público
+  // (/dashboard/conta/perfil-publico); agora cai no mesmo destino da foto da faixa, o Perfil.
+  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toHaveAttribute("href", "/dashboard/conta/perfil");
   await page.keyboard.press("Escape");
 }
 

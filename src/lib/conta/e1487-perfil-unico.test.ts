@@ -34,3 +34,12 @@ test("E1487 P3. o Perfil abre com o bloco 'Como os outros veem você' e a ediç�
   assert.match(comp, /\{TITULO_COMO_TE_VEEM\}/);
   assert.match(comp, /<SeuPerfilPublico \/>/, "o espelho que já existe, sem outro desenho");
 });
+
+test("E1487 P4. o endereço antigo redireciona no servidor (proxy, E798), antes de desenhar, com ou sem login", async () => {
+  const { redirecionamentoDaConta } = await import("./redirecionar-no-servidor.ts");
+  const sp = new URLSearchParams();
+  for (const tela of ["larga", "estreita", undefined]) {
+    assert.equal(redirecionamentoDaConta("/dashboard/conta/perfil-publico", sp, tela), HREF_PERFIL_COMO_TE_VEEM);
+    assert.equal(redirecionamentoDaConta("/dashboard/conta/perfil-publico/", sp, tela), HREF_PERFIL_COMO_TE_VEEM);
+  }
+});

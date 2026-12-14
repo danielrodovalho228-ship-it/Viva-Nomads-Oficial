@@ -72,7 +72,8 @@ test.describe("T1662 — E744: endereços da Conta sem sessão", () => {
       const page = await visitante(browser, t);
       const casos = [
         { rota: "/dashboard/conta", destino: "/dashboard/conta" },
-        ...ENDERECOS_DA_CONTA.map((e) => ({ rota: e.rota, destino: e.destino })),
+        // E1487: a âncora (#como-os-outros-veem) não chega ao servidor; o destino guardado é o endereço sem ela.
+        ...ENDERECOS_DA_CONTA.map((e) => ({ rota: e.rota, destino: e.destino.split("#")[0] })),
         { rota: SECAO_INEXISTENTE, destino: SECAO_INEXISTENTE },
         // A consulta vai junto (o portão do admin manda ativar as duas etapas com ?obrigatorio=admin&redirect=/admin).
         { rota: "/dashboard/conta/seguranca?obrigatorio=admin&redirect=%2Fadmin", destino: "/dashboard/conta/seguranca?obrigatorio=admin&redirect=%2Fadmin" },

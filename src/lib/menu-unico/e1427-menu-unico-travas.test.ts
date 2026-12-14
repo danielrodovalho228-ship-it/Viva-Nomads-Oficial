@@ -102,7 +102,10 @@ test("construção: a barra de baixo só com os botões de trabalho — sem aba 
 test("2. nenhum destino em dois sítios do menu (todas as combinações de papéis)", () => {
   for (const c of contas()) {
     const d = destinosDoMenu(menuUnico(c));
-    assert.ok(!d.includes(HREF_VISAO_GERAL), "nenhuma Visão geral sem papel");
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): as Visões gerais com ?modo= saíram; o Início único leva ao endereço do
+    // Início, sem papel, uma vez só. Antes: "nenhuma Visão geral sem papel" (!d.includes(HREF_VISAO_GERAL)).
+    assert.equal(d.filter((h) => h === HREF_VISAO_GERAL).length, 1, "o Início único");
+    assert.ok(!d.some((h) => /[?&]modo=/.test(h)), "nenhum destino com ?modo=");
     const repetidos = d.filter((h, i) => d.indexOf(h) !== i);
     assert.deepEqual(repetidos, [], JSON.stringify(c));
   }
@@ -162,15 +165,20 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
     // Asserção alterada (E1427 produção, Gerente 12/12: o Daniel aprovou os mockups): os nomes da Conta são os do mockup
     // e os destinos os do mapa (telas 10 a 13; e1427-producao-ligacoes); Configurações é a tela 17, não a página da Conta.
     // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): na ordem do mockup, com o nome da página que abre.
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12: "depois Conta e Ajuda; Sair por fim"): as Configurações (tela 17) entram
+    // na Conta, no fim; antes eram um item solto depois da Conta.
     assert.deepEqual(conta.filhos!.map((f) => [f.rotulo, f.href]), [
       ["Pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
       ["Notificações", "/dashboard/notificacoes"],
       ["Segurança e verificações", "/dashboard/conta/documentos-e-verificacao"],
       ["Dados", "/dashboard/conta/dados-fiscais"],
+      ["Configurações", "/dashboard/configuracoes"],
     ]);
-    assert.ok(m.itens.some((i) => i.id === "configuracoes" && i.href === "/dashboard/configuracoes"));
-    // Sem "Ver como": os dois grupos de ferramentas para toda a conta.
-    assert.ok(m.itens.some((i) => i.id === "ferramentas-morador") && m.itens.some((i) => i.id === "ferramentas-proprietario"), JSON.stringify(c));
+    // ASSERÇÃO ALTERADA (E1487): sem "Ver como" e só os grupos dos papéis da conta. Saíram "Ferramentas do morador" e
+    // "Ferramentas do proprietário"; todo o mundo tem Minha moradia e Mensagens e Ferramentas; o dono, os seus dois grupos.
+    assert.ok(m.itens.some((i) => i.id === "moradia") && m.itens.some((i) => i.id === "mensagens-ferramentas"), JSON.stringify(c));
+    assert.equal(m.itens.some((i) => i.id === "imoveis"), c.proprietario, JSON.stringify(c));
+    assert.ok(!m.itens.some((i) => i.id === "ferramentas-morador" || i.id === "ferramentas-proprietario"), JSON.stringify(c));
   }
   for (const abas of [ABAS_MORADOR, ABAS_PROPRIETARIO, ABAS_PARCEIRO]) {
     assert.equal(abas.length, 5);
@@ -181,42 +189,37 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
   assert.match(fonteSemComentarios(ler(CASCA)), /const barra = papel \? ABAS_POR_PAPEL\[papel\] : \[\];/);
 });
 
-test("E1427 atualizado: a lista do mockup de 12/12, na ordem, com a marca de saída onde ele a tem, e a versão no fim", () => {
+// ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, "Definindo o destino dos itens do menu"): a lista de 12/12
+// (Pedidos de moradia, Ferramentas do morador, Ferramentas do proprietário, Editar anúncio, Meus imóveis, Imóveis
+// favoritos, Buscas salvas, Conta, Anuncie, Fale, Avalie, Configurações; cartão "Ver perfil" em /perfil-publico) dá lugar
+// à v3.1: Início único, os grupos lidos de menu-por-papel.ts, Conta e Ajuda, Sair por fim; o cartão no Perfil (o mesmo
+// destino da foto). Os destinos são os mesmos do mapa; mudam os grupos onde moram.
+test("E1487 (v3.1): a lista na ordem, com a marca de saída onde o mockup a tem, e a versão no fim", () => {
   const paulo = menuUnico({ morador: true, proprietario: true, avaliador: false, equipe: false, estadiaAtiva: true, imoveisAtivos: 3, indicacoes: false });
   const marca = (i: { rotulo: string; saida?: boolean }) => `${i.rotulo}${i.saida ? " ↗" : ""}`;
-  assert.deepEqual(paulo.itens.map(marca), [
-    "Pedidos de moradia ↗",
-    "Ferramentas do morador",
-    "Ferramentas do proprietário",
-    "Editar anúncio",
-    "Meus imóveis",
-    "Imóveis favoritos",
-    "Buscas salvas",
-    "Conta",
-    "Anuncie o seu imóvel ↗",
-    "Fale com a Viva ↗",
-    "Avalie o aplicativo ↗",
-    "Configurações",
-  ]);
+  assert.deepEqual(paulo.itens.map(marca), ["Início", "Minha moradia", "Meus imóveis", "Contratos e dinheiro", "Mensagens e Ferramentas", "Conta", "Ajuda"]);
   const grupo = (id: string) => paulo.itens.find((i) => i.id === id)!.filhos!.map(marca);
-  assert.deepEqual(grupo("ferramentas-proprietario"), ["Visão geral", "Todas as ferramentas", "Ganhos", "Simulador do imóvel", "Análise da carteira", "Contratos e blocos ↗", "Recibos e documentos ↗", "Agenda e calendário"]);
-  assert.deepEqual(grupo("ferramentas-morador"), ["Visão geral", "Meus pedidos", "A minha estadia", "Chamados", "As minhas verificações"]);
-  // Asserção alterada (E1427 produção, Gerente 12/12): os nomes do mockup na Conta; o cartão "Ver perfil" leva ao perfil
-  // como os outros o veem (tela 1), não ao Perfil para editar (esse fica na foto da faixa).
-  // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): o nome da página que cada folha abre.
-  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Segurança e verificações", "Dados"]);
+  assert.deepEqual(grupo("moradia"), ["Meus pedidos", "A minha estadia", "Chamados", "As minhas verificações", "Imóveis favoritos", "Buscas salvas"]);
+  assert.deepEqual(grupo("imoveis"), ["Pedidos de moradia ↗", "Meus imóveis", "Editar anúncio", "Anuncie o seu imóvel ↗"]);
+  assert.deepEqual(grupo("dinheiro"), ["Contratos e blocos ↗", "Ganhos", "Recibos e documentos ↗"]);
+  assert.deepEqual(grupo("mensagens-ferramentas"), ["Mensagens", "Todas as ferramentas", "Simulador do imóvel", "Análise da carteira", "Agenda e calendário"]);
+  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Segurança e verificações", "Dados", "Configurações"]);
+  assert.deepEqual(grupo("ajuda"), ["Fale com a Viva ↗", "Avalie o aplicativo ↗"]);
   assert.equal(paulo.sair.rotulo, "Sair");
-  assert.equal(paulo.perfil, "/dashboard/conta/perfil-publico");
+  assert.equal(paulo.perfil, "/dashboard/conta/perfil");
   // A versão é a do site.
   assert.equal(paulo.versao, VERSAO_DA_VIVA);
   assert.equal(JSON.parse(ler("package.json")).version, VERSAO_DA_VIVA, "a versão do menu anda com a do package.json");
   // Asserção alterada (E1427 produção, Gerente 12/12): Editar anúncio aparece a todo proprietário e leva à tela 6
   // (escolher a casa); antes só com um anúncio, direto ao editor dele. Meus imóveis só para o dono.
-  assert.equal(paulo.itens.find((i) => i.id === "editar-anuncio")!.href, "/dashboard/imoveis/editar");
+  // E1487: dentro de Meus imóveis.
+  assert.equal(paulo.itens.find((i) => i.id === "imoveis")!.filhos!.find((f) => f.id === "editar-anuncio")!.href, "/dashboard/imoveis/editar");
   const morador = menuUnico({ morador: true, proprietario: false, avaliador: false, equipe: false, estadiaAtiva: false, imoveisAtivos: 0, indicacoes: false });
-  assert.ok(!morador.itens.some((i) => i.id === "meus-imoveis" || i.id === "editar-anuncio"));
+  assert.ok(!morador.itens.some((i) => i.id === "imoveis" || i.id === "dinheiro"));
+  // Quem ainda não anunciou: "Anuncie o seu imóvel" solto, antes da Conta.
+  assert.deepEqual(morador.itens.map(marca), ["Início", "Minha moradia", "Mensagens e Ferramentas", "Anuncie o seu imóvel ↗", "Conta", "Ajuda"]);
   // Sem estadia, sem Chamados (como antes, com as Solicitações).
-  assert.ok(!morador.itens.find((i) => i.id === "ferramentas-morador")!.filhos!.some((f) => f.id === "chamados"));
+  assert.ok(!morador.itens.find((i) => i.id === "moradia")!.filhos!.some((f) => f.id === "chamados"));
   // Sem item Novidades em nenhuma conta (não está no desenho aprovado).
   for (const c of contas()) assert.ok(!JSON.stringify(menuUnico(c)).match(/Novidades/i));
   assert.ok(!MENU_VISITANTE.some((i) => /Novidades/i.test(i.rotulo)));

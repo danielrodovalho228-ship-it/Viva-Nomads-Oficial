@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   BadgeCheck,
+  BedDouble,
   Bell,
   BriefcaseBusiness,
   Building2,
@@ -18,8 +19,10 @@ import {
   Heart,
   House,
   HousePlus,
+  LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Phone,
   Search,
   SearchCheck,
@@ -28,6 +31,7 @@ import {
   Star,
   UserRound,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -66,6 +70,11 @@ export const ICONES_MENU_UNICO: Record<IconeMenuUnico, React.ComponentType<{ cla
   avaliadores: BadgeCheck,
   comoFunciona: Users,
   ajuda: CircleHelp,
+  // E1487 (v3.1): o Início único e os grupos novos.
+  inicio: LayoutDashboard,
+  moradia: BedDouble,
+  dinheiro: Wallet,
+  mensagens: MessageCircle,
 };
 
 export interface Tela {
