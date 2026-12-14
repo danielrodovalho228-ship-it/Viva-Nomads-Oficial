@@ -5,7 +5,7 @@
  * MobileTabBar (celular). O admin fora (trilha ADMIN: config/menu-admin.ts).
  *
  *  • Morador (MORADOR-NAV + E176 D1): Início · Buscar · Pedidos · Mensagens · Estadia — Estadia SEMPRE visível.
- *  • Proprietário (PROP-1): Início · Anúncios · Interessados · Contratos · Mensagens — igual no celular.
+ *  • Proprietário (PROP-1): Início · Anúncios (E1488, 14/12; entre o E1425 e o E1488, "Meus imóveis") · Interessados · Contratos · Mensagens — igual no celular.
  *  • Parceiro: Início · Pedidos · Agenda · Ganhos · Mensagens (as seções do painel do parceiro, até o PARCEIRO-A).
  */
 import { rotaAtiva } from "./menu-painel.ts";
@@ -105,6 +105,9 @@ export const GANHOS_DISPONIVEL = true;
 
 export const ABAS_PROPRIETARIO: readonly AbaPainel[] = [
   INICIO,
+  // E1488 (decisão do coordenador de 14/12/2026): a aba chama-se "Anúncios" (antes "Meus imóveis", E1425); o mesmo
+  // rótulo no título do app (TITULOS_APP) e no sub-item do menu. "Meus imóveis" fica só como nome do grupo do menu.
+  // O id segue "anuncios" (testids e âncoras estáveis).
   { id: "anuncios", rotulo: "Anúncios", href: "/dashboard/imoveis", icone: "anuncios", authRequired: true },
   {
     id: "interessados",
@@ -164,6 +167,15 @@ export function abasDoPapelPainel(papel: PapelAbas | null, ctx: ContextoAbas = {
 
 function acende(item: ItemAba, pathname: string): boolean {
   return [item.href, ...(item.ativoEm ?? [])].some((h) => !h.includes("#") && rotaAtiva(h, pathname));
+}
+
+/**
+ * CK-23 (decisão do Daniel, 13/12/2026, igual aos mockups aprovados): as telas da vistoria (check-in e check-out, em
+ * /dashboard/estadia/<id>/conferencia/...) levam só a barra normal do aplicativo e o "← Voltar". A fileira de subabas da
+ * Estadia ("Minha estadia · Contrato · Solicitações · Serviços") não fica por cima delas. Em todo o resto, fica.
+ */
+export function subabasNaRota(pathname: string): boolean {
+  return !/^\/dashboard\/estadia\/[^/]+\/conferencia(?:\/|$)/.test(pathname);
 }
 
 /** A aba acesa nesta rota (a aba ou qualquer subaba dela); fora delas, nenhuma. */

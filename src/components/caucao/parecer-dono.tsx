@@ -6,7 +6,7 @@
   lugar do botão (R13); fechada, "Dar o parecer" abre a tela de ação: "Sim, sem desconto" (com a confirmação) ou "Há
   desconto", item a item, cada um a partir de um item que o dono registou na conferência de saída, com a foto de entrada
   escolhida, o tipo, o valor e o comprovante.
-  Os rótulos, aprovados no lote 27 do coordenador (28/11): os dos campos ("Item da conferência de saída", "Foto de
+  Os rótulos, aprovados no lote 27 do coordenador (28/11): os dos campos ("Item da vistoria de saída", "Foto de
   entrada", "Tipo", "Valor", "Escolha"), "Confirmar" (só na janela do "Sim, sem desconto"), "Incluir outro desconto",
   "Enviar o comprovante (orçamento ou nota)", "Trocar o comprovante", os três tipos e o botão final "Enviar o parecer
   ({n} desconto(s), {pleiteado})".
@@ -120,7 +120,7 @@ export function ParecerDaCaucaoDono({ parecer }: { parecer: ParecerView }) {
               {linhas.map((l, i) => (
                 <div key={i} className="rounded-lg border border-sage-200 p-3" data-testid="parecer-item">
                   <label className="block text-xs text-muted">
-                    Item da conferência de saída
+                    Item da vistoria de saída
                     <select className={input} value={l.itemSaidaId} onChange={(e) => mudar(i, { itemSaidaId: e.target.value })}>
                       <option value="">Escolha</option>
                       {parecer.itensSaida.map((s) => (

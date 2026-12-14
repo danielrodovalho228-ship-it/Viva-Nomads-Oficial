@@ -17,6 +17,7 @@ export function Logo({
   className,
   rotulo = "VivaNomads — página inicial",
   prefetch,
+  testId,
 }: {
   /** null = só a marca, sem link (CADASTRO-MOLDURA: no assistente o logo não tira ninguém do fluxo). */
   href?: string | null;
@@ -26,17 +27,19 @@ export function Logo({
   rotulo?: string;
   /** E1025: `false` no painel — a página inicial é a saída dele e não é pré-carregada a cada tela. Sem valor, o padrão do Next. */
   prefetch?: boolean;
+  /** E1484: o testid de quem usa o logo (ex.: "mu-logo" na faixa do menu único). */
+  testId?: string;
 }) {
   if (href === null)
     return (
-      <span className={cn("inline-flex items-center gap-2", className)} aria-label="VivaNomads" role="img" data-logo>
+      <span className={cn("inline-flex items-center gap-2", className)} aria-label="VivaNomads" role="img" data-logo data-testid={testId}>
         <BrandMark onDark={light} />
         <Wordmark light={light} />
       </span>
     );
   return (
     // O nome acessível CONTÉM o texto visível ("VivaNomads"): axe label-content-name-mismatch (t251).
-    <Link href={href} prefetch={prefetch} className={cn("inline-flex items-center gap-2", className)} aria-label={rotulo} data-logo>
+    <Link href={href} prefetch={prefetch} className={cn("inline-flex items-center gap-2", className)} aria-label={rotulo} data-logo data-testid={testId}>
       <BrandMark onDark={light} />
       <Wordmark light={light} />
     </Link>

@@ -13,4 +13,4 @@ export const SUBTITULO_DA_TELA_REAL = "Como a devolução da caução é calcula
 
 /** O corpo da tela real (lote 40: a frase do pagamento, que o corpo de hoje tem, volta ao fim). */
 export const CORPO_DA_TELA_REAL =
-  "Ao fim da locação, o proprietário compara o imóvel com as fotos da conferência de entrada e dá o parecer: sem desconto, ou com cada desconto e a sua prova. Desgaste natural nunca desconta. O morador aceita ou contesta cada desconto. Sem parecer no prazo, a caução fica liberada por inteiro. A devolução pode sair em partes: cada parte confirmada gera um termo, e o último encerra a caução. O pagamento é feito pelo locador; a plataforma nunca movimenta o valor.";
+  "Ao fim da locação, o proprietário compara o imóvel com as fotos da vistoria de entrada e dá o parecer: sem desconto, ou com cada desconto e a sua prova. Desgaste natural nunca desconta. O morador aceita ou contesta cada desconto. Sem parecer no prazo, a caução fica liberada por inteiro. A devolução pode sair em partes: cada parte confirmada gera um termo, e o último encerra a caução. O pagamento é feito pelo locador; a plataforma nunca movimenta o valor.";

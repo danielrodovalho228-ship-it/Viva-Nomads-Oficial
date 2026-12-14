@@ -65,7 +65,8 @@ test("guarda: os três momentos da candidatura usam o corpo com dados (envio ao 
   // A saída da candidatura vai ao banco (0258) e o pedido manda a saída escolhida.
   // E581: a saída entra pelos campos únicos (só com entrada válida e depois dela), no insert e na candidatura repetida.
   assert.match(acoes, /camposDaCandidatura\(\{[\s\S]{0,300}fim: fimDesejado \?\? "",/);
-  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /kind === "candidatura" && selecao\.saida \? selecao\.saida : undefined\)/);
+  // Asserção alterada (E1454 fatia 3, 12/12): depois da saída vai a marca "Enviar meu motivo" (o motivo só com ela).
+  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /kind === "candidatura" && selecao\.saida \? selecao\.saida : undefined, kind === "candidatura" && enviarMotivo\)/);
   const leads = ler("src/lib/data/leads-actions.ts");
   assert.match(leads, /corpoDoEmailDaCandidatura\(admin, leadId, "aceita"\)/);
   // A confirmação é do morador na matriz.

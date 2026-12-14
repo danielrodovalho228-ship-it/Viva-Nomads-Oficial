@@ -147,7 +147,11 @@ export function abasDoPapel(papel: PapelBarra | null, ctx?: ContextoAbas): Mobil
 const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/?$/, "Painel"],
   [/^\/dashboard\/imoveis\/novo/, "Anunciar imóvel"],
+  // E1425 (mockup menu-destinos, tela 6): a escolha da casa em "Editar anúncio" tem o nome do item do menu.
+  [/^\/dashboard\/imoveis\/editar\/?$/, "Editar anúncio"],
   [/^\/dashboard\/imoveis\/[^/]+\/editar/, "Editar anúncio"],
+  // E1425 (decisão do Gerente de 13/12/2026): a secção dos anúncios do dono chama-se "Meus imóveis", como a aba.
+  // E1488 (coordenador, 14/12): o destino /dashboard/imoveis lê "Anúncios", o mesmo rótulo da aba e do menu.
   [/^\/dashboard\/imoveis/, "Anúncios"],
   [/^\/dashboard\/leads/, "Interessados"],
   [/^\/dashboard\/mensagens/, "Mensagens"],

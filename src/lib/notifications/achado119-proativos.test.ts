@@ -19,7 +19,10 @@ const res = ler("./resumo-semanal-servidor.ts");
 test("despacho: as leituras lançam antes de qualquer descarte; o perfil não lido nunca vira 'desligado'", () => {
   assert.equal(pro.match(/throw new Error\(MSG_PROATIVOS_SEM_LEITURA\)/g)?.length, 7);
   const desp = pro.slice(pro.indexOf("export async function despacharProativos"));
-  assert.ok(desp.indexOf("if (erroPerfil) throw") < desp.indexOf('await descartar(admin, pendentes.map((x) => x.id), "desligado")'));
+  // ASSERÇÃO ALTERADA (V3): descartar passou a receber as linhas (para fechar a origem); antes
+  // descartar(admin, pendentes.map((x) => x.id), "desligado"). A ordem guardada (o perfil lê-se antes) é a mesma.
+  assert.ok(desp.indexOf('await descartar(admin, usuarioId, pendentes, "desligado")') > 0);
+  assert.ok(desp.indexOf("if (erroPerfil) throw") < desp.indexOf('await descartar(admin, usuarioId, pendentes, "desligado")'));
   assert.match(desp, /\} catch \(e\) \{[\s\S]{0,120}return "vazio";/);
 });
 

@@ -5,6 +5,7 @@
  */
 
 import { ALIAS_SECAO, SECOES_CONTA } from "./secoes.ts";
+import { HREF_PERFIL_COMO_TE_VEEM } from "./perfil-unico.ts";
 
 /** Cookie com a largura da tela do aparelho ("larga" ≥ 1024 px, o limite do E492), gravado pela casca do painel. */
 export const COOKIE_TELA = "vn-tela";
@@ -27,6 +28,7 @@ export function destinoContaAvaliacoes(sp: URLSearchParams): string {
 /**
  * Para onde o proxy manda esta rota da Conta (ou null: segue para a página).
  * - /dashboard/conta/avaliacoes: sempre para Avaliações.
+ * - /dashboard/conta/perfil-publico (E1487, perfil único): sempre para o Perfil com o bloco "Como os outros veem você".
  * - /dashboard/conta: no computador (cookie "larga"), para o Perfil (E492), com a consulta junto. No celular, ou sem o cookie (1ª visita), a
  *   página decide como antes (menu da Conta; no computador, o efeito do cliente ainda leva ao Perfil).
  *   As âncoras antigas (#documento…) não chegam ao servidor: o navegador as mantém no redirecionamento e o Perfil as
@@ -35,6 +37,7 @@ export function destinoContaAvaliacoes(sp: URLSearchParams): string {
 export function redirecionamentoDaConta(pathname: string, sp: URLSearchParams, tela: string | undefined): string | null {
   const p = pathname.replace(/\/+$/, "");
   if (p === "/dashboard/conta/avaliacoes") return destinoContaAvaliacoes(sp);
+  if (p === "/dashboard/conta/perfil-publico") return HREF_PERFIL_COMO_TE_VEEM;
   if (p === "/dashboard/conta" && tela === "larga") {
     // E744 (t1660): a consulta vai junto. O link antigo /dashboard/conta?linkedin=conectado#confianca chega ao Perfil com
     // ela, e a âncora leva à Segurança com o retorno do LinkedIn (a âncora não chega ao servidor; a consulta chega).

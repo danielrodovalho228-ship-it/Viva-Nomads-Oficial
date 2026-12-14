@@ -72,12 +72,9 @@ export const FRASES_PROIBIDAS: RegraProibida[] = [
     re: /\b(?:taxa|comiss[ãa]o|gestor|carteiras?|administradoras?|at[ée]|cobra|menor)\b[^.\n"`]{0,60}(?<![\d.,])4\s?%|(?<![\d.,])4\s?%[^.\n"`]{0,40}\b(?:por contrato|do valor total|sobre o valor|sem mensalidade|sem assinatura)\b/i,
     historico: HISTORICO_078_PREFIXOS,
   },
-  {
-    id: "taxa-na-renovacao-em-pagina-publica",
-    regra: "E805: a cobrança da taxa na renovação aguarda o parecer jurídico — não vira promessa nas páginas públicas de venda (/como-funciona e /para-proprietarios).",
-    re: /(taxa|comiss[ãa]o|cobrad)[^.\n"`]{0,80}\b(cada|na|por) renova[çc][ãa]o|renova[çc][ãa]o[^.\n"`]{0,40}\b(cobrad|taxa|comiss)/i,
-    escopo: ["src/app/(public)/como-funciona/", "src/app/(public)/para-proprietarios/"],
-  },
+  // Regra "taxa-na-renovacao-em-pagina-publica" (E805) retirada pela ordem do Gerente de 12/12/2026 (Auditoria Pública 2 do
+  // Astra, correção mandada pelo Daniel): /como-funciona e /para-proprietarios passam a dizer "uma vez por contrato e uma vez
+  // por renovação", que é o que o código cobra hoje (comissaoSobreContrato em cada contrato e em cada renovação).
   {
     id: "identidade-revelada-depois-do-aceite-parceiros",
     regra: "E794 (regra E445): em Parceiros nada é revelado nem trocado depois do aceite; o contato nunca é trocado. Não se promete 'identidade revelada depois/após o aceite'.",

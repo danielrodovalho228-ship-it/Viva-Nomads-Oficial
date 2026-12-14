@@ -27,5 +27,6 @@ test("edição do imóvel: seção 'Como sair (check-out)' com o texto atual e o
 });
 
 test("o modelo da mensagem do dia da saída aponta para a instrução de saída da página da estadia", () => {
-  assert.match(MODELOS.saida.texto, /instrução de saída e a conferência de saída estão na página da estadia/);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o modelo diz vistoria de saída.
+  assert.match(MODELOS.saida.texto, /instrução de saída e a vistoria de saída estão na página da estadia/);
 });

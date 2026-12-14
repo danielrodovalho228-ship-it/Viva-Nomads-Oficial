@@ -38,7 +38,8 @@ test("eventos saem em ordem cronológica, do registro à conferência", () => {
   assert.ok(ev.some((e) => /proprietário assinou/i.test(e.texto)));
   assert.ok(ev.some((e) => /Caução.*R\$\s?1\.250,00.*confirmado pelo inquilino/i.test(e.texto)));
   assert.ok(ev.some((e) => /Aluguel.*aguardando confirmação do inquilino/i.test(e.texto)));
-  assert.match(ev.at(-1)!.texto, /inquilino contestou a conferência de entrada/i);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o pacote diz vistoria de entrada.
+  assert.match(ev.at(-1)!.texto, /inquilino contestou a vistoria de entrada/i);
 });
 
 test("pagamento sem confirmação do inquilino não é dado como confirmado", () => {
@@ -65,7 +66,8 @@ test("pacote não leva IP, e-mail, telefone nem documento; fala que não toca em
 
 test("conferência sem resposta aparece como em andamento", () => {
   const ev = eventosDoContrato({ ...dados, conferencias: [{ ...dados.conferencias[0], respostas: [] }] });
-  assert.ok(ev.some((e) => /conferência de entrada aberta/i.test(e.texto)));
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o pacote diz vistoria de entrada.
+  assert.ok(ev.some((e) => /vistoria de entrada aberta/i.test(e.texto)));
 });
 
 test("nome do arquivo: só o início do número do contrato", () => {
