@@ -18,9 +18,10 @@ const ERRO_CIDADE = "Não reconhecemos esta cidade. Escreva como no exemplo: Pat
  * A porta do aviso de cidade (ordem 335b4064, item 3; desenho do E1486 peça 2, mockup 1A/1B/1C): quando a cidade buscada
  * ainda não é atendida, aparece "Não encontrou a sua cidade?" com o campo (já com a cidade digitada) e o Avise-me, que grava
  * o interesse (só com sessão; o contato é o do perfil). Depois, o aviso confirmado devolve a pessoa à busca.
- * `texto` pode ser o rótulo digitado ("Goiânia – GO"): só vale cidade reconhecida na lista do IBGE.
+ * `texto` pode ser o rótulo digitado ("Goiânia – GO"): só vale cidade reconhecida na lista do IBGE. `semDesenho`: onde a
+ * tela já mostra o desenho da busca por cima (a busca vazia), o aviso confirmado não o repete.
  */
-export function ConviteCidade({ texto, papel = "inquilino" }: { texto: string; papel?: PapelInteresse }) {
+export function ConviteCidade({ texto, papel = "inquilino", semDesenho = false }: { texto: string; papel?: PapelInteresse; semDesenho?: boolean }) {
   const alvo = lerCidadeUf(MUNICIPIOS, texto);
   const logado = useAuthStore((s) => Boolean(s.user));
   const [fechada, setFechada] = useState(false);
@@ -61,7 +62,7 @@ export function ConviteCidade({ texto, papel = "inquilino" }: { texto: string; p
     const volta = voltaAteAtendida(atendidas);
     return (
       <div role="status" data-testid="convite-cidade" className="mt-4 flex w-full max-w-md flex-col items-center rounded-xl border border-line bg-white p-6 text-center">
-        <IlustracaoViva nome="busca" className="h-24 w-32" />
+        {!semDesenho && <IlustracaoViva nome="busca" className="h-24 w-32" />}
         <p className="mt-2 font-title text-xl font-semibold text-ink" data-testid="convite-cidade-confirmado">
           {T.confirmado}
         </p>
