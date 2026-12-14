@@ -20,7 +20,7 @@ export const DIAS_DA_JANELA = 30;
 export const GRUPOS_PROXIMOS = [
   { id: "chegadas", titulo: "Chegadas", vazio: "Nenhuma chegada nestes 30 dias." },
   { id: "saidas", titulo: "Saídas", vazio: "Nenhuma saída nestes 30 dias." },
-  { id: "visitas", titulo: "Visitas", vazio: "Nenhuma visita confirmada nestes 30 dias." },
+  { id: "visitas", titulo: "Visitas marcadas", vazio: "Nenhuma visita confirmada nestes 30 dias." },
   { id: "a_terminar", titulo: "Contratos a terminar sem renovação", vazio: "Nenhum contrato a terminar sem renovação nestes 30 dias." },
 ] as const;
 export type GrupoProximos = (typeof GRUPOS_PROXIMOS)[number]["id"];
