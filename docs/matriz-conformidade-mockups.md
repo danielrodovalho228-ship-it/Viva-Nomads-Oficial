@@ -1500,3 +1500,58 @@ Nos três lugares pedidos, a frase está unificada e bate com o mockup das telas
 O F6-1 continua curado nesta cabeça (202 px a 390).
 
 **Veredito do F6 #4753@`c0c324a57`:** caução unificada nas telas 16 e 17, no estado, no cartão do índice e nas Garantias. **Continua a contradição no ecrã**: o CX-4, na mesma página do índice, e o CX-3, na tela 16. Fica por decidir se estas duas frases passam a dizer a caução à parte, ou se a frase única muda.
+
+## Pista 4 — decisão do coordenador sobre a caução (CX-3 e CX-4), 14/12
+
+Registo da decisão:
+- A caução diz a verdade de hoje em todo o lado, com a constante pública regulada.
+- O cartão e as notas das ferramentas passam a lê-la.
+- Os mockups com "Guardada na Viva" ficam como a versão depois da transformação.
+
+**A partir daqui, a conformidade das ferramentas julga o cartão e as notas por essa constante, e não pela letra "Guardada na Viva" dos mockups.**
+
+CX-1 a CX-4 e a frase única do #4753 serão re-julgados por esta regra nas cabeças novas da Code 6 continuação.
+
+## Pista 4 — #4744 na cabeça `257e2ea62` (14/12): a cura do MU-10
+
+**A cabeça:** `257e2ea62` tem um commit próprio sobre `ba9b5b795`: "MU-10: o Voltar das telas do fim na cor e no tamanho do mockup".
+
+**Como foi visto:** demo local de proprietário, a 390 e a 1280, nas telas 15 a 18 e na 6. Sem estouro.
+
+| Peça | Mockup | Real | |
+|---|---|---|---|
+| "← Voltar" | 13,5 px · 700 · `#0A5C63` | `rgb(10,92,99)` = `#0A5C63` · 13,5 px · 600, nas 5 telas e nas 2 larguras | ✓ (o peso 600 é a regra declarada da casa) |
+| Cores do MU-9 | `#17323F` | o h1 continua `rgb(23,50,63)` | ✓ mantém-se |
+
+**MU-10: curado.**
+
+**Veredito do #4744@`257e2ea62`:** conforme na letra, nas cores, no botão e no voltar. Esperam decisão, sem mudança: a "Acessibilidade" sem "›" e o "você" contra o "tu". O MU-4 está fora do PR.
+
+## Pista 4 — #4768 na cabeça `6948386cc` (14/12): tela 12, Documentos e verificação
+
+**Mockup:** `menu-destinos-celular.html`, tela 12.
+**Rota:** `/dashboard/conta/documentos-e-verificacao`.
+
+**Como foi visto:**
+- No demo, sem sessão, `documentosDaConta()` devolve `null` e a página mostra só a cabeça e o rodapé, como proprietário e como morador. **O conteúdo real fica NÃO PROVADO.**
+- Para a forma, montei a página do PR numa bancada **só na worktree de rascunho**. Usei os construtores reais (`linhaDaIdentidade`, `linhaDoDocumentoDaCasa`) com quatro linhas de exemplo: Confirmada, Em dia, Em análise e Falta enviar.
+- Vi a 390 e a 1280 e medi com `getComputedStyle`.
+
+**Varredura:** sem estouro, sem texto cortado e sem imagens. Na rota real, a faixa diz "Documentos e verificação" ✓.
+
+**Estrutura: conforme.** Tem a identidade, uma linha por casa com o estado em pílula, "Por que pedimos" e "Enviar o documento que falta" em largura total. O que o PR declara (a matrícula fora, telefone e e-mail na tela 5, o "Por que pedimos" só com o que é verdade) não conta como defeito.
+
+**Diferenças, para numerar (TD-n é numeração local):**
+
+| # | Diferença |
+|---|---|
+| TD-1 | **A cabeça da casca da Conta.** O título tem 36 px, peso 600, e está centrado, com "‹" à esquerda. Por baixo, um subtítulo centrado de 14 px. O mockup tem "← Conta" à esquerda e o título com 21 px, alinhado à esquerda, sem subtítulo no ecrã. É a mesma família da linha 46 (a casca da Conta). |
+| TD-2 | **A letra e as cores das telas do fim não chegaram aqui.** O nome da linha tem 14 px, peso 500, e `#222`; o apoio tem 12 px e `#3F3F3F`. O mockup tem 13,8 px, peso 700, `#17323F` e 12,3 px, `#5D7280`. O #4744 resolveu isto nas telas 15 a 18 (`LETRA_DO_FIM` e as cores do MU-9), mas esta tela é da mesma família e não as usa. |
+| TD-3 | **O botão.** "Enviar o documento que falta" tem `#1C6B3A`, 14 px, peso 600 e raio 8, contra `#0B5136`, 15 px, peso 800 e raio 12. É a variante `fim` do #4744 (MU-7), que aqui não é usada. |
+| TD-4 | **O nome das linhas das casas.** O real diz "Documento: Casa do Tibery". O mockup diz "Documento da casa do Tibery". |
+| TD-5 | **Acção repetida.** Na linha que falta há um link "Enviar" e, por baixo, o botão "Enviar o documento que falta" leva ao mesmo sítio. O mockup só tem o botão. |
+| TD-6 | **"Por que pedimos".** É uma caixa cinzenta (`#F7F7F7`) com contorno e raio 12, com o texto a 16 px e `#222`. O mockup tem um cartão branco igual ao de cima, com o texto a 12,8 px e `--mut`. O rodapé "Viva Nomads · Uberlândia, MG" está a mais. |
+
+**Nota para a Pista 3 (comportamento, não provado):** `dataIdentidade` faz `new Date("AAAA-MM-DD")` e formata em `America/Sao_Paulo`. Na bancada, "2027-11-30" apareceu como "29/11/2027". Se `validoAte` vier da base só como data, a validade mostrada fica um dia antes. Não sei em que formato a base o guarda.
+
+**Veredito do #4768@`6948386cc`:** **conforme na estrutura, não conforme no visual** (TD-1 a TD-6). O caminho curto para TD-2 e TD-3 é usar as peças do #4744 (`LETRA_DO_FIM`, as cores e a variante `fim`) quando ele estiver na `main`. O conteúdo real fica NÃO PROVADO até haver uma conta de teste.
