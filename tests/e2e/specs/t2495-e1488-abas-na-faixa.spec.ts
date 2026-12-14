@@ -26,6 +26,9 @@ async function abasDaFaixa(p: Page): Promise<string[]> {
 async function abasDaBarra(p: Page): Promise<string[]> {
   const abas = p.locator('[data-testid="mu-barra"]:visible [data-testid="mu-aba"]');
   await expect(abas.first()).toBeVisible({ timeout: 30_000 });
+  // Na /buscar (página pública) a barra nasce na versão de visitante ("Entrar") até a sessão chegar: espera a barra do
+  // papel, sem o "Entrar", antes de a ler (laboratório de fbc25b591: lida cedo demais, 6 itens com "Entrar").
+  await expect.poll(async () => (await abas.allInnerTexts()).map(semNumeros).includes("Entrar"), { timeout: 30_000 }).toBe(false);
   return (await abas.allInnerTexts()).map(semNumeros);
 }
 
@@ -153,6 +156,20 @@ test.describe("T2495 — E1489 páginas com busca própria: a faixa sem a sua bu
       await expect(faixa.getByTestId("mu-faixa-aba").filter({ hasText: /^Buscar/ })).not.toHaveAttribute("aria-current", "page");
     });
   }
+
+  // B2 (mordida da Pista 3, 14/12): a declaração sai quando a página sai. Da /buscar (busca própria) para Mensagens por
+  // clique (navegação do cliente, sem recarregar), a busca da faixa volta.
+  test("da /buscar a Mensagens pela aba, sem recarregar: a busca da faixa volta", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/buscar", { waitUntil: "domcontentloaded" });
+    const faixa = page.getByTestId("mu-faixa");
+    await expect(faixa.getByTestId("mu-faixa-aba")).toHaveCount(5, { timeout: 30_000 });
+    await expect(page.getByTestId("barra-busca")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("mu-busca")).toHaveCount(0);
+    await faixa.getByTestId("mu-faixa-aba").filter({ hasText: /^Mensagens/ }).click();
+    await expect(page).toHaveURL(/\/dashboard\/mensagens\/?$/, { timeout: 30_000 });
+    await expect(page.getByTestId("mu-busca"), "a busca da faixa volta em Mensagens").toBeVisible({ timeout: 30_000 });
+  });
 
   test("/dashboard/avaliacoes (busca própria): a faixa sem a sua busca, um campo só", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });

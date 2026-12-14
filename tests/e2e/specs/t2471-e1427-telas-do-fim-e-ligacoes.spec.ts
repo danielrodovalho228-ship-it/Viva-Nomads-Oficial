@@ -260,15 +260,18 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     const p = await ctx.newPage();
     await entrarNaPagina(p, dono.email, senha);
     const aviso = p.getByRole("dialog", { name: "Esta parte fica no site" });
+    // E1487 (v3.1, ao juntar a main com o #4744): no menu v3.1 as telas do fim moram dentro dos grupos — Fale com a Viva
+    // e Avalie o aplicativo na Ajuda, Configurações no fim da Conta —, por isso o grupo abre antes do toque.
     const telas = [
-      ["/dashboard/fale-com-a-viva", "tela-fale"],
-      ["/dashboard/avalie-o-aplicativo", "tela-avalie"],
-      ["/dashboard/configuracoes", "tela-configuracoes"],
+      ["/dashboard/fale-com-a-viva", "tela-fale", "ajuda"],
+      ["/dashboard/avalie-o-aplicativo", "tela-avalie", "ajuda"],
+      ["/dashboard/configuracoes", "tela-configuracoes", "conta"],
     ] as const;
-    for (const [rota, id] of telas) {
+    for (const [rota, id, grupo] of telas) {
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
       await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
       await abrirMenu(p);
+      await abrirGrupo(p, grupo);
       await destinoDoMenu(p, rota).click();
       await expect(p).toHaveURL(new RegExp(`${rota}$`), { timeout: 30_000 });
       await expect(p.getByTestId(id), rota).toBeVisible({ timeout: 30_000 });
