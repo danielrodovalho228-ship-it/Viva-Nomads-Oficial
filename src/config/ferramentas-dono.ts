@@ -69,7 +69,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "simulador",
     rotulo: "Simulador do imóvel",
     texto: "Rentabilidade e retorno com os seus números",
-    descricao: "Com os seus números: quanto o imóvel rende por mês, a comparação com o contrato tradicional, o payback e o retorno da mobília.",
+    descricao: "Os números da sua casa, com a taxa da Viva separada. Mexa nos valores e veja na hora.",
     href: "/dashboard/simulador",
     grupo: "analise",
     soComCasa: false,
@@ -79,7 +79,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "mobilia",
     rotulo: "Retorno da mobília",
     texto: "Em que mês a mobília se paga",
-    descricao: "Quanto custa mobiliar e em quantos meses a renda paga a mobília.",
+    descricao: "A mesma conta que aparece no cadastro do imóvel, no passo da mobília. Aqui pode refazê-la quando quiser.",
     href: "/dashboard/mobilia",
     grupo: "analise",
     soComCasa: false,
@@ -89,7 +89,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "impostos",
     rotulo: "Impostos: PF ou PJ?",
     texto: "Pessoa física ou empresa, em estimativa",
-    descricao: "A mesma renda como pessoa física e como empresa, lado a lado, em estimativa.",
+    descricao: "A sua renda de aluguel, por mês, nos dois caminhos. Em estimativa.",
     href: "/dashboard/tributacao",
     grupo: "analise",
     soComCasa: false,
@@ -99,7 +99,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "carteira",
     rotulo: "Análise da carteira",
     texto: "Os seus imóveis lado a lado",
-    descricao: "Com 3 imóveis ativos ou mais: ocupação, receita e vencimentos de todos juntos.",
+    descricao: "As suas casas juntas: ocupação, receita e vencimentos, num sítio só.",
     href: "/dashboard/carteira",
     grupo: "analise",
     soComCasa: true,
@@ -108,7 +108,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "comparar",
     rotulo: "Comparar as minhas casas",
     texto: "As suas casas lado a lado",
-    descricao: "As suas casas lado a lado: o total por mês, os quartos e o selo Preço Justo de cada uma.",
+    descricao: "A sua parte por mês em cada casa, nos últimos 6 meses.",
     href: "/dashboard/comparar-casas",
     grupo: "analise",
     soComCasa: true,
@@ -117,7 +117,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "preco-justo",
     rotulo: "Preço Justo",
     texto: "O selo de cada casa e a validade",
-    descricao: "O selo de cada casa e a validade.",
+    descricao: "O selo de cada casa, com a validade. O selo só existe enquanto a Viva for a mais barata para a mesma casa e o mesmo período.",
     href: "/dashboard/ferramentas/preco-justo",
     grupo: "analise",
     soComCasa: true,
@@ -136,7 +136,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "orcamentos",
     rotulo: "Orçamentos",
     texto: "Propostas numeradas para os interessados",
-    descricao: "Monte e envie propostas numeradas para os interessados.",
+    descricao: "As propostas numeradas que você montou e enviou, com o estado de cada uma.",
     href: "/dashboard/ferramentas/orcamentos",
     grupo: "fechamento",
     soComCasa: true,
@@ -145,7 +145,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "fechamento",
     rotulo: "Fechamento",
     texto: "Do aceite ao contrato, num fluxo só",
-    descricao: "Verificação, garantia, entrega e contrato, num fluxo só.",
+    descricao: "Verificação, garantia, entrega e contrato, num fluxo só, por contrato.",
     href: "/dashboard/ferramentas/fechamento",
     grupo: "fechamento",
     soComCasa: true,
@@ -154,7 +154,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "contratos",
     rotulo: "Contratos e blocos",
     texto: "Os blocos e os recebimentos",
-    descricao: "Acompanhe os blocos e registre os recebimentos que você declara.",
+    descricao: "Os seus contratos, os blocos de cada um e os recebimentos que você declara.",
     href: "/dashboard/ferramentas/contratos-e-blocos",
     grupo: "fechamento",
     soComCasa: true,
@@ -163,7 +163,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "recibos",
     rotulo: "Recibos e documentos",
     texto: "Emissão e histórico de comprovantes",
-    descricao: "O recibo de cada pagamento, os contratos e os seus dados fiscais.",
+    descricao: "Cada pagamento confirmado gera o recibo de aluguel, com os dados fiscais da sua conta. Um por pagamento, guardado aqui.",
     href: "/dashboard/ferramentas/recibos-e-documentos",
     grupo: "fechamento",
     soComCasa: true,
@@ -172,7 +172,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "agenda",
     rotulo: "Agenda e calendário",
     texto: "Veja visitas e manutenções",
-    descricao: "Visitas, entradas, saídas e datas bloqueadas de todos os imóveis num calendário só.",
+    descricao: "Verde: visitas e vistorias. Azul: dias ocupados. Ponto vermelho: precisa da sua decisão.",
     href: "/dashboard/ferramentas/agenda-e-calendario",
     grupo: "fechamento",
     soComCasa: true,
@@ -182,7 +182,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "garantias",
     rotulo: "Garantia locatícia",
     texto: "A garantia de cada contrato",
-    descricao: "A caução da estadia e o seguro-fiança: o que guarda cada contrato.",
+    descricao: "O que guarda cada contrato: a caução ou o seguro-fiança, sem surpresas.",
     href: "/dashboard/ferramentas/garantia-locaticia",
     grupo: "protecao",
     soComCasa: true,
@@ -191,7 +191,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "verificacao",
     rotulo: "Verificação de identidade",
     texto: "Documento e prova de vida",
-    descricao: "Documento e prova de vida para fechar com quem é quem diz ser.",
+    descricao: "Documento e prova de vida, para fechar com quem é quem diz ser.",
     href: "/dashboard/ferramentas/verificacao-de-identidade",
     grupo: "protecao",
     soComCasa: true,
@@ -200,7 +200,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "solicitacoes",
     rotulo: "Solicitações de manutenção",
     texto: "Os chamados das suas casas",
-    descricao: "Problema reportado com foto, resposta e solução, tudo no histórico do contrato.",
+    descricao: "Os chamados das suas casas, urgentes no topo e por prazo. É a mesma fila dos chamados da estadia, do seu lado.",
     href: "/dashboard/ferramentas/solicitacoes-de-manutencao",
     grupo: "protecao",
     soComCasa: true,
@@ -209,7 +209,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "seguro-incendio",
     rotulo: "Seguro incêndio",
     texto: "Via parceiro, em estruturação",
-    descricao: "Proteção contra incêndio do imóvel. Via parceiro, em estruturação.",
+    descricao: "Proteção contra incêndio do imóvel, contratada via parceiro.",
     href: "/dashboard/ferramentas/seguro-incendio",
     grupo: "protecao",
     soComCasa: true,
@@ -220,7 +220,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "ganhos",
     rotulo: "Ganhos",
     texto: "O valor mensal dos seus contratos",
-    descricao: "O valor do mês por contrato, a taxa de serviço de cada um e o que vem a seguir.",
+    descricao: "O mês nas suas casas. O valor vai direto do morador para você; a Viva não recebe o aluguel.",
     href: "/dashboard/ferramentas/ganhos",
     grupo: "operar",
     soComCasa: true,
@@ -229,7 +229,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "resumo",
     rotulo: "Resumo do mês",
     texto: "O mês fechado e o ano",
-    descricao: "O mês fechado, o gráfico do ano e o relatório para o seu contador.",
+    descricao: "O mês fechado nas suas casas. É daqui que sai o relatório do ano para o seu contador.",
     href: "/dashboard/ferramentas/resumo-do-mes",
     grupo: "operar",
     soComCasa: true,
@@ -247,7 +247,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "mensagens-programadas",
     rotulo: "Mensagens programadas",
     texto: "As mensagens de cada estadia",
-    descricao: "Em cada estadia: 7 dias antes da entrada, no dia da entrada e no dia da saída. Nada sai entre 22h e 7h.",
+    descricao: "As mensagens de cada estadia, enviadas sozinhas nas datas certas.",
     href: "/dashboard/ferramentas/mensagens-programadas",
     grupo: "operar",
     soComCasa: true,
@@ -304,9 +304,22 @@ export function voltarDaFerramenta(pathname: string): string | null {
   return paginaDeFerramenta(p) ? HREF_FERRAMENTAS : null;
 }
 
-/** E1472 (3): o título (o nome do cartão, à letra) e a frase de finalidade da página da ferramenta; fora, null. */
+/**
+ * E1472 (3): o título (o nome do cartão, à letra) e a frase de finalidade da página da ferramenta; fora, null.
+ * Decisão do Gerente (14/12): a finalidade é a frase da tela do mockup — a `descricao` do cartão alinha-se por ela.
+ */
 export function cabecalhoDaFerramenta(pathname: string): { titulo: string; finalidade: string } | null {
   const p = semBarra(pathname);
   const f = PAGINAS.find((x) => x.href === p);
   return f ? { titulo: f.rotulo, finalidade: f.descricao } : null;
+}
+
+/**
+ * Decisão do Gerente (14/12): o subtítulo da página. Numa ferramenta, a frase da tela do mockup — a versão com os dados
+ * da conta que a página tiver (`daTela`) ou, sem ela, a descrição do cartão (a mesma frase, sem números). Fora das
+ * ferramentas, a frase de sempre da página.
+ */
+export function subtituloNaPagina(pathname: string, s: { padrao?: string; daTela?: string }): string | undefined {
+  const c = cabecalhoDaFerramenta(pathname);
+  return c ? (s.daTela ?? c.finalidade) : s.padrao;
 }

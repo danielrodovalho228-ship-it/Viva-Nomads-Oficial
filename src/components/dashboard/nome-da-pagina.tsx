@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { cabecalhoDaFerramenta } from "@/config/ferramentas-dono";
+import { cabecalhoDaFerramenta, subtituloNaPagina } from "@/config/ferramentas-dono";
 
 /*
   E1472 (3): na página de uma ferramenta, o título é o nome do cartão, palavra por palavra, e a frase curta é a
@@ -13,8 +13,9 @@ export function NomeDaPagina({ padrao }: { padrao: string }) {
   return <>{cabecalhoDaFerramenta(pathname ?? "")?.titulo ?? padrao}</>;
 }
 
-export function FinalidadeDaPagina({ padrao }: { padrao?: string }) {
+/** Decisão do Gerente (14/12): nas ferramentas, a frase da tela do mockup (com os dados da conta, se a página os passa). */
+export function FinalidadeDaPagina({ padrao, daTela }: { padrao?: string; daTela?: string }) {
   const pathname = usePathname();
-  const texto = cabecalhoDaFerramenta(pathname ?? "")?.finalidade ?? padrao;
+  const texto = subtituloNaPagina(pathname ?? "", { padrao, daTela });
   return texto ? <p className="mt-1 text-sm text-muted sm:text-base">{texto}</p> : null;
 }

@@ -57,6 +57,7 @@ export function ImpostosClient() {
             ? `A sua renda ${e.imoveis === 1 ? "da casa" : `das ${e.imoveis} casas`}, ${formatBRL(e.valorMensal)} por mês, nos dois caminhos. Em estimativa.`
             : "A mesma renda como pessoa física e como empresa, lado a lado, em estimativa."
         }
+        subtituloDaTela={pronto && doAnuncio ? `A sua renda de aluguel ${e.imoveis === 1 ? "da casa" : `das ${e.imoveis} casas`}, ${formatBRL(e.valorMensal)} por mês, nos dois caminhos. Em estimativa.` : undefined}
       />
       <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800" data-testid="impostos-estimativa">
         Estimativa

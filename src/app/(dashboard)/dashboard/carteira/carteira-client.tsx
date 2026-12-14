@@ -60,6 +60,7 @@ export function CarteiraClient({ itens, seisMeses }: { itens: ItemCarteira[]; se
       <PageTitle
         title={nomeDaFerramenta("/dashboard/carteira")}
         subtitle={subtituloDaCarteira(m.ativos)}
+        subtituloDaTela={subtituloDaCarteira(m.ativos)}
         action={adminDemo ? <DemoBadge /> : undefined}
       />
 

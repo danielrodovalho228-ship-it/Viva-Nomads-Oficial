@@ -41,10 +41,13 @@ export function EmConstrucao({
 export function PageTitle({
   title,
   subtitle,
+  subtituloDaTela,
   action,
 }: {
   title: string;
   subtitle?: string;
+  /** Nas ferramentas: a frase da tela do mockup com os dados da conta (decisão do Gerente, 14/12). */
+  subtituloDaTela?: string;
   action?: React.ReactNode;
 }) {
   return (
@@ -54,7 +57,7 @@ export function PageTitle({
         <h1 className="font-title text-2xl font-semibold text-ink sm:text-[28px]" data-titulo-pagina>
           <NomeDaPagina padrao={title} />
         </h1>
-        <FinalidadeDaPagina padrao={subtitle} />
+        <FinalidadeDaPagina padrao={subtitle} daTela={subtituloDaTela} />
       </div>
       {action}
     </div>

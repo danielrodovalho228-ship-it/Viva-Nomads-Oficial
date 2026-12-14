@@ -179,5 +179,7 @@ test("C11 Agenda e calendário e Recibos e documentos também na fonte única, c
   const de = (id: string) => FERRAMENTAS_DONO.find((f) => f.id === id)!;
   assert.equal(de("agenda").rotulo, "Agenda e calendário");
   assert.equal(de("recibos").rotulo, "Recibos e documentos");
-  assert.equal(de("recibos").descricao, "O recibo de cada pagamento, os contratos e os seus dados fiscais.");
+  // ASSERÇÃO ALTERADA (decisão do Gerente, 14/12: a descrição do cartão alinha-se pela frase da tela 7 do mockup, sem o
+  // que a casa não garante — "na hora" e "enviado aos dois lados").
+  assert.equal(de("recibos").descricao, "Cada pagamento confirmado gera o recibo de aluguel, com os dados fiscais da sua conta. Um por pagamento, guardado aqui.");
 });

@@ -98,9 +98,12 @@ test("3. o título é o nome do cartão, palavra por palavra, com a frase curta 
   const p = ler("src/components/dashboard/primitives.tsx");
   const titulo = p.slice(p.indexOf("export function PageTitle"), p.indexOf("export function StatCard"));
   assert.match(titulo, /<h1 [^>]*data-titulo-pagina>\s*<NomeDaPagina padrao=\{title\} \/>/);
-  assert.match(titulo, /<FinalidadeDaPagina padrao=\{subtitle\} \/>/);
+  // ASSERÇÃO ALTERADA (decisão do Gerente, 14/12: nas ferramentas, o subtítulo é a frase da tela do mockup; a página pode
+  // passar a versão com os dados da conta em subtituloDaTela).
+  assert.match(titulo, /<FinalidadeDaPagina padrao=\{subtitle\} daTela=\{subtituloDaTela\} \/>/);
   const n = ler("src/components/dashboard/nome-da-pagina.tsx");
   assert.match(n, /cabecalhoDaFerramenta\(pathname/);
+  assert.match(n, /subtituloNaPagina\(pathname/);
 });
 
 test("4. cabeçalho estável: dentro de Ferramentas o topo acende o Início e não aparece subnavegação de outra área", () => {
