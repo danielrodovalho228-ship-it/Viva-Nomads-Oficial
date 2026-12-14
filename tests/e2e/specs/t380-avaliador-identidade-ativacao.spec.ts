@@ -8,6 +8,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaS
  *      pública) e ele não entra no rodízio de pedido real.
  *   2. Com a avaliação de teste revisada mas sem identidade: ativar não existe na tela, que diz o que falta, um item por linha.
  *   3. Com a identidade confirmada (verificação simulada do laboratório) e o teste: ativar passa.
+ *   4. Central, fatia 2c (Pista 3, #4632, F4): descredenciar pela função nova, com o critério e o fato concreto. O 1.º
+ *      clique abre o direito de resposta; vencido o prazo, o 2.º descredencia e o registo guarda "credenciamento_recusado"
+ *      com o motivo e o rótulo "Nome, Cidade".
  */
 test.describe("T380 — E35-B: identidade na ativação do avaliador", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -22,7 +25,7 @@ test.describe("T380 — E35-B: identidade na ativação do avaliador", () => {
 
   const cred = async () => (await adm().from("avaliadores_credenciamento").select("id, numero_credenciado, status, parceiro_id").eq("id", ids.cred).single()).data as { id: string; numero_credenciado: string; status: string; parceiro_id: string | null };
   const registoDoCredenciamento = async () =>
-    ((await adm().from("registo_acoes_equipe").select("acao, alvo_tipo, motivo").eq("alvo_id", ids.cred!).order("id")).data ?? []) as { acao: string; alvo_tipo: string; motivo: string | null }[];
+    ((await adm().from("registo_acoes_equipe").select("acao, alvo_tipo, motivo, alvo_rotulo").eq("alvo_id", ids.cred!).order("id")).data ?? []) as { acao: string; alvo_tipo: string; motivo: string | null; alvo_rotulo: string }[];
   async function admin(browser: Browser): Promise<Page> {
     const ctx = await browser.newContext({ storageState: authFile("admin"), viewport: { width: 1280, height: 900 } });
     const p = await ctx.newPage();
@@ -84,7 +87,7 @@ test.describe("T380 — E35-B: identidade na ativação do avaliador", () => {
     expect(parc!.status).toBe("rascunho");
     // Central, fatia 2c (mockup, tela 10): a frase da decisão, e a aprovação no registo de acções, com quem a fez.
     await expect(a.getByTestId("credenciamento-central-nota")).toHaveText("Aprovar liga o avaliador às vistorias da cidade dele. Recusar diz o motivo, como nas outras filas.");
-    expect(await registoDoCredenciamento()).toEqual([{ acao: "credenciamento_aprovado", alvo_tipo: "credenciamento", motivo: null }]);
+    expect(await registoDoCredenciamento()).toEqual([{ acao: "credenciamento_aprovado", alvo_tipo: "credenciamento", motivo: null, alvo_rotulo: "Carla Candidata Lopes, Uberlândia" }]);
     await a.context().close();
   });
 
@@ -114,6 +117,34 @@ test.describe("T380 — E35-B: identidade na ativação do avaliador", () => {
     const { data: ativ } = await adm().from("avaliadores_credenciamento").select("ativado_em, decidido_por").eq("id", ids.cred).single();
     expect(ativ!.ativado_em).not.toBeNull();
     expect(ativ!.decidido_por).not.toBeNull();
+    await a.context().close();
+  });
+
+  test("4. descredenciar com o critério e o fato: o direito de resposta, depois o registo com o motivo", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const FATO = `Faltou a 3 visitas agendadas sem avisar o proprietário (t380 ${sufixo}).`;
+    const descredenciar = async (a: Page) => {
+      const form = a.locator(`[data-testid="credenciamento-item"][data-numero="${(await cred()).numero_credenciado}"]`).getByTestId("decidir-descredenciado");
+      await form.getByTestId("descredenciar-criterio").selectOption("ausencia_sem_aviso");
+      await form.getByPlaceholder("Fato concreto que atingiu o critério").fill(FATO);
+      await form.getByRole("button", { name: "Descredenciar" }).click();
+    };
+    const a = await admin(browser);
+    await descredenciar(a);
+    // 1.º clique: abre o direito de resposta; nada é decidido nem registado.
+    await expect.poll(async () => ((await adm().from("avaliadores_credenciamento").select("resposta_ate").eq("id", ids.cred).single()).data as { resposta_ate: string | null }).resposta_ate, { timeout: 20_000 }).not.toBeNull();
+    expect((await cred()).status).toBe("ativo");
+    expect((await registoDoCredenciamento()).map((r) => r.acao)).toEqual(["credenciamento_aprovado", "credenciamento_aprovado"]);
+    // O prazo vence (o laboratório adianta o relógio do pedido) e o 2.º clique descredencia pela função nova.
+    await adm().from("avaliadores_credenciamento").update({ resposta_ate: new Date(Date.now() - 60_000).toISOString() }).eq("id", ids.cred);
+    await a.reload({ waitUntil: "domcontentloaded" });
+    await descredenciar(a);
+    await expect.poll(async () => (await cred()).status, { timeout: 20_000 }).toBe("descredenciado");
+    const registo = await registoDoCredenciamento();
+    expect(registo.map((r) => r.acao)).toEqual(["credenciamento_aprovado", "credenciamento_aprovado", "credenciamento_recusado"]);
+    expect(registo[2]).toEqual({ acao: "credenciamento_recusado", alvo_tipo: "credenciamento", motivo: FATO, alvo_rotulo: "Carla Candidata Lopes, Uberlândia" });
+    const { data: fim } = await adm().from("avaliadores_credenciamento").select("motivo, criterio_descredenciamento, decidido_por").eq("id", ids.cred).single();
+    expect(fim).toEqual({ motivo: FATO, criterio_descredenciamento: "ausencia_sem_aviso", decidido_por: expect.any(String) });
     await a.context().close();
   });
 });

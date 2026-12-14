@@ -45,11 +45,14 @@ test("trava a linha no estado de onde se decide; só as decisões da Central", (
   assert.match(corpo, /if p_para is null or p_para not in \('em_teste', 'ativo', 'descredenciado'\) then\s+raise exception/);
   assert.match(corpo, /from public\.avaliadores_credenciamento c\s+left join public\.profiles pr on pr\.id = c\.user_id\s+where c\.id = p_id and c\.status = p_de\s+for update of c;/);
   assert.match(corpo, /if not found then\s+raise exception 'o credenciamento já mudou de situação' using errcode = 'P0002';/);
+  assert.match(corpo, /left\(coalesce\(nullif\(btrim\(pr\.full_name\), ''\), c\.numero_credenciado\) \|\| ', ' \|\| c\.cidade, 160\) as rotulo/);
 });
 
 test("o registo antes da mudança, com a acção certa; os campos da decisão", () => {
   const { corpo } = funcao();
-  const registo = corpo.search(/public\.registar_acao_equipe\(\s*p_autor,\s*case when p_para = 'descredenciado' then 'credenciamento_recusado' else 'credenciamento_aprovado' end,\s*'credenciamento',\s*p_id::text,/);
+  // Pista 3 (#4632, F4): o motivo vai ao registo ao descredenciar. Sem ele o registo (0396, motivo_chk) recusa
+  // credenciamento_recusado e descredenciar falha sempre. F11: o rótulo é "Nome, Cidade" (ou o número, sem nome).
+  const registo = corpo.search(/public\.registar_acao_equipe\(\s*p_autor,\s*case when p_para = 'descredenciado' then 'credenciamento_recusado' else 'credenciamento_aprovado' end,\s*'credenciamento',\s*p_id::text,\s*r\.rotulo,\s*case when p_para = 'descredenciado' then p_motivo else null end\);/);
   const muda = corpo.indexOf("update public.avaliadores_credenciamento");
   assert.ok(registo >= 0, "chama o registo com a acção do credenciamento");
   assert.ok(muda > registo, "o registo vem antes da mudança");
