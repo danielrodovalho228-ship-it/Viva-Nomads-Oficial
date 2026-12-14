@@ -67,7 +67,9 @@ test("P8 o componente: começa na linha calma, decide pela regra, relê uma vez,
   const c = fonte("src/components/painel/reler-inicio.tsx");
   assert.match(c, /^"use client";/);
   assert.match(c, /export function AvisoSemLeituraInicio\(\{ texto \}: \{ texto: string \}\)/);
-  assert.match(c, /return estadoDoAvisoInicio\(ultima, Date\.now\(\)\);/);
+  // Asserção alterada (E1425, Dúvida 3 do #4755): a decisão passa por decisaoDaReleitura (a mesma regra, e a aba que
+  // não grava a marca vai direto ao aviso). Antes: `return estadoDoAvisoInicio(ultima, Date.now());`.
+  assert.match(c, /return decisaoDaReleitura\(\(\) => window\.sessionStorage, Date\.now\(\)\);/);
   assert.match(c, /const \[decisao\] = useState\(\(\) => \(typeof window === "undefined" \? "relendo" : decisaoDestaCarga\(\)\)\);/);
   assert.match(c, /useSyncExternalStore\(semAssinatura, \(\) => decisao, \(\) => "relendo" as const\)/, "o servidor e a hidratação pintam a linha calma");
   assert.match(c, /if \(decisao !== "relendo"\) return;/);

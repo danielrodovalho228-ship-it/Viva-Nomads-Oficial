@@ -2,18 +2,14 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { CHAVE_RELEITURA_INICIO, ESPERA_RELEITURA_INICIO_MS, TEXTO_RELENDO_INICIO, estadoDoAvisoInicio } from "@/lib/painel/sem-leitura";
+import { CHAVE_RELEITURA_INICIO, ESPERA_RELEITURA_INICIO_MS, TEXTO_RELENDO_INICIO, decisaoDaReleitura } from "@/lib/painel/sem-leitura";
 
-/** Quando esta aba pediu a última releitura (ms), e o que esta carga faz: reler (linha calma) ou avisar (faixa). */
+/**
+ * O que esta carga faz: reler (linha calma) ou avisar (faixa). E1425 (Dúvida 3 do #4755): a aba que não grava a marca
+ * da releitura vai direto ao aviso — sem a marca, cada carga voltaria a reler, de 1,5 em 1,5 s, sem nunca avisar.
+ */
 function decisaoDestaCarga(): "relendo" | "aviso" {
-  let ultima: number | null = null;
-  try {
-    const guardado = window.sessionStorage.getItem(CHAVE_RELEITURA_INICIO);
-    ultima = guardado === null ? null : Number(guardado);
-  } catch {
-    /* sem armazenamento: relê uma vez nesta montagem */
-  }
-  return estadoDoAvisoInicio(ultima, Date.now());
+  return decisaoDaReleitura(() => window.sessionStorage, Date.now());
 }
 
 const semAssinatura = () => () => {};
@@ -35,7 +31,8 @@ export function AvisoSemLeituraInicio({ texto }: { texto: string }) {
     try {
       window.sessionStorage.setItem(CHAVE_RELEITURA_INICIO, String(Date.now()));
     } catch {
-      /* segue: o efeito só corre uma vez por montagem */
+      // E1425 (Dúvida 3 do #4755): a marca não se gravou — não agenda (a carga seguinte voltaria a reler, sem fim).
+      return;
     }
     const t = window.setTimeout(() => router.refresh(), ESPERA_RELEITURA_INICIO_MS);
     return () => window.clearTimeout(t);

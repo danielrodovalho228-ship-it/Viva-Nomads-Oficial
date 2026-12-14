@@ -76,3 +76,32 @@ export function motivoDaFalhaInicio(e: unknown): string {
 export function linhaDoRegistoSemLeitura(fonte: FonteDoInicio, motivo: string, ms: number): string {
   return `[inicio-sem-leitura] fonte=${fonte} motivo=${motivo} ms=${Math.round(ms)}`;
 }
+
+/*
+  E1425, Dúvida 3 do #4755 (decidida pelo Gerente, 14/12/2026): sem armazenamento onde gravar a marca da releitura, a
+  carga não relê — cai direto no aviso. Sem a marca, cada carga voltaria a decidir "relendo" e o Início recarregaria de
+  1,5 em 1,5 s sem nunca mostrar a faixa de erro.
+*/
+export interface ArmazenamentoDaAba {
+  getItem(chave: string): string | null;
+  setItem(chave: string, valor: string): void;
+  removeItem(chave: string): void;
+}
+
+/** A chave da sonda: prova que a aba grava, sem tocar na marca da releitura (a decisão pode correr duas vezes). */
+export const CHAVE_SONDA_RELEITURA_INICIO = "vn-inicio-releitura-sonda";
+
+/** O que esta carga faz: reler (linha calma) ou avisar (faixa). Armazenamento que não lê ou não grava → aviso. */
+export function decisaoDaReleitura(armazenamento: () => ArmazenamentoDaAba, agora: number): "relendo" | "aviso" {
+  let ultima: number | null;
+  try {
+    const s = armazenamento();
+    const guardado = s.getItem(CHAVE_RELEITURA_INICIO);
+    ultima = guardado === null ? null : Number(guardado);
+    s.setItem(CHAVE_SONDA_RELEITURA_INICIO, "1");
+    s.removeItem(CHAVE_SONDA_RELEITURA_INICIO);
+  } catch {
+    return "aviso";
+  }
+  return estadoDoAvisoInicio(ultima, agora);
+}
