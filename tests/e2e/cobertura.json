@@ -164,6 +164,14 @@
         "t1451-varredura-bloco517"
       ]
     },
+    "/admin/atendimento/assuntos": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2455-central-f4f-assuntos"
+      ]
+    },
     "/admin/atendimento/[id]": {
       "personas": [
         "admin"
