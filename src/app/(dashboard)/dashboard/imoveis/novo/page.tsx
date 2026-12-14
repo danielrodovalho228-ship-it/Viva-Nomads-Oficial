@@ -143,6 +143,7 @@ import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
 import { FRASE_ENDERECO_EXATO, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { EtapaDetalhes } from "./etapa-detalhes";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
+import { analiseFotosDoChip, chipDaEtapa } from "@/lib/anuncio/chip-etapa";
 import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
 import { avisoTipoDasFotos, linhasDoImovel, sobeAoTopo, totalDeCamas } from "@/lib/anuncio/revisao-etapa10";
 import { PreviaAnuncio } from "./previa-anuncio";
@@ -2308,6 +2309,12 @@ export default function NewPropertyPage() {
           texto={textoEtapaTopo(pos)}
           pilula={(n, feita) => textoPilula(n - 1, feita)}
           passos={indicePassos(conferencia, step, etapaMax).map((p) => ({ n: p.n, nome: ETAPAS_E1436[p.n - 1].nome, estado: p.estado, faltam: p.faltam }))}
+          // Divergência 5 do #4699: o chip do celular, com o estado real das etapas e da análise das fotos.
+          chip={chipDaEtapa({
+            atual: pos,
+            passos: indicePassos(conferencia, step, etapaMax),
+            analiseFotos: analiseFotosDoChip({ iaEstado, analisadas: iaAnalisadas, fotos: fotosUrls, editando: !!editingId }),
+          })}
           onIr={(n) => {
             setErros({});
             setPendenciaSaida(null);
