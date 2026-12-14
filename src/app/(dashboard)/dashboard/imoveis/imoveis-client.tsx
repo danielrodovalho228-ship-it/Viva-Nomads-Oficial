@@ -38,6 +38,7 @@ import { linhaDoNivel, linhasDoCartao, rotuloDoNivel, type CartaoDoImovel } from
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { disponivelDoPrecoNoCartaoDoDono } from "@/lib/painel/ocupacao-meus-imoveis";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 /** Rótulo + tom do status do anúncio (rascunho/ativo/pausado/arquivado). */
 const STATUS_META: Record<PropertyStatus, { label: string; tone: string }> = {
@@ -187,6 +188,8 @@ export function MyPropertiesClient({
               </div>
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
                 <label className="block">
+                  {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+                  <BuscaPropria />
                   <span className="sr-only">Buscar por nome, bairro ou cidade</span>
                   <input
                     type="search"

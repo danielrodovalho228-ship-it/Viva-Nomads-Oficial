@@ -9,6 +9,7 @@ import { salvarModo } from "@/lib/salvar-modo";
 import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
 import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
+import { useHaBuscaPropria } from "@/lib/busca-propria";
 import type { MobileTab } from "@/lib/nav-mobile";
 
 const ANCORAS_PARCEIRO = ancorasDasAbas(ABAS_PARCEIRO);
@@ -58,6 +59,8 @@ export function MenuUnicoDaCasca({
   const abrir = useRef<HTMLButtonElement>(null);
   const fechar = useRef<HTMLButtonElement>(null);
   const avisos = useAvisos().naoLidas;
+  // E1489: a página declarou a sua busca (src/lib/busca-propria.ts) — a faixa fica sem a dela. Nada de endereços aqui.
+  const semBusca = useHaBuscaPropria();
 
   // Trocou de tela (folha tocada, voltar do aparelho): o menu fecha.
   const [rota, setRota] = useState(pathname);
@@ -124,6 +127,7 @@ export function MenuUnicoDaCasca({
         onAbrir={() => setAberto(true)}
         abrirRef={abrir}
         abas={abas}
+        semBusca={semBusca}
         className={className}
       />
       <PainelMenuUnico pessoa={pessoa} menu={menu} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} />

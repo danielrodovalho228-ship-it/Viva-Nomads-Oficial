@@ -152,6 +152,7 @@ export function FaixaMenuUnico({
   irPara,
   abrirRef,
   abas,
+  semBusca,
   className,
 }: {
   pessoa: PessoaDoMenu | null;
@@ -170,6 +171,12 @@ export function FaixaMenuUnico({
    * escreve nenhum nome. Abaixo de 1024 px a faixa fica a v3.1 (sem abas); sem sessão, nenhuma aba.
    */
   abas?: readonly AbaDaBarra[];
+  /**
+   * E1489 (emenda do Daniel; precisões do coordenador): a página tem a sua busca (declarada em src/lib/busca-propria.ts).
+   * A faixa fica sem a caixa de busca e sem o ícone; as abas (a aba Buscar incluída) ficam. Abaixo de 1024 px a caixa
+   * e o ícone já não aparecem, por isso no celular nada muda.
+   */
+  semBusca?: boolean;
   className?: string;
 }) {
   const n = rotuloDoSino(avisos);
@@ -208,14 +215,17 @@ export function FaixaMenuUnico({
           })}
         </nav>
       )}
-      {irPara ? (
-        <span className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA}>Buscar por cidade ou bairro</span>
-      ) : (
-        <Link href="/buscar" prefetch={false} className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA} data-testid="mu-busca">
-          Buscar por cidade ou bairro
-        </Link>
-      )}
-      {comAbas && (
+      {!semBusca &&
+        (irPara ? (
+          <span className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA}>Buscar por cidade ou bairro</span>
+        ) : (
+          <Link href="/buscar" prefetch={false} className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA} data-testid="mu-busca">
+            Buscar por cidade ou bairro
+          </Link>
+        ))}
+      {/* E1489: sem a busca da faixa, um espaço empurra o sino, a foto e o ≡ para a direita, como a caixa fazia. */}
+      {semBusca && <span aria-hidden className="hidden flex-1 lg:block" />}
+      {comAbas && !semBusca && (
         // E1488: entre 1024 e 1279 px a caixa de busca passa a ícone, para as 5 abas caberem sem se encavalarem.
         <Destino tela={{ rotulo: "Buscar por cidade ou bairro", href: "/buscar" }} irPara={irPara} aria-label="Buscar por cidade ou bairro" className="ml-auto hidden size-11 place-items-center rounded-lg text-ink lg:grid xl:hidden" data-testid="mu-busca-icone">
           <Search className="h-6 w-6" aria-hidden />
