@@ -11,10 +11,12 @@ import type { NomeIlustracao } from "@/lib/ilustracoes/nomes";
   O cartão dos pedidos mantém a porta do E718 (/dashboard/pedidos-cidade) e a marca proprietarios-pedidos-cidade (t1770).
   E1374 fornada 4 (ordem do Daniel, 10/12): o ícone de linha na bolinha (o pin, o documento, o banco, o alfinete) deu lugar
   ao desenho da família da Viva (E1370), um diferente por cartão.
+  Regra decidida pelo Gerente (13/12/2026): o aluguel não é serviço e não tem nota fiscal; o documento de cada pagamento
+  ao proprietário é o recibo de aluguel. O cartão do contrato diz isso (o servidor emite o recibo em fiscal/emitir.ts).
 */
 export const CARTOES_VALOR: { id: string; desenho: NomeIlustracao; titulo: string; texto: string }[] = [
   { id: "pedidos", desenho: "cidade", titulo: "Pedidos de moradia da sua cidade chegam até você", texto: "Receba solicitações compatíveis perto do seu imóvel" },
-  { id: "contrato", desenho: "contrato", titulo: "Contrato digital e recibos automáticos", texto: "Assine e envie tudo digitalmente, sem burocracia" },
+  { id: "contrato", desenho: "contrato", titulo: "Contrato digital e recibo de aluguel", texto: "Assine tudo digitalmente; cada pagamento confirmado gera o recibo de aluguel" },
   { id: "recebe", desenho: "dinheiro", titulo: "Você recebe direto, sem a Viva segurar o pagamento", texto: "Transferência direto para sua conta, de forma segura" },
   {
     id: "endereco",
