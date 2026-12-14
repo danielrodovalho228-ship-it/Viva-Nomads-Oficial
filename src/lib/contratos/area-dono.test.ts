@@ -16,10 +16,11 @@ function contrato(id: string, blocos: ContratoParaCaucao["blocos"], extra: Parti
 
 test("Caução: uma linha por bloco com valor, forma, status, devolução e o link do contrato", () => {
   const l = linhasCaucaoPorBloco([contrato("c1", [bloco(2, 1600), bloco(1, 1600, "comprovada", "preauth_cartao")])]);
+  // ASSERÇÃO ALTERADA (decisão do Gerente, ronda de 14/12: a frase única da caução é a da tela 16, "Guardada na Viva"): o estado "recebida" diz onde a caução fica com a frase única.
   assert.deepEqual(
     l.map((x) => [x.bloco, x.valor, x.forma, x.status, x.devolucao, x.href]),
     [
-      [1, 1600, "Pré-autorização no cartão", "Recebida (em custódia do proprietário)", DEVOLUCAO_AO_FIM, "/dashboard/contratos/c1"],
+      [1, 1600, "Pré-autorização no cartão", "Recebida · Guardada na Viva", DEVOLUCAO_AO_FIM, "/dashboard/contratos/c1"],
       [2, 1600, "À vista", "A receber", DEVOLUCAO_AO_FIM, "/dashboard/contratos/c1"],
     ]
   );

@@ -137,7 +137,8 @@ function PassosDaVerificacao({ passos }: { passos: PassoDaVerificacao[] }) {
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-100 text-sm font-semibold text-forest" aria-hidden>
               {p.estado === "feito" ? <Check className="h-4 w-4" /> : i + 1}
             </span>
-            <span className="min-w-0 flex-1">
+            {/* F6-1: base de 12rem — a 390 é o selo que desce, não o texto que encolhe (antes 31 px, uma palavra por linha). */}
+            <span className="min-w-0 flex-1 basis-48">
               <span className="block text-sm font-semibold text-ink">{p.rotulo}</span>
               <span className="block text-sm text-muted">{p.detalhe}</span>
             </span>

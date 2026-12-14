@@ -27,3 +27,15 @@ test("V2: o painel dos passos tem o título e o Como funciona fica logo abaixo, 
   const passos = TELA.slice(TELA.indexOf("function PassosDaVerificacao"), TELA.indexOf("type StatusCaf"));
   assert.match(passos, /COMO_FUNCIONA_VERIFICACAO/);
 });
+
+/*
+  F6-1 (reverificação da Pista 4 ao #4753): a 390 o texto dos passos ficava numa coluna de 31 px, uma palavra por linha.
+  O passo é uma linha flexível que quebra (flex-wrap); o texto tinha `flex-1` com base 0, por isso nunca obrigava o selo
+  e a ação a descer e encolhia até caber. Com a base de 12rem, abaixo dessa largura é o selo que desce para a linha
+  seguinte, e o texto fica com a largura da linha.
+*/
+test("F6-1: o texto do passo tem base de 12rem: a 390 o selo desce, o texto não encolhe", () => {
+  const passos = TELA.slice(TELA.indexOf("function PassosDaVerificacao"), TELA.indexOf("type StatusCaf"));
+  assert.match(passos, /<li key=\{p\.id\} className="flex flex-wrap items-center gap-3/);
+  assert.match(passos, /<span className="min-w-0 flex-1 basis-48">\s*<span className="block text-sm font-semibold text-ink">\{p\.rotulo\}/);
+});

@@ -52,7 +52,7 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
             ))}
           </dl>
           <p className="mt-2 text-xs text-muted">{NOTA_CAUCAO}</p>
-          {/* E1471 F6+, tela 17: a caução de cada contrato, paga direto a você (nunca "guardada na Viva"). */}
+          {/* E1471 F6+, tela 17: a caução de cada contrato, com a frase única de onde fica (a da tela 16). */}
           {caucaoPorContrato(linhas).map((c) => (
             <p key={c.contratoId} className="mt-2 text-xs font-semibold text-ink" data-testid="garantia-caucao-contrato">
               {c.texto}

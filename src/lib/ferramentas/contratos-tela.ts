@@ -4,4 +4,5 @@
 */
 export const CTX_CONTRATOS = "Os seus contratos, os blocos de cada um e os recebimentos que você declara.";
 export const REGRA_RECEBIMENTO = "Você declara o recebimento e a moradora confirma. O recibo de aluguel sai a cada confirmação.";
-export const CAUCAO_ONDE_FICA = "Guardada na Viva";
+// A frase única de onde a caução fica mora no estado da caução (uma fonte para as telas 16 e 17 e o estado).
+export { CAUCAO_ONDE_FICA } from "../caucao-estado.ts";
