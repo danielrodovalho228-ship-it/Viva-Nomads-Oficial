@@ -42,7 +42,7 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await expect(faixa(page).getByTestId("sino-faixa")).toBeVisible();
     // Item 4 (nenhum item de morador à vista): com o menu fechado, nada de morador na tela; aberto, os destinos do morador
     // ficam dentro do grupo "Ferramentas do morador", fechado (E1427 atualizado).
-    for (const t of ["Buscar imóveis", "Buscas salvas", "Favoritos & comparações", "Meus pedidos", "Candidaturas", "Locações", "Conferência de entrada"]) {
+    for (const t of ["Buscar imóveis", "Buscas salvas", "Favoritos & comparações", "Meus pedidos", "Candidaturas", "Locações", "Vistoria de entrada"]) {
       await expect(page.getByRole("link", { name: t, exact: true }).filter({ visible: true }), t).toHaveCount(0);
     }
     await page.screenshot({ path: `${SAIDA}/t459-inicio-1280.png` });
@@ -84,7 +84,8 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("topo-dono")).toHaveCount(0);
     await expect(barraDeBaixo(page)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
-    await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
+    // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+    await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
     // MENUS-5: no celular as subabas também aparecem (é o caminho para Caução, Recibos, Propostas…).
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("subabas-dono").filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });

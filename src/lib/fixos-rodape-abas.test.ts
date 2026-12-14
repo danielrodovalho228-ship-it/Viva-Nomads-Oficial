@@ -26,7 +26,10 @@ test("item 6: --altura-abas bate com a altura real da barra de abas (1 + 4 + 48 
   assert.match(css, /--altura-abas:\s*3\.8125rem/);
   assert.match(abas, /<BarraMenuUnico/);
   assert.match(pecas, /border-t border-line bg-white px-1 pb-2 pt-1/);
-  assert.match(pecas, /relative flex min-h-12 flex-col items-center justify-center gap-1 text-xs/);
+  // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026; mordida da Pista 3 do
+  // #4741): a aba encosta em cima (justify-start, antes justify-center) e sem o gap-1; o rótulo tem linha de 12 px — ícone 24 + duas linhas 24 = os
+  // mesmos 48 px, a barra fica nos 61 px.
+  assert.match(pecas, /relative flex min-h-12 flex-col items-center justify-start text-xs/);
   assert.match(pecas, /<Icone className="h-6 w-6" aria-hidden \/>/);
 });
 

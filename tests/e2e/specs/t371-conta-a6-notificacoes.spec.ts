@@ -48,7 +48,7 @@ test.describe("T371 — CONTA-A A6: Notificações (perfil-06)", () => {
       for (const c of ["email", "push", "whatsapp"]) await expect(p.getByTestId(`notif-canal-${c}`)).toHaveAttribute("aria-checked", "true");
       const tela = p.getByTestId("tela-notificacoes");
       await expect(tela).toContainText("Lembretes da estadia");
-      await expect(tela).toContainText("conferência de entrada e de saída");
+      await expect(tela).toContainText("vistoria de entrada e de saída");
       await expect(tela).toContainText("Notificação no celular (push)");
       await expect(p.getByTestId("notif-salvar")).toHaveText(/Salvar preferências/);
       await expect(p.locator("main")).not.toContainText(/check-in|check-out|reserva|viage|acomoda/i);

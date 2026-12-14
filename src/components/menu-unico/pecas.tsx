@@ -452,13 +452,16 @@ export function BarraMenuUnico({
             irPara={irPara}
             aria-label={t.descricao}
             aria-current={t.atual ? "page" : undefined}
-            className={cn("relative flex min-h-12 flex-col items-center justify-center gap-1 text-xs", t.atual ? "font-semibold text-forest" : "text-muted")}
+            className={cn("relative flex min-h-12 flex-col items-center justify-start text-xs", t.atual ? "font-semibold text-forest" : "text-muted")}
             data-testid="mu-aba"
           >
             <Icone className="h-6 w-6" aria-hidden />
             {/* 12 px como no mockup (a 390 px); abaixo de 390, 11 px (regra 75: nunca menos) e, abaixo de 360, o espaçamento
-                justo — "Interessados" cabe inteiro na coluna de 64 px a 320 px (H2). */}
-            <span className="block max-w-full whitespace-nowrap max-[389px]:text-[11px] max-[359px]:tracking-tighter" data-rotulo>
+                justo — "Interessados" cabe inteiro na coluna de 64 px a 320 px (H2). E1425 (Pista 3, mordida do #4741): "Meus
+                imóveis" não cabe numa linha a 320, 360 nem 390; parte no espaço em vez de cortar (nome inteiro, t2390/t643).
+                Linha de 12 px e sem intervalo: ícone 24 + duas linhas 24 = os mesmos 48 px, a barra fica nos 61 px de
+                --altura-abas (nada fixo por cima é tapado); a aba encosta em cima para os ícones ficarem alinhados. */}
+            <span className="block max-w-full text-center text-balance leading-3 max-[389px]:text-[11px] max-[359px]:tracking-tighter" data-rotulo>
               {t.rotulo}
             </span>
             {n && <span className="absolute left-1/2 top-0 ml-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{n}</span>}

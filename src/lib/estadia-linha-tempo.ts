@@ -1,6 +1,6 @@
 /*
   Linha do tempo da estadia (ordem f1b437bb, Pacote Clareza UX6, item a) — regra pura, sem banco.
-  Mostra ao inquilino (e ao proprietário) Entrada, Conferência de entrada e Saída, cada uma com dia e
+  Mostra ao inquilino (e ao proprietário) Entrada, Vistoria de entrada e Saída, cada uma com dia e
   horário. E1230: o horário de entrada vem das instruções do contrato (o leitor único, já com a porta das duas
   assinaturas); sem ele, diz "a combinar" em vez de inventar. A saída diz "horário a combinar com o proprietário".
 */
@@ -57,7 +57,9 @@ export function montarLinhaDoTempo(p: {
     { chave: "entrada", titulo: "Entrada", dia: p.inicio, horario: horario(p.checkinAfter, "a partir das") },
     {
       chave: "conferencia",
-      titulo: "Conferência de entrada",
+      // Jornadas do Zeus (Z4, ordem do Gerente de 13/12/2026): a linha do tempo diz "Vistoria", a palavra das telas da
+      // vistoria guiada (aberturaDaConferencia, aoChegar); a chave interna continua "conferencia".
+      titulo: "Vistoria de entrada",
       dia: diaBRT(prazo) ?? p.inicio,
       horario: textoPrazoConferencia(prazo),
       prazo: prazo?.toISOString(),
@@ -67,7 +69,7 @@ export function montarLinhaDoTempo(p: {
     // Prompt 56: a conferência de saída também tem prazo (48 h depois da saída), da fonte única prazoConferenciaSaida.
     {
       chave: "conferencia_saida",
-      titulo: "Conferência de saída",
+      titulo: "Vistoria de saída",
       dia: diaBRT(prazoSaida) ?? (saidaPeloFim(p.fim) || p.fim),
       horario: textoPrazoConferencia(prazoSaida),
       prazo: prazoSaida?.toISOString(),

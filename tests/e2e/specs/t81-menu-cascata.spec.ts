@@ -22,7 +22,8 @@ test.describe("T81 — dono (já anunciou)", () => {
     // Asserção alterada (E1427, menu único, Daniel 11/12): antes, o topo de abas do dono (abas-dono, aba-dono-contratos).
     // Agora a faixa em cima, e as 5 abas e a acesa na barra do papel (no DOM, escondida no computador).
     await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
-    await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"], { timeout: 30_000 });
+    // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+    await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"], { timeout: 30_000 });
     await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(barraDoPapel(page).locator('a[aria-current="page"] [data-rotulo]')).toHaveText("Contratos", { timeout: 30_000 });
@@ -54,7 +55,8 @@ test.describe("T81 — quem nunca anunciou", () => {
     // Agora as abas da barra do papel e a Conta dentro do ≡ (sem nada do dono; sem grupo Ferramentas no menu).
     const abas = barraDoPapel(page).locator("[data-rotulo]");
     await expect(abas.first()).toHaveText("Início", { timeout: 30_000 });
-    for (const r of ["Anúncios", "Interessados", "Ferramentas"]) await expect(abas.filter({ hasText: r })).toHaveCount(0);
+    // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+    for (const r of ["Meus imóveis", "Interessados", "Ferramentas"]) await expect(abas.filter({ hasText: r })).toHaveCount(0);
     const conta = await abrirConta(page);
     await expect(conta).not.toContainText(/Ferramentas|Anunciar/);
     // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, quem nunca anunciou não via o

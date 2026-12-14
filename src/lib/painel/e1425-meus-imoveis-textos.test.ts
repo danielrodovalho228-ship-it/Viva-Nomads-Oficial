@@ -89,11 +89,11 @@ test("MI-4 tela 7: o título 'Meus imóveis', o botão 'Anunciar uma casa' e o p
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/editar"), "Editar anúncio");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/novo"), "Anunciar imóvel");
   // A casca passa as abas do papel (dashboard-shell → MenuUnicoDaCasca): a faixa, o único título à vista no celular,
-  // diz "Meus imóveis" nessa rota, mesmo com a aba do dono ainda "Anúncios" (Dúvidas do PR). As outras abas seguem a E1421.
+  // diz "Meus imóveis" nessa rota. Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026): a aba também.
   const abasDono = abasDoPapelPainel("proprietario");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis", abasDono), "Meus imóveis");
   assert.equal(tituloDaTelaApp("/dashboard/leads", abasDono), "Interessados");
-  assert.equal(abasDono.find((a) => a.href === "/dashboard/imoveis")?.rotulo, "Anúncios");
+  assert.equal(abasDono.find((a) => a.href === "/dashboard/imoveis")?.rotulo, "Meus imóveis");
 });
 
 test("MI-5 tela 6: o texto em português do Brasil e o rascunho com o passo que falta", () => {
@@ -124,4 +124,31 @@ test("MI-7 tela 7: 'anúncio parado por você' só no anúncio que o dono pausou
   const f = fonteSemComentarios(ler(TELA7));
   assert.match(f, /const pausaDoDono = linhaDaPausaNoCartao\(p\.status, pausas\[p\.id\] \?\? null\);/);
   assert.match(f, /\{pausaDoDono && \(\s*<p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">\s*\{pausaDoDono\}\s*<\/p>/);
+});
+
+test("MI-8 a aba do dono e os 'voltar' das subpáginas do anúncio dizem 'Meus imóveis' (decisão do Gerente de 13/12/2026)", () => {
+  const abasDono = abasDoPapelPainel("proprietario");
+  assert.deepEqual(abasDono.map((a) => a.rotulo), ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
+  // A exceção da tela 7 (#4738) saiu: o título vem da aba, como em todas as telas de aba (E1421).
+  assert.doesNotMatch(ler("src/lib/nav-mobile.ts"), /TITULO_DA_TELA_SOBRE_A_ABA/);
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/desempenho"), "Meus imóveis");
+  for (const sub of ["parceiros", "desempenho", "nivel"]) {
+    const f = fonteSemComentarios(ler(`src/app/(dashboard)/dashboard/imoveis/[id]/${sub}/page.tsx`));
+    assert.match(f, /<Link href="\/dashboard\/imoveis"[^>]*>\s*<ArrowLeft className="h-4 w-4" \/> Meus imóveis\s*<\/Link>/, sub);
+  }
+});
+
+// MI-9 (Pista 3, mordida do #4741, 14/12/2026): "Meus imóveis" na barra de baixo pede 80 px a 390 (coluna de 76), 73 a 360
+// (coluna de 72) e 67 a 320 (coluna de 64), medido no Chromium com o CSS do site e a Inter da casa; cortava. A t2390 e a t643
+// pedem os nomes inteiros, sem descer de 11 px (regra 75). Cura: o rótulo pode partir no espaço ("Meus / imóveis"), com linha
+// de 12 px e sem intervalo (ícone 24 + 2 × 12 = os mesmos 48 px: a barra fica nos 61 px de --altura-abas, nada fixo por cima é
+// tapado), e o conteúdo de cada aba encosta em cima, para os ícones ficarem alinhados.
+test("MI-9 o rótulo da barra de baixo pode partir no espaço, nunca cortar; os ícones ficam alinhados em cima", () => {
+  const pecas = fonteSemComentarios(ler("src/components/menu-unico/pecas.tsx"));
+  assert.match(pecas, /<span className="block max-w-full text-center text-balance leading-3 max-\[389px\]:text-\[11px\] max-\[359px\]:tracking-tighter" data-rotulo>/);
+  assert.doesNotMatch(pecas, /whitespace-nowrap[^"]*" data-rotulo/, "nowrap cortava 'Meus imóveis'");
+  assert.match(pecas, /relative flex min-h-12 flex-col items-center justify-start text-xs/);
+  assert.match(ler("src/app/globals.css"), /--altura-abas: 3\.8125rem;/, "a barra continua com 61 px");
+  const t2390 = ler("tests/e2e/specs/t2390-e1404-conta-selo-admin.spec.ts");
+  assert.match(t2390, /toHaveText\(\["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"\]\)/);
 });
