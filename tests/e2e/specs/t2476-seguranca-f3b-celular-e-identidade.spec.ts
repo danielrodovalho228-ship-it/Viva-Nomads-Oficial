@@ -23,6 +23,8 @@ test.describe("T2476 — Segurança F3b: as portas difíceis", () => {
     await perguntas.getByRole("button", { name: RECUPERAR_ACESSO.pergunta }).click();
     await expect(perguntas).toContainText("mesmo sem entrar");
     await expect(page.getByTestId("faq-link-recuperar-acesso")).toHaveAttribute("href", "/ajuda/fale-com-a-viva?novo=1");
+    // Junção F3b + F3c (cura do lab-critico do #4714): a pergunta tem dois links, cada um com o seu testid.
+    await expect(page.getByTestId("faq-link-recuperar-acesso-2")).toHaveAttribute("href", "/seguranca/codigo");
     await ctx.close();
   });
 
