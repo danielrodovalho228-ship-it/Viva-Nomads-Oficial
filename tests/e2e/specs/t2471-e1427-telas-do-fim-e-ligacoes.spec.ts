@@ -311,6 +311,27 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     await p.context().close();
   });
 
+  // MU-10 (decisão do Gerente, 14/12): o "← Voltar" das telas do fim é o .voltar do mockup na cor e no tamanho — 13,5 px,
+  // #0A5C63 —, com o peso 600 da casa. Fora destas telas, o Voltar do painel fica o de sempre (14 px, #1C6B3A).
+  test("390 px — o Voltar das telas 15 a 18 e da 6 é o do mockup: 13,5 px, #0A5C63, peso 600 (MU-10)", async ({ browser }) => {
+    const p = await entrar(browser, 390);
+    const estiloDoVoltar = async (rota: string) => {
+      await p.goto(rota, { waitUntil: "domcontentloaded" });
+      const voltar = p.getByTestId("voltar-painel");
+      await expect(voltar, rota).toBeVisible({ timeout: 30_000 });
+      await expect(voltar).toHaveText(/Voltar/);
+      return voltar.evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { tamanho: c.fontSize, cor: c.color, peso: c.fontWeight };
+      });
+    };
+    for (const rota of ["/dashboard/fale-com-a-viva", "/dashboard/avalie-o-aplicativo", "/dashboard/configuracoes", "/dashboard/sair", "/dashboard/imoveis/editar"]) {
+      expect(await estiloDoVoltar(rota), rota).toEqual({ tamanho: "13.5px", cor: "rgb(10, 92, 99)", peso: "600" });
+    }
+    expect(await estiloDoVoltar("/dashboard/ferramentas"), "fora das telas do fim, o de sempre").toEqual({ tamanho: "14px", cor: "rgb(28, 107, 58)", peso: "600" });
+    await p.context().close();
+  });
+
   test("390 px — Sair (18): a confirmação; Ficar na Viva volta com a sessão; Sair sai deste aparelho", async ({ browser }) => {
     const p = await entrar(browser, 390);
     await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });

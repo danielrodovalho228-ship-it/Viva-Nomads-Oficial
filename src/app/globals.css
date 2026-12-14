@@ -33,6 +33,7 @@
   /* MU-9 (decisão do Gerente, E1427, 14/12: "o mockup vence"): as duas tintas do mockup das telas do fim do menu. Só essas telas as usam. */
   --color-ink-fim: #17323f;
   --color-muted-fim: #5d7280;
+  --color-voltar-fim: #0a5c63;
   --color-apoio: #6a6a6a; /* apoio: só miúdo (≤ 14 px) e legenda */
   --color-line: #dddddd; /* linha de borda 1 px (campos, chips, cartões de lista) */
   --color-divisor: #ebebeb; /* divisor 1 px entre blocos e cinza do esqueleto */
