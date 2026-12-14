@@ -19,7 +19,9 @@ for (const id of ["ube-001", "ube-005"]) {
       const total = num((await card.getByTestId("total-por-mes").innerText()));
       expect(total).toBeGreaterThan(0);
       await expect(card.getByTestId("iptu-nota")).toContainText("IPTU não incluso");
-      await expect(card.locator('[data-taxa="caucao"]')).toContainText("conferência de saída");
+      // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733; DEFEITO leve da Pista 3 no #4734): a linha da
+      // caução (LINHA_CAUCAO) diz "vistoria de saída".
+      await expect(card.locator('[data-taxa="caucao"]')).toContainText("vistoria de saída");
       // únicos não estão dentro da lista do total
       await expect(card.getByTestId("total-mensal").locator('[data-taxa="preparacao"], [data-taxa="saida"]')).toHaveCount(0);
       const txt = await card.innerText();
