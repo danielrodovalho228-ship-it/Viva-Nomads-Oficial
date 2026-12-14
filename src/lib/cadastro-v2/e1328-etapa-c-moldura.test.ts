@@ -12,7 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { AJUDA_ENDERECO, FRASE_ENDERECO_EXATO, LARGURA_PROGRESSO, NOMES_ETAPAS, passoDoTopo, textoGuardado, tituloPassoTopo } from "./moldura.ts";
+import { FRASE_ENDERECO_EXATO, LARGURA_PROGRESSO, NOMES_ETAPAS, passoDoTopo, textoGuardado, tituloPassoTopo } from "./moldura.ts";
 import { TELAS_ASSISTENTE } from "../anuncio/assistente-telas.ts";
 import { AJUDA } from "../prototipos/cadastro/textos.ts";
 import { ETAPAS_E1436 } from "../anuncio/cadastro-e1436.ts";
@@ -43,16 +43,14 @@ test("textos da moldura: a barra do topo e o 'Guardado há' (segundos, minutos, 
 
 test("a frase nova do endereço no Passo 3, no protótipo e no assistente real (sem 'fechar contrato')", () => {
   assert.equal(FRASE_ENDERECO_EXATO, "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
-  // E1432: a ajuda do Passo 3 do protótipo diz o que fazer; a regra (FRASE_ENDERECO_EXATO) fica na vista pública da etapa.
-  assert.equal(AJUDA_ENDERECO, "Digite o CEP ou o começo do endereço. A Viva preenche o resto para você.");
-  // Asserção alterada (Dúvida 9 do #4699, opção (a) do Gerente, 13/12): fica o texto aprovado do E1436. A linha de base do
-  // Passo 3 (o protótipo, de onde saem as capturas passo-03 da t2300) passa a ter o porquê do E1436 no cabeçalho e a frase do
-  // endereço exato no topo do bloco, como o real. Antes: assert.equal(AJUDA[3], AJUDA_ENDERECO).
-  assert.equal(AJUDA[3], ETAPAS_E1436.find((e) => e.id === "endereco")!.porque);
-  assert.match(readFileSync(`${RAIZ}src/components/cadastro-v2/etapas-1-4.tsx`, "utf8"), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
-  // Asserção alterada (E1436 fatia 1, 11/12; merge da main 13/12): no real, o endereço é o Passo 2 com o porquê do mockup (não a
-  // AJUDA_ENDERECO do E1432); a frase fica no topo do bloco do endereço.
-  assert.match(ler(NOVO), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
+  // Asserção alterada (Dúvida 10 do #4587, opção (a) do Gerente, 14/12): a ajuda do Passo 3 do protótipo é o porquê do E1436, o mesmo
+  // cabeçalho do assistente real (a AJUDA_ENDERECO do E1432 saiu); a frase provisória saiu do bloco do real, e a regra
+  // (FRASE_ENDERECO_EXATO) fica no aviso da etapa e na vista pública.
+  assert.equal(AJUDA[3], TELAS_ASSISTENTE[1].subtitulo);
+  assert.doesNotMatch(ler(NOVO), /endereco-exato-protegido/);
+  // Asserção alterada (Dúvida 10 do #4587, opção (a) do Gerente, 14/12): no protótipo também saiu a frase provisória que a
+  // Dúvida 9 do #4699 (13/12) lhe tinha posto no topo do bloco do endereço.
+  assert.doesNotMatch(readFileSync(`${RAIZ}src/components/cadastro-v2/etapas-1-4.tsx`, "utf8"), /endereco-exato-protegido/);
   assert.notEqual(TELAS_ASSISTENTE[1].subtitulo, TELAS_ASSISTENTE[2].subtitulo);
   assert.doesNotMatch(AJUDA[3], /fechar contrato/);
 });

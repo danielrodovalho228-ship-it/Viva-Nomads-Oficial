@@ -28,9 +28,10 @@ test("vocabulário da casa: sem hóspede, viajante, reserva, check-in, temporada
   // E1328 (etapa C), mudança declarada: o passo do endereço diz quando o endereço exato aparece (a frase do coordenador).
   // O porquê do cabeçalho passa a ser o do mockup; a frase fica no topo do bloco do endereço (Passo 2).
   assert.equal(TELAS_ASSISTENTE[1].subtitulo, "Conferimos a cidade logo no começo, para você não perder tempo se a Viva ainda não chegou lá.");
-  assert.match(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
-  // Asserção alterada (E1436 fatia central, merge da main 13/12): o E1432 pôs a AJUDA_ENDERECO como linha do cabeçalho do
-  // Passo 3; no E1436 o cabeçalho de cada etapa é o porquê do mockup (acima), no real e, desde a Dúvida 9 (a), no protótipo.
+  // Asserção alterada (Dúvida 10 do #4587, opção (a) do Gerente, 14/12): a frase provisória do topo do bloco do endereço saiu; a regra do
+  // endereço exato é a do aviso que abre a etapa (E1432).
+  assert.doesNotMatch(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"), /endereco-exato-protegido/);
+  // Junção da main na pilha E1436 (14/12): o E1432 pôs a AJUDA_ENDERECO no cabeçalho; no E1436 o cabeçalho é o porquê.
   assert.doesNotMatch(TELAS_ASSISTENTE[1].subtitulo, /CEP/);
 });
 
