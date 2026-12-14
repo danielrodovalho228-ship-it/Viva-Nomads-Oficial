@@ -49,13 +49,16 @@ export async function situacaoDosContratos(userId: string, ids: readonly string[
   ]);
   if (contratos.error || aditivos.error) return null;
   const assinarPendente = new Set<string>();
+  // E1467 (cura da ronda de produção): o papel da pessoa em cada contrato — a faixa crítica mostra só o do modo em uso.
+  const papelNoContrato = new Map<string, "inquilino" | "proprietario">();
   for (const c of (contratos.data ?? []) as unknown as { id: string; status: string; tenant_id: string; assinado_inquilino_em: string | null; assinado_proprietario_em: string | null; properties: { owner_id: string | null } | { owner_id: string | null }[] | null }[]) {
     const dono = Array.isArray(c.properties) ? c.properties[0]?.owner_id : c.properties?.owner_id;
     const falta = (c.tenant_id === userId && !c.assinado_inquilino_em) || (dono === userId && !c.assinado_proprietario_em);
     if (c.status === "ativo" && falta) assinarPendente.add(c.id);
+    if (c.tenant_id === userId || dono === userId) papelNoContrato.set(c.id, c.tenant_id === userId ? "inquilino" : "proprietario");
   }
   const agora = Date.now();
   const aditivoAberto = new Set<string>();
   for (const a of (aditivos.data ?? []) as { contrato_id: string; expira_em: string }[]) if (Date.parse(a.expira_em) > agora) aditivoAberto.add(a.contrato_id);
-  return { assinarPendente, aditivoAberto, visitaPendente, avaliacaoComVisita };
+  return { assinarPendente, aditivoAberto, visitaPendente, avaliacaoComVisita, papelNoContrato };
 }

@@ -46,7 +46,8 @@ test("E770/E771/E772: prazo e taxa explícitos, escopo do dinheiro nas duas pág
   assert.match(page, /Respondemos em até \$\{PRAZO_CANAL\.empresas\.texto\} com opções de imóveis mobiliados/);
   assert.equal(PRAZO_CANAL.empresas.texto, "7 dias");
   assert.doesNotMatch(page, /Ainda não há prazo de resposta/);
-  assert.match(page, /A taxa da Viva é do proprietário, por contrato fechado/); // TAXA_EMPRESAS (E770), no bloco e na FAQ
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /A taxa da Viva é do proprietário, por contrato fechado/.
+  assert.match(page, /A taxa da Viva é do proprietário, cobrada à parte, uma vez por contrato e uma vez por renovação/); // TAXA_EMPRESAS (E770), no bloco e na FAQ
   assert.match(page, /pagamento da estadia vai direto ao proprietário/);
   // Asserção alterada (E1368, decisão do Daniel 09/12): a frase dos serviços de parceiros sai de /empresas.
   assert.doesNotMatch(page, /Serviços de parceiros|limpeza, mudança/);

@@ -142,6 +142,7 @@ test.describe("T585 — E205-B: e-mails novos", () => {
     const id = await propostaNoBanco(c, "owner", entrada);
     const inq = await abrir(browser, c.inq.email, `/dashboard/propostas/${id}`);
     await inq.getByTestId("proposta-aceitar").click();
+    await inq.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect.poll(async () => (await adm().from("propostas").select("status").eq("id", id).single()).data?.status, { timeout: 25_000 }).toBe("aceita");
     const aoDono = await emailDe(c.dono.id, "proposta_aceita");
     expect(aoDono).toContain("Proposta aceita: Inês quer morar no seu imóvel");

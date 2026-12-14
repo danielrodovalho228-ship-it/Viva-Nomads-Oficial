@@ -128,6 +128,8 @@ test("aceite de IA: volta com o rascunho e cai quando o título ou a descrição
   const editor = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.match(editor, /aceiteIa: aceiteParaRascunho\(aceiteValido, title, description\)/);
   assert.match(editor, /const aceite = aceiteRestaurado\(d\.aceiteIa/);
-  assert.match(editor, /const podePublicar = prontidao\.podePublicar && qualificado && aceiteValido;/);
+  // Asserção alterada (revisão × porta do perfil, Gerente 13/12, 14/12): o publicar conta também o perfil de proprietário;
+  // o aceite continua a ser uma das condições, como antes.
+  assert.match(editor, /const podePublicar = prontidao\.podePublicar && qualificado && aceiteValido && perfilDonoOk !== false;/);
   assert.match(AVISO_TEXTO_MUDOU, /^Você mudou o texto depois de aceitar: confira e aceite de novo\.$/);
 });

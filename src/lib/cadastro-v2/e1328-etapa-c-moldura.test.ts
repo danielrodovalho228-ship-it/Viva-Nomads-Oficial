@@ -12,7 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { FRASE_ENDERECO_EXATO, LARGURA_PROGRESSO, NOMES_ETAPAS, passoDoTopo, textoGuardado, tituloPassoTopo } from "./moldura.ts";
+import { AJUDA_ENDERECO, FRASE_ENDERECO_EXATO, LARGURA_PROGRESSO, NOMES_ETAPAS, passoDoTopo, textoGuardado, tituloPassoTopo } from "./moldura.ts";
 import { TELAS_ASSISTENTE } from "../anuncio/assistente-telas.ts";
 import { AJUDA } from "../prototipos/cadastro/textos.ts";
 
@@ -42,9 +42,12 @@ test("textos da moldura: a barra do topo e o 'Guardado há' (segundos, minutos, 
 
 test("a frase nova do endereço no Passo 3, no protótipo e no assistente real (sem 'fechar contrato')", () => {
   assert.equal(FRASE_ENDERECO_EXATO, "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
-  assert.equal(AJUDA[3], FRASE_ENDERECO_EXATO);
-  // Asserção alterada (E1436 fatia 1, 11/12): no real, o endereço é o Passo 2 com o porquê do mockup; a frase fica no topo do bloco do endereço.
-  assert.match(ler(NOVO), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
+  // E1432: a ajuda do Passo 3 do protótipo diz o que fazer; a regra (FRASE_ENDERECO_EXATO) fica no aviso da etapa.
+  assert.equal(AJUDA_ENDERECO, "Digite o CEP ou o começo do endereço. A Viva preenche o resto para você.");
+  assert.equal(AJUDA[3], AJUDA_ENDERECO);
+  // Asserção alterada (junção da main na pilha E1436, 14/12): no real, o cabeçalho do endereço (Passo 2) é o porquê do
+  // mockup E1436; a regra do endereço exato é o aviso do E1432 (o <p> provisório da fatia 1 sai).
+  assert.doesNotMatch(ler(NOVO), /data-testid="endereco-exato-protegido"/);
   assert.notEqual(TELAS_ASSISTENTE[1].subtitulo, TELAS_ASSISTENTE[2].subtitulo);
   assert.doesNotMatch(AJUDA[3], /fechar contrato/);
 });
@@ -123,7 +126,9 @@ test("t2123: o assistente mostra o mesmo 'Faltam N itens · N%' do cartão de Me
   assert.match(previa, /data-testid="previa-pct">\s*\{p\.pronto\.pct\}%/);
   assert.match(previa, /import \{ textoFaltamItens \} from "@\/lib\/anuncio\/cartao-rascunho";/);
   assert.match(cartao, /const pend = comp \? pendenciasParaPublicar\(comp\) : null;/);
-  assert.match(cartao, /data-testid="cartao-faltam">\s*\{textoFaltamItens\(pend\.total\)\}/);
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o cartão de Meus imóveis nomeia o passo que falta, da mesma função
+  // (pendenciasParaPublicar); a prévia do assistente segue com a contagem. A percentagem continua a mesma nos dois.
+  assert.match(cartao, /data-testid="cartao-faltam">\s*\{textoPassoQueFalta\(pend\)\}/);
   assert.match(cartao, /data-testid="cartao-pct">\s*\{pend\.pct\}%/);
 });
 

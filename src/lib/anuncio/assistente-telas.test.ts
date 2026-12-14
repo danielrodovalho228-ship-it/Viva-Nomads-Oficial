@@ -24,11 +24,12 @@ test("10 telas com o título dos mockups, na ordem do mapa de dados", () => {
 test("vocabulário da casa: sem hóspede, viajante, reserva, check-in, temporada nem comissão", () => {
   const textos = TELAS_ASSISTENTE.map((t) => `${t.rotulo} ${t.titulo} ${t.subtitulo}`).join(" ") + TIPOS_ASSISTENTE.map((t) => `${t.rotulo} ${t.alt}`).join(" ");
   assert.doesNotMatch(textos, /hósped|viajante|reserva|check-in|temporada|comiss/i);
-  // Asserção alterada (E1436 fatia 1, 11/12): o endereço é o Passo 2 e o porquê é o do mockup; a frase do endereço exato muda de lugar, não sai.
-  // E1328 (etapa C), mudança declarada: o passo do endereço diz quando o endereço exato aparece (a frase do coordenador).
-  // O porquê do cabeçalho passa a ser o do mockup; a frase fica no topo do bloco do endereço (Passo 2).
+  // Asserção alterada (E1436 fatia 1, 11/12): o endereço é o Passo 2 e o porquê é o do mockup.
   assert.equal(TELAS_ASSISTENTE[1].subtitulo, "Conferimos a cidade logo no começo, para você não perder tempo se a Viva ainda não chegou lá.");
-  assert.match(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
+  // Asserção alterada (junção da main na pilha E1436, 14/12): a regra do endereço exato, que a fatia 1 guardou num <p>
+  // provisório no topo do bloco, mora agora no aviso que abre a etapa (E1432, da main) — o provisório sai para não repetir.
+  assert.match(readFileSync(new URL("../../components/cadastro-v2/etapa-endereco.tsx", import.meta.url), "utf8"), /data-testid="aviso-endereco-protegido"/);
+  assert.doesNotMatch(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"), /data-testid="endereco-exato-protegido"/);
 });
 
 test("'Passo X de 10' e a barra de progresso", () => {

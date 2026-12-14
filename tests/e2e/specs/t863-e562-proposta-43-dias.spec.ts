@@ -89,6 +89,7 @@ test.describe("T863 — E562: candidatura de 43 dias → proposta enviada → ac
     expect(caucaoDoDono).toMatch(/R\$/);
     await page.getByTestId("proposta-validade").selectOption("7");
     await page.screenshot({ path: `${SAIDA}/t863-1-montagem.png`, fullPage: true });
+    await page.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
     await page.getByTestId("enviar-proposta").click();
     await page.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     ids.proposta = page.url().split("/").pop()!;
@@ -112,6 +113,7 @@ test.describe("T863 — E562: candidatura de 43 dias → proposta enviada → ac
     await expect(atual.getByTestId("proposta-total-contrato")).toContainText("4.671,67");
     await expect(atual).not.toContainText(/Meses\s*2/);
     await pi.getByTestId("proposta-aceitar").click();
+    await pi.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect.poll(async () => (await adm().from("propostas").select("status").eq("id", ids.proposta!).single()).data?.status, { timeout: 20_000 }).toBe("aceita");
     // E601: a moradora vê na proposta a mesma caução do formulário do dono.
     await abrir(pi, `/dashboard/propostas/${ids.proposta}`);

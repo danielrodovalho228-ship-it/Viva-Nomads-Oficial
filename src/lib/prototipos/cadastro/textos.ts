@@ -9,7 +9,7 @@
   A moldura (barra do topo, rodapé, "Ver prévia", "Para publicar, falta:") é a mesma do assistente real (E1328, etapa C):
   os textos dela moram em src/lib/cadastro-v2/moldura.ts e chegam aqui por reexportação.
 */
-import { FRASE_ENDERECO_EXATO, PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
+import { AJUDA_ENDERECO, PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
 
 export { PARA_PUBLICAR_FALTA, VER_PREVIA, passoDoTopo };
 
@@ -45,8 +45,8 @@ export const AJUDA = {
   /** Uma linha, no máximo (do coordenador: "uma pergunta por bloco, um rótulo real e no máximo uma linha de ajuda"). */
   1: "Escolha o que mais se parece com o imóvel.",
   2: "A primeira foto é a capa. Arraste para mudar a ordem.",
-  /** Do coordenador (05/12: a frase nova, a mesma do assistente real). */
-  3: FRASE_ENDERECO_EXATO,
+  /** E1432 (mockup aprovado): o que fazer; a privacidade está no aviso que abre a etapa. */
+  3: AJUDA_ENDERECO,
   4: "Conte só o que o morador vai usar.",
   7: "O título aparece na busca. A descrição, na página do anúncio.",
   8: "O valor que o morador paga por mês, antes de condomínio e contas.",
@@ -92,14 +92,30 @@ export const FOTOS = {
 
 /** Passo 3. */
 export const ENDERECO = {
-  buscar: "Buscar pelo CEP ou pela rua",
-  cep: "CEP",
+  /** E1432 (mockup aprovado): a ordem dos rótulos é a do desenho. */
+  buscar: "CEP ou endereço",
   rua: "Rua",
   numero: "Número",
   complemento: "Complemento",
+  cep: "CEP",
   bairro: "Bairro",
   cidade: "Cidade",
-  pino: "Arraste o pino até a entrada do prédio.",
+  estado: "Estado",
+  /** E1432: o pino do real arrasta-se (o mapa não), por isso "arraste o pino". */
+  pino: "O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.",
+  /**
+   * E1432: o aviso que abre a etapa. A regra é a de hoje (o endereço exato sai com o aceite da candidatura ou com a
+   * visita presencial confirmada); o mockup fala de "reserva confirmada", ver Dúvidas do PR.
+   */
+  aviso: {
+    titulo: "Seu endereço exato fica protegido.",
+    texto: "Ele não aparece no anúncio. Só compartilhamos o endereço com o morador depois que você aceita a candidatura ou confirma uma visita presencial.",
+  },
+  /** E1432 (Tela 3): como o anúncio mostra o lugar. */
+  publica: {
+    titulo: "Como o anúncio aparece",
+    nota: "É assim que todos veem o seu imóvel: o bairro e a região, nunca a rua e o número.",
+  },
 } as const;
 
 /** Passo 4. */

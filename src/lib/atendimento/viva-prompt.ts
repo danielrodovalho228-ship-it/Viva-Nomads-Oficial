@@ -26,12 +26,12 @@ export function fontes(): string {
     "",
     "## Preço para proprietários (fonte oficial, regra única)",
     REGRA_PRECO_TEXTO,
-    `A taxa é cobrada só do proprietário, sobre o valor total de cada contrato fechado (valor mensal × meses). Cada renovação é cobrada à parte, sobre o valor total do período renovado, com a taxa da faixa. Quem vem morar não paga taxa da plataforma. Faixas por nº de imóveis ativos (só contam os publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS} Para esses casos não existe taxa publicada: as condições são combinadas com a equipe da Viva, caso a caso; nunca cite percentual abaixo da escada. Não há mensalidade nem planos. Só se perguntarem o cálculo: \"a taxa é sobre o valor total do contrato (${EXEMPLO.pct} de ${EXEMPLO.meses} meses a ${EXEMPLO.aluguel} por mês = ${EXEMPLO.comissao})\".`, // E836: sem remissão a /precos (suspensa, E563).
+    `A taxa é cobrada só do proprietário, à parte, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, com a taxa da faixa. Quem vem morar não paga taxa da plataforma. Faixas por nº de imóveis ativos (só contam os publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS} Para esses casos não existe taxa publicada: as condições são combinadas com a equipe da Viva, caso a caso; nunca cite percentual abaixo da escada. Não há mensalidade nem planos. Só se perguntarem o cálculo: \"a taxa é sobre o valor mensal × os meses do período (${EXEMPLO.pct} de ${EXEMPLO.meses} meses a ${EXEMPLO.aluguel} por mês = ${EXEMPLO.comissao})\".`, // E836: sem remissão a /precos (suspensa, E563).
     "Vocabulário ao falar da cobrança da Viva: use \"reserva\", \"contrato\" e \"valor mensal\"; nunca \"aluguel\", \"locação\", \"imobiliária\", \"corretagem\", \"comissão\" ou \"intermediação\".",
     "",
     "## Regras do contrato (fonte oficial)",
     `- Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias. Não fale em blocos.`,
-    `- ${CAUCAO_FRASE} Volta no fim, depois da conferência de saída. Nunca cite percentual por bloco.`,
+    `- ${CAUCAO_FRASE} Volta no fim, depois da vistoria de saída. Nunca cite percentual por bloco.`,
     "- Contato direto (telefone, e-mail, redes) nunca é trocado: a conversa fica toda na plataforma.",
     "",
     "## Parcerias (fonte oficial)",

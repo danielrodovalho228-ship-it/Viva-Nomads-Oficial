@@ -59,7 +59,7 @@ export function faqPage(ids?: readonly string[], nome = "Perguntas frequentes") 
   };
 }
 
-/** /precos: a regra única como oferta (anunciar grátis; 12% sobre o valor total do contrato fechado). */
+/** /precos: a regra única como oferta (anunciar grátis; de 12% a 6% sobre o valor mensal × os meses do período, por contrato e por renovação). */
 export function ofertaRegraUnica(siteUrl: string) {
   return {
     "@context": "https://schema.org",
@@ -135,7 +135,8 @@ export function servicoProprietarios(siteUrl: string, cidades: { name: string; s
     "@type": "Service",
     "@id": `${siteUrl}/para-proprietarios#servico`,
     name: "Anúncio e gestão de estadias de 30 a 180 dias para proprietários",
-    serviceType: "Locação de imóveis mobiliados (30 a 180 dias)",
+    // Regra do Gerente (13/12/2026): o aluguel não é serviço; o serviço da Viva é o anúncio, nunca a locação.
+    serviceType: "Anúncio de imóveis mobiliados para estadias de 30 a 180 dias",
     description:
       "Anuncie seu imóvel mobiliado para estadias de 30 a 180 dias, com contrato e conversa registrada na plataforma.",
     url: `${siteUrl}/para-proprietarios`,

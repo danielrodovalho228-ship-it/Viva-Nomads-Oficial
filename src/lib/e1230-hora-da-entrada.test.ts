@@ -138,7 +138,10 @@ test("8. estático: nenhuma superfície do prompt lê checkin_after nem checkout
   for (const s of superficies) assert.doesNotMatch(ler(s), /checkin_after|checkout_before|checkinAfter: [a-z]+\.properties|checkoutBefore(?!: janela\?\.horaSaida \?\? null)/, s);
   const rota = ler("../app/api/cron/automacoes/route.ts");
   const liberadas = rota.slice(rota.indexOf("if (liberaHoje(condicao, agora)) {"), rota.indexOf('tipo: "estadia_instrucoes_liberadas"'));
-  assert.doesNotMatch(liberadas, /checkin_after|checkout_before|horarioSaida/, "o e-mail das instruções liberadas");
+  // Asserção alterada (E1240, fatia 2; decisão do Gerente, 13/12/2026, 23:52 CST): o e-mail leva agora a hora de saída,
+  // mas só a das INSTRUÇÕES do contrato (horaDeSaida); as colunas do anúncio continuam proibidas.
+  assert.doesNotMatch(liberadas, /checkin_after|checkout_before/, "o e-mail das instruções liberadas");
+  assert.match(liberadas, /horarioSaida: await horaDeSaida\(admin, c\.id as string\)/, "a hora de saída só pelo leitor do contrato");
 });
 
 test("9. os leitores passam pelo leitor único e pela porta: estadia, convidado, contrato, agenda e os dois e-mails", () => {

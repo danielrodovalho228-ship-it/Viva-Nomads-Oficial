@@ -165,4 +165,6 @@ export const ATALHOS_INICIO_DONO = [
   { id: "agenda", rotulo: "Agenda", texto: "Veja visitas e manutenções", href: "/dashboard/agenda" },
   { id: "simulador", rotulo: "Simulador do imóvel", texto: "Rentabilidade e retorno com os seus números", href: "/dashboard/simulador" },
   { id: "recibos", rotulo: "Recibos e notas", texto: "Emissão e histórico de comprovantes", href: "/dashboard/recibos" },
+  // E1467 (cura da ronda de produção, 12/12): Ganhos sempre alcançável pelo mesmo caminho — atalho fixo, menu e Ferramentas.
+  { id: "ganhos", rotulo: "Ganhos", texto: "O valor mensal dos seus contratos", href: "/dashboard/ganhos" },
 ] as const;

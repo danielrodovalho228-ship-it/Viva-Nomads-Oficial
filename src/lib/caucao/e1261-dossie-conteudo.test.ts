@@ -110,7 +110,8 @@ test("os dezoito eventos do texto 8, em ordem de hora", () => {
   });
   assert.deepEqual(e.map((x) => x.texto), [
     "Saída do imóvel",
-    "Conferência da saída fechada",
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o evento diz Vistoria da saída fechada.
+    "Vistoria da saída fechada",
     `Parecer dado com 3 desconto(s), somando ${brl(650)}`,
     `Desconto retirado pelo proprietário: Dano, Cozinha, ${brl(250)}`,
     "Respostas do morador: 1 aceito(s), 1 contestado(s)",

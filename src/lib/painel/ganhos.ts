@@ -19,7 +19,7 @@ export const SUBTITULO_GANHOS = "O dinheiro dos seus contratos, com os valores d
 
 /**
  * A taxa do contrato, gravada no aceite, com o momento público da cobrança (MOMENTO_DA_TAXA_PUBLICO): "Taxa de serviço do
- * contrato: R$ 1.536 (12% sobre o valor mensal × meses), cobrada uma vez, no fechamento do contrato."
+ * contrato: R$ 1.536 (12% sobre o valor mensal × meses), cobrada uma vez no fechamento do contrato e uma vez em cada renovação."
  */
 export function linhaDaTaxa(taxa: { valor: number; percentual: number } | null | undefined): string | null {
   if (!taxa || !(taxa.valor > 0) || !(taxa.percentual > 0)) return null;
