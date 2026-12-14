@@ -66,12 +66,12 @@ test.describe("T2500 — E1486 peça 7: a folha do telefone dentro do Pedir para
     await pedirParaMorar(p, ids.imovel!);
     const folha = p.getByTestId("folha-telefone-codigo");
     await expect(folha).toBeVisible({ timeout: 20_000 });
-    await expect(p.getByRole("dialog")).toContainText("Verifique o seu telefone");
+    await expect(p.getByTestId("folha-telefone")).toContainText("Verifique o seu telefone");
     await expect(folha).toContainText(`Enviámos um código de 6 dígitos por SMS para ${fones.codigo}. Escreva o código para continuar a candidatura.`);
     await expect(folha.getByTestId("folha-telefone-reenviar")).toContainText(/Não chegou\? Reenviar em \d:\d\d/);
     await expect(folha).toContainText("Trocar o número");
     expect(await leads(ids.codigo!), "nada enviado antes do código").toBe(0);
-    await p.screenshot({ path: `${SAIDA}/t2500-folha-codigo-390.png` });
+    await p.screenshot({ path: `${SAIDA}/t2500-folha-codigo-390.png`, animations: "disabled" });
     await folha.getByTestId("folha-telefone-campo").fill("123456");
     await folha.getByTestId("folha-telefone-confirmar").click();
     await expect(p.getByText("Candidatura enviada").first()).toBeVisible({ timeout: 20_000 });
@@ -87,10 +87,10 @@ test.describe("T2500 — E1486 peça 7: a folha do telefone dentro do Pedir para
     await pedirParaMorar(p, ids.imovel!);
     const folha = p.getByTestId("folha-telefone-em-breve");
     await expect(folha).toBeVisible({ timeout: 20_000 });
-    await expect(p.getByRole("dialog")).toContainText("Verificação de telefone em breve");
+    await expect(p.getByTestId("folha-telefone")).toContainText("Verificação de telefone em breve");
     await expect(folha).toContainText(`Por agora, o seu número ${fones.breve} fica guardado e a candidatura continua normalmente.`);
     await expect(folha).toContainText("Nunca no cadastro inicial.");
-    await p.screenshot({ path: `${SAIDA}/t2500-folha-em-breve-390.png` });
+    await p.screenshot({ path: `${SAIDA}/t2500-folha-em-breve-390.png`, animations: "disabled" });
     await folha.getByTestId("folha-telefone-continuar").click();
     await expect(p.getByText("Candidatura enviada").first()).toBeVisible({ timeout: 20_000 });
     expect(await leads(ids.breve!)).toBe(1);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,8 @@ export function useFolhaTelefone(contexto: ContextoFolhaTelefone) {
     r?.(seguir);
   }, []);
 
-  const folha = aberta ? <FolhaTelefone contexto={contexto} aberta={aberta} terminar={terminar} /> : null;
+  // A folha sobe por cima do passo da candidatura: num portal, fora do empilhamento da página (o passo tem o seu z).
+  const folha = aberta ? createPortal(<FolhaTelefone contexto={contexto} aberta={aberta} terminar={terminar} />, document.body) : null;
   return { pedir, folha };
 }
 
@@ -192,6 +194,7 @@ function FolhaCodigo({
             </label>
             <input
               id="folha-telefone-codigo"
+              placeholder="000000"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}

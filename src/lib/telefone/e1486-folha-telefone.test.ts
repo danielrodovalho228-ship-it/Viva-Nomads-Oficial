@@ -95,3 +95,9 @@ test("FT-5: nunca no cadastro inicial — nenhuma tela de entrada ou de criar co
   assert.ok(arquivos.length > 0, "achou as telas de entrada");
   for (const a of arquivos) assert.doesNotMatch(ler(a), /useFolhaTelefone|FolhaTelefone/, a);
 });
+
+test("FT-6: a folha sobe por cima do passo da candidatura — vai para o document.body (portal), fora do empilhamento da página", () => {
+  const f = ler("src/components/telefone/folha-telefone.tsx");
+  assert.match(f, /import\s*\{[^}]*\bcreatePortal\b[^}]*\}\s*from\s*"react-dom"/);
+  assert.match(f, /const folha = aberta[^;]*createPortal\(\s*<FolhaTelefone[^;]*document\.body\s*\)/);
+});
