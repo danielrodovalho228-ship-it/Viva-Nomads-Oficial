@@ -111,7 +111,7 @@ async function codigoDaCaixa(usuarioId: string, depoisDe: string): Promise<strin
   throw new Error("O código do aditivo não chegou à caixa de testes em 30 s.");
 }
 
-test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
+test.describe("T264 — Viva rodando automático (Prompt 38) @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.skip(!hasAccount("admin"), "Sem a conta admin de teste: a automação do dia é rodada pelo admin.");
   // E1368 (ORDEM-DUET-2190): com a flag dos serviços desligada, nenhum pedido automático nem sugestão ao morador

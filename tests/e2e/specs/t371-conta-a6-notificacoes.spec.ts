@@ -12,7 +12,7 @@ const SAIDA = "tests/laboratorio/saida";
 // E176 (parte 2): Notificações é a página única do sino (/dashboard/conta/notificacoes redireciona para cá).
 const ROTA = "/dashboard/notificacoes";
 
-test.describe("T371 — CONTA-A A6: Notificações (perfil-06)", () => {
+test.describe("T371 — CONTA-A A6: Notificações (perfil-06) @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });

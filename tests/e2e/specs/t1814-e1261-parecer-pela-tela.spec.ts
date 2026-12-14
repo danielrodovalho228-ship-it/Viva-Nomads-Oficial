@@ -69,7 +69,7 @@ const feito = (r: { error: { message: string } | null }, o: string) => {
   if (r.error) throw new Error(`${o}: ${r.error.message}`);
 };
 
-test.describe("T1814 — E1261: o parecer do dono e os textos das conferências pela tela @E1261 @chave-build", () => {
+test.describe("T1814 — E1261: o parecer do dono e os textos das conferências pela tela @E1261 @chave-build @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (chave de serviço e banco local).");
   test.skip(process.env.NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA !== "on", "Só no job do laboratório com as chaves de build ligadas.");
   test.describe.configure({ mode: "serial", timeout: 240_000 });

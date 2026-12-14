@@ -10,7 +10,7 @@ import { test, expect } from "@playwright/test";
  * cartão (regra final do I3, #4420); a linha da Caução diz a regra "paga à vista, no início de cada bloco" (#4452).
  */
 for (const largura of [390, 1280]) {
-  test.describe(`T1591 — E752: Caução com o valor do 1º bloco e o texto público novo (${largura}px)`, () => {
+  test.describe(`T1591 — E752: Caução com o valor do 1º bloco e o texto público novo (${largura}px) @chave-build`, () => {
     test.use({ viewport: { width: largura, height: 900 } });
 
     test("ube-001: rótulo com o bloco, valor em reais, nota 'direto ao proprietário', sem 'poupança'", async ({ page }) => {

@@ -56,7 +56,7 @@ async function contrato(propertyId: string, extra: Record<string, unknown> = {})
   return data.id as string;
 }
 
-test.describe("T304 — Prompt 61-A: Estadia confirmada, horários e mapa, Como funcionam as avaliações", () => {
+test.describe("T304 — Prompt 61-A: Estadia confirmada, horários e mapa, Como funcionam as avaliações @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 240_000 });
 

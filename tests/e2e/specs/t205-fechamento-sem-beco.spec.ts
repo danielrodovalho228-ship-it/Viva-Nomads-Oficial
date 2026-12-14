@@ -88,7 +88,7 @@ async function assinarPelaTela(browser: Browser, quem: { email: string; id: stri
   return page;
 }
 
-test.describe("T205 — fechamento: 'Gerar contrato' sem beco, dos dois lados até as duas assinaturas (prompt 24)", () => {
+test.describe("T205 — fechamento: 'Gerar contrato' sem beco, dos dois lados até as duas assinaturas (prompt 24) @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial" });
 

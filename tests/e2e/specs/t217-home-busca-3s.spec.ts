@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
  * H3: 4 selos de confiança; H1: 4 passos, o 4º é "Vistoria de entrada" (nunca "conferência").
  */
 for (const largura of [390, 1280]) {
-  test.describe(`T217 — Home e busca (${largura} px)`, () => {
+  test.describe(`T217 — Home e busca (${largura} px) @chave-build`, () => {
     test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
 
     // E626 (06/11): no máximo 2 pílulas sobre a foto (nível + símbolos) — nenhuma sobre o coração.

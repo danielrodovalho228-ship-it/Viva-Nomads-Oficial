@@ -38,7 +38,7 @@ async function naGarantia(browser: Browser, largura: 390 | 1280): Promise<Page> 
   return page;
 }
 
-test.describe("T1719 — E1082: a Garantia do Fechamento diz '50% do aluguel da estadia' @E1082", () => {
+test.describe("T1719 — E1082: a Garantia do Fechamento diz '50% do aluguel da estadia' @E1082 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial" });
   test.setTimeout(240_000);

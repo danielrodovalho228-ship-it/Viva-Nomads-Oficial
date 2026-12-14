@@ -9,7 +9,7 @@ import { semFraseDaCaucao } from "../../../src/lib/varredura-texto";
 const num = (t: string) => Number((t.match(/R\$\s?([\d.]+)(?:,\d+)?/)?.[1] ?? "").replace(/\./g, ""));
 
 for (const id of ["ube-001", "ube-005"]) {
-  test.describe(`T143 — ${id}`, () => {
+  test.describe(`T143 — ${id} @chave-build`, () => {
     test("1280 px: total por mês na coluna, único fora do total, IPTU avisado", async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });

@@ -92,7 +92,7 @@ async function conferenciaId(): Promise<string | null> {
   return (data?.id as string | undefined) ?? null;
 }
 
-test.describe("T240 — conferência de entrada (F1–F3), pacote de provas (F4) e admin › contrato (F5)", () => {
+test.describe("T240 — conferência de entrada (F1–F3), pacote de provas (F4) e admin › contrato (F5) @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 

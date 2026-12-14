@@ -25,7 +25,7 @@ const REFERENCIA = {
 const CASOS = [{ meses: 1 }, { meses: 6 }];
 
 for (const c of CASOS) {
-  test(`ube-001, última busca de ${c.meses} mês(es) guardada no aparelho: cartão lateral e barra do celular dão o total de referência, com a conta`, async ({ page }) => {
+  test(`@chave-build ube-001, última busca de ${c.meses} mês(es) guardada no aparelho: cartão lateral e barra do celular dão o total de referência, com a conta`, async ({ page }) => {
     await page.goto("/imoveis/ube-001", { waitUntil: "domcontentloaded" });
     await page.evaluate((m) => localStorage.setItem("vn:ultima-busca", JSON.stringify({ inicio: "", meses: m, pessoas: 0 })), c.meses);
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -72,7 +72,7 @@ const MES = [
   { id: "ube-003", mes: "Por mês: valor mensal R$ 4.100 · água, luz e gás medidos à parte, fora do total" },
 ];
 for (const m of MES) {
-  test(`${m.id}: o cartão da busca não abre a composição; a página mostra a do /mês e a conta da estadia, com os números do cartão`, async ({ page }) => {
+  test(`@chave-build ${m.id}: o cartão da busca não abre a composição; a página mostra a do /mês e a conta da estadia, com os números do cartão`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
     const cartao = page.getByTestId("cartao-imovel").filter({ has: page.locator(`a[href="/imoveis/${m.id}"]`) }).first();

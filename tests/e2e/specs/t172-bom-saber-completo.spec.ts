@@ -14,7 +14,7 @@ import { achadosNoTexto } from "../../../src/lib/varredura-texto";
 const ANUNCIOS = ["ube-001", "ube-005", "ube-008"];
 
 for (const largura of [390, 1280]) {
-  test.describe(`T172 — Bom saber a ${largura}px`, () => {
+  test.describe(`T172 — Bom saber a ${largura}px @chave-build`, () => {
     test.use({ viewport: { width: largura, height: 900 }, storageState: { cookies: [], origins: [] } });
 
     for (const id of ANUNCIOS) {
