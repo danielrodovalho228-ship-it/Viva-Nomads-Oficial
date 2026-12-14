@@ -5,7 +5,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 /**
  * T133 — Motivo da estadia na candidatura (ordens a8bb8cfa, 9a723929 e ea0f62c6, itens 1 a 3).
  * 1) imóvel real, inquilino logado: o motivo do perfil vem pré-preenchido e trocar a escolha não é sobrescrito;
- * 2) enviar grava leads.motivo_estadia (a escolha; sem escolha, o do perfil);
+ * 2) enviar grava leads.motivo_estadia (a escolha; sem escolha, o do perfil) — E1454 fatia 3: só com a marca
+ *    "Enviar meu motivo ao proprietário neste pedido";
  * 3) o proprietário vê "Saúde" para tratamento_medico, sem sobrenome nem telefone antes do aceite.
  */
 const senha = novaSenha();
@@ -62,6 +63,8 @@ test.describe("T133 — Motivo na candidatura", () => {
     await seletor.selectOption("trabalho_remoto");
     await page.waitForTimeout(1500);
     await expect(seletor).toHaveValue("trabalho_remoto");
+    // Asserção alterada (E1454 fatia 3, 12/12): o motivo só vai ao proprietário com a marca deste pedido (adenda).
+    await page.locator("#cartao-preco").getByTestId("candidatura-enviar-motivo").check();
     await candidatar(page, ids.imovel!, false);
     expect(await motivoGravado(ids.a!)).toBe("trabalho_remoto");
     await page.context().close();
@@ -72,6 +75,8 @@ test.describe("T133 — Motivo na candidatura", () => {
     const page = await entrar(browser, inqB.email, senha);
     await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
     await expect(page.locator("#cartao-preco").getByTestId("candidatura-motivo")).toHaveValue("tratamento_medico", { timeout: 20_000 });
+    // Asserção alterada (E1454 fatia 3, 12/12): o motivo do perfil vem no campo, mas só vai com a marca deste pedido.
+    await page.locator("#cartao-preco").getByTestId("candidatura-enviar-motivo").check();
     await candidatar(page, ids.imovel!, false);
     expect(await motivoGravado(ids.b!)).toBe("tratamento_medico");
     await page.context().close();

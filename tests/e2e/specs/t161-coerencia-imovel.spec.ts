@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 /**
  * T161 — ordem dd15064d (coerência da página do imóvel), varrendo os 15 exemplos ube-001..015:
- *  título da aba = total do cartão; sem "1 quartos"/"1 banheiros"; "O que tem por perto" presente;
+ *  título da aba = total do cartão; sem "1 quartos"/"1 banheiros"; a nota "O que há perto." presente (E1434);
  *  legenda do calendário com os dois rótulos do E666 ("Ocupado (já reservado)" e "Bloqueado pelo proprietário", no lugar
  *  do antigo "Indisponível"); rótulo "Aceita pets". 390 e 1280 px.
  */
@@ -18,7 +18,8 @@ for (const largura of [390, 1280]) {
       await expect(corpo).not.toContainText(/\b1 quartos\b|\b1 banheiros\b/);
       await expect(corpo).not.toContainText(/Aceita pet(?!s)/);
       await expect(page.getByRole("heading", { name: "Localização" })).toBeVisible();
-      await expect(page.getByText("O que tem por perto")).toBeVisible();
+      // E1434 (mockup aprovado em 11/12/2026): a seção abre com a nota "O que há perto."
+      await expect(page.getByTestId("perto-nota")).toContainText("O que há perto.");
     }
   });
 }

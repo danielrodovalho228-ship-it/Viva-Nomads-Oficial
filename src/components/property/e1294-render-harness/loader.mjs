@@ -7,7 +7,7 @@ import ts from "typescript";
 
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const H = `import { createElement as h } from "react";\n`;
-const ICONES = ["BedDouble", "CarFront", "Laptop", "MapPin", "PawPrint", "Wallet", "Check", "CalendarDays", "Loader2", "CircleAlert", "Video", "CalendarCheck", "X"];
+const ICONES = ["BedDouble", "CarFront", "Laptop", "MapPin", "PawPrint", "Wallet", "Check", "CalendarDays", "Loader2", "CircleAlert", "Video", "CalendarCheck", "X", "ChevronDown"]; // E1454 fatia 2: "ChevronDown" (seta do AbreFecha no calendário).
 const STUBS = {
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
   "next/image": H + `export default ({ alt }) => h("img", { alt });`,

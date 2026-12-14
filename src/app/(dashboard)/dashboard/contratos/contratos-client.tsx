@@ -222,7 +222,7 @@ export function ContratosClient({
       {/* PROP-5: a conferência é uma etapa dentro de cada contrato (linha do tempo do detalhe). A âncora fica para o
           atalho antigo quando não há conferência pendente. */}
       <p id="conferencia" className="mb-6 scroll-mt-24 text-sm text-muted" data-testid="contratos-conferencia-aviso">
-        <strong className="font-semibold text-ink">Conferência de entrada e saída:</strong> fica dentro de cada contrato, na linha do tempo da estadia.
+        <strong className="font-semibold text-ink">Vistoria de entrada e saída:</strong> fica dentro de cada contrato, na linha do tempo da estadia.
       </p>
 
       {contratos.length === 0 ? (

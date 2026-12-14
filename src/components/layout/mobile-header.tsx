@@ -34,7 +34,9 @@ export function MobileHeader({
   return (
     <header
       className="sticky z-40 flex h-14 items-center gap-2 border-b border-line bg-surface px-2 md:hidden print:hidden"
-      style={{ top: "env(safe-area-inset-top, 0px)" }}
+      // E1427: com sessão a faixa do menu único fica presa em cima — o cabeçalho do fluxo prende-se logo abaixo dela
+      // (--topo-fixo: 44 px com a faixa; 0 no celular sem ela).
+      style={{ top: "calc(env(safe-area-inset-top, 0px) + var(--topo-fixo, 0px))" }}
     >
       <button
         type="button"

@@ -31,7 +31,7 @@ export const CONVITE_CELULAR_WHATSAPP = { texto: "Cadastre o seu celular para re
 
 export const TIPOS_AVISO: readonly { categoria: CategoriaComInterruptor; titulo: string; texto: string }[] = [
   { categoria: "mensagens", titulo: "Novas mensagens", texto: "Receba quando alguém te enviar uma mensagem" },
-  { categoria: "lembretes", titulo: "Lembretes da estadia", texto: "Alertas sobre a conferência de entrada e de saída e os detalhes da estadia" },
+  { categoria: "lembretes", titulo: "Lembretes da estadia", texto: "Alertas sobre a vistoria de entrada e de saída e os detalhes da estadia" },
   { categoria: "outros", titulo: "Novidades e dicas da Viva", texto: "Receba novidades, dicas e conteúdo sobre imóveis mobiliados" },
   // E264-B: os e-mails proativos (no máximo 1 por dia), com o descadastro de um clique em cada e-mail.
   { categoria: "sugestoes", titulo: "Sugestões e novidades", texto: "Imóveis novos para o seu pedido ou busca e pedidos que combinam com o seu imóvel" },

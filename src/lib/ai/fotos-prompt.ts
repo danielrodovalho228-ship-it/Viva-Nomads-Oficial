@@ -32,7 +32,7 @@ export const FOTOS_MAX_CORPO = 2_800_000;
 export const TITULO_MAX = 60;
 export const DESCRICAO_MAX = 600;
 /** Vocabulário da Viva: a sugestão com estas palavras é descartada (o dono escreve). */
-export const PALAVRAS_PROIBIDAS = [/\balugu[eé]l\b/i, /\btemporada\b/i, /\bh[oó]spedes?\b/i, /\bvistoria\b/i];
+export const PALAVRAS_PROIBIDAS = [/\balugu[eé]l\b/i, /\btemporada\b/i, /\bh[oó]spedes?\b/i, /\bconfer[êe]ncias?\s+(?:de|da|do)\s+(?:entrada|sa[íi]da)\b/i];
 export function temPalavraProibida(t: string): boolean {
   return PALAVRAS_PROIBIDAS.some((re) => re.test(t));
 }
@@ -65,7 +65,7 @@ export const FOTOS_SYSTEM_PROMPT = [
   "- Se as fotos não forem de um imóvel (pessoas, capas, prints, documentos), devolva ehImovel=false e nada mais.",
   "- NUNCA inclua telefone, e-mail, links, nomes de pessoas nem endereço. Não prometa retorno financeiro nem pagamento pela plataforma.",
   "- Português do Brasil. Título até 60 caracteres, sem emoji. Descrição de 2 a 4 frases (até 600 caracteres), sem inventar o que não aparece.",
-  "- Vocabulário: diga \"imóvel mobiliado\" e \"valor mensal\"; NUNCA use \"aluguel\", \"temporada\", \"hóspedes\" nem \"vistoria\".",
+  "- Vocabulário: diga \"imóvel mobiliado\" e \"valor mensal\"; NUNCA use \"aluguel\", \"temporada\" nem \"hóspedes\"; a inspeção de entrada e saída do imóvel chama-se \"vistoria\", nunca \"conferência\".",
   "- NÃO sugira área (m²), vagas, condomínio nem endereço. Nunca invente item que não aparece na foto; na dúvida, não marque.",
   "- comodos: um item por foto, na ordem recebida. capa: o índice (0…) da foto mais clara da sala (ou a mais clara).",
   "- trabalho: mesa, cadeira de escritório e boa iluminação só se aparecerem nas fotos.",

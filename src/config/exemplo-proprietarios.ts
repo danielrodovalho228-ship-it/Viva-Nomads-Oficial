@@ -54,7 +54,7 @@ export const PROPRIETARIOS_EXEMPLO: readonly ProprietarioExemplo[] = [
     cidade: "Uberlândia (MG)",
     desde: "2025-03",
     idiomas: ["Português", "Inglês"],
-    bio: "Arquiteta, moro em Uberlândia e cuido pessoalmente dos imóveis: entrega das chaves, conferência de entrada e suporte durante a estadia.",
+    bio: "Arquiteta, moro em Uberlândia e cuido pessoalmente dos imóveis: entrega das chaves, vistoria de entrada e suporte durante a estadia.",
     respostaHoras: 8,
     estadiasConcluidas: 14,
     selos: ["E-mail confirmado", "Telefone verificado", TEXTO_CONFERIDA_EQUIPE],
@@ -88,13 +88,13 @@ export const PROPRIETARIOS_EXEMPLO: readonly ProprietarioExemplo[] = [
 
 const AVALIACOES: Record<string, AvaliacaoExemplo[]> = {
   "ube-001": [
-    { autor: "Marina C.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-04", texto: "O home office é de verdade: mesa ampla, cadeira boa e internet estável para chamadas o dia todo. A conferência de entrada com fotos deixou tudo claro desde o início.", resposta: "Obrigada, Marina! Foi ótimo receber você. A mesa fica à disposição para a próxima vinda." },
+    { autor: "Marina C.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-04", texto: "O home office é de verdade: mesa ampla, cadeira boa e internet estável para chamadas o dia todo. A vistoria de entrada com fotos deixou tudo claro desde o início.", resposta: "Obrigada, Marina! Foi ótimo receber você. A mesa fica à disposição para a próxima vinda." },
     { autor: "Thiago R.", nota: 5, titulo: "Estadia de 4 meses", mes: "2026-01", texto: "Bairro tranquilo, perto do campus e de mercado. A Helena respondeu rápido pelo chat sempre que precisei." },
     { autor: "Paula S.", nota: 4, titulo: "Estadia de 3 meses", mes: "2025-09", texto: "Imóvel bem cuidado e igual às fotos. Só achei o chuveiro do banheiro social um pouco fraco, mas foi resolvido na mesma semana." },
   ],
   "ube-002": [
     { autor: "Eduardo L.", nota: 5, titulo: "Estadia de 2 meses", mes: "2026-05", texto: "Studio prático no Centro, deu para fazer tudo a pé. Valor mensal claro desde o anúncio, sem surpresa no contrato.", resposta: "Valeu, Eduardo! Boa sorte no novo projeto." },
-    { autor: "Camila F.", nota: 5, titulo: "Estadia de 3 meses", mes: "2026-02", texto: "Silencioso para o Centro e muito limpo. A Caução ficou registrada no contrato e foi devolvida logo depois da conferência de saída." },
+    { autor: "Camila F.", nota: 5, titulo: "Estadia de 3 meses", mes: "2026-02", texto: "Silencioso para o Centro e muito limpo. A Caução ficou registrada no contrato e foi devolvida logo depois da vistoria de saída." },
   ],
   "ube-003": [
     { autor: "Renata G.", nota: 5, titulo: "Estadia de 5 meses", mes: "2026-03", texto: "Mudamos de cidade com dois filhos e a casa já estava pronta para o primeiro dia. Quintal ótimo para as crianças.", resposta: "Que bom que a mudança foi tranquila, Renata. Abraço para a família!" },
@@ -115,7 +115,7 @@ const AVALIACOES: Record<string, AvaliacaoExemplo[]> = {
   ],
   "ube-007": [
     { autor: "Gustavo E.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-03", texto: "Fiquei seis meses em um projeto e o studio deu conta de tudo. Bairro com padaria, academia e ônibus para o Centro.", resposta: "Valeu, Gustavo! Sucesso no próximo projeto." },
-    { autor: "Larissa M.", nota: 5, titulo: "Estadia de 3 meses", mes: "2025-11", texto: "Limpo, organizado e exatamente como no anúncio. Conferência de entrada rápida e bem documentada." },
+    { autor: "Larissa M.", nota: 5, titulo: "Estadia de 3 meses", mes: "2025-11", texto: "Limpo, organizado e exatamente como no anúncio. Vistoria de entrada rápida e bem documentada." },
   ],
   "ube-008": [
     { autor: "Cláudio S.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-05", texto: "Casa grande para a família toda, com quintal e churrasqueira. A Lúcia deixou a cozinha completa, não precisamos comprar nada.", resposta: "Obrigada, Cláudio! Foi um prazer receber vocês." },
@@ -140,7 +140,7 @@ const AVALIACOES: Record<string, AvaliacaoExemplo[]> = {
   ],
   "ube-013": [
     { autor: "Simone P.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-03", texto: "Casa com quintal, perfeita para nosso cachorro. Bairro residencial e calmo.", resposta: "Simone, mande um abraço para o Thor! Foi ótimo receber vocês." },
-    { autor: "Bruno W.", nota: 5, titulo: "Estadia de 3 meses", mes: "2025-11", texto: "Igual às fotos e muito bem cuidada. A conferência de saída foi rápida e a Caução voltou sem desconto." },
+    { autor: "Bruno W.", nota: 5, titulo: "Estadia de 3 meses", mes: "2025-11", texto: "Igual às fotos e muito bem cuidada. A vistoria de saída foi rápida e a Caução voltou sem desconto." },
   ],
   "ube-014": [
     { autor: "Carolina S.", nota: 5, titulo: "Estadia de 6 meses", mes: "2026-06", texto: "Imóvel amplo e de alto padrão, ideal para a família durante a transferência do trabalho. Tudo impecável.", resposta: "Obrigada, Carolina! Boa adaptação na cidade." },

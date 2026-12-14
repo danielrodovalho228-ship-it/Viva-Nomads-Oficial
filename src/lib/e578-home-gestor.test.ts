@@ -37,7 +37,8 @@ test("078: a home não cita mais o Plano Gestor; a faixa da taxa e a linha das c
 test("o resto do parágrafo não muda", () => {
   // 078 (Daniel, 16/11/2026): antes o "12%" era digitado ("A Viva cobra 12% sobre…"); a frase é a mesma, com o número vindo da regra.
   // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "A Viva cobra {TAXA_MAIOR_TEXTO} … Quanto mais imóveis".
-  assert.match(home, /anuncia de graça\. A taxa de serviço da Viva é do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos\./);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /…é do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos\./.
+  assert.match(home, /anuncia de graça\. A taxa de serviço da Viva é do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos\./);
   assert.equal(TAXA_MAIOR_TEXTO, "12%");
   // 078 (Daniel, 16/11/2026): antes doesNotMatch /menor a taxa \(até 6%\)\. Sem/ (a frase sem o Gestor era o erro do E578). Agora a
   // frase SEM o Gestor é a certa; o que não pode é percentual da taxa digitado à mão nesse parágrafo.
