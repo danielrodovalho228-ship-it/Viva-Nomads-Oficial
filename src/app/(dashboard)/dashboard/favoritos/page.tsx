@@ -41,11 +41,19 @@ export default function FavoritesPage() {
       ) : favorites.length === 0 ? (
         <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.favoritos} ilustracao="favoritos" />
       ) : (
-        <div className="grid auto-rows-fr gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
-          {favorites.map((p) => (
-            <PropertyCard key={p.id} property={p} />
-          ))}
-        </div>
+        <>
+          <div className="grid auto-rows-fr gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
+            {favorites.map((p) => (
+              <PropertyCard key={p.id} property={p} />
+            ))}
+          </div>
+          {/* Menu tela 8 (mockup menu-destinos-celular.html): de volta à busca, de onde vem o coração. */}
+          <div className="mt-8 flex justify-center">
+            <ButtonLink href="/buscar" variant="secondary" data-testid="favoritos-voltar-busca">
+              Voltar à busca
+            </ButtonLink>
+          </div>
+        </>
       )}
     </>
   );

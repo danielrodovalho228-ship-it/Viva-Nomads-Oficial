@@ -7,7 +7,8 @@
     `rounded-media`), `rounded-full` e `rounded-none`;
   - espaço (padding, margin, gap, space): só a escala de 4 px — nada de meio
     passo (`p-2.5` = 10 px) nem valor arbitrário fora dela (`p-[13px]`);
-  - peso: nada de `font-bold`, `font-extrabold`, `font-black` (só 400 e 600).
+  - peso: nada de `font-bold`, `font-extrabold`, `font-black` (só 400 e 600). Exceção nomeada: o 800 do botão das telas
+    do fim do menu (MU-7, decisão do Gerente, E1427), token `--font-weight-botao-fim`, só na variante "fim" do Button.
   Adendo do Prompt 40:
   - nada de `uppercase` com `tracking-*` (caixa alta espaçada) em texto de interface;
   - nada de gradiente (`bg-gradient-*`, `bg-linear-*`, `text-gradient-*`…) em tela do produto;

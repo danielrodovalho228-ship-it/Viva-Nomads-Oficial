@@ -149,7 +149,7 @@ function ReembolsoPreview() {
           <Panel title="1. Compare com o estado de entrada">
             <p className="text-sm text-muted">
               Compare o estado do imóvel com o registrado no início da locação — é o que
-              fundamenta eventuais descontos. A conferência de entrada e saída com fotos e itens está{" "}
+              fundamenta eventuais descontos. A vistoria de entrada e saída com fotos e itens está{" "}
               <strong className="text-ink">em estruturação</strong>; por ora, anexe as evidências
               em cada desconto abaixo.
             </p>

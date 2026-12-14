@@ -80,9 +80,10 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, `/dashboard/orcamentos/nova?interessado=${ids.lead}`);
-    await expect(page.getByRole("button", { name: /enviar proposta/i })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("ver-previa")).toBeVisible({ timeout: 20_000 });
     await expect(page.locator("main")).toContainText("31 dias");
-    await page.getByRole("button", { name: /enviar proposta/i }).click();
+    await page.getByTestId("ver-previa").click(); // fatia 1 (#4603): o envio passa pela prévia
+    await page.getByTestId("enviar-proposta").click();
     await page.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     ids.proposta = page.url().split("/").pop()!;
 
@@ -109,7 +110,8 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     await linha.scrollIntoViewIfNeeded();
     expect(await pi.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "390 px: sem rolagem lateral").toBeLessThanOrEqual(1);
     await pi.screenshot({ path: `${SAIDA}/t1789-2-proposta-interessada-390.png` });
-    await pi.getByRole("button", { name: /^Aceitar/ }).first().click();
+    await pi.getByTestId("proposta-aceitar").click();
+    await pi.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect.poll(async () => (await adm().from("propostas").select("status").eq("id", ids.proposta!).single()).data?.status, { timeout: 20_000 }).toBe("aceita");
     await pi.context().close();
   });
