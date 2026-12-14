@@ -52,15 +52,18 @@ async function conferirInicioDeDona(page: Page, w: number, quando: string) {
   if (w === 390) {
     const barra = barraDoDono(page);
     // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-    for (const aba of ["Meus imóveis", "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
+    for (const aba of ["Anúncios", "Interessados", "Contratos"]) /* ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */ await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
   } else {
     const painel = await abrirMenu(page);
     // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, os grupos
     // "Meus imóveis" e "Contratos e dinheiro" (saíram). Os dois grupos de ferramentas aparecem para toda a conta, por isso
     // o que só a conta com imóvel tem é o item "Meus imóveis" (e o grupo do proprietário traz os Contratos e os Ganhos).
-    await expect(painel.locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]'), `${quando}: Meus imóveis no menu`).toBeVisible();
-    const ferramentas = await abrirGrupo(page, "ferramentas-proprietario");
-    for (const h of ["/dashboard/contratos", "/dashboard/ganhos"]) await expect(ferramentas.locator(`[data-href="${h}"]`), `${quando}: ${h} nas ferramentas do proprietário`).toBeVisible();
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): só a conta com imóvel tem os grupos "Meus imóveis" (com a lista dos
+    // anúncios) e "Contratos e dinheiro" (Contratos e Ganhos) — antes, o item solto e o grupo Ferramentas do proprietário.
+    const imoveis = await abrirGrupo(page, "imoveis");
+    await expect(imoveis.locator('[data-href="/dashboard/imoveis"]'), `${quando}: Meus imóveis no menu`).toBeVisible();
+    const dinheiro = await abrirGrupo(page, "dinheiro");
+    for (const h of ["/dashboard/contratos", "/dashboard/ganhos"]) await expect(dinheiro.locator(`[data-href="${h}"]`), `${quando}: ${h} em Contratos e dinheiro`).toBeVisible();
     await painel.getByTestId("mu-fechar").click();
   }
 }
@@ -127,7 +130,9 @@ test.describe("T1745 — E1093: as secções do painel do dono continuam lá dep
       const botao = p.getByTestId("mu-abrir-menu");
       // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o grupo
       // "Meus imóveis" (mu-grupo-imoveis, saiu); agora o item "Meus imóveis", que o menu só mostra a quem tem imóvel.
-      const modoProprietario = painelDoMenu(p).locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]');
+      // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): de novo o grupo "Meus imóveis" (mu-grupo-imoveis), que o menu só mostra
+      // a quem tem imóvel (antes, no E1427 atualizado, o item solto "Meus imóveis").
+      const modoProprietario = painelDoMenu(p).getByTestId("mu-grupo-imoveis");
       const abrirConta = async () => {
         if (!(await painelDoMenu(p).isVisible())) await botao.click();
         await expect(painelDoMenu(p)).toBeVisible();

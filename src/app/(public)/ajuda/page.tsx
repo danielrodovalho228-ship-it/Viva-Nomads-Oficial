@@ -10,6 +10,7 @@ import { HREF_FALE_COM_A_VIVA, destinoDoAtendimento } from "@/lib/ajuda/rotas";
 import { TEMAS_AJUDA, hrefDoTema, temaAjuda } from "@/lib/ajuda/temas";
 import { CONTATO_EMAIL } from "@/lib/site";
 import { RedesOficiais } from "@/components/layout/redes-oficiais";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 export const metadata: Metadata = {
   title: "Central de Ajuda",
@@ -42,6 +43,8 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
 
   return (
     <div data-testid="ajuda-hub">
+      {/* E1489-1 (decisão do Gerente, 14/12): a Central de ajuda declara busca própria — a faixa do topo fica sem a sua. */}
+      <BuscaPropria />
       <BannerTopo
         foto="/images/unicas/cf-conversa-registrada.webp"
         alt="Pessoa conversando pelo celular na mesa da cozinha"

@@ -45,8 +45,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     expect(todos.filter((h, i) => todos.indexOf(h) !== i), "nenhum destino repetido").toEqual([]);
     for (const h of [
       "/dashboard/pedidos-cidade",
-      "/dashboard?modo=morador",
-      "/dashboard?modo=proprietario",
+      // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): o Início único em vez das duas Visões gerais com ?modo=.
+      "/dashboard",
       "/dashboard/imoveis/editar",
       "/dashboard/imoveis",
       "/dashboard/conta/taxas-e-pagamentos",
@@ -58,17 +58,21 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     ])
       expect(todos, h).toContain(h);
     expect(todos).not.toContain("/dashboard/conta");
+    expect(todos.filter((h) => /[?&]modo=/.test(h)), "nenhum ?modo=").toEqual([]);
     await p.keyboard.press("Escape");
 
-    // Ver perfil: o perfil como os outros o veem (tela 1).
+    // ASSERÇÃO ALTERADA (E1487, um perfil só): "Ver perfil" leva ao Perfil (o mesmo destino da foto), que abre com o bloco
+    // "Como os outros veem você". Antes: /dashboard/conta/perfil-publico.
     const painel = await abrirMenu(p);
     await painel.getByTestId("mu-cartao-perfil").click();
-    await expect(p).toHaveURL(/\/dashboard\/conta\/perfil-publico/, { timeout: 30_000 });
+    await expect(p).toHaveURL(/\/dashboard\/conta\/perfil\/?$/, { timeout: 30_000 });
+    await expect(p.getByTestId("perfil-como-te-veem")).toBeVisible({ timeout: 30_000 });
 
     // Editar anúncio (tela 6): a lista, depois a casa — mesmo com um anúncio só. Asserção alterada (decisão do Gerente de
     // 21:40 CST, mockup aprovado da tela 6): antes o menu ia direto à edição; agora a URL fica na escolha, a linha da casa
     // está lá e é ela que abre a edição. Os testids são os da página da Code 6 (#4687), que vale dos dois lados.
     await abrirMenu(p);
+    await abrirGrupo(p, "imoveis"); // E1487: Editar anúncio mora em Meus imóveis
     await destinoDoMenu(p, "/dashboard/imoveis/editar").click();
     await expect(p).toHaveURL(/\/dashboard\/imoveis\/editar$/, { timeout: 30_000 });
     const unica = p.getByTestId("escolher-casa").locator(`[data-testid="escolher-casa-linha"][data-imovel="${imovel}"]`);
@@ -91,16 +95,17 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     }
   });
 
-  test("390 px — cada Visão geral abre o Início do SEU papel (grava o modo, como o interruptor)", async ({ browser }) => {
+  // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12: "sai a troca de modo do menu"): antes, cada Visão geral (?modo=) trocava o
+  // modo. Agora o Início único abre o Início e a troca é o interruptor dele (E1467); um link guardado com ?modo= ainda
+  // acerta o modo ao chegar.
+  test("390 px — o Início único abre o Início; a troca de modo é o interruptor; um link antigo com ?modo= ainda a acerta", async ({ browser }) => {
     const p = await entrar(browser, 390);
     await abrirMenu(p);
-    await abrirGrupo(p, "ferramentas-morador");
-    await destinoDoMenu(p, "/dashboard?modo=morador").click();
+    await destinoDoMenu(p, "/dashboard").click();
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+    await p.getByTestId("inicio-modo-morador").click();
     await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "morador", { timeout: 30_000 });
-    await abrirMenu(p);
-    await abrirGrupo(p, "ferramentas-proprietario");
-    await destinoDoMenu(p, "/dashboard?modo=proprietario").click();
+    await p.goto("/dashboard?modo=proprietario", { waitUntil: "domcontentloaded" });
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
     await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
   });
@@ -109,6 +114,7 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     test(`${largura} px — Fale com a Viva (15): os temas, a equipe, a emergência e o botão`, async ({ browser }) => {
       const p = await entrar(browser, largura);
       await abrirMenu(p);
+      await abrirGrupo(p, "ajuda"); // E1487: Fale com a Viva mora na Ajuda
       await destinoDoMenu(p, "/dashboard/fale-com-a-viva").click();
       const tela = p.getByTestId("tela-fale");
       await expect(tela).toBeVisible({ timeout: 30_000 });
@@ -132,6 +138,7 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     test(`${largura} px — Avalie o aplicativo (16): sem o aplicativo na loja, Avaliar agora fica desligado (E1482)`, async ({ browser }) => {
       const p = await entrar(browser, largura);
       await abrirMenu(p);
+      await abrirGrupo(p, "ajuda"); // E1487: Avalie o aplicativo mora na Ajuda
       await destinoDoMenu(p, "/dashboard/avalie-o-aplicativo").click();
       const tela = p.getByTestId("tela-avalie");
       await expect(tela).toBeVisible({ timeout: 30_000 });
@@ -152,6 +159,7 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     test(`${largura} px — Configurações (17): idioma por dentro, as páginas da conta, a versão e Guardar desligado`, async ({ browser }) => {
       const p = await entrar(browser, largura);
       await abrirMenu(p);
+      await abrirGrupo(p, "conta"); // E1487: Configurações fecha a Conta
       await destinoDoMenu(p, "/dashboard/configuracoes").click();
       const tela = p.getByTestId("tela-configuracoes");
       await expect(tela).toBeVisible({ timeout: 30_000 });
@@ -201,6 +209,7 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     for (const largura of [390, 1280] as const) {
       const p = await entrar(browser, largura);
       await abrirMenu(p);
+      await abrirGrupo(p, "imoveis"); // E1487: Editar anúncio mora em Meus imóveis
       await destinoDoMenu(p, "/dashboard/imoveis/editar").click();
       await expect(p).toHaveURL(/\/dashboard\/imoveis\/editar$/, { timeout: 30_000 });
       const tela = p.getByTestId("escolher-casa");
@@ -251,15 +260,18 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     const p = await ctx.newPage();
     await entrarNaPagina(p, dono.email, senha);
     const aviso = p.getByRole("dialog", { name: "Esta parte fica no site" });
+    // E1487 (v3.1, ao juntar a main com o #4744): no menu v3.1 as telas do fim moram dentro dos grupos — Fale com a Viva
+    // e Avalie o aplicativo na Ajuda, Configurações no fim da Conta —, por isso o grupo abre antes do toque.
     const telas = [
-      ["/dashboard/fale-com-a-viva", "tela-fale"],
-      ["/dashboard/avalie-o-aplicativo", "tela-avalie"],
-      ["/dashboard/configuracoes", "tela-configuracoes"],
+      ["/dashboard/fale-com-a-viva", "tela-fale", "ajuda"],
+      ["/dashboard/avalie-o-aplicativo", "tela-avalie", "ajuda"],
+      ["/dashboard/configuracoes", "tela-configuracoes", "conta"],
     ] as const;
-    for (const [rota, id] of telas) {
+    for (const [rota, id, grupo] of telas) {
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
       await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
       await abrirMenu(p);
+      await abrirGrupo(p, grupo);
       await destinoDoMenu(p, rota).click();
       await expect(p).toHaveURL(new RegExp(`${rota}$`), { timeout: 30_000 });
       await expect(p.getByTestId(id), rota).toBeVisible({ timeout: 30_000 });

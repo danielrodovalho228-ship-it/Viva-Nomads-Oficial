@@ -41,14 +41,17 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       // (/ajuda/fale-com-a-viva), uma vez, e a Ajuda da Conta não é uma segunda porta no menu (contagem 0).
       // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15
       // (/dashboard/fale-com-a-viva), uma vez — a mesma contagem.
+      // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Fale com a Viva" mora no grupo Ajuda (um grupo aberto de cada vez):
+      // primeiro a Conta (Notificações), depois a Ajuda, onde "Fale com a Viva" aparece uma vez.
       let painel = await abrirMenu(p);
       const ajuda = painel.locator('[data-href="/dashboard/fale-com-a-viva"]');
-      await expect(ajuda).toHaveCount(1);
-      await expect(painel.getByText(/^Fale com a Viva$/)).toHaveCount(1);
-      await expect(painel.locator('[data-href="/dashboard/conta/ajuda"]')).toHaveCount(0);
       // 3. Notificações: um destino só no menu (a folha da Conta), a página única.
       await painel.getByTestId("mu-grupo-conta").click();
       await expect(destinoDoMenu(p, "/dashboard/notificacoes")).toHaveCount(1);
+      await painel.getByTestId("mu-grupo-ajuda").click();
+      await expect(ajuda).toHaveCount(1);
+      await expect(painel.getByText(/^Fale com a Viva$/)).toHaveCount(1);
+      await expect(painel.locator('[data-href="/dashboard/conta/ajuda"]')).toHaveCount(0);
       await ajuda.click();
       // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, a tela
       // /dashboard/conta/ajuda (tela-ajuda, sem ajuda-sair); agora a página Fale com a Viva — também sem "Sair" próprio,
