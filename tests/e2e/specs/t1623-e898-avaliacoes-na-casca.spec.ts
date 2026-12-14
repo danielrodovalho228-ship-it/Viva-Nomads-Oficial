@@ -70,7 +70,8 @@ test.describe("T1623 — E898: Avaliações na casca da Conta", () => {
     await p.goto("/dashboard/conta/perfil-publico", { waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("conta-menu-lateral")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("conta-menu-perfil")).toHaveAttribute("aria-current", "page");
-    await expect(p.getByTestId("conta-h1")).toHaveText("Seu perfil público");
+    // Asserção alterada (Minha conta F1, mockup f8ec611c tela 6, 12/12/2026): a subtela chama-se "Como os outros me veem".
+    await expect(p.getByTestId("conta-h1")).toHaveText("Como os outros me veem");
     await expect(p.getByTestId("voltar-lista")).toHaveText("← Perfil");
     await p.context().close();
   });

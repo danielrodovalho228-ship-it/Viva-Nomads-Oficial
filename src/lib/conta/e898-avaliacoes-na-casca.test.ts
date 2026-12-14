@@ -49,6 +49,7 @@ test("E898 (varredura): toda seção do menu da Conta tem a sua tela na CascaCon
 test("E898 (varredura): a subtela 'Seu perfil público' também fica na casca (Perfil ativo, '← Perfil')", () => {
   const SECAO = ler(`${APP}/conta/[secao]/page.tsx`);
   const bloco = SECAO.slice(SECAO.indexOf('bruta === "perfil-publico"'), SECAO.indexOf("const secao ="));
-  assert.match(bloco, /<CascaConta ativo="perfil" subtela titulo="Seu perfil público"/);
+  // Asserção alterada (Minha conta F1, mockup f8ec611c tela 6, 12/12/2026): a subtela chama-se "Como os outros me veem".
+  assert.match(bloco, /<CascaConta ativo="perfil" subtela titulo="Como os outros me veem"/);
   assert.doesNotMatch(bloco, /<VoltarLista|<PageTitle/);
 });

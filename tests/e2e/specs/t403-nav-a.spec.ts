@@ -57,7 +57,9 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
         // próprio, "Atalhos" (Modo, Parceiro, Ajuda e, só para a equipa, Painel admin). A lista da pessoa conta-se fora dele.
         const daPessoa = w === 390 ? lista.locator('[data-testid="conta-grupo"]:not([data-grupo="atalhos"])') : lista;
         const rotulos = (await daPessoa.locator("a").allInnerTexts()).map((t) => t.split("\n")[0].trim()).filter(Boolean);
-        expect(rotulos, quem).toEqual(CONTA);
+        // Asserção alterada (Minha conta F1, mockup f8ec611c tela 1, 12/12/2026): no celular a lista da Conta ganha a porta
+        // "Como os outros me veem"; a lateral do computador fica igual.
+        expect(rotulos, quem).toEqual(w === 390 ? [...CONTA, "Como os outros me veem"] : CONTA);
         if (w === 390) {
           const atalhos = (await lista.locator('[data-grupo="atalhos"] a').allInnerTexts()).map((t) => t.split("\n")[0].trim());
           expect(atalhos, `${quem}: atalhos`).toEqual(quem === "admin" ? ["Ajuda", "Painel admin"] : ["Ajuda"]);

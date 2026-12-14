@@ -21,7 +21,7 @@ export interface EnderecoDaConta {
 
 export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   { rota: "/dashboard/conta/perfil", destino: "/dashboard/conta/perfil", h1: "Perfil", menu: "perfil", decisao: "A1 (CONTA-A): uma tela por seção" },
-  { rota: "/dashboard/conta/perfil-publico", destino: "/dashboard/conta/perfil-publico", h1: "Seu perfil público", menu: "perfil", decisao: "E898: subtela do Perfil, dentro da casca" },
+  { rota: "/dashboard/conta/perfil-publico", destino: "/dashboard/conta/perfil-publico", h1: "Como os outros me veem", menu: "perfil", decisao: "E898: subtela do Perfil, dentro da casca; Minha conta F1: o nome da tela 6" },
   { rota: "/dashboard/conta/papeis", destino: "/dashboard/conta/papeis", h1: "Como você usa a Viva", menu: "papeis", decisao: "A1 / NAV-A" },
   { rota: "/dashboard/conta/avaliacoes", destino: "/dashboard/avaliacoes?aba=recebidas", h1: "Avaliações", menu: "avaliacoes", decisao: "E679 (E85) + E798: vai para Avaliações, aba Recebidas, pelo servidor" },
   { rota: "/dashboard/conta/dados", destino: "/dashboard/conta/dados", h1: "Meus dados", menu: "dados", decisao: "A1 (mockup perfil-04)" },

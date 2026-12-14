@@ -22,5 +22,7 @@ test("E493: a lista de seções da Conta (lateral no computador, lista no celula
   assert.equal(secaoDaRota("/dashboard/conta/ajuda"), "ajuda");
   assert.match(ler("components/account/casca-conta.tsx"), /\{SECOES_MENU_CONTA\.map\(/);
   assert.doesNotMatch(ler("components/account/casca-conta.tsx"), /\{SECOES_CONTA\.map\(/);
-  assert.match(ler("components/account/conta-menu.tsx"), /itens: SECOES_MENU_CONTA\.map\(/);
+  // Asserção alterada (Minha conta F1, 12/12/2026): a lista do celular espalha as seções e junta a porta "Como os outros me
+  // veem" ([...SECOES_MENU_CONTA.map(...), ITEM]); a fonte das seções continua a ser SECOES_MENU_CONTA.
+  assert.match(ler("components/account/conta-menu.tsx"), /itens: \[\s*\.\.\.SECOES_MENU_CONTA\.map\(/);
 });

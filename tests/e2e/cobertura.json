@@ -8485,6 +8485,15 @@
         "t2460-e1470-f1-chamados-estadia"
       ]
     },
+    "src/lib/data/minha-conta-actions.ts#topoDaMinhaConta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2465-minha-conta-f1-perfil"
+      ]
+    },
     "src/lib/data/perfil-dono-actions.ts#meuPerfilDonoCompleto": {
       "personas": [
         "proprietario"
