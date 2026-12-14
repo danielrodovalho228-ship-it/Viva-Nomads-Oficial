@@ -130,6 +130,7 @@ export const PENDENCIA_IDENTIDADE = {
 /**
  * E1372 E3 (Gerente, 12/12/2026): o texto do aviso da pendência adaptado ao estado. Antes do pedido (null), o do
  * mockup; depois, o ramo do credenciado mostra o mesmo aviso, com a frase do momento em que a pessoa está.
+ * As três frases (solicitado, em teste, suspenso) foram aprovadas pelo Daniel, palavra por palavra (13/12/2026).
  */
 export function textoPendenciaIdentidade(status: StatusCredenciamento | null): string {
   switch (status) {

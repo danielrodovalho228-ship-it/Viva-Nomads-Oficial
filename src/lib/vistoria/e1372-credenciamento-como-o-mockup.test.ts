@@ -199,6 +199,7 @@ test("E1372 E3 (Gerente 12/12/2026): o ramo do credenciado no padrão do mockup 
 });
 
 test("E1372 E3: o texto da pendência adapta-se ao estado (antes do pedido, o do mockup)", () => {
+  // As três frases do estado, aprovadas pelo Daniel palavra por palavra (13/12/2026): não se mexem sem nova aprovação.
   assert.equal(textoPendenciaIdentidade(null), PENDENCIA_IDENTIDADE.texto);
   assert.equal(textoPendenciaIdentidade("solicitado"), "O seu pedido está com a Viva. A ativação espera a verificação.");
   assert.equal(textoPendenciaIdentidade("em_teste"), "Você pode fazer a avaliação de teste agora; a ativação espera a verificação.");
