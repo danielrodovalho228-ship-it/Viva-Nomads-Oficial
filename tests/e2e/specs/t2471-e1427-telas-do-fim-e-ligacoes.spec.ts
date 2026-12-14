@@ -117,7 +117,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await expect(p.getByText("← Voltar").or(p.getByTestId("voltar-painel")).filter({ visible: true }), "um Voltar só, o da casca").toHaveCount(1);
       await expect(tela.getByTestId("fale-temas").locator("a")).toHaveText([/Contratos e pagamentos/, /A minha estadia/, /Anunciar uma casa/, /Segurança e confiança/]);
       expect(await tela.getByTestId("fale-temas").locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(["/ajuda/contratos", "/ajuda/morador", "/ajuda/proprietarios", "/ajuda/seguranca"]);
-      await expect(tela.getByTestId("fale-emergencia")).toContainText("193 ou 190");
+      // Asserção alterada (decisão do Gerente, fatia B, d15 e MU-8): o número fixo segue o mockup (190) e o verbo vai para "você".
+      await expect(tela.getByTestId("fale-emergencia")).toContainText("ligue 190 primeiro");
       await semRolagemDeLado(p);
       await p.screenshot({ path: `${SAIDA}/real-15-fale-${largura}.png`, animations: "disabled" });
       await tela.getByTestId("fale-enviar").click();
@@ -131,7 +132,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       await destinoDoMenu(p, "/dashboard/avalie-o-aplicativo").click();
       const tela = p.getByTestId("tela-avalie");
       await expect(tela).toBeVisible({ timeout: 30_000 });
-      await expect(tela.getByRole("heading", { level: 1 })).toHaveText("Gostas da Viva?");
+      // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você", nunca "tu".
+      await expect(tela.getByRole("heading", { level: 1 })).toHaveText("Você gosta da Viva?");
       const agora = tela.getByTestId("avalie-agora");
       // Asserção alterada (E1482, cura interina): o aplicativo ainda não está na Play (a página responde 404) e a chave
       // NEXT_PUBLIC_APP_ANDROID_PUBLICADO não está ligada na Vercel; o botão fica desligado e a tela diz o estado. Ligada

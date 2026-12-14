@@ -51,13 +51,15 @@ test("tela 15 — Fale com a Viva: os quatro temas, a equipe com os prazos da fo
     ["Anunciar uma casa", hrefDoTema("proprietarios")],
     ["Segurança e confiança", hrefDoTema("seguranca")],
   ]);
+  // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você" em todo o produto, nunca "tu"; mesmo texto do mockup, na pessoa da casa.
   // Os prazos saem da fonte única do atendimento (nunca escritos à mão): urgente da estadia (P1) e o de uma pessoa.
   assert.equal(
     T.TEXTO_FALAR_COM_A_EQUIPE,
-    `Escreve aqui e a equipe responde dentro da Viva. Assuntos urgentes da estadia têm resposta em até ${PRAZOS.p1.primeiraResposta} horas; os outros, em até ${PROMESSA_HUMANA_H} horas.`,
+    `Escreva aqui e a equipe responde dentro da Viva. Assuntos urgentes da estadia têm resposta em até ${PRAZOS.p1.primeiraResposta} horas; os outros, em até ${PROMESSA_HUMANA_H} horas.`,
   );
-  // A emergência: 193 (bombeiros) ou 190, a mesma regra da Central de ajuda (o mockup dizia só 190).
-  assert.equal(T.TEXTO_EMERGENCIA, "Gás, fogo ou perigo: liga 193 ou 190 primeiro. O chamado da estadia não é para emergências.");
+  // Asserção alterada (decisão do Gerente, fatia B, d15): o número que é texto fixo segue o mockup (190); o que é dado vivo
+  // (os prazos acima) vale o dado. E MU-8: "ligue", não "liga". A Central de ajuda (outra frente) segue com "193 ou 190".
+  assert.equal(T.TEXTO_EMERGENCIA, "Gás, fogo ou perigo: ligue 190 primeiro. O chamado da estadia não é para emergências.");
   assert.match(ler("src/components/ajuda/central-ajuda.tsx"), /ligue 193 ou 190/);
   // "Enviar mensagem à equipe" abre a conversa e o chamado que já existem (Fale com a Viva, E84).
   assert.equal(T.HREF_ENVIAR_MENSAGEM, HREF_FALE_COM_A_VIVA);
@@ -72,9 +74,10 @@ test("tela 15 — Fale com a Viva: os quatro temas, a equipe com os prazos da fo
 test("tela 16 — Avalie o aplicativo: as estrelas, o convite e Avaliar agora, que abre a loja noutra aba", () => {
   assert.equal(T.HREF_TELA_AVALIE, "/dashboard/avalie-o-aplicativo");
   confereTela(pagina(T.HREF_TELA_AVALIE), "tela-avalie");
-  assert.equal(T.TITULO_AVALIE, "Gostas da Viva?");
-  assert.equal(T.TEXTO_AVALIE, "A tua avaliação ajuda outros moradores e proprietários a encontrarem a Viva.");
-  assert.equal(T.TEXTO_LOJA, "Ao tocar em Avaliar agora, a loja do teu celular abre na página da Viva. Nada é publicado sem passares por lá.");
+  // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você" em todo o produto, nunca "tu"; mesmo texto do mockup, na pessoa da casa.
+  assert.equal(T.TITULO_AVALIE, "Você gosta da Viva?");
+  assert.equal(T.TEXTO_AVALIE, "Sua avaliação ajuda outros moradores e proprietários a encontrarem a Viva.");
+  assert.equal(T.TEXTO_LOJA, "Ao tocar em Avaliar agora, a loja do seu celular abre na página da Viva. Nada é publicado sem você passar por lá.");
   // A loja é a mesma da faixa "Abrir no app".
   assert.equal(T.HREF_LOJA_DA_VIVA, "https://play.google.com/store/apps/details?id=br.com.vivanomads.app");
   assert.ok(ler("src/components/app/links-do-app.tsx").includes(T.HREF_LOJA_DA_VIVA));
@@ -92,17 +95,19 @@ test("tela 16 — Avalie o aplicativo: as estrelas, o convite e Avaliar agora, q
 test("tela 17 — Configurações: idioma, privacidade, acessibilidade, sobre a Viva, apagar a conta e a versão", () => {
   assert.equal(T.HREF_TELA_CONFIGURACOES, "/dashboard/configuracoes");
   confereTela(pagina(T.HREF_TELA_CONFIGURACOES), "tela-configuracoes");
+  // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você" em todo o produto, nunca "tu"; mesmo texto do mockup, na pessoa da casa.
   // As linhas do mockup, na ordem; cada uma leva a uma página que já existe (a acessibilidade não existe: "em breve").
   assert.deepEqual(
     T.LINHAS_CONFIGURACOES.map((l) => [l.id, l.rotulo, l.apoio, l.href ?? null]),
     [
       ["idioma", "Idioma", "o idioma do aplicativo", null],
-      ["privacidade", "Privacidade", "o que o teu perfil mostra e os teus dados", "/dashboard/conta/privacidade"],
+      ["privacidade", "Privacidade", "o que o seu perfil mostra e os seus dados", "/dashboard/conta/privacidade"],
       ["acessibilidade", "Acessibilidade", "texto maior e contraste", null],
       ["sobre", "Sobre a Viva", "quem somos, termos e privacidade", "/sobre"],
     ],
   );
-  assert.deepEqual(T.APAGAR_CONTA, { rotulo: "Apagar a minha conta", apoio: "apaga os teus dados; contratos em curso seguem até ao fim", href: "/dashboard/conta/apagar", valor: "Apagar" });
+  // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você" em todo o produto, nunca "tu"; mesmo texto do mockup, na pessoa da casa.
+  assert.deepEqual(T.APAGAR_CONTA, { rotulo: "Apagar a minha conta", apoio: "apaga os seus dados; contratos em curso seguem até ao fim", href: "/dashboard/conta/apagar", valor: "Apagar" });
   for (const href of ["/dashboard/conta/privacidade", "/sobre", "/dashboard/conta/apagar"]) {
     const p = href.startsWith("/dashboard") ? `src/app/(dashboard)${href}/page.tsx` : `src/app/(public)${href}/page.tsx`;
     assert.ok(existsSync(join(RAIZ, p)) || existsSync(join(RAIZ, "src/app/(dashboard)/dashboard/conta/[secao]/page.tsx")), href);
@@ -123,8 +128,9 @@ test("tela 18 — Sair: a confirmação antes de sair; Ficar na Viva volta; Sair
   assert.equal(T.HREF_TELA_SAIR, "/dashboard/sair");
   confereTela(pagina(T.HREF_TELA_SAIR), "tela-sair");
   assert.equal(T.TITULO_SAIR, "Sair da Viva?");
-  assert.equal(T.TEXTO_SAIR, "Os teus rascunhos, pedidos e buscas salvas ficam guardados na tua conta. Ao entrares outra vez, está tudo no mesmo lugar.");
-  assert.equal(T.TEXTO_SO_ESTE_APARELHO, "Sair fecha só esta sessão neste aparelho. As tuas casas, contratos e conversas não mudam.");
+  // Asserção alterada (decisão do Gerente, fatia B, MU-8): "você" em todo o produto, nunca "tu"; mesmo texto do mockup, na pessoa da casa.
+  assert.equal(T.TEXTO_SAIR, "Seus rascunhos, pedidos e buscas salvas ficam guardados na sua conta. Quando você entrar outra vez, está tudo no mesmo lugar.");
+  assert.equal(T.TEXTO_SO_ESTE_APARELHO, "Sair fecha só esta sessão neste aparelho. Suas casas, contratos e conversas não mudam.");
   const pag = fonteSemComentarios(ler(pagina(T.HREF_TELA_SAIR)));
   assert.match(pag, /centro/);
   assert.match(pag, /<ConfirmarSaida\b/);
@@ -141,4 +147,13 @@ test("tela 18 — Sair: a confirmação antes de sair; Ficar na Viva volta; Sair
   assert.match(fonte, /veioDeDentroDoSite\(/);
   // Um toque só: o botão desliga enquanto sai.
   assert.match(fonte, /disabled=\{saindo\}/);
+});
+
+test("MU-8 (decisão do Gerente, fatia B): os textos das telas do fim falam por \"você\", nunca por \"tu\"", () => {
+  const TU = /\b(tu|te|ti|contigo|teu|tua|teus|tuas|gostas|queres|podes|tens|passares|entrares|liga|escreve|escolhe)\b/i;
+  const textos = Object.entries(T).flatMap(([nome, v]) =>
+    typeof v === "string" ? [[nome, v]] : Array.isArray(v) ? v.map((l, i) => [`${nome}[${i}]`, JSON.stringify(l)]) : v && typeof v === "object" ? [[nome, JSON.stringify(v)]] : [],
+  );
+  assert.ok(textos.length > 10, "as peças de texto foram lidas");
+  for (const [nome, texto] of textos) assert.doesNotMatch(String(texto), TU, String(nome));
 });
