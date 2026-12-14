@@ -383,7 +383,7 @@ function PainelDoDono({
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Meus imóveis">
+        <Panel title="Anúncios">
           {myProperties.length === 0 ? (
             <p className="py-3 text-sm text-muted">
               Você ainda não publicou imóveis.{" "}

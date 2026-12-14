@@ -14,7 +14,7 @@ for (const largura of [1280, 390] as const) {
 
     test("Meus imóveis: capa real que carrega ou espaço sem foto; nenhuma foto do acervo", async ({ page }) => {
       await page.goto("/dashboard", { waitUntil: "networkidle" });
-      const painel = page.locator("section, div").filter({ has: page.getByRole("heading", { name: "Meus imóveis", exact: true }) }).last();
+      const painel = page.locator("section, div").filter({ has: page.getByRole("heading", { name: "Anúncios", exact: true }) /* ASSERÇÃO ALTERADA (E1488-4, Gerente 14/12: o destino /dashboard/imoveis chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */ }).last();
       if (!(await painel.count())) test.skip(true, "conta sem imóvel publicado");
       const r = await painel.evaluate(async (el) => {
         const imgs = [...el.querySelectorAll("li img")] as HTMLImageElement[];
