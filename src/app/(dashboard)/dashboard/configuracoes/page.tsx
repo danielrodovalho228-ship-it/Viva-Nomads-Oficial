@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { SeletorIdioma } from "@/components/layout/seletor-idioma";
-import { CartaoDoFim, LinhaDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { CartaoDoFim, LETRA_DO_FIM, LinhaDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
 import { IDIOMA_PADRAO, ROTULO_EM_BREVE } from "@/config/idiomas";
 import { VERSAO_DA_VIVA } from "@/lib/menu-unico/menu-unico";
 import { APAGAR_CONTA, LINHAS_CONFIGURACOES } from "@/lib/menu-unico/telas-do-fim";
@@ -22,10 +23,10 @@ export default function TelaConfiguracoes() {
             <details key={l.id} className="group border-b border-divisor" data-testid="config-idioma">
               <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-3">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base font-semibold text-ink">{l.rotulo}</span>
-                  <span className="block text-sm text-muted">{l.apoio}</span>
+                  <span className={cn("block font-semibold text-ink", LETRA_DO_FIM.rotulo)}>{l.rotulo}</span>
+                  <span className={cn("block text-muted", LETRA_DO_FIM.apoio)}>{l.apoio}</span>
                 </span>
-                <span className="shrink-0 text-sm font-semibold text-ink">{IDIOMA_PADRAO.nome} ›</span>
+                <span className={cn("shrink-0 text-ink", LETRA_DO_FIM.valor)}>{IDIOMA_PADRAO.nome} ›</span>
               </summary>
               <SeletorIdioma celular className="pb-3" />
             </details>
@@ -34,10 +35,10 @@ export default function TelaConfiguracoes() {
           ) : (
             <div key={l.id} className="flex min-h-12 items-center gap-3 border-b border-divisor py-3 last:border-b-0" data-testid={`config-${l.id}`}>
               <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold text-ink">{l.rotulo}</span>
-                <span className="block text-sm text-muted">{l.apoio}</span>
+                <span className={cn("block font-semibold text-ink", LETRA_DO_FIM.rotulo)}>{l.rotulo}</span>
+                <span className={cn("block text-muted", LETRA_DO_FIM.apoio)}>{l.apoio}</span>
               </span>
-              <span className="shrink-0 text-sm text-muted">{ROTULO_EM_BREVE}</span>
+              <span className={cn("shrink-0 text-muted", LETRA_DO_FIM.texto)}>{ROTULO_EM_BREVE}</span>
             </div>
           ),
         )}
@@ -46,7 +47,7 @@ export default function TelaConfiguracoes() {
         <LinhaDoFim href={APAGAR_CONTA.href} rotulo={APAGAR_CONTA.rotulo} apoio={APAGAR_CONTA.apoio} valor={APAGAR_CONTA.valor} perigo testId="config-apagar" />
       </CartaoDoFim>
       <CartaoDoFim className="text-center">
-        <p className="text-sm text-muted" data-testid="config-versao">Versão {VERSAO_DA_VIVA}</p>
+        <p className={cn("text-muted", LETRA_DO_FIM.texto)} data-testid="config-versao">Versão {VERSAO_DA_VIVA}</p>
       </CartaoDoFim>
       <Button type="button" disabled className="mt-3 w-full" data-testid="config-guardar">
         Guardar

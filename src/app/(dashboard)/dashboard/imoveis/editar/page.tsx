@@ -7,7 +7,8 @@ import { hrefContinuarRascunho, oQueFaltaNoRascunho } from "@/lib/anuncio/cartao
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { precoDoImovel } from "@/lib/precos";
 import { linhasDaEscolha, HREF_ANUNCIAR_OUTRA, TEXTO_ESCOLHER_CASA, type CasaDoDono } from "@/lib/menu-unico/escolher-casa";
-import { TelaDoFim, CartaoDoFim, LinhaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { TelaDoFim, CartaoDoFim, LinhaDoFim, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
+import { cn } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 
@@ -51,11 +52,11 @@ export default async function EditarAnuncioPage() {
   return (
     <TelaDoFim titulo="Editar anúncio" testId="escolher-casa">
       {linhas.length === 0 ? (
-        <p className="text-base text-muted" data-testid="escolher-casa-vazio">
+        <p className={cn("text-muted", LETRA_DO_FIM.intro)} data-testid="escolher-casa-vazio">
           Você ainda não tem casa anunciada.
         </p>
       ) : (
-        <p className="text-base text-muted">{TEXTO_ESCOLHER_CASA}</p>
+        <p className={cn("text-muted", LETRA_DO_FIM.intro)}>{TEXTO_ESCOLHER_CASA}</p>
       )}
       {linhas.map((l) => (
         <CartaoDoFim key={l.id} testId="escolher-casa-cartao">

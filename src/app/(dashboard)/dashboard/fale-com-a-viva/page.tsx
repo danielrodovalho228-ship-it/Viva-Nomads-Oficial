@@ -1,5 +1,6 @@
 import { ButtonLink } from "@/components/ui/button";
-import { CartaoDoFim, LinhaDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { cn } from "@/lib/utils";
+import { CartaoDoFim, LETRA_DO_FIM, LinhaDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
 import { HREF_ENVIAR_MENSAGEM, TEMAS_DA_FALE, TEXTO_EMERGENCIA, TEXTO_FALAR_COM_A_EQUIPE } from "@/lib/menu-unico/telas-do-fim";
 
 export const metadata = { title: "Fale com a Viva", robots: { index: false } };
@@ -17,10 +18,10 @@ export default function TelaFaleComAViva() {
         ))}
       </CartaoDoFim>
       <CartaoDoFim titulo="Falar com a equipe">
-        <p className="text-sm text-muted">{TEXTO_FALAR_COM_A_EQUIPE}</p>
+        <p className={cn("text-muted", LETRA_DO_FIM.texto)}>{TEXTO_FALAR_COM_A_EQUIPE}</p>
       </CartaoDoFim>
       <CartaoDoFim titulo="Emergência de verdade" testId="fale-emergencia">
-        <p className="text-sm text-muted">{TEXTO_EMERGENCIA}</p>
+        <p className={cn("text-muted", LETRA_DO_FIM.texto)}>{TEXTO_EMERGENCIA}</p>
       </CartaoDoFim>
       <ButtonLink href={HREF_ENVIAR_MENSAGEM} className="mt-3 w-full" data-testid="fale-enviar">
         Enviar mensagem à equipe

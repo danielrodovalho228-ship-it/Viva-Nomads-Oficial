@@ -1,4 +1,5 @@
-import { TelaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { LETRA_DO_FIM, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { cn } from "@/lib/utils";
 import { ConfirmarSaida } from "@/components/menu-unico/confirmar-saida";
 import { TEXTO_SAIR, TITULO_SAIR } from "@/lib/menu-unico/telas-do-fim";
 
@@ -8,7 +9,7 @@ export const metadata = { title: "Sair", robots: { index: false } };
 export default function TelaSair() {
   return (
     <TelaDoFim titulo={TITULO_SAIR} centro testId="tela-sair">
-      <p className="px-2 text-center text-sm text-muted">{TEXTO_SAIR}</p>
+      <p className={cn("px-2 text-center text-muted", LETRA_DO_FIM.intro)}>{TEXTO_SAIR}</p>
       <ConfirmarSaida />
     </TelaDoFim>
   );

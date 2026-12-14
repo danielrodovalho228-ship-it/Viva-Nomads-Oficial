@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { CartaoDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { cn } from "@/lib/utils";
+import { CartaoDoFim, LETRA_DO_FIM, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
 import { aplicativoNaLoja, HREF_LOJA_DA_VIVA, TEXTO_AINDA_NAO_NA_LOJA, TEXTO_AVALIE, TEXTO_LOJA, TITULO_AVALIE } from "@/lib/menu-unico/telas-do-fim";
 
 export const metadata = { title: "Avalie o aplicativo", robots: { index: false } };
@@ -26,11 +27,11 @@ export default function TelaAvalieOAplicativo() {
         </div>
       }
     >
-      <p className="px-2 text-center text-sm text-muted">{TEXTO_AVALIE}</p>
+      <p className={cn("px-2 text-center text-muted", LETRA_DO_FIM.intro)}>{TEXTO_AVALIE}</p>
       {naLoja ? (
         <>
           <CartaoDoFim>
-            <p className="text-sm text-muted">{TEXTO_LOJA}</p>
+            <p className={cn("text-muted", LETRA_DO_FIM.texto)}>{TEXTO_LOJA}</p>
           </CartaoDoFim>
           <a href={HREF_LOJA_DA_VIVA} target="_blank" rel="noopener noreferrer" className={buttonClasses({ className: "mt-3 w-full" })} data-testid="avalie-agora">
             Avaliar agora
@@ -39,7 +40,7 @@ export default function TelaAvalieOAplicativo() {
       ) : (
         <>
           <CartaoDoFim>
-            <p className="text-sm text-muted" data-testid="avalie-sem-loja">{TEXTO_AINDA_NAO_NA_LOJA}</p>
+            <p className={cn("text-muted", LETRA_DO_FIM.texto)} data-testid="avalie-sem-loja">{TEXTO_AINDA_NAO_NA_LOJA}</p>
           </CartaoDoFim>
           <Button type="button" disabled className="mt-3 w-full" data-testid="avalie-agora">
             Avaliar agora
