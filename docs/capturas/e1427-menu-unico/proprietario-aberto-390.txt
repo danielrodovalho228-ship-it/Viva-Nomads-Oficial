@@ -8,7 +8,7 @@ Início
 Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
 
 Início
-Meus imóveis
+Anúncios
 Interessados
 Contratos
 Mensagens
@@ -20,7 +20,7 @@ Início
 Minha moradia
 Meus imóveis
 Pedidos de moradia
-Meus imóveis
+Anúncios
 Editar anúncio
 Anuncie o seu imóvel
 Contratos e dinheiro
