@@ -17,7 +17,8 @@ const lanca = (arquivo: string, fn: string) => {
 };
 
 test("achado 61: degraus do perfil — lança e avisa com Tentar de novo (nunca tudo 'pendente')", () => {
-  lanca("src/lib/data/papeis-actions.ts", "meusDegraus");
+  // Asserção alterada (E1486 peça 6, 14/12): os degraus por papel leem-se em meusDegrausPorPapel (antes: meusDegraus).
+  lanca("src/lib/data/papeis-actions.ts", "meusDegrausPorPapel");
   const t = ler("src/components/account/degraus-perfil.tsx");
   assert.match(t, /\.catch\(\(\) => vivo && setFalhou\(true\)\)/);
   assert.match(t, /data-testid="degraus-perfil-tentar"/);

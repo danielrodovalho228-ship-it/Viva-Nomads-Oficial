@@ -2,25 +2,29 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Circle } from "lucide-react";
-import { meusDegraus } from "@/lib/data/papeis-actions";
-import type { Degrau } from "@/lib/onboarding/degraus";
+import { Check, ChevronRight } from "lucide-react";
+import { meusDegrausPorPapel } from "@/lib/data/papeis-actions";
+import type { BlocoDegraus, LinhaDegrau } from "@/lib/onboarding/degraus-papel";
 import { PERFIL_ATUALIZADO } from "@/components/account/foto-perfil";
 
-/** Perfil em 4 degraus (Prompt 43): lista com o estado de cada um, sem barra de progresso. */
+/**
+ * E1486 peça 6 (mockup mockups-perfil-degraus-telefone.html, ecrã 1): "O seu perfil" — a conta e os dois papéis, cada
+ * linha com o estado e o que falta com ligação direta para onde se resolve. Os blocos vêm do servidor, da mesma fonte
+ * das portas (lib/onboarding/degraus-papel.ts).
+ */
 export function DegrausPerfil() {
-  const [degraus, setDegraus] = useState<Degrau[] | null>(null);
-  // Achado 61: falhou a leitura → aviso com "Tentar de novo" (nunca os degraus como "pendentes").
+  const [blocos, setBlocos] = useState<BlocoDegraus[] | null>(null);
+  // Achado 61: falhou a leitura → aviso com "Tentar de novo" (nunca os degraus como "por fazer").
   const [falhou, setFalhou] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     let vivo = true;
     const ler = () =>
-      meusDegraus()
-        .then((d) => {
+      meusDegrausPorPapel()
+        .then((b) => {
           if (!vivo) return;
           setFalhou(false);
-          setDegraus(d);
+          setBlocos(b);
         })
         .catch(() => vivo && setFalhou(true));
     ler();
@@ -31,7 +35,7 @@ export function DegrausPerfil() {
       window.removeEventListener(PERFIL_ATUALIZADO, ler);
     };
   }, [tentativa]);
-  if (falhou && !degraus)
+  if (falhou && !blocos)
     return (
       <p role="alert" className="rounded-xl border border-line bg-white p-4 text-sm text-red-700" data-testid="degraus-perfil-falha">
         Não foi possível carregar o estado do seu perfil agora.{" "}
@@ -40,42 +44,67 @@ export function DegrausPerfil() {
         </button>
       </p>
     );
-  if (!degraus) return null;
+  if (!blocos) return null;
   return (
-    <section className="rounded-xl border border-line bg-white p-4" data-testid="degraus-perfil" aria-labelledby="degraus-titulo">
-      <h2 id="degraus-titulo" className="font-title text-lg font-semibold text-ink">
-        Quando cada dado é pedido
+    <section data-testid="degraus-perfil" aria-labelledby="degraus-titulo">
+      <h2 id="degraus-titulo" className="font-title text-xl font-semibold text-ink">
+        O seu perfil
       </h2>
-      <p className="text-sm text-muted">Cada dado é pedido só quando for usado.</p>
-      <ol className="mt-2 divide-y divide-line">
-        {degraus.map((d) => (
-          <li
-            key={d.id}
-            // E67c: o estado ("Feito") fica numa coluna só, alinhado no mesmo ponto em todas as linhas.
-            className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_9rem]"
-            data-degrau={d.id}
-            data-feito={d.feito ? "1" : "0"}
-          >
-            <span className="flex min-w-0 items-start gap-2">
-              {d.feito ? <Check className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden /> : <Circle className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />}
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-ink">{d.titulo}</span>
-                <span className="block text-sm text-muted">{d.paraQue}</span>
+      <p className="mt-1 text-sm text-muted">O que está feito e o que falta, num só lugar. Nada aqui é pedido antes da hora: cada coisa entra quando for precisa.</p>
+      <div className="mt-3 space-y-3">
+        {blocos.map((b) => (
+          <div key={b.id} className="rounded-xl border border-line bg-white px-4 pb-2 pt-3" data-testid="degraus-bloco" data-bloco={b.id} data-faltam={b.faltam}>
+            <div className="mb-1 flex items-center gap-2">
+              <h3 className="flex-1 text-base font-semibold text-ink">{b.titulo}</h3>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${b.faltam === 0 ? "bg-soft text-forest" : "bg-amber-50 text-amber-800"}`}
+                data-testid="degraus-bloco-estado"
+              >
+                {b.estado}
               </span>
-            </span>
-            <span className="flex flex-col items-start">
-              <span className="text-sm text-ink" data-testid="degrau-estado">
-                {d.estado}
-              </span>
-              {d.acao && (
-                <Link href={d.acao.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest">
-                  {d.acao.rotulo}
-                </Link>
-              )}
-            </span>
-          </li>
+            </div>
+            <ul className="divide-y divide-line">
+              {b.linhas.map((l) => (
+                <Linha key={l.id} l={l} />
+              ))}
+            </ul>
+          </div>
         ))}
-      </ol>
+      </div>
     </section>
+  );
+}
+
+function Linha({ l }: { l: LinhaDegrau }) {
+  const icone = l.feito
+    ? "bg-forest text-white"
+    : l.opcional
+      ? "bg-soft text-muted"
+      : "border-2 border-amber-300 bg-white text-amber-700";
+  return (
+    <li className="grid grid-cols-[1.5rem_minmax(0,1fr)_6.5rem] items-center gap-3 py-2" data-degrau={l.id} data-feito={l.feito ? "1" : "0"}>
+      <span className={`flex h-6 w-6 items-center justify-center rounded-full ${icone}`} aria-hidden>
+        {l.feito && <Check className="h-3.5 w-3.5" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-ink">{l.titulo}</span>
+        <span className="block text-xs text-muted">{l.texto}</span>
+        {l.selo && (
+          <span className="mt-1 inline-flex rounded-full bg-soft px-3 py-1 text-xs font-semibold text-forest" data-testid="degrau-selo">
+            {l.selo}
+          </span>
+        )}
+      </span>
+      <span className="flex justify-end" data-testid="degrau-estado">
+        {l.acao ? (
+          <Link href={l.acao.href} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline">
+            {l.acao.rotulo}
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </Link>
+        ) : (
+          <span className="sr-only">{l.feito ? "Feito" : l.opcional ? "Opcional" : "Falta"}</span>
+        )}
+      </span>
+    </li>
   );
 }

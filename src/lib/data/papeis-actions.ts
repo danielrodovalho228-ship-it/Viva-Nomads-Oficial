@@ -7,8 +7,9 @@ import { signAvatarPath } from "@/lib/data/avatar-url";
 import { papeisDaConta, type PapelDaConta } from "@/lib/onboarding/ativacao";
 import { nomeCurto } from "@/lib/perfil/perfil-publico";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
-import { degrausPerfil, type Degrau } from "@/lib/onboarding/degraus";
+import { degrausPorPapel, type BlocoDegraus } from "@/lib/onboarding/degraus-papel";
+import type { PerfilDocumento } from "@/lib/documento-pessoa";
+import { meuLinkedin } from "@/lib/linkedin/actions";
 import { papelDoPerfilPublico } from "@/lib/perfil/espelho-estado";
 
 /** "Seus papéis" no Perfil (Prompt 43): derivados do que a conta tem — sem modo escolhido à mão. */
@@ -85,25 +86,44 @@ export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
   };
 }
 
-/** Os 4 degraus do perfil (Prompt 43): e-mail, nome e foto, telefone e identidade, com o estado de cada um. */
-export async function meusDegraus(): Promise<Degrau[] | null> {
+/**
+ * E1486 peça 6: os degraus do perfil por papel (a conta, pedir para morar, publicar), da MESMA fonte das portas.
+ * Achado 61: uma leitura falhada LANÇA — nunca os blocos como "falta" com a conta feita.
+ */
+export async function meusDegrausPorPapel(): Promise<BlocoDegraus[] | null> {
   const supabase = await createClient();
   if (!supabase) return null;
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  // Achado 61: a falha de leitura LANÇA — antes nome, foto e telefone apareciam "pendentes" e a pessoa refazia.
-  const { data, error } = await supabase.from("profiles").select("full_name, avatar_url, phone").eq("id", user.id).maybeSingle();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("full_name, avatar_url, phone, person_type, cpf, cnpj, company_name, cpf_representante")
+    .eq("id", user.id)
+    .maybeSingle();
   if (error) throw new Error("Não foi possível ler seu perfil agora.");
-  const p = (data ?? {}) as { full_name?: string | null; avatar_url?: string | null; phone?: string | null };
+  const p = (data ?? {}) as PerfilDocumento & { full_name?: string | null; avatar_url?: string | null; phone?: string | null };
   const admin = createAdminClient();
-  const identidade = admin ? await estadoIdentidade(admin, user.id).catch(() => null) : null;
-  return degrausPerfil({
+  if (!admin) throw new Error("Não foi possível ler seu perfil agora.");
+  const docs = await admin.from("documentos_inquilino").select("tipo").eq("tenant_id", user.id).is("arquivo_eliminado_em", null);
+  if (docs.error) throw new Error("Não foi possível ler seus documentos agora.");
+  const imoveis = await admin
+    .from("qualification_checklists")
+    .select("owner_id", { count: "exact", head: true })
+    .eq("owner_id", user.id)
+    .eq("document_status", "approved");
+  if (imoveis.error) throw new Error("Não foi possível ler seus imóveis agora.");
+  const linkedin = await meuLinkedin().catch(() => null);
+  return degrausPorPapel({
+    email: user.email ?? null,
     emailConfirmado: !!user.email_confirmed_at,
-    temNome: !!p.full_name?.trim(),
+    nome: p.full_name ?? null,
+    telefone: p.phone ?? null,
     temFoto: !!p.avatar_url,
-    temTelefone: !!p.phone?.trim(),
-    identidadeConfirmada: identidade?.estado === "confirmada",
+    linkedin: linkedin?.ativo ? linkedin.conectado : null,
+    documento: p,
+    docsMorador: (docs.data ?? []).map((d) => d.tipo as string),
+    imovelComDocumentoAprovado: (imoveis.count ?? 0) > 0,
   });
 }
