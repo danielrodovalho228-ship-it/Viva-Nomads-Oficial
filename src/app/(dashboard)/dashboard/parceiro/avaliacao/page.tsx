@@ -252,7 +252,6 @@ export default async function AvaliacaoParceiroPage() {
       ) : (
         <PageTitle title="Avaliação de imóveis" subtitle={linhaCredenciado} />
       )}
-      {/* E1486 peça 4: em análise, primeiro o que acontece a seguir (mockup, secção 3), sem prazo. */}
       {cred.status === "solicitado" && <CandidaturaEmAnalise />}
 
       {(cred.status === "em_teste" || cred.status === "ativo") && (
