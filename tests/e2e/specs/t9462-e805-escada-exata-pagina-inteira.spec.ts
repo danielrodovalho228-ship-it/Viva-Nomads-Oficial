@@ -9,7 +9,8 @@ import { test, expect } from "@playwright/test";
     • a partir de 20 imóveis, a condição é negociada (a linha das carteiras).
   Visitante, só leitura, 390 e 1280. @ao-vivo-seguro: depois da fusão, a prova ao vivo roda esta spec em produção.
   Evidência (Gerente, ronda de 14/12: "print, endereço exacto, largura e sessão"): cada corrida anexa o print da página
-  inteira e uma ficha com o endereço lido, a largura, a sessão (com ou sem o cookie de login) e os cookies e as linhas de faixa encontradas.
+  inteira e uma ficha com o endereço lido, a largura, a sessão (com ou sem o cookie de login), os cookies, as linhas de faixa
+  encontradas e as percentagens fora do comparativo com o mercado.
   Os anexos vão embutidos no relatório JSON que a prova ao vivo guarda como artefacto (prova-ao-vivo-<run>).
 */
 const ESCADA_APROVADA = ["1–2 imóveis: 12%", "3–5 imóveis: 10%", "6–15 imóveis: 8%", "16–19 imóveis: 6%"];
@@ -27,6 +28,17 @@ const GRANULAR = [
   /(?<![\d,])(?:11|9|7)\s*%/,
 ];
 
+// Palavra do Daniel (14/12/2026, pelo Gerente): a escada é 12, 10, 8 e 6 por número de imóveis, e nenhum outro bloco
+// mostra outra escada. A ronda das 12h leu uma escada por valor de contrato (7%, 6% e 5%). Asserção negativa:
+//   • nenhuma taxa posta por valor de contrato ("contratos até R$ 10 mil: 7%", "valor do contrato acima de… 6%");
+//   • nenhum 5% (o 7% já está em GRANULAR);
+//   • fora do comparativo com o mercado (Viva × outras opções, que mostra números de terceiros), as únicas
+//     percentagens da página são as da escada aprovada e os 50% da caução.
+const POR_VALOR_DE_CONTRATO =
+  /(?:R\$\s?\d|valor (?:total )?d[oe] contrato|contratos? (?:de )?(?:até|acima|a partir|entre|maiores|menores))[^\n%]{0,80}?\d+(?:,\d+)?\s*%/i;
+const CINCO_POR_CENTO = /(?<![\d,])5(?:,\d+)?\s*%/;
+const PERCENTAGENS_PERMITIDAS = ["12%", "10%", "8%", "6%", "50%"];
+
 test.use({ storageState: { cookies: [], origins: [] } });
 
 for (const largura of [390, 1280] as const) {
@@ -36,6 +48,11 @@ for (const largura of [390, 1280] as const) {
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     const texto = await page.evaluate(() => document.body.innerText);
     const faixas = (texto.match(LINHA_DE_FAIXA) ?? []).map((l) => l.replace(/\s+/g, " ").trim());
+    // O comparativo com o mercado sai da conta das percentagens (números de terceiros); o resto da página não.
+    const comparativo = page.getByTestId("comparativo-curto");
+    const textoComparativo = (await comparativo.count()) ? await comparativo.first().innerText() : "";
+    const foraDoComparativo = textoComparativo ? texto.replace(textoComparativo, "") : texto;
+    const percentagens = [...new Set((foraDoComparativo.match(/\d+(?:,\d+)?\s*%/g) ?? []).map((p) => p.replace(/\s+/g, "")))];
     // A evidência sai antes das asserções: com a página certa ou errada, o print e a ficha ficam no relatório.
     const cookies = await page.context().cookies();
     const ficha = {
@@ -48,6 +65,7 @@ for (const largura of [390, 1280] as const) {
       cookies: cookies.map((c) => c.name),
       lidoEm: new Date().toISOString(),
       linhasDeFaixa: faixas,
+      percentagensForaDoComparativo: percentagens,
     };
     await testInfo.attach(`t9462-ficha-${largura}.json`, { body: JSON.stringify(ficha, null, 2), contentType: "application/json" });
     await testInfo.attach(`t9462-pagina-${largura}.png`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
@@ -55,6 +73,9 @@ for (const largura of [390, 1280] as const) {
     await expect(page.getByTestId("anunciar-taxa-faixas").locator("li")).toHaveText(ESCADA_APROVADA);
     expect(faixas, "as linhas de faixa da página inteira são as quatro aprovadas, uma vez cada").toEqual(ESCADA_APROVADA);
     for (const g of GRANULAR) expect(texto, `nada da tabela granular: ${g}`).not.toMatch(g);
+    expect(texto, "nenhuma escada concorrente por valor de contrato").not.toMatch(POR_VALOR_DE_CONTRATO);
+    expect(texto, "nenhum 5% na página").not.toMatch(CINCO_POR_CENTO);
+    expect(percentagens.filter((p) => !PERCENTAGENS_PERMITIDAS.includes(p)), "fora do comparativo, só as percentagens da escada aprovada e da caução").toEqual([]);
     expect(texto).toContain("a partir de 20 imóveis, a condição é negociada");
     await expect(page.getByTestId("anunciar-carteiras")).toHaveText(CARTEIRAS);
   });
