@@ -15,7 +15,7 @@ const sufixo = novoSufixo();
 const donoDe = (largura: number) => ({ email: `dono.perfil.${largura}.${sufixo}@lab.vivanomads.test`, nome: "Rita Perfil", role: "owner" as const });
 const contas: string[] = [];
 
-test.describe("T2494 — a revisão conta a porta do perfil de proprietário", () => {
+test.describe("T2494 — a revisão conta a porta do perfil de proprietário @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
