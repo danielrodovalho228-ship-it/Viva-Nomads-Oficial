@@ -1,7 +1,7 @@
 "use client";
 
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
-import { CAUCAO_ONDE_FICA, CTX_CONTRATOS, REGRA_RECEBIMENTO } from "@/lib/ferramentas/contratos-tela";
+import { CTX_CONTRATOS, REGRA_RECEBIMENTO } from "@/lib/ferramentas/contratos-tela";
 import { duracaoDoBloco, rotuloPagamentoBloco } from "@/lib/pagamento-bloco";
 import { ROTULO_CONTAS, ROTULO_LIMPEZA, emAbertoNoBloco, encargosDosComponentes, somarComponentes, textoComponentes, type ComponentesBloco } from "@/lib/pagamento-componentes";
 import { estadoCaucao } from "@/lib/caucao-estado";
@@ -67,6 +67,7 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import { textoDoSeloAnulado } from "@/lib/anulados-antes-da-confirmacao";
 import { MSG_PAGAMENTO_SO_ASSINADO } from "@/lib/pagamento-assinado";
+import { CAUCAO_FRASE } from "@/lib/faixas";
 
 /** Texto imutável da regra de ouro (declaratório — nunca movimenta valores). */
 const REGRA_PAGAMENTO =
@@ -218,7 +219,8 @@ export function ContratosClient({
       {/* Regra de ouro — sempre visível no topo. */}
       <div data-cartao className="mb-6 flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
         <Lock className="mt-1 h-4 w-4 shrink-0 text-sage" />
-        <span>{REGRA_PAGAMENTO}</span>
+        {/* CX-3 (coordenador, 14/12): a caução pela frase pública regulada, ao lado da regra de ouro. */}
+        <span>{REGRA_PAGAMENTO} {CAUCAO_FRASE}</span>
       </div>
 
       {/* PROP-5: a conferência é uma etapa dentro de cada contrato (linha do tempo do detalhe). A âncora fica para o
@@ -378,7 +380,7 @@ function ContratoCard({
             Caução do contrato — {formatBRL(caucaoTotal)}
           </p>
           <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-onde">
-            Caução · {CAUCAO_ONDE_FICA}
+            {CAUCAO_FRASE}
           </p>
           {/* L2-B item 13: o mesmo estado que a Garantias e a tela do inquilino mostram (estadoCaucao). */}
           <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-estado" data-chave={contrato.caucao.chave}>

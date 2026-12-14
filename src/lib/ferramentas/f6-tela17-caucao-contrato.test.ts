@@ -1,6 +1,7 @@
 /*
-  E1471 F6+, tela 17 do mockup (Garantia locatícia): a linha por contrato ("No contrato VN-…: R$ 4.100 guardados"). A
-  caução diz a frase única, a da tela 16 ("Guardada na Viva"; decisão do Gerente, ronda de 14/12). A linha diz o número
+  E1471 F6+, tela 17 do mockup (Garantia locatícia): a linha por contrato ("No contrato VN-…: R$ 4.100 guardados"). O
+  "guardados" do mockup é a versão depois da transformação do dinheiro; hoje a linha não diz onde a caução fica (a tela
+  já o diz em "Onde fica", pela CAUCAO_FRASE; decisão do coordenador, ronda de 14/12). A linha diz o número
   público do contrato, a soma da caução dos blocos e o estado real (estadoCaucao).
   Roda: node --test src/lib/ferramentas/f6-tela17-caucao-contrato.test.ts
 */
@@ -16,10 +17,10 @@ const l = (contratoId: string, valor: number, status: string) => ({ contratoId, 
 test("G1: uma linha por contrato, com a soma dos blocos e o estado", () => {
   const r = caucaoPorContrato([l("abcdef12-0000", 2000, "A receber"), l("abcdef12-0000", 2100, "A receber"), l("99887766-1111", 1500, "Devolvida")]);
   assert.deepEqual(r.map((x) => x.contratoId), ["abcdef12-0000", "99887766-1111"]);
-  // ASSERÇÃO ALTERADA (decisão do Gerente, ronda de 14/12: a frase única da caução é a da tela 16, "Guardada na Viva").
-  assert.equal(r[0].texto, `No contrato VN-CT-ABCDEF12: ${formatBRL(4100)} de caução · Guardada na Viva (A receber).`);
-  assert.equal(r[1].texto, `No contrato VN-CT-99887766: ${formatBRL(1500)} de caução · Guardada na Viva (Devolvida).`);
-  for (const x of r) assert.doesNotMatch(x.texto, /paga direto/i);
+  // ASSERÇÃO ALTERADA (decisão do coordenador, ronda do Gerente de 14/12: a caução diz a verdade de hoje por uma só constante, CAUCAO_FRASE; substitui a frase única "Guardada na Viva"): antes "… de caução · Guardada na Viva (…)".
+  assert.equal(r[0].texto, `No contrato VN-CT-ABCDEF12: ${formatBRL(4100)} de caução (A receber).`);
+  assert.equal(r[1].texto, `No contrato VN-CT-99887766: ${formatBRL(1500)} de caução (Devolvida).`);
+  for (const x of r) assert.doesNotMatch(x.texto, /guardad|ret[ée]m|paga direto/i);
   // O estado é o do 1º bloco (desde a 0182 a caução é do contrato; os blocos repetem o mesmo estado).
   assert.match(caucaoPorContrato([l("c1", 1, "A receber"), l("c1", 1, "Devolvida")])[0].texto, /\(A receber\)\.$/);
   assert.deepEqual(caucaoPorContrato([]), []);

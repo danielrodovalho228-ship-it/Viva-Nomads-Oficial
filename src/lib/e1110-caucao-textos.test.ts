@@ -19,8 +19,8 @@ import { fonteSemComentarios as semComentarios } from "./fonte-sem-comentarios.t
 test("E1110 (D7): as Ferramentas dizem a caução pela frase-fonte — nada de 'por bloco'", () => {
   const f = semComentarios(readFileSync("src/app/(dashboard)/dashboard/ferramentas/page.tsx", "utf8"));
   assert.doesNotMatch(f, /50% por bloco|por bloco/);
-  // ASSERÇÃO ALTERADA (decisão do Gerente, ronda de 14/12: a frase única da caução, "Guardada na Viva", governa todas as superfícies).
-  assert.match(f, /Caução Viva: \$\{REGRA_CAUCAO\}, devolvível · \$\{CAUCAO_ONDE_FICA\}\./);
+  // ASSERÇÃO ALTERADA (decisão do coordenador, ronda do Gerente de 14/12: a caução diz a verdade de hoje por uma só constante, CAUCAO_FRASE): antes a linha "Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma."
+  assert.match(f, /const CAUCAO_DA_GARANTIA = CAUCAO_FRASE;/);
 });
 
 test("E1110 (D8): a garantia 'Caução' do cadastro diz a regra da fonte, toda antes da entrada", () => {

@@ -97,7 +97,7 @@ test("um JSDoc no primeiro membro de uma interface não é comentário JSX: o c�
 test("a página das Ferramentas chega inteira à trava (nenhuma linha de código se perde)", () => {
   const pagina = ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx");
   const limpo = fonteSemComentarios(pagina);
-  // ASSERÇÃO ALTERADA (decisão do Gerente, ronda de 14/12: a frase única da caução, "Guardada na Viva", governa todas as superfícies).
-  assert.ok(limpo.includes("Caução Viva: ${REGRA_CAUCAO}, devolvível · ${CAUCAO_ONDE_FICA}."), "a linha da caução (E1110) chega à trava");
+  // ASSERÇÃO ALTERADA (decisão do coordenador, ronda do Gerente de 14/12: a caução diz a verdade de hoje por uma só constante, CAUCAO_FRASE): antes a linha "Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma."
+  assert.ok(limpo.includes("const CAUCAO_DA_GARANTIA = CAUCAO_FRASE;"), "a linha da caução (E1110) chega à trava");
   assert.ok(limpo.includes("interface Ferramenta {") && limpo.includes("  titulo: string;"), "a interface chega inteira");
 });

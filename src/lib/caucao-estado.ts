@@ -40,18 +40,12 @@ export interface EstadoCaucao {
   pendente: boolean;
 }
 
-/**
- * Onde a caução fica: a frase única (decisão do Gerente, ronda de 14/12 — a da tela 16 do mockup, a que conforma). Lida
- * pela tela 16 (Contratos e blocos), pela tela 17 (Garantia locatícia) e pelo estado da caução recebida.
- */
-export const CAUCAO_ONDE_FICA = "Guardada na Viva";
-
 const ROTULO: Record<ChaveCaucao, string> = {
   dispensada: "Sem caução (seguro-fiança)",
   sem_caucao: "Sem caução neste contrato",
   a_receber: "A receber",
   aguardando_confirmacao: "Registrada · aguardando a confirmação do inquilino",
-  recebida: `Recebida · ${CAUCAO_ONDE_FICA}`,
+  recebida: "Recebida (em custódia do proprietário)",
   devolucao_aguardando: "Devolução registrada · aguardando a confirmação do inquilino",
   devolvida: "Devolvida",
   devolvida_com_desconto: "Devolvida com desconto",
