@@ -151,6 +151,7 @@ export function FaixaMenuUnico({
   onAbrir,
   irPara,
   abrirRef,
+  abas,
   className,
 }: {
   pessoa: PessoaDoMenu | null;
@@ -163,9 +164,16 @@ export function FaixaMenuUnico({
   onAbrir: () => void;
   irPara?: (t: Tela) => void;
   abrirRef?: React.Ref<HTMLButtonElement>;
+  /**
+   * E1488 (coordenador, 14/12): no computador (≥ 1024 px), com sessão, as 5 abas de trabalho do papel ativo, logo depois
+   * do logótipo — a MESMA lista da barra de baixo do celular (abas-painel.ts, pelo hook useBarraDoPapel). A faixa não
+   * escreve nenhum nome. Abaixo de 1024 px a faixa fica a v3.1 (sem abas); sem sessão, nenhuma aba.
+   */
+  abas?: readonly AbaDaBarra[];
   className?: string;
 }) {
   const n = rotuloDoSino(avisos);
+  const comAbas = !!(pessoa && abas && abas.length > 0);
   const classeLogo = cn("pl-1 font-title text-base font-semibold text-forest", pessoa ? "hidden lg:inline" : "mr-auto");
   return (
     <header className={cn("sticky top-0 z-30 flex h-11 items-center gap-1 border-b border-line bg-white px-2 lg:h-14 lg:gap-2 lg:px-4 print:hidden", className)} data-testid="mu-faixa">
@@ -176,12 +184,42 @@ export function FaixaMenuUnico({
         // E1484 (Daniel, 14/12): o logo oficial (símbolo e nome), e não o nome solto em texto verde.
         <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", pessoa ? "hidden lg:inline-flex" : "mr-auto")} />
       )}
+      {pessoa && abas && abas.length > 0 && (
+        <nav aria-label="Abas de trabalho" className="ml-2 hidden h-full min-w-0 items-stretch gap-1 lg:flex xl:ml-4 xl:gap-2" data-testid="mu-faixa-abas">
+          {abas.map((a) => {
+            const contagem = rotuloDoSino(a.contagem);
+            return (
+              <Destino
+                key={a.href}
+                tela={{ rotulo: a.rotulo, href: a.href }}
+                irPara={irPara}
+                aria-label={a.descricao}
+                aria-current={a.atual ? "page" : undefined}
+                className={cn(
+                  "relative inline-flex items-center gap-1 whitespace-nowrap border-b-2 px-2 text-sm",
+                  a.atual ? "border-forest font-semibold text-forest" : "border-transparent text-ink hover:text-forest",
+                )}
+                data-testid="mu-faixa-aba"
+              >
+                {a.rotulo}
+                {contagem && <span className="grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{contagem}</span>}
+              </Destino>
+            );
+          })}
+        </nav>
+      )}
       {irPara ? (
-        <span className={CLASSE_BUSCA}>Buscar por cidade ou bairro</span>
+        <span className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA}>Buscar por cidade ou bairro</span>
       ) : (
-        <Link href="/buscar" prefetch={false} className={CLASSE_BUSCA} data-testid="mu-busca">
+        <Link href="/buscar" prefetch={false} className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA} data-testid="mu-busca">
           Buscar por cidade ou bairro
         </Link>
+      )}
+      {comAbas && (
+        // E1488: entre 1024 e 1279 px a caixa de busca passa a ícone, para as 5 abas caberem sem se encavalarem.
+        <Destino tela={{ rotulo: "Buscar por cidade ou bairro", href: "/buscar" }} irPara={irPara} aria-label="Buscar por cidade ou bairro" className="ml-auto hidden size-11 place-items-center rounded-lg text-ink lg:grid xl:hidden" data-testid="mu-busca-icone">
+          <Search className="h-6 w-6" aria-hidden />
+        </Destino>
       )}
       {pessoa ? (
         <>
@@ -226,6 +264,8 @@ export function FaixaMenuUnico({
 }
 
 const CLASSE_BUSCA = "mr-auto hidden h-10 w-full max-w-sm items-center rounded-full border border-line px-4 text-sm text-muted lg:ml-4 lg:flex";
+/** E1488: com as abas na faixa, a caixa encosta à direita (antes do sino) e só aparece a partir de 1280 px (xl). */
+const CLASSE_BUSCA_COM_ABAS = "ml-auto hidden h-10 min-w-0 max-w-xs flex-1 items-center truncate rounded-full border border-line px-4 text-sm text-muted xl:flex";
 
 /** A classe do sino da faixa (a casca dá-a ao sino dos avisos, para ficar igual ao mockup). */
 export const CLASSE_SINO_FAIXA = "relative grid size-11 place-items-center rounded-lg text-ink";

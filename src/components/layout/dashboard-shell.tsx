@@ -351,6 +351,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
       titulo={tituloDaTelaApp(pathname, abasTopo)}
       contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
+      world={mode === "owner" ? "owner" : "tenant"}
+      comContrato={comContrato}
+      badges={{ equipe: badgeDaEquipe(contadores) }}
     />
   ) : null;
 

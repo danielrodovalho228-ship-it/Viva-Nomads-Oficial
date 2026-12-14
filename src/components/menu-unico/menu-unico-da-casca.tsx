@@ -8,6 +8,8 @@ import { FAIXA, menuUnico, linhaDosPapeis, modoDaVisaoGeral, tituloDaFaixa, type
 import { salvarModo } from "@/lib/salvar-modo";
 import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
+import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
+import type { MobileTab } from "@/lib/nav-mobile";
 
 const ANCORAS_PARCEIRO = ancorasDasAbas(ABAS_PARCEIRO);
 
@@ -25,6 +27,9 @@ export function MenuUnicoDaCasca({
   conta,
   titulo,
   contagens,
+  world,
+  comContrato,
+  badges,
   className,
 }: {
   nome: string;
@@ -34,9 +39,18 @@ export function MenuUnicoDaCasca({
   titulo: string;
   /** Os números que a casca já lê (mensagens, propostas, contratos…). Os avisos vêm do sino. */
   contagens: Partial<Record<ContadorMenu, number>>;
+  /** E1488: o modo de onde a faixa tira as abas de trabalho (o mesmo `world` da barra de baixo). */
+  world: "tenant" | "owner";
+  /** E1488: o mesmo `comContrato` e os mesmos números que a casca dá à barra de baixo (as abas são as mesmas). */
+  comContrato?: boolean;
+  badges?: Partial<Record<NonNullable<MobileTab["badge"]>, number>>;
   className?: string;
 }) {
   const pathname = usePathname();
+  // E1488 (coordenador, 14/12): as 5 abas de trabalho do papel ativo na faixa do computador — a MESMA lista da barra de
+  // baixo do celular (um hook só, que lê abas-painel.ts). Nenhum nome é escrito aqui.
+  const barra = useBarraDoPapel(world, comContrato);
+  const abas = barra.user && barra.papel ? barra.paraAsPecas(barra.tabs, badges) : undefined;
   // A seção visível do painel do parceiro (a mesma régua da barra de baixo): dá o nome da tela à faixa.
   const secao = useSecaoAncora(ANCORAS_PARCEIRO?.rota ?? "", ANCORAS_PARCEIRO?.ids ?? [], pathname);
   const [aberto, setAberto] = useState(false);
@@ -109,6 +123,7 @@ export function MenuUnicoDaCasca({
         aberto={aberto}
         onAbrir={() => setAberto(true)}
         abrirRef={abrir}
+        abas={abas}
         className={className}
       />
       <PainelMenuUnico pessoa={pessoa} menu={menu} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} />

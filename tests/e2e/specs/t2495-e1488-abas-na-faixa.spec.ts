@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 
 /*
-  T2494 — E1488 (definição do coordenador, 14/12): no computador, com sessão, a faixa do topo tem o logótipo, as 5 abas
+  T2495 — E1488 (definição do coordenador, 14/12): no computador, com sessão, a faixa do topo tem o logótipo, as 5 abas
   de trabalho do papel ativo, a busca, o sino, a foto e o ≡. As travas:
   1. as abas do topo no computador são iguais, em nome e ordem, às da barra de baixo do celular (mesma sessão);
   2. a 1280, com sessão de morador, a aba Pedidos aparece e leva a Meus pedidos (/dashboard/pedidos);
@@ -29,7 +29,7 @@ type Caixa = { x: number; y: number; width: number; height: number };
 const encavalam = (a: Caixa, b: Caixa) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 
 for (const papel of ["inquilino", "proprietario", "admin"] as const) {
-  test.describe(`T2494 — E1488 as abas de trabalho na faixa do computador (${papel})`, () => {
+  test.describe(`T2495 — E1488 as abas de trabalho na faixa do computador (${papel})`, () => {
     test.use({ storageState: authFile(papel) });
 
     for (const tela of ["/dashboard", "/buscar"]) {
@@ -74,7 +74,7 @@ for (const papel of ["inquilino", "proprietario", "admin"] as const) {
   });
 }
 
-test.describe("T2494 — E1488 morador a 1280: a aba Pedidos leva a Meus pedidos", () => {
+test.describe("T2495 — E1488 morador a 1280: a aba Pedidos leva a Meus pedidos", () => {
   test.use({ storageState: authFile("inquilino") });
   test("Pedidos está no topo e abre /dashboard/pedidos", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -89,7 +89,7 @@ test.describe("T2494 — E1488 morador a 1280: a aba Pedidos leva a Meus pedidos
   });
 });
 
-test.describe("T2494 — E1488 sem sessão a faixa pública fica igual", () => {
+test.describe("T2495 — E1488 sem sessão a faixa pública fica igual", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   for (const largura of [1024, 1280]) {
     test(`${largura} px: o cabeçalho público de hoje, sem as abas de trabalho`, async ({ page }) => {
