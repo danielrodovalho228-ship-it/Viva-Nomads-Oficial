@@ -1170,3 +1170,63 @@ Isto difere do mockup **por decisão** (cura interina aceite pelo Gerente até o
 - Nos ficheiros do menu, dos destinos e da casca, de `6131f3c5` a `b3f6ba69` só mudaram comentários: `imoveis/editar/page.tsx` e `lib/menu-unico/escolher-casa.ts`, sobre a junção com o #4687.
 - Os vereditos destino a destino acima (MU-1 a MU-7, d1 a d18 e as entradas sem tela própria) valem para a `main`@`b3f6ba69`.
 - O #4700 continua aberto em `4c6c1e5a`. O MU-8 mantém-se, e na `main` a tela 16 continua a abrir a loja, que responde 404.
+
+## Pista 4 — F0 das ferramentas (14/12): #4685@`f4c8c9e7c`, tela a tela
+
+**Mockup:** `ferramentas-proprietario-celular.html` (telas 1 a 22) e `-desktop.html` (d1 a d8), ramo `mockups`@`139ae1d3` (última mudança nas ferramentas: `65c75e6b`).
+
+**Como foi visto:**
+- demo local (`?demo=1`, proprietário), a 390 e a 1280, nas 21 rotas mais `importar-calendario`;
+- comparação com as capturas da ronda 6 (`ec666585`);
+- sem sessão: tudo o que precisa de dados reais (listas preenchidas, números) fica **NÃO PROVADO**.
+
+**Varredura:** as 22 rotas abrem com o h1 igual ao nome do cartão. Sem imagens partidas e sem texto cortado. Há um estouro, o F0-1 abaixo. A pílula laranja "1 Insight" das capturas é a ferramenta de desenvolvimento do Next e não entra no veredito.
+
+### As curas da ronda 6 (E1473 a E1480)
+
+| E | Tela | Veredito na `f4c8c9e7c` |
+|---|---|---|
+| E1473 | 13 Desempenho do anúncio | **Curado na forma.** Um bloco por anúncio com Visitas · Interessados · Nota de qualidade · Pedidos recebidos e "Ver em Meus imóveis" em largura total. Os números e a nota em palavras ficam NÃO PROVADOS: o demo mostra "—". |
+| E1474 | 14 Orçamentos | **Curado na forma.** Sem as 8 pílulas, "orçamento" em vez de "proposta", a regra "O orçamento nasce da conversa…" e "Novo orçamento" em largura total. A lista ORC-… fica NÃO PROVADA (o demo está vazio). |
+| E1475 | 15 Fechamento | **NÃO PROVADO no caminho real; aberto no demo.** O código abre a lista (o cartão com as 4 verificações) e tira o "← Interessados" dentro de Ferramentas. O demo, porém, salta a lista (`closing-client.tsx:56`, R11) e chama `ClosingFlow` sem `voltar`, por isso continua a mostrar os dois voltar seguidos (ver F0-2). |
+| E1476 | 17 Garantia locatícia | **Curado.** Caução com Valor · Teto · Onde fica · Devolução à vista e o cartão Seguro-fiança. "Onde fica: Paga direto a você" segue a regra decidida do dinheiro. Ficam a mais o estado vazio com o escudo e o painel "Como funciona a caução" (F0-5). |
+| E1477 | 19 Solicitações de manutenção | **Curado na forma.** Sem os mosaicos nem a pílula, com a regra dos prazos e "Abrir os chamados" em largura total. A lista CH-… com "Urgente · 4h" fica NÃO PROVADA (o demo está vazio). |
+| E1478 | 20 Seguro incêndio | **Curado.** "Avisem-me quando abrir" em largura total, contornado e com o sino. O estilo é o do MU-7 (abaixo). |
+| E1479 | 21 Respostas rápidas | **Curado em parte.** "Até 25" e "0 de 25" batem, e "Salvar" é verde (`#1C6B3A`), já não preto. Continuam à vista os modelos e o formulário, onde o mockup tem a lista das salvas e o botão "Nova resposta rápida" (F0-4). |
+| E1480 | 22 Mensagens programadas | **Curado.** A tabela das 3 mensagens com a nota das 22h–7h e "Ver em Contratos". Fica a mais o estado vazio "Nenhuma estadia ainda" com a ilustração (F0-5). |
+
+**Tela 18, Verificação de identidade:** não mudou desde a ronda 6. O demo mostra a peça antiga "Construa a confiança do seu anúncio" com a etiqueta "exemplo". O estado do mockup (Identidade confirmada · Confirmada em · Válida até · Checagens) e os 3 passos (`passosDaVerificacao`) não aparecem: **não conforme no que se vê; o estado real fica NÃO PROVADO.**
+
+### Telas 1 a 12 e d1 a d8 nesta cabeça
+
+| Tela | Veredito | Diferenças |
+|---|---|---|
+| 1 · d1 Todas as ferramentas | Quase conforme | Os 4 grupos e a ordem batem, incluindo "Para operar". O real junta uma frase por grupo ("Faça as contas antes de anunciar…"), que o mockup não tem. No computador, o cartão sozinho de um grupo ocupa as duas colunas (visto no Desempenho do anúncio), quando no mockup fica com meia largura (F0-6). |
+| 2 · d2 Simulador | Não conforme (linhas abertas do F2) | O título é "Simulador do imóvel" e o mockup diz "Simulador de rentabilidade" (ver Dúvidas). Os campos têm caixas verdes, "do exemplo" e o botão "Usar dados do meu imóvel"; o resultado está num bloco verde-escuro; a escada das taxas e "Mais campos" são a mais. "Anunciar esta casa" é pequeno e encostado à esquerda, quando o mockup o tem em largura total. |
+| 3 Retorno da mobília | Não conforme (F2) | Os campos estão vazios, com uma caixa de instrução no lugar do resultado e do gráfico "Quando a mobília se paga". Faltam "Usar no meu anúncio" e "Ver o guia de mobília" em largura total. |
+| 4 · d3 Impostos | Não conforme (F3) | A tabela bate. Há um aviso âmbar, "A conta do ano, linha a linha" e 5 campos que o mockup não tem. "Ver recibos e documentos" é pequeno (202 px), quando no mockup tem largura total. |
+| 5 Ganhos, 6 Agenda, 8 Resumo do mês, 10 Preço Justo | Só o estado vazio foi visto | O demo não tem contratos. O estado cheio fica NÃO PROVADO. Os botões dos estados vazios são pequenos e centrados (família do MU-7). |
+| 7 Recibos e documentos | Não conforme (F1) | Filtros Imóvel/Mês e "Ver", "Documentos de dezembro", "Resumo de dezembro", "O ano até aqui" e o Carnê-Leão: a página passa de 1 500 px, contra cerca de 650 no mockup. Falta "Gerir os dados fiscais" como botão contornado em largura total: o real tem um link. |
+| 9 · d4 Comparar as minhas casas | Não conforme (F4) | O real é uma tabela Casa · Situação · Total por mês · Quartos, onde o mockup tem barras por casa com a ocupação, "Onde ganha mais" e "Ver o retorno da mobília". A 390, a tabela (`min-w-[640px]`) rola de lado e só a coluna "Casa" fica à vista. |
+| 11 Sem casas ainda | NÃO PROVADO | A variante existe em `ferramentas/page.tsx`, mas o demo tem sempre casa. |
+| 12 · d6 Análise da carteira | Igual à ronda 6 | Não é deste PR. |
+| d5, d7, d8 | Só o estado vazio, ou como no celular | A d8 mostra a Caução e o Seguro-fiança lado a lado, como as regras da tela 17. A tabela do contrato do mockup fica NÃO PROVADA. |
+
+### Diferenças novas, para o Gerente numerar (F0-n é numeração local da Pista 4)
+
+| # | Onde | Diferença |
+|---|---|---|
+| F0-1 | Fechamento, 390 | **A página fica com 685 px num ecrã de 390, e o telemóvel reduz o zoom da tela inteira.** Causa: os `<span class="sr-only">` do porquê dos passos fechados (E1472 ponto 7, `closing-flow.tsx:532`) são absolutos e escapam à faixa com rolagem (`closing-flow.tsx:505`, sem `relative`). Contam para a largura do documento (`scrollWidth` 684 a 390). A `main` não tem esses spans. A ronda 6 deu isto como "rola dentro da faixa", e estava errado. |
+| F0-2 | Fechamento, demo | O demo continua com "← Voltar" e "← Interessados" seguidos, porque `closing-client.tsx:56` não passa `voltar` ao `ClosingFlow`. O caminho real foi curado no código (E1475). |
+| F0-3 | Todas as telas novas | Título e cartões fora do mockup. O h1 tem 24 px e peso 600, contra 22 px e peso 800 (`.ttl`). Os cartões têm contorno de 1 px e raio de cerca de 12, contra raio 16 sem contorno e com sombra suave. "← Voltar" tem 14 px, peso 600 e `#1C6B3A`, contra 14,5 px, peso 700 e `#177245`. |
+| F0-4 | 21 Respostas rápidas | Os modelos e o formulário "Nova resposta" estão sempre abertos. O mockup mostra a lista das salvas (título, texto e "1 toque") e "Nova resposta rápida" contornado em largura total. |
+| F0-5 | 17 Garantia, 22 Mensagens | Há um estado vazio com ilustração por baixo das regras e da tabela, e o painel "Como funciona a caução" na 17. O mockup acaba nas regras e na tabela e não tem estes blocos. |
+| F0-6 | d1, computador | O cartão sozinho de um grupo estica até às duas colunas. No mockup fica com meia largura. |
+
+**Família do MU-7, sem número novo:** os botões principais das ferramentas medem `#1C6B3A`, 14 px, peso 600, raio 8 e 52 px de altura, contra `#0B5136`, 16,5 px, peso 800 e raio 14 (`.cta`). Os contornados são `#222` com 1 px e texto preto, contra `#0B5136` com 1,6 px e texto verde (`.cta.o`). Medido em Orçamentos, Solicitações, Seguro, Mensagens, Desempenho, Simulador, Impostos e Agenda.
+
+**Dúvidas para o Gerente:**
+- **Nome do Simulador.** O índice do mockup no celular diz "Simulador do imóvel". A tela 2 e a d1 dizem "Simulador de rentabilidade". O PR seguiu a regra "h1 = nome do cartão". Fica por decidir qual dos dois é o certo.
+- **Barra de baixo.** O mockup das ferramentas usa a barra do morador (Início · Buscar · Pedidos · Mensagens · Estadia). O real usa a do proprietário com 6 entradas, a mesma questão do CK-24.
+
+**Veredito do F0:** conforme na estrutura e no padrão de página (URL, "← Voltar", h1, grupos). Das 8 curas da ronda 6, 6 estão curadas na forma (E1473, E1474, E1476, E1477, E1478 e E1480), a E1479 está curada em parte e a E1475 fica NÃO PROVADA no caminho real. A 18 continua não conforme no que se vê. **Não conforme em conjunto**, pelo F0-1 (estouro novo deste PR) e pelos F0-3 a F0-5. Os F0-3 e o MU-7 são do sistema de botões e títulos, não só deste PR.
