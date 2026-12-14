@@ -20,6 +20,12 @@ import { parcelasDoMes, type ContaPeriodo } from "../precos.ts";
  */
 export const AVISO_VALORES_BRUTOS = "Valores brutos: o que o morador paga a você e, à parte, a taxa da Viva. A taxa não é tirada do que o morador paga.";
 
+/**
+ * Pacote 2 do coordenador (11/12): a base da taxa dita por escrito — a conta é a de comissaoSobreContrato (aluguel mensal ×
+ * meses × taxa): sem condomínio, contas nem a taxa de preparação (limpeza).
+ */
+export const BASE_DA_TAXA = "A taxa da Viva é calculada sobre o aluguel vezes os meses do contrato, sem condomínio, contas nem limpeza.";
+
 export const NOTA_BOLSO = "A taxa só é cobrada com contrato fechado. Anúncio grátis. O morador paga direto a você.";
 
 export type Bolso =

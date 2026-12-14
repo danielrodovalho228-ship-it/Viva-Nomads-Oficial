@@ -17,7 +17,8 @@ import { chaveDestino, ehModo, minutosArredondados } from "@/lib/rotas/tempo";
 import { explicarNota, melhorPor, porQueCombina, type ImovelCompativel, type ItemNota } from "@/lib/pedidos/compatibilidade";
 import { detalheResposta, detalheAceito } from "@/lib/pedidos/notify-templates";
 import { corpoPedidoAceito, corpoPedidoEncerrado, corpoPedidoResposta, paraNotify, type CorpoResidual } from "@/lib/notifications/corpo-e267-residual";
-import { despacharProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
+import { despacharProativos } from "@/lib/notifications/proativos-servidor";
+import { avisarRenovacaoDosPedidos } from "@/lib/pedidos/aviso-renovar-servidor";
 import {
   contemContato,
   detectarContato,
@@ -508,17 +509,17 @@ export async function getMeusPedidos(opcoes: { exigir?: boolean } = {}) {
     );
     if (aExpirar.length > 0) {
       // E264-B: o aviso entra na fila dos proativos (cartão do pedido, teto por pessoa, categoria desligável); a chave
-      // leva a validade do pedido, então cada ciclo avisa uma vez só. Marcado como avisado ao entrar na fila.
+      // leva a validade do pedido, então cada ciclo avisa uma vez só. V2 (varredura): marcado como avisado SÓ com prova
+      // de que está na fila; antes marcava-se mesmo com a fila a falhar e o aviso perdia-se neste ciclo.
       const admin = createAdminClient();
       if (admin) {
-        for (const p of aExpirar) {
-          const r = p as Record<string, unknown>;
-          await enfileirarProativo(admin, { usuarioId: user.id, evento: "pedido_expirando", refId: r.id as string, ciclo: String(r.expira_em ?? "") });
-          await supabase
-            .from("pedidos_moradia")
-            .update({ lembrete_expira_em: new Date().toISOString(), aviso_renovar_em: new Date().toISOString() })
-            .eq("id", r.id as string);
-        }
+        const quando = () => new Date().toISOString();
+        await avisarRenovacaoDosPedidos(
+          admin,
+          user.id,
+          aExpirar.map((p: Record<string, unknown>) => ({ id: p.id as string, expira_em: (p.expira_em as string | null) ?? null })),
+          (id) => supabase.from("pedidos_moradia").update({ lembrete_expira_em: quando(), aviso_renovar_em: quando() }).eq("id", id).then(undefined, () => null),
+        );
         await despacharProativos(admin, user.id);
       }
     }

@@ -92,7 +92,8 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
       const n = Number((await motivo.innerText()).match(/\d+/)?.[0] ?? 1); // "Resolva o item acima…" = 1
       const itensNaLista = await lista.locator('[data-testid^="v2-revisao-passo-"] li').count();
       expect(n, "o número do motivo = itens da lista (Passos 1 a 10)").toBe(itensNaLista);
-      await expect(p.locator("#falta-titulo")).toHaveText(n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`);
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(p.locator("#falta-titulo")).toHaveText(`Para publicar, falta: ${n}`);
       for (const nome of ["padrão mínimo", "Padrão mínimo", "documento", "declarações", "aceite"]) await expect(motivo).not.toContainText(nome);
       await motivo.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await p.screenshot({ path: `${CAPTURAS}/t700-passo10-motivo-${largura}.png` });

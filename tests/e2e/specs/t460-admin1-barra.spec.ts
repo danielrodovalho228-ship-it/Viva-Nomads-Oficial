@@ -1,13 +1,15 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
+import { enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
   T460 — ADMIN-1: a barra-alvo do admin. Só no laboratório, com a sessão de admin já em duas etapas (authFile): uma
   conta de admin nova cairia na verificação em duas etapas antes do /admin.
    1. Computador (1280), /admin: só a barra do admin (Visão geral, Pendências e os sete grupos), nada do /dashboard;
       "Minha conta →" leva às áreas de usuário; <title> e <h1> de Contratos = rótulo da barra.
-   2. /dashboard: o admin vê as áreas de usuário e UM item "Painel admin" (sem os itens do /admin).
+   2. /dashboard: o admin vê as áreas de usuário e UMA porta "Área da equipe" no menu único (E1427; antes "Painel admin"),
+      sem os itens do /admin.
    3. Celular (390): o hambúrguer do topo (único caminho de menu, E176) abre a barra com os grupos recolhidos.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -41,20 +43,14 @@ test.describe("T460 — ADMIN-1: barra do admin", () => {
     // final: parar em /dashboard/conta deixa o redirecionamento do cliente correr junto com o goto abaixo (ERR_ABORTED).
     await expect(page).toHaveURL(/\/dashboard\/conta\/perfil$/, { timeout: 30_000 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    // PROP-1: no modo dono a navegação do computador é o topo ("Conta ▾"); no modo morador, a barra.
-    await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-    const topoDono = page.getByTestId("topo-dono");
-    if (await topoDono.isVisible()) {
-      await topoDono.getByTestId("conta-dono").click();
-      const conta = topoDono.getByTestId("menu-conta-dono");
-      await expect(conta.locator('a[href="/admin"]')).toHaveText("Painel admin");
-      expect(await topoDono.locator('a[href^="/admin/"]').count()).toBe(0);
-    } else {
-      const menuUsuario = page.getByTestId("menu-cascata").filter({ visible: true });
-      await expect(menuUsuario.locator('a[href="/admin"]')).toHaveCount(1, { timeout: 30_000 });
-      await expect(menuUsuario.locator('a[href="/admin"] span.flex-1')).toHaveText("Painel admin");
-      expect(await menuUsuario.locator('a[href^="/admin/"]').count()).toBe(0);
-    }
+    // Asserção alterada (E1427, menu único, Daniel 11/12): fora do /admin a navegação é a faixa e o menu do ≡ (antes: o
+    // topo do dono com o "Conta ▾", ou a barra em cascata). A equipe vê só UMA porta para o /admin, "Área da equipe", e
+    // nenhum item de dentro do /admin.
+    await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
+    const destinos = await enderecosDoMenu(page);
+    expect(destinos.filter((h) => h === "/admin")).toHaveLength(1);
+    expect(destinos.filter((h) => h.startsWith("/admin/"))).toEqual([]);
+    await expect(painelDoMenu(page).locator('[data-href="/admin"]')).toContainText("Área da equipe");
     await page.screenshot({ path: `${SAIDA}/t460-dashboard-admin-1280.png` });
     await page.context().close();
   });
