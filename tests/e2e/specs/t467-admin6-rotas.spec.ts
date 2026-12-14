@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
 import { BARRA_ADMIN } from "../../../src/config/menu-admin";
+import { ehTelaDaCentral } from "../../../src/lib/central/casca-central";
 
 /*
   T467 — ADMIN-6: as rotas da barra do admin. Só no laboratório, com a sessão de admin em duas etapas.
@@ -25,7 +26,10 @@ test.describe("T467 — ADMIN-6: rotas da barra do admin", () => {
       await page.goto(f.href, { waitUntil: "domcontentloaded" });
       await expect(page.locator("main h1").first(), f.href).toHaveText(f.rotulo, { timeout: 30_000 });
       await expect(page, f.href).toHaveTitle(`${f.rotulo} — Admin · Viva Nomads`);
-      await expect(page.getByTestId("menu-cascata").filter({ visible: true }).locator(`a[href="${f.href}"]`), f.href).toHaveAttribute("aria-current", "page");
+      // ASSERÇÃO ALTERADA (Pista 4 no #4610, decisão do Gerente de 12/12): as telas da Central (ehTelaDaCentral) têm o
+      // cabeçalho do mockup, sem a barra do admin. Nelas, o cabeçalho da Central no lugar do item marcado.
+      if (ehTelaDaCentral(f.href)) await expect(page.getByTestId("central-cabecalho"), f.href).toBeVisible();
+      else await expect(page.getByTestId("menu-cascata").filter({ visible: true }).locator(`a[href="${f.href}"]`), f.href).toHaveAttribute("aria-current", "page");
     }
   });
 
