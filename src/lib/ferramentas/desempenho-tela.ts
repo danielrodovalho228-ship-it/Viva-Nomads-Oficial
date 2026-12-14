@@ -57,3 +57,19 @@ export function contarPedidosDeVisita(
   }
   return out;
 }
+
+/**
+ * E1471 F6+, tela 13: a dica do fim da tela. A casa de nota mais baixa abaixo de Boa e a ação que mais pesa nela
+ * (acoesDaNota). Nada de plano: a nota não lê o plano. Sem casa abaixo de Boa (ou sem ação), null.
+ */
+export function dicaDoDesempenho(
+  casas: readonly { titulo: string; nota: number | null; acoes: readonly { texto: string; pontos: number }[] }[],
+): string | null {
+  const alvo = casas
+    .filter((c) => c.nota != null && tomDaNota(c.nota) !== "boa" && c.acoes.length > 0)
+    .sort((a, b) => a.nota! - b.nota!)[0];
+  if (!alvo) return null;
+  const a = alvo.acoes[0];
+  const acao = a.texto.charAt(0).toLocaleLowerCase("pt-BR") + a.texto.slice(1);
+  return `A nota de ${alvo.titulo} está ${PALAVRA_NOTA[tomDaNota(alvo.nota!)]}: ${acao} é o que mais pesa nela agora (+${a.pontos.toLocaleString("pt-BR")} na nota). Veja em Meus imóveis.`;
+}

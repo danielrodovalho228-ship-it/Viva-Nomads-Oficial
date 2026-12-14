@@ -97,7 +97,8 @@ test("guarda: a tela lê o banco; DEMO_PORTFOLIO só no modo demonstração; nen
   assert.doesNotMatch(cliente, /\?\s*DEMO_PORTFOLIO\s*:\s*\[\]/);
   const pagina = ler("../app/(dashboard)/dashboard/carteira/page.tsx");
   assert.match(pagina, /await getCarteiraDoDono\((undefined, \{ exigir: true \})?\)/);
-  assert.match(pagina, /<CarteiraClient itens=\{itens\} \/>/);
+  // ASSERÇÃO ALTERADA (E1471 F6+, tela 12: a página passa também os 6 meses lidos do banco; os itens seguem do banco).
+  assert.match(pagina, /<CarteiraClient itens=\{itens\} seisMeses=\{seisMeses\} \/>/);
   // Limpeza: o módulo de exemplo (SAMPLE_PORTFOLIO, "subleased") saiu.
   assert.equal(existsSync(fileURLToPath(new URL("./portfolio.ts", import.meta.url))), false);
   assert.doesNotMatch(cliente, /subleased|ownership/);

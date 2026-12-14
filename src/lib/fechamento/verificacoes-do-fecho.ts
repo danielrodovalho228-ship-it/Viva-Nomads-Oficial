@@ -70,3 +70,6 @@ export function verificacoesDoFecho(e: EntradaVerificacoes): Verificacao[] {
     { rotulo: r4, ...entrega(e.contrato, e.entrega) },
   ];
 }
+
+/** E1471 F6+, tela 15 do mockup: o subtítulo da lista dos fechamentos. */
+export const SUBTITULO_FECHOS = "Verificação, garantia, entrega e contrato, num fluxo só, por contrato.";

@@ -10,6 +10,7 @@ import { SAMPLE_PROPERTIES } from "@/lib/properties";
 import { COMMISSION_BY_PLAN } from "@/lib/constants";
 import type { FechamentoContexto } from "@/lib/data/leads-actions";
 import type { LinhaDoFecho } from "@/lib/fechamento/fechos-do-dono";
+import { SUBTITULO_FECHOS } from "@/lib/fechamento/verificacoes-do-fecho";
 import { ClosingFlow } from "./closing-flow";
 import { SeusFechamentos, TEXTOS_FECHOS } from "./seus-fechamentos";
 
@@ -78,7 +79,7 @@ export function ClosingClient({ realCtx, fechos = null, pedido = false }: { real
   if (vista === "lista" && fechos)
     return (
       <>
-        <PageTitle title="Fechamento" subtitle="Os seus fechamentos, do que espera por você ao que já está fechado." />
+        <PageTitle title="Fechamento" subtitle={SUBTITULO_FECHOS} />
         {/* Só a lista: nenhuma linha está "aberta agora" (o assistente não está na tela), e o link fica no mesmo caminho. */}
         <SeusFechamentos linhas={fechos.linhas} foraDoTeto={fechos.foraDoTeto} atual={null} naoEncontrado={fechos.naoEncontrado} base={pathname} />
       </>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
-import { NOTA_CAUCAO, REGRAS_CAUCAO_VISIVEIS, SEGURO_FIANCA } from "@/lib/ferramentas/garantia-tela";
+import { NOTA_CAUCAO, REGRAS_CAUCAO_VISIVEIS, SEGURO_FIANCA, caucaoPorContrato } from "@/lib/ferramentas/garantia-tela";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import type { DemoContract } from "@/lib/demo/seed";
@@ -52,6 +52,12 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
             ))}
           </dl>
           <p className="mt-2 text-xs text-muted">{NOTA_CAUCAO}</p>
+          {/* E1471 F6+, tela 17: a caução de cada contrato, paga direto a você (nunca "guardada na Viva"). */}
+          {caucaoPorContrato(linhas).map((c) => (
+            <p key={c.contratoId} className="mt-2 text-xs font-semibold text-ink" data-testid="garantia-caucao-contrato">
+              {c.texto}
+            </p>
+          ))}
         </Panel>
         <Panel title={SEGURO_FIANCA.titulo} data-testid="garantia-seguro-fianca">
           <p className="text-sm text-muted">{SEGURO_FIANCA.texto}</p>
