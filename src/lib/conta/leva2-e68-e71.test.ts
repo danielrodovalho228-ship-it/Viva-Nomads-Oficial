@@ -37,5 +37,7 @@ test("E71: artigos de custo e taxa levam a /precos; golpe e contato, a /seguranc
   // Asserção alterada (E1368, Gerente 09/12): eram 3; o artigo "Taxa de serviço dos parceiros", que tinha um deles, saiu.
   assert.equal((faq.match(/links: comPortasDePrecos\(\[LINK_PRECOS\]\)/g) ?? []).length, 2);
   assert.equal((faq.match(/links: \[LINK_SEGURANCA\]/g) ?? []).length, 2);
-  assert.match(ler("components/ajuda/central-ajuda.tsx"), /faq-link-/);
+  // Cura do lab-critico do #4714: o testid faq-link- mora em testIdDoLinkFaq (um por link); a Central usa-o.
+  assert.match(ler("components/ajuda/central-ajuda.tsx"), /data-testid=\{testIdDoLinkFaq\(p\.id, i\)\}/);
+  assert.match(ler("lib/ajuda/link-faq.ts"), /`faq-link-\$\{idPergunta\}`/);
 });

@@ -6,6 +6,7 @@
 
 import { PRECOS_VISIVEL } from "../../config/precos-visivel.ts";
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
+import { escadaTaxasCurta } from "../cobranca/regra.ts";
 
 /** O que o preço da oferta inclui (E98-A). */
 export const DESCRICAO_PRECO_MES = "Valor do mês com condomínio e contas fixas incluídos";
@@ -43,7 +44,7 @@ export function perguntasCidade(cidade: string, precosVisivel: boolean = PRECOS_
     {
       pergunta: "Quanto custa anunciar?",
       resposta:
-        "Anunciar não tem mensalidade. A taxa é cobrada só sobre o valor total do contrato fechado e é menor para quem tem mais imóveis. " +
+        `Anunciar não tem mensalidade. A taxa é cobrada só do proprietário, sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, pela faixa de imóveis ativos: ${escadaTaxasCurta()}. ` +
         (precosVisivel ? "Veja os detalhes em Preços." : "Veja os detalhes em Para proprietários."),
     },
   ];

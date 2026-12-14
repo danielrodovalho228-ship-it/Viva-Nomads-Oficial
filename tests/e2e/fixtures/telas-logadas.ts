@@ -10,6 +10,7 @@ import { join, relative, sep } from "node:path";
 export const TELAS_PAINEL = [
   "/dashboard",
   "/dashboard/agenda",
+  "/dashboard/anunciar", // menu tela 14
   "/dashboard/assinatura",
   "/dashboard/avaliacoes",
   "/dashboard/buscas",
@@ -18,6 +19,10 @@ export const TELAS_PAINEL = [
   "/dashboard/comparar",
   "/dashboard/ganhos",
   "/dashboard/conta",
+  "/dashboard/configuracoes", // E1427 produção: tela 17 do menu
+  "/dashboard/fale-com-a-viva", // E1427 produção: tela 15 do menu
+  "/dashboard/avalie-o-aplicativo", // E1427 produção: tela 16 do menu
+  "/dashboard/sair", // E1427 produção: tela 18 do menu (a confirmação; abrir não sai)
   "/dashboard/conta/seguranca",
   "/dashboard/conta/excluir",
   "/dashboard/conta/apagar", // E1349
@@ -28,6 +33,7 @@ export const TELAS_PAINEL = [
   "/dashboard/ferramentas",
   "/dashboard/garantias",
   "/dashboard/imoveis",
+  "/dashboard/imoveis/editar", // E1425: a escolha da casa em "Editar anúncio"
   "/dashboard/imoveis/novo",
   "/dashboard/indicacoes",
   "/dashboard/leads",
@@ -93,6 +99,7 @@ export const TELAS_ADMIN = [
   "/admin/eventos",
   "/admin/funil",
   "/admin/qualidade",
+  "/admin/registo",
 ] as const;
 
 /**
@@ -111,12 +118,16 @@ export const ROTAS_COM_PARAMETRO: Record<string, readonly string[]> = {
   "/dashboard/pedidos-cidade/[id]": [],
   "/dashboard/estadia/[contratoId]": [],
   "/dashboard/estadia/[contratoId]/alteracao": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": [],
   "/dashboard/estadia/[contratoId]/confirmada": [],
   "/dashboard/estadia/[contratoId]/encerrar": [],
   "/dashboard/estadia/[contratoId]/ocupantes": [],
   "/dashboard/estadia/[contratoId]/mensagens": [],
   "/dashboard/estadia/[contratoId]/convidado": [],
   "/dashboard/estadia/[contratoId]/contrato": [],
+  "/dashboard/estadia/[contratoId]/chamados": [],
+  "/dashboard/estadia/[contratoId]/chamados/novo": [],
   "/dashboard/imoveis/[id]/cartao": [],
   "/dashboard/imoveis/[id]/parceiros": [],
   "/dashboard/imoveis/[id]/conforto": [],

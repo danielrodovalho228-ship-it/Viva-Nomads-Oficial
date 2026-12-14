@@ -37,13 +37,12 @@ import { alvoAbrir, urlLoginParaAbrir, type AlvoAbrir } from "@/lib/imovel/abrir
 import { urlEntrada } from "@/lib/auth/entrada";
 import { IdealPara } from "@/components/property/ideal-para";
 import { CompararNoAnuncio } from "@/components/property/comparar-no-anuncio";
-import { PropertyTags, InvoiceBadge, InsuranceBadge } from "@/components/ui/badge";
+import { PropertyTags, InsuranceBadge } from "@/components/ui/badge";
 import { SelosAnuncio } from "@/components/property/selos-anuncio";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { notaDoImovel } from "@/lib/imovel/nota-do-imovel";
 import { NotaDoImovelTopo } from "@/components/property/nota-do-imovel";
 import { ComparacaoAirbnbFicha } from "@/components/precos/comparacao-airbnb-ficha";
-import { SELO_NF_UI } from "@/lib/flags";
 import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
 import { PropertyGallery } from "@/components/property-gallery";
 import { VideoWalkthrough } from "@/components/video-walkthrough";
@@ -95,13 +94,16 @@ import { Reviews } from "@/components/property/reviews";
 import { CampoData } from "@/components/ui/campo-data";
 import { AvaliacoesExemplo } from "@/components/property/avaliacoes-exemplo";
 import { FaixaProprietario } from "@/components/property/faixa-proprietario";
-import { avaliacoesDoExemplo, proprietarioDoExemplo, SELO_EXEMPLO } from "@/config/exemplo-proprietarios";
+import { avaliacoesDoExemplo, proprietarioDoExemplo, respostaExemploLabel, SELO_EXEMPLO } from "@/config/exemplo-proprietarios";
+import { ComposicaoCustos } from "@/components/property/composicao-custos";
+import { linhaRespostaJuntoAoPreco } from "@/lib/anuncio/resposta-junto-preco";
+import { fraseDisponivelAPartirDe } from "@/lib/anuncio/disponivel-a-partir";
 import { isExemplo, EXEMPLO_SEM_CONTATO, EXEMPLO_AVISO_DEMO } from "@/lib/demo-listing";
 import { destinoContatoViva, parcelasDoResumo, resumoSolicitacao } from "@/lib/reserva-imovel";
 import { SELECAO_VAZIA, comEntrada, comEntradaDaBusca, entradaDaBusca, comPessoas, comSaida, linhaPeriodoNaMensagem, diasDaSelecao, mesesDoTotalDaPagina, type SelecaoEstadia } from "@/lib/imovel/selecao-estadia";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { NavSecoes } from "@/components/property/nav-secoes";
-import { secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
+import { dataDisponivelPublica, secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
 import { seloSeguroVisivel } from "@/lib/anuncio/nada-nasce-decidido";
 import { videoDoAnuncio } from "@/lib/video-anuncio";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
@@ -113,6 +115,7 @@ const LINHAS_REVISAR = new Set(["Motivo da estadia", "Mensal", "Total por mês (
 export function PropertyDetail({
   property: anuncio,
   similar,
+  tituloOutros = "Imóveis parecidos",
   proprietario = null,
   exibicao59 = null,
   estrutura = null,
@@ -121,6 +124,8 @@ export function PropertyDetail({
 }: {
   property: Property;
   similar: Property[];
+  /** E1454 fatia 1: "Outros imóveis em {cidade}" quando há imóveis da mesma cidade (outrosImoveis). */
+  tituloOutros?: string;
   /** E786: o dono é conta de teste (lido no servidor) — o anúncio é de teste mesmo sem a marca no título. */
   donoTeste?: boolean;
   proprietario?: PerfilProprietario | null;
@@ -152,6 +157,8 @@ export function PropertyDetail({
   const inicioDesejado = selecao.entrada;
   // Motivo da estadia (lista única MOTIVOS): vem do perfil, editável; o servidor revalida.
   const [motivoEstadia, setMotivoEstadia] = useState("");
+  // E1454 fatia 3 (adenda): o motivo só vai ao proprietário com esta marca, pedido a pedido — começa DESMARCADA.
+  const [enviarMotivo, setEnviarMotivo] = useState(false);
   // Prompt 8: quantas pessoas vão morar (vai na candidatura; o servidor confere com a capacidade).
   const pessoas = selecao.pessoas;
   // Composer de dúvida: o morador escreve a mensagem de verdade. A visita presencial (prompt 23) tem o próprio pedido,
@@ -211,6 +218,11 @@ export function PropertyDetail({
   // E1345: a nota do imóvel ao lado do título vem da fonte única (a mesma do comparar).
   const nota = notaDoImovel(property);
   const temFaixa = !!donoExemplo || !!proprietario;
+  // E1454 fatia 1: o tempo de resposta junto ao preço, só com dado real (o medido das conversas ou o do exemplo).
+  const fraseDisponivel = fraseDisponivelAPartirDe(dataDisponivelPublica(disponivelDesde, property.availableFrom), hojeEmBrasilia());
+  const resposta = donoExemplo
+    ? linhaRespostaJuntoAoPreco(donoExemplo.nome, respostaExemploLabel(donoExemplo.respostaHoras))
+    : linhaRespostaJuntoAoPreco(proprietario?.nome, proprietario?.resposta?.tempo);
 
   // Dúvida / visita / candidatura: registra o interesse e avisa o proprietário
   // (pela plataforma). Candidatura segue para o fluxo de fechamento.
@@ -298,7 +310,7 @@ export function PropertyDetail({
     // E53: a saída ainda não tem coluna no pedido — com o período completo ela segue numa linha da mensagem.
     const periodo = kind === "candidatura" ? linhaPeriodoNaMensagem(selecao) : null;
     if (periodo) note = note ? `${note}\n\n${periodo}` : periodo;
-    const r = await requestLead(property.id, property.title, kind, note, kind === "candidatura" && inicioDesejado ? inicioDesejado : undefined, kind === "candidatura" ? motivoEstadia : undefined, kind === "candidatura" ? pessoas : undefined, kind === "candidatura" && selecao.saida ? selecao.saida : undefined).catch(() => null);
+    const r = await requestLead(property.id, property.title, kind, note, kind === "candidatura" && inicioDesejado ? inicioDesejado : undefined, kind === "candidatura" && enviarMotivo ? motivoEstadia : undefined, kind === "candidatura" ? pessoas : undefined, kind === "candidatura" && selecao.saida ? selecao.saida : undefined, kind === "candidatura" && enviarMotivo).catch(() => null);
     setPending(null);
     if (r?.needsAuth) {
       // Sem sessão: leva ao login e volta para este anúncio depois de entrar (a visita volta com a janela aberta).
@@ -341,7 +353,7 @@ export function PropertyDetail({
   const abaixoDoMinimo = abaixoDaEstadiaMinima(diasEscolhidos, property.minPeriodDays);
   const diasSelecao = abaixoDoMinimo ? null : diasEscolhidos;
   const estadiaSelecao = diasSelecao ? estadiaDoImovelEmDias(property, diasSelecao) : null;
-  const resumo = resumoSolicitacao({ monthlyPrice: property.monthlyPrice, inicioDesejado, fimDesejado: selecao.saida, motivoEstadia, hoje: hojeBR(), limpezaEstadia: property.limpezaEstadia, totalMensal: calcularTotalMensal(property).total, ...parcelasDoResumo(calcularTotalMensal(property)), estadiaDias: estadiaSelecao, totalDaProposta: diasSelecao ? linhasDoTotalDaProposta(property, diasSelecao) : null, entradaInvalida: datasInvalidas.entrada, saidaInvalida: datasInvalidas.saida, janela: { availableFrom: property.availableFrom, availableUntil: property.availableUntil, minDias: property.minPeriodDays, maxDias: property.maxPeriodDays } });
+  const resumo = resumoSolicitacao({ monthlyPrice: property.monthlyPrice, inicioDesejado, fimDesejado: selecao.saida, motivoEstadia: enviarMotivo ? motivoEstadia : "", hoje: hojeBR(), limpezaEstadia: property.limpezaEstadia, totalMensal: calcularTotalMensal(property).total, ...parcelasDoResumo(calcularTotalMensal(property)), estadiaDias: estadiaSelecao, totalDaProposta: diasSelecao ? linhasDoTotalDaProposta(property, diasSelecao) : null, entradaInvalida: datasInvalidas.entrada, saidaInvalida: datasInvalidas.saida, janela: { availableFrom: property.availableFrom, availableUntil: property.availableUntil, minDias: property.minPeriodDays, maxDias: property.maxPeriodDays } });
   // E520: a confirmação mostra a mensagem como ela vai — telefone e e-mail já ocultados (a mesma máscara do envio).
   const previaMensagem = validarApresentacao(apresentacao);
   function abrirSolicitacao() {
@@ -493,6 +505,20 @@ export function PropertyDetail({
           ))}
         </select>
       </label>
+      {/* E1454 fatia 3 (adenda): o motivo só viaja com esta marca, neste pedido; começa desmarcada. Saúde chega ao dono só
+          como "Saúde", com as categorias que importam. */}
+      {motivoEstadia && (
+        <label className="flex items-start gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            data-testid="candidatura-enviar-motivo"
+            checked={enviarMotivo}
+            onChange={(e) => setEnviarMotivo(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0 accent-forest"
+          />
+          <span>Enviar meu motivo ao proprietário neste pedido. Sem marcar, o pedido vai sem motivo.</span>
+        </label>
+      )}
       {/* UM primário por tela (Prompt 41): "Pedir para morar" (IMÓVEL-CTA; antes, "Solicitar") é a candidatura de sempre. No celular e
           no tablet (< lg) ele mora no rodapé fixo; aqui aparece só no computador. */}
       <Button
@@ -927,9 +953,6 @@ export function PropertyDetail({
               </div>
               <span className="flex items-center gap-2">
                 {!exemplo && <ProblemaComIsto tipo="anuncio" id={property.id} />}
-                <span className="hidden items-center gap-2 md:flex" data-testid="titulo-icones">
-                  {icones}
-                </span>
               </span>
             </div>
             <h1 className="mt-2 text-2xl font-semibold text-ink lg:text-[28px]">{property.title}</h1>
@@ -973,7 +996,6 @@ export function PropertyDetail({
                   igual à seção de avaliações. Sem review real → selo honesto. */}
               {/* E1345: a nota do imóvel numa fonte só (notaDoImovel) e num desenho só (NotaDoImovelTopo) — os mesmos do comparar. */}
               <NotaDoImovelTopo nota={nota} exemplo={exemplo} />
-              {SELO_NF_UI && property.issuesInvoice && <InvoiceBadge />}
               {seloSeguroVisivel(property.acceptsInsurance) && <InsuranceBadge />}
             </div>
             {/* E626: a lista completa dos selos do cartão, com símbolo + texto. E924: a MESMA composição e ordem do cartão do
@@ -989,6 +1011,9 @@ export function PropertyDetail({
                 })}
               />
             </div>
+            {/* E1454 fatia 1 (mockup do celular): a composição de custos ABERTA logo depois das pílulas, com o tempo de resposta.
+                No computador ela mora no cartão de preço da coluna da direita. */}
+            <ComposicaoCustos property={property} resposta={resposta} className="mt-4 lg:hidden" />
             {/* E399-C pacote 3: com a chave ligada e o selo, a comparação com 30 noites no Airbnb (nunca o link). */}
             {property.precoJusto && property.comparacaoAirbnb && <ComparacaoAirbnbFicha comparacao={property.comparacaoAirbnb} />}
 
@@ -1034,8 +1059,15 @@ export function PropertyDetail({
                 {avisoDataBusca}
               </p>
             )}
+            {/* E1454 fatia 1: "Disponível a partir de 11 de dezembro." logo debaixo do título Disponibilidade (a mesma data do cartão de preço). */}
             <CaminhoReserva />
-            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} />
+            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} aposTitulo={
+              fraseDisponivel && (
+                <p className="mt-2 text-base text-ink" data-testid="disponivel-a-partir">
+                  {fraseDisponivel}
+                </p>
+              )
+            } />
           </div>
           {/* Comodidades (grade par, ícone por item) + regras da casa + o que é bom saber. */}
           <div id="comodidades" className="scroll-mt-36 space-y-12">
@@ -1076,12 +1108,12 @@ export function PropertyDetail({
 
         {/* Cartão lateral: fixo no computador, empilhado no celular (o primário do celular é o do rodapé fixo). */}
         <aside>
-          <PriceCard property={property} actions={actions} meses={meses} dias={diasSelecao} estadiaMinimaAviso={abaixoDoMinimo ? estadiaMinimaDias(property.minPeriodDays) : null} disponivelDesde={disponivelDesde} />
+          <PriceCard property={property} actions={actions} meses={meses} dias={diasSelecao} estadiaMinimaAviso={abaixoDoMinimo ? estadiaMinimaDias(property.minPeriodDays) : null} disponivelDesde={disponivelDesde} resposta={resposta} />
         </aside>
       </div>
 
       {/* Imóveis parecidos (Prompt 40): o mesmo cartão da busca, em grade par. */}
-      <ImoveisParecidos imoveis={similar} />
+      <ImoveisParecidos imoveis={similar} titulo={tituloOutros} />
     </div>
   );
 }

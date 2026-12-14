@@ -208,6 +208,8 @@ test("E268-B: quem vira dono pelo anúncio declara a intenção de anunciar (um 
   // O 1º rascunho chama pelo Passo 1 (saveDraftData novo), pela qualificação e pelo anúncio criado direto.
   const acoes = ler("src/lib/data/actions.ts");
   assert.equal((acoes.match(/await registrarIntencaoDeAnunciar\(supabase, user\.id\)/g) ?? []).length, 3);
-  // A tela de intenção continua igual (a mesma ação, o mesmo modo do painel inicial).
-  assert.match(ler("src/components/auth/escolha-intencao.tsx"), /salvarMinhaIntencao\(escolha, alvo\.modo\)/);
+  // A tela de intenção grava pela mesma ação, com o modo do painel inicial.
+  // Asserção alterada (E1486 peça 1, 14/12): a tela passou a dois cartões de um toque; a intenção gravada vem do cartão
+  // tocado (destinoDoPrimeiroAcesso), já não de uma multi-escolha. Antes: salvarMinhaIntencao(escolha, alvo.modo).
+  assert.match(ler("src/components/auth/escolha-intencao.tsx"), /salvarMinhaIntencao\(alvo\.intencao, alvo\.modo\)/);
 });

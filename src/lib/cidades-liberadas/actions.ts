@@ -8,16 +8,23 @@ import { consumirLimite } from "@/lib/limites";
 import { chaveCidade } from "@/lib/cidades";
 import { cidadeLiberada, validarInteresse } from "./regras";
 import { listarCidades } from "./servidor";
+import type { CidadeAtendida } from "./porta-aviso";
 
 export type ResultadoCidade = { ok: boolean; erro?: string; mensagem?: string };
 
-/** A cidade (e UF, se houver) está liberada? Leitura pública. Sem a tabela, não esconde nada: devolve liberada. */
-export async function statusCidade(cidade: string, uf?: string): Promise<{ liberada: boolean }> {
+/**
+ * A cidade (e UF, se houver) está liberada? Leitura pública. Sem a tabela, não esconde nada: devolve liberada.
+ * E1486 peça 2: devolve também as cidades atendidas, para a volta à busca da porta do aviso ("Ver imóveis em …").
+ */
+export async function statusCidade(cidade: string, uf?: string): Promise<{ liberada: boolean; atendidas: CidadeAtendida[] }> {
   const supabase = await createClient();
-  if (!supabase) return { liberada: true };
+  if (!supabase) return { liberada: true, atendidas: [] };
   const lista = await listarCidades(supabase);
-  if (!lista) return { liberada: true };
-  return { liberada: cidadeLiberada(lista, String(cidade ?? "").slice(0, 80), String(uf ?? "").slice(0, 2)) };
+  if (!lista) return { liberada: true, atendidas: [] };
+  return {
+    liberada: cidadeLiberada(lista, String(cidade ?? "").slice(0, 80), String(uf ?? "").slice(0, 2)),
+    atendidas: lista.filter((c) => c.liberada).map((c) => ({ cidade: c.cidade, uf: c.uf })),
+  };
 }
 
 /** E1418 F1: as cidades activas, para o formulário do pedido as pôr primeiro. Leitura pública; erro → lista vazia. */

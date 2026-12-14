@@ -21,7 +21,8 @@ test("no máximo 5 destinos por papel, com e sem contrato", () => {
   assert.deepEqual(abasDoPapelPainel("morador", { comContrato: true }).map((a) => a.rotulo), ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]);
   // E176 (D1): a Estadia aparece sempre, mesmo sem estadia ativa (a tela mostra o estado vazio).
   assert.deepEqual(abasDoPapelPainel("morador", { comContrato: false }).map((a) => a.rotulo), ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]);
-  assert.deepEqual(abasDoPapelPainel("proprietario").map((a) => a.rotulo), ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
+  // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+  assert.deepEqual(abasDoPapelPainel("proprietario").map((a) => a.rotulo), ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
 });
 
 test("fonte única: rótulos e hrefs do topo (computador) e da barra de baixo (celular) são idênticos", () => {
@@ -57,7 +58,8 @@ test("a aba certa acende nas subrotas", () => {
   assert.equal(abaAtivaPainel(d, "/dashboard/garantias")?.rotulo, "Contratos");
   assert.equal(abaAtivaPainel(d, "/dashboard/recibos")?.rotulo, "Contratos");
   assert.equal(abaAtivaPainel(d, "/dashboard/fechamento")?.rotulo, "Interessados");
-  assert.equal(abaAtivaPainel(d, "/dashboard/imoveis/xyz/editar")?.rotulo, "Anúncios");
+  // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+  assert.equal(abaAtivaPainel(d, "/dashboard/imoveis/xyz/editar")?.rotulo, "Meus imóveis");
   assert.equal(abaAtivaPainel(d, "/dashboard/conta"), null);
 });
 

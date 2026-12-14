@@ -86,7 +86,8 @@ test("p24 — Caução fora do 1º pagamento, mostrada ao lado; com seguro-fian�
     totalAntesDaEntrada: 3930,
   });
   const tela = readFileSync(new URL("../app/(dashboard)/dashboard/fechamento/closing-flow.tsx", import.meta.url), "utf8");
-  assert.match(tela, /devolvida no fim, conforme a conferência de saída/);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o quadro diz vistoria de saída.
+  assert.match(tela, /devolvida no fim, conforme a vistoria de saída/);
   assert.match(tela, /Total antes da entrada/);
 });
 

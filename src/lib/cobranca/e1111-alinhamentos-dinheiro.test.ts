@@ -39,7 +39,8 @@ test("E1111 (D6): o corpo de /precos tira o 12% da fonte (o título fica literal
   const p = readFileSync("src/app/(public)/precos/page.tsx", "utf8");
   const corpo = semComentarios(p.slice(p.indexOf("export default")));
   assert.deepEqual(corpo.match(LITERAL) ?? [], []);
-  assert.match(corpo, /\{pctTexto\(TAXA_COMISSAO_PADRAO\)\} sobre o valor total do contrato fechado/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /\{pctTexto\(TAXA_COMISSAO_PADRAO\)\} sobre o valor total do contrato fechado/ (12% como taxa geral).
+  assert.match(corpo, /de \{TAXA_MAIOR_TEXTO\} a \{TAXA_MENOR_TEXTO\} sobre o valor mensal × os meses do período<\/strong>, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação/);
 });
 
 test("E1111: as frases derivam das fontes — a regra única no assistente, a escada no FAQ e no assistente", () => {
@@ -70,7 +71,8 @@ test("E1111 (ORDEM-533): o exemplo da cobrança no FAQ e no assistente é calcul
 
 test("E1111 (ORDEM-533): o atalho da home diz a escada pelas fontes do Prompt 078 (maior e menor taxa)", () => {
   const home = semComentarios(readFileSync("src/app/(public)/page.tsx", "utf8"));
-  assert.match(home, /De \{TAXA_MAIOR_TEXTO\} a \{TAXA_MENOR_TEXTO\} por contrato\. Sem mensalidade\./);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "De … a … por contrato." — que não dizia o eixo da escada.
+  assert.match(home, /De \{TAXA_MAIOR_TEXTO\} a \{TAXA_MENOR_TEXTO\}, pela faixa de imóveis ativos\. Sem mensalidade\./);
   assert.doesNotMatch(home, /GESTOR_PRECO|GESTOR_PCT_HOME|Plano Gestor/);
   assert.equal(TAXA_MAIOR_TEXTO, "12%");
   assert.equal(TAXA_MENOR_TEXTO, "6%");

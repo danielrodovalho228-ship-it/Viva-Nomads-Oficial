@@ -19,7 +19,7 @@ test("/empresas: recibo da estadia em nome do proprietário, sem nota da Viva pa
 test("busca: filtro 'Emite nota fiscal' pela declaração do dono PJ/MEI (E574), sem a chave do selo antigo", () => {
   const s = ler("app/(public)/buscar/search-client.tsx");
   // E574 (decisão do Daniel, 04/11): o filtro vale para todos — só entra o dono PJ/MEI que declarou emitir nota da
-  // locação (PF gera o Recibo de Locação e nunca entra). O selo antigo do cartão (issues_invoice) segue com SELO_NF_UI.
+  // locação (PF gera o Recibo de Locação e nunca entra). O selo antigo do imóvel (issues_invoice) saiu na tarefa 63.
   assert.match(s, /notaOnly: invoiceOnly,/);
   assert.match(s, /if \(on\("nota"\)\) setInvoiceOnly\(true\);/);
   assert.doesNotMatch(s, /SELO_NF_UI/);
@@ -30,11 +30,12 @@ test("busca: filtro 'Emite nota fiscal' pela declaração do dono PJ/MEI (E574),
   assert.doesNotMatch(folha, /comNotaFiscal/);
 });
 
-test("editor: interruptor 'emite Nota Fiscal do valor mensal' só com a chave do selo", () => {
+test("editor: sem o interruptor 'emite Nota Fiscal do valor mensal' (o aluguel tem recibo, não nota)", () => {
   const s = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-preco.tsx");
-  const i = s.indexOf("Este imóvel emite Nota Fiscal do valor mensal");
-  assert.ok(i > 0);
-  assert.ok(s.lastIndexOf("{SELO_NF_UI && (", i) > s.lastIndexOf("</Labeled>", i), "interruptor fora da chave");
+  // Asserção alterada (tarefa 63, Gerente, 14/12): antes o interruptor existia atrás da chave SELO_NF_UI; pelo modelo
+  // decidido o aluguel não tem nota fiscal, tem recibo automático — o interruptor e a chave saem (o dado fica).
+  assert.equal(s.indexOf("Este imóvel emite Nota Fiscal do valor mensal"), -1);
+  assert.doesNotMatch(s, /SELO_NF_UI/);
 });
 
 test("/precos: sem card nem promessa de 'Nota fiscal dos serviços' (#23)", () => {
