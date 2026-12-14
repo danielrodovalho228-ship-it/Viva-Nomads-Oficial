@@ -16,6 +16,9 @@ import { cn } from "@/lib/utils";
  * - inverse          → primário sobre fundo verde-marca/escuro (branco com texto verde);
  *                      `inverseSecondary` é o secundário nesse fundo
  * - night            → preto de marca (usos pontuais)
+ * - fim              → MU-7 (decisão do Gerente, E1427 fatia B): o primário das telas do fim do menu (15 a 18 e a
+ *                      escolha da casa), o .btn do mockup: #0B5136 (forest-800), 15 px, peso 800, raio 12. Exceção
+ *                      nomeada à forma comum; o tom e o peso só existem aqui (trava: e1427-botao-do-fim.test.ts).
  * - busca, chip, flutuante → as ÚNICAS variantes em pill (rounded-full). A flutuante
  *                      é o único elemento do app com sombra (shadow-flutuante).
  * `accent`/`gold` e `outline` são nomes antigos: viram primary e secondary.
@@ -31,6 +34,7 @@ type Variant =
   | "inverse"
   | "inverseSecondary"
   | "night"
+  | "fim"
   | "accent"
   | "gold"
   | "outline"
@@ -65,6 +69,7 @@ const variants: Record<Variant, string> = {
   inverse: "bg-white text-forest hover:bg-surface-2 focus-visible:ring-white focus-visible:ring-offset-forest",
   inverseSecondary: "border border-white/70 text-white hover:bg-white/10 focus-visible:ring-white focus-visible:ring-offset-forest",
   night: "bg-night text-white hover:bg-night/85",
+  fim: "rounded-xl bg-forest-800 text-[15px] font-botao-fim text-white hover:bg-forest-700",
   // Pill: a forma e o tamanho são da própria variante (o `size` não vale).
   busca: "h-12 rounded-full border border-line bg-white px-4 text-sm font-normal text-ink hover:border-ink",
   // Sem transição de cor: ligado/desligado troca na hora (com a transição de 150 ms da base, o fundo
@@ -104,10 +109,12 @@ interface CommonProps {
 export function buttonClasses({ variant = "primary", size = "md", className }: CommonProps = {}) {
   const transicao = semTransicao(variants[variant], className) ? "" : TRANSICAO;
   if (PILL.has(variant)) return cn(base, transicao, variants[variant], className);
+  // MU-7: o peso do tema (font-botao-fim) não é conhecido da junção de classes, que deixaria o semibold da base ao lado.
+  const daBase = variant === "fim" ? base.replace(" font-semibold", "") : base;
   // Altura explícita de quem chama (ex.: "h-11" na barra fixa) vale em todas as larguras: tira o lg:h-14 do tamanho.
   const tamanho = className && /(^|\s)h-(\d|\[)/.test(className) ? sizes[size].replace(" lg:h-14", "") : sizes[size];
   // O tamanho vem antes da variante: terciário/destrutivo tiram a caixa (altura e recuo).
-  return cn(base, transicao, tamanho, variants[variant], className);
+  return cn(daBase, transicao, tamanho, variants[variant], className);
 }
 
 /**
@@ -117,7 +124,7 @@ export function buttonClasses({ variant = "primary", size = "md", className }: C
  */
 export function marcaCta(variant: Variant = "primary"): "primary" | "" | undefined {
   if (variant === "ghost") return undefined;
-  return variant === "primary" || variant === "accent" || variant === "gold" ? "primary" : "";
+  return variant === "primary" || variant === "accent" || variant === "gold" || variant === "fim" ? "primary" : "";
 }
 
 /**

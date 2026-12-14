@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Award, FileText, ShieldCheck, Zap, Laptop, MapPin, Building2 } from "lucide-react";
+import { Award, ShieldCheck, Zap, Laptop, MapPin, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SELOS } from "@/config/selos";
 import { IconePrecoJusto } from "@/components/ui/icone-preco-justo";
@@ -129,21 +129,6 @@ export function DocConferidaBadge({
     >
       <ShieldCheck className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden />
       {SELOS.documentacaoConferida.nome}
-    </span>
-  );
-}
-
-/** Selo "Emite Nota Fiscal" — decisivo para o público corporativo. */
-export function InvoiceBadge({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700",
-        className
-      )}
-    >
-      <FileText className="h-3.5 w-3.5" aria-hidden />
-      Emite Nota Fiscal
     </span>
   );
 }

@@ -18,12 +18,14 @@ test("parte que ainda pode registrar: o próximo passo (Adicionar item, com foto
 });
 
 test("conferência travada: diz qual (entrada ou saída) e que nada foi registrado, sem convidar a registrar", () => {
-  assert.equal(textoConferenciaVazia({ tipo: "entrada", parte: "inquilino", travada: true }), "Nenhum cômodo foi registrado nesta conferência de entrada.");
-  assert.equal(textoConferenciaVazia({ tipo: "saida", parte: "proprietario", travada: true }), "Nenhum cômodo foi registrado nesta conferência de saída.");
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto.
+  assert.equal(textoConferenciaVazia({ tipo: "entrada", parte: "inquilino", travada: true }), "Nenhum cômodo foi registrado nesta vistoria de entrada.");
+  assert.equal(textoConferenciaVazia({ tipo: "saida", parte: "proprietario", travada: true }), "Nenhum cômodo foi registrado nesta vistoria de saída.");
 });
 
 test("quem não é parte (leitura): só o estado, sem ação", () => {
-  assert.equal(textoConferenciaVazia({ tipo: "saida", parte: null, travada: false }), "Nenhum cômodo registrado ainda na conferência de saída.");
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026): "conferência" passa a "vistoria" no texto.
+  assert.equal(textoConferenciaVazia({ tipo: "saida", parte: null, travada: false }), "Nenhum cômodo registrado ainda na vistoria de saída.");
 });
 
 test("a tela usa a frase da regra; a frase genérica antiga não volta", () => {

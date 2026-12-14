@@ -27,6 +27,11 @@ export interface AvisoTela {
   resolvido_em: string | null;
   /** E676: o objeto do aviso (para o aviso da estadia e do contrato, o id do contrato). */
   ref_id?: string | null;
+  /**
+   * E1467 (cura da ronda de produção, 12/12): no aviso de contrato, o papel da pessoa nele (lido do banco). A faixa crítica
+   * só mostra o do modo em uso. Ausente: o aviso vale nos dois modos.
+   */
+  papel?: "inquilino" | "proprietario";
 }
 
 export type FiltroAvisos = "todos" | PrioridadeAviso;
@@ -132,6 +137,32 @@ export interface SituacaoDosContratos {
    * imóveis deles. Sem leitura, ausente: nada é escondido.
    */
   avaliacaoComVisita?: { pedidos: ReadonlySet<string>; imoveis: ReadonlySet<string> };
+  /** E1467 (cura): o papel da pessoa em cada contrato lido (morador ou proprietário). Sem leitura, ausente. */
+  papelNoContrato?: ReadonlyMap<string, "inquilino" | "proprietario">;
+}
+
+/**
+ * E1467 (cura da ronda de produção, 12/12): o aviso de contrato (assinar, aditivo) leva o papel da pessoa nesse contrato.
+ * Sem situação ou sem o contrato lido, o aviso fica como está (vale nos dois modos: na dúvida, não se esconde).
+ */
+export function comPapelDoContrato<T extends AvisoTela>(avisos: readonly T[], situacao: SituacaoDosContratos | null): T[] {
+  const papeis = situacao?.papelNoContrato;
+  if (!papeis) return [...avisos];
+  return avisos.map((a) => {
+    if (a.evento !== "contract_status" && a.evento !== "estadia_aditivo_proposto") return a;
+    const contrato = contratoDoAviso(a);
+    const papel = contrato ? papeis.get(contrato) : undefined;
+    return papel ? { ...a, papel } : a;
+  });
+}
+
+/**
+ * E1467 (cura): a faixa crítica só mostra o aviso do modo em uso — no modo morador, o "Assinar contrato" de um contrato
+ * em que a pessoa é a proprietária não aparece (e vice-versa). Aviso sem papel: nos dois modos.
+ */
+export function criticosDoModo<T extends AvisoTela>(criticos: readonly T[], modo: "owner" | "tenant"): T[] {
+  const papel = modo === "owner" ? "proprietario" : "inquilino";
+  return criticos.filter((a) => !a.papel || a.papel === papel);
 }
 
 /** E1128: os avisos que anunciam a visita de avaliação (a data marcada, a véspera, o pedido de concordância do morador). */

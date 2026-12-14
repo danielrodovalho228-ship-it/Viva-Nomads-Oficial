@@ -92,7 +92,9 @@ test("F2-6: a migração 0410 — pausado_em carimbado pelo banco; aplicar idemp
   const m = ler("supabase/migrations/0410_pausa_do_pedido_e1418.sql");
   // Mapa de colisões (Gerente, 12/12): o 0408 é da V3 da Code 2 (#4633); esta migração passou a 0410.
   assert.equal(existsSync(new URL("../../../supabase/migrations/0408_pausa_do_pedido_e1418.sql", import.meta.url)), false);
-  assert.equal(existsSync(new URL("../../../supabase/producao/aplicar-0408.sql", import.meta.url)), false);
+  // Asserção alterada (refresh contra a main): o aplicar-0408.sql existe agora, e é o da V3 (#4633, na main); a pausa
+  // não pode estar lá.
+  assert.doesNotMatch(ler("supabase/producao/aplicar-0408.sql"), /pausado_em|pedidos_moradia/);
   assert.match(m, /add column if not exists pausado_em timestamptz;/);
   // Carimba ao trocar de estado; sem troca, fica a data do banco (Pista 3: o cliente não edita pausado_em).
   assert.match(m, /if tg_op = 'INSERT' or new\.status is distinct from old\.status then\n\s+new\.pausado_em := case when new\.status = 'pausado' then now\(\) else null end;\n\s+else\n(\s+--.*\n)*\s+new\.pausado_em := old\.pausado_em;\n\s+end if;/);

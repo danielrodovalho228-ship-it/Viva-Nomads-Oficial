@@ -14,6 +14,7 @@ import { ABAS_DONO, MENSAGEM_OFERTA_PADRAO, STATUS_CONVERSA, type AbaDono } from
 import { chaveCidade } from "@/lib/cidades";
 import { cidadeComUf, TEXTO_SEM_CONTATOS } from "@/lib/pedidos/interessados";
 import { textoMotivosParaDono } from "@/lib/pedidos/motivos-pedido";
+import { contagemDoFiltro, filtrarPorCombina, type FiltroCombina } from "@/lib/pedidos/pedido-do-dono";
 import { ignorarPedido, oferecerImovel, voltarParaNovos } from "@/lib/data/pedidos-actions";
 import type { PedidoParaDono, PropriedadeMinima } from "@/lib/data/pedidos-actions";
 import { statusHumano } from "@/lib/status-humano";
@@ -34,6 +35,8 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
   const imovelDoLink = params.get("imovel");
   const [aba, setAba] = useState<AbaDono>("novos");
   const [aberto, setAberto] = useState<{ id: string; modo: "oferecer" | "ignorar" } | null>(null);
+  // Menu, tela 2: "Combinam comigo / Todos" dentro da aba. Começa em Todos (a ordem já põe os que combinam à frente).
+  const [filtro, setFiltro] = useState<FiltroCombina>("todos");
 
   // Link do e-mail/resumo ("Responder"): abre o pedido já oferecendo o imóvel.
   useEffect(() => {
@@ -48,8 +51,9 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
   }, [pedidoDoLink]);
 
   const contagem = (a: AbaDono) => pedidos.filter((p) => p.aba === a).length;
-  const lista = pedidos
-    .filter((p) => p.aba === aba)
+  const daAba = pedidos.filter((p) => p.aba === aba);
+  const porFiltro = contagemDoFiltro(daAba);
+  const lista = filtrarPorCombina(daAba, filtro)
     .sort((a, b) => ORDEM_SITUACAO[a.situacao] - ORDEM_SITUACAO[b.situacao] || (b.compat_nota ?? -1) - (a.compat_nota ?? -1) || b.criado_em.localeCompare(a.criado_em));
   const vazio: Record<AbaDono, string> = {
     novos: "Nenhum pedido novo para você agora. Quando alguém publicar um pedido na cidade dos seus imóveis, ele aparece aqui.",
@@ -84,6 +88,21 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
         </div>
       </div>
 
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar pedidos" data-testid="filtro-combina">
+        {(["combinam", "todos"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filtro === f}
+            onClick={() => setFiltro(f)}
+            data-testid={f === "combinam" ? "filtro-combinam" : "filtro-todos"}
+            className={cn("min-h-11 rounded-full border px-4 text-sm font-semibold", filtro === f ? "border-forest bg-forest text-white" : "border-line bg-white text-ink")}
+          >
+            {f === "combinam" ? "Combinam comigo" : "Todos"} ({porFiltro[f]})
+          </button>
+        ))}
+      </div>
+
       {lista.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line bg-white p-8 text-center" data-testid="pedidos-dono-vazio">
           <Megaphone className="mx-auto h-10 w-10 text-forest" />
@@ -99,6 +118,9 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
               <article key={p.id} className="relative min-w-0 overflow-hidden rounded-xl border border-line bg-white p-4 pl-4 sm:p-4 sm:pl-6" data-testid="pedido-dono-cartao" data-pedido={p.id}>
                 <span className="absolute inset-y-0 left-0 w-1.5 bg-gold" aria-hidden />
                 <CabecalhoInquilino p={p} />
+                <Link href={`/dashboard/pedidos-cidade/${p.id}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-2" data-testid="pedido-dono-abrir">
+                  Ver o pedido
+                </Link>
 
                 <ul className="mt-3 flex flex-wrap gap-2" data-testid="pedido-selos">
                   {p.selos.map((s) => (

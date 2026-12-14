@@ -24,7 +24,8 @@ const ARQUIVOS = [
 for (const arquivo of ARQUIVOS) {
   test(`sem planos antigos, mensalidade, vistoria nem "30 a 180": ${arquivo}`, () => {
     const texto = readFileSync(new URL(`../../../${arquivo}`, import.meta.url), "utf8");
-    const achado = texto.match(PROIBIDOS);
+    // Asserção alterada (Gerente, ronda de 14/12/2026: o resto da "conferência" no texto público passa a "vistoria", pela decisão do Daniel, CK-22); "vistoria de saída" é a única "vistoria" aceite aqui.
+    const achado = texto.replace(/vistoria de saída/g, "").match(PROIBIDOS);
     assert.equal(achado, null, `${arquivo} cita "${achado?.[0]}"`);
   });
 }

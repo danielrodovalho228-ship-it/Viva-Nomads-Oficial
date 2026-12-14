@@ -137,9 +137,10 @@ test("F4 + conteúdo: pacote com a conferência confirmada tem 2+ páginas e 'co
   const pdf = await gerarPdf(conteudoPacoteProvas(completo));
   assert.ok((await PDFDocument.load(pdf)).getPageCount() >= 2);
   const t = plano(await textoDoPdf(pdf));
-  assert.ok(t.includes("O proprietário confirmou a conferência de entrada"));
-  assert.ok(t.includes("O inquilino confirmou a conferência de entrada"));
-  assert.ok(t.includes("Conferência de entrada: Confirmada pelas duas partes."));
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o pacote diz vistoria de entrada.
+  assert.ok(t.includes("O proprietário confirmou a vistoria de entrada"));
+  assert.ok(t.includes("O inquilino confirmou a vistoria de entrada"));
+  assert.ok(t.includes("Vistoria de entrada: Confirmada pelas duas partes."));
   assert.ok(t.includes("Prazo para registrar e responder: até 21/10 às 15:00, horário de Brasília."));
   // itens: cômodo + descrição, sem foto; "N fotos na plataforma"
   assert.ok(t.includes("- Cômodo 40: Descrição do item 40"), "o último item não some");
@@ -150,12 +151,12 @@ test("F4 + conteúdo: pacote com a conferência confirmada tem 2+ páginas e 'co
   assert.ok(t.includes("laudo-sala.pdf"));
   assert.doesNotMatch(t, /uid-do-dono/);
   // rodapé novo
-  assert.ok(t.includes("As fotos ficam na tela da conferência."));
+  assert.ok(t.includes("As fotos ficam na tela da vistoria.")); // ASSERÇÃO ALTERADA (vistoria em tudo): antes "tela da conferência".
   // (iii) situação pelo selo
   assert.ok(t.includes("Situação Em vigência"));
   assert.doesNotMatch(t, /Situação ativo/);
   // a última linha do tempo também está no PDF
-  assert.ok(t.includes("O inquilino confirmou a conferência de entrada."));
+  assert.ok(t.includes("O inquilino confirmou a vistoria de entrada.")); // ASSERÇÃO ALTERADA (vistoria em tudo): antes "conferência".
   assert.ok(t.includes("página 1 de"));
 });
 
@@ -175,8 +176,9 @@ test("conteúdo: contestação aparece com data/hora e o motivo", () => {
     laudos: [],
   });
   const t = conteudoPacoteProvas(d).corpo.join("\n");
-  assert.match(t, /O inquilino contestou a conferência de entrada em 20\/10\/2026 às 11:32\. Motivo: O sofá tem um rasgo\./);
-  assert.match(t, /Conferência de entrada: Contestada\./);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o pacote diz vistoria de entrada.
+  assert.match(t, /O inquilino contestou a vistoria de entrada em 20\/10\/2026 às 11:32\. Motivo: O sofá tem um rasgo\./);
+  assert.match(t, /Vistoria de entrada: Contestada\./);
   assert.match(t, /Itens do inquilino: nenhum registrado\./);
 });
 
@@ -243,7 +245,8 @@ test("admin › contrato: guarda ehAdmin no servidor ANTES do cliente de serviç
   const lista = ler("src/app/(dashboard)/admin/contratos/page.tsx");
   assert.match(lista, /href=\{`\/admin\/contratos\/\$\{c\.id\}`\}/);
   assert.doesNotMatch(lista, /\/dashboard\/contratos\/\$\{c\.id\}/);
-  assert.match(lista, /Conferência de entrada:/);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a lista do admin diz Vistoria de entrada.
+  assert.match(lista, /Vistoria de entrada:/);
   assert.match(lista, /estadosConferenciaEntrada\(admin,/);
 });
 

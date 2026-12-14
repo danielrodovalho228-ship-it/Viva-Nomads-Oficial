@@ -135,6 +135,8 @@ const PROPRIETARIO: ItemDoPapel[] = [
     icone: "contratos",
     filhos: [
       { id: "contratos-lista", rotulo: "Contratos & blocos", icone: "contratos", href: "/dashboard/contratos" },
+      // E1467 (cura da ronda de produção, 12/12): Ganhos no menu, o mesmo caminho da subaba e do atalho do Início.
+      { id: "ganhos", rotulo: "Ganhos", icone: "dinheiro", href: "/dashboard/ganhos" },
       { id: "garantias", rotulo: "Caução e garantias", icone: "garantias", href: "/dashboard/garantias" },
       // PROP-1: "Conferência de entrada" saiu do menu (o PROP-5 a leva para dentro de cada contrato).
       // Prompt 39-B1: "Recibos e notas" — subitem da área de Ganhos do dono (no celular, bloco da aba Ganhos).
@@ -195,7 +197,8 @@ export const MENU_POR_PAPEL: SecaoDoPapel[] = [
 /** Botão de entrada para quem nunca anunciou. */
 export const ANUNCIAR: ItemMenu = {
   id: "anunciar",
-  rotulo: "Anunciar meu imóvel",
+  rotulo: "Anuncie o seu imóvel",
   icone: "anunciar",
-  href: "/dashboard/imoveis/novo",
+  // Menu tela 14 (mockup menu-destinos-celular.html): a entrada do Anuncie, que começa o cadastro direto no passo 1.
+  href: "/dashboard/anunciar",
 };

@@ -751,7 +751,7 @@ export async function emitirEncPendente(contratoId: string): Promise<{ ok: true 
   } catch (err) {
     console.error("[E1288] conferência de saída:", contratoId, err instanceof Error ? err.message : err);
   }
-  await logModeracao(supabase, user.id, "emitir_enc_pendente", "contrato", contratoId, `ENC: ${enc} · conferência de saída: ${saida}`);
+  await logModeracao(supabase, user.id, "emitir_enc_pendente", "contrato", contratoId, `ENC: ${enc} · vistoria de saída: ${saida}`);
   revalidatePath("/admin/pendencias");
   revalidar(contratoId);
   return enc === "falhou" || saida === "falhou" ? { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA } : { ok: true };

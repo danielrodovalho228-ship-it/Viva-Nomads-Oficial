@@ -40,7 +40,12 @@ test("Lote 4: o nome da opção e o visto como no v2; sem o círculo vazio", () 
 });
 
 test("Lote 4: o título da tela de intenção é o do cabeçalho do v2", () => {
-  assert.match(INTENCAO, new RegExp(`<h1 className="${tituloV2}">O que você quer fazer na Viva\\?</h1>`));
+  // Asserção alterada (E1486 peça 1, 14/12): no mockup aprovado do primeiro acesso, o título é a saudação ("Olá, Daniel.")
+  // e "O que você quer fazer na Viva?" passa a linha de apoio por baixo da promessa. Antes:
+  // <h1 className="${tituloV2}">O que você quer fazer na Viva?</h1>. O título segue sem caixa própria, na tinta do v2.
+  assert.match(INTENCAO, /<h1 className="mt-3 font-title text-2xl font-semibold text-ink" data-testid="intencao-saudacao">\{saudacao\}<\/h1>/);
+  assert.match(INTENCAO, /<p className="mt-1 text-sm text-muted">\{T\.pergunta\}<\/p>/);
+  assert.ok(tituloV2.endsWith("text-ink"));
 });
 
 test("Lote 4: o esqueleto de carregamento da mesma escolha (Perfil, 'Como você usa a Viva') acompanha a linha nova", () => {

@@ -116,7 +116,7 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
             {REGRA_CAUCAO_FRASE}
           </li>
           <li>Uma garantia por contrato: caução e seguro-fiança não se somam. Seguro-fiança via parceiro — em estruturação.</li>
-          <li>Na devolução, descontam-se só débitos ou danos comprovados na conferência de saída; o restante volta ao morador.</li>
+          <li>Na devolução, descontam-se só débitos ou danos comprovados na vistoria de saída; o restante volta ao morador.</li>
           <li>O dinheiro da caução nunca fica com a plataforma: o morador paga direto a você.</li>
         </ul>
       </details>
