@@ -13,6 +13,8 @@ import { TEXTO_REGRA_UNICA, TEXTO_RENOVACAO_COMISSAO, escadaTaxasCurta, escadaTa
 const EXEMPLO = exemploCobranca();
 import { DOSSIE_EM_PDF } from "../caucao/prazos.ts";
 import { ESPERA_REENVIO_S, TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO } from "../seguranca/codigo-acesso.ts";
+import { PERDI_CELULAR, RECUPERAR_ACESSO, respostaDosPassos } from "../seguranca/portas-dificeis.ts";
+import { HREF_NUNCA_PEDE_CODIGO, TITULO_NUNCA_PEDE_CODIGO } from "../seguranca/nunca-pede-codigo.ts";
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import {
   CONTRATAR_FOTOGRAFO,
@@ -36,6 +38,8 @@ export interface Pergunta {
 
 const LINK_PRECOS = { rotulo: "Ver os preços e a taxa de serviço", href: "/precos" };
 const LINK_SEGURANCA = { rotulo: "Como a Viva protege você", href: "/seguranca" };
+/** Segurança F3c: a página do código. */
+const LINK_NUNCA_PEDE_CODIGO = { rotulo: TITULO_NUNCA_PEDE_CODIGO, href: HREF_NUNCA_PEDE_CODIGO };
 
 /** Quem está lendo a Central de Ajuda. */
 /** E1365/E1378 — definição validada pelo coordenador (corrigida a 10/12/2026), à letra. Não mudar sem nova validação. */
@@ -136,6 +140,7 @@ export const FAQ: Pergunta[] = [
       // E942: a validade do código (10 minutos, uma só vez), pela fonte única do código de acesso.
       `A Viva Nomads não manda link de confirmação: a conta é criada e confirmada pelo código de ${TAMANHO_CODIGO} dígitos que chega no seu e-mail. O código vale ${TEXTO_VALIDADE_CODIGO} e só funciona uma vez. Confira a caixa de spam e as abas Promoções/Atualizações. Se não estiver lá, espere ${ESPERA_REENVIO_S} segundos e toque em \"Reenviar código\" na tela Entrar. Persistindo, abra um chamado: ${frasePrazo("p3")}`,
     termos: ["email", "codigo", "confirmacao", "confirmar", "nao recebi", "spam"],
+    links: [LINK_NUNCA_PEDE_CODIGO],
   },
   {
     id: "senha",
@@ -143,6 +148,21 @@ export const FAQ: Pergunta[] = [
     resposta:
       "Você não precisa de senha: em Entrar, digite o seu e-mail e use o código de 6 dígitos que enviamos. Se você criou uma senha e a esqueceu, em Entrar escolha \"Entrar com senha\" e toque em \"Esqueci minha senha\": enviamos um link para criar uma nova. Nunca pedimos a sua senha — nem por chamado, nem por e-mail.",
     termos: ["senha", "esqueci", "redefinir", "acesso"],
+    links: [LINK_NUNCA_PEDE_CODIGO],
+  },
+  // Segurança F3b: as portas difíceis, pelos passos da fonte única (lib/seguranca/portas-dificeis.ts).
+  {
+    id: PERDI_CELULAR.id,
+    pergunta: PERDI_CELULAR.pergunta,
+    resposta: respostaDosPassos(PERDI_CELULAR),
+    termos: ["celular", "perdi", "roubado", "roubaram", "furtado", "aparelho", "sessao"],
+  },
+  {
+    id: RECUPERAR_ACESSO.id,
+    pergunta: RECUPERAR_ACESSO.pergunta,
+    resposta: respostaDosPassos(RECUPERAR_ACESSO),
+    termos: ["recuperar", "perdi o email", "sem acesso", "trocar email", "acesso"],
+    links: [{ rotulo: "Fale com a Viva", href: "/ajuda/fale-com-a-viva?novo=1" }, LINK_NUNCA_PEDE_CODIGO],
   },
   {
     id: "contato",

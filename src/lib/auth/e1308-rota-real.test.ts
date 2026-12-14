@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 register("./e1308-harness/loader.mjs", import.meta.url);
 const { GET } = await import("../../app/auth/callback/route.ts");
 
-const g = globalThis as unknown as { __e1308Sessao?: unknown; __e1308Admin?: unknown; __e1308Fechado?: boolean };
+const g = globalThis as unknown as { __e1308Sessao?: unknown; __e1308Admin?: unknown; __e1308Fechado?: boolean; __e1308Entradas?: unknown[] };
 
 /** Os metadados como o Google os manda ao Auth (forma real). */
 const META_GOOGLE = {
@@ -158,4 +158,20 @@ test("H16 (página): o efeito que pergunta pelo cadastro aberto é este, letra a
   ].join("\n");
   assert.ok(pagina.includes(bloco), "o bloco do cadastro aberto mudou");
   assert.equal(pagina.split("setCadastroAberto(").length - 1, 1, "só a resposta do servidor liga a frase da conta nova");
+});
+
+// Segurança F2c (remordida da Pista 3, #4720): a volta social que entra regista a entrada (aparelho / alerta), com o
+// token da sessão nova e o aparelho do pedido; a recusada (cadastro fechado) não regista nada.
+test("F2c: a volta social que entra regista a entrada; a recusada não", async () => {
+  montar({ fechado: false, user: antiga(), perfil: null });
+  (g.__e1308Sessao as { auth: Record<string, unknown> }).auth.exchangeCodeForSession = async () => ({ data: { session: { access_token: "tok-novo" } }, error: null });
+  g.__e1308Entradas = [];
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Version/17.0 Mobile/15E148 Safari/604.1";
+  await GET(new Request("https://viva.invalid/auth/callback?code=abc&next=/dashboard", { headers: { "user-agent": ua } }));
+  assert.deepEqual(g.__e1308Entradas, [{ quem: { id: "u-antiga", email: null }, token: "tok-novo", ua }]);
+  const reg = montar({ fechado: true, user: nascida(), perfil: null });
+  g.__e1308Entradas = [];
+  await voltar();
+  assert.ok(reg.signOut.length > 0, "a recém-nascida com o cadastro fechado sai");
+  assert.deepEqual(g.__e1308Entradas, []);
 });
