@@ -229,3 +229,18 @@ test("Z3 (Pista 3): Meus anúncios lê o draft_data de TODO rascunho (com ou sem
   assert.match(corpo, /\.filter\(\(p\) => semCapa\.includes\(p\) \|\| p\.status === "draft"\)/);
   assert.match(corpo, /if \(p\.status === "draft" && draft\) Object\.assign\(p, camposDePrecoDoRascunho\(draft\)\)/);
 });
+
+test("Z4 (prova das 18h): na página da estadia, 'Antes da entrada' diz Vistoria de entrada, não Conferência", async () => {
+  const { checklistAntesDaEntrada } = await import("./estadia/estadia.ts");
+  const base = { assinadoProprietario: true, assinadoInquilino: true, primeiroPagamento: false, caucao: "pendente" as const, conferencia: { estado: null, prazo: null }, ocupantes: { preenchidos: 0, previstos: 1 }, instrucoesPublicadas: false };
+  for (const papel of ["proprietario", "inquilino"] as const) {
+    const item = checklistAntesDaEntrada(base, papel).find((i) => i.chave === "conferencia")!;
+    assert.equal(item.rotulo, "Vistoria de entrada");
+  }
+});
+
+test("Z4 (prova das 18h): os Contratos dizem 'Vistoria de entrada e saída:', não 'Conferência de entrada e saída:'", () => {
+  const contratos = fonteSemComentarios(readFileSync(new URL("../app/(dashboard)/dashboard/contratos/contratos-client.tsx", import.meta.url), "utf8"));
+  assert.match(contratos, /Vistoria de entrada e saída:<\/strong> fica dentro de cada contrato, na linha do tempo da estadia\./);
+  assert.doesNotMatch(contratos, /Conferência de entrada e saída/);
+});

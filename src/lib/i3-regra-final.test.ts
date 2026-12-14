@@ -117,7 +117,8 @@ test("R3 o aviso do cartão só com limpezas obrigatórias (as do anúncio), sem
 
 test("R4 a linha da caução, com o texto aprovado", () => {
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a linha diz vistoria de saída.
+  assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da vistoria de saída.`);
   const caixa = ler("src/components/property/price-card.tsx");
   assert.match(caixa, /data-testid="linha-caucao"[^>]*>\{LINHA_CAUCAO\}/);
   assert.doesNotMatch(caixa, /NOTA_CAUCAO_DEVOLUCAO/, "a devolução já vai na linha da caução (sem repetir)");

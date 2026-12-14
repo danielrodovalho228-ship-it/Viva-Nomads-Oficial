@@ -35,7 +35,8 @@ test("'Sua proteção': quanto o morador paga, com a regra e o teto em reais", (
 test("quadro do contrato: a linha da caução diz a regra decidida, não 'X% do período'", () => {
   assert.equal(ROTULO_CAUCAO_NA_ENTRADA, "Caução (50% do aluguel da estadia, antes da entrada)");
   // O resto da frase ("devolvida no fim…") continua escrito na tela, onde a trava do Prompt 24 já o procura.
-  assert.match(tela, /\{ROTULO_CAUCAO_NA_ENTRADA\} — devolvida no fim, conforme a conferência de saída/);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o quadro diz vistoria de saída.
+  assert.match(tela, /\{ROTULO_CAUCAO_NA_ENTRADA\} — devolvida no fim, conforme a vistoria de saída/);
 });
 
 test("a tela usa esses textos e não escreve mais a regra antiga à mão", () => {

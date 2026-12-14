@@ -40,7 +40,7 @@ export const INCLUIDO_CONTRATO: readonly CaixaPrecos[] = [
   { titulo: "Contrato assinado digitalmente", texto: "De 30 a 180 dias, com validade jurídica.", foto: null },
   { titulo: "Conversa registrada", texto: FRASE_NEGOCIACAO_NA_PLATAFORMA, foto: null },
   { titulo: "Valor mensal direto ao proprietário", texto: "A plataforma não recebe nem retém o valor mensal.", foto: null },
-  { titulo: "Conferência de entrada e saída com fotos", texto: "Estado do imóvel registrado pelas duas partes, no começo e no fim da estadia.", foto: null },
+  { titulo: "Vistoria de entrada e saída com fotos", texto: "Estado do imóvel registrado pelas duas partes, no começo e no fim da estadia.", foto: null },
 ];
 
 export interface Opcional {

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 /**
  * T217 — Home e /buscar no padrão 3 Ss (ordem 86dcb4db, B1/H2/H3/H1), pública, 390 e 1280 px.
  * B1: no máximo 2 selos sobre a foto do cartão; H2: destaques em número par (2x2 no celular, 4 no computador);
- * H3: 4 selos de confiança; H1: 4 passos, o 4º é "Conferência de entrada" (nunca "vistoria").
+ * H3: 4 selos de confiança; H1: 4 passos, o 4º é "Vistoria de entrada" (nunca "conferência").
  */
 for (const largura of [390, 1280]) {
   test.describe(`T217 — Home e busca (${largura} px)`, () => {
@@ -40,7 +40,8 @@ for (const largura of [390, 1280]) {
 
       const passos = page.getByTestId("passos-home");
       await expect(passos.locator(":scope > *")).toHaveCount(4);
-      await expect(passos).toContainText("Conferência de entrada");
+      // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes "Conferência de entrada"; agora o 4º passo é a vistoria.
+      await expect(passos).toContainText("Vistoria de entrada");
       await expect(passos).not.toContainText(/vistoria/i);
 
       const destaques = page.getByTestId("destaques-home");

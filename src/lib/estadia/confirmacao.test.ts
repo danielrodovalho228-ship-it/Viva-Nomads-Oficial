@@ -29,7 +29,8 @@ test("confirmação: o próximo passo é a Caução e a conferência de entrada,
   // E1238 (ORDEM-DUET 1207, asserção alterada): o prazo vem pronto do servidor (prazoEntradaEm), não da hora do anúncio.
   assert.deepEqual(proximosPassos({ ...PERIODO, prazoEntradaEm: "2026-11-15T17:00:00.000Z" }, "pendente"), [
     { chave: "caucao", rotulo: "Caução", prazo: "até a entrada, em 13/11/2026" },
-    { chave: "conferencia", rotulo: "Conferência de entrada", prazo: "até 15/11 às 14:00, horário de Brasília" },
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o passo diz Vistoria de entrada.
+    { chave: "conferencia", rotulo: "Vistoria de entrada", prazo: "até 15/11 às 14:00, horário de Brasília" },
   ]);
   assert.deepEqual(proximosPassos(PERIODO, "recebida").map((p) => p.chave), ["conferencia"], "Caução já recebida não é passo");
   assert.deepEqual(proximosPassos(PERIODO, "dispensada").map((p) => p.chave), ["conferencia"], "seguro-fiança: sem Caução");

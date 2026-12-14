@@ -429,7 +429,8 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     await d.goto(`/dashboard/estadia/${ids.contrato}`, { waitUntil: "domcontentloaded" });
     await d.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     const cartao = d.getByTestId("estadia-depois-da-saida");
-    await expect(cartao).toContainText("Reparo depois da conferência");
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes "Reparo depois da conferência".
+    await expect(cartao).toContainText("Reparo depois da vistoria");
     await expect(cartao).toContainText("Espera a sua confirmação");
     await d.setViewportSize({ width: 390, height: 844 });
     await semRolagemLateral(d);

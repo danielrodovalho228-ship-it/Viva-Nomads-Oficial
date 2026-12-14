@@ -276,9 +276,10 @@ test.describe("T240 — conferência de entrada (F1–F3), pacote de provas (F4)
     const bytes = new Uint8Array(await resp.body());
     expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThanOrEqual(2);
     const texto = (await textoDasPaginas(bytes)).join("\n").replace(/\s+/g, " ");
-    expect(texto).toContain("O proprietário confirmou a conferência de entrada");
-    expect(texto).toContain("O inquilino confirmou a conferência de entrada");
-    expect(texto).toContain("Conferência de entrada: Confirmada pelas duas partes.");
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes "conferência de entrada" nas três linhas; agora o pacote diz "vistoria de entrada".
+    expect(texto).toContain("O proprietário confirmou a vistoria de entrada");
+    expect(texto).toContain("O inquilino confirmou a vistoria de entrada");
+    expect(texto).toContain("Vistoria de entrada: Confirmada pelas duas partes.");
     expect(texto).toContain(`- ${COZINHA}: Geladeira e fogão funcionando.`);
     expect(texto).toContain("1 foto na plataforma");
     expect(texto).toContain("As fotos ficam na tela da conferência.");
