@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { areaDeToque } from "../fixtures/area-toque";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T815 — varredura 02/11 (Pista A): 404 e perfil do proprietário. E960: o logo da 404 é o do Navbar padrão (E916).
   1. 404: logo e "É proprietário? Anuncie seu imóvel →" com alvo de 44 px no toque (390).
@@ -32,9 +34,9 @@ test.describe("T815 — toque a 390 px", () => {
     expect(r?.status()).toBe(404);
     await expect(page.getByTestId("nao-encontrada-anunciar")).toBeVisible({ timeout: 30_000 });
     expect(await alvo(page, '[data-testid="nao-encontrada-anunciar"]')).toEqual([]);
-    // Asserção alterada (E1404, 11/12): a 390 px não há barra do topo (nem o logo nela); a medida do logo com toque passa ao
-    // tablet (768 px, caso E960 abaixo). Aqui fica a prova de que o topo saiu. Antes: alvo do logo e âncora ≥ 44 px a 390.
-    await expect(page.getByTestId("topo-publico")).toBeHidden();
+    expect(await alvo(page, "header [data-logo]")).toEqual([]);
+    // E960 (devolução): o retângulo da própria âncora, não a área do ::after.
+    expect((await medirAncoraDoLogo(page)).altura, "altura do retângulo da âncora do logo").toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: `${SAIDA}/t815-404-390.png`, fullPage: true });
   });
@@ -66,8 +68,7 @@ for (const [largura, visiveis] of [[768, 2], [1280, 3]] as const) {
 // E960 (devolução de 19/11): a âncora do logo do cabeçalho público tem 44 px de altura nela própria, com toque ou com
 // rato, na página inicial (onde o Gerente mediu) e na 404. O desenho não muda: o símbolo segue com 32 px, centrado.
 for (const [nome, opcoes] of [
-  // Asserção alterada (E1404, 11/12): sem a barra do topo no celular, o logo com toque mede-se no tablet. Antes: 390 × 844.
-  ["768 px com toque", { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true }],
+  ["390 px com toque", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
   ["1280 px com rato", { viewport: { width: 1280, height: 900 } }],
 ] as const) {
   test.describe(`T815 — E960: âncora do logo do cabeçalho público a ${nome}`, () => {

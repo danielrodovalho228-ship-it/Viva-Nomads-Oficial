@@ -20,6 +20,15 @@ export function donoPodeReativar(motivo: string | null | undefined): boolean {
   return motivo === "dono";
 }
 
+/**
+ * E1425 (tela 7 do mockup menu-destinos; decisão do Gerente de 13/12/2026, dúvida 5): a linha do cartão de Meus imóveis
+ * para o anúncio que o DONO pausou, em português do Brasil. A pausa da Viva não é dele: sem esta linha (o selo já diz o
+ * motivo e o caminho).
+ */
+export function linhaDaPausaNoCartao(status: string | null | undefined, motivo: string | null | undefined): string | null {
+  return status === "paused" && donoPodeReativar(motivo) ? "anúncio parado por você" : null;
+}
+
 /** O que a tela mostra para cada pausa: o motivo e o caminho (pausa da Viva nunca tem botão de reativar). */
 export const PAUSA_TEXTO: Record<MotivoPausa, { motivo: string; caminho: { rotulo: string; href: string } | null }> = {
   dono: { motivo: "Você pausou este anúncio.", caminho: null },

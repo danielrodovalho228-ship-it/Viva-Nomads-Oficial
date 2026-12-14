@@ -10,9 +10,9 @@ import { Button } from "@/components/ui/button";
 import { AvisoAntigolpe } from "@/components/seguranca/aviso-antigolpe";
 import { CampoData } from "@/components/ui/campo-data";
 import { CampoReais } from "@/components/ui/campo-reais";
-import { MOTIVOS, isMotivo, contemContato, CONTATO_AVISO, PRAZO_MAX_MESES } from "@/lib/pedidos/pedidos";
+import { MOTIVOS, contemContato, CONTATO_AVISO, PRAZO_MAX_MESES } from "@/lib/pedidos/pedidos";
 import { BAIRROS_MAX, NECESSIDADES, PORTES_PET_PEDIDO, QUALQUER_BAIRRO, QUARTOS_OPCOES, dataPedidoBR, expiraEmPedido, limparBairro, TEXTO_TOLERANCIA_TETO } from "@/lib/pedidos/campos";
-import { CHAVE_ULTIMA_BUSCA, CHAVE_ULTIMO_MOTIVO, ultimaBuscaParaPedido, ultimoMotivoParaPedido } from "@/lib/marcas/regra";
+import { CHAVE_ULTIMA_BUSCA, CHAVE_ULTIMO_MOTIVO, ultimaBuscaParaPedido } from "@/lib/marcas/regra";
 import { MUNICIPIOS } from "@/lib/municipios";
 import { ConviteCidade } from "@/components/cidades/convite-cidade";
 import {
@@ -28,7 +28,6 @@ import { contarImoveisQueCombinam } from "@/lib/data/pedido-contador-actions";
 import { avisoConfirmacao, ROTA_CONFIRMAR_CONTATO, tituloFaltaConfirmar } from "@/lib/pedidos/confirmacao";
 import type { ResultadoContador } from "@/lib/pedidos/contador";
 import type { ImovelCompativel } from "@/lib/pedidos/compatibilidade";
-import { getMeusDados } from "@/lib/data/perfil-actions";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { useAuthStore } from "@/lib/store";
 import { cn, formatBRL, hojeBR } from "@/lib/utils";
@@ -252,8 +251,7 @@ function PedidoForm() {
       const b = ultimaBuscaParaPedido(window.localStorage.getItem(CHAVE_ULTIMA_BUSCA), hojeBR());
       /* eslint-disable react-hooks/set-state-in-effect -- lê o localStorage só no navegador (SSR não tem) */
       if (b.pessoas && !ocupQ) setOcupantes(b.pessoas);
-      const m = ultimoMotivoParaPedido(window.localStorage.getItem(CHAVE_ULTIMO_MOTIVO), isMotivo);
-      if (m) setMotivo((atual) => atual || m);
+      // E1454 fatia 3 (adenda): o motivo não vem marcado de outro pedido — só vai se a pessoa o escolher NESTE pedido.
       /* eslint-enable react-hooks/set-state-in-effect */
     } catch {
       /* localStorage bloqueado: segue sem pré-preencher */
@@ -343,20 +341,8 @@ function PedidoForm() {
     setTextoBairro("");
   }
 
-  // Motivo salvo no perfil (Conta): entra só se nada preencheu o campo (URL, último pedido ou escolha da pessoa).
-  const logado = Boolean(user);
-  useEffect(() => {
-    if (!logado) return;
-    let vivo = true;
-    getMeusDados()
-      .then((d) => {
-        if (vivo && d && isMotivo(d.motivoEstadia)) setMotivo((atual) => atual || d.motivoEstadia);
-      })
-      .catch(() => {});
-    return () => {
-      vivo = false;
-    };
-  }, [logado]);
+  // E1454 fatia 3 (adenda): o motivo do perfil já não pré-preenche o pedido. O motivo só viaja para o proprietário se a
+  // pessoa o escolher neste pedido (o campo começa em "Selecione").
 
   const orcamentoNum = Number(orcamento) || 0;
   const chaveContagem = [cidade, uf, dataInicio, prazoMeses, orcamentoNum, ocupantes, pets, criancas].join("|");

@@ -96,6 +96,10 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
     case "notificacoes":
       // E176 (parte 2): Notificações é uma página só (/dashboard/notificacoes). O redirect do next.config chega antes.
       redirect("/dashboard/notificacoes");
+    case "seguranca":
+      // E1427 produção: a rota do mapa "documentos-e-verificacao" (tela 12, por construir) cai aqui pelo apelido; a seção
+      // Segurança e verificações tem rota própria.
+      redirect("/dashboard/conta/seguranca");
     case "pagamentos":
       return (
         <CascaConta ativo="pagamentos">
