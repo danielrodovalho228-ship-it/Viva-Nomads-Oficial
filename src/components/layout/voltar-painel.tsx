@@ -19,7 +19,7 @@ export function VoltarPainel() {
   const destino = voltarDaFerramenta(pathname);
   if (destino) {
     return (
-      <Link href={destino} className="mb-2 inline-flex min-h-11 items-center gap-1 text-[14.5px] font-bold text-[#177245] hover:underline" data-testid="voltar-ferramentas">
+      <Link href={destino} className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline" data-testid="voltar-ferramentas">
         <span aria-hidden>←</span> {ROTULO_VOLTAR_PAINEL}
       </Link>
     );
