@@ -108,6 +108,7 @@ import { seloSeguroVisivel } from "@/lib/anuncio/nada-nasce-decidido";
 import { videoDoAnuncio } from "@/lib/video-anuncio";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
 import { linhaLocalizacao } from "@/lib/localizacao";
+import { useFolhaTelefone } from "@/components/telefone/folha-telefone";
 
 /** E53: linhas do resumo à vista no passo Revisar (o resto fica em "Detalhes dos valores"). */
 const LINHAS_REVISAR = new Set(["Motivo da estadia", "Mensal", "Total por mês (com contas)", "Total do contrato", "Conta do total"]);
@@ -141,6 +142,8 @@ export function PropertyDetail({
   // existe de verdade para um anúncio ilustrativo.
   const property = isExemplo(anuncio) ? semSinaisInventados(anuncio) : anuncio;
   const router = useRouter();
+  // E1486 peça 7: a folha do telefone sobe dentro do Pedir para morar, antes de enviar (mockup, ecrãs 2 e 3).
+  const folhaTelefone = useFolhaTelefone("candidatura");
   // 65-B: uma fonte só — o arquivo enviado vence; o link do YouTube/Vimeo só sem arquivo.
   const video = videoDoAnuncio(property);
   const [pending, setPending] = useState<LeadKind | null>(null);
@@ -305,6 +308,7 @@ export function PropertyDetail({
       return false;
     }
     if (kind === "candidatura") registrarEvento("iniciar_candidatura", { imovelId: property.id, cidade: property.city });
+    if (kind === "candidatura" && !(await folhaTelefone.pedir())) return false;
     setPending(kind);
     setLeadErro(null);
     // E53: a saída ainda não tem coluna no pedido — com o período completo ela segue numa linha da mensagem.
@@ -885,6 +889,7 @@ export function PropertyDetail({
     // disponibilidade → mapa aproximado → avaliações → proprietário; o rodapé fixo (celular) / cartão lateral
     // (computador) traz o valor e o "Solicitar".
     <div className="mx-auto w-full max-w-[1536px] px-4 py-8 pb-(--folga-rodape-imovel) sm:px-8 md:pr-(--faixa-flutuante) lg:px-(--faixa-flutuante) lg:pb-8" data-testid="imovel-largura-total">
+      {folhaTelefone.folha}
       {modoTeste && !aguardandoPerfil && (
         <p
           role="note"
