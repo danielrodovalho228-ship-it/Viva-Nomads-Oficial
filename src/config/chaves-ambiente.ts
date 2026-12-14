@@ -14,7 +14,6 @@ export interface ChaveAmbiente {
 export const CHAVES_AMBIENTE: readonly ChaveAmbiente[] = [
   { nome: "PRE_LANCAMENTO", rotulo: "Pré-lançamento (aviso de 2027 e assinatura travada)", variavel: "NEXT_PUBLIC_PRE_LANCAMENTO" },
   { nome: "PROGRAMA_INDICACAO", rotulo: "Programa de indicação", variavel: "NEXT_PUBLIC_PROGRAMA_INDICACAO" },
-  { nome: "SELO_NF_UI", rotulo: "Selo \"Emite Nota Fiscal\" nos anúncios", variavel: "NEXT_PUBLIC_SELO_NF_UI" },
   { nome: "NFSE_ATIVA", rotulo: "Nota fiscal de serviço da Viva", variavel: "NEXT_PUBLIC_NFSE_ATIVA" },
   { nome: "PLANO_FUNDADOR", rotulo: "Plano Fundador em /precos", variavel: "NEXT_PUBLIC_PLANO_FUNDADOR" },
   { nome: "KYC_PORTAO_RIGIDO", rotulo: "Verificação obrigatória no Fechamento", variavel: "NEXT_PUBLIC_KYC_PORTAO_RIGIDO" },
