@@ -52,8 +52,7 @@ test("prompt 13: vocabulário (sem inquilino, locação, aluguel, comissão) e C
   for (const t of textos) {
     // ORDEM-1786 P2: a regra fixa da caução (REGRA_CAUCAO) é a exceção nomeada E1119 para "aluguel".
     assert.doesNotMatch(semFraseDaCaucao(t), /inquilin|loca[çc][ãa]o|aluguel|comiss[ãa]o/i, t);
-    // Asserção alterada (Gerente, 14/12/2026: "Conferência de entrada" passa a "Vistoria de entrada" no texto público, pela decisão do Daniel, CK-22); "vistoria de entrada" é a única "vistoria" aceite aqui.
-    assert.deepEqual(achadosNoTexto(t.replace(/[Vv]istoria de entrada/g, ""), { vocabulario: true }), [], t);
+    assert.deepEqual(achadosNoTexto(t, { vocabulario: true }), [], t);
   }
   assert.ok(SUBTITULO_OPCIONAIS.includes(REGRA_CAUCAO), "a caução do subtítulo é a regra fixa");
   assert.doesNotMatch(SUBTITULO_OPCIONAIS, /combinad/i);
