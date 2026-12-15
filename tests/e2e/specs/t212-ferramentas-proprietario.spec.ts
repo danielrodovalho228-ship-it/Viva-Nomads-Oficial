@@ -213,7 +213,8 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       // Ferramentas do morador › Meus pedidos e a subaba "Propostas" da página (o menu novo não tem Propostas; a página
       // dos pedidos tem). Prova o mesmo: no computador, a proposta acha-se a partir do ≡.
       if (largura === 1280) {
-        await irPeloMenu(t, "/dashboard/pedidos", "ferramentas-morador");
+        // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Meus pedidos" mora em Minha moradia (antes, Ferramentas do morador).
+        await irPeloMenu(t, "/dashboard/pedidos", "moradia");
         await t.locator('nav[data-testid^="subabas-"] a[href="/dashboard/propostas"]').filter({ visible: true }).first().click();
         await expect(t).toHaveURL(/\/dashboard\/propostas$/, { timeout: 20_000 });
         // E189: a mesma conta aberta da tabela e do detalhe.

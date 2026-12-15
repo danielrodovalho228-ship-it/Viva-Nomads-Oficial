@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-test("todo 'voltar' com a seta para /dashboard/imoveis diz 'Meus imóveis'", () => {
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; o "voltar" diz o nome da aba).
+test("todo 'voltar' com a seta para /dashboard/imoveis diz 'Anúncios' (o nome da aba)", () => {
   const arquivos = execSync("git ls-files 'src/app/(dashboard)/dashboard/imoveis'", { encoding: "utf8" })
     .split("\n")
     .filter((f) => f.endsWith(".tsx"));
@@ -19,7 +20,7 @@ test("todo 'voltar' com a seta para /dashboard/imoveis diz 'Meus imóveis'", () 
     const fonte = readFileSync(f, "utf8");
     for (const m of fonte.matchAll(/<Link href="\/dashboard\/imoveis"[^>]*>\s*<ArrowLeft[^>]*\/>\s*([^<]+?)\s*<\/Link>/g)) {
       vistos++;
-      if (m[1] !== "Meus imóveis") errados.push(`${f}: ${m[1]}`);
+      if (m[1] !== "Anúncios") errados.push(`${f}: ${m[1]}`);
     }
   }
   assert.ok(vistos >= 5, `esperava ao menos 5 links de voltar, achei ${vistos}`);
