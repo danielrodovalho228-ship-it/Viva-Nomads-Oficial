@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Circle } from "lucide-react";
+import { CheckCircle2, Circle } from "lucide-react";
 import { meusDegraus } from "@/lib/data/papeis-actions";
 import type { Degrau } from "@/lib/onboarding/degraus";
 import { PERFIL_ATUALIZADO } from "@/components/account/foto-perfil";
@@ -57,7 +57,8 @@ export function DegrausPerfil() {
             data-feito={d.feito ? "1" : "0"}
           >
             <span className="flex min-w-0 items-start gap-2">
-              {d.feito ? <Check className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden /> : <Circle className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />}
+              {/* E1496: o estado é o ícone do conjunto (certo no círculo / círculo), como no resto da Conta; nunca glifo solto. */}
+              {d.feito ? <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden /> : <Circle className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />}
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-ink">{d.titulo}</span>
                 <span className="block text-sm text-muted">{d.paraQue}</span>
