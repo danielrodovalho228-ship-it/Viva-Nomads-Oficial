@@ -2190,3 +2190,13 @@ Sem estouro, CI 4/4 verde.
 - **FZ-3:** a E2E correu e passou. CI 4/4 verde.
 - **Fusão:** `clean`, 2 atrás da `main` `a40a0055f`, sem conflitos com ela. Com o #4780@`ec80a9658` há 4 conflitos (`menu-unico.ts`, dois testes e1427 e a spec t2473). Quem fundir em segundo esvazia `LACUNAS_DO_MAPA` e põe "Dados fiscais".
 - **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 10.
+
+## #4780 (tela 13) na cabeça `8596b565f`, depois do CD-7: PRONTO (comentário 7733906833)
+
+- **CD-7 fechado por decisão do coordenador (15/12 05:18):** a máscara `***.456.789-**` (`mascararCpf`) fica, sem "revelar a pedido". A diferença com o mockup deixa de contar.
+- A tela 13 tem diff zero desde `ec80a9658`. As medidas na bancada e na rota real, a 390 e a 1280, são iguais. Sem estouro.
+- A junção com a tela 10 (`main` `8d06c4c12`): o menu da Conta mostra "Taxas e pagamentos", "Notificações", "Documentos e verificação", "Dados fiscais" (→ "Dados fiscais") e "Configurações". `LACUNAS_DO_MAPA` está vazia. As telas 10, 12, 5 e 11 estão de pé.
+- CI 4/4 verde; 0 atrás da `main`, sem conflitos.
+- O SHA da ordem (`8596b565f8cb…`) não existe; a cabeça real é `8596b565fef42f…`.
+- **Classe C, fora desta fusão:** o texto de apoio "Tipo" para o morador.
+- **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 13.
