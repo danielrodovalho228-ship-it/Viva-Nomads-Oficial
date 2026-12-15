@@ -71,3 +71,14 @@ test("AV-4: no editor, a matrícula obrigatória em falta também tem o link (o 
   // O link só aparece com o item obrigatório em falta.
   assert.match(src, /obrigatorios\.some\(\(o\) => o\.key === "matricula_atualizada" && !o\.ok\)/);
 });
+
+/*
+  Pista 3, mordida do #4801 (@d1217e305c, 15/12/2026). O mutante A7 tirava o `!publicado &&` do link "Enviar a
+  matrícula" e nenhum teste caía. Logo depois de publicar no editor (publicadoAgora), os fatos do servidor ainda são os
+  do rascunho: com a matrícula enviada noutra aba, o anúncio já publicado mostraria "Enviar a matrícula". A guarda fica
+  presa ao mesmo bloco, como a do "Falta para publicar".
+*/
+test("AV-5 (Pista 3): o link da matrícula em falta só aparece no anúncio ainda não publicado", () => {
+  const src = fonteSemComentarios(readFileSync(join(RAIZ, EDITOR), "utf8"));
+  assert.match(src, /\{!publicado && comp\.obrigatorios\.some\(\(o\) => o\.key === "matricula_atualizada" && !o\.ok\) && \(\s*<a [^>]*data-testid="falta-matricula"/);
+});
