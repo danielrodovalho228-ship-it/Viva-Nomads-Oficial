@@ -2120,3 +2120,19 @@ Fica como estava o F6-2.
 **O que faltou da minha parte:** a cabeça `db6f0027ea` estava publicada desde a chamada 7718173092 (00:02 UTC) e só a reconferi nesta ronda. A ronda das 17:13 listava a cabeça antiga, e não voltei a ver o PR.
 
 **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real das telas 9, 11, 12 e 18.
+
+## #4783 (tela 11) na cabeça `82620a6e1`: PRONTO (ronda 22:23, comentário 7723601821)
+
+| CD | Mockup | Em `82620a6e1` (390 e 1280) | |
+|---|---|---|---|
+| CD-1 | "← Conta" 13,5 `#0A5C63`; h1 21 px à esquerda `#17323F` | Igual | ✓ |
+| CD-8a | Um só cartão de linhas, sem título | Igual (7 linhas, em decisão) | ✓ |
+| CD-8b | A nota do silêncio num `.card` branco, 12,8 `#5D7280` | Cartão branco, borda 1, r12, padding 12×16; 12,8 `#5D7280`; 16 px entre as linhas e o Guardar | ✓ curado |
+
+Sem estouro, CI 4/4 verde.
+
+**Fusão:** o PR está `dirty`. A `main` andou 14 commits e já traz o #4777; há 1 conflito em `e1427-botao-do-fim.test.ts`. O mesmo ficheiro dá conflito com o #4768, o #4771 e o #4780.
+
+**Para decisão, sem mudança:** a dica do e-mail, as 7 linhas, o Som e os Avisos depois do Guardar, a frase "Decisões…" e o interruptor `#1C6B3A` (MU-7).
+
+**Segue NÃO PROVADO até haver conta de teste:** a tela 11 com preferências reais.
