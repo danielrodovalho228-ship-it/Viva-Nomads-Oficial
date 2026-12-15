@@ -1778,3 +1778,40 @@ A 390, com a pílula alargada pelo ícone, o texto de apoio de cada linha parte 
 **O CD-6 continua aberto no #4768** (`815465fee`): a mesma pílula, ainda com ícone.
 
 **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 5.
+
+### #4768 na cabeça `07ca741d9`: a cura do CD-6 (15/12)
+
+**O que mudou desde `815465fee`:** só o commit `07ca741d9`, com a mesma pílula do #4777. Não houve merge da `main`.
+
+**Como foi visto:** numa bancada **só na worktree de rascunho**, com os construtores reais e as quatro situações de casa: aprovada, em análise, reprovada e sem envio (já apagada). Também na rota real no demo, com a conta demo local. A 390 e a 1280. Sem estouro.
+
+| Pílula | Mockup `.pill` | Em `07ca741d9` | |
+|---|---|---|---|
+| Ícone | nenhum | nenhum, nos 5 estados | ✓ |
+| Letra | 11,5 px | 11,5 px | ✓ |
+| "Confirmada" / "Em dia" | contínua `#9FD3AE`, fundo `#EEFAF1` | iguais (91 e 63 px) | ✓ |
+| "Envie de novo" / "Falta enviar" | tracejada `#E5C07B`, fundo `#FDF6E3` | iguais (104 e 91 px) | ✓ |
+| "Em análise" | tracejada `#7BA7AD`, sem fundo | igual (86 px) | ✓ |
+| Peso, espaço e tinta | 700; 2 × 10; `#0B5136` / `#0A5C63` | 600; 4 × 12; `#1C6B3A` / `#5D7280` | travas da casa, declaradas, como no #4777 |
+
+**O resto continua conforme:**
+- "← Conta" a 13,5 px em `#0A5C63`;
+- o h1 de 21 px à esquerda em `#17323F`;
+- o botão a `#0B5136`, 15/800, raio 12.
+
+**As linhas que partem a 390 não são da pílula:**
+- a da identidade parte porque o texto leva a validade ("· válida até 30/11/2027", da Pista 3);
+- as das casas partem como no próprio mockup.
+- "Falta enviar" fica numa linha só; no mockup, parte em duas.
+
+**CD-9 (novo, para decisão; vale para as telas 5 e 12):**
+- **No mockup:** a pílula vem logo a seguir ao texto, a 10 px. O `.row` só tem `gap:10px`; a pílula não tem `margin-left:auto`, que só o `.r` tem.
+- **Nas telas 5 e 12:** a pílula fica encostada à direita.
+- **Pode ser um acaso do CSS do mockup**, por isso fica para o Gerente dizer qual vale.
+- **Falha minha:** devia ter vindo no veredito do #4777.
+
+**Veredito do #4768@`07ca741d9`:** **PRONTO.** O CD-6 está curado. As travas da casa ficam para decisão, como no #4777, e o CD-9 fica para decisão. Antes de fundir na `main` atual, a Code 2 tem de rever duas coisas que ela própria declarou:
+- a frase E1492, porque o item passou para "Minha moradia";
+- o DV-11.
+
+**Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
