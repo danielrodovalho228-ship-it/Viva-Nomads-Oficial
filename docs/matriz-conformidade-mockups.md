@@ -1815,3 +1815,33 @@ A 390, com a pílula alargada pelo ícone, o texto de apoio de cada linha parte 
 - o DV-11.
 
 **Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
+
+### #4768 na cabeça `01734a227`: a `main` atual, o E1492 e o DV-11 (15/12)
+
+**A chamada:** o comentário da Code 2 é o 7719567048. O número 7719687726 do relay não existe no PR (404).
+
+**O que mudou desde `07ca741d9`:**
+- o merge da `main` `ade9feb23` (`dad96b133`);
+- o commit `01734a227`, que muda a frase E1492 e o DV-11.
+
+A página da tela 12, a `TelaDoFim`, a `CascaConta` e o `Button` não mudaram.
+
+**Como foi visto:** numa bancada **só na worktree de rascunho**, com as cinco situações (já apagada), e na rota real no demo, com a conta demo local. A 390 e a 1280.
+
+| | Em `07ca741d9` | Em `01734a227` | |
+|---|---|---|---|
+| Pílula (5 estados) | sem ícone, 11,5 px, bordas e fundos do mockup | igual, valor a valor | ✓ |
+| "← Conta" / h1 / botão | 13,5 `#0A5C63` / 21 `#17323F` / `#0B5136` 15/800 r12 | iguais | ✓ |
+| Frase E1492 | "…em Ferramentas do morador › As minhas verificações." | "…em Minha moradia › As minhas verificações.", a 12,8 px; o nome do grupo vem de `GRUPOS_DO_MENU.moradia` | ✓ |
+| Estouro | 390 / 1280 | 390 / 1280 | ✓ |
+
+**Nota de ordem de fusão (não é defeito visual; o comportamento é da Pista 3):**
+- **O que se vê nesta cabeça:** o link da frase vai a `DESTINOS_DO_MAPA.verificacoes`, que aqui ainda é `/dashboard/verificacao?como=inquilino`. Essa página abre com o h1 "Verificação", e não com "As minhas verificações".
+- **O que o cura:** o #4777, que aponta esse destino para `/dashboard/verificacoes`.
+- **Consequência:** se o #4768 fundir antes do #4777, o morador lê "As minhas verificações" e cai em "Verificação" até o #4777 entrar.
+
+**CI quando vi:** `verify`, `lab-critico` e `E2E da prévia` ainda em curso. A Vercel Preview Comments passou.
+
+**Veredito do #4768@`01734a227`:** **PRONTO.** A cura do CD-6 continua intacta e a frase E1492 ficou certa com o menu v3.1. Seguem para decisão do Gerente as travas da casa na pílula e o CD-9. A suíte (13606 pass, 0 fail) é da Code 2.
+
+**Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
