@@ -3,20 +3,24 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Circle } from "lucide-react";
-import { meusDegraus } from "@/lib/data/papeis-actions";
-import type { Degrau } from "@/lib/onboarding/degraus";
+import { buttonClasses } from "@/components/ui/button";
+import { meusPassosDoPerfil } from "@/lib/data/passos-do-perfil-actions";
+import type { PassosDoPerfil } from "@/lib/perfil/passos-do-perfil";
 import { PERFIL_ATUALIZADO } from "@/components/account/foto-perfil";
 
-/** Perfil em 4 degraus (Prompt 43): lista com o estado de cada um, sem barra de progresso. */
+/**
+ * Os passos do perfil (Prompt 43), por papel (E1497): a lista com o estado de cada passo (Feito / Falta), o título que
+ * conta passos e o botão com a ação do primeiro passo em falta. Sem barra de progresso, sem percentagem, sem pontuação.
+ */
 export function DegrausPerfil() {
-  const [degraus, setDegraus] = useState<Degrau[] | null>(null);
+  const [degraus, setDegraus] = useState<PassosDoPerfil[] | null>(null);
   // Achado 61: falhou a leitura → aviso com "Tentar de novo" (nunca os degraus como "pendentes").
   const [falhou, setFalhou] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     let vivo = true;
     const ler = () =>
-      meusDegraus()
+      meusPassosDoPerfil()
         .then((d) => {
           if (!vivo) return;
           setFalhou(false);
@@ -42,40 +46,42 @@ export function DegrausPerfil() {
     );
   if (!degraus) return null;
   return (
-    <section className="rounded-xl border border-line bg-white p-4" data-testid="degraus-perfil" aria-labelledby="degraus-titulo">
-      <h2 id="degraus-titulo" className="font-title text-lg font-semibold text-ink">
-        Quando cada dado é pedido
-      </h2>
-      <p className="text-sm text-muted">Cada dado é pedido só quando for usado.</p>
-      <ol className="mt-2 divide-y divide-line">
-        {degraus.map((d) => (
-          <li
-            key={d.id}
-            // E67c: o estado ("Feito") fica numa coluna só, alinhado no mesmo ponto em todas as linhas.
-            className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_9rem]"
-            data-degrau={d.id}
-            data-feito={d.feito ? "1" : "0"}
-          >
-            <span className="flex min-w-0 items-start gap-2">
-              {d.feito ? <Check className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden /> : <Circle className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />}
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-ink">{d.titulo}</span>
-                <span className="block text-sm text-muted">{d.paraQue}</span>
-              </span>
-            </span>
-            <span className="flex flex-col items-start">
-              <span className="text-sm text-ink" data-testid="degrau-estado">
-                {d.estado}
-              </span>
-              {d.acao && (
-                <Link href={d.acao.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest">
-                  {d.acao.rotulo}
-                </Link>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <div className="space-y-4" data-testid="degraus-perfil">
+      {degraus.map((r) => (
+        <section key={r.papel} className="rounded-xl border border-line bg-white p-4" data-testid={`passos-${r.papel}`} aria-labelledby={`passos-${r.papel}-titulo`}>
+          <h2 id={`passos-${r.papel}-titulo`} className="font-title text-lg font-semibold text-ink">
+            {r.titulo}
+          </h2>
+          <ol className="mt-2 divide-y divide-line">
+            {r.passos.map((d) => (
+              <li
+                key={d.id}
+                // E67c: o estado ("Feito" / "Falta") fica numa coluna só, alinhado no mesmo ponto em todas as linhas.
+                className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_9rem]"
+                data-degrau={d.id}
+                data-feito={d.feito ? "1" : "0"}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  {d.feito ? <Check className="h-4 w-4 shrink-0 text-forest" aria-hidden /> : <Circle className="h-4 w-4 shrink-0 text-muted" aria-hidden />}
+                  <span className="min-w-0 text-sm font-semibold text-ink">{d.titulo}</span>
+                </span>
+                <span className={d.feito ? "text-sm text-forest" : "text-sm text-muted"} data-testid="degrau-estado">
+                  {d.estado}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {r.proximo && (
+            <Link
+              href={r.proximo.href}
+              className={buttonClasses({ variant: "secondary", size: "md", className: "mt-3" })}
+              data-testid={`passos-${r.papel}-proximo`}
+            >
+              {r.proximo.rotulo}
+            </Link>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
