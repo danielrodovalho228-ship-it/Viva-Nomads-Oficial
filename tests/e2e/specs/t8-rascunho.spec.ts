@@ -190,6 +190,10 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await novoComEndereco(page);
     const continuar = page.getByTestId("cadastro-continuar");
     const voltar = page.getByTestId("cadastro-voltar");
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço segue para as Fotos (que não seguram a
+    // navegação, E602) e só depois para os Detalhes.
+    await continuar.click(); // → Fotos
+    await noPasso(page, "fotos");
     await continuar.click(); // → Detalhes
     await noPasso(page, "detalhes");
     await page.getByTestId("cadastro-banheiros").fill("1");
@@ -219,8 +223,10 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await expect(page.getByTestId(`v2-extra-${opcionalLivre.chave}`).getByRole("checkbox")).not.toBeChecked();
     await naParteComodidades(page, 1);
     // Volta ao Endereço ("Voltar para o passo anterior", 2×) e deixa salvar: o rascunho fica no Endereço.
-    await voltar.click();
+    // Asserção alterada (E1436 fatia 1, 12/12): a parte 1 do Passo 4 são os Detalhes; antes dele vêm as Fotos.
     await noPasso(page, "detalhes");
+    await voltar.click();
+    await noPasso(page, "fotos");
     await voltar.click();
     await noPasso(page, "endereco");
     await esperarSalvo(page);
@@ -238,6 +244,8 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     const titulo = page.getByTestId("passo-titulo");
     await expect(async () => {
       if ((await titulo.innerText()).includes(TITULO_PASSO.endereco)) await continuar.click({ timeout: 3_000 });
+      // Asserção alterada (E1436 fatia 1, 12/12): entre o Endereço e os Detalhes ficam as Fotos.
+      if ((await titulo.innerText()).includes(TITULO_PASSO.fotos)) await continuar.click({ timeout: 3_000 });
       await noPasso(page, "detalhes", 3_000);
     }).toPass({ timeout: 30_000 });
     await expect(page.getByTestId("cadastro-area")).toHaveValue("30");

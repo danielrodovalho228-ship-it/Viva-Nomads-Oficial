@@ -30,8 +30,19 @@ export interface EstadoIdentidade {
   acao: { texto: string; href: string } | null;
 }
 
-/** "18/10/2027" no fuso de Brasília. */
+/**
+ * "18/10/2027" no fuso de Brasília. Uma data sem hora ("2027-11-30") é a própria data, sem fuso: lida como instante,
+ * seria a meia-noite UTC e sairia um dia antes em São Paulo (observação da Pista 4, #4768). A coluna valid_until é um
+ * instante (timestamptz), que segue mostrado no fuso de Brasília.
+ */
 export function dataIdentidade(iso: string | null | undefined): string {
+  const soData = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? "").trim());
+  if (soData) {
+    const [, a, m, dia] = soData;
+    const conferida = new Date(Date.UTC(Number(a), Number(m) - 1, Number(dia)));
+    // Dia que não existe no mês ("2027-02-30", "2027-11-00") passa para outro mês no Date.UTC: a data não vale.
+    return conferida.getUTCMonth() === Number(m) - 1 ? `${dia}/${m}/${a}` : "";
+  }
   const d = new Date(String(iso ?? ""));
   return Number.isFinite(d.getTime()) ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
 }

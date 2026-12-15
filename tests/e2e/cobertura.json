@@ -853,6 +853,7 @@
       "specs": [
         "t277-preco-grade-47",
         "t2373-e1390-busca-folhas",
+        "t9485-e1485-topo-buscar-computador",
         "t732-conformidade-busca",
         "t234-ideal-para",
         "t10-buscar-url",
@@ -1384,6 +1385,18 @@
         "t1411-varredura-bloco489",
         "t1439-varredura-bloco506",
         "t1461-varredura-bloco523"
+      ]
+    },
+    "/dashboard/conta/documentos-e-verificacao": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2502-menu-tela-12-documentos"
       ]
     },
     "/dashboard/conta/taxas-e-pagamentos": {
@@ -2224,7 +2237,8 @@
         "t1425-varredura-bloco499",
         "t1438-e703-whatsapp-sem-celular",
         "t1448-varredura-bloco514",
-        "t1450-varredura-bloco516"
+        "t1450-varredura-bloco516",
+        "t2501-menu-tela-11-notificacoes"
       ]
     },
     "/dashboard/orcamentos": {
@@ -2564,6 +2578,15 @@
         "t266-painel-42",
         "t298-varredura-logada-bloco4",
         "t675-varredura-bloco68"
+      ]
+    },
+    "/dashboard/verificacoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2499-menu-tela-5-verificacoes"
       ]
     },
     "/dashboard/verificacao": {
@@ -3289,6 +3312,14 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/dashboard/estadia/[contratoId]/pagar": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   },
@@ -4198,6 +4229,14 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/api/lab/pix": {
+      "personas": [
+        "sistema"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   },
@@ -8503,6 +8542,30 @@
       ],
       "specs": [
         "t2494-revisao-porta-perfil"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#estadoDoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#gerarCodigoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#marcarPixCopiado": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   }

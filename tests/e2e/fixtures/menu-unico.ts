@@ -106,32 +106,35 @@ export async function abrirMinhaConta(p: Page): Promise<void> {
   }
 }
 
+/**
+ * E1495 (Gerente, 14/12 — menu único SEM troca de modo): o papel em uso vê-se no Início que abre (o do morador ou o do
+ * dono); as abas de trabalho são as da conta e já não o dizem.
+ */
+export async function esperarInicioDoPapel(p: Page, papel: "morador" | "proprietario"): Promise<void> {
+  await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+  await expect(p.getByTestId(papel === "morador" ? "inicio-so-morador" : "inicio-dono")).toBeVisible({ timeout: 30_000 });
+}
+
 /** E1487: o Início único do topo do menu (antes, as duas "Visão geral" com ?modo=, uma em cada grupo de ferramentas). */
 export const INICIO = { href: "/dashboard" } as const;
 
 /**
- * Troca o papel ativo. Morador e proprietário (E1487): ≡ → Início → o interruptor Morador | Proprietário do Início
- * (E1467), que grava o modo e reabre o Início. Parceiro: foto da faixa → Perfil → Conta → "Como você usa a Viva" →
- * "Usar este". (O menu não tem "Ver como" nem ?modo=. Antes do E1487: ≡ → Ferramentas do <papel> → "Visão geral".)
+ * Troca o papel ativo: foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este" (o papel já em uso fica
+ * como está). E1495 (Gerente, 14/12 — menu único SEM troca de modo): o interruptor Morador | Proprietário do Início
+ * (E1467) saiu, e os três papéis trocam-se no mesmo lugar da Conta. O papel decide o Início que abre; as abas de trabalho
+ * são as da conta e não mudam com ele. (O menu não tem "Ver como" nem ?modo=.)
  */
 export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprietario" | "parceiro"): Promise<void> {
-  if (papel !== "parceiro") {
-    await irPeloMenu(p, INICIO.href);
-    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-    const botao = p.getByTestId(`inicio-modo-${papel}`);
-    await expect(botao).toBeVisible({ timeout: 30_000 });
-    if ((await botao.getAttribute("aria-pressed")) !== "true") {
-      await botao.click();
-      await expect(p.getByTestId(`inicio-modo-${papel}`)).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-    }
-    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-    return;
-  }
   await abrirMinhaConta(p);
   await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
   await expect(p).toHaveURL(/\/dashboard\/conta\/papeis/, { timeout: 30_000 });
-  const usar = p.getByTestId("seus-papeis").filter({ visible: true }).getByTestId(`usar-papel-${papel}`);
-  await expect(usar).toBeVisible({ timeout: 30_000 });
+  const lista = p.getByTestId("seus-papeis").filter({ visible: true });
+  const usar = lista.getByTestId(`usar-papel-${papel}`);
+  await expect(usar.or(lista.getByTestId(`papel-em-uso-${papel}`))).toBeVisible({ timeout: 30_000 });
+  if (!(await usar.count())) {
+    await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
+    return;
+  }
   await usar.click();
   await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
 }

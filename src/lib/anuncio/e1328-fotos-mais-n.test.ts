@@ -39,11 +39,13 @@ test("o formato decidido: 'Mais N fotos (mínimo 8)', no singular com 1", () => 
 });
 
 test("a lista do Passo 2 diz as fotos no formato decidido, e nada no formato antigo", () => {
-  const passo2 = pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 3 })).etapas[1].faltam;
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são o Passo 3.
+  const passo2 = pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 3 })).etapas[2].faltam;
   assert.deepEqual(passo2, ["Mais 5 fotos (mínimo 8)"]);
   const todas = pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 3, descricao: "curta" })).etapas.flatMap((e) => e.faltam);
   assert.ok(!todas.some((t) => /Pelo menos 8 fotos|\(tem \d+\)/.test(t)), JSON.stringify(todas));
-  assert.deepEqual(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 8 })).etapas[1].faltam, []);
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são o Passo 3.
+  assert.deepEqual(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 8 })).etapas[2].faltam, []);
 });
 
 test("o assistente mostra no Passo 2 os itens da etapa (a mesma conta da Revisão)", () => {

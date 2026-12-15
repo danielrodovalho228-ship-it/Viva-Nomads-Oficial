@@ -57,7 +57,7 @@ export function AjudaPublicar({ abertoInicial = false }: { /** Prompt 20: aberto
   if (enviado) {
     return (
       <div className="rounded-xl border border-sage-200 bg-sage-100 p-4 text-sm text-forest" role="status" data-testid="ajuda-publicar-enviado">
-        Pedido recebido. Acompanhe o andamento em <strong>Meus imóveis</strong>. {AVISO_APROVACAO}
+        Pedido recebido. Acompanhe o andamento em <strong>Anúncios</strong>. {AVISO_APROVACAO}
       </div>
     );
   }

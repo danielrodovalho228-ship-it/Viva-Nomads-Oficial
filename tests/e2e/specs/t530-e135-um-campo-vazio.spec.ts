@@ -65,7 +65,8 @@ test.describe("T530 — E135: Passo 7 com um campo vazio de cada vez", () => {
       await titulo.fill(TITULO);
       await expect(continuar).not.toHaveAttribute("data-pendente", "1");
       await continuar.click();
-      await noPasso(page, "preco");
+      // Asserção alterada (E1436 fatia 1, 12/12): o Título e descrição seguem para os Documentos e confiança.
+      await noPasso(page, "documentos");
       await page.context().close();
     });
   }
