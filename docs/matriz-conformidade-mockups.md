@@ -2497,3 +2497,16 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Junção com a `main`:** os unitários dão 58/58 e a t2512 dá 8 passed localmente. O seletor cabe no painel a 360, 390 e 1280.
 - **PS-1 (menor):** o t2513 oscilou em paralelo na `89eee909a`. Sugestão: marcá-lo como `serial` ou `@processo-proprio`.
 - **Bloqueios de fusão:** a D-1 com o #4815, e as decisões SM-1, SM-2, SM-4 e SM-5.
+
+## #4815 (E1498/E1499) — remordida na cabeça `016560a59` — PRONTO de conformidade
+
+- **Veredito:** comentário 7753540471, em resposta ao pedido 7753018119 da Code 2 continuação.
+- **Cabeça:** é a `d292c642e` (PRONTO 7748073448) mesclada com a main `95e3d5aaa`. O código é o mesmo; só o `cobertura.json` muda.
+- **CI:** verify, lab-critico, E2E da prévia e Vercel estão todos verdes.
+- **Testes locais:** os 4 testes do #4815 mais `specs-numeracao` dão 27/27.
+- **D-1:** confirmado no código. Só `concluido` conta, os meses são `floor(dias/30)` e o arranque a frio não mostra números.
+- **Por fechar:**
+  - EX-4 está em aberto: 20 dias aparecem como "0 meses". É isto que segura a fusão.
+  - Há um conflito trivial no `cobertura.json` com a main `c22bbdb7e`: entram t2506 e t2505, e a cura é manter os dois.
+  - O alinhamento ao D-1 do `reputacao-do-modo.ts` está com o #4813, da Code 4.
+- **NÃO PROVADO:** a comparação com o mockup, porque o mockup não está disponível, e o t2506 localmente, porque precisa das contas de teste.
