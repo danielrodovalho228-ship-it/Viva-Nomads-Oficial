@@ -131,6 +131,9 @@ test("o workflow: o input documento_pendente_t9 (falso por omissão) corre SÓ e
   // Agora a semente corre só sem nenhum dos dois modos, e o passo da Z-066 só com o seu input — nunca com este.
   const z066 = passos.find((s) => s.run === "node scripts/teste/aprovar-documento.mjs")!;
   assert.equal(z066.if, "${{ inputs.aprovar_documento_z066 }}");
-  for (const s of passos.filter((x) => x !== passo && x !== z066))
-    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 }}", `${s.name} fica de fora`);
+  // ASSERÇÃO ALTERADA (repor o papel do proprietário, 15/12): mais um modo só-à-mão, repor_papel_proprietario; a semente fica de fora também com ele.
+  const papel = passos.find((s) => s.run === "node scripts/teste/repor-papel-proprietario.mjs")!;
+  assert.equal(papel.if, "${{ inputs.repor_papel_proprietario }}");
+  for (const s of passos.filter((x) => x !== passo && x !== z066 && x !== papel))
+    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}", `${s.name} fica de fora`);
 });

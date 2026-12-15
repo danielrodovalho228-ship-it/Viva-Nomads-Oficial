@@ -78,6 +78,9 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
     // ASSERÇÃO ALTERADA (T-DOC, Gerente 14/12; junção Pista 3 com a Z-066): mais um passo no fim, só com
     // documento_pendente_t9 (tests/teste/ordem-t9-documento-pendente.test.ts); os cinco da semente ficam de fora nessa corrida.
     "Deixar um documento pendente para os portões do T-DOC (sem imóvel, do paulo.essencial)",
+    // ASSERÇÃO ALTERADA (repor o papel do proprietário, 15/12): mais um passo no fim, só com repor_papel_proprietario
+    // (tests/teste/ordem-repor-papel-proprietario.test.ts); os cinco da semente ficam de fora nessa corrida.
+    "Repor a conta de teste do proprietário no modo proprietário (só papel_ativo e preferred_mode)",
   ]);
   const auth = job.steps.find((s) => s.name?.startsWith("O Auth"))!;
   assert.equal(auth.run, "node scripts/teste/auth-teste.mjs");
