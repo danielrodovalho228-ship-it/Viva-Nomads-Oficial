@@ -42,7 +42,7 @@ test("E1416-b2: a cor da marca é o verde-azulado do mockup, no botão e nas lig
   for (const e of comBotao) assert.match(e.html, /<td class="vn-botao" style="border-radius:8px;background:#0F766E;">/, e.chave);
 });
 
-test("E1416-b3: logótipo oficial uma vez, no rodapé, com a linha social por baixo — só o Instagram", () => {
+test("E1416-b3: logótipo oficial uma vez, no rodapé, com a linha social por baixo — o Instagram e, ao lado, o YouTube", () => {
   const insta = REDES_OFICIAIS.find((r) => r.nome === "Instagram")!;
   for (const e of todos) {
     const rod = e.html.slice(e.html.indexOf('class="vn-rod"'));
@@ -53,7 +53,12 @@ test("E1416-b3: logótipo oficial uma vez, no rodapé, com a linha social por ba
     const iInsta = rod.indexOf(`<a href="${insta.url}" aria-label="Instagram da Viva Nomads"`);
     assert.ok(iInsta > iLogo, `${e.chave}: o Instagram vem por baixo do logótipo`);
     assert.ok(rod.includes(`${SITE}/email-instagram.png`), `${e.chave}: o símbolo do Instagram`);
-    assert.doesNotMatch(e.html, /youtube/i, `${e.chave}: o YouTube não entra sem endereço confirmado`);
+    // ASSERÇÃO ALTERADA (E1416, decisão do Daniel de 15/12/2026: "fica YouTube e Instagram"). Antes:
+    // assert.doesNotMatch(e.html, /youtube/i, `${e.chave}: o YouTube não entra sem endereço confirmado`);
+    // Agora o símbolo do YouTube vem ao lado do Instagram; sem ligação enquanto o endereço do canal estiver pendente.
+    const iYt = rod.indexOf(`${SITE}/email-youtube.png`);
+    assert.ok(iYt > iInsta, `${e.chave}: o YouTube vem ao lado do Instagram`);
+    assert.doesNotMatch(e.html, /youtube\.com|youtu\.be/i, `${e.chave}: nenhum endereço do YouTube inventado`);
   }
 });
 
