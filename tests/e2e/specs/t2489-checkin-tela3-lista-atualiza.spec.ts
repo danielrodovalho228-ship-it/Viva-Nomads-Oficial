@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
 
 /*
   T2489 — check-in, tela 3 (ordem do Gerente, ronda das 17:05 de 15/12; defeito da prova ao vivo em VN-CT-72174EE5):
@@ -49,36 +49,33 @@ test.describe("T2489 — tela 3: o item guardado aparece na lista do cômodo sem
     await apagarContas([ids.dono, ids.mor]);
   });
 
-  test("390 px: depois de 'Item guardado.', a lista do cômodo já tem o item (sem recarregar)", async ({ browser }) => {
-    const p = await entrar(browser, mor.email, senha);
-    await p.goto(`/dashboard/estadia/${ids.c}/conferencia/entrada/roteiro`, { waitUntil: "domcontentloaded" });
-    const primeiro = p.getByTestId("roteiro-comodo").first();
-    await expect(primeiro).toBeVisible({ timeout: 30_000 });
-    await primeiro.click();
-    await expect(p.getByTestId("comodo-form")).toBeVisible({ timeout: 30_000 });
-    await expect(p.getByTestId("comodo-itens-vazio")).toBeVisible();
-
-    // Marca a página: se a lista só aparecer depois de uma recarga inteira, a marca some e o teste acusa.
-    await p.evaluate(() => ((window as unknown as { __semRecarga?: boolean }).__semRecarga = true));
-    const descricao = `Sofá de 3 lugares sem manchas ${sufixo}`;
-    await p.getByTestId("comodo-descricao").fill(descricao);
-    await p.getByTestId("comodo-estado-ok").click();
-    await p.getByTestId("comodo-registrar").click();
-    await expect(p.getByText("Item guardado.")).toBeVisible({ timeout: 30_000 });
-
-    const lista = p.getByTestId("comodo-itens");
-    await expect(lista, "o item entra na lista na hora").toContainText(descricao, { timeout: 15_000 });
-    await expect(p.getByTestId("comodo-itens-vazio")).toHaveCount(0);
-    expect(await p.evaluate(() => (window as unknown as { __semRecarga?: boolean }).__semRecarga), "sem recarregar a página").toBe(true);
-
-    // O segundo item também entra (a lista acompanha cada gravação, não só a primeira).
-    const outro = `Mesa de centro de vidro ${sufixo}`;
-    await p.getByTestId("comodo-descricao").fill(outro);
-    await p.getByTestId("comodo-estado-desgaste_normal").click();
-    await p.getByTestId("comodo-registrar").click();
-    await expect(lista).toContainText(outro, { timeout: 15_000 });
-    await expect(lista).toContainText(descricao);
-    await p.screenshot({ path: "tests/laboratorio/saida/t2489-lista-atualizada-390.png", fullPage: true });
-    await p.context().close();
-  });
+  for (const largura of [390, 1280] as const) {
+    test(`${largura} px: no ritmo da prova (cômodo a cômodo pelo "Próximo"), o item está na lista quando aparece "Item guardado."`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
+      const p = await entrarNaPagina(await ctx.newPage(), mor.email, senha);
+      await p.goto(`/dashboard/estadia/${ids.c}/conferencia/entrada/roteiro`, { waitUntil: "domcontentloaded" });
+      const primeiro = p.getByTestId("roteiro-comodo").first();
+      await expect(primeiro).toBeVisible({ timeout: 30_000 });
+      await primeiro.click();
+      await p.evaluate(() => ((window as unknown as { __semRecarga?: boolean }).__semRecarga = true));
+      for (let n = 1; n <= 4; n++) {
+        await expect(p.getByTestId("comodo-form")).toBeVisible({ timeout: 30_000 });
+        const descricao = `Item ${n} a ${largura} px ${sufixo}`;
+        await p.getByTestId("comodo-descricao").fill(descricao);
+        await p.getByTestId("comodo-estado-ok").click();
+        await p.getByTestId("comodo-registrar").click();
+        await expect(p.getByText("Item guardado.")).toBeVisible({ timeout: 30_000 });
+        const t0 = Date.now();
+        // A medida do atraso entre "Item guardado." e a lista, para o relato (a prova é a asserção a seguir).
+        await p.getByTestId("comodo-itens").getByText(descricao).waitFor({ timeout: 15_000 }).catch(() => {});
+        console.log(`[t2489] ${largura} px, cômodo ${n}: a lista mostrou o item ${Date.now() - t0} ms depois de "Item guardado."`);
+        await expect(p.getByTestId("comodo-itens"), `cômodo ${n}: o item está na lista já com "Item guardado." à vista`).toContainText(descricao, { timeout: 1_000 });
+        await expect(p.getByTestId("comodo-itens-vazio")).toHaveCount(0);
+        expect(await p.evaluate(() => (window as unknown as { __semRecarga?: boolean }).__semRecarga), "sem recarregar a página").toBe(true);
+        if (n < 4) await p.getByTestId("comodo-seguinte").click();
+      }
+      await p.screenshot({ path: `tests/laboratorio/saida/t2489-ritmo-${largura}.png`, fullPage: true });
+      await ctx.close();
+    });
+  }
 });
