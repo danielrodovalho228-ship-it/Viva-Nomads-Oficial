@@ -11,7 +11,8 @@ import { SECOES_CONTA } from "../../../src/lib/conta/secoes";
   3. O "ativo" é do menu: aberto, o menu único marca (aria-current="page", peso 600) o item da tela atual — as folhas
      da Conta, as Configurações e o cartão do Perfil; uma tela da Conta fora do menu não marca nada.
   4. Os endereços antigos (apelidos) continuam a abrir a tela certa.
-  5. CC-2 (Pista 4): por forma — nenhuma ligação para secções da Conta à esquerda da coluna nem acima do título.
+  5. CC-2 e CC-2b (Pista 4): por forma, na página inteira (fora a faixa, o painel do menu e a barra de baixo) — nenhuma
+     ligação para secções da Conta fora da casca, nem à esquerda da coluna da tela ou acima do título dentro dela.
   6. O menu aberto sem interativos aninhados.
   A fidelidade de 0,5% contra os mockups a 390 e 1280 é da matriz da Pista 4. Unitários: src/lib/conta/conta-sem-lateral.test.ts.
 */
@@ -82,7 +83,7 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
   // visível da casca à esquerda da coluna da tela nem acima do h1 com ligações para outras secções de secoes.ts (o voltar
   // declarado da subtela, "← <secção>", é a exceção).
   for (const largura of [1280, 1024] as const) {
-    test(`${largura} px: CC-2 — nenhuma ligação para secções da Conta à esquerda da coluna nem acima do título`, async ({ browser }) => {
+    test(`${largura} px: CC-2/CC-2b — na página inteira, nenhuma ligação para secções da Conta fora do conteúdo da tela`, async ({ browser }) => {
       const p = await entrar(browser, dono.email, senha);
       await naLargura(p, largura);
       const hrefs = SECOES_CONTA.map((s) => s.href);
@@ -96,12 +97,17 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
             const coluna = casca.querySelector(":scope > div.min-w-0")!.getBoundingClientRect();
             const h1 = Array.from(document.querySelectorAll("h1")).map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.height > 0)!;
             const aqui = location.pathname;
-            return Array.from(casca.querySelectorAll("a[href]"))
+            // CC-2b (Pista 4, remordida, MA6): a página inteira, não só a casca. Ficam de fora só a barra de cima (a
+            // faixa), o painel do menu e a barra de baixo. Fora da casca, nenhuma ligação para secções da Conta; dentro
+            // dela, nenhuma à esquerda da coluna da tela nem acima do título (o voltar declarado da subtela é a exceção).
+            const FORA = 'header, [data-testid="mu-faixa"], [role="dialog"], [data-testid="mu-painel"], nav[data-testid="mu-barra"]';
+            return Array.from(document.querySelectorAll("a[href]"))
+              .filter((a) => !a.closest(FORA))
               .filter((a) => !a.closest('[data-testid="voltar-lista"]') && a.getAttribute("data-testid") !== "voltar-lista")
-              .map((a) => ({ href: new URL((a as HTMLAnchorElement).href).pathname, r: a.getBoundingClientRect(), texto: (a as HTMLElement).innerText.trim() }))
+              .map((a) => ({ href: new URL((a as HTMLAnchorElement).href).pathname, r: a.getBoundingClientRect(), texto: (a as HTMLElement).innerText.trim(), naCasca: casca.contains(a) }))
               .filter((l) => l.r.width > 0 && l.r.height > 0 && hs.includes(l.href) && l.href !== aqui)
-              .filter((l) => l.r.right <= coluna.left + 1 || l.r.bottom <= h1.top + 1)
-              .map((l) => `${l.texto} → ${l.href} @(${Math.round(l.r.left)},${Math.round(l.r.top)})`);
+              .filter((l) => !l.naCasca || l.r.right <= coluna.left + 1 || l.r.bottom <= h1.top + 1)
+              .map((l) => `${l.naCasca ? "casca" : "fora da casca"}: ${l.texto} → ${l.href} @(${Math.round(l.r.left)},${Math.round(l.r.top)})`);
           }, hrefs);
           expect(fora, `${t.rota}: ligações para secções fora do conteúdo da tela`).toEqual([]);
           // Nenhuma coluna à esquerda da tela: a coluna começa no lado esquerdo da casca.

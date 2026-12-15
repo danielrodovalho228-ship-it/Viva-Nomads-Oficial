@@ -186,3 +186,44 @@ test("CC-2: a casca da Conta não liga para secções de secoes.ts (só o '← C
   for (const s of SECOES_CONTA) assert.ok(!layout.includes(`"${s.href}"`), `o layout do painel escreve a ligação de ${s.id}`);
   assert.doesNotMatch(layout, /\bSECOES_(CONTA|MENU_CONTA)\b|NavLateralConta/);
 });
+
+// CC-2b (Pista 4, remordida de 15/12, mutante MA6): a moldura geral do painel (dashboard-shell.tsx, que já recebe os
+// itens da Conta) e o layout do (dashboard) não escrevem ligações para secções da Conta, nem montam listas delas. Os
+// itens da Conta só passam ao ProvedorContaDaCasca (a lista da Conta no celular lê-os de lá).
+test("CC-2b: dashboard-shell e layout do painel não escrevem nem montam ligações para secções da Conta", () => {
+  const proibidos = /\bSECOES_(CONTA|MENU_CONTA)\b|NavLateralConta|nav-lateral-conta|itemDaSecao\(/;
+  for (const f of ["components/layout/dashboard-shell.tsx", "app/(dashboard)/layout.tsx"]) {
+    const src = ler(f);
+    assert.doesNotMatch(src, proibidos, `${f}: lista ou ligação de secções da Conta`);
+    for (const s of SECOES_CONTA) assert.ok(!src.includes(`"${s.href}"`) && !src.includes(`\`${s.href}`), `${f}: escreve a ligação de ${s.id}`);
+  }
+  const shell = ler("components/layout/dashboard-shell.tsx");
+  const usos = [...shell.matchAll(/\bitensConta\b/g)].length;
+  assert.equal(usos, 2, "itensConta: só lido de contaDaCasca e passado ao ProvedorContaDaCasca");
+  assert.match(shell, /const \{ papelTopo, itensConta \} = contaDaCasca\(/);
+  assert.match(shell, /<ProvedorContaDaCasca value=\{\{ itens: itensConta, onAcao: aoAcaoConta \}\}>\{children\}<\/ProvedorContaDaCasca>/);
+});
+
+// CC-2c (Pista 4, mutante MA5): a trava de código segue os componentes que a casca da Conta importa (em
+// src/components, recursivamente): nenhum escreve ou monta ligações para secções da Conta.
+test("CC-2c: os componentes que a casca da Conta importa não escrevem nem montam ligações para secções da Conta", () => {
+  const proibidos = /\bSECOES_(CONTA|MENU_CONTA)\b|NavLateralConta|itemDaSecao\(/;
+  const vistos = new Set<string>();
+  const fila = ["components/account/casca-conta.tsx"];
+  while (fila.length) {
+    const f = fila.shift()!;
+    if (vistos.has(f)) continue;
+    vistos.add(f);
+    const src = ler(f);
+    for (const m of src.matchAll(/^import [^;]*? from "(?:@\/|\.\/|\.\.\/)([^"]+)";/gm)) {
+      const alvo = m[0].includes('"@/') ? m[1] : join(f, "..", m[1]);
+      if (!alvo.startsWith("components/")) continue;
+      const comExt = [".tsx", ".ts"].map((e) => alvo + e).find((x) => existsSync(join(SRC, x)));
+      if (comExt) fila.push(comExt);
+    }
+    if (f === "components/account/casca-conta.tsx") continue; // a própria casca: trava do CC-2 acima (usa itemDaSecao para o título)
+    assert.doesNotMatch(src, proibidos, `${f} (importado pela casca): lista ou ligação de secções da Conta`);
+    for (const s of SECOES_CONTA) assert.ok(!src.includes(`"${s.href}"`) && !src.includes(`\`${s.href}`), `${f} (importado pela casca): escreve a ligação de ${s.id}`);
+  }
+  assert.ok(vistos.size >= 4, `a casca e os seus componentes: ${[...vistos].join(", ")}`);
+});
