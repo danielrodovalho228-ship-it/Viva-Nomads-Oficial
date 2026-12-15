@@ -8556,6 +8556,14 @@
         "t2494-revisao-porta-perfil"
       ]
     },
+    "src/lib/data/portas-rascunho-actions.ts#portasDoMeuRascunho": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2494-revisao-porta-perfil"
+      ]
+    },
     "src/lib/data/pix-morador-actions.ts#estadoDoPix": {
       "personas": [
         "inquilino"

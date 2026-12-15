@@ -81,6 +81,10 @@ import { registrarEvento, registrarEventoUmaVez } from "@/lib/eventos/registrar"
 import { TERMO_IA_VERSAO, camposDaIa, precisaAceitarTermo } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
 import { meuPerfilDonoCompleto } from "@/lib/data/perfil-dono-actions";
+import { portasDoMeuRascunho } from "@/lib/data/portas-rascunho-actions";
+import { portasDoAssistente } from "@/lib/anuncio/portas-do-assistente";
+import type { PortasDoServidor } from "@/lib/anuncio/portas-do-servidor";
+import { MATRICULA_OBRIGATORIA } from "@/lib/flags";
 import { miniaturaBase64 } from "@/lib/fotos/miniatura";
 import {
   FOTOS_LADO_MAX_PX,
@@ -327,6 +331,11 @@ export default function NewPropertyPage() {
       vivo = false;
     };
   }, []);
+  // Peça (b) do item da matrícula (Gerente, 15/12): as portas que só o servidor conhece (matrícula com a chave ligada,
+  // foto repetida, caução em atraso) entram na prontidão antes do "Publicar anúncio". O envio da matrícula nesta tela
+  // conta na hora; o resto é lido ao chegar à Revisão (null = ainda não lido: a tela não trava por isso).
+  const [portasLidas, setPortasLidas] = useState<PortasDoServidor | null>(null);
+  const [matriculaEnviadaNaTela, setMatriculaEnviadaNaTela] = useState(false);
   // 64-B: o aceite vale para o texto do momento em que foi dado (impressão do título + descrição); mudou → cai.
   const [aceiteTexto, setAceiteTexto] = useState<string | null>(null);
   const [avisoAceite, setAvisoAceite] = useState<string | null>(null);
@@ -601,6 +610,8 @@ export default function NewPropertyPage() {
         chacaraFaltam: ehChacara(propertyType) ? faltaChacara({ acesso: chacara.acesso, internet: chacara.internet, pontoMarcado: !!chacara.ponto || chacaraPontoGravado }) : undefined,
         // E102-B: "Não tem internet" barra pelo padrão mínimo (e a velocidade nem é pedida).
         semInternet: semInternet || undefined,
+        // Peça (b) do item da matrícula: as portas do servidor, contadas antes do clique.
+        ...portasDoAssistente({ servidor: portasLidas, chaveMatricula: MATRICULA_OBRIGATORIA, enviadaNaTela: matriculaEnviadaNaTela, publicado: !!editingId }),
       },
       { publicado: !!editingId },
     ),
@@ -756,6 +767,19 @@ export default function NewPropertyPage() {
   }, [editId]);
 
   const imovelId = editId ?? draftParam ?? draftServerId;
+  // Peça (b) do item da matrícula: ao chegar à Revisão, as portas do servidor deste rascunho (a mesma fonte da barreira).
+  useEffect(() => {
+    if (step !== ETAPA.revisao || !imovelId) return;
+    let vivo = true;
+    portasDoMeuRascunho(imovelId)
+      .then((p) => {
+        if (vivo) setPortasLidas(p);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [step, imovelId]);
 
   // E1328 (etapa D, Passo 2 — regra W-1): as sugestões das fotos moram no Passo 2 (é lá que analisam). No Passo 5, o
   // nível (itens com sugestão à espera) e as comodidades achadas vêm da lista gravada, sem análise nova.
@@ -1721,6 +1745,7 @@ export default function NewPropertyPage() {
    * etiqueta "veio da matrícula" (tudo editável). Endereço diferente do CEP: só avisa e deixa o dono escolher.
    */
   function aplicarMatricula(m: InfoMatricula) {
+    setMatriculaEnviadaNaTela(true);
     const p = m.preenchimento;
     if (!p) return;
     const marcados = new Set(daMatricula);
@@ -1745,6 +1770,7 @@ export default function NewPropertyPage() {
    * "veio da matrícula", só nos campos ainda vazios. Devolve o resumo para a folha.
    */
   function aplicarMatriculaNoInicio(m: InfoMatricula): string {
+    setMatriculaEnviadaNaTela(true);
     const p = m.preenchimento;
     if (!p) return "";
     const campos = camposDaMatriculaNoInicio(p, { cep, rua: street, numero, bairro: neighborhood, areaM2, vagas: parkingSpots, complemento });
