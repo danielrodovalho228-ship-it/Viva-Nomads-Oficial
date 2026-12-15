@@ -6461,6 +6461,15 @@
         "t318-papel-ativo-fonte-unica"
       ]
     },
+    "src/lib/data/passos-do-perfil-actions.ts#meusPassosDoPerfil": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t9602-passos-do-perfil"
+      ]
+    },
     "src/lib/data/pedido-contador-actions.ts#contarImoveisQueCombinam": {
       "personas": [
         "publico"
