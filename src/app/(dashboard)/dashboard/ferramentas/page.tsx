@@ -72,7 +72,7 @@ const GRUPOS: Grupo[] = [
         // cada anúncio (antes só um atalho de texto abaixo da grade), para a grade 2×2 seguir par.
         href: "/dashboard/imoveis",
         titulo: "Desempenho do anúncio",
-        texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.",
+        texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Anúncios.",
         icone: TrendingUp,
       },
       {

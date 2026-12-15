@@ -11,6 +11,7 @@ import { rotuloDaCidade } from "@/lib/busca/cidades-da-busca";
 import { SalvarBusca } from "./salvar-busca";
 import { FolhaBusca, type BuscaDaFolha } from "./folha-busca";
 import { cn } from "@/lib/utils";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 // E1390: o valor da pílula "Quartos e banheiros" mora em painel-filtros.ts (testável sem o React); reexportado aqui.
 export { valorQuartos };
@@ -53,8 +54,10 @@ export function BarraPilulas(p: {
 
   return (
     <div className="relative w-full" data-testid="busca-controles">
+      {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+      <BuscaPropria />
       <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center" data-testid="linha-pilulas">
-        <div className="flex w-full items-center gap-1 rounded-xl bg-white p-1 shadow-flutuante lg:w-[32rem] lg:shrink-0" data-testid="barra-busca">
+        <div className="flex w-full items-center gap-1 rounded-xl bg-white p-1 shadow-flutuante lg:w-auto lg:min-w-80 lg:flex-1" data-testid="barra-busca">
           <Link
             href="/"
             aria-label="Voltar"
@@ -96,7 +99,7 @@ export function BarraPilulas(p: {
           </button>
         </div>
 
-        <div className="flex w-full items-center gap-2 lg:w-auto lg:flex-1" data-testid="linha-controles">
+        <div className="flex w-full items-center gap-2 lg:w-auto lg:flex-none lg:justify-end" data-testid="linha-controles">
           <Chip
             ativo={!!quartos}
             onClick={p.onQuartos}

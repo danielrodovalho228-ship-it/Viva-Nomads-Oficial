@@ -19,7 +19,8 @@ export const VAZIOS_ONBOARDING = {
   },
   pedidosMorador: {
     frase: "Aqui aparecem seus pedidos de moradia. Pedido não é contrato: nada é cobrado até vocês assinarem.",
-    acao: { rotulo: "Fazer um pedido de moradia", href: "/pedidos/novo" },
+    // E1488-2 (decisão do Gerente, 14/12): uma só porta da aplicação para o pedido novo — a mesma do botão de cima.
+    acao: { rotulo: "Fazer um pedido de moradia", href: "/dashboard/pedidos/novo" },
   },
   // E307 (QA 31/10): Orçamentos na área do dono fala com o dono (antes, sem interessado nem proposta, caía no texto do
   // morador: "Propostas que você recebeu dos proprietários" + "Buscar imóveis").

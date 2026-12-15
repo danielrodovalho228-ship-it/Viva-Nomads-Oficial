@@ -35,6 +35,7 @@ import {
   type ChamadoLista,
   type MensagemChamado,
 } from "@/lib/data/atendimento-actions";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 /**
  * ATENDIMENTO — E84: mora na página própria /ajuda/fale-com-a-viva (antes ficava tudo despejado na /ajuda). Aqui:
@@ -312,6 +313,8 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
   }, [q, ids]);
   return (
     <section className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ajuda-perguntas">
+      {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+      <BuscaPropria />
       <h2 className="font-title text-lg font-semibold text-ink">{titulo}</h2>
       <label className="relative mt-3 block">
         <span className="sr-only">Buscar nas perguntas frequentes</span>

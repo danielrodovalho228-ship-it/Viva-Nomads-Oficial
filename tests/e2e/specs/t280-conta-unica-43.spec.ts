@@ -113,7 +113,7 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
         await expect(async () => expect(await abas(page)).toContain("Agenda")).toPass({ timeout: 25_000 });
         await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
         // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-        await expect(async () => expect(await abas(page)).toContain("Meus imóveis")).toPass({ timeout: 25_000 });
+        await expect(async () => expect(await abas(page)).toContain("Anúncios") /* ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */).toPass({ timeout: 25_000 });
         // MENUS-5: sem contrato a aba "Estadia" não aparece; a tela do morador traz as abas do morador.
         await page.goto("/dashboard/candidaturas", { waitUntil: "domcontentloaded" });
         await expect(async () => expect(await abas(page)).toContain("Pedidos")).toPass({ timeout: 25_000 });
@@ -211,8 +211,9 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
       // (Passo 10 real com a RevisaoVista) e 46a092085 (decisão de 06/12: a lista única de pendenciasParaPublicar). A
       // privacidade pendente é agora o item ROTULO_FALTA_PRIVACIDADE no grupo do Passo 5 (Comodidades) da lista do que falta.
       await expect(
+        // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4.
         // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): o texto do item mora no <span> da linha, ao lado do Resolver.
-        revisar.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-5").locator("ul > li > span").filter({ hasText: /^Declaração de privacidade \(sem câmeras dentro do imóvel\)$/ }),
+        revisar.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-4").locator("ul > li > span").filter({ hasText: /^Declaração de privacidade \(sem câmeras dentro do imóvel\)$/ }),
       ).toHaveCount(1);
       await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
 

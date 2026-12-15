@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
+import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { ALIAS_SECAO, itemDaSecao, secaoDaRota } from "../conta/secoes.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
@@ -28,16 +29,19 @@ function contas(): ContaDoMenu[] {
 }
 const PAULO: ContaDoMenu = { morador: true, proprietario: true, avaliador: false, equipe: false, estadiaAtiva: true, imoveisAtivos: 3, indicacoes: false };
 
+// ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12): o cartão "Ver perfil" (tela 1) leva ao Perfil, o mesmo destino
+// da foto (antes /dashboard/conta/perfil-publico); as duas Visões gerais com ?modo= saíram e no topo fica o Início único
+// (/dashboard); o grupo "Mensagens e Ferramentas" abre pelas Mensagens. Os itens passam a morar nos grupos da v3.1.
 test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa nomeia (telas 1 a 18)", () => {
   assert.deepEqual(DESTINOS_DO_MAPA, {
-    verPerfil: "/dashboard/conta/perfil-publico", // 1
+    verPerfil: "/dashboard/conta/perfil", // 1 (E1487: um perfil só)
+    inicio: "/dashboard", // E1487: o Início único
     pedidosMoradia: "/dashboard/pedidos-cidade", // 2 e 3
-    moradorVisaoGeral: "/dashboard?modo=morador", // o Início do morador
+    mensagens: "/dashboard/mensagens", // E1487
     meusPedidos: "/dashboard/pedidos", // 4
     minhaEstadia: "/dashboard/locacoes", // o conjunto da Estadia
     chamados: "/dashboard/solicitacoes", // o conjunto dos Chamados
-    verificacoes: "/dashboard/verificacao?como=inquilino", // 5
-    proprietarioVisaoGeral: "/dashboard?modo=proprietario", // o Início do proprietário
+    verificacoes: "/dashboard/verificacoes", // 5 — asserção alterada (menu, tela 5): a tela própria (antes, o fluxo da verificação)
     editarAnuncio: "/dashboard/imoveis/editar", // 6
     meusImoveis: "/dashboard/imoveis", // 7
     favoritos: "/dashboard/favoritos", // 8
@@ -58,30 +62,34 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
   const href = (id: string) => m.itens.find((i) => i.id === id)!.href;
   const filho = (g: string, id: string) => m.itens.find((i) => i.id === g)!.filhos!.find((f) => f.id === id)!.href;
   assert.equal(m.perfil, d.verPerfil);
-  assert.equal(href("pedidos-moradia"), d.pedidosMoradia);
-  assert.equal(filho("ferramentas-morador", "morador-visao-geral"), d.moradorVisaoGeral);
-  assert.equal(filho("ferramentas-morador", "meus-pedidos"), d.meusPedidos);
-  assert.equal(filho("ferramentas-morador", "minha-estadia"), d.minhaEstadia);
-  assert.equal(filho("ferramentas-morador", "chamados"), d.chamados);
-  assert.equal(filho("ferramentas-morador", "verificacoes"), d.verificacoes);
-  assert.equal(filho("ferramentas-proprietario", "proprietario-visao-geral"), d.proprietarioVisaoGeral);
-  assert.equal(filho("ferramentas-proprietario", "todas-as-ferramentas"), "/dashboard/ferramentas");
-  assert.equal(href("editar-anuncio"), d.editarAnuncio);
-  assert.equal(href("meus-imoveis"), d.meusImoveis);
-  assert.equal(href("favoritos"), d.favoritos);
-  assert.equal(href("buscas"), d.buscas);
+  assert.equal(href("inicio"), d.inicio);
+  assert.equal(filho("imoveis", "pedidos-moradia"), d.pedidosMoradia);
+  assert.equal(filho("moradia", "meus-pedidos"), d.meusPedidos);
+  assert.equal(filho("moradia", "minha-estadia"), d.minhaEstadia);
+  assert.equal(filho("moradia", "chamados"), d.chamados);
+  assert.equal(filho("moradia", "verificacoes"), d.verificacoes);
+  assert.equal(filho("moradia", "favoritos"), d.favoritos);
+  assert.equal(filho("moradia", "buscas"), d.buscas);
+  assert.equal(filho("mensagens-ferramentas", "mensagens"), d.mensagens);
+  assert.equal(filho("mensagens-ferramentas", "todas-as-ferramentas"), "/dashboard/ferramentas");
+  assert.equal(filho("imoveis", "editar-anuncio"), d.editarAnuncio);
+  assert.equal(filho("imoveis", "anuncios"), d.meusImoveis);
+  assert.equal(filho("imoveis", "anunciar"), d.anunciar);
   // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): as quatro folhas na ordem do mockup, cada uma com o
-  // nome da página que abre (antes, os nomes do mockup). Os destinos seguem os do mapa.
+  // nome da página que abre (antes, os nomes do mockup). Os destinos seguem os do mapa. E1487: Configurações (tela 17)
+  // fecha a Conta.
   assert.deepEqual(m.itens.find((i) => i.id === "conta")!.filhos!.map((f) => [f.rotulo, f.href, !!f.saida]), [
     ["Pagamentos", d.taxasEPagamentos, true],
     ["Notificações", d.notificacoes, true],
-    ["Segurança e verificações", d.documentosEVerificacao, false],
+    ["Documentos e verificação", d.documentosEVerificacao, false], // asserção alterada (menu, tela 12): a página própria
     ["Dados", d.dadosFiscais, false],
+    ["Configurações", d.configuracoes, false],
   ]);
-  assert.equal(href("anunciar"), d.anunciar);
-  assert.equal(href("fale"), d.fale);
-  assert.equal(href("avaliar"), d.avalie);
-  assert.equal(href("configuracoes"), d.configuracoes);
+  // E1487: Fale com a Viva e Avalie o aplicativo (telas 15 e 16) moram na Ajuda.
+  assert.equal(filho("ajuda", "fale"), d.fale);
+  assert.equal(filho("ajuda", "avaliar"), d.avalie);
+  // Quem ainda não anunciou tem a tela 14 solta.
+  assert.equal(menuUnico({ ...PAULO, proprietario: false }).itens.find((i) => i.id === "anunciar")!.href, d.anunciar);
   assert.equal(m.sair.href, d.sair, "Sair leva à confirmação (tela 18), não sai logo");
   assert.ok(!("acao" in m.sair), "o Sair é destino, não acção");
 });
@@ -103,8 +111,10 @@ test("os itens da Conta só dentro da Conta; as ferramentas só dentro dos grupo
   for (const c of contas()) {
     const m = menuUnico(c);
     const soltos = (m.itens as ItemMenuUnico[]).filter((i) => !i.filhos).map((i) => i.href);
-    for (const g of ["conta", "ferramentas-morador", "ferramentas-proprietario"]) {
-      const grupo = m.itens.find((i) => i.id === g)!;
+    // ASSERÇÃO ALTERADA (E1487): os grupos da v3.1 (antes: conta, ferramentas-morador, ferramentas-proprietario).
+    for (const g of ["conta", "ajuda", "moradia", "imoveis", "dinheiro", "mensagens-ferramentas", "avaliador"]) {
+      const grupo = m.itens.find((i) => i.id === g);
+      if (!grupo) continue;
       for (const f of grupo.filhos!) {
         assert.ok(!soltos.includes(f.href), `${f.rotulo} (${g}) também solto no menu`);
         const noutro = m.itens.filter((i) => i.id !== g && i.filhos?.some((x) => x.href === f.href));
@@ -114,16 +124,15 @@ test("os itens da Conta só dentro da Conta; as ferramentas só dentro dos grupo
   }
 });
 
-test("as duas Visões gerais: o Início de cada papel (a casca grava o modo, como o interruptor do Início)", () => {
-  assert.equal(modoDaVisaoGeral(DESTINOS_DO_MAPA.moradorVisaoGeral), "tenant");
-  assert.equal(modoDaVisaoGeral(DESTINOS_DO_MAPA.proprietarioVisaoGeral), "owner");
+// ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12: "sai a troca de modo do menu"): as Visões gerais deixaram de ser destino do
+// menu (a troca de modo é o interruptor do Início, E1467). Os endereços antigos com ?modo= (links guardados) continuam a
+// acertar o modo ao chegar, na casca do painel. Antes: as duas Visões gerais eram folhas dos grupos de ferramentas.
+test("E1487: nenhuma Visão geral no menu; os endereços antigos com ?modo= ainda acertam o modo ao chegar", () => {
+  for (const c of contas()) assert.ok(!destinosDoMenu(menuUnico(c)).some((h) => /[?&]modo=/.test(h)), JSON.stringify(c));
+  assert.equal(modoDaVisaoGeral("/dashboard?modo=morador"), "tenant");
+  assert.equal(modoDaVisaoGeral("/dashboard?modo=proprietario"), "owner");
   assert.equal(modoDaVisaoGeral("/dashboard"), null);
   assert.equal(modoDaVisaoGeral("/dashboard/pedidos"), null);
-  // Ao tocar no menu (painel e páginas públicas com sessão): grava o modo e abre o Início (a troca do interruptor).
-  const menu = fonteSemComentarios(ler("src/components/menu-unico/menu-unico-da-casca.tsx"));
-  assert.match(menu, /const modo = modoDaVisaoGeral\(href\);\s*if \(!modo\) return;\s*e\.preventDefault\(\);\s*setAberto\(false\);\s*void salvarModo\(modo\)/);
-  assert.match(menu, /window\.location\.assign\("\/dashboard"\)/);
-  assert.match(menu, /aoTocar=\{aoTocar\}/);
   // Ao chegar por endereço (link guardado, página pública): a casca do painel acerta o modo uma vez, ao montar.
   const casca = fonteSemComentarios(ler("src/components/layout/dashboard-shell.tsx"));
   assert.match(casca, /const alvo = modoDaVisaoGeral\(`\$\{window\.location\.pathname\}\$\{window\.location\.search\}`\);\s*if \(alvo\) void irParaModo\(alvo\);[\s\S]{0,120}\}, \[\]\);/);
@@ -132,12 +141,13 @@ test("as duas Visões gerais: o Início de cada papel (a casca grava o modo, com
 // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): a tela 6 saiu das lacunas — com um anúncio, direto à
 // edição; com vários, a tela de escolha, agora feita neste PR e provada em e1427-escolher-casa.test.ts (a decisão, as
 // linhas e a página). Antes: lacuna, e a rota só encaminhava (sem tela). As três da Conta seguem como lacunas.
+// Asserção alterada (menu, tela 12): a 12 saiu das lacunas — tem a página própria (conta/documentos-e-verificacao,
+// provada em lib/conta/documentos-e-verificacao.test.ts). O apelido fica, para a Conta acender a Segurança nela.
 test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página inventada das outras áreas", () => {
   assert.deepEqual(
     LACUNAS_DO_MAPA.map((l) => [l.tela, l.rota]),
     [
       [10, DESTINOS_DO_MAPA.taxasEPagamentos],
-      [12, DESTINOS_DO_MAPA.documentosEVerificacao],
       [13, DESTINOS_DO_MAPA.dadosFiscais],
     ],
   );
@@ -163,13 +173,16 @@ test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página in
 
 // Gerente, 12/12 (respostas às dúvidas 7–11): cada folha da Conta tem o nome da página que abre. A página sai da própria
 // rota (secaoDaRota, com os apelidos do mapa), e o nome é o da Conta (secoes.ts, a fonte única) — nunca escrito à mão.
+// ASSERÇÃO ALTERADA (E1487): as Configurações (tela 17, a sua própria tela) fecham a Conta e não são seção da Conta.
 test("cada folha da Conta tem o nome da página que abre (secoes.ts)", () => {
   for (const c of [PAULO, { ...PAULO, proprietario: false }]) {
-    for (const f of menuUnico(c).itens.find((i) => i.id === "conta")!.filhos!) {
+    for (const f of menuUnico(c).itens.find((i) => i.id === "conta")!.filhos!.filter((x) => x.id !== "configuracoes")) {
       const secao = secaoDaRota(f.href!);
       assert.ok(secao, `${f.href}: a rota abre uma seção da Conta`);
       const s = itemDaSecao(secao);
-      assert.equal(f.rotulo, s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
+      // Asserção alterada (menu, tela 12): a folha que abre uma página PRÓPRIA (não a seção) leva o nome dessa página.
+      const propria = f.href === HREF_DOCUMENTOS_E_VERIFICACAO ? TITULO_DOCUMENTOS_E_VERIFICACAO : null;
+      assert.equal(f.rotulo, propria ?? s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
     }
   }
 });

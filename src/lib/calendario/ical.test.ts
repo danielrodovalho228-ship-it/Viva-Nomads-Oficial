@@ -32,19 +32,20 @@ test("token: vale só para o mesmo imóvel e segredo; sem segredo não existe", 
 });
 
 // E44: o que a exportação publica e o link do dono.
-import { ocupacoesDaExportacao, urlExportacaoCalendario } from "./ical.ts";
+import { ocupacoesParaIcs, urlExportacaoCalendario } from "./ical.ts";
 import { readFileSync } from "node:fs";
 
-test("E44: exporta contratos e bloqueios MANUAIS (último dia incluso); importado de outro site não volta para fora", () => {
-  const o = ocupacoesDaExportacao({
-    contratos: [{ inicio: "2026-12-01", fim: "2027-01-01" }],
-    bloqueios: [
-      { inicio: "2026-11-10", fim: "2026-11-12", origem: "manual" },
-      { inicio: "2026-11-20", fim: "2026-11-20" },
-      { inicio: "2026-11-25", fim: "2026-11-28", origem: "importado" },
-      { inicio: "2026-11-30", fim: "2026-11-29", origem: "manual" },
-    ],
-  });
+// ASSERÇÃO ALTERADA (iCal para as outras plataformas, Gerente 14/12): a exportação lê a ocupação pela função ÚNICA do
+// E1298 (lerOcupacao com semImportados, que já tira o importado — ver ical-ocupacao-unica.test.ts). Antes,
+// ocupacoesDaExportacao recebia contratos (fim exclusivo) e bloqueios com a origem e filtrava o importado aqui; agora
+// todas as faixas chegam com o fim INCLUSIVO (a última noite do contrato: 01/12 a 31/12 sai com DTEND 01/01).
+test("E44: exporta as faixas da ocupação única (último dia incluso → DTEND exclusivo); faixa mal formada não sai", () => {
+  const o = ocupacoesParaIcs([
+    { inicio: "2026-12-01", fim: "2026-12-31" },
+    { inicio: "2026-11-10", fim: "2026-11-12" },
+    { inicio: "2026-11-20", fim: "2026-11-20" },
+    { inicio: "2026-11-30", fim: "2026-11-29" },
+  ]);
   assert.deepEqual(o, [
     { inicio: "2026-11-10", fim: "2026-11-13" },
     { inicio: "2026-11-20", fim: "2026-11-21" },
@@ -53,7 +54,6 @@ test("E44: exporta contratos e bloqueios MANUAIS (último dia incluso); importad
   const ics = gerarIcs(ID, o, AGORA);
   assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 3);
   assert.match(ics, /DTSTART;VALUE=DATE:20261120\r\nDTEND;VALUE=DATE:20261121/);
-  assert.doesNotMatch(ics, /20261125/, "o importado não sai");
   // UID único por período (início e fim), mesmo com dois eventos no mesmo dia de início.
   const dois = gerarIcs(ID, [{ inicio: "2026-11-01", fim: "2026-11-05" }, { inicio: "2026-11-01", fim: "2026-11-09" }], AGORA);
   const uids = dois.match(/UID:[^\r]+/g) ?? [];
@@ -66,11 +66,13 @@ test("E44: link do dono = site + /api/calendario/<imóvel>/<token>.ics; sem segr
   assert.equal(urlExportacaoCalendario("https://x", ID, ""), null);
 });
 
-test("E44: rota publica os bloqueios; ação só entrega o link ao dono; editor e cadastro mostram grade + exportar", () => {
+test("E44: rota publica a ocupação; ação só entrega o link ao dono; editor e cadastro mostram grade + exportar", () => {
   const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
   const rota = ler("app/api/calendario/[id]/[token]/route.ts");
-  assert.match(rota, /from\("property_blocks"\)\.select\("inicio, fim, origem"\)/);
-  assert.match(rota, /ocupacoesDaExportacao\(/);
+  // ASSERÇÃO ALTERADA (Gerente 14/12): antes a rota lia property_blocks (e contracts) ela mesma e chamava
+  // ocupacoesDaExportacao; agora lê pela função única do E1298 e converte com ocupacoesParaIcs.
+  assert.match(rota, /lerOcupacao\(\[id\], \{ blocos: admin, contratos: admin \}, \{ semImportados: true \}\)/);
+  assert.match(rota, /ocupacoesParaIcs\(/);
   const acoes = ler("lib/data/blocks-actions.ts");
   assert.match(acoes, /export async function linkExportacaoCalendario/);
   assert.match(acoes, /\.eq\("owner_id", user\.id\)/);

@@ -37,16 +37,18 @@ function pend(...comFalta: string[]): Pick<PendenciasParaPublicar, "etapas" | "t
 }
 
 test("MI-1 o rascunho nomeia o passo que falta (o primeiro, onde o Continuar leva), para cada um dos dez passos", () => {
+  // Asserção alterada (junção da main na pilha E1436, 14/12): as 10 etapas do E1436, com os títulos delas (as comodidades
+  // juntam-se aos detalhes; entra "Documentos e confiança"). A regra é a mesma: o título exato do passo.
   const esperado: Record<string, string> = {
     tipo: "falta o passo do tipo do imóvel",
-    fotos: "falta o passo das fotos",
     endereco: "falta o passo do endereço",
-    detalhes: "falta o passo dos detalhes",
-    comodidades: "falta o passo das comodidades",
-    regras: "falta o passo das regras",
-    descricao: "falta o passo do título e descrição",
-    preco: "falta o passo do preço",
+    fotos: "falta o passo das fotos",
+    detalhes: "falta o passo dos detalhes e comodidades",
+    regras: "falta o passo das regras da casa",
+    preco: "falta o passo do preço e custos",
     disponibilidade: "falta o passo da disponibilidade",
+    descricao: "falta o passo do título e descrição",
+    documentos: "falta o passo dos documentos e confiança",
     revisao: "falta o passo Revise e publique",
   };
   assert.equal(ETAPAS_ASSISTENTE.length, 10);
@@ -60,7 +62,8 @@ test("MI-2 mais de um passo: nomeia o primeiro e diz quantos passos mais (nunca 
   assert.equal(oQueFaltaNoRascunho(pend("preco", "fotos", "regras")), "faltam o passo das fotos e mais 2 passos");
   // Vários itens no mesmo passo continuam a ser um passo.
   const p = pend("fotos");
-  p.etapas[1].faltam.push("outro item", "mais um");
+  // Asserção alterada (junção da main na pilha E1436, 14/12): o passo das fotos procurado pelo id (no E1436 é o 3.º).
+  p.etapas.find((e) => e.id === "fotos")!.faltam.push("outro item", "mais um");
   assert.equal(oQueFaltaNoRascunho(p), "falta o passo das fotos");
   assert.equal(oQueFaltaNoRascunho(pend()), "pronto para publicar");
 });
@@ -74,26 +77,27 @@ test("MI-3 tela 7: a frase do cartão do rascunho, com o fim do mockup em portug
   assert.equal(textoFaltamItens(2), "Faltam 2 itens para publicar");
 });
 
-test("MI-4 tela 7: o título 'Meus imóveis', o botão 'Anunciar uma casa' e o passo no cartão do rascunho", () => {
+test("MI-4 tela 7: o título 'Anúncios' (E1488), o botão 'Anunciar uma casa' e o passo no cartão do rascunho", () => {
   const f = fonteSemComentarios(ler(TELA7));
-  assert.match(f, /<PageTitle\s+title="Meus imóveis"/);
-  assert.doesNotMatch(f, /title="Anúncios"/);
+  // ASSERÇÃO ALTERADA (E1488, decisão do coordenador de 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  assert.match(f, /<PageTitle\s+title="Anúncios"/);
+  assert.doesNotMatch(f, /title="Meus imóveis"/);
   assert.match(f, /<Plus className="h-4 w-4" \/> Anunciar uma casa/);
   assert.doesNotMatch(f, /Novo anúncio/);
   assert.match(f, /data-testid="cartao-faltam">\s*\{textoPassoQueFalta\(pend\)\}/);
   assert.doesNotMatch(f, /textoFaltamItens/);
   // O topo do aplicativo diz o mesmo nome, só na tela 7; as outras rotas de anúncios ficam com os seus títulos.
-  assert.equal(tituloDaTelaApp("/dashboard/imoveis"), "Meus imóveis");
-  assert.equal(tituloDaTelaApp("/dashboard/imoveis/"), "Meus imóveis");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis"), "Anúncios");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/"), "Anúncios");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/editar"), "Editar anúncio");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/editar"), "Editar anúncio");
   assert.equal(tituloDaTelaApp("/dashboard/imoveis/novo"), "Anunciar imóvel");
   // A casca passa as abas do papel (dashboard-shell → MenuUnicoDaCasca): a faixa, o único título à vista no celular,
   // diz "Meus imóveis" nessa rota. Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026): a aba também.
   const abasDono = abasDoPapelPainel("proprietario");
-  assert.equal(tituloDaTelaApp("/dashboard/imoveis", abasDono), "Meus imóveis");
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis", abasDono), "Anúncios");
   assert.equal(tituloDaTelaApp("/dashboard/leads", abasDono), "Interessados");
-  assert.equal(abasDono.find((a) => a.href === "/dashboard/imoveis")?.rotulo, "Meus imóveis");
+  assert.equal(abasDono.find((a) => a.href === "/dashboard/imoveis")?.rotulo, "Anúncios");
 });
 
 test("MI-5 tela 6: o texto em português do Brasil e o rascunho com o passo que falta", () => {
@@ -126,15 +130,16 @@ test("MI-7 tela 7: 'anúncio parado por você' só no anúncio que o dono pausou
   assert.match(f, /\{pausaDoDono && \(\s*<p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">\s*\{pausaDoDono\}\s*<\/p>/);
 });
 
-test("MI-8 a aba do dono e os 'voltar' das subpáginas do anúncio dizem 'Meus imóveis' (decisão do Gerente de 13/12/2026)", () => {
+test("MI-8 a aba do dono e os 'voltar' das subpáginas do anúncio dizem o nome da aba, 'Anúncios' (E1488, coordenador, 14/12)", () => {
   const abasDono = abasDoPapelPainel("proprietario");
-  assert.deepEqual(abasDono.map((a) => a.rotulo), ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
+  // ASSERÇÃO ALTERADA (E1488, decisão do coordenador de 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  assert.deepEqual(abasDono.map((a) => a.rotulo), ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
   // A exceção da tela 7 (#4738) saiu: o título vem da aba, como em todas as telas de aba (E1421).
   assert.doesNotMatch(ler("src/lib/nav-mobile.ts"), /TITULO_DA_TELA_SOBRE_A_ABA/);
-  assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/desempenho"), "Meus imóveis");
-  for (const sub of ["parceiros", "desempenho", "nivel"]) {
+  assert.equal(tituloDaTelaApp("/dashboard/imoveis/abc/desempenho"), "Anúncios");
+  for (const sub of ["parceiros", "desempenho", "nivel", "cartao", "conforto"]) {
     const f = fonteSemComentarios(ler(`src/app/(dashboard)/dashboard/imoveis/[id]/${sub}/page.tsx`));
-    assert.match(f, /<Link href="\/dashboard\/imoveis"[^>]*>\s*<ArrowLeft className="h-4 w-4" \/> Meus imóveis\s*<\/Link>/, sub);
+    assert.match(f, /<Link href="\/dashboard\/imoveis"[^>]*>\s*<ArrowLeft className="h-4 w-4" \/> Anúncios\s*<\/Link>/, sub);
   }
 });
 
@@ -150,5 +155,5 @@ test("MI-9 o rótulo da barra de baixo pode partir no espaço, nunca cortar; os 
   assert.match(pecas, /relative flex min-h-12 flex-col items-center justify-start text-xs/);
   assert.match(ler("src/app/globals.css"), /--altura-abas: 3\.8125rem;/, "a barra continua com 61 px");
   const t2390 = ler("tests/e2e/specs/t2390-e1404-conta-selo-admin.spec.ts");
-  assert.match(t2390, /toHaveText\(\["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"\]\)/);
+  assert.match(t2390, /toHaveText\(\["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"\]\)/);
 });

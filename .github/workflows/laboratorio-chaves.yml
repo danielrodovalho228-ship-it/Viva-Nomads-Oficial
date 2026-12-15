@@ -39,6 +39,8 @@ env:
   # ORDEM-DUET-192: a janela de 72 h do pré-aceite (E722), ligada SÓ aqui, para provar em simulação a etapa 5 da jornada
   # (t2157). A chave de produção não se toca.
   NEXT_PUBLIC_PRE_ACEITACAO_72H_ATIVA: "on"
+  # E1458 · A: o Pix do morador (t2470), só aqui; a chave de produção não se toca.
+  PIX_MORADOR_ATIVO: "on"
 
 jobs:
   chaves:

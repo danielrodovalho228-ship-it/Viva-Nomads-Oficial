@@ -63,7 +63,6 @@ import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
-import { InterruptorModo } from "@/components/painel/interruptor-modo";
 import { TITULO_CARTAO_DECISAO, TITULO_JORNADA, cartaoDaDecisao, estadiasDoModo, jornadaDoMorador, rotuloDoResto } from "@/lib/painel/inicio-morador";
 
 /** Card de pendência "Anúncio em andamento" — o rascunho mais recente, lido no servidor (page.tsx). */
@@ -383,7 +382,7 @@ function PainelDoDono({
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Meus imóveis">
+        <Panel title="Anúncios">
           {myProperties.length === 0 ? (
             <p className="py-3 text-sm text-muted">
               Você ainda não publicou imóveis.{" "}
@@ -863,13 +862,10 @@ function Activity({ text, time }: { text: string; time: string }) {
 /** O topo do Início: a saudação com o primeiro nome (sem nome, neutra). */
 export function InicioTopo() {
   const nome = primeiroNomeExibicao(useDisplayUser());
-  const { mode } = useViewMode();
-  const demo = useDashDemo();
   return (
     <div className="mb-4" data-testid="inicio-topo">
       <p className="font-title text-lg font-semibold text-ink">{textoDoTopo(nome)}</p>
-      {/* E1467: o interruptor Morador | Proprietário à vista no Início dos dois modos. */}
-      {!demo && <InterruptorModo modo={mode === "owner" ? "owner" : "tenant"} />}
+      {/* E1495 (Gerente, 14/12): menu único SEM troca de modo — o interruptor Morador | Proprietário do E1467 saiu daqui. */}
     </div>
   );
 }

@@ -10,7 +10,8 @@ import { MeuLocalTrabalho } from "@/components/account/meu-local-trabalho";
 import { TelefoneVerificacao } from "@/components/account/telefone-verificacao";
 import { DadosPessoais, DocumentoPessoa } from "@/components/account/conta-secoes";
 import { TelaPrivacidade } from "@/components/account/tela-privacidade";
-import { SeuPerfilPublico } from "@/components/account/seu-perfil-publico";
+import { ComoOsOutrosTeVeem } from "@/components/account/como-os-outros-te-veem";
+import { HREF_PERFIL_COMO_TE_VEEM } from "@/lib/conta/perfil-unico";
 import { PagamentosConta } from "@/components/account/pagamentos-conta";
 import { SeusDadosRegras } from "@/components/account/seus-dados-regras";
 import { DegrausPerfil } from "@/components/account/degraus-perfil";
@@ -30,13 +31,9 @@ import { comLimite, LIMITE_CASCA_MS } from "@/lib/painel/com-limite";
  */
 export default async function ContaSecaoPage({ params }: { params: Promise<{ secao: string }> }) {
   const { secao: bruta } = await params;
-  if (bruta === "perfil-publico")
-    // E898: subtela do Perfil na casca (menu lateral com Perfil ativo; "← Perfil" no topo), não fora dela.
-    return (
-      <CascaConta ativo="perfil" subtela titulo="Seu perfil público" subtitulo="O que os outros veem de você.">
-        <SeuPerfilPublico />
-      </CascaConta>
-    );
+  // E1487 (um perfil só): o perfil público deixou de ser subtela. O endereço antigo leva ao Perfil, que abre com o bloco
+  // "Como os outros veem você" (antes, E898: subtela do Perfil na casca, com "← Perfil" no topo).
+  if (bruta === "perfil-publico") redirect(HREF_PERFIL_COMO_TE_VEEM);
   const secao = (ALIAS_SECAO[bruta] ?? bruta) as SecaoConta;
   switch (secao) {
     case "perfil": {
@@ -49,6 +46,8 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
       const previaInicial = await leituraDaPrevia;
       return (
         <CascaConta ativo="perfil" topoDireita>
+          {/* E1487: o Perfil abre com "Como os outros veem você" (o espelho do perfil público) e a edição por baixo. */}
+          <ComoOsOutrosTeVeem />
           <PerfilTela inicial={inicial} previaInicial={previaInicial} />
           {/* E979: cookie da largura desatualizado → no celular, volta ao menu da Conta. Vem ANTES da âncora antiga: lê a
               âncora do endereço para decidir, e a âncora antiga pode tirá-la (a do próprio Perfil, sem alvo na tela). */}
@@ -96,8 +95,8 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
       // E176 (parte 2): Notificações é uma página só (/dashboard/notificacoes). O redirect do next.config chega antes.
       redirect("/dashboard/notificacoes");
     case "seguranca":
-      // E1427 produção: a rota do mapa "documentos-e-verificacao" (tela 12, por construir) cai aqui pelo apelido; a seção
-      // Segurança e verificações tem rota própria.
+      // A seção Segurança e verificações tem rota própria. A tela 12 do menu ("documentos-e-verificacao") também tem página
+      // própria, que vence esta rota dinâmica; o apelido dela só acende a Segurança no menu da Conta.
       redirect("/dashboard/conta/seguranca");
     case "pagamentos":
       return (

@@ -9,7 +9,10 @@
   A moldura (barra do topo, rodapé, "Ver prévia", "Para publicar, falta:") é a mesma do assistente real (E1328, etapa C):
   os textos dela moram em src/lib/cadastro-v2/moldura.ts e chegam aqui por reexportação.
 */
-import { AJUDA_ENDERECO, PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
+import { PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
+import { ETAPAS_E1436 } from "../../anuncio/cadastro-e1436.ts";
+
+const PORQUE_ENDERECO = ETAPAS_E1436.find((e) => e.id === "endereco")!.porque;
 
 export { PARA_PUBLICAR_FALTA, VER_PREVIA, passoDoTopo };
 
@@ -45,8 +48,9 @@ export const AJUDA = {
   /** Uma linha, no máximo (do coordenador: "uma pergunta por bloco, um rótulo real e no máximo uma linha de ajuda"). */
   1: "Escolha o que mais se parece com o imóvel.",
   2: "A primeira foto é a capa. Arraste para mudar a ordem.",
-  /** E1432 (mockup aprovado): o que fazer; a privacidade está no aviso que abre a etapa. */
-  3: AJUDA_ENDERECO,
+  /** Dúvida 10 do #4587 (Gerente, 14/12, opção (a)): o porquê do E1436, o mesmo cabeçalho do assistente real; a
+   *  privacidade está no aviso que abre a etapa (E1432). */
+  3: PORQUE_ENDERECO,
   4: "Conte só o que o morador vai usar.",
   7: "O título aparece na busca. A descrição, na página do anúncio.",
   8: "O valor que o morador paga por mês, antes de condomínio e contas.",
@@ -210,6 +214,8 @@ export const REVISAO = {
   declaracoes: "Declarações",
   /** E1328 (decisão de 06/12): o documento e o aceite resolvem-se aqui, depois das declarações (onde o E104 os pôs). */
   antes: "Antes de publicar",
+  /** E1436 (fatia 1): o título do bloco do documento na etapa 9, "Documentos e confiança" (do mockup). */
+  documentoImovel: "Documento do imóvel",
   publicar: "Publicar anúncio",
   publicarMotivo: (n: number) => (n === 1 ? "Resolva o item acima para publicar." : `Resolva os ${n} itens acima para publicar.`),
   /**

@@ -396,7 +396,7 @@ export function AvailabilityCalendar({
               <CircleAlert className="h-4 w-4 shrink-0" /> Este é o seu imóvel — você não pode
               solicitá-lo.
               <Link href="/dashboard/imoveis" className="font-medium underline">
-                Gerenciar em Meus imóveis
+                Gerenciar em Anúncios
               </Link>
             </p>
           ) : (

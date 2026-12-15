@@ -86,8 +86,10 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
         // item solto "Ferramentas" na lista.
         expect(destinos.filter((h) => h === "/dashboard/ferramentas"), `${quem}: Todas as ferramentas, uma vez`).toEqual(["/dashboard/ferramentas"]);
         await expect(painelDoMenu(p).locator('[data-testid="mu-item"][data-href="/dashboard/ferramentas"]'), `${quem}: sem item solto de Ferramentas`).toHaveCount(0);
-        const doDono = await abrirGrupo(p, "ferramentas-proprietario");
-        await expect(doDono.locator('[data-href="/dashboard/ferramentas"]'), `${quem}: a folha do grupo`).toContainText("Todas as ferramentas");
+        // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Todas as ferramentas" mora em "Mensagens e Ferramentas" (antes, em
+        // Ferramentas do proprietário).
+        const ferramentas = await abrirGrupo(p, "mensagens-ferramentas");
+        await expect(ferramentas.locator('[data-href="/dashboard/ferramentas"]'), `${quem}: a folha do grupo`).toContainText("Todas as ferramentas");
         // Cada destino aparece uma vez só no menu.
         expect(destinos.length, `${quem}: destinos repetidos`).toBe(new Set(destinos).size);
         const doAdmin = [destinos.filter((h) => h === "/admin").length, destinos.filter((h) => h === "/admin/agentes#aprovacoes").length];
