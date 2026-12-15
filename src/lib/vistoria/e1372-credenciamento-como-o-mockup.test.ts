@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { APOIO_PASSO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO } from "./telas-exibicao.ts";
+import { APOIO_PASSO, complementoPassoIdentidade, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO } from "./telas-exibicao.ts";
 import { EST } from "./credenciamento-estilo.ts";
 
 const ler = (rel: string) => fonteSemComentarios(readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8"));
@@ -172,4 +172,13 @@ test("E1372 passos: desenho, medalhão com o número, frase de apoio; o passo 1 
   // O cartão dos passos é o do mockup, nos dois ramos (pedido e credenciado).
   const passos = PAGINA.slice(PAGINA.indexOf("function PassosCredenciamento("), PAGINA.indexOf("function ItemPedido("));
   assert.match(passos, /<section className=\{`\$\{EST\.cartao\} \$\{className \?\? ""\}`\}>\s*<h2 className=\{EST\.cartaoTitulo\}>Os passos do credenciamento<\/h2>/);
+});
+
+test("E1372 D1: a pílula do passo 1, com a verificação ainda por abrir, diz o texto do mockup", () => {
+  assert.equal(complementoPassoIdentidade("em_breve"), "Na ativação · abre perto do lançamento");
+  assert.equal(complementoPassoIdentidade("conferida_equipe"), "Na ativação · abre perto do lançamento");
+  // Os outros estados não estão no mockup e ficam como estavam.
+  assert.equal(complementoPassoIdentidade("simulavel"), "Na ativação");
+  assert.equal(complementoPassoIdentidade("indisponivel"), "não conferida agora");
+  assert.equal(complementoPassoIdentidade("confirmada"), null);
 });
