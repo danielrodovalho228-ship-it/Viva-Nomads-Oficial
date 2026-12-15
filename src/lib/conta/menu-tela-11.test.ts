@@ -99,5 +99,30 @@ test("NT-6 (CD-8): um só cartão com as linhas, sem o título 'Canais'; o silê
 
 test("NT-7 (CD-1): a cabeça do mockup na rota (cabecaDoMenu)", () => {
   const rota = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/notificacoes/page.tsx"));
-  assert.match(rota, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
+  // Asserção alterada (prova ao vivo do Gerente, 15/12, item 3): a tela recebe também o fato único da conta (dono).
+  assert.match(rota, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} dono=\{dono\} \/>/);
+});
+
+/*
+  Prova ao vivo do Gerente (15/12, conta inquilino1, item 3): a tela 11 de quem não tem casa trazia textos do dono —
+  "pedidos que combinam com o seu imóvel" (Sugestões e novidades) e "perguntas de interessados" (a dica do e-mail; o
+  new_lead só vai ao dono). Os textos do dono continuam a fonte (a dica aprovada do E1161, à letra); o de quem não tem
+  casa sai deles, sem a parte que não é sua. Ter casa é o fato único da conta (temImovelAnunciado, a leitura do menu).
+*/
+test("NT-9 (prova ao vivo, item 3): quem não tem casa não lê os textos do dono; o dono lê os de sempre", async () => {
+  const { DICA_EMAIL_MORADOR, textoParaAConta } = await import("./tela-notificacoes.ts");
+  const doMorador = [...CANAIS_AVISO, ...TIPOS_AVISO].map((t) => textoParaAConta(t.texto, false)).join(" ");
+  assert.doesNotMatch(doMorador, /perguntas de interessados|seu imóvel|interessad/i);
+  // O dono: tudo igual ao de antes.
+  for (const t of [...CANAIS_AVISO, ...TIPOS_AVISO]) assert.equal(textoParaAConta(t.texto, true), t.texto);
+  // A dica de quem não tem casa é a aprovada sem "perguntas de interessados": os nomes de "chegam sempre" ficam todos.
+  assert.equal(DICA_EMAIL_MORADOR, "Mensagens, lembretes e atualizações dos seus pedidos. Decisões, contrato, pagamentos e avisos de segurança chegam sempre por e-mail. Ligado por padrão. Os avisos no app sempre aparecem.");
+  assert.equal(textoParaAConta(DICA_EMAIL, false), DICA_EMAIL_MORADOR);
+  assert.equal(textoParaAConta(TIPOS_AVISO.find((t) => t.categoria === "sugestoes")!.texto, false), "Imóveis novos para o seu pedido ou busca");
+  // A tela escolhe o texto pela conta, e a página lê o fato único e passa-o.
+  assert.match(TELA, /export function TelaNotificacoes\(\{ inicial = null, dono = true \}: \{ inicial\?: PreferenciasIniciais \| null; dono\?: boolean \}\)/);
+  assert.equal(TELA.match(/texto=\{textoParaAConta\((c|t)\.texto, dono\)\}/g)?.length, 2);
+  const pagina = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/notificacoes/page.tsx"));
+  assert.match(pagina, /import \{ temImovelAnunciado \} from "@\/lib\/data\/menu-actions";/);
+  assert.match(pagina, /<TelaNotificacoes inicial=\{inicial\} dono=\{dono\} \/>/);
 });
