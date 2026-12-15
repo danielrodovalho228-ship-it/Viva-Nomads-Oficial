@@ -20,6 +20,7 @@ import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
+import { textoEstadiasConcluidas, textoImoveisNaViva } from "@/lib/perfil/reputacao-do-modo";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -62,8 +63,8 @@ export default async function ProprietarioPage({ params }: Params) {
   const fatos = [
     p.cidade && { icone: MapPin, texto: p.cidade },
     desde && { icone: Handshake, texto: desde },
-    { icone: Building2, texto: `${imoveis.length} ${imoveis.length === 1 ? "imóvel" : "imóveis"} na Viva` },
-    { icone: UserRound, texto: `${p.estadiasConcluidas} ${p.estadiasConcluidas === 1 ? "estadia concluída" : "estadias concluídas"}` },
+    { icone: Building2, texto: textoImoveisNaViva(imoveis.length) },
+    { icone: UserRound, texto: textoEstadiasConcluidas(p.estadiasConcluidas) },
     { icone: Clock, texto: p.resposta ? `Responde ${p.resposta.taxa}% das conversas, ${p.resposta.tempo}` : "Novo na Viva" },
     p.idiomas.length > 0 && { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },
   ].filter(Boolean) as { icone: typeof Clock; texto: string }[];

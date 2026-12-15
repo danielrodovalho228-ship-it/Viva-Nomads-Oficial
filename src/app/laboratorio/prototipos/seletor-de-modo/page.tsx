@@ -11,9 +11,17 @@ export const dynamic = "force-dynamic";
  * painel da largura do mockup A (322 px), para a trava de fidelidade t2512 (0,5% a 390 e a 1280 contra
  * docs/mockups/troca-modo-morador-proprietario.html). Só no laboratório e no ambiente de teste: em produção, 404.
  * Endereço: /laboratorio/prototipos/seletor-de-modo?modo=morador|proprietario&conta=dono|morador
+ * E1487-A (o trio, ponto 3): &candidaturas=N&mensagens=N dão os números do sino (o ponto do papel inativo).
  */
-export default async function Pagina({ searchParams }: { searchParams: Promise<{ modo?: string; conta?: string }> }) {
+export default async function Pagina({ searchParams }: { searchParams: Promise<{ modo?: string; conta?: string; candidaturas?: string; mensagens?: string }> }) {
   if (emProducaoVercel()) notFound();
   const sp = await searchParams;
-  return <PrototipoSeletorDeModo modoInicial={sp.modo === "proprietario" ? "proprietario" : "morador"} dono={sp.conta !== "morador"} />;
+  const n = (v?: string) => Math.max(0, Math.floor(Number(v) || 0));
+  return (
+    <PrototipoSeletorDeModo
+      modoInicial={sp.modo === "proprietario" ? "proprietario" : "morador"}
+      dono={sp.conta !== "morador"}
+      aguardando={{ candidaturas: n(sp.candidaturas), mensagensMorador: n(sp.mensagens) }}
+    />
+  );
 }

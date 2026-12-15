@@ -1,0 +1,104 @@
+import { test, expect, type Page } from "@playwright/test";
+import { authFile } from "../fixtures/auth";
+import { abrirMenu, faixa, painelDoMenu, seletorDeModo, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+
+/*
+  t2514 — E1487, emenda variante A: o trio (ordem do Gerente de 15/12; textos fechados pelo coordenador a 15/12) @E1487.
+  1. A reputação do espelho "Como os outros veem você" segue o modo ativo (o mesmo do menu); sem estadias concluídas,
+     nenhum número (nem zero); "Identidade verificada" em lado nenhum.
+  2. A etiqueta "Perfil · Morador" / "Perfil · Proprietário" junto ao título; só informa.
+  3. O ponto de atenção no papel inativo do seletor, com a nota, e o número é o da rota do sino (/api/painel/avisos).
+  (As regras e as fontes: a trava src/lib/perfil/e1487-trio.test.ts.)
+*/
+
+const PERFIL = "/dashboard/conta/perfil";
+const LAB = "/laboratorio/prototipos/seletor-de-modo";
+
+test.describe("t2514 — o ponto de atenção no seletor (laboratório, sem sessão) @E1487", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("no modo Morador, o Proprietário mostra o ponto e a nota das candidaturas; o ativo, nunca", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`${LAB}?modo=morador&conta=dono&candidaturas=2&mensagens=5`);
+    await expect(page.getByTestId("mu-seletor-ponto-proprietario")).toBeVisible();
+    await expect(page.getByTestId("mu-seletor-ponto-morador")).toHaveCount(0);
+    await expect(page.getByTestId("mu-seletor-nota")).toHaveText(["2 candidaturas aguardando no modo Proprietário"]);
+  });
+
+  test("no modo Proprietário, o Morador mostra o ponto e a nota das mensagens (singular)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`${LAB}?modo=proprietario&conta=dono&candidaturas=2&mensagens=1`);
+    await expect(page.getByTestId("mu-seletor-ponto-morador")).toBeVisible();
+    await expect(page.getByTestId("mu-seletor-ponto-proprietario")).toHaveCount(0);
+    await expect(page.getByTestId("mu-seletor-nota")).toHaveText(["1 mensagem nova no modo Morador"]);
+  });
+
+  test("nada aguardando: nenhum ponto, nenhuma nota", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`${LAB}?modo=morador&conta=dono`);
+    await expect(page.getByTestId("mu-seletor-dica")).toBeVisible();
+    await expect(page.locator('[data-testid^="mu-seletor-ponto-"]')).toHaveCount(0);
+    await expect(page.getByTestId("mu-seletor-nota")).toHaveCount(0);
+  });
+});
+
+/** O espelho no Perfil: a etiqueta do modo e as linhas da reputação, sem zeros e sem "Identidade verificada". */
+async function conferirEspelho(page: Page, modo: "morador" | "proprietario") {
+  await page.goto(PERFIL, { waitUntil: "domcontentloaded" });
+  const etiqueta = page.getByTestId("perfil-etiqueta-modo");
+  await expect(etiqueta).toHaveText(modo === "morador" ? "Perfil · Morador" : "Perfil · Proprietário", { timeout: 30_000 });
+  const espelho = page.getByTestId("seu-perfil-publico");
+  await expect(espelho).toBeVisible({ timeout: 30_000 });
+  await expect(espelho.getByTestId("reputacao-selos")).toContainText("Membro desde", { timeout: 30_000 });
+  await expect(page.getByTestId("perfil-como-te-veem")).not.toContainText("Identidade verificada");
+  const numeros = espelho.getByTestId("reputacao-numeros");
+  if (await numeros.count()) {
+    await expect(numeros).toHaveAttribute("data-modo", modo);
+    await expect(numeros).not.toContainText(/(^|\s)0 (estadias|meses)/);
+    await expect(numeros).toContainText(/estadias? concluídas?/);
+    const meses = espelho.getByTestId("reputacao-meses");
+    if (await meses.count()) {
+      await expect(meses).toContainText(modo === "morador" ? /morados? pela Viva/ : /alugados? pela Viva/);
+      await meses.click();
+      await expect(espelho.getByTestId("reputacao-meses-detalhe")).toHaveText(/^\d+ dias? em \d+ estadias?$/);
+    }
+  } else {
+    // Sem estadias concluídas: nenhum número e nenhuma avaliação aparecem (nem como zero).
+    await expect(espelho.getByTestId("reputacao-avaliacoes")).toHaveCount(0);
+  }
+}
+
+test.describe("t2514 — a reputação e a etiqueta seguem o modo (proprietário) @E1487", () => {
+  test.use({ storageState: authFile("proprietario") });
+
+  test("390 px — trocar no menu muda a etiqueta e o espelho do Perfil; o ponto bate com o sino", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
+    for (const modo of ["morador", "proprietario"] as const) {
+      await trocarPapelPeloMenu(page, modo);
+      await conferirEspelho(page, modo);
+      // O ponto do papel inativo lê a rota do sino: a mesma conta, nunca outro número.
+      const sino = await page.evaluate(async () => (await (await fetch("/api/painel/avisos", { cache: "no-store" })).json()) as { aguardando?: { candidaturas: number; mensagensMorador: number } });
+      await abrirMenu(page);
+      const esperado = modo === "morador" ? sino.aguardando?.candidaturas ?? 0 : sino.aguardando?.mensagensMorador ?? 0;
+      const inativo = modo === "morador" ? "proprietario" : "morador";
+      if (esperado > 0) {
+        await expect(seletorDeModo(page).getByTestId(`mu-seletor-ponto-${inativo}`)).toBeVisible();
+        await expect(seletorDeModo(page).getByTestId("mu-seletor-nota")).toContainText(String(esperado));
+      } else {
+        await expect(seletorDeModo(page).locator('[data-testid^="mu-seletor-ponto-"]')).toHaveCount(0);
+      }
+      await painelDoMenu(page).getByTestId("mu-fechar").click();
+    }
+  });
+});
+
+test.describe("t2514 — a conta só de morador (inquilino) @E1487", () => {
+  test.use({ storageState: authFile("inquilino") });
+
+  test("o Perfil diz 'Perfil · Morador' e mostra a reputação de morador", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await conferirEspelho(page, "morador");
+  });
+});

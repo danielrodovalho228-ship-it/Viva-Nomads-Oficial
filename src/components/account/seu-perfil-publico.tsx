@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Star } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { LinhasDaReputacao } from "@/components/account/reputacao-do-modo";
 import { grafiaDaCidade } from "@/lib/cidades";
 import { meuPerfilPublico, type MeuPerfilPublico } from "@/lib/data/papeis-actions";
 
@@ -13,6 +13,8 @@ export const NUNCA_APARECE = "CPF ou CNPJ, telefone, e-mail, documentos e dados 
 /**
  * "Seu perfil público" (Prompt 43, item 2): mostra exatamente o que os outros veem — nome curto, foto, cidade, frase,
  * idiomas, avaliações e selos. Documentos, contatos e dados fiscais nunca aparecem.
+ * E1487-A (o trio): a reputação (números, avaliações recebidas, selos e "Membro desde") segue o modo ativo
+ * (LinhasDaReputacao); o resto é da pessoa, igual nos dois modos.
  */
 export function SeuPerfilPublico() {
   const [p, setP] = useState<MeuPerfilPublico | null | undefined>(undefined);
@@ -34,30 +36,15 @@ export function SeuPerfilPublico() {
         <div className="min-w-0">
           <p className="font-title text-lg font-semibold text-ink" data-testid="perfil-publico-nome">{p.nome}</p>
           {p.cidade && <p className="text-sm text-muted">{grafiaDaCidade(p.cidade)}</p>}
-          {p.desde && <p className="text-sm text-muted">Na Viva desde {new Date(p.desde).getFullYear()}</p>}
         </div>
       </div>
       {p.bio && <p className="mt-4 text-sm text-ink">{p.bio}</p>}
       <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
-        <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">Avaliações</dt>
-          <dd className="flex items-center gap-1 font-semibold text-ink">
-            {p.avaliacoes.n ? (
-              <>
-                <Star className="h-4 w-4" aria-hidden /> {p.avaliacoes.media.toLocaleString("pt-BR")} · {p.avaliacoes.n}
-              </>
-            ) : (
-              "Ainda sem avaliações"
-            )}
-          </dd>
-        </div>
+        {/* E1487-A (o trio): os números, as avaliações recebidas e os selos são os do MODO ATIVO (o mesmo do menu). */}
+        <LinhasDaReputacao />
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted">Idiomas que fala</dt>
           <dd className="text-right font-semibold text-ink">{p.idiomas.length ? p.idiomas.join(", ") : "Não informado"}</dd>
-        </div>
-        <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">Selos</dt>
-          <dd className="text-right font-semibold text-ink">{p.selos.length ? p.selos.join(" · ") : "Nenhum ainda"}</dd>
         </div>
       </dl>
       <p className="mt-4 text-sm text-muted" data-testid="perfil-publico-nunca">

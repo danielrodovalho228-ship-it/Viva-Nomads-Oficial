@@ -104,6 +104,8 @@ export function SeletorDeModoDoMenu({
             >
               <Icone />
               {o.rotulo}
+              {/* E1487-A (o trio, ponto 3): há algo aguardando no papel inativo (a nota diz o quê, por baixo). */}
+              {o.ponto && <span aria-hidden className={EST_SELETOR.ponto} data-testid={`mu-seletor-ponto-${o.papel}`} />}
             </button>
           );
         })}
@@ -129,6 +131,12 @@ export function SeletorDeModoDoMenu({
       <p className={EST_SELETOR.dica} data-testid="mu-seletor-dica" aria-live="polite">
         {seletor.dica}
       </p>
+      {seletor.notas.map((n) => (
+        <p key={n} className={EST_SELETOR.nota} data-testid="mu-seletor-nota">
+          <span aria-hidden className={EST_SELETOR.pontoDaNota} />
+          {n}
+        </p>
+      ))}
     </div>
   );
 }

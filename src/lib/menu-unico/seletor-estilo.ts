@@ -21,6 +21,12 @@ export const EST_SELETOR = {
   anunciar: "relative z-[2] flex min-w-0 flex-1 flex-col items-center justify-center whitespace-nowrap rounded-full text-center text-[11.8px] font-extrabold leading-[1.15]",
   // .hint: 11,8 px, linha 1,45, margem 8px 2px 0.
   dica: "mx-[2px] mt-2 text-[11.8px] leading-[1.45] text-[#5d7280]",
+  // E1487-A (o trio, ponto 3): o ponto do papel inativo — o verde do ponto de não lido do sino, no canto do botão (como
+  // um distintivo), para o nome do papel ficar centrado.
+  ponto: "absolute right-2.5 top-[2px] h-2 w-2 rounded-full bg-forest",
+  // A nota do que aguarda: a letra da linha de apoio, na cor da tinta, com o mesmo ponto à frente da primeira linha.
+  nota: "mx-[2px] mt-1 flex items-start gap-1.5 text-[11.8px] font-semibold leading-[1.45] text-ink",
+  pontoDaNota: "mt-[5px] h-2 w-2 shrink-0 rounded-full bg-forest",
   ativa: "text-white",
   outra: "text-[#5d7280]",
 } as const;

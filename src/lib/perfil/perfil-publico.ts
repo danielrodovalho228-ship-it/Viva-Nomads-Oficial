@@ -7,6 +7,7 @@
 import { guardContactInfo } from "../messages/contact-guard.ts";
 import { CONTATO_AVISO, contemContato } from "../pedidos/pedidos.ts";
 import { seloVinculoPublico } from "../vinculo/textos.ts";
+import { SELO_LINKEDIN_CONECTADO, SELO_TELEFONE_VERIFICADO } from "./reputacao-do-modo.ts";
 
 /**
  * "Maria Souza Lima" → "Maria L."; um nome só → ele mesmo; vazio → null. FONTE ÚNICA do nome abreviado (página pública,
@@ -106,9 +107,9 @@ export function validarCidade(texto: string): Validacao<string | null> {
 export function selosReais(p: { emailConfirmado?: boolean | null; telefoneVerificado?: boolean | null; linkedinConectado?: boolean | null; vinculoDominio?: string | null }): string[] {
   const s: string[] = [];
   if (p.emailConfirmado === true) s.push("E-mail confirmado");
-  if (p.telefoneVerificado === true) s.push("Telefone verificado");
+  if (p.telefoneVerificado === true) s.push(SELO_TELEFONE_VERIFICADO);
   // 63-B: só o selo (texto), nunca link, nome ou foto do LinkedIn. Não soma em ranking nem taxa.
-  if (p.linkedinConectado === true) s.push("LinkedIn conectado");
+  if (p.linkedinConectado === true) s.push(SELO_LINKEDIN_CONECTADO);
   // E174-B: "Vínculo profissional · <domínio>" — só o domínio confirmado, nunca o e-mail.
   const vinculo = seloVinculoPublico(p.vinculoDominio);
   if (vinculo) s.push(vinculo);

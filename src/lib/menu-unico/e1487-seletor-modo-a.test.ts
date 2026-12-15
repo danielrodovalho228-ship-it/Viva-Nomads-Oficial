@@ -147,7 +147,8 @@ test("E1487-A 1c. o seletor fica logo abaixo do cartão do perfil, com o desenho
 
 test("E1487-A 3. a troca grava o papel (usarPapel), fecha o menu e abre o Início do modo sem recarregar", () => {
   const casca = fonte("src/components/menu-unico/menu-unico-da-casca.tsx");
-  assert.match(casca, /const menu = menuUnico\(\{ \.\.\.conta, modo \}\)/, "o menu é o do modo");
+  // ASSERÇÃO ALTERADA (o trio, ponto 3): o menu do modo leva também o que aguarda (a loja do sino) para o ponto do seletor.
+  assert.match(casca, /const menu = menuUnico\(\{ \.\.\.conta, modo, aguardando: sino\.aguardando \}\)/, "o menu é o do modo");
   assert.match(casca, /const modoDaBarra: ModoDoMenu = barra\.papel \?\? "morador"/, "o modo do menu é o papel da barra e da faixa");
   assert.match(casca, /void troca\.trocar\(papel\)/);
   assert.match(casca, /window\.setTimeout\(\(\) => setAberto\(false\), DURACAO_TROCA_DE_MODO_MS\)/, "fecha o menu ao fim da transição");

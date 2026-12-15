@@ -32,7 +32,9 @@ test("o cartão do anúncio não confia na contagem crua do banco: usa a contage
 });
 
 test("a página pública segue contando a lista que ela mesma mostra", () => {
-  assert.match(pagina, /\$\{imoveis\.length\} \$\{imoveis\.length === 1 \? "imóvel" : "imóveis"\} na Viva/);
+  // ASSERÇÃO ALTERADA (E1487-A, o trio: cada frase é uma constante única): o texto sai de textoImoveisNaViva, e o número
+  // continua a ser o da lista que a página mostra.
+  assert.match(pagina, /texto: textoImoveisNaViva\(imoveis\.length\)/);
 });
 
 test("E631 (reprova de 06/11): se a contagem pública falha, o cartão NÃO cai na contagem crua do banco — some o número", () => {

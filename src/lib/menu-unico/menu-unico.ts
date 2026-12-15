@@ -46,6 +46,7 @@ import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "
 import { HREF_MINHAS_VERIFICACOES } from "../verificacoes/minhas-verificacoes.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 import { GRUPOS_DO_MENU, grupoNoModo, type ModoDoMenu } from "../../config/menu-por-papel.ts";
+import { notaDoPapelInativo, type AguardandoPorPapel } from "../perfil/reputacao-do-modo.ts";
 
 export type IconeMenuUnico =
   | "pedidosMoradia" | "ferramentas" | "editar" | "imoveis" | "favoritos" | "buscas" | "conta" | "anunciar" | "fale"
@@ -96,6 +97,8 @@ export interface ContaDoMenu {
    * os grupos desse modo mais os comuns, e traz o seletor de modo. Sem ele (os protótipos do laboratório), a lista inteira.
    */
   modo?: ModoDoMenu;
+  /** E1487-A (o trio, ponto 3): o que aguarda em cada papel (a loja do sino); o ponto do seletor lê daqui. */
+  aguardando?: AguardandoPorPapel | null;
 }
 
 /** Uma opção do seletor de modo (um papel da conta). */
@@ -104,6 +107,8 @@ export interface OpcaoDoSeletor {
   rotulo: string;
   icone: "casa" | "chave" | "avaliador";
   ativo: boolean;
+  /** E1487-A (o trio, ponto 3): no papel INATIVO, o ponto de atenção — há algo aguardando desse lado. */
+  ponto?: boolean;
 }
 
 /** O seletor de modo do topo do menu (mockup A): os papéis da conta e, para quem não anunciou, "Anunciar meu imóvel". */
@@ -113,6 +118,8 @@ export interface SeletorDeModo {
   anunciar: { rotulo: string; href: string } | null;
   /** A linha de apoio por baixo ("Vendo a Viva como…"). */
   dica: string;
+  /** E1487-A (o trio, ponto 3): a nota do que aguarda nos papéis inativos (os números do sino); vazia, nenhuma. */
+  notas: string[];
 }
 
 export interface MenuUnico {
@@ -352,7 +359,7 @@ export function menuUnico(c: ContaDoMenu): MenuUnico {
     .filter((i) => grupoNoModo(GRUPO_DO_ITEM[i.id] ?? "inicio", modo))
     // O Início do modo: o do parceiro é o topo do painel dele; os outros, o Início único.
     .map((i) => (i.id === "inicio" ? { ...i, href: INICIO_DO_MODO[modo] } : i));
-  return { perfil: D.verPerfil, itens: doModo, sair, versao: VERSAO_DA_VIVA, seletor: seletorDeModo(c, modo) };
+  return { perfil: D.verPerfil, itens: doModo, sair, versao: VERSAO_DA_VIVA, seletor: seletorDeModo(c, modo, c.aguardando) };
 }
 
 /** O grupo de cada item do menu (as chaves de GRUPOS_DO_MENU). A porta da equipe e o "Anuncie" são comuns (o Início). */
@@ -398,11 +405,19 @@ export const DICAS_DO_MODO: Record<ModoDoMenu, string> = {
 };
 
 /** O seletor de modo (mockup A): Morador, Proprietário (ou "Anunciar meu imóvel") e, com a parceria aprovada, Avaliador. */
-export function seletorDeModo(c: ContaDoMenu, modo: ModoDoMenu = modoDoMenu(c)): SeletorDeModo {
-  const opcoes: OpcaoDoSeletor[] = [{ papel: "morador", rotulo: "Morador", icone: "casa", ativo: modo === "morador" }];
-  if (c.proprietario) opcoes.push({ papel: "proprietario", rotulo: "Proprietário", icone: "chave", ativo: modo === "proprietario" });
-  if (c.avaliador) opcoes.push({ papel: "parceiro", rotulo: "Avaliador", icone: "avaliador", ativo: modo === "parceiro" });
-  return { opcoes, anunciar: c.proprietario ? null : { ...ANUNCIAR_DO_SELETOR }, dica: DICAS_DO_MODO[modo] };
+export function seletorDeModo(c: ContaDoMenu, modo: ModoDoMenu = modoDoMenu(c), aguardando?: AguardandoPorPapel | null): SeletorDeModo {
+  const base: OpcaoDoSeletor[] = [{ papel: "morador", rotulo: "Morador", icone: "casa", ativo: modo === "morador" }];
+  if (c.proprietario) base.push({ papel: "proprietario", rotulo: "Proprietário", icone: "chave", ativo: modo === "proprietario" });
+  if (c.avaliador) base.push({ papel: "parceiro", rotulo: "Avaliador", icone: "avaliador", ativo: modo === "parceiro" });
+  // O ponto só no papel inativo, e só com a nota do que aguarda (a mesma fonte do sino): nunca um ponto sem número.
+  const notas: string[] = [];
+  const opcoes = base.map((o) => {
+    const nota = o.ativo ? null : notaDoPapelInativo(o.papel, aguardando);
+    if (!nota) return o;
+    notas.push(nota);
+    return { ...o, ponto: true };
+  });
+  return { opcoes, anunciar: c.proprietario ? null : { ...ANUNCIAR_DO_SELETOR }, dica: DICAS_DO_MODO[modo], notas };
 }
 
 /** O menu de quem não entrou, com "Entrar ou criar conta" embaixo (o mockup de 12/12 não o redesenha: muda só o estilo). */

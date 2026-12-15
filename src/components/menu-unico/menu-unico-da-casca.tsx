@@ -63,7 +63,8 @@ export function MenuUnicoDaCasca({
   const [grupo, setGrupo] = useState<string | null>(null);
   const abrir = useRef<HTMLButtonElement>(null);
   const fechar = useRef<HTMLButtonElement>(null);
-  const avisos = useAvisos().naoLidas;
+  const sino = useAvisos();
+  const avisos = sino.naoLidas;
   // E1489: a página declarou a sua busca (src/lib/busca-propria.ts) — a faixa fica sem a dela. Nada de endereços aqui.
   const semBusca = useHaBuscaPropria();
 
@@ -119,7 +120,8 @@ export function MenuUnicoDaCasca({
     void troca.trocar(papel);
     window.setTimeout(() => setAberto(false), DURACAO_TROCA_DE_MODO_MS);
   };
-  const menu = menuUnico({ ...conta, modo });
+  // E1487-A (o trio, ponto 3): o ponto do papel inativo lê a MESMA loja do sino (nunca outro número).
+  const menu = menuUnico({ ...conta, modo, aguardando: sino.aguardando });
   // MU-3 (decisão do Gerente, fatia B): dentro do app, a versão dele (o User-Agent); no servidor e na hidratação, a do site.
   const versao = useSyncExternalStore(
     semAssinatura,

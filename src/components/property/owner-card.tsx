@@ -29,6 +29,7 @@ import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
+import { textoEstadiasConcluidas, textoImoveisNaViva } from "@/lib/perfil/reputacao-do-modo";
 
 function AvatarDono({ nome, foto }: { nome: string; foto: string | null | undefined }) {
   return foto ? (
@@ -97,8 +98,8 @@ export function OwnerCard({
         reputacao: todas.length ? { media, n: todas.length, href: `/proprietario/${p.id}#avaliacoes` } : null,
         tempoNaViva: tempoNaVivaLabel(p.desde, hoje),
         fatos: [
-          { icone: Building2, texto: `${p.imoveis.length} imóveis na Viva` },
-          { icone: UserRound, texto: `${p.estadiasConcluidas} estadias concluídas` },
+          { icone: Building2, texto: textoImoveisNaViva(p.imoveis.length) },
+          { icone: UserRound, texto: textoEstadiasConcluidas(p.estadiasConcluidas) },
           { icone: Clock, texto: respostaExemploLabel(p.respostaHoras), testid: "proprietario-resposta" },
           { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },
         ],
@@ -115,8 +116,8 @@ export function OwnerCard({
       const desdeTxt = desdeLabel(desde);
       if (desdeTxt) fatos.push({ icone: Handshake, texto: desdeTxt });
       if (proprietario) {
-        if (proprietario.imoveisAtivos != null) fatos.push({ icone: Building2, texto: `${proprietario.imoveisAtivos} ${proprietario.imoveisAtivos === 1 ? "imóvel" : "imóveis"} na Viva` });
-        fatos.push({ icone: UserRound, texto: `${proprietario.estadiasConcluidas} ${proprietario.estadiasConcluidas === 1 ? "estadia concluída" : "estadias concluídas"}` });
+        if (proprietario.imoveisAtivos != null) fatos.push({ icone: Building2, texto: textoImoveisNaViva(proprietario.imoveisAtivos) });
+        fatos.push({ icone: UserRound, texto: textoEstadiasConcluidas(proprietario.estadiasConcluidas) });
         fatos.push(
           proprietario.resposta
             ? { icone: Clock, texto: `Responde ${proprietario.resposta.taxa}% das conversas, ${proprietario.resposta.tempo}`, testid: "proprietario-resposta" }

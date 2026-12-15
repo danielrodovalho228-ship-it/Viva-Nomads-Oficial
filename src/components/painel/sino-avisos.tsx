@@ -12,6 +12,7 @@ import { useAuthStore } from "@/lib/store";
 import { salvarModo } from "@/lib/salvar-modo";
 import { rotuloDoPapelDoItem, trocaAoAbrir } from "@/lib/menu-unico/modo-do-item";
 import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, criticosDoModo, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
+import { NADA_AGUARDANDO, type AguardandoPorPapel } from "@/lib/perfil/reputacao-do-modo";
 
 /*
   E444 itens 3 e 4 — o sino dos topos (computador e celular) e a faixa de crítico. Uma leitura só para os dois sinos e a
@@ -23,17 +24,25 @@ interface EstadoAvisos {
   maiorPrioridade: PrioridadeAviso | null;
   recentes: AvisoTela[];
   criticos: AvisoTela[];
+  /** E1487-A (o trio, ponto 3): o que aguarda em cada papel — o ponto do seletor do menu lê daqui (a fonte do sino). */
+  aguardando: AguardandoPorPapel;
   falhou: boolean;
   lido: boolean;
 }
 
-const INICIAL: EstadoAvisos = { naoLidas: 0, maiorPrioridade: null, recentes: [], criticos: [], falhou: false, lido: false };
+const INICIAL: EstadoAvisos = { naoLidas: 0, maiorPrioridade: null, recentes: [], criticos: [], aguardando: NADA_AGUARDANDO, falhou: false, lido: false };
 let estado = INICIAL;
 const ouvintes = new Set<() => void>();
 let emCurso: Promise<void> | null = null;
 // E533: muda a cada marcação na tela — uma leitura que começou antes não sobrescreve o que acabou de ser marcado.
 let versao = 0;
 let pararGlobal = () => {};
+
+function normalizarAguardando(a: unknown): AguardandoPorPapel {
+  const o = (a && typeof a === "object" ? a : {}) as Partial<Record<keyof AguardandoPorPapel, unknown>>;
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  return { candidaturas: n(o.candidaturas), mensagensMorador: n(o.mensagensMorador) };
+}
 
 function publicar(novo: EstadoAvisos) {
   estado = novo;
@@ -54,6 +63,7 @@ export function lerAvisos(): Promise<void> {
         maiorPrioridade: j.maiorPrioridade ?? null,
         recentes: Array.isArray(j.recentes) ? j.recentes : [],
         criticos: Array.isArray(j.criticos) ? j.criticos : [],
+        aguardando: normalizarAguardando(j.aguardando),
         falhou: false,
         lido: true,
       });
@@ -137,7 +147,7 @@ export function marcarTodosLidos(): Promise<boolean> {
   versao++;
   const agora = new Date().toISOString();
   const marca = (x: AvisoTela) => (x.lido_em ? x : { ...x, lido_em: agora });
-  publicar({ ...estado, naoLidas: 0, recentes: estado.recentes.map(marca), criticos: estado.criticos.map(marca) });
+  publicar({ ...estado, naoLidas: 0, aguardando: NADA_AGUARDANDO, recentes: estado.recentes.map(marca), criticos: estado.criticos.map(marca) });
   return fetch(ROTA_AVISOS, {
     method: "POST",
     credentials: "same-origin",
