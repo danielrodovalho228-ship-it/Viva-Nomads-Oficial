@@ -197,15 +197,32 @@ export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprieta
 /**
  * Cura do LC-3 (Pista 4, 15/12; diagnóstico 7751216726): a conta de teste `proprietario` é PARTILHADA por todas as specs da
  * prévia (o t40 e o t8 abrem o Início do dono e procuram o `inicio-dono-principal`). Uma spec que troque o modo dela tem de
- * a deixar como a encontrou: grava o modo proprietário (a mesma troca do menu, que grava o papel no perfil) e prova-o
- * recarregando o Início — só o Início do DONO tem o `inicio-dono-principal`. Para usar num `afterEach`.
+ * a deixar como a encontrou. Para usar num `afterEach`.
+ * Vai pela lista "Como você usa a Viva" da Conta, que lê o papel GRAVADO no perfil, e não pelo seletor do menu: depois de uma
+ * tela do dono, o seletor pode já marcar o proprietário (a área da tela manda) com o morador ainda gravado, e então não haveria
+ * nada a tocar (1.ª corrida da prévia na 89eee909a, t2513:82). A volta é provada no Início recarregado: só o Início do DONO
+ * tem o `inicio-dono-principal`; se não aparecer, a tentativa seguinte grava o morador e depois o proprietário.
  */
 export async function reporModoProprietario(p: Page): Promise<void> {
-  await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
-  await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
-  await trocarPapelPeloMenu(p, "proprietario");
-  await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
-  await expect(p.getByTestId("inicio-dono-principal"), "a conta proprietario volta ao modo proprietário").toBeVisible({ timeout: 30_000 });
+  const usarPapel = async (papel: "morador" | "proprietario") => {
+    await p.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
+    const lista = p.getByTestId("seus-papeis").filter({ visible: true });
+    const usar = lista.getByTestId(`usar-papel-${papel}`);
+    await expect(usar.or(lista.getByTestId(`papel-em-uso-${papel}`))).toBeVisible({ timeout: 15_000 });
+    if (!(await usar.count())) return false;
+    await usar.click();
+    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 15_000 });
+    return true;
+  };
+  let tentativa = 0;
+  await expect(async () => {
+    // O "Em uso" da Conta é o do cliente: se na tentativa anterior ele já marcava o proprietário sem o Início do dono, grava
+    // o morador e depois o proprietário — as duas trocas passam pelo servidor (usarPapel).
+    if (tentativa++ > 0) await usarPapel("morador");
+    await usarPapel("proprietario");
+    await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
+    await expect(p.getByTestId("inicio-dono-principal"), "a conta proprietario volta ao modo proprietário").toBeVisible({ timeout: 15_000 });
+  }).toPass({ timeout: 120_000 });
 }
 
 /**
