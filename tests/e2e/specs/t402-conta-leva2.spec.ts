@@ -140,7 +140,10 @@ test.describe("T402 — Conta leva 2: E68, E69, E70, E71, E75, E76", () => {
     await p.getByTestId("conta-menu").getByRole("link", { name: /Notificações/ }).click();
     // E176 (parte 2): Notificações é a página única do sino, na casca da Conta.
     await p.waitForURL("**/dashboard/notificacoes");
-    await p.getByTestId("conta-voltar").click();
+    // Asserção alterada (E1427 produção, #4744, tela 11 do mapa do menu): Notificações tem agora a cabeça do mockup, com
+    // o "← Conta" (conta-voltar-menu) no lugar do "‹" do celular (conta-voltar). Mesma prova: o voltar leva à Conta.
+    await expect(p.getByTestId("conta-voltar-menu").filter({ visible: true })).toHaveAttribute("href", "/dashboard/conta");
+    await p.getByTestId("conta-voltar-menu").filter({ visible: true }).click();
     await p.waitForURL((u) => u.pathname === "/dashboard/conta");
     // Aberta direto (sem histórico do site): o voltar vai para a Conta.
     const q = await abrir(browser, 390, "/dashboard/conta/dados");
