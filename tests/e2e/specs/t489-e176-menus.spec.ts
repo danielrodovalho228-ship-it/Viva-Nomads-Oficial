@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirConfiguracoes, abrirConta, abrirGrupo, abrirMenu, barraDoPapel, destinoDoMenu, faixa, painelDoMenu, trocarPapelPeloMenu, INICIO } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, abrirGrupo, abrirMenu, barraDoPapel, destinoDoMenu, faixa, painelDoMenu, trocarPapelPeloMenu, INICIO, esperarInicioDoPapel } from "../fixtures/menu-unico";
 
 // E563: "Planos" só aparece com a página de preços religada (NEXT_PUBLIC_PRECOS_VISIVEL=1).
 // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
@@ -29,8 +29,8 @@ const dono = { email: `dono.t489.${sufixo}@lab.vivanomads.test`, nome: "Dora Men
 const morador = { email: `morador.t489.${sufixo}@lab.vivanomads.test`, nome: "Mara Menus", role: "tenant" as const };
 const ids: Record<string, string> = {};
 const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
-// Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) 6 abas com "Chat" e "Conta"; agora as 5 de trabalho.
-const MORADOR_BAIXO = MORADOR_5;
+// E1495: as abas da conta com imóvel (abas-painel.ts, ABAS_PROPRIETARIO), as mesmas em qualquer modo e página.
+const DONO_BAIXO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 
 // A troca de modo salva e recarrega o painel (E190): a leitura da barra no meio da recarga volta vazia e o poll tenta de novo.
 const barra = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
@@ -134,21 +134,25 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
   // tela Conta e a volta ao painel a partir da /buscar é o "Início" da barra de baixo (o antigo "Meu painel" do ☰).
   // Asserção alterada (E1427, menu único, Daniel 11/12): a troca de modo é pelo ≡ (Conta → "Como você usa a Viva"); com
   // sessão a /buscar mostra a faixa do menu único, não o topo público.
+  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): as abas de trabalho são as da CONTA (a Dora
+  // tem imóvel: as do proprietário) e não mudam com o modo nem com a página; o modo morador persiste no Início. Antes: a
+  // barra trocava para as 5 do morador (MORADOR_5) e ficava assim na /buscar e de volta ao Início.
   test("390 px — papel persiste: o dono em modo morador vai à /buscar e volta pelo Início da barra de baixo ainda morador", async ({ browser }) => {
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
     const rotulos = async () => (await barra(p).locator("[data-rotulo]").allInnerTexts().catch(() => [] as string[])).map((t) => t.trim());
     await trocarPapelPeloMenu(p, "morador");
-    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
+    await esperarInicioDoPapel(p, "morador");
+    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(DONO_BAIXO);
     await p.goto("/buscar", { waitUntil: "networkidle" });
     // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1461) o topo público; com sessão a /buscar tem a faixa.
     await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("topo-publico")).toHaveCount(0);
-    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
+    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(DONO_BAIXO);
     await barra(p).getByRole("link", { name: "Início" }).click();
-    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
+    await esperarInicioDoPapel(p, "morador");
+    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(DONO_BAIXO);
     await p.screenshot({ path: `${SAIDA}/t489-papel-persiste-390.png` });
     await p.context().close();
   });
