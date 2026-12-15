@@ -2281,3 +2281,14 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - as portas no computador que ficam sem acesso: "Como você usa a Viva", Avaliações e Pagamentos.
 
 **CI:** o `lab-critico` de `304badc17` falhou (t280:97 e t402:136, mais um flaky na t2157). `32f814933` muda essas asserções; fica com a Pista 3.
+
+## #4806 remordida do CC-2 em `e4c99b3ef`: DEFEITO (comentário 7738732543)
+
+- A cabeça só acrescenta testes. O unitário dá 10/10. A regra geométrica da t2520, copiada para o navegador a 1280, passa sem mutante.
+- **Mutantes:**
+  - mortos: o MA, o MA2 e o MA3 pelo unitário, o MA4 (no `layout.tsx`) pelo unitário, e o MA7 (coluna à direita) pelos dois;
+  - **o MA6 sobrevive**: uma lista de secções em `dashboard-shell.tsx`, desenhada à esquerda (x=32), passa no unitário e na regra geométrica, que só olha dentro de `[data-conta-casca]`;
+  - o MA5 sobrevive, menor: um componente importado pela casca, com as ligações por baixo do título.
+- **CC-2b (bloqueia):** a regra sobre a página inteira, sem o `header` nem o painel do menu, mais uma trava de código na `dashboard-shell` e no `layout.tsx`.
+- **CC-2c (menor):** a trava de código não segue os imports.
+- O CC-1 segue com o coordenador.
