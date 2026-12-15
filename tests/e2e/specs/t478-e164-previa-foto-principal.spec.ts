@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso } from "../fixtures/cadastro";
+import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso, preencherEnderecoLab } from "../fixtures/cadastro";
 
 /*
   T478 — E164 (QA ao vivo do Muse, 25/10): no Passo 2, a "Visualização do anúncio" mostrava a foto sinalizada e NÃO
@@ -85,6 +85,10 @@ test.describe("T478 — E164: a prévia nunca mostra a foto sinalizada pendente 
     // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
     await p.getByTestId("v2-tipo-apartamento").click();
     await p.getByTestId("cadastro-continuar").click();
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+    await noPasso(p, "endereco");
+    await preencherEnderecoLab(p);
+    await p.getByTestId("cadastro-continuar").click();
     await noPasso(p, "fotos");
 
     // 1. Só a foto sinalizada: o selo diz que ela não pode ser a principal; a prévia fica sem foto.
@@ -125,6 +129,10 @@ test.describe("T478 — E164: a prévia nunca mostra a foto sinalizada pendente 
     await abrirCadastroNovo(p);
     // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
     await p.getByTestId("v2-tipo-apartamento").click();
+    await p.getByTestId("cadastro-continuar").click();
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+    await noPasso(p, "endereco");
+    await preencherEnderecoLab(p);
     await p.getByTestId("cadastro-continuar").click();
     await noPasso(p, "fotos");
     await enviar(p, [PRINT, FOTOS_TESTE_MINIMO[0]]);

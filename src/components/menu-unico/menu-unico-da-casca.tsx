@@ -31,7 +31,7 @@ export function MenuUnicoDaCasca({
   conta,
   titulo,
   contagens,
-  world,
+  proprietario,
   comContrato,
   badges,
   className,
@@ -43,8 +43,11 @@ export function MenuUnicoDaCasca({
   titulo: string;
   /** Os números que a casca já lê (mensagens, propostas, contratos…). Os avisos vêm do sino. */
   contagens: Partial<Record<ContadorMenu, number>>;
-  /** E1488: o modo de onde a faixa tira as abas de trabalho (o mesmo `world` da barra de baixo). */
-  world: "tenant" | "owner";
+  /**
+   * E1495: a conta é de proprietário para as abas de trabalho (a casca dá o que já leu; sem ele, a faixa lê sozinha). As
+   * abas são as da conta, nunca as do modo nem as da página.
+   */
+  proprietario?: boolean;
   /** E1488: o mesmo `comContrato` e os mesmos números que a casca dá à barra de baixo (as abas são as mesmas). */
   comContrato?: boolean;
   badges?: Partial<Record<NonNullable<MobileTab["badge"]>, number>>;
@@ -53,7 +56,8 @@ export function MenuUnicoDaCasca({
   const pathname = usePathname();
   // E1488 (coordenador, 14/12): as 5 abas de trabalho do papel ativo na faixa do computador — a MESMA lista da barra de
   // baixo do celular (um hook só, que lê abas-painel.ts). Nenhum nome é escrito aqui.
-  const barra = useBarraDoPapel(world, comContrato);
+  // E1495: o conjunto é o da conta (tem imóvel → proprietário), o mesmo dado do grupo «Meus imóveis» deste menu.
+  const barra = useBarraDoPapel(proprietario, comContrato);
   const abas = barra.user && barra.papel ? barra.paraAsPecas(barra.tabs, badges) : undefined;
   // A seção visível do painel do parceiro (a mesma régua da barra de baixo): dá o nome da tela à faixa.
   const secao = useSecaoAncora(ANCORAS_PARCEIRO?.rota ?? "", ANCORAS_PARCEIRO?.ids ?? [], pathname);

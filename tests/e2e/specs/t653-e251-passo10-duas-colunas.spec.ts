@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { abrirSecoesPasso10, noPasso } from "../fixtures/cadastro";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -141,21 +141,15 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem acordeão nem estado por seção
     // (data-aberta, data-estado, sinal-falta/sinal-a-confirmar) — os blocos chegam todos à vista, sem toque; o que
     // segura a publicação está na lista do que falta.
-    for (const bloco of ["v2-revisao-operacao", "v2-identidade-revisao", "revisao-documento", "v2-revisao-declaracoes"]) await expect(lista.getByTestId(bloco), bloco).toBeVisible();
+    // Asserção alterada (E1436 fatia 1, 12/12): quem opera, a identidade, o documento e as declarações saem da revisão
+    // para a etapa 9, Documentos e confiança (conferidos lá, no fim deste teste); a revisão não os repete.
+    for (const bloco of ["v2-revisao-operacao", "v2-identidade-revisao", "revisao-documento", "v2-revisao-declaracoes"]) await expect(lista.getByTestId(bloco), bloco).toHaveCount(0);
     await expect(lista.locator("[data-aberta]")).toHaveCount(0);
     // (b) A identidade nunca aparece como "falta": fora da lista do que falta, e o estado em tom neutro (sem vermelho).
     const falta = lista.getByTestId("v2-revisao-falta");
     await expect(falta).not.toContainText(/identidade/i);
-    const identidade = lista.getByTestId("v2-identidade-revisao");
-    for (const el of [identidade.locator("h2"), identidade.locator("p")]) {
-      const cor = await el.evaluate((e) => getComputedStyle(e).color);
-      const [r, g, b] = cor.match(/\d+/g)!.map(Number);
-      expect(r - Math.min(g, b), `identidade sem tom de erro (${cor})`).toBeLessThan(40);
-    }
     // O documento (aprovado) não está na lista do que falta.
     await expect(falta).not.toContainText("Documento do imóvel");
-    // As declarações à vista sem abrir nada.
-    await expect(lista.getByTestId("v2-declaracao-iptu")).toBeVisible();
     await p.screenshot({ path: `${SAIDA}/t653-revisao-1280.png` });
     // Com o aceite, o Publicar libera e o motivo some.
     await aceitarTermoIaSePreciso(p);
@@ -230,20 +224,28 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     const publicar = p.getByTestId("assistente-rodape").getByTestId("publicar-anuncio");
     const motivo = p.getByTestId("v2-publicar-motivo-rodape");
     const falta = p.getByTestId("v2-revisao-falta");
-    await abrirSecoesPasso10(p, ["declaracoes"]);
+    // Asserção alterada (E1436 fatia 1, 12/12): as declarações moram na etapa 9, Documentos e confiança. Resolve-se lá
+    // (pelo índice do topo, sem recarregar; a revisão não tem "Voltar") e o "Continuar" traz de volta; na revisão o item
+    // fica no grupo do Passo 9.
+    const declaracoesNaEtapa9 = async (resposta: "convencao-no" | "convencao-unknown") => {
+      await p.getByTestId("v2-topo-passo-9").click();
+      await noPasso(p, "documentos", 30_000);
+      await abrirSecoesPasso10(p, ["declaracoes"]);
+      await p.getByTestId("v2-revisao-declaracoes").getByTestId(resposta).click();
+      await p.getByTestId("cadastro-continuar").click();
+      await noPasso(p, "revisao", 30_000);
+    };
     // Convenção "Não": trava, com o motivo das declarações.
-    await p.getByTestId("v2-revisao-declaracoes").getByTestId("convencao-no").click();
+    await declaracoesNaEtapa9("convencao-no");
     await expect(publicar).toBeDisabled();
     // E260 (b): o motivo aponta para a lista (sem repetir o item); a lista diz qual é.
-    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem estado por seção
-    // (data-estado) — as declarações são item da lista, no grupo do Passo 10.
     // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
     await expect(motivo).toHaveText(/^Resolva (?:o item|os \d+ itens) acima para publicar\.$/);
     await expect(motivo).not.toContainText("Declarações");
-    await expect(falta.getByTestId("v2-revisao-passo-10")).toContainText("Declarações do imóvel (IPTU, água, luz e gás)");
+    await expect(falta.getByTestId("v2-revisao-passo-9")).toContainText("Declarações do imóvel (IPTU, água, luz e gás)");
     await p.screenshot({ path: `${SAIDA}/t653-convencao-nao-1280.png` });
     // "Não sei": publica com pendência.
-    await p.getByTestId("v2-revisao-declaracoes").getByTestId("convencao-unknown").click();
+    await declaracoesNaEtapa9("convencao-unknown");
     await expect(publicar).toBeEnabled({ timeout: 10_000 });
     await expect(falta).not.toContainText("Declarações do imóvel");
     // Sem os 12 itens do essencial: trava, e o motivo leva ao padrão mínimo.
@@ -256,12 +258,14 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await expect(motivo).toHaveText(/^Resolva (?:o item|os \d+ itens) acima para publicar\.$/);
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem data-itens/data-ok — o padrão
     // mínimo é um item do grupo do Passo 5 (Comodidades), com o "Resolver" que leva ao passo.
-    const comodidades = falta.getByTestId("v2-revisao-passo-5");
+    // Asserção alterada (E1436 fatia 1, 12/12): Detalhes e comodidades são o Passo 4 (id "detalhes").
+    const comodidades = falta.getByTestId("v2-revisao-passo-4");
     await expect(comodidades).toContainText("Padrão mínimo da Viva confirmado");
     await p.screenshot({ path: `${SAIDA}/t653-sem-essencial-1280.png` });
     // 5. O que falta leva ao passo dele (antes, E251 b: o "Editar" do grupo feito levava ao Passo 8).
-    await comodidades.getByTestId("conferencia-resolver-comodidades").click();
-    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^5 de 10 · /, { timeout: 15_000 });
+    await comodidades.getByTestId("conferencia-resolver-detalhes").click();
+    // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: Detalhes e comodidades são a Etapa 4.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 4 de 10 · /, { timeout: 15_000 });
     await p.context().close();
   });
 

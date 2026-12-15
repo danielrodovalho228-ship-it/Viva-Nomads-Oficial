@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2500 — menu, tela 13 (mockup menu-destinos-celular.html, ramo mockups, aprovado pelo Daniel): Conta › Dados fiscais.
+  T2503 — menu, tela 13 (mockup menu-destinos-celular.html, ramo mockups, aprovado pelo Daniel): Conta › Dados fiscais.
   Uma pessoa física com o CPF gravado vê o tipo, o CPF só com o miolo (nunca inteiro), o endereço do recibo (o do imóvel)
   e o cartão do recibo; o botão leva ao formulário do documento em Meus dados. Uma conta sem documento vê "Por informar"
   com o caminho para preencher. A 390 e a 1280 px, sem estouro horizontal. Unitários:
@@ -10,8 +10,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const comCpf = { email: `fiscal.t2500.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
-const semCpf = { email: `semdoc.t2500.${sufixo}@lab.vivanomads.test`, nome: "Ana Ribeiro", role: "tenant" as const };
+const comCpf = { email: `fiscal.t2503.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
+const semCpf = { email: `semdoc.t2503.${sufixo}@lab.vivanomads.test`, nome: "Ana Ribeiro", role: "tenant" as const };
 const ids: { comCpf?: string; semCpf?: string } = {};
 const CAPTURAS = process.env.CAPTURAS_MENU;
 
@@ -32,7 +32,7 @@ async function semEstouro(p: Page) {
   expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 }
 
-test.describe("T2500 — menu tela 13: Dados fiscais", () => {
+test.describe("T2503 — menu tela 13: Dados fiscais", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 

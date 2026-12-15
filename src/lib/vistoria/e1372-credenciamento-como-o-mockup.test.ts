@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { APOIO_PASSO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO } from "./telas-exibicao.ts";
+import { APOIO_PASSO, complementoPassoIdentidade, NOTA_JA_PARCEIRO, NOTA_SO_CNPJ, NOTA_PEDIDO_UNICO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO } from "./telas-exibicao.ts";
 import { EST } from "./credenciamento-estilo.ts";
 
 const ler = (rel: string) => fonteSemComentarios(readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8"));
@@ -151,9 +151,14 @@ test("E1372 pedido: requisitos em lista com marcas, nota do pedido único, dados
   // Nota: quem ainda não é parceiro lê "Um só pedido" (no computador já está no topo); quem já é, a sua frase.
   assert.match(form, /\{parc \? \(\s*<p className=\{EST\.nota\}>\{NOTA_JA_PARCEIRO\}<\/p>\s*\) : \(\s*<p className=\{`\$\{EST\.nota\} lg:hidden`\}>\s*<b>\{NOTA_PEDIDO_UNICO\.forte\}<\/b>\s*\{NOTA_PEDIDO_UNICO\.resto\}/);
   // Dados de parceiro: título do cartão, rótulo e campo do mockup, a nota do CNPJ como linha com o "i" (os testids ficam).
-  assert.match(form, /<fieldset className=\{EST\.dadosParceiro\} data-testid="credenciamento-dados-parceiro">\s*<legend className=\{EST\.cartaoTitulo\}>Seus dados de parceiro<\/legend>/);
+  // Asserção alterada (E1372 D5): o título é um h2, como no mockup (antes, uma legend); o grupo continua a ter nome
+  // para o leitor de ecrã, pelo aria-labelledby.
+  assert.match(form, /<fieldset className=\{EST\.dadosParceiro\} data-testid="credenciamento-dados-parceiro" aria-labelledby="credenciamento-dados-parceiro-titulo">\s*<h2 id="credenciamento-dados-parceiro-titulo" className=\{EST\.cartaoTitulo\}>Seus dados de parceiro<\/h2>/);
+  assert.doesNotMatch(form, /<legend/);
   assert.match(form, /<label className=\{EST\.rotulo\}>\s*Nome público \(o seu ou o da empresa\)\s*<input name="nome" required className=\{EST\.campo\} \/>/);
-  assert.match(form, /<div className=\{EST\.linhaInfo\} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">\s*<DesenhoInfo \/>\s*<p className=\{EST\.linhaInfoTexto\}>\{MSG_SO_CNPJ\}<\/p>/);
+  // Asserção alterada (E1372 D2): a nota diz o texto do mockup (NOTA_SO_CNPJ); a recusa que a esconde (E1152) vai no
+  // data-nota-da-recusa, e continua a ser a da fonte (MSG_SO_CNPJ).
+  assert.match(form, /<div className=\{EST\.linhaInfo\} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento" data-nota-da-recusa=\{MSG_SO_CNPJ\}>\s*<DesenhoInfo \/>\s*<p className=\{EST\.linhaInfoTexto\}>\{NOTA_SO_CNPJ\}<\/p>/);
   // Os outros campos do pedido seguem com o rótulo e o campo do mockup.
   for (const nome of ["documento", "cidade", "experienciaLink"]) assert.match(form, new RegExp(`<input name="${nome}"[^>]*className=\\{EST\\.campo\\}`), nome);
   assert.match(form, /<textarea name="relacoes" rows=\{3\} className=\{EST\.campo\} \/>/);
@@ -172,4 +177,17 @@ test("E1372 passos: desenho, medalhão com o número, frase de apoio; o passo 1 
   // O cartão dos passos é o do mockup, nos dois ramos (pedido e credenciado).
   const passos = PAGINA.slice(PAGINA.indexOf("function PassosCredenciamento("), PAGINA.indexOf("function ItemPedido("));
   assert.match(passos, /<section className=\{`\$\{EST\.cartao\} \$\{className \?\? ""\}`\}>\s*<h2 className=\{EST\.cartaoTitulo\}>Os passos do credenciamento<\/h2>/);
+});
+
+test("E1372 D1: a pílula do passo 1, com a verificação ainda por abrir, diz o texto do mockup", () => {
+  assert.equal(complementoPassoIdentidade("em_breve"), "Na ativação · abre perto do lançamento");
+  assert.equal(complementoPassoIdentidade("conferida_equipe"), "Na ativação · abre perto do lançamento");
+  // Os outros estados não estão no mockup e ficam como estavam.
+  assert.equal(complementoPassoIdentidade("simulavel"), "Na ativação");
+  assert.equal(complementoPassoIdentidade("indisponivel"), "não conferida agora");
+  assert.equal(complementoPassoIdentidade("confirmada"), null);
+});
+
+test("E1372 D2: a nota do CNPJ, sob \"Nome público\", diz o texto do mockup, sem a orientação a mais", () => {
+  assert.equal(NOTA_SO_CNPJ, "A Viva só trabalha com parceiros que têm CNPJ, em qualquer categoria. O CPF não é aceito.");
 });

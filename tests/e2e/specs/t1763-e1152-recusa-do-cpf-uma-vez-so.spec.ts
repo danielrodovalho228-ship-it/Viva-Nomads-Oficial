@@ -13,6 +13,8 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo
 */
 const SAIDA = "tests/laboratorio/saida";
 const REGRA = "A Viva só trabalha com parceiros que têm CNPJ, em qualquer categoria. O CPF não é aceito: abra o seu CNPJ (MEI, onde a atividade permite) e cadastre a empresa.";
+// E1372 D2: a nota fixa diz a regra com as palavras do mockup; a recusa do CPF continua a ser a REGRA, e esconde a nota.
+const NOTA = "A Viva só trabalha com parceiros que têm CNPJ, em qualquer categoria. O CPF não é aceito.";
 const CPF = "529.982.247-25";
 const CNPJ_INVALIDO = "11.111.111/1111-11";
 const senha = novaSenha();
@@ -51,10 +53,9 @@ test.describe("T1763 — E1152: a recusa do CPF no credenciamento é a frase da 
       const page = await candidato(browser, largura);
       const painel = page.getByTestId("credenciamento-form");
       const nota = painel.getByTestId("credenciamento-so-cnpj");
-      // Antes de enviar: a nota está lá, uma vez.
+      // Antes de enviar: a nota está lá, com as palavras do mockup (E1372 D2).
       await expect(nota).toBeVisible();
-      await expect(nota).toHaveText(REGRA);
-      expect(await regraVisivel(page)).toBe(1);
+      await expect(nota).toHaveText(NOTA);
 
       await preencher(page, CPF);
       const recusa = page.getByTestId("campo-erro-documento");
@@ -87,7 +88,7 @@ test.describe("T1763 — E1152: a recusa do CPF no credenciamento é a frase da 
     await page.getByTestId("credenciamento-enviar").click();
     await expect(page.getByTestId("campo-erro-documento")).toHaveText("CNPJ inválido: confira os números.", { timeout: 30_000 });
     await expect(nota, "outro erro do documento tem frase própria: a nota volta").toBeVisible();
-    expect(await regraVisivel(page)).toBe(1);
+    await expect(nota).toHaveText(NOTA);
     await expect(page.getByTestId("campo-erro-documento")).toHaveCount(1);
     await page.context().close();
   });

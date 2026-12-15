@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
+import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { ALIAS_SECAO, itemDaSecao, secaoDaRota } from "../conta/secoes.ts";
 import { HREF_DADOS_FISCAIS, TITULO_DADOS_FISCAIS } from "../conta/tela-dados-fiscais.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
@@ -41,7 +42,7 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
     meusPedidos: "/dashboard/pedidos", // 4
     minhaEstadia: "/dashboard/locacoes", // o conjunto da Estadia
     chamados: "/dashboard/solicitacoes", // o conjunto dos Chamados
-    verificacoes: "/dashboard/verificacao?como=inquilino", // 5
+    verificacoes: "/dashboard/verificacoes", // 5 — asserção alterada (menu, tela 5): a tela própria (antes, o fluxo da verificação)
     editarAnuncio: "/dashboard/imoveis/editar", // 6
     meusImoveis: "/dashboard/imoveis", // 7
     favoritos: "/dashboard/favoritos", // 8
@@ -81,7 +82,7 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
   assert.deepEqual(m.itens.find((i) => i.id === "conta")!.filhos!.map((f) => [f.rotulo, f.href, !!f.saida]), [
     ["Pagamentos", d.taxasEPagamentos, true],
     ["Notificações", d.notificacoes, true],
-    ["Segurança e verificações", d.documentosEVerificacao, false],
+    ["Documentos e verificação", d.documentosEVerificacao, false], // asserção alterada (menu, tela 12): a página própria
     ["Dados fiscais", d.dadosFiscais, false], // asserção alterada (menu, tela 13): a página própria
     ["Configurações", d.configuracoes, false],
   ]);
@@ -141,6 +142,8 @@ test("E1487: nenhuma Visão geral no menu; os endereços antigos com ?modo= aind
 // Asserção alterada (Gerente, respostas de 12/12 às dúvidas 7–11): a tela 6 saiu das lacunas — com um anúncio, direto à
 // edição; com vários, a tela de escolha, agora feita neste PR e provada em e1427-escolher-casa.test.ts (a decisão, as
 // linhas e a página). Antes: lacuna, e a rota só encaminhava (sem tela). As três da Conta seguem como lacunas.
+// Asserção alterada (menu, tela 12): a 12 saiu das lacunas — tem a página própria (conta/documentos-e-verificacao,
+// provada em lib/conta/documentos-e-verificacao.test.ts). O apelido fica, para a Conta acender a Segurança nela.
 // Asserção alterada (menu, tela 13): a 13 saiu das lacunas — tem a página própria (conta/dados-fiscais, provada em
 // lib/conta/tela-dados-fiscais.test.ts). O apelido fica, para a Conta acender Meus dados nela.
 test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página inventada das outras áreas", () => {
@@ -148,7 +151,6 @@ test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página in
     LACUNAS_DO_MAPA.map((l) => [l.tela, l.rota]),
     [
       [10, DESTINOS_DO_MAPA.taxasEPagamentos],
-      [12, DESTINOS_DO_MAPA.documentosEVerificacao],
     ],
   );
   for (const l of LACUNAS_DO_MAPA) assert.ok(l.hoje.length > 10 && l.falta.length > 10, `lacuna ${l.tela} sem descrição`);
@@ -180,8 +182,8 @@ test("cada folha da Conta tem o nome da página que abre (secoes.ts)", () => {
       const secao = secaoDaRota(f.href!);
       assert.ok(secao, `${f.href}: a rota abre uma seção da Conta`);
       const s = itemDaSecao(secao);
-      // Asserção alterada (menu, tela 13): a folha que abre uma página PRÓPRIA (não a seção) leva o nome dessa página.
-      const propria = f.href === HREF_DADOS_FISCAIS ? TITULO_DADOS_FISCAIS : null;
+      // Asserção alterada (menu, telas 12 e 13): a folha que abre uma página PRÓPRIA (não a seção) leva o nome dessa página.
+      const propria = f.href === HREF_DOCUMENTOS_E_VERIFICACAO ? TITULO_DOCUMENTOS_E_VERIFICACAO : f.href === HREF_DADOS_FISCAIS ? TITULO_DADOS_FISCAIS : null;
       assert.equal(f.rotulo, propria ?? s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
     }
   }

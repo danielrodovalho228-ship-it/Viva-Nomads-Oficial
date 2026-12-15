@@ -73,7 +73,8 @@ test("E602: passo visitado e sem pendência fica 'feito'", () => {
 test("E602: a tela usa o índice e não desabilita o Continuar pela contagem de fotos", () => {
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
   // E1328 (etapa C), mudança declarada: o índice é a barra do topo da moldura nova (TopoPassos), com os mesmos estados.
-  assert.match(tela, /<TopoPassos\s+n=\{pos \+ 1\}\s+passos=\{indicePassos\(conferencia, step, etapaMax\)/);
+  // Asserção alterada (E1436 fatia 1, 11/12): a barra recebe o texto e as pílulas do mockup e1436; o índice é o mesmo.
+  assert.match(tela, /<TopoPassos\s+n=\{pos \+ 1\}\s+(\/\/[^\n]*\n\s*)*texto=\{textoEtapaTopo\(pos\)\}\s+pilula=\{[^}]*\}\s+passos=\{indicePassos\(conferencia, step, etapaMax\)/);
   assert.match(tela, /fotosBloqueiamAvanco\(passoFotos\)/);
   assert.doesNotMatch(tela, /step === ETAPA\.fotos && !passoFotos\.podeContinuar/);
   // a publicação continua exigindo as fotos

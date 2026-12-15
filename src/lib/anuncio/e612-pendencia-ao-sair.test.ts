@@ -17,20 +17,22 @@ const fatos = (extra: Partial<FatosAnuncio> = {}): FatosAnuncio => ({
   tipoEntradaOk: true, internetOk: true, confortoFaltam: 0, selo: false, video: false, ...extra,
 });
 
-test("E612: sair do Passo 5 com o padrão mínimo pendente diz o que ficou", () => {
+test("E612: sair do passo das comodidades (Passo 4 no E1436) com o padrão mínimo pendente diz o que ficou", () => {
   const c = conferenciaAssistente(prontidaoAnuncio(fatos({ confortoFaltam: 12 })));
   const p = pendenciaAoSair(c.itens, ETAPA.comodidades);
   assert.ok(p);
-  assert.equal(p.passo, 5);
-  assert.equal(tituloPendenciaAoSair(p), "Ficou pendente no Passo 5 — Comodidades");
+  // Asserção alterada (E1436 fatia 1, 11/12): as comodidades são o Passo 4, junto dos detalhes.
+  assert.equal(p.passo, 4);
+  assert.equal(tituloPendenciaAoSair(p), "Ficou pendente no Passo 4 — Detalhes e comodidades");
   assert.ok(p.faltam.some((f) => /Padrão mínimo/.test(f) && /12 itens/.test(f)), p.faltam.join(" | "));
 });
 
-test("E612: sair do Passo 6 sem o tipo de entrada diz o que ficou", () => {
+test("E612: sair das regras (Passo 5 no E1436) sem o tipo de entrada diz o que ficou", () => {
   const c = conferenciaAssistente(prontidaoAnuncio(fatos({ tipoEntradaOk: false })));
   const p = pendenciaAoSair(c.itens, ETAPA.regras);
   assert.ok(p);
-  assert.equal(p.passo, 6);
+  // Asserção alterada (E1436 fatia 1, 11/12): as regras são o Passo 5.
+  assert.equal(p.passo, 5);
   assert.equal(p.faltam.length, 1);
 });
 

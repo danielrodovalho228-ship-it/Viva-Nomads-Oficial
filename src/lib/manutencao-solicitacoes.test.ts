@@ -158,7 +158,8 @@ test("critério 5: notificações ligadas por padrão e /dashboard/notificacoes 
   assert.doesNotMatch(ler("lib/atendimento/servidor.ts"), /notif_email/);
   const pagina = ler("app/(dashboard)/dashboard/notificacoes/page.tsx");
   // E176 (parte 2): a página única — preferências (perfil-06) na casca da Conta e os avisos embaixo.
-  assert.match(pagina, /<CascaConta ativo="notificacoes">\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
+  // Asserção alterada (cura CD-1 da Pista 4, tela 11): a cabeça do mockup (cabecaDoMenu).
+  assert.match(pagina, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
   assert.match(pagina, /<StatCard/);
   // NAV-A: os avisos moram na barra verde (Mensagens → Notificações), não na Conta.
   assert.match(ler("config/menu-por-papel.ts"), /href: "\/dashboard\/notificacoes"/);
