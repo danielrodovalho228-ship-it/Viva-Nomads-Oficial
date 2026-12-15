@@ -2034,3 +2034,38 @@ Nos dois casos, as duas linhas devem ficar. O PR que entrar em segundo tem de tr
 **Veredito do #4771@`1c7cd7d8b`:** **PRONTO.** O CD-1 ao CD-5 estão curados.
 
 **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 10.
+
+## #4780 (tela 13, Dados fiscais) na cabeça `1de43b505` — Code 2, chamada 7718662880
+
+**Como foi visto:**
+- Bancada só na worktree de rascunho, com pessoa física e CPF de exemplo (já apagada).
+- Rota real `/dashboard/conta/dados-fiscais` no demo, só a cabeça (sem sessão). A 390 e a 1280. Sem estouro (`scrollWidth` 390 e 1280).
+- Desde `286ead807e`, a página mudou numa linha só: `cabecaDoMenu` na `CascaConta`.
+
+| CD | Mockup | Em `1de43b505` | |
+|---|---|---|---|
+| CD-1 | "← Conta" 13,5 `#0A5C63` à esquerda; h1 21 px à esquerda `#17323F`; sem subtítulo | "← Conta" 13,5/600 `#0A5C63` em x16; h1 "Dados fiscais" 21 px/600 `#17323F`, à esquerda; subtítulo `sr-only`; sem rodapé. O mesmo na rota real | ✓ curado |
+| — | Cartão branco com linhas 13,8 `#17323F` + 12,3 `#5D7280`; valor à direita a 12,8 | `CartaoDoFim` branco, raio 12; linhas 13,8/600 `#17323F` + 12,3 `#5D7280`; "Pessoa física" e "***.456.789-**" à direita, a 12,8/600 | ✓ |
+| — | Cartão "O recibo de aluguel", texto 12,8 `#5D7280` | `CartaoDoFim` com o mesmo título e texto 12,8 `#5D7280` | ✓ |
+| — | Botão `#0B5136` cheio, 15/800, raio 12, largura total | "Editar em Meus dados" `#0B5136`, 15/800, raio 12, largura total (358 px a 390, 904 px a 1280) | ✓ |
+| CD-7 | CPF "•••.•••.•••-40" (mostra o fim) | "***.456.789-**" (mostra o meio). Sem mudança | para decisão |
+
+**Declarado e fora da contagem:**
+- "Endereço no recibo / o do imóvel alugado, em cada recibo", sem valor e sem "Editar ›";
+- o texto do recibo (a Viva não emite a nota fiscal da locação);
+- "Editar em Meus dados" em vez de "Guardar";
+- "você" em vez do "tu" do mockup;
+- o peso 600 e o raio 12 do `CartaoDoFim` (a regra da casa, como nas telas 5, 10 e 12).
+
+**Ordem de fusão:** está em dia com a `main` (0 commits atrás). `git merge-tree` dá conflitos em:
+- 10 ficheiros com o #4768@`847f53ab8`;
+- 2 com o #4777@`5671d4546` (`menu-unico.ts` e `e1427-botao-do-fim.test.ts`);
+- 8 com o #4771@`1c7cd7d8b`.
+
+Quem fundir depois tem de trazer a `main` e resolver.
+
+**CI:** `verify` e `lab-critico` passaram. A `E2E da prévia` foi cancelada, e a Vercel passou.
+
+**Veredito do #4780@`1de43b505`:** **PRONTO.** O CD-1 está curado. O CD-7 (máscara do CPF) segue para decisão e não bloqueia.
+
+**Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 13 (CNPJ e razão social, perfil sem dados).
