@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { passoDoTopo, tituloPassoTopo, type PassoTopo } from "@/lib/cadastro-v2/moldura";
 
@@ -18,6 +18,11 @@ export function TopoPassos(p: {
   texto?: string;
   /** E1436 (fatia 1): no computador, a pílula diz o nome curto ("3 · Fotos"; feita: "✓ Tipo"); no telemóvel, o número. */
   pilula?: (n: number, feita: boolean) => string;
+  /**
+   * E1436 (divergência 5 do #4699): no celular, o chip por baixo do texto ("Tipo · faltam 9 etapas"), com o visto só na
+   * etapa completa e o relógio enquanto as fotos estão em análise (chip-etapa.ts). No computador, as pílulas já o dizem.
+   */
+  chip?: { icone: "visto" | "relogio" | null; texto: string } | null;
 }) {
   const atual = p.passos[p.n - 1];
   return (
@@ -28,6 +33,15 @@ export function TopoPassos(p: {
         <p className="text-sm font-semibold text-ink" data-testid="v2-topo-texto">
           {p.texto ?? passoDoTopo(p.n, p.passos.length, atual.nome)}
         </p>
+        {p.chip ? (
+          <p className="-mt-1 flex items-center gap-1 text-xs text-muted sm:hidden" data-testid="v2-topo-chip" data-icone={p.chip.icone ?? "nenhum"}>
+            {p.chip.icone === "visto" ? <Check className="h-3.5 w-3.5 text-forest" aria-hidden /> : null}
+            {p.chip.icone === "relogio" ? <Clock className="h-3.5 w-3.5" aria-hidden /> : null}
+            {p.chip.icone === "visto" ? <span className="sr-only">Etapa completa. </span> : null}
+            {p.chip.icone === "relogio" ? <span className="sr-only">Em análise. </span> : null}
+            <span>{p.chip.texto}</span>
+          </p>
+        ) : null}
         <ol className="flex flex-wrap gap-1">
           {p.passos.map((e) => {
             const falta = e.estado === "falta";
