@@ -165,3 +165,24 @@ test("SEQ ativo: na tela do Perfil, o cartão do topo do menu é o atual (e nenh
   assert.equal(ehPerfilAtual(menu, "/dashboard/conta/dados-fiscais"), false);
   assert.equal(itemAtualDoMenu(menu, menu.perfil), null, "o Perfil não é uma linha do menu: só o cartão fica marcado");
 });
+
+// CC-2 (Pista 4, veredito de 15/12 no #4806): a trava da barra lateral era por nome (testid). Esta é por forma: a casca
+// da Conta não tem ligação nenhuma para uma secção de secoes.ts, escrita ou montada, além das declaradas — o "← Conta" e
+// a trilha (para /dashboard/conta, a lista) e o "← <secção>" da subtela. Nem uma <nav> além da trilha.
+test("CC-2: a casca da Conta não liga para secções de secoes.ts (só o '← Conta', a trilha e o voltar da subtela)", () => {
+  const casca = ler("components/account/casca-conta.tsx");
+  const hrefs = [...casca.matchAll(/\bhref=(\{[^}]*\}|"[^"]*")/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs.sort(), ['"/dashboard/conta"', '"/dashboard/conta"', "{atual.href}"].sort(), "as ligações da casca");
+  assert.match(casca, /\{subtela && <VoltarLista href=\{atual\.href\} rotulo=\{atual\.rotulo\} \/>\}/, "o atual.href só no voltar da subtela");
+  const navs = [...casca.matchAll(/<nav\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(navs.length, 1, `uma <nav> só, a trilha: ${navs.join(" | ")}`);
+  assert.match(navs[0], /aria-label="Trilha"/);
+  // Nada que monte uma lista de secções: nem as listas de secoes.ts, nem a coluna estacionada, nem um .map de ligações.
+  assert.doesNotMatch(casca, /\bSECOES_(CONTA|MENU_CONTA)\b|NavLateralConta|nav-lateral-conta/);
+  assert.doesNotMatch(casca, /\.map\(/);
+  for (const s of SECOES_CONTA) assert.ok(!casca.includes(`"${s.href}"`), `a casca escreve a ligação de ${s.id}`);
+  // O mesmo para a moldura do painel (o layout do /dashboard): nenhuma ligação escrita para uma secção da Conta.
+  const layout = ler("app/(dashboard)/layout.tsx");
+  for (const s of SECOES_CONTA) assert.ok(!layout.includes(`"${s.href}"`), `o layout do painel escreve a ligação de ${s.id}`);
+  assert.doesNotMatch(layout, /\bSECOES_(CONTA|MENU_CONTA)\b|NavLateralConta/);
+});

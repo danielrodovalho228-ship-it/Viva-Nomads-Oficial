@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirGrupo, abrirMenu, itemAtualNoMenu } from "../fixtures/menu-unico";
+import { SECOES_CONTA } from "../../../src/lib/conta/secoes";
 
 /*
   T2520 — cura da casca da Conta no computador (SEQ-1 a SEQ-11; MU-1, MU-4, MU-5; ordem do Gerente, 15/12).
@@ -10,6 +11,8 @@ import { abrirGrupo, abrirMenu, itemAtualNoMenu } from "../fixtures/menu-unico";
   3. O "ativo" é do menu: aberto, o menu único marca (aria-current="page", peso 600) o item da tela atual — as folhas
      da Conta, as Configurações e o cartão do Perfil; uma tela da Conta fora do menu não marca nada.
   4. Os endereços antigos (apelidos) continuam a abrir a tela certa.
+  5. CC-2 (Pista 4): por forma — nenhuma ligação para secções da Conta à esquerda da coluna nem acima do título.
+  6. O menu aberto sem interativos aninhados.
   A fidelidade de 0,5% contra os mockups a 390 e 1280 é da matriz da Pista 4. Unitários: src/lib/conta/conta-sem-lateral.test.ts.
 */
 const senha = novaSenha();
@@ -71,6 +74,61 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
           await expect(p.locator("h1:visible"), t.rota).toHaveCount(1);
         });
       }
+      await p.context().close();
+    });
+  }
+
+  // CC-2 (Pista 4, 15/12): a trava por forma, não por nome. Fora do painel do menu e do conteúdo da tela, nenhum elemento
+  // visível da casca à esquerda da coluna da tela nem acima do h1 com ligações para outras secções de secoes.ts (o voltar
+  // declarado da subtela, "← <secção>", é a exceção).
+  for (const largura of [1280, 1024] as const) {
+    test(`${largura} px: CC-2 — nenhuma ligação para secções da Conta à esquerda da coluna nem acima do título`, async ({ browser }) => {
+      const p = await entrar(browser, dono.email, senha);
+      await naLargura(p, largura);
+      const hrefs = SECOES_CONTA.map((s) => s.href);
+      for (const t of TELAS_DA_CONTA) {
+        await test.step(t.rota, async () => {
+          await p.goto(t.rota, { waitUntil: "domcontentloaded" });
+          await expect(p.locator("[data-conta-casca]")).toHaveAttribute("data-secao", t.secao, { timeout: 30_000 });
+          await p.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
+          const fora = await p.evaluate((hs) => {
+            const casca = document.querySelector("[data-conta-casca]")!;
+            const coluna = casca.querySelector(":scope > div.min-w-0")!.getBoundingClientRect();
+            const h1 = Array.from(document.querySelectorAll("h1")).map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.height > 0)!;
+            const aqui = location.pathname;
+            return Array.from(casca.querySelectorAll("a[href]"))
+              .filter((a) => !a.closest('[data-testid="voltar-lista"]') && a.getAttribute("data-testid") !== "voltar-lista")
+              .map((a) => ({ href: new URL((a as HTMLAnchorElement).href).pathname, r: a.getBoundingClientRect(), texto: (a as HTMLElement).innerText.trim() }))
+              .filter((l) => l.r.width > 0 && l.r.height > 0 && hs.includes(l.href) && l.href !== aqui)
+              .filter((l) => l.r.right <= coluna.left + 1 || l.r.bottom <= h1.top + 1)
+              .map((l) => `${l.texto} → ${l.href} @(${Math.round(l.r.left)},${Math.round(l.r.top)})`);
+          }, hrefs);
+          expect(fora, `${t.rota}: ligações para secções fora do conteúdo da tela`).toEqual([]);
+          // Nenhuma coluna à esquerda da tela: a coluna começa no lado esquerdo da casca.
+          const desvio = await p.locator("[data-conta-casca]").evaluate((c) => Math.round(c.querySelector(":scope > div.min-w-0")!.getBoundingClientRect().left - c.getBoundingClientRect().left));
+          expect(desvio, `${t.rota}: a coluna da tela começa no lado esquerdo da casca`).toBeLessThanOrEqual(1);
+        });
+      }
+      await p.context().close();
+    });
+  }
+
+  // O menu aberto não aninha elementos interativos (um <button> ou <a> dentro de outro, ou dentro de um menuitem).
+  for (const largura of [1280, 390] as const) {
+    test(`${largura} px: o menu aberto, na tela 13, sem interativos aninhados`, async ({ browser }) => {
+      const p = await entrar(browser, dono.email, senha);
+      await naLargura(p, largura);
+      await p.goto("/dashboard/conta/dados-fiscais", { waitUntil: "domcontentloaded" });
+      await expect(p.getByTestId("conta-h1").filter({ visible: true })).toHaveText("Dados fiscais", { timeout: 30_000 });
+      const painel = await abrirMenu(p);
+      await abrirGrupo(p, "conta");
+      const aninhados = await painel.evaluate((el) =>
+        Array.from(el.querySelectorAll("a, button, [role=menuitem], [role=menuitemradio], [role=link], [role=button]"))
+          .filter((x) => x.parentElement?.closest("a, button, [role=menuitem], [role=menuitemradio], [role=link], [role=button]"))
+          .map((x) => `${x.tagName.toLowerCase()}[${x.getAttribute("data-testid") ?? x.textContent?.trim()}]`),
+      );
+      expect(aninhados).toEqual([]);
+      await p.keyboard.press("Escape");
       await p.context().close();
     });
   }
