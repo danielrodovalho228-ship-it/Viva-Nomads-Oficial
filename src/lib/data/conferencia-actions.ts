@@ -37,7 +37,7 @@ import { avisarPendenciaConforto } from "@/lib/conforto/avisos";
 import { ERRO_SAIDA_NAO_ABERTA, STATUS_DAS_CHAVES, validarDataDasChaves } from "@/lib/estadia/chaves";
 import { estadoItemValido } from "@/lib/estadia/roteiro-conferencia";
 import { hojeEmBrasilia } from "@/lib/datas-brasilia";
-import { decidirRespostaItem, regimeDaConferencia, type DecisaoItem, type RegimeConferencia } from "@/lib/conferencia";
+import { decidirRespostaItem, ladoQueCaptura, regimeDaConferencia, type DecisaoItem, type RegimeConferencia } from "@/lib/conferencia";
 import type { RespostaGravada } from "@/lib/estadia/conferencia-item-a-item";
 
 /*
@@ -149,12 +149,14 @@ export async function registrarItemConferencia(input: {
   if (await estaFechada(admin, input.contratoId, input.tipo)) return erro(ERRO_FECHADA);
   // E1238 (ORDEM-DUET 1269): a conferência nasce aqui (ou já existia), sem prazo — o prazo congela no momento da entrada.
   const { data: conf } = await abrirConferencia(admin, { contratoId: input.contratoId, tipo: input.tipo, abertaPor: ctx.uid })
-    .select("id")
+    .select("id, regime")
     .maybeSingle();
-  const confId =
-    conf?.id ??
-    (await admin.from("conferencias").select("id").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle()).data?.id;
+  const confRow = conf ?? (await admin.from("conferencias").select("id, regime").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle()).data;
+  const confId = confRow?.id;
   if (!confId) return erro("Não foi possível abrir a vistoria. Tente de novo.");
+  // Check-in, tela 5 (Pista 3, mordida do #4812): no item a item só o lado que captura regista; o item do lado que confere
+  // não teria quem o respondesse (a 0421 recusa) e entraria no fecho sem resposta possível.
+  if (regimeDaConferencia(confRow) === "item_a_item" && ctx.parte !== ladoQueCaptura(input.tipo)) return erro(ERRO_SO_QUEM_CAPTURA);
 
   const { data: respostas } = await admin.from("conferencia_respostas").select("parte, decisao, motivo").eq("conferencia_id", confId);
   if (!podeEditarItens((respostas ?? []) as RespostaConferencia[], ctx.parte)) return erro("Você já respondeu esta vistoria e ela não pode mais ser alterada.");
@@ -299,6 +301,7 @@ export async function responderConferencia(input: {
   lib/estadia/conferencia-item-a-item.ts.
 */
 const TABELA_AUSENTE_ITEM = "42P01";
+const ERRO_SO_QUEM_CAPTURA = "Nesta vistoria, quem registra os itens é a outra parte. Você confere cada item, um a um.";
 const ERRO_JA_ITEM_A_ITEM = "Esta vistoria é conferida item a item: responda em cada item.";
 const ERRO_ITEM_A_ITEM_INDISPONIVEL = "A resposta item a item desta vistoria ainda não está disponível. Tente de novo mais tarde.";
 

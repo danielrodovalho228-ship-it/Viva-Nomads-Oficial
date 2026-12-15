@@ -15,6 +15,7 @@ import {
   type ConferenciasContrato,
 } from "@/lib/data/conferencia-actions";
 import {
+  ladoQueCaptura,
   ladoQueConfirma,
   ajudaConfirmar,
   ERRO_ANTES_DA_OUTRA_PARTE,
@@ -335,7 +336,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
         </ul>
       )}
 
-      {parte && !travada && (
+      {parte && !travada && (!itemAItem || parte === ladoQueCaptura(tipo)) && (
         <form onSubmit={adicionar} className="mt-4 grid grid-cols-1 gap-2" data-testid={`conferencia-${tipo}-form`}>
           <input value={comodo} onChange={(e) => setComodo(e.target.value)} maxLength={60} placeholder="Cômodo (ex.: Sala)" aria-label="Cômodo" className="h-11 rounded-lg border border-line px-3 text-sm" />
           <textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={300} rows={2} placeholder="Itens e estado do cômodo" aria-label="Itens e estado do cômodo" className="rounded-lg border border-line p-3 text-sm" />
