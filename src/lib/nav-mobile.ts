@@ -1,4 +1,6 @@
 import { papelAtivo } from "./papel/papel-ativo.ts";
+import { SECOES_CONTA, itemDaSecao, secaoDaRota } from "./conta/secoes.ts";
+import { TITULO_CONFIGURACOES } from "./menu-unico/configuracoes.ts";
 import {
   Search,
   MessageSquare,
@@ -14,6 +16,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
+// Um nome por destino (nota do Gerente, 15/12). As telas 10, 12 e 13 são secções da Conta: a faixa lê o nome delas
+// do src/lib/conta/secoes.ts (tituloDaSecaoDaConta, FZ-1). A tela 5 fica fora da Conta e lê a constante dela.
+import { TITULO_MINHAS_VERIFICACOES } from "./verificacoes/minhas-verificacoes.ts";
 
 /**
  * Abas da BARRA INFERIOR. MENUS-5: saem da MESMA lista das abas do topo do computador (config/abas-painel.ts) —
@@ -161,14 +166,11 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/visitas/, "Visitas"],
   [/^\/dashboard\/pedidos-cidade/, "Pedidos na cidade"],
   [/^\/dashboard\/pedidos/, "Pedidos de moradia"],
-  [/^\/dashboard\/conta\/perfil/, "Perfil"],
-  [/^\/dashboard\/conta\/seguranca/, "Senha e segurança"],
-  [/^\/dashboard\/conta\/notificacoes/, "Notificações"],
-  [/^\/dashboard\/notificacoes/, "Notificações"],
-  [/^\/dashboard\/conta\/ajuda/, "Ajuda e contato"],
+  // CC-4 (cura da casca da Conta): as secções da Conta (e os apelidos delas) dizem o rótulo de secoes.ts, lido em
+  // tituloDaSecaoDaConta abaixo, antes desta lista. Aqui ficam só as subtelas e o resto da Conta.
   [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
   [/^\/dashboard\/conta/, "Conta"],
-  [/^\/dashboard\/verificacoes/, "As minhas verificações"], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
+  [/^\/dashboard\/verificacoes/, TITULO_MINHAS_VERIFICACOES], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
   [/^\/dashboard\/verificacao/, "Verificação"],
   [/^\/dashboard\/ferramentas/, "Ferramentas"],
   [/^\/dashboard\/assinatura/, "Plano"],
@@ -210,8 +212,25 @@ export function tituloDaTelaApp(pathname: string, abas?: readonly AbaPainel[]): 
   const p = pathname.replace(/\/+$/, "") || "/";
   const daAba = (abas ?? []).flatMap((a) => (a.subabas?.length ? a.subabas : [a])).find((i) => !i.href.includes("#") && i.href.split("?")[0] === p);
   if (daAba && p !== "/dashboard") return daAba.rotulo;
+  const daConta = tituloDaSecaoDaConta(p);
+  if (daConta) return daConta;
   for (const [re, t] of TITULOS_APP) if (re.test(pathname)) return t;
   return "Viva Nomads";
+}
+
+/**
+ * CC-4 (Pista 4, cura da casca da Conta): um nome por destino. A faixa de uma secção da Conta (o seu endereço, ou um
+ * apelido dele) diz o rótulo de secoes.ts, o mesmo do título da tela e do item do menu único; as Configurações dizem o
+ * nome da sua folha. CC-4b: "Dados" ou "Meus dados" não está decidido (Gerente) — a tela de Meus dados fica com o
+ * título de antes ("Conta") até à decisão.
+ */
+const PENDENTES_CC4B: readonly string[] = ["dados"];
+function tituloDaSecaoDaConta(p: string): string | null {
+  if (p === "/dashboard/configuracoes") return TITULO_CONFIGURACOES;
+  if (p === "/dashboard/conta") return null; // a lista da Conta (celular) ou o Perfil (computador): "Conta", como antes
+  const secao = SECOES_CONTA.find((s) => s.href === p)?.id ?? secaoDaRota(p);
+  if (!secao || PENDENTES_CC4B.includes(secao)) return null;
+  return itemDaSecao(secao).rotulo;
 }
 
 /** Abas e subabas do app (sem botão Voltar no cabeçalho — E1421: subaba também é destino); o painel /admin também é raiz. */

@@ -73,11 +73,11 @@ test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427", () 
     await page.getByTestId("mu-grupo-conta").click();
     await expect(page.getByTestId("mu-grupo-imoveis")).toHaveAttribute("aria-expanded", "false");
     const conta = page.getByTestId("mu-filhos-conta");
-    await expect(conta.getByTestId("mu-folha")).toHaveText(["Pagamentos", /^Notificações\d*$/, "Segurança e verificações", "Dados", "Configurações"]); // o selo dos avisos não lidos cola ao nome
+    await expect(conta.getByTestId("mu-folha")).toHaveText(["Taxas e pagamentos", /^Notificações\d*$/, "Documentos e verificação", "Dados fiscais", "Configurações"]); // o selo dos avisos não lidos cola ao nome; asserção alterada (menu, telas 10, 12 e 13)
     await expect(conta.locator('[data-href="/dashboard/notificacoes"]')).toHaveCount(1);
     await conta.locator('[data-href="/dashboard/conta/documentos-e-verificacao"]').click();
     await expect(page.getByTestId("mu-painel")).toBeHidden();
-    await expect(page.getByTestId("mu-titulo")).toHaveText("Segurança e verificações");
+    await expect(page.getByTestId("mu-titulo")).toHaveText("Documentos e verificação"); // asserção alterada (menu, tela 12)
   });
 
   test("390 px — a barra segue a área da tela aberta: o proprietário em Favoritos vê a barra do morador, sem aba Conta", async ({ page }) => {

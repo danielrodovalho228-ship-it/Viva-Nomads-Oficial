@@ -95,7 +95,7 @@ export function urlDoImovel(siteUrl: string, id: string): string {
 }
 
 function botaoCartao(url: string, rotulo: string): string {
-  return `<a href="${url}" style="display:inline-block;margin-top:12px;background:#1c6b3a;color:#ffffff;padding:10px 18px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;">${escaparHtml(rotulo)}</a>`;
+  return `<a href="${url}" style="display:inline-block;margin-top:12px;background:#0F766E;color:#ffffff;padding:10px 18px;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none;">${escaparHtml(rotulo)}</a>`;
 }
 
 /** Cartão do imóvel (HTML e a linha do texto puro). */
@@ -114,8 +114,8 @@ export function cartaoImovel(siteUrl: string, i: ImovelDoCartao): { html: string
     <div class="vn-t" style="font-size:16px;font-weight:700;color:#0f3d2e;">${escaparHtml(titulo)}</div>
     ${lugar ? `<div class="vn-p" style="margin-top:2px;font-size:14px;color:#475569;">${escaparHtml(lugar)}</div>` : ""}
     ${ficha ? `<div class="vn-p" data-ficha style="margin-top:2px;font-size:13px;color:#475569;">${escaparHtml(ficha)}</div>` : ""}
-    ${total ? `<div style="margin-top:8px;font-size:13px;color:#6b7280;" class="vn-mut">${escaparHtml(ROTULO_TOTAL_MES)}</div><div class="vn-t" style="font-size:18px;font-weight:800;color:#123b26;">${total}</div>` : ""}
-    ${motivo ? `<div class="vn-p" data-motivo style="margin-top:8px;font-size:13px;color:#1c6b3a;">${escaparHtml(motivo)}</div>` : ""}
+    ${total ? `<div style="margin-top:8px;font-size:13px;color:#6b7280;" class="vn-mut">${escaparHtml(ROTULO_TOTAL_MES)}</div><div class="vn-t" style="font-size:18px;font-weight:800;color:#17323F;">${total}</div>` : ""}
+    ${motivo ? `<div class="vn-p" data-motivo style="margin-top:8px;font-size:13px;color:#0F766E;">${escaparHtml(motivo)}</div>` : ""}
     ${botaoCartao(url, "Ver o imóvel")}
   </td></tr>
 </table>`;
@@ -150,11 +150,11 @@ export function cartaoPedido(p: PedidoDoCartao, botao: { rotulo: string; url: st
   const rows = linhas
     .map(
       (l) =>
-        `<tr><td class="vn-mut" style="padding:3px 12px 3px 0;font-size:13px;color:#6b7280;white-space:nowrap;">${l.rotulo}</td><td class="vn-t" style="padding:3px 0;font-size:14px;font-weight:600;color:#123b26;">${escaparHtml(l.valor)}</td></tr>`,
+        `<tr><td class="vn-mut" style="padding:3px 12px 3px 0;font-size:13px;color:#6b7280;white-space:nowrap;">${l.rotulo}</td><td class="vn-t" style="padding:3px 0;font-size:14px;font-weight:600;color:#17323F;">${escaparHtml(l.valor)}</td></tr>`,
     )
     .join("");
   const ctx = contexto ? limpo(contexto, 160) : "";
-  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="vn-box" data-cartao="pedido" style="margin:0 0 16px;border:1px solid #dcefc5;background:#f2fbe9;border-radius:12px;">
+  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="vn-box" data-cartao="pedido" style="margin:0 0 16px;border:1px solid #DCE7E4;background:#FBFDFD;border-radius:12px;">
   <tr><td style="padding:14px 16px;">
     <div class="vn-t" style="font-size:15px;font-weight:700;color:#0f3d2e;">Pedido de moradia</div>
     ${ctx ? `<div class="vn-p" style="margin-top:2px;font-size:13px;color:#475569;">${escaparHtml(ctx)}</div>` : ""}

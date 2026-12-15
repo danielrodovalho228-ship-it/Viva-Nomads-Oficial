@@ -5,6 +5,9 @@
 */
 import { IDIOMAS, IDIOMA_PADRAO, type Idioma } from "../../config/idiomas.ts";
 
+/** CC-4 (cura da casca da Conta): o nome da tela 17, o mesmo na folha do menu único, no título da tela e na faixa. */
+export const TITULO_CONFIGURACOES = "Configurações";
+
 export type CodigoIdioma = Idioma["codigo"];
 
 /** O código a gravar, ou null se não é um idioma disponível. */

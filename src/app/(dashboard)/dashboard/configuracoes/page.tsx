@@ -5,9 +5,10 @@ import { EscolhaDoIdioma, FormConfiguracoes } from "@/components/menu-unico/form
 import { IDIOMAS, ROTULO_EM_BREVE } from "@/config/idiomas";
 import { versaoMostrada } from "@/lib/menu-unico/versao";
 import { getIdiomaApp } from "@/lib/data/configuracoes-actions";
+import { TITULO_CONFIGURACOES } from "@/lib/menu-unico/configuracoes";
 import { APAGAR_CONTA, LINHAS_CONFIGURACOES } from "@/lib/menu-unico/telas-do-fim";
 
-export const metadata = { title: "Configurações", robots: { index: false } };
+export const metadata = { title: TITULO_CONFIGURACOES, robots: { index: false } };
 
 /**
  * E1427 produção — tela 17 do mapa do menu (mockup menu-destinos-celular.html): a conta e o aplicativo, num lugar só.
@@ -21,7 +22,7 @@ export default async function TelaConfiguracoes() {
   const idioma = await getIdiomaApp();
   const nomeDoIdioma = IDIOMAS.find((i) => i.codigo === idioma)?.nome;
   return (
-    <TelaDoFim titulo="Configurações" testId="tela-configuracoes">
+    <TelaDoFim titulo={TITULO_CONFIGURACOES} testId="tela-configuracoes">
       <FormConfiguracoes>
         <CartaoDoFim>
           {LINHAS_CONFIGURACOES.map((l) =>
