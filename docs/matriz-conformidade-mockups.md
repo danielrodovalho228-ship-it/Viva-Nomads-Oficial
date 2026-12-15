@@ -2333,3 +2333,17 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Mutantes:** N1 a N4, N6 e N7 mortos pelo ND-1/ND-2; o N5 é controle (uma regra que nunca é lida).
 - **Fora do âmbito:** Segurança e Ajuda seguem no CC-4 do #4806.
 - **Nota:** o mesmo `TITULOS_APP` vai ser mexido pela cura do CC-4; quem fundir em segundo junta à mão.
+
+## #4806 remordida do CC-4 em `89d21fc37`: DEFEITO de fusão, CC-4 curado (comentário 7742103743)
+
+- O SHA do relato (`89d21fc3f3d8…`) e o comentário 7740955169 não existem; a cabeça real é `89d21fc377b0…` (chamada 7741721846).
+- **CC-4 curado.**
+  - A 390, a faixa, o h1 e a folha do menu dizem o mesmo nome em Segurança, Ajuda, Privacidade, Pagamentos, Como você usa a Viva, Configurações e nas telas já certas. Meus dados fica com "Conta" (CC-4b pendente).
+  - Mutantes K1 a K4, K7 e K8 mortos pelo unitário; K6 (h1 à mão) morto só pela t2520 nova (✓ no `lab-critico`).
+- **FZ-1 (bloqueia):** há conflito com a `main` (#4809) em `nav-mobile.ts`.
+  - Lado do PR: o ND-2 do #4809 falha (67/68).
+  - Ficar com as linhas: 68/68, mas com linhas mortas.
+  - Pedido: lado do PR, com o ND-2 alterado.
+- **CI:** a E2E da prévia foi cancelada.
+- **CC-4c (para decisão):** as subtelas de Privacidade dizem, na faixa, "Privacidade" (`excluir`) e "Conta" (`apagar`), e nenhuma diz o seu h1.
+- **Autocrítica:** não medi as subtelas na ronda anterior.
