@@ -14,6 +14,12 @@ import {
   UserRound,
 } from "lucide-react";
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
+// Um nome por destino (nota do Gerente, 15/12): os títulos das telas 5, 10, 12 e 13 vêm da constante de cada tela, que a
+// cura da casca liga ao src/lib/conta/secoes.ts. Nada escrito à mão aqui.
+import { TITULO_TAXAS_E_PAGAMENTOS } from "./conta/taxas-e-pagamentos.ts";
+import { TITULO_DOCUMENTOS_E_VERIFICACAO } from "./conta/documentos-e-verificacao.ts";
+import { TITULO_DADOS_FISCAIS } from "./conta/tela-dados-fiscais.ts";
+import { TITULO_MINHAS_VERIFICACOES } from "./verificacoes/minhas-verificacoes.ts";
 
 /**
  * Abas da BARRA INFERIOR. MENUS-5: saem da MESMA lista das abas do topo do computador (config/abas-painel.ts) —
@@ -167,10 +173,11 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/notificacoes/, "Notificações"],
   [/^\/dashboard\/conta\/ajuda/, "Ajuda e contato"],
   [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
-  [/^\/dashboard\/conta\/taxas-e-pagamentos/, "Taxas e pagamentos"], // menu, tela 10
-  [/^\/dashboard\/conta\/documentos-e-verificacao/, "Documentos e verificação"], // menu, tela 12
+  [/^\/dashboard\/conta\/taxas-e-pagamentos/, TITULO_TAXAS_E_PAGAMENTOS], // menu, tela 10
+  [/^\/dashboard\/conta\/documentos-e-verificacao/, TITULO_DOCUMENTOS_E_VERIFICACAO], // menu, tela 12
+  [/^\/dashboard\/conta\/dados-fiscais/, TITULO_DADOS_FISCAIS], // menu, tela 13
   [/^\/dashboard\/conta/, "Conta"],
-  [/^\/dashboard\/verificacoes/, "As minhas verificações"], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
+  [/^\/dashboard\/verificacoes/, TITULO_MINHAS_VERIFICACOES], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
   [/^\/dashboard\/verificacao/, "Verificação"],
   [/^\/dashboard\/ferramentas/, "Ferramentas"],
   [/^\/dashboard\/assinatura/, "Plano"],
