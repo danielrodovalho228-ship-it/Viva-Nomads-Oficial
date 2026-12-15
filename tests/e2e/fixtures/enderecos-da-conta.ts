@@ -39,9 +39,9 @@ export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   { rota: "/dashboard/conta/ajuda", destino: "/dashboard/conta/ajuda", h1: "Ajuda", menu: null, decisao: "E493: a Ajuda tem tela, mas não entra na lista da Conta" },
   { rota: "/dashboard/conta/excluir", destino: "/dashboard/conta/excluir", h1: "Sair da Viva", menu: "privacidade", decisao: "A8: subtela de Privacidade, no endereço de antes" },
   { rota: "/dashboard/conta/plano", destino: "/dashboard/conta/plano", h1: "Pagamentos", menu: "pagamentos", decisao: "E224: Conta › Plano mora em Pagamentos" },
-  // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13, que ainda não existem em produção
-  // (LACUNAS_DO_MAPA). Até chegarem, abrem a seção que faz o papel.
-  { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Pagamentos", menu: "pagamentos", decisao: "E1427 produção: tela 10 do mapa, por construir; mostra Pagamentos" },
+  // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13, hoje com página própria cada uma
+  // (LACUNAS_DO_MAPA está vazia).
+  { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Taxas e pagamentos", menu: "pagamentos", decisao: "Menu, tela 10: a página própria (a Conta acende a Pagamentos)" },
   { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/documentos-e-verificacao", h1: "Documentos e verificação", menu: "seguranca", decisao: "Menu, tela 12: a página própria (a Conta acende a Segurança e verificações)" },
   { rota: "/dashboard/conta/dados-fiscais", destino: "/dashboard/conta/dados-fiscais", h1: "Dados fiscais", menu: "dados", decisao: "Menu, tela 13: a página própria (a Conta acende Meus dados)" },
 ];

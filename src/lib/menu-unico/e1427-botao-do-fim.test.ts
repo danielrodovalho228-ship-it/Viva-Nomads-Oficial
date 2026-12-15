@@ -66,6 +66,8 @@ test("MU-7: a exceção não se espalha — o tom e o peso só no Button; a vari
     "components/menu-unico/form-configuracoes.tsx",
     "components/menu-unico/confirmar-saida.tsx",
     "app/(dashboard)/dashboard/imoveis/editar/page.tsx",
+    // Asserção alterada (cura CD-5 da Pista 4, tela 10): o "Ver o extrato" é o botão do fim, como no mockup.
+    "app/(dashboard)/dashboard/conta/taxas-e-pagamentos/page.tsx",
     // Asserção alterada (menu, tela 11): o Guardar da Notificações, como no mockup.
     "components/account/tela-notificacoes.tsx",
     // Asserção alterada (cura TD-3 da Pista 4, #4768): a tela 12 do mesmo mockup (Documentos e verificação).

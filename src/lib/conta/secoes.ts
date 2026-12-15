@@ -52,9 +52,9 @@ export const ALIAS_SECAO: Readonly<Record<string, SecaoConta>> = {
   excluir: "privacidade",
   // E224/078: Conta › Plano (a taxa de serviço da conta e a escada) mora no cartão de Pagamentos (#plano).
   plano: "pagamentos",
-  // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13. A 10 e a 13 ainda não existem
-  // em produção (LACUNAS_DO_MAPA em lib/menu-unico/menu-unico.ts) e abrem a seção que faz esse papel. A 12 tem página
-  // própria (conta/documentos-e-verificacao); o apelido fica para a Conta acender a Segurança e verificações nela.
+  // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13. As três têm página própria
+  // (conta/taxas-e-pagamentos, conta/documentos-e-verificacao, conta/dados-fiscais); os apelidos ficam para a Conta
+  // acender nelas a Pagamentos, a Segurança e verificações e Meus dados.
   "taxas-e-pagamentos": "pagamentos",
   "documentos-e-verificacao": "seguranca",
   // Menu, tela 13: a 13 tem página própria (conta/dados-fiscais); o apelido fica para a Conta acender Meus dados nela.

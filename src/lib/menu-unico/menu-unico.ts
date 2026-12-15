@@ -34,6 +34,7 @@ import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPain
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
+import { HREF_TAXAS_E_PAGAMENTOS, TITULO_TAXAS_E_PAGAMENTOS } from "../conta/taxas-e-pagamentos.ts";
 import { HREF_DADOS_FISCAIS, TITULO_DADOS_FISCAIS } from "../conta/tela-dados-fiscais.ts";
 import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { HREF_MINHAS_VERIFICACOES } from "../verificacoes/minhas-verificacoes.ts";
@@ -139,7 +140,7 @@ export const DESTINOS_DO_MAPA = {
   mensagens: hrefDaAba(ABAS_MORADOR, "mensagens"), // E1487: o grupo das mensagens e ferramentas abre pelas Mensagens
   favoritos: hrefDaSub(ABAS_MORADOR, "buscar", "favoritos"), // 8
   buscas: hrefDaSub(ABAS_MORADOR, "buscar", "buscas"), // 9
-  taxasEPagamentos: "/dashboard/conta/taxas-e-pagamentos", // 10 (lacuna)
+  taxasEPagamentos: HREF_TAXAS_E_PAGAMENTOS, // 10: a tela própria (menu, tela 10)
   notificacoes: itemDaSecao("notificacoes").href, // 11
   documentosEVerificacao: HREF_DOCUMENTOS_E_VERIFICACAO, // 12: a tela própria (menu, tela 12)
   dadosFiscais: HREF_DADOS_FISCAIS, // 13: a tela própria (menu, tela 13)
@@ -160,9 +161,7 @@ export interface LacunaDoMapa {
 }
 
 /** As telas do mapa que ainda não existem em produção (relatadas ao Gerente; nenhuma página inventada aqui). */
-export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [
-  { tela: 10, rota: DESTINOS_DO_MAPA.taxasEPagamentos, hoje: "a seção Pagamentos da Conta (o plano e para onde vai o valor)", falta: "o cartão das taxas, a última taxa por contrato e o extrato" },
-];
+export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [];
 
 /**
  * Os endereços das antigas Visões gerais do menu (E1427, 12/12). E1487: saíram do menu (a troca de modo vive no
@@ -259,7 +258,8 @@ function conta(): ItemMenuUnico {
     rotulo: G.conta,
     icone: "conta",
     filhos: [
-      { id: "taxas-e-pagamentos", rotulo: nomeDaPagina("pagamentos"), href: D.taxasEPagamentos, saida: true },
+      // Menu, tela 10: a página própria (Taxas e pagamentos), com o nome dela.
+      { id: "taxas-e-pagamentos", rotulo: TITULO_TAXAS_E_PAGAMENTOS, href: D.taxasEPagamentos, saida: true },
       { id: "notificacoes", rotulo: nomeDaPagina("notificacoes"), href: D.notificacoes, contador: "avisos", saida: true },
       // Menu, tela 12: a página própria (Documentos e verificação), com o nome dela.
       { id: "documentos-e-verificacao", rotulo: TITULO_DOCUMENTOS_E_VERIFICACAO, href: D.documentosEVerificacao },

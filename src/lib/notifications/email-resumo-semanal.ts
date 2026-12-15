@@ -65,14 +65,14 @@ export function montarEmailResumoSemanal(o: {
     html.push(
       `<h2 class="vn-t" data-secao="${s.tipo}" style="margin:20px 0 10px;font-size:17px;font-weight:800;color:#0f3d2e;">${escaparHtml(titulo)}</h2>` +
         feitos.map((c) => c.html).join("") +
-        (verTodos ? `<p style="margin:4px 0 16px;"><a href="${verTodos.url}" style="color:#1c6b3a;font-weight:700;">${escaparHtml(verTodos.rotulo)} →</a></p>` : ""),
+        (verTodos ? `<p style="margin:4px 0 16px;"><a href="${verTodos.url}" style="color:#0F766E;font-weight:700;">${escaparHtml(verTodos.rotulo)} →</a></p>` : ""),
     );
     text.push([titulo.toLocaleUpperCase("pt-BR"), ...feitos.map((c) => c.text), verTodos ? `${verTodos.rotulo}: ${verTodos.url}` : ""].filter(Boolean).join("\n\n"));
   }
   const sair = o.descadastroUrl
     ? `<p class="vn-mut" style="margin:16px 0 0;font-size:12px;color:#6b7280;">Você recebe este resumo uma vez por semana, às terças. <a href="${o.descadastroUrl}" style="color:#6b7280;">${TEXTO_DESCADASTRO}</a>.</p>`
     : "";
-  const assinatura = `<p class="vn-p" style="margin:16px 0 0;font-size:14px;color:#123b26;">${ASSINATURA_RESUMO}</p>`;
+  const assinatura = `<p class="vn-p" style="margin:16px 0 0;font-size:14px;color:#17323F;">${ASSINATURA_RESUMO}</p>`;
   const nNovos = o.novos.length;
   const nBaixas = o.baixas.length;
   const cidade = cidadeComum(o.novos.map((i) => i.cidade));

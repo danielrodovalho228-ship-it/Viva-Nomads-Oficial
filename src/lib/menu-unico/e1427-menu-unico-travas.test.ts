@@ -168,7 +168,7 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
     // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12: "depois Conta e Ajuda; Sair por fim"): as Configurações (tela 17) entram
     // na Conta, no fim; antes eram um item solto depois da Conta.
     assert.deepEqual(conta.filhos!.map((f) => [f.rotulo, f.href]), [
-      ["Pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
+      ["Taxas e pagamentos", "/dashboard/conta/taxas-e-pagamentos"], // asserção alterada (menu, tela 10): a página própria
       ["Notificações", "/dashboard/notificacoes"],
       ["Documentos e verificação", "/dashboard/conta/documentos-e-verificacao"], // asserção alterada (menu, tela 12): a página própria
       ["Dados fiscais", "/dashboard/conta/dados-fiscais"], // asserção alterada (menu, tela 13): a página própria
@@ -204,8 +204,8 @@ test("E1487 (v3.1): a lista na ordem, com a marca de saída onde o mockup a tem,
   assert.deepEqual(grupo("imoveis"), ["Pedidos de moradia ↗", "Anúncios", "Editar anúncio", "Anuncie o seu imóvel ↗"]);
   assert.deepEqual(grupo("dinheiro"), ["Contratos e blocos ↗", "Ganhos", "Recibos e documentos ↗"]);
   assert.deepEqual(grupo("mensagens-ferramentas"), ["Mensagens", "Todas as ferramentas", "Simulador do imóvel", "Análise da carteira", "Agenda e calendário"]);
-  // Asserção alterada (menu, telas 12 e 13): as folhas abrem as páginas próprias Documentos e verificação e Dados fiscais, e levam o nome delas.
-  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Documentos e verificação", "Dados fiscais", "Configurações"]);
+  // Asserção alterada (menu, telas 10, 12 e 13): as folhas abrem as páginas próprias Taxas e pagamentos, Documentos e verificação e Dados fiscais, e levam o nome delas.
+  assert.deepEqual(grupo("conta"), ["Taxas e pagamentos ↗", "Notificações ↗", "Documentos e verificação", "Dados fiscais", "Configurações"]);
   assert.deepEqual(grupo("ajuda"), ["Fale com a Viva ↗", "Avalie o aplicativo ↗"]);
   assert.equal(paulo.sair.rotulo, "Sair");
   assert.equal(paulo.perfil, "/dashboard/conta/perfil");
