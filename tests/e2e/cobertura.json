@@ -1387,6 +1387,18 @@
         "t1461-varredura-bloco523"
       ]
     },
+    "/dashboard/conta/documentos-e-verificacao": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2502-menu-tela-12-documentos"
+      ]
+    },
     "/dashboard/conta/excluir": {
       "personas": [
         "inquilino",

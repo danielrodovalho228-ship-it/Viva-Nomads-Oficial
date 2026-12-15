@@ -170,7 +170,7 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
     assert.deepEqual(conta.filhos!.map((f) => [f.rotulo, f.href]), [
       ["Pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
       ["Notificações", "/dashboard/notificacoes"],
-      ["Segurança e verificações", "/dashboard/conta/documentos-e-verificacao"],
+      ["Documentos e verificação", "/dashboard/conta/documentos-e-verificacao"], // asserção alterada (menu, tela 12): a página própria
       ["Dados", "/dashboard/conta/dados-fiscais"],
       ["Configurações", "/dashboard/configuracoes"],
     ]);
@@ -204,7 +204,8 @@ test("E1487 (v3.1): a lista na ordem, com a marca de saída onde o mockup a tem,
   assert.deepEqual(grupo("imoveis"), ["Pedidos de moradia ↗", "Anúncios", "Editar anúncio", "Anuncie o seu imóvel ↗"]);
   assert.deepEqual(grupo("dinheiro"), ["Contratos e blocos ↗", "Ganhos", "Recibos e documentos ↗"]);
   assert.deepEqual(grupo("mensagens-ferramentas"), ["Mensagens", "Todas as ferramentas", "Simulador do imóvel", "Análise da carteira", "Agenda e calendário"]);
-  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Segurança e verificações", "Dados", "Configurações"]);
+  // Asserção alterada (menu, tela 12): a folha abre a página própria Documentos e verificação, e leva o nome dela.
+  assert.deepEqual(grupo("conta"), ["Pagamentos ↗", "Notificações ↗", "Documentos e verificação", "Dados", "Configurações"]);
   assert.deepEqual(grupo("ajuda"), ["Fale com a Viva ↗", "Avalie o aplicativo ↗"]);
   assert.equal(paulo.sair.rotulo, "Sair");
   assert.equal(paulo.perfil, "/dashboard/conta/perfil");

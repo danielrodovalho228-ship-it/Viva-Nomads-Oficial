@@ -42,7 +42,7 @@ export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13, que ainda não existem em produção
   // (LACUNAS_DO_MAPA). Até chegarem, abrem a seção que faz o papel.
   { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Pagamentos", menu: "pagamentos", decisao: "E1427 produção: tela 10 do mapa, por construir; mostra Pagamentos" },
-  { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/seguranca", guardado: "/dashboard/conta/documentos-e-verificacao", h1: "Segurança e verificações", menu: "seguranca", decisao: "E1427 produção: tela 12 do mapa, por construir; vai a Segurança e verificações" },
+  { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/documentos-e-verificacao", h1: "Documentos e verificação", menu: "seguranca", decisao: "Menu, tela 12: a página própria (a Conta acende a Segurança e verificações)" },
   { rota: "/dashboard/conta/dados-fiscais", destino: "/dashboard/conta/dados-fiscais", h1: "Meus dados", menu: "dados", decisao: "E1427 produção: tela 13 do mapa, por construir; mostra Meus dados" },
 ];
 
