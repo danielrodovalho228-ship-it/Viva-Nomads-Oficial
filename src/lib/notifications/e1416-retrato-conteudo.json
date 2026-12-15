@@ -553,15 +553,15 @@
  },
  "saida_lembrete": {
   "assunto": "Lembrete: a saída está chegando · Viva Nomads",
-  "pre": "Olá Marcos, a saída do imóvel do seu contrato é em 3 dias. Combine a conferência de saída pela plataforma.",
-  "texto": "Lembrete: a saída está chegando Olá Marcos, a saída do imóvel do seu contrato é em 3 dias. Combine a conferência de saída pela plataforma. Ver conferência de saída",
+  "pre": "Olá Marcos, a saída do imóvel do seu contrato é em 3 dias. Combine a vistoria de saída pela plataforma.",
+  "texto": "Lembrete: a saída está chegando Olá Marcos, a saída do imóvel do seu contrato é em 3 dias. Combine a vistoria de saída pela plataforma. Ver vistoria de saída",
   "links": [
    "https://vivanomads.com.br/dashboard/contratos"
   ],
   "imagens": [
    "https://vivanomads.com.br/media/email/transacional.jpg"
   ],
-  "puro": "Lembrete: a saída está chegando\nOlá Marcos, a saída do imóvel do seu contrato é em 3 dias. Combine a conferência de saída pela plataforma.\n\nVer conferência de saída: https://vivanomads.com.br/dashboard/contratos"
+  "puro": "Lembrete: a saída está chegando\nOlá Marcos, a saída do imóvel do seu contrato é em 3 dias. Combine a vistoria de saída pela plataforma.\n\nVer vistoria de saída: https://vivanomads.com.br/dashboard/contratos"
  },
  "avaliacao_pedido": {
   "assunto": "Como foi a estadia? Deixe sua avaliação · Viva Nomads",
@@ -985,15 +985,15 @@
  },
  "jornada_semana_saida": {
   "assunto": "A saída é daqui a uma semana · Viva Nomads",
-  "pre": "Olá Marcos, falta uma semana para a saída. Combine a conferência de saída pela plataforma.",
-  "texto": "A saída é daqui a uma semana Olá Marcos, falta uma semana para a saída. Combine a conferência de saída pela plataforma. Ver a estadia",
+  "pre": "Olá Marcos, falta uma semana para a saída. Combine a vistoria de saída pela plataforma.",
+  "texto": "A saída é daqui a uma semana Olá Marcos, falta uma semana para a saída. Combine a vistoria de saída pela plataforma. Ver a estadia",
   "links": [
    "https://vivanomads.com.br/dashboard/locacoes"
   ],
   "imagens": [
    "https://vivanomads.com.br/media/email/transacional.jpg"
   ],
-  "puro": "A saída é daqui a uma semana\nOlá Marcos, falta uma semana para a saída. Combine a conferência de saída pela plataforma.\n\nVer a estadia: https://vivanomads.com.br/dashboard/locacoes"
+  "puro": "A saída é daqui a uma semana\nOlá Marcos, falta uma semana para a saída. Combine a vistoria de saída pela plataforma.\n\nVer a estadia: https://vivanomads.com.br/dashboard/locacoes"
  },
  "jornada_meio_estadia": {
   "assunto": "Como está a estadia? · Viva Nomads",
