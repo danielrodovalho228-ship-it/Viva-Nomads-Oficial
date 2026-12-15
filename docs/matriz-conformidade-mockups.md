@@ -1996,3 +1996,41 @@ Nos dois casos, as duas linhas devem ficar. O PR que entrar em segundo tem de tr
 - **Ordem:** o #4777 e o #4768 entram juntos ou seguidos, resolvendo o conflito acima.
 
 **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 5.
+
+### #4771 na cabeça `1c7cd7d8b` (15/12, ronda 21:13): a cura do CD-1 ao CD-5
+
+**Chamada:** comentário 7717887582.
+
+**O que mudou desde `090437e388`:**
+- o merge da `main` `e2b852cca`;
+- a página passa à `CascaConta cabecaDoMenu`, ao `CartaoDoFim`, à `LETRA_DO_FIM`, à `COR_DO_FIM` e ao botão `fim`.
+
+**Como foi visto:**
+- Bancada só na worktree de rascunho, com proprietário, faixa de 3 a 5 casas, chave Pix e última taxa de R$ 410 (já apagada).
+- Rota real no demo, com a conta demo local (só a cabeça, sem sessão). A 390 e a 1280. Sem estouro.
+
+| CD | Mockup | Em `1c7cd7d8b` | |
+|---|---|---|---|
+| CD-1 | "← Conta" 13,5 `#0A5C63` à esquerda; h1 21 px à esquerda `#17323F`; sem subtítulo | "← Conta" 13,5/600 `#0A5C63`; h1 21 px à esquerda `#17323F`, numa linha; subtítulo `sr-only`. O mesmo na rota real | ✓ |
+| CD-2 | Cartão "O teu plano" com h3 14,5; texto 12,8 `#5D7280`; "10%" em negrito na linha | `CartaoDoFim` "Seu plano" com h3 14,5/600 `#17323F`; um parágrafo a 12,8 `#5D7280`; "10%" a 12,8/600 `#17323F`, na linha; a escada saiu | ✓ |
+| CD-3 | Linhas 13,8 `#17323F` + 12,3 `#5D7280`; "Ver ›" e "R$ 410" à direita, a 12,8 | 13,8/600 `#17323F` + 12,3 `#5D7280`; "Ver ›" e "R$ 410" à direita, a 12,8/600; sem pílula | ✓ |
+| CD-4 | Nota dos recibos num cartão branco, 12,8 `#5D7280` | `CartaoDoFim` com 12,8 `#5D7280`; o texto diz "Contratos e dinheiro › Recibos e documentos", o nome de hoje no menu | ✓ |
+| CD-5 | Botão `#0B5136` cheio, 15/800, raio 12, largura total | `#0B5136`, 15/800, raio 12, largura total (358 px a 390, 904 px a 1280) | ✓ |
+
+**Declarado e fora da contagem:**
+- "Taxas e pagamentos" e "Seu plano";
+- "Pagamento da taxa", com "o cartão ainda não está disponível", em vez de "Cartão para as taxas · Trocar ›";
+- o peso 600 nas linhas e nos valores (a regra da casa, como no TD-2);
+- o raio 12 do `CartaoDoFim`, o mesmo das telas 5, 12 e 13.
+
+**Ordem de fusão:**
+- A Code 2 diz que a cabeça (`casca-conta.tsx`) é igual, byte a byte, à do #4768. Confirmei que esse ficheiro não entra em conflito.
+- Mesmo assim, `git merge-tree 1c7cd7d8b 847f53ab8` dá **11 ficheiros em conflito** com o #4768: `secoes.ts`, `menu-unico.ts`, `nav-mobile.ts`, testes do menu, `cobertura.json` e fixtures e specs e2e. Com o #4777 há 2.
+- O #4771 está 3 commits atrás da `main`.
+- Quem fundir em segundo tem de trazer a `main` e resolver.
+
+**CI:** `verify` e `lab-critico` passaram. A `E2E da prévia` foi cancelada, e a Vercel passou.
+
+**Veredito do #4771@`1c7cd7d8b`:** **PRONTO.** O CD-1 ao CD-5 estão curados.
+
+**Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 10.
