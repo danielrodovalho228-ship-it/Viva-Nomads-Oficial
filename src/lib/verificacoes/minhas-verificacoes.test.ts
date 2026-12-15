@@ -170,6 +170,9 @@ test("MV-10 (prova ao vivo, item 2): a ponte para a tela 12 fala das casas só a
   assert.equal(notaDocumentos(false), NOTA_DOCUMENTOS_MORADOR);
   assert.equal(NOTA_DOCUMENTOS_MORADOR, "Os documentos da sua conta ficam em Conta › Documentos e verificação.");
   assert.doesNotMatch(notaDocumentos(false), /casa|imóve/i);
+  // O nome do destino vem da fonte dele (nota do Gerente, 15/12: um nome por destino, sem escrever à mão).
+  const { fonteSemComentarios } = await import("../fonte-sem-comentarios.ts");
+  assert.equal(fonteSemComentarios(ler("src/lib/verificacoes/minhas-verificacoes.ts")).match(/Documentos e verificação/g), null);
   // A leitura: o fato único do menu, sem ler as casas aqui (E1492: a tela 5 não lista documento de casa nenhum).
   const dados = ler("src/lib/data/minhas-verificacoes.ts");
   assert.match(dados, /import \{ temImovelAnunciado \} from "@\/lib\/data\/menu-actions";/);
