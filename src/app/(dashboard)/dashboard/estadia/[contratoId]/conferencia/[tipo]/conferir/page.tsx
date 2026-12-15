@@ -10,7 +10,7 @@ import { conferenciasDoContrato, respostasDosItens } from "@/lib/data/conferenci
 import { textoPrazoConferencia, ROTULO_ESTADO_CONFERENCIA } from "@/lib/conferencia";
 import { aberturaDaConferencia, HREF_ABERTURA_CONFERENCIA } from "@/lib/estadia/abertura-conferencia";
 import { EST } from "@/lib/estadia/tela5-estilo";
-import { ERRO_REGIME_ANTERIOR, contestacaoDoItem, regimeDaConferencia, vistaParaConferir } from "@/lib/estadia/conferencia-item-a-item";
+import { ERRO_REGIME_ANTERIOR, contestacaoDoItem, vistaParaConferir } from "@/lib/estadia/conferencia-item-a-item";
 
 export const metadata: Metadata = { title: "Conferir a vistoria", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -51,25 +51,27 @@ export default async function ConferirPage({
     ficha: null,
     banheiros: null,
     conferencia: conf ? { respostas: conf.respostas, itens: conf.itens } : null,
+    regime: conf ? conf.regime : "item_a_item",
     prazoEm: saida ? dados.prazoSaidaEm : dados.prazoEntradaEm,
     janelaEncerrada: encerrada,
   });
   if (!abertura) notFound();
   const voltar = HREF_ABERTURA_CONFERENCIA(e.id, tipo);
   const aqui = `${voltar}/conferir`;
-  const regime = regimeDaConferencia(conf?.respostas ?? []);
+  // O regime é a coluna da conferência (0421); a que ainda não existe nasce item a item (abrirConferencia).
+  const regime = conf ? conf.regime : "item_a_item";
 
   // A conferência antiga fica como nasceu: as respostas ao registo inteiro, lidas como antes.
-  if (regime === "opcao_b") {
+  if (conf && regime === "opcao_b") {
     return (
       <>
         <VoltarLista href={voltar} rotulo="Voltar" />
         <PageTitle title="Conferir a vistoria" subtitle={`${abertura.momento.rotulo} · ${abertura.subtitulo}`} />
         <section className={CARTAO} data-testid="conferir-regime-anterior">
           <p className="text-[14px] leading-[1.55] text-[#33523f]">{ERRO_REGIME_ANTERIOR}</p>
-          <p className="mt-2 text-[14px] font-semibold text-ink">{ROTULO_ESTADO_CONFERENCIA[conf!.estado]}</p>
+          <p className="mt-2 text-[14px] font-semibold text-ink">{ROTULO_ESTADO_CONFERENCIA[conf.estado]}</p>
           <ul className="mt-2 grid gap-1 text-[13px] text-[#40534b]">
-            {conf!.respostas.map((r) => (
+            {conf.respostas.map((r) => (
               <li key={r.parte}>
                 {r.parte === "proprietario" ? "Proprietário" : "Morador"}: {r.decisao === "confirmou" ? "confirmou" : "contestou"}
                 {r.motivo ? ` — ${r.motivo}` : ""}

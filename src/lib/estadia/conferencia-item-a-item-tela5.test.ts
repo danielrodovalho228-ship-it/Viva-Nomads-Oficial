@@ -5,7 +5,8 @@
     (a tela 5 do mockup: "O Paulo registou … Você pode aceitar ou contestar", vista pela moradora na saída);
   - o lado que confere responde a cada item, uma vez: "Confere" ou "Contesta" (com motivo e, se quiser, uma foto dele);
   - contestado segue para a divergência (a Central, item a item); aceite fica aceite;
-  - a conferência antiga (Option B: resposta ao registo inteiro) fica no regime em que nasceu;
+  - a conferência antiga (Option B: resposta ao registo inteiro) fica no regime em que nasceu (conferencias.regime, 0421);
+    a que nasce a partir da tela 5 é item a item;
   - as notas das partes ficam como as escreveram; o prazo é o de lib/conferencia.ts.
   Roda: node --test src/lib/estadia/conferencia-item-a-item-tela5.test.ts
 */
@@ -14,20 +15,17 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  LADO_QUE_CAPTURA,
-  ladoQueConfere,
-  regimeDaConferencia,
   itensParaConferir,
-  decidirRespostaItem,
   estadoDoItem,
   contadorDaConferencia,
   listaPorComodo,
   contestacoesParaCentral,
   fraseDoItemContestado,
   TEXTOS_CONTESTACAO,
-  type RespostaItem,
+  type RespostaGravada,
 } from "./conferencia-item-a-item.ts";
-import { estadoConferencia, MOTIVO_MAX } from "../conferencia.ts";
+import { decidirRespostaItem, estadoConferencia, ladoQueCaptura, ladoQueConfirma, MOTIVO_MAX, regimeDaConferencia } from "../conferencia.ts";
+import { aberturaDaConferencia, TEXTO_REGRA_ITEM_A_ITEM, TEXTO_REGRA_OPCAO_B } from "./abertura-conferencia.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -38,7 +36,7 @@ const SAIDA = [
   { id: "i2", parte: "proprietario" as const, comodo: "Sala", descricao: "Sofá sem manchas", estado: "ok", fotoUrl: null, criadoEm: "2027-04-10T15:01:00Z" },
   { id: "i3", parte: "proprietario" as const, comodo: "Cozinha", descricao: "Bancada com risco fino perto da pia, cerca de 5 cm", estado: "desgaste_normal", fotoUrl: null, criadoEm: "2027-04-10T15:02:00Z" },
 ];
-const resp = (itemId: string, decisao: "confere" | "contesta", parte: "proprietario" | "inquilino" = "inquilino"): RespostaItem => ({
+const resp = (itemId: string, decisao: "confere" | "contesta", parte: "proprietario" | "inquilino" = "inquilino"): RespostaGravada => ({
   itemId,
   parte,
   decisao,
@@ -46,73 +44,78 @@ const resp = (itemId: string, decisao: "confere" | "contesta", parte: "proprieta
   fotoPath: null,
   decididoEm: "2027-04-11T10:00:00Z",
 });
-const BASE = { tipo: "saida" as const, regime: "item_a_item" as const, encerrada: false, decisao: "confere" as const, motivo: "", fotoPath: null };
+// A regra de cada resposta é decidirRespostaItem (lib/conferencia.ts, 0421); estas travas são as da ordem da tela 5.
+const BASE = { tipo: "saida" as const, regime: "item_a_item" as const, janelaEncerrada: false, decisao: "confere" as const, motivo: "", fotoPath: null };
 
 test("quem captura e quem confere: entrada morador/proprietário; saída ao contrário", () => {
-  assert.equal(LADO_QUE_CAPTURA.entrada, "inquilino");
-  assert.equal(ladoQueConfere("entrada"), "proprietario");
-  assert.equal(LADO_QUE_CAPTURA.saida, "proprietario");
-  assert.equal(ladoQueConfere("saida"), "inquilino");
+  assert.equal(ladoQueCaptura("entrada"), "inquilino");
+  assert.equal(ladoQueConfirma("entrada"), "proprietario");
+  assert.equal(ladoQueCaptura("saida"), "proprietario");
+  assert.equal(ladoQueConfirma("saida"), "inquilino");
 });
 
 test("TRAVA 1: o lado que capturou não consegue responder aos próprios itens", () => {
-  const r = decidirRespostaItem({ ...BASE, parte: "proprietario", item: SAIDA[0], respostas: [] });
+  const r = decidirRespostaItem({ ...BASE, parte: "proprietario", item: SAIDA[0], respostasItem: [] });
   assert.equal(r.ok, false);
-  assert.match(!r.ok ? r.erro : "", /quem confere é/i);
+  assert.match(!r.ok ? r.erro : "", /quem confere os itens desta vistoria é o inquilino/i);
   // Na entrada, o morador captura: também não responde aos seus.
-  const e = decidirRespostaItem({ ...BASE, tipo: "entrada", parte: "inquilino", item: { id: "e1", parte: "inquilino" }, respostas: [] });
+  const e = decidirRespostaItem({ ...BASE, tipo: "entrada", parte: "inquilino", item: { id: "e1", parte: "inquilino" }, respostasItem: [] });
   assert.equal(e.ok, false);
   // O lado que confere responde.
-  assert.deepEqual(decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: [] }), { ok: true, resposta: { decisao: "confere", motivo: null, fotoPath: null } });
+  assert.deepEqual(decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: [] }), { ok: true, motivo: null, fotoPath: null });
 });
 
 test("TRAVA 1b: um item registado pelo lado que confere (regime antigo) não entra para conferir", () => {
   const meu = { id: "x", parte: "inquilino" as const };
-  const r = decidirRespostaItem({ ...BASE, parte: "inquilino", item: meu, respostas: [] });
+  const r = decidirRespostaItem({ ...BASE, parte: "inquilino", item: meu, respostasItem: [] });
   assert.equal(r.ok, false);
+  assert.match(!r.ok ? r.erro : "", /item registrado pela outra parte/);
   assert.deepEqual(itensParaConferir("saida", [...SAIDA, { ...SAIDA[0], id: "x", parte: "inquilino" as const }]).map((i) => i.id), ["i1", "i2", "i3"]);
 });
 
 test("TRAVA 2: cada item só aceita uma resposta da parte que confere", () => {
   const ja = [resp("i1", "confere")];
-  const r = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: ja, decisao: "contesta", motivo: "Mudei de ideia" });
+  const r = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: ja, decisao: "contesta", motivo: "Mudei de ideia" });
   assert.equal(r.ok, false);
-  assert.match(!r.ok ? r.erro : "", /já tem resposta/i);
+  assert.match(!r.ok ? r.erro : "", /já respondeu este item/i);
   // A resposta de outro item não conta.
-  assert.equal(decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[1], respostas: ja }).ok, true);
-  // Duas respostas gravadas para o mesmo item (não devia haver): vale a primeira, a mais antiga.
+  assert.equal(decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[1], respostasItem: ja }).ok, true);
+  // Duas respostas gravadas para o mesmo item (o banco não deixa): vale a primeira, a mais antiga.
   const duas = [{ ...resp("i1", "contesta"), decididoEm: "2027-04-11T09:00:00Z" }, resp("i1", "confere")];
   assert.equal(estadoDoItem("i1", duas), "contestado");
+  assert.equal(estadoDoItem("i1", [...duas].reverse()), "contestado");
 });
 
 test("contestar pede o motivo (até o limite de sempre); a foto do lado que confere é opcional e validada", () => {
-  const sem = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: [], decisao: "contesta", motivo: "   " });
+  const sem = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: [], decisao: "contesta", motivo: "   " });
   assert.equal(sem.ok, false);
-  const longo = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: [], decisao: "contesta", motivo: "x".repeat(MOTIVO_MAX + 1) });
+  const longo = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: [], decisao: "contesta", motivo: "x".repeat(MOTIVO_MAX + 1) });
   assert.equal(longo.ok, false);
-  const com = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: [], decisao: "contesta", motivo: "  A marca já estava.  ", fotoPath: "uid-1/foto.jpg" });
-  assert.deepEqual(com, { ok: true, resposta: { decisao: "contesta", motivo: "A marca já estava.", fotoPath: "uid-1/foto.jpg" } });
-  const fora = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: [], decisao: "contesta", motivo: "m", fotoPath: "../outro/foto.jpg" });
+  const com = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: [], decisao: "contesta", motivo: "  A marca já estava.  ", fotoPath: "uid-1/foto.jpg" });
+  assert.deepEqual(com, { ok: true, motivo: "A marca já estava.", fotoPath: "uid-1/foto.jpg" });
+  const fora = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: [], decisao: "contesta", motivo: "m", fotoPath: "../outro/foto.jpg" });
   assert.equal(fora.ok, false);
   // "Confere" não leva motivo nem foto.
-  assert.deepEqual(decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: [], motivo: "ignorado", fotoPath: "uid-1/f.jpg" }), { ok: true, resposta: { decisao: "confere", motivo: null, fotoPath: null } });
+  assert.deepEqual(decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: [], motivo: "ignorado", fotoPath: "uid-1/f.jpg" }), { ok: true, motivo: null, fotoPath: null });
 });
 
 test("o prazo é o de hoje: com a janela encerrada, nada mais se responde", () => {
-  const r = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostas: [], encerrada: true });
+  const r = decidirRespostaItem({ ...BASE, parte: "inquilino", item: SAIDA[0], respostasItem: [], janelaEncerrada: true });
   assert.equal(r.ok, false);
   assert.match(!r.ok ? r.erro : "", /prazo/i);
 });
 
 test("TRAVA 3: a conferência antiga (Option B) fica no regime em que nasceu e conta como antes", () => {
-  const legado = [{ parte: "proprietario" as const, decisao: "confirmou" as const, motivo: null }];
-  assert.equal(regimeDaConferencia(legado), "opcao_b");
-  assert.equal(regimeDaConferencia([]), "item_a_item");
+  // O regime é a coluna (0421): as de antes são opcao_b (o default); a linha lida sem ela também.
+  assert.equal(regimeDaConferencia({ regime: "opcao_b" }), "opcao_b");
+  assert.equal(regimeDaConferencia({}), "opcao_b");
+  assert.equal(regimeDaConferencia({ regime: "item_a_item" }), "item_a_item");
   // Nela não se responde item a item.
-  const r = decidirRespostaItem({ ...BASE, regime: "opcao_b", parte: "inquilino", item: SAIDA[0], respostas: [] });
+  const r = decidirRespostaItem({ ...BASE, regime: "opcao_b", parte: "inquilino", item: SAIDA[0], respostasItem: [] });
   assert.equal(r.ok, false);
-  assert.match(!r.ok ? r.erro : "", /regime anterior/i);
+  assert.match(!r.ok ? r.erro : "", /não é respondida item a item/i);
   // O estado do registo inteiro, que o acerto e o fecho leem, continua o mesmo.
+  const legado = [{ parte: "proprietario" as const, decisao: "confirmou" as const, motivo: null }];
   assert.equal(estadoConferencia([...legado, { parte: "inquilino", decisao: "confirmou", motivo: null }]), "confirmada");
   assert.equal(estadoConferencia([{ parte: "inquilino", decisao: "contestou", motivo: "m" }]), "contestada");
   // O fecho (CND) e o dossiê da caução continuam a ler o registo inteiro, como antes.
@@ -120,6 +123,19 @@ test("TRAVA 3: a conferência antiga (Option B) fica no regime em que nasceu e c
   assert.match(fecho, /from\("conferencia_respostas"\)\.select\("parte, decisao, motivo, decidido_em"\)/);
   const dossie = fonteSemComentarios(ler("src/lib/caucao/dossie-servidor.ts"));
   assert.match(dossie, /from\("conferencias"\)\.select\("fechada_em"\)/);
+  // A antiga continua a abrir: na tela 2 com a regra de sempre e o roteiro; no contrato com Confirmar/Contestar.
+  const ABRE = { tipo: "entrada" as const, papel: "proprietario" as const, status: "ativo", assinadoPorAmbos: true, contratoId: "k1", imovel: { titulo: "Casa", cidade: null }, morador: "Marina", ficha: null, banheiros: null, conferencia: null, prazoEm: null, janelaEncerrada: false };
+  const antiga = aberturaDaConferencia({ ...ABRE, regime: "opcao_b" })!;
+  assert.equal(antiga.regra, TEXTO_REGRA_OPCAO_B);
+  assert.match(antiga.botao.href, /\/roteiro$/);
+  const nova = aberturaDaConferencia({ ...ABRE, regime: "item_a_item" })!;
+  assert.equal(nova.regra, TEXTO_REGRA_ITEM_A_ITEM);
+  assert.deepEqual(nova.botao, { rotulo: "Conferir os itens", href: "/dashboard/estadia/k1/conferencia/entrada/conferir" }, "quem confere vai à lista");
+  assert.match(aberturaDaConferencia({ ...ABRE, papel: "inquilino", regime: "item_a_item" })!.botao.href, /\/roteiro$/, "quem captura vai ao roteiro");
+  assert.deepEqual(nova.quem.map((q) => q.texto), ["Faz a captura: registra o que vê, cômodo por cômodo.", "Confere cada item do morador: aceita ou contesta, com o motivo."]);
+  const contrato = fonteSemComentarios(ler("src/components/contrato/conferencia-contrato.tsx"));
+  assert.match(contrato, /const itemAItem = conf \? conf\.regime === "item_a_item" : true;/);
+  assert.match(contrato, /\{parte && !itemAItem && !respondeu && !travada && liberado && \(/);
 });
 
 test("o contador: aceites, contestados e por conferir, só dos itens do lado que captura", () => {
@@ -179,7 +195,7 @@ test("a contestação no texto do mockup (tela 5); a nota de quem registou fica 
 import { vistaParaConferir, contestacaoDoItem } from "./conferencia-item-a-item.ts";
 
 const ENTRADA_SALA = [{ id: "e1", parte: "inquilino" as const, comodo: "sala", descricao: "Parede da sala sem marcas", estado: "ok", fotoUrl: "https://x/entrada-sala.jpg", criadoEm: "2026-12-10T15:00:00Z" }];
-const VISTA = { tipo: "saida" as const, regime: "item_a_item" as const, encerrada: false, itens: SAIDA.map((i) => ({ ...i, fotoUrl: `https://x/${i.id}.jpg` })), respostas: [] as (RespostaItem & { fotoUrl: string | null })[] };
+const VISTA = { tipo: "saida" as const, regime: "item_a_item" as const, encerrada: false, itens: SAIDA.map((i) => ({ ...i, fotoUrl: `https://x/${i.id}.jpg` })), respostas: [] as (RespostaGravada & { fotoUrl: string | null })[] };
 
 test("a vista: só o lado que confere responde; quem capturou lê e sabe quem confere", () => {
   const conferindo = vistaParaConferir({ ...VISTA, parte: "inquilino" });
@@ -214,29 +230,37 @@ test("a contestação de um item: o contexto, a nota como foi escrita e as fotos
   assert.equal(contestacaoDoItem({ ...VISTA, parte: "inquilino", itemId: "nada", imovel: "Casa", itensEntrada: [] }), null);
 });
 
-test("TRAVAS no servidor: a ação de cada item passa pela regra pura; os dois regimes não se misturam; a página separa o regime antigo", () => {
+test("TRAVAS no servidor: a ação de cada item passa pela regra; os dois regimes não se misturam; a conferência nova nasce item a item", () => {
   const acoes = fonteSemComentarios(ler("src/lib/data/conferencia-actions.ts"));
   const porItem = acoes.slice(acoes.indexOf("export async function responderItemConferencia"), acoes.indexOf("export interface ConferenciaView"));
-  // A regra pura decide, com o lado de quem pede (do contrato, nunca do pedido), o lado de quem registou o item, o regime e o prazo de hoje.
+  // A regra decide, com o regime da coluna, o lado de quem pede (do contrato, nunca do pedido), o lado de quem registou o item e o prazo de hoje.
   assert.match(porItem, /decidirRespostaItem\(\{/);
-  assert.match(porItem, /regime: regimeDaConferencia\(/);
-  assert.match(porItem, /encerrada: janelaEncerrada\(input\.tipo, ctx\.entrada, new Date\(\), ctx\.gravado\[input\.tipo\]\)/);
+  assert.match(porItem, /from\("conferencias"\)\.select\("id, regime"\)/);
+  assert.match(porItem, /regime: regimeDaConferencia\(conf\),/);
+  assert.match(porItem, /janelaEncerrada: janelaEncerrada\(input\.tipo, ctx\.entrada, new Date\(\), ctx\.gravado\[input\.tipo\]\)/);
   assert.match(porItem, /parte: ctx\.parte,\s*item: \{ id: item\.id as string, parte: item\.parte as ParteConferencia \}/);
   assert.match(porItem, /parte: ctx\.parte,\s*autor_id: ctx\.uid,/);
   assert.match(porItem, /if \(!d\.ok\) return \{ ok: false, error: d\.erro \}/);
   // O item tem de ser desta conferência; a resposta repetida esbarra no índice único (23505); a foto é da pasta de quem responde.
   assert.match(porItem, /\.eq\("id", input\.itemId\)\.eq\("conferencia_id", conf\.id\)/);
   assert.match(porItem, /error\.code === "23505"\) return \{ ok: false/);
-  assert.match(porItem, /d\.resposta\.fotoPath && !d\.resposta\.fotoPath\.startsWith\(`\$\{ctx\.uid\}\/`\)/);
+  assert.match(porItem, /d\.fotoPath && !d\.fotoPath\.startsWith\(`\$\{ctx\.uid\}\/`\)/);
   assert.match(porItem, /if \(await estaFechada\(admin, input\.contratoId, input\.tipo\)\) return/);
-  // A resposta ao registo inteiro (Option B) é recusada quando já há respostas item a item.
+  // A resposta ao registo inteiro (Option B) é recusada na conferência item a item.
   const doRegisto = acoes.slice(acoes.indexOf("export async function responderConferencia"), acoes.indexOf("export async function responderItemConferencia"));
-  assert.match(doRegisto, /from\("conferencia_item_respostas"\)\.select\("item_id", \{ count: "exact", head: true \}\)\.eq\("conferencia_id", conf\.id\)/);
-  assert.match(doRegisto, /if \(!porItem\.error && \(porItem\.count \?\? 0\) > 0\) return erro\(ERRO_JA_ITEM_A_ITEM\)/);
+  assert.match(doRegisto, /if \(regimeDaConferencia\(conf\) === "item_a_item"\) return erro\(ERRO_JA_ITEM_A_ITEM\)/);
+  assert.equal((doRegisto.match(/select\("id, regime"\)/g) ?? []).length, 2, "as duas leituras da conferência trazem o regime");
+  // A conferência que nasce agora é item a item; a que já existia fica como estava (ignoreDuplicates).
+  const janela = fonteSemComentarios(ler("src/lib/data/janela-conferencia.ts"));
+  assert.match(janela, /upsert\(\{ contrato_id: p\.contratoId, tipo: p\.tipo, aberta_por: p\.abertaPor, regime: "item_a_item", \.\.\.marca \}, \{ onConflict: "contrato_id,tipo", ignoreDuplicates: true \}\)/);
+  // A vista traz o regime da coluna.
+  assert.match(acoes, /select\("id, tipo, aviso_foto_em, chaves_entregues_em, regime"\)/);
+  assert.match(acoes, /regime: regimeDaConferencia\(c as \{ regime\?: string \| null \}\),/);
   // A página: o regime antigo só se lê (sem Confere/Contesta), e o resto passa pela vista pura.
   const pagina = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir/page.tsx"));
-  const antigo = pagina.slice(pagina.indexOf('if (regime === "opcao_b")'), pagina.indexOf("respostasDosItens(contratoId"));
-  assert.ok(antigo.length > 0 && !/ListaParaConferir|ContestacaoItem/.test(antigo), "no regime antigo a página não mostra Confere/Contesta");
+  assert.match(pagina, /const regime = conf \? conf\.regime : "item_a_item";/);
+  const antigo = pagina.slice(pagina.indexOf('if (conf && regime === "opcao_b")'), pagina.indexOf("respostasDosItens(contratoId"));
+  assert.ok(antigo.length > 30 && !/ListaParaConferir|ContestacaoItem/.test(antigo), "no regime antigo a página não mostra Confere/Contesta");
   assert.match(pagina, /vistaParaConferir\(base\)/);
   assert.match(pagina, /contestacaoDoItem\(\{ \.\.\.base/);
 });

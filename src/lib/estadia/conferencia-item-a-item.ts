@@ -5,27 +5,24 @@
     É o que diz a tela 5 do mockup (a moradora, na saída, lê "O Paulo registou…" e aceita ou contesta).
   - O lado que confere responde a cada item, uma vez: "confere" (aceite) ou "contesta" (motivo obrigatório e, se
     quiser, uma foto dele). O contestado segue para a divergência (a Central recebe o ITEM, não o registo inteiro).
-  - A conferência que já tem resposta ao registo inteiro (Option B, conferencia_respostas) fica no regime em que nasceu:
-    lida e mostrada como antes, e é ela que o fecho e o acerto continuam a ler.
+  - O regime é a coluna conferencias.regime (0421): as conferências de antes são todas da Option B e ficam no regime em
+    que nasceram (lidas e mostradas como antes; o fecho e o acerto continuam a lê-las); as que abrem a partir da tela 5
+    nascem item a item (abrirConferencia).
   - As notas das partes ficam como foram escritas; nenhuma sugestão automática entra como decisão.
   - O prazo e o silêncio são os de hoje (lib/conferencia.ts: prazoDaJanela, janelaEncerrada; o fecho na rotina).
-  O banco repete as regras (migração da Code 2, em paralelo): uma resposta por item, só da parte que confere.
+  O banco repete as regras (migração 0421 da Code 2): uma resposta por item, só do lado confirmador, dentro do prazo.
 */
 import { rotuloEstadoItem } from "./roteiro-conferencia.ts";
-import { caminhoDeFotoValido, MOTIVO_MAX, type ParteConferencia, type RespostaConferencia, type TipoConferencia } from "../conferencia.ts";
+import { ladoQueCaptura, ladoQueConfirma, type DecisaoItem, type ParteConferencia, type RegimeConferencia, type RespostaItem, type TipoConferencia } from "../conferencia.ts";
 
-/** Quem captura em cada momento; o outro lado confere. */
-export const LADO_QUE_CAPTURA: Readonly<Record<TipoConferencia, ParteConferencia>> = { entrada: "inquilino", saida: "proprietario" };
+/*
+  A regra de cada resposta (o regime, o lado confirmador, o item do lado que captura, uma vez, o prazo, o motivo e a foto)
+  é a de lib/conferencia.ts (decidirRespostaItem, da migração 0421 da Code 2), que o banco repete. Aqui fica o que a
+  tela 5 mostra e o que a Central recebe.
+*/
 
-export function ladoQueConfere(tipo: TipoConferencia): ParteConferencia {
-  return LADO_QUE_CAPTURA[tipo] === "inquilino" ? "proprietario" : "inquilino";
-}
-
-export type DecisaoItem = "confere" | "contesta";
-
-/** A resposta de um item, como o banco a guarda (uma por item). */
-export interface RespostaItem {
-  itemId: string;
+/** A resposta de um item como o banco a guarda (conferencia_item_respostas, 0421: uma por item). */
+export interface RespostaGravada extends RespostaItem {
   parte: ParteConferencia;
   decisao: DecisaoItem;
   motivo: string | null;
@@ -33,62 +30,21 @@ export interface RespostaItem {
   decididoEm: string;
 }
 
-export type Regime = "opcao_b" | "item_a_item";
-
-/** Com resposta ao registo inteiro (Option B), a conferência fica no regime em que nasceu. */
-export function regimeDaConferencia(respostasDoRegisto: readonly Pick<RespostaConferencia, "parte">[]): Regime {
-  return respostasDoRegisto.length > 0 ? "opcao_b" : "item_a_item";
-}
-
 /** Os itens que se conferem: os do lado que captura. Os do outro lado (registados no regime antigo) só se leem. */
 export function itensParaConferir<T extends { parte: ParteConferencia }>(tipo: TipoConferencia, itens: readonly T[]): T[] {
-  return itens.filter((i) => i.parte === LADO_QUE_CAPTURA[tipo]);
+  return itens.filter((i) => i.parte === ladoQueCaptura(tipo));
 }
 
-export const ERRO_PROPRIO_ITEM = (tipo: TipoConferencia) =>
-  `Quem confere é ${ladoQueConfere(tipo) === "proprietario" ? "o proprietário" : "o morador"}: o lado que registou não responde aos próprios itens.`;
-export const ERRO_JA_RESPONDIDO = "Este item já tem resposta e não muda mais.";
-export const ERRO_PRAZO = "O prazo da vistoria já terminou: nada mais se responde.";
 export const ERRO_REGIME_ANTERIOR = "Esta vistoria foi feita no regime anterior (cada lado respondeu ao registo inteiro) e fica como está.";
-
-export type DecisaoDoItem =
-  | { ok: true; resposta: { decisao: DecisaoItem; motivo: string | null; fotoPath: string | null } }
-  | { ok: false; erro: string };
-
-export function decidirRespostaItem(p: {
-  tipo: TipoConferencia;
-  regime: Regime;
-  /** A janela de 48 h encerrada (janelaEncerrada de lib/conferencia.ts). */
-  encerrada: boolean;
-  parte: ParteConferencia;
-  item: { id: string; parte: ParteConferencia };
-  /** As respostas já gravadas desta conferência. */
-  respostas: readonly RespostaItem[];
-  decisao: DecisaoItem;
-  motivo: string;
-  fotoPath: string | null;
-}): DecisaoDoItem {
-  if (p.regime === "opcao_b") return { ok: false, erro: ERRO_REGIME_ANTERIOR };
-  if (p.encerrada) return { ok: false, erro: ERRO_PRAZO };
-  // Só o lado que confere responde, e só aos itens do lado que capturou.
-  if (p.parte !== ladoQueConfere(p.tipo) || p.item.parte !== LADO_QUE_CAPTURA[p.tipo]) return { ok: false, erro: ERRO_PROPRIO_ITEM(p.tipo) };
-  if (p.respostas.some((r) => r.itemId === p.item.id)) return { ok: false, erro: ERRO_JA_RESPONDIDO };
-  if (p.decisao === "confere") return { ok: true, resposta: { decisao: "confere", motivo: null, fotoPath: null } };
-  const motivo = p.motivo.trim();
-  if (!motivo) return { ok: false, erro: "Conte o motivo da contestação." };
-  if (motivo.length > MOTIVO_MAX) return { ok: false, erro: `O motivo deve ter até ${MOTIVO_MAX} caracteres.` };
-  if (p.fotoPath !== null && !caminhoDeFotoValido(p.fotoPath)) return { ok: false, erro: "Foto inválida." };
-  return { ok: true, resposta: { decisao: "contesta", motivo, fotoPath: p.fotoPath } };
-}
 
 export type SituacaoItem = "aceite" | "contestado" | "por_conferir";
 
 /** A resposta que vale para o item: a primeira gravada (o banco só aceita uma). */
-export function respostaDoItem(itemId: string, respostas: readonly RespostaItem[]): RespostaItem | null {
+export function respostaDoItem(itemId: string, respostas: readonly RespostaGravada[]): RespostaGravada | null {
   return [...respostas].filter((r) => r.itemId === itemId).sort((a, b) => a.decididoEm.localeCompare(b.decididoEm))[0] ?? null;
 }
 
-export function estadoDoItem(itemId: string, respostas: readonly RespostaItem[]): SituacaoItem {
+export function estadoDoItem(itemId: string, respostas: readonly RespostaGravada[]): SituacaoItem {
   const r = respostaDoItem(itemId, respostas);
   return !r ? "por_conferir" : r.decisao === "confere" ? "aceite" : "contestado";
 }
@@ -100,7 +56,7 @@ export interface Contador {
   total: number;
 }
 
-export function contadorDaConferencia(tipo: TipoConferencia, itens: readonly { id: string; parte: ParteConferencia }[], respostas: readonly RespostaItem[]): Contador {
+export function contadorDaConferencia(tipo: TipoConferencia, itens: readonly { id: string; parte: ParteConferencia }[], respostas: readonly RespostaGravada[]): Contador {
   const c: Contador = { aceites: 0, contestados: 0, porConferir: 0, total: 0 };
   for (const i of itensParaConferir(tipo, itens)) {
     const s = estadoDoItem(i.id, respostas);
@@ -112,13 +68,13 @@ export function contadorDaConferencia(tipo: TipoConferencia, itens: readonly { i
   return c;
 }
 
-export type ItemNaLista<T> = T & { situacao: SituacaoItem; resposta: RespostaItem | null };
+export type ItemNaLista<T> = T & { situacao: SituacaoItem; resposta: RespostaGravada | null };
 
 /** Os itens a conferir por cômodo, na ordem em que foram registados (o cômodo na ordem do seu primeiro item). */
 export function listaPorComodo<T extends { id: string; parte: ParteConferencia; comodo: string; criadoEm: string }>(
   tipo: TipoConferencia,
   itens: readonly T[],
-  respostas: readonly RespostaItem[],
+  respostas: readonly RespostaGravada[],
 ): { comodo: string; itens: ItemNaLista<T>[] }[] {
   const grupos = new Map<string, ItemNaLista<T>[]>();
   const ordenados = [...itensParaConferir(tipo, itens)].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm));
@@ -150,7 +106,7 @@ export function contestacoesParaCentral(c: {
   contratoId: string;
   tipo: TipoConferencia;
   itens: readonly { id: string; parte: ParteConferencia; comodo: string; descricao: string }[];
-  respostas: readonly RespostaItem[];
+  respostas: readonly RespostaGravada[];
 }): ContestacaoDeItem[] {
   return itensParaConferir(c.tipo, c.itens).flatMap((i) => {
     const r = respostaDoItem(i.id, c.respostas);
@@ -195,13 +151,12 @@ export function fraseDoItemContestado(nome: string, descricao: string): string {
 
 /* ---- A vista da tela 5 (a página monta-a; testável sem React) ---- */
 
-
 type ItemDaVista = { id: string; parte: ParteConferencia; comodo: string; descricao: string; estado?: string | null; fotoUrl: string | null; criadoEm: string };
-type RespostaDaVista = RespostaItem & { fotoUrl: string | null };
+type RespostaDaVista = RespostaGravada & { fotoUrl: string | null };
 
 interface EntradaDaVista {
   tipo: TipoConferencia;
-  regime: Regime;
+  regime: RegimeConferencia;
   encerrada: boolean;
   /** A parte de quem lê. */
   parte: ParteConferencia;
@@ -212,13 +167,13 @@ interface EntradaDaVista {
 const NOME_DA_PARTE: Record<ParteConferencia, string> = { proprietario: "o proprietário", inquilino: "o morador" };
 
 export function vistaParaConferir(p: EntradaDaVista) {
-  const confere = p.parte === ladoQueConfere(p.tipo);
+  const confere = p.parte === ladoQueConfirma(p.tipo);
   const podeResponder = p.regime === "item_a_item" && confere && !p.encerrada;
   const aviso = p.encerrada
     ? "O prazo para conferir já terminou."
     : confere
       ? null
-      : `Quem confere esta vistoria é ${NOME_DA_PARTE[ladoQueConfere(p.tipo)]}. Você registou os itens e acompanha aqui as respostas.`;
+      : `Quem confere esta vistoria é ${NOME_DA_PARTE[ladoQueConfirma(p.tipo)]}. Você registou os itens e acompanha aqui as respostas.`;
   const comodos = listaPorComodo(p.tipo, p.itens, p.respostas).map((c) => ({
     comodo: c.comodo,
     itens: c.itens.map((i) => {
