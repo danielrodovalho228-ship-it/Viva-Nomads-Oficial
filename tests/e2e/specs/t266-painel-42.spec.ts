@@ -214,7 +214,8 @@ test.describe("T266 — Painel do Prompt 42", () => {
       const aba = async () => {
         // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): ≡ › Contratos e dinheiro › Contratos → ≡ ›
         // Ferramentas do proprietário › Contratos e blocos (o mesmo endereço, no grupo novo).
-        if (largura !== 390) await irPeloMenu(page, "/dashboard/contratos", "ferramentas-proprietario");
+        // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Contratos e blocos" mora em Contratos e dinheiro (antes, Ferramentas do proprietário).
+        if (largura !== 390) await irPeloMenu(page, "/dashboard/contratos", "dinheiro");
         else await page.locator('nav[aria-label="Navegação principal"] a[href="/dashboard/contratos"]:visible').first().click();
       };
       for (const [id, rota] of rotas) {

@@ -48,7 +48,8 @@ test("com mais de 5 abas, os nomes curtos: Chat e Interesse; com 5, os nomes de 
   const dono = abasDaBarraWeb("proprietario", { comContrato: false }, true);
   const rotulos = dono.map((a) => rotuloDaAba(a, dono.length));
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-  assert.deepEqual(rotulos, ["Início", "Meus imóveis", "Interesse", "Contratos", "Chat", "Conta"]);
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  assert.deepEqual(rotulos, ["Início", "Anúncios", "Interesse", "Contratos", "Chat", "Conta"]);
   const morador = abasDaBarraWeb("morador", { comContrato: false }, true);
   assert.deepEqual(morador.map((a) => rotuloDaAba(a, morador.length)), ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"]);
   // O nome acessível e o título da tela não mudam.
@@ -90,7 +91,9 @@ test("E1427: o painel tem a faixa do menu único fora do /admin (o topo da equip
 // estava, "com Chat e Entrar" (as abas do papel + Entrar, nomes curtos). Com sessão, o E1427: só os botões de trabalho,
 // sem aba Conta. No app, as abas do papel (sem Entrar).
 test("E1427 + E1461: com sessão a barra é só de trabalho (sem Conta); sem sessão, no site, segue com Chat e Entrar", () => {
-  const barra = ler("./mobile-tab-bar.tsx");
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12): a lista e a aba acesa passaram de mobile-tab-bar.tsx para o hook
+  // partilhado com a faixa do computador (use-barra-do-papel.ts); a regra é a mesma, lida nos dois ficheiros.
+  const barra = ler("./mobile-tab-bar.tsx") + ler("./use-barra-do-papel.ts");
   assert.doesNotMatch(barra, /abaDaConta|useAvisos/);
   assert.match(barra, /const tabsWeb = user \? tabs : abasDaBarraWeb\(papel, \{ comContrato: contrato \}, false\);/);
   assert.match(barra, /rotulo: rotuloDaAba\(tab, lista\.length\)/);

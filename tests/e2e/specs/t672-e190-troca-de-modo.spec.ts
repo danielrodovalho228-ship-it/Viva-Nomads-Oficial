@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
-import { abrirConfiguracoes, abrirConta, abrirGrupo, barraDoPapel, destinoDoMenu, faixa, painelDoMenu, trocarPapelPeloMenu, VISAO_GERAL } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, barraDoPapel, destinoDoMenu, faixa, painelDoMenu, trocarPapelPeloMenu, INICIO, esperarInicioDoPapel } from "../fixtures/menu-unico";
 
 /*
   T672 — E190, regressão permanente da troca de modo pelo menu do avatar (QA ao vivo do coordenador aprovou em 30/10).
@@ -24,7 +24,8 @@ const outro = { email: `outro.t672.${sufixo}@lab.vivanomads.test`, nome: "Otávi
 const ids: Record<string, string> = {};
 
 // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-const BARRA_DONO = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+const BARRA_DONO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) a barra do celular tinha a 6.ª aba Conta e os nomes
 // curtos; agora é a mesma lista de 5, com os nomes inteiros, nas duas larguras.
 const COMUNS = ["/dashboard/mensagens", "/dashboard/conta", "/dashboard/notificacoes", "/dashboard"];
@@ -57,27 +58,33 @@ async function abrirMenu(p: Page): Promise<string[]> {
   await abrirConta(p);
   const lista = painelDoMenu(p).getByTestId("mu-lista");
   await expect(lista.locator(":scope > li").last().getByTestId("mu-sair")).toHaveText(/Sair/);
-  const linhas = lista.locator(':scope > li > [data-testid="mu-grupo-conta"], :scope > li > [data-testid="mu-item"]');
+  // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): a parte da pessoa é Conta · Ajuda (dois grupos) e Sair por fim; as
+  // Visões gerais com ?modo= saíram (no topo, o Início único; a troca de papel mora na Conta, E1495).
+  const linhas = lista.locator(':scope > li > [data-testid="mu-grupo-conta"], :scope > li > [data-testid="mu-grupo-ajuda"], :scope > li > [data-testid="mu-item"]');
   const todos = await linhas.evaluateAll((els) => els.map((e) => ((e as HTMLElement).innerText || "").split("\n")[0].trim()));
   const nomes = todos.slice(todos.indexOf("Conta"));
-  for (const v of Object.values(VISAO_GERAL)) {
-    await abrirGrupo(p, v.grupo);
-    await expect(destinoDoMenu(p, v.href)).toHaveText(/Visão geral/);
-  }
+  await expect(destinoDoMenu(p, INICIO.href)).toHaveText(/Início/);
+  await expect(painelDoMenu(p).locator('[data-href*="modo="]')).toHaveCount(0);
   await p.keyboard.press("Escape");
   await abrirConfiguracoes(p);
   return nomes;
 }
-const MENU_DA_PESSOA = ["Conta", "Anuncie o seu imóvel", "Fale com a Viva", "Avalie o aplicativo", "Configurações"];
+// ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): antes, Conta · Anuncie · Fale · Avalie · Configurações (itens soltos).
+const MENU_DA_PESSOA = ["Conta", "Ajuda"];
 
 async function trocarPara(p: Page, largura: number, para: Papel) {
   // Asserção alterada (E1427): antes, o "Modo <papel>" do avatar (ou dos Atalhos da Conta, no celular); agora o "Usar este"
   // da Conta, pelo ≡.
   await trocarPapelPeloMenu(p, para);
-  await expect.poll(() => papelNaTela(p), { message: `@${largura}: um clique troca para ${para}`, timeout: 30_000 }).toBe(para);
+  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): a troca vê-se no Início que abre; as abas de
+  // trabalho são as da CONTA (a Dora tem imóvel: as do proprietário) e não mudam. Antes: a barra passava a levar o papel
+  // novo (data-papel = para).
+  await esperarInicioDoPapel(p, para);
+  expect(await papelNaTela(p), `@${largura}: as abas são as da conta depois da troca para ${para}`).toBe("proprietario");
   // E fica: a guarda de rota não desfaz a troca.
   await p.waitForTimeout(2_000);
-  expect(await papelNaTela(p), `@${largura}: continua ${para} depois da troca`).toBe(para);
+  await esperarInicioDoPapel(p, para);
+  expect(await papelNaTela(p), `@${largura}: continua com as abas da conta`).toBe("proprietario");
 }
 
 async function navegarSemMudarPapel(p: Page, largura: number, papel: Papel) {
@@ -139,14 +146,16 @@ test.describe("T672 — E190: troca de modo em um clique, barras certas e papel 
       expect(await abrirMenu(p), `@${largura}: a parte da pessoa no ≡ (dono)`).toEqual(MENU_DA_PESSOA);
       await p.screenshot({ path: `${SAIDA}/t672-menu-dono-${largura}.png` });
 
-      // Um clique → morador, com "Estadia" e nada do dono.
+      // Um clique → morador: o Início é só do morador.
+      // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): a barra continua a da conta (a do
+      // proprietário, exata) em todas as páginas. Antes: a barra trocava para a do morador (com "Estadia", sem nada do dono)
+      // e ficava a do morador nas páginas comuns.
       await trocarPara(p, largura, "morador");
-      const barraMorador = await rotulosDaBarra(p, "morador");
-      console.log(`t672|${largura}|barra-morador|${JSON.stringify(barraMorador)}`);
-      expect(barraMorador, `@${largura}: barra do morador com Estadia`).toContain("Estadia");
-      // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-      for (const r of ["Meus imóveis", "Interessados", "Interesse"]) expect(barraMorador, `@${largura}: nada do dono na barra do morador`).not.toContain(r);
-      await navegarSemMudarPapel(p, largura, "morador");
+      await expect(p.getByTestId("inicio-dono")).toHaveCount(0);
+      const barraEmMorador = await rotulosDaBarra(p, "proprietario");
+      console.log(`t672|${largura}|barra-em-modo-morador|${JSON.stringify(barraEmMorador)}`);
+      expect(barraEmMorador, `@${largura}: a barra é a da conta`).toEqual(BARRA_DONO);
+      await navegarSemMudarPapel(p, largura, "proprietario");
 
       // Menu do morador e um clique → proprietário.
       expect(await abrirMenu(p), `@${largura}: a parte da pessoa no ≡ (morador)`).toEqual(MENU_DA_PESSOA);

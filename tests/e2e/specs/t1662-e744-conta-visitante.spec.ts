@@ -72,7 +72,10 @@ test.describe("T1662 — E744: endereços da Conta sem sessão", () => {
       const page = await visitante(browser, t);
       const casos = [
         { rota: "/dashboard/conta", destino: "/dashboard/conta" },
-        ...ENDERECOS_DA_CONTA.map((e) => ({ rota: e.rota, destino: e.destino })),
+        // ASSERÇÃO ALTERADA (E1487, varredura): o destino guardado pode não ser o destino final — /perfil-publico (o proxy
+        // leva ao Perfil; a âncora não chega ao servidor) e /documentos-e-verificacao (E1427 produção: quem leva a
+        // Segurança é a página, depois do login). Ver `guardado` em enderecos-da-conta.ts.
+        ...ENDERECOS_DA_CONTA.map((e) => ({ rota: e.rota, destino: e.guardado ?? e.destino })),
         { rota: SECAO_INEXISTENTE, destino: SECAO_INEXISTENTE },
         // A consulta vai junto (o portão do admin manda ativar as duas etapas com ?obrigatorio=admin&redirect=/admin).
         { rota: "/dashboard/conta/seguranca?obrigatorio=admin&redirect=%2Fadmin", destino: "/dashboard/conta/seguranca?obrigatorio=admin&redirect=%2Fadmin" },
