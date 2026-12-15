@@ -1845,3 +1845,55 @@ A página da tela 12, a `TelaDoFim`, a `CascaConta` e o `Button` não mudaram.
 **Veredito do #4768@`01734a227`:** **PRONTO.** A cura do CD-6 continua intacta e a frase E1492 ficou certa com o menu v3.1. Seguem para decisão do Gerente as travas da casa na pílula e o CD-9. A suíte (13606 pass, 0 fail) é da Code 2.
 
 **Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
+
+### F6 #4753 na cabeça `345aba532`: as telas 9 e 18 na forma (15/12)
+
+**Chamada:** comentário 7718614100 da Code 6 continuação.
+
+**O que mudou desde `68984db2a`:**
+- o merge da F0 `7f18f2f2a` (`8cd0e0d1b`);
+- `9a9d5479a`: as telas 9 e 18 na forma do mockup;
+- `345aba532`: a peça antiga sai também da conta de teste.
+
+**Como foi visto:**
+- Rotas reais no demo de proprietário (conta demo local), a 390 e a 1280.
+- Duas bancadas só na worktree de rascunho, já apagadas:
+  - a tela 9 com médias de exemplo (3.690, 2.880 e 3.270), para ver as barras e o "Onde ganha mais";
+  - a tela 18 no estado confirmado, com a resposta do `/api/caf/verify` simulada no navegador.
+- Medidas com `getComputedStyle`, contra `ferramentas-proprietario-celular.html` (`.card`, `.sec`, `.rule`, `.pill`, `.cta.o`, `.note`).
+- Varredura das rotas das ferramentas: sem estouro. Os "largos" da Carteira e do Simulador são as faixas com rolagem já registadas.
+
+**O que o veredito anterior pedia:**
+
+| Ponto | Em `345aba532` | |
+|---|---|---|
+| A F0 na F6 | entrou por merge (`8cd0e0d1b`) | ✓ |
+| Tela 9 em tabela | é uma lista com a barra por casa; larguras 92/72/82 %, como no mockup; 0 tabelas | ✓ |
+| Tela 18 com os passos | é o estado: título e linhas rótulo → valor | ✓ |
+| Tela 18 com a peça antiga | saiu do demo e da conta de teste | ✓ |
+| Cabeça e cartões | h1 22/800, "← Voltar" 14,5 `#177245`; cartões com raio 16 e a sombra do mockup | ✓ |
+| Caução | `CAUCAO_FRASE` intacta | ✓ |
+
+**Diferenças que ficam, peça a peça (numeração local, para o Gerente numerar):**
+
+| Nº | Tela | Mockup | Em `345aba532` |
+|---|---|---|---|
+| F6-3 | 9 | "Ver o retorno da mobília" **dentro** do cartão "Onde ganha mais", `.cta.o`: contorno 1,6 px `#0B5136`, letra `#0B5136` 15/800, raio 14 | Fora do cartão, `secondary`: contorno 1 px `#222222`, 14/600, raio 8. É o mesmo botão já apontado em `8f1b2d4bf` (família do MU-7) |
+| F6-4 | 18 | O estado é uma pílula `.pill` tracejada (1,6 px `#9DB3A8`, 12,5/700 `#33523F`); o título do cartão é `.sec` 16,5/800; "Como funciona" tem **cartão próprio**, com `.sec` e `.txt` 14 `#33523F` | O estado é texto verde a 16/600 (`#1C6B3A`); o título do cartão está a 18/600 `#222222`; "Como funciona" fica **dentro** do mesmo cartão, depois de um traço, a 14/600 |
+| F6-5 | 9 | Nome da casa `.no` 12,5 `#6B7D74`; valor 13/800; barras `#0B5136` (a maior) e `#3D8B37`; nota centrada 12,5 `#6B7D74`; "Onde ganha mais" `.sec` 16,5/800 | Nome 14/600 `#222222` (link); valor 14/600; barras `#1C6B3A` e `#2E7D5B`; nota alinhada à esquerda, 12 `#3F3F3F`; "Onde ganha mais" 16/600. Os pesos 800 e o `#0B5136` batem nas travas da casa |
+| F6-2 | 18, só no demo, **anterior a este PR** | — | Depois de "Verificar" no demo, a 390, a nota "Verificação de **demonstração** (válida só nesta vitrine)…" parte-se em colunas e o texto sai do cartão, cortado. O `<p>` é `flex` e cada `<strong>` vira coluna. A mesma linha já está em `68984db2a`. Não se vê em contas reais |
+
+**Declarado e fora da contagem:** a tela 9 sem o plano nem a ocupação, e o texto do "Onde ganha mais" que é verdade hoje; a tela 18 sem "Confirmada em" nem "Checagens regulares" (dúvidas 2, 3b e 5).
+
+**Observação para a Pista 3** (comportamento, não conto): no demo sem chaves, o `/api/caf/verify` responde 503, e o clique em "Verificar meu perfil de proprietário" leva a tela ao ecrã de erro ("Cannot read properties of undefined (reading 'label')" em `DemoFlow`). A mesma linha já está em `68984db2a`.
+
+**CI:** segundo o Gerente, a `E2E da prévia` está em FAILURE; `verify` e `lab-critico` passaram. A Code 6 diz que as 39 falhas e2e se repetem na build antiga; não o verifiquei.
+
+**Veredito do #4753@`345aba532`:** **DEFEITO.** Os pontos nomeados no veredito anterior (a 9 em tabela, a 18 com os passos e a peça antiga) estão curados na estrutura. Ficam F6-3 e F6-4, peças visíveis do mockup, e F6-5, letra e cores. O F6-2 é anterior e fica para o Gerente atribuir.
+
+**Autocrítica:** em `8f1b2d4bf` julguei a 9 e a 18 só pela estrutura. As diferenças do cartão da 18 (a pílula e o "Como funciona" à parte) e da letra da 9 só agora ficam nomeadas.
+
+**Segue NÃO PROVADO até haver conta de teste:**
+- as telas 9 e 18 com dados reais;
+- a caução nas telas 16 e 17 com contrato;
+- a tela 12 com dados reais.
