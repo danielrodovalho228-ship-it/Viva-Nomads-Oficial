@@ -121,7 +121,8 @@ test.describe("T698 — E259: a entrada grava e o anúncio lê; o limite do pree
       await expect(falha).toContainText(`Limite de ${IA_LIMITE_DIA} preenchimentos automáticos por dia atingido`);
       await expect(falha).toContainText("título, descrição e números ficam para você nas próximas etapas");
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): as sugestões das fotos moram agora no Passo 2.
-      await expect(falha).toContainText("As comodidades vistas nas fotos continuam aparecendo no Passo 2.");
+      // Asserção alterada (E1436 fatia 1, 11/12): nova ordem dos passos.
+      await expect(falha).toContainText("As comodidades vistas nas fotos continuam aparecendo no Passo 3.");
       await expect(p.getByTestId("ia-fotos-tentar-de-novo")).toHaveCount(0);
       await falha.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t698-2-limite-${w}.png` });

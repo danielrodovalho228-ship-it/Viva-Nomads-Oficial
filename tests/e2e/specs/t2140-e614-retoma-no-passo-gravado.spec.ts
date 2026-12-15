@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { guardadoEntre, noPasso } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { ETAPA } from "../../../src/lib/anuncio/etapas-ids";
 
 /*
   T2140 — E614 (seguimento: a retoma) @E614. Trava escrita antes da correção (DUET-1519, item 3; a correção é do Code 2).
@@ -87,17 +88,19 @@ test.describe("T2140 — E614: reabrir o rascunho cai no passo gravado; o rascun
       await expect(p1.getByTestId("cadastro-continuar")).toBeEnabled({ timeout: 30_000 });
       const gravouDesde = Date.now();
       await p1.getByTestId("cadastro-continuar").click();
-      await noPasso(p1, "endereco", 30_000);
+      // Asserção alterada (E1436 fatia 1, 12/12): o rascunho da ordem anterior (versão 5) reabre nas Fotos, agora a Etapa 3; o
+      // "Continuar" leva aos Detalhes (Etapa 4, step 3 na ordem nova), e é esse passo que o rascunho grava.
+      await noPasso(p1, "detalhes", 30_000);
       await expect
-        .poll(async () => (await rascunho(id)).step, { timeout: 20_000, message: "o rascunho grava o passo em que o dono está (Passo 3 = step 2)" })
-        .toBe(PASSO_ENDERECO);
+        .poll(async () => (await rascunho(id)).step, { timeout: 20_000, message: "o rascunho grava o passo em que o dono está (Etapa 4 = step 3)" })
+        .toBe(ETAPA.detalhes);
       const gravouAte = Date.now();
       await p1.context().close();
 
       // 3. reaberto noutra sessão, sem etapa: cai no Passo 3
       const p2 = await reabrir(browser, dono.email, id, largura);
-      await noPasso(p2, "endereco", 30_000);
-      // 5. retomado no Passo 3, sem editar: "Guardado há" com a hora da última gravação
+      await noPasso(p2, "detalhes", 30_000); // Asserção alterada (E1436 fatia 1, 12/12): o passo gravado é a Etapa 4.
+      // 5. retomado no passo gravado, sem editar: "Guardado há" com a hora da última gravação
       await salvoAsAoReabrir(p2, gravouDesde, gravouAte);
       await p2.context().close();
     });
