@@ -59,6 +59,8 @@ test.describe("T2503 — menu tela 13: Dados fiscais", () => {
       await expect(p.getByRole("heading", { level: 1, name: "Dados fiscais" }).filter({ visible: true })).toHaveCSS("font-size", "21px");
       await expect(p.getByText("Os dados que saem no recibo", { exact: false })).toHaveClass(/\bsr-only\b/);
       await expect(p.getByTestId("dados-fiscais-tipo-valor")).toHaveText("Pessoa física");
+      // CD-7: a conta de dono (role owner) lê a apoio do dono.
+      await expect(p.getByTestId("dados-fiscais-tipo")).toContainText("como você recebe os aluguéis");
       await expect(p.getByTestId("dados-fiscais-documento")).toContainText("CPF");
       await expect(p.getByTestId("dados-fiscais-documento-valor")).toHaveText(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`);
       await expect(p.getByTestId("dados-fiscais-endereco")).toContainText("o do imóvel alugado, em cada recibo");
@@ -78,9 +80,39 @@ test.describe("T2503 — menu tela 13: Dados fiscais", () => {
     await p.goto("/dashboard/conta/dados-fiscais");
     await expect(p.getByRole("heading", { level: 1, name: "Dados fiscais" }).filter({ visible: true })).toBeVisible({ timeout: 20_000 });
     await expect(p.getByTestId("dados-fiscais-tipo")).toHaveAttribute("data-tom", "atencao");
+    // CD-7: a conta de morador (role tenant) lê a apoio do morador, nunca a do dono.
+    await expect(p.getByTestId("dados-fiscais-tipo")).toContainText("como você aparece no recibo como quem paga");
+    await expect(p.getByTestId("dados-fiscais-tipo")).not.toContainText("recebe os aluguéis");
     await expect(p.getByTestId("dados-fiscais-documento-valor")).toHaveText("Por informar ›");
     await expect(p.getByTestId("dados-fiscais-documento-valor")).toHaveAttribute("href", "/dashboard/conta/dados#documento");
     await semEstouro(p);
     await p.context().close();
   });
+
+  // CD-7: a apoio segue o modo da sessão (o mesmo da casca), não só a conta: o dono que passa a usar a conta como
+  // morador lê a apoio do morador; de volta a dono, a do dono.
+  for (const largura of [390, 1280] as const) {
+    test(`${largura} px — CD-7: a apoio do Tipo segue o modo (dono recebe, morador paga)`, async ({ browser }) => {
+      const p = await entrar(browser, comCpf.email, senha);
+      await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
+      try {
+        const { error } = await adm().from("profiles").update({ preferred_mode: "tenant", papel_ativo: "morador" }).eq("id", ids.comCpf);
+        if (error) throw error;
+        await p.goto("/dashboard/conta/dados-fiscais");
+        const tipo = p.getByTestId("dados-fiscais-tipo");
+        await expect(tipo).toContainText("como você aparece no recibo como quem paga", { timeout: 20_000 });
+        await expect(tipo).not.toContainText("recebe os aluguéis");
+        await expect(p.getByTestId("dados-fiscais-tipo-valor")).toHaveText("Pessoa física");
+        await semEstouro(p);
+        const { error: e2 } = await adm().from("profiles").update({ preferred_mode: "owner", papel_ativo: "proprietario" }).eq("id", ids.comCpf);
+        if (e2) throw e2;
+        await p.goto("/dashboard/conta/dados-fiscais");
+        await expect(tipo).toContainText("como você recebe os aluguéis", { timeout: 20_000 });
+        await expect(tipo).not.toContainText("quem paga");
+      } finally {
+        await adm().from("profiles").update({ preferred_mode: null, papel_ativo: null }).eq("id", ids.comCpf);
+        await p.context().close();
+      }
+    });
+  }
 });

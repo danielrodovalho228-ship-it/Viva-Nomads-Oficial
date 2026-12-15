@@ -34,17 +34,30 @@ export interface LinhaDadoFiscal {
 
 const POR_INFORMAR = "Por informar";
 
+/**
+ * CD-7 (classe C, ordem do Gerente): a apoio do Tipo depende do papel. O dono recebe os aluguéis; o morador aparece no
+ * recibo como quem paga (texto do coordenador). O resto das linhas é igual para os dois.
+ */
+export type PapelFiscal = "dono" | "morador";
+export const APOIO_TIPO_DONO = "como você recebe os aluguéis";
+export const APOIO_TIPO_MORADOR = "como você aparece no recibo como quem paga";
+
+/** O papel da tela a partir do modo da sessão no servidor (resolveInitialMode). Sem modo: morador, o papel de toda conta. */
+export function papelFiscalDoModo(modo: "owner" | "tenant" | null | undefined): PapelFiscal {
+  return modo === "owner" ? "dono" : "morador";
+}
+
 function linha(id: LinhaDadoFiscal["id"], rotulo: string, apoio: string, valor: string | null): LinhaDadoFiscal {
   const falta = valor === null;
   return { id, rotulo, apoio, valor: falta ? POR_INFORMAR : valor, tom: falta ? "atencao" : "ok", href: falta ? LINK_DOCUMENTO : null };
 }
 
 /** As linhas do cartão, na ordem do mockup: tipo, documento (e a razão social, na PJ) e o endereço do recibo. */
-export function linhasDosDadosFiscais(p: PerfilDocumento | null | undefined): LinhaDadoFiscal[] {
+export function linhasDosDadosFiscais(p: PerfilDocumento | null | undefined, papel: PapelFiscal): LinhaDadoFiscal[] {
   const tipo = p?.person_type === "pj" ? "pj" : p?.person_type === "pf" ? "pf" : null;
   const doc = documentoNaTela(p);
   const linhas = [
-    linha("tipo", "Tipo", "como você recebe os aluguéis", tipo === "pj" ? "Pessoa jurídica" : tipo === "pf" ? "Pessoa física" : null),
+    linha("tipo", "Tipo", papel === "dono" ? APOIO_TIPO_DONO : APOIO_TIPO_MORADOR, tipo === "pj" ? "Pessoa jurídica" : tipo === "pf" ? "Pessoa física" : null),
     linha("documento", doc.rotulo, "guardado, nunca mostrado por inteiro", doc.mascarado),
   ];
   if (tipo === "pj") linhas.push(linha("razao", "Razão social", "o nome da empresa no recibo", String(p?.company_name ?? "").replace(/\s+/g, " ").trim() || null));

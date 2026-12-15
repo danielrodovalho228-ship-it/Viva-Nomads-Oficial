@@ -3,6 +3,7 @@ import { CascaConta } from "@/components/account/casca-conta";
 import { ButtonLink } from "@/components/ui/button";
 import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { dadosFiscaisDaConta } from "@/lib/data/tela-dados-fiscais";
+import { resolveInitialMode } from "@/lib/data/mode-actions";
 import {
   HREF_EDITAR_DADOS_FISCAIS,
   LEGENDA_DADOS_FISCAIS,
@@ -11,6 +12,7 @@ import {
   TEXTO_DO_RECIBO,
   TITULO_DADOS_FISCAIS,
   linhasDosDadosFiscais,
+  papelFiscalDoModo,
   type LinhaDadoFiscal,
 } from "@/lib/conta/tela-dados-fiscais";
 import { cn } from "@/lib/utils";
@@ -22,10 +24,11 @@ export const metadata = { title: TITULO_DADOS_FISCAIS, robots: { index: false } 
  * Menu, tela 13 (mockup menu-destinos-celular.html, aprovado pelo Daniel): Conta › Dados fiscais. O tipo, o documento
  * mascarado e o endereço que sai no recibo, o cartão "O recibo de aluguel" e o caminho para editar. A tela só lê; o
  * formulário do documento continua em Meus dados (#documento). As regras e os textos moram em
- * lib/conta/tela-dados-fiscais.ts; a leitura, em lib/data/tela-dados-fiscais.ts.
+ * lib/conta/tela-dados-fiscais.ts; a leitura, em lib/data/tela-dados-fiscais.ts. CD-7: a apoio do Tipo segue o modo da
+ * sessão no servidor (o mesmo da casca); se a leitura do modo falhar, vale a do morador.
  */
 export default async function DadosFiscaisPage() {
-  const d = await dadosFiscaisDaConta();
+  const [d, modo] = await Promise.all([dadosFiscaisDaConta(), resolveInitialMode().catch(() => null)]);
   return (
     <CascaConta ativo="dados" cabecaDoMenu titulo={TITULO_DADOS_FISCAIS} subtitulo={LEGENDA_DADOS_FISCAIS}>
       {d && (
@@ -37,7 +40,7 @@ export default async function DadosFiscaisPage() {
           ) : (
             <CartaoDoFim testId="dados-fiscais-lista">
               <ul className="divide-y divide-divisor">
-                {linhasDosDadosFiscais(d.perfil).map((l) => (
+                {linhasDosDadosFiscais(d.perfil, papelFiscalDoModo(modo)).map((l) => (
                   <Linha key={l.id} linha={l} />
                 ))}
               </ul>
