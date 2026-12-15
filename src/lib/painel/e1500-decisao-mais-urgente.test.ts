@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { decisaoMaisUrgente, ordenarDecisoes, type Decisao } from "./decisoes.ts";
+import { bordaDaLinhaDecisao, decisaoMaisUrgente, destaquesDaLista, ordenarDecisoes, type Decisao } from "./decisoes.ts";
 import { alertaDoTopo, blocoPrincipalDono } from "./inicio-dono.ts";
 import { cartaoDaDecisao } from "./inicio-morador.ts";
 
@@ -60,4 +60,36 @@ test("DU-4: na tela, a primeira linha da lista vem destacada, com o prazo quando
   assert.match(c, /<ListaDecisoes decisoes=\{c\.resto\} \/>/);
   // Sem segunda lista: a tela não monta outra coleção de decisões ordenada por conta própria.
   assert.doesNotMatch(c, /ordenarDecisoes\(|\.sort\(/);
+});
+
+// Pista 4, DU-1 (15/12): o destaque que se VÊ tem de estar travado — só a primeira, e só ela; a borda é o sinal.
+test("DU-5: só a primeira linha é destacada, e só com destacarPrimeira (lista corrida e cartão)", () => {
+  const tres = [dec("a"), dec("b"), dec("c")];
+  assert.deepEqual(destaquesDaLista(tres, true), [true, false, false], "nunca todas, nunca a última");
+  assert.deepEqual(destaquesDaLista(tres, false), [false, false, false], "o resto recolhido não destaca nada");
+  assert.deepEqual(destaquesDaLista([dec("so")], true), [true]);
+  assert.deepEqual(destaquesDaLista([], true), []);
+  assert.deepEqual(destaquesDaLista(misto, true).indexOf(true), misto.indexOf(decisaoMaisUrgente(misto)!), "a destacada é a mais urgente da fonte");
+});
+
+test("DU-6: a borda é o sinal — forest no prazo, red-700 atrasada, sage-200 no resto; o hover não apaga o destaque", () => {
+  const noPrazo = bordaDaLinhaDecisao(true, false).split(/\s+/);
+  const atrasada = bordaDaLinhaDecisao(true, true).split(/\s+/);
+  const comum = bordaDaLinhaDecisao(false, false).split(/\s+/);
+  assert.ok(noPrazo.includes("border-forest") && !noPrazo.includes("border-red-700"));
+  assert.ok(atrasada.includes("border-red-700") && !atrasada.includes("border-forest"));
+  assert.ok(comum.includes("border-sage-200"));
+  assert.deepEqual(bordaDaLinhaDecisao(false, true), bordaDaLinhaDecisao(false, false), "fora do destaque, a atrasada não muda a borda");
+  // DU-2 da Pista 4: hover:border-sage vencia o destaque (rgb 28,107,58 → 46,125,91 com o ponteiro por cima).
+  for (const c of [...noPrazo, ...atrasada]) assert.ok(!c.startsWith("hover:"), `o destaque não tem hover que troque a borda (${c})`);
+  assert.ok(comum.includes("hover:border-sage"), "as linhas sem destaque mantêm o hover");
+});
+
+test("DU-7: a tela lê os destaques e a borda dessas funções (nada de classe de borda solta na lista)", () => {
+  const c = ler("src/app/(dashboard)/dashboard/visao-geral-client.tsx");
+  const lista = c.slice(c.indexOf("function ListaDecisoes"), c.indexOf("function CartaoDecisao"));
+  assert.match(lista, /const destaques = destaquesDaLista\(decisoes, destacarPrimeira\);/);
+  assert.match(lista, /const urgente = destaques\[i\];/);
+  assert.match(lista, /bordaDaLinhaDecisao\(urgente, d\.atrasada\)/);
+  assert.doesNotMatch(lista, /hover:border|border-forest|border-red-700|border-sage-200/, "a borda vem só de bordaDaLinhaDecisao");
 });

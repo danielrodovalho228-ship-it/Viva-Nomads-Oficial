@@ -118,6 +118,21 @@ test.describe("T2376 — E1391: a porta Publicar pedido no primeiro ecrã do In�
         await expect(cartao.locator('[data-testid="decisao"][data-urgente="1"]')).toHaveCount(1, curto);
         await expect(cartao.locator('[data-testid="decisao"]').first()).toHaveAttribute("data-urgente", "1", curto);
       });
+      // E1500, cura DU-1/DU-2 da Pista 4 (15/12): o destaque que se VÊ é a borda forest (#1c6b3a), e o ponteiro por cima
+      // não a troca pelo sage (#2e7d5b). As outras ofertas, no "Mais 1 a decidir", ficam com a borda comum (sage-200).
+      const p = paginas.moradorDecide;
+      const cartao = p.getByTestId("inicio-cartao-decisao");
+      const urgente = cartao.locator('[data-testid="decisao"][data-urgente="1"]');
+      await expect(urgente).toHaveCSS("border-top-color", "rgb(28, 107, 58)", curto);
+      await expect(urgente).toHaveCSS("border-top-width", "1px", curto);
+      await urgente.hover();
+      await expect(urgente).toHaveCSS("border-top-color", "rgb(28, 107, 58)", curto);
+      await p.mouse.move(0, 0);
+      await cartao.getByTestId("inicio-decisoes-resto").locator("summary").click();
+      const outra = cartao.getByTestId("inicio-decisoes-resto").locator('[data-testid="decisao"]');
+      await expect(outra).toHaveCount(1, curto);
+      await expect(outra).not.toHaveAttribute("data-urgente", /.*/, curto);
+      await expect(outra).toHaveCSS("border-top-color", "rgb(220, 233, 224)", curto);
     });
 
     test(`proprietário recém-chegado (primeiros passos no bloco + convite da foto), a ${largura}`, async () => {
