@@ -1,6 +1,7 @@
 import { CascaConta } from "@/components/account/casca-conta";
 import { ChangePassword, FecharOutrasSessoes, SairDeTodosAparelhos } from "@/components/account/conta-secoes";
 import { ConfiancaLista } from "@/components/account/conta-blocos";
+import { DocumentosDasCasas } from "@/components/account/documentos-das-casas";
 import { DuasEtapasPanel } from "@/components/seguranca/duas-etapas";
 import { SessoesAparelhos } from "@/components/seguranca/sessoes-aparelhos";
 import { EstadoDeRelance } from "@/components/seguranca/estado-relance";
@@ -35,6 +36,8 @@ export default async function SegurancaPage({ searchParams }: { searchParams: Pr
       <PortasDificeis />
       <div className="mt-8">
         <ConfiancaLista />
+        {/* Menu telas 5 e 12: o documento de cada casa, ao lado da identidade (só para quem tem casa). */}
+        <DocumentosDasCasas />
       </div>
     </CascaConta>
   );
