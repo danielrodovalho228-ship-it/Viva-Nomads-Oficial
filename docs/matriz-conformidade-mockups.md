@@ -2322,3 +2322,14 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **CC-4b, para decisão:** h1 "Meus dados" (mockup perfil-04) contra "Dados" (`secoes.ts`).
 - **Autocrítica:** em `304badc17` não medi a faixa a 390.
 - O CC-1 segue com o coordenador.
+
+## #4809 (nomes da faixa do celular) em `501f7aa2d`: PRONTO (comentário 7740524840)
+
+- **Fusão e testes:**
+  - sem conflito com a `main` nem com o #4806 `6676cb96d`;
+  - na árvore conjunta, 63/63 e o `tsc` sem erros;
+  - aí a faixa lê `itemDaSecao(...).rotulo`.
+- **Ecrã:** nas telas 5, 10, 12 e 13, a faixa e o h1 dizem o mesmo nome, a 390 e a 1280. O texto e a forma ficam iguais à `main`, sem estouro.
+- **Mutantes:** N1 a N4, N6 e N7 mortos pelo ND-1/ND-2; o N5 é controle (uma regra que nunca é lida).
+- **Fora do âmbito:** Segurança e Ajuda seguem no CC-4 do #4806.
+- **Nota:** o mesmo `TITULOS_APP` vai ser mexido pela cura do CC-4; quem fundir em segundo junta à mão.
