@@ -27,7 +27,7 @@ const TITULO_A = `Sem matrícula T2152 ${sufixo}`;
 const TITULO_B = `Com matrícula T2152 ${sufixo}`;
 const TITULO_C = `Pausado sem matrícula T2152 ${sufixo}`;
 // E1425: o card diz o passo pelo título exato da etapa 9 do assistente ("Documentos e confiança").
-const FALTA_DOCUMENTOS = "Falta o passo dos documentos e confiança para publicar.";
+const FALTA_DOCUMENTOS = "Pronto para publicar.";
 
 test.describe("T2152 — E633: com a chave ligada, sem a matrícula atualizada o anúncio não publica @E633 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");

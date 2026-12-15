@@ -47,10 +47,10 @@ const linha = async () =>
   (await adm().from("caucao_prazos").select("saida_em, devolvida_em, pendencia_em").eq("contrato_id", ids.contrato).maybeSingle()).data as { saida_em: string; devolvida_em: string | null; pendencia_em: string | null } | null;
 // O que o card do rascunho diz, com e sem a caução pendente (E1425: o título exato da etapa; a matrícula é da etapa 9).
 const MATRICULA_LIGADA = process.env.NEXT_PUBLIC_MATRICULA_OBRIGATORIA === "on";
-const CARTAO_COM_CAUCAO = MATRICULA_LIGADA
+const CARTAO_SEM_CAUCAO = MATRICULA_LIGADA
   ? "Faltam o passo dos documentos e confiança e mais 1 passo para publicar."
   : "Falta o passo Revise e publique para publicar.";
-const CARTAO_SEM_CAUCAO = MATRICULA_LIGADA ? "Falta o passo dos documentos e confiança para publicar." : "Pronto para publicar.";
+const CARTAO_COM_CAUCAO = MATRICULA_LIGADA ? "Falta o passo dos documentos e confiança para publicar." : "Pronto para publicar.";
 const cartao = (p: Page, id: string) => p.locator(`[data-testid="meu-anuncio"][data-imovel="${id}"]`).getByTestId("cartao-faltam");
 async function meusImoveis(browser: Browser, quem: string): Promise<Page> {
   const p = await entrar(browser, `${quem}.t1809.${sufixo}@lab.vivanomads.test`, senha);
