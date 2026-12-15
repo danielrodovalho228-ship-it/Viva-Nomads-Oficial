@@ -2390,3 +2390,15 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 ### #4811 em `f0ab13ec7`: PRONTO de conformidade (comentário 7744637509)
 - **IC-1 e IC-2 curados:** os U3, U3b, U3c, U5, U5b, U5c e U8 morrem no unitário; a t2505 mede a cor e a posição vertical (✓ no `lab-critico`).
 - **E2E da prévia ❌** em t40 e t8 (rascunho e Início do dono), fora do diff; o mesmo código passou em `38586e538`. Precisa de nova corrida antes da fusão.
+
+### #4815 em `ae09f32a4`: DEFEITO (comentário 7745214443)
+- E1498 (números de confiança) e E1499 (selos explicados). Medi o espelho em Conta › Perfil, numa bancada local, a 390 e a 1280.
+- **Conforme:** os números, a frase de detalhe dos meses, as frases dos selos à letra, os alvos de toque de 44 px com sublinhado pontilhado e `aria-expanded`, e o arranque a frio sem nenhum número. Não há estouro horizontal.
+- **EX-1 (bloqueia):** na linha dos selos, o selo sem frase fica 12 px acima dos selos com toque (390: 490 contra 502; 1280: 414 contra 426). Causa: `min-h-11 items-center` no botão. Não há trava.
+- **EX-2 (menor):** a frase aberta herda o `text-right` do `dd` e fica desalinhada do botão.
+- **EX-3 (menor):** a nota aparece como "4,9 · 5" no espelho e como "4,9 (5 avaliações)" no resumo.
+- **EX-4 (decidir):** uma estadia de menos de 30 dias mostra "0 meses morados pela Viva". O #4813 esconde os meses abaixo de 1.
+- **D-1 (decisão nomeada; bloqueia a fusão deste PR e do #4813):** "estadia concluída" é só `concluido` no #4815. No #4813 é `concluido`, `encerrado_sem_renovacao` e `encerrado_em_acerto`. Os dois divergem também sobre o "0 estadias" no cartão público. Há conflito em 3 ficheiros.
+- **Mutantes:** X1, X2 e X3 morrem. Os unitários dão 22/22.
+- **E2E da prévia ❌:** as mesmas 4 falhas t40 e t8 do #4811, fora do diff.
+- **NÃO PROVADO:** o mockup (indisponível), a candidatura, o anúncio e a página pública com dados reais.
