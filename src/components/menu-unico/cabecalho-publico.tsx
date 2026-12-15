@@ -79,7 +79,6 @@ function FaixaComSessao() {
       conta={{ morador: true, proprietario: c.temImovel, avaliador: parceiroAprovado, equipe: user?.role === "admin", estadiaAtiva: c.estadiaAtiva, imoveisAtivos: c.imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
       titulo={tituloDaTelaApp(pathname)}
       contagens={{ propostas: c.propostasAguardando, contratos: c.contratosParaAssinar }}
-      world="tenant"
     />
   );
 }
