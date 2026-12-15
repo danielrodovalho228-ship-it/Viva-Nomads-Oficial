@@ -26,6 +26,7 @@ export const TELAS_PAINEL = [
   "/dashboard/conta/seguranca",
   "/dashboard/conta/taxas-e-pagamentos", // menu, tela 10
   "/dashboard/conta/documentos-e-verificacao", // menu, tela 12
+  "/dashboard/conta/dados-fiscais", // menu, tela 13
   "/dashboard/conta/excluir",
   "/dashboard/conta/apagar", // E1349
   "/dashboard/conta/avaliacoes",
