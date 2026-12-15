@@ -88,15 +88,15 @@ test("I5: o cartão da decisão vive SÓ no Início — nenhuma outra tela o rep
   assert.deepEqual(achados, [VG]);
 });
 
-test("I6: o interruptor Morador | Proprietário no topo do Início, nos dois modos (fora da demonstração)", async () => {
-  const { MODOS_DO_INICIO } = await regras();
-  assert.deepEqual(MODOS_DO_INICIO.map((m) => m.rotulo), ["Morador", "Proprietário"]);
+test("I6: o topo do Início sem o interruptor Morador | Proprietário (E1495)", async () => {
+  await regras();
+  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o interruptor Morador | Proprietário saiu
+  // do topo do Início, e a lista dos seus botões (MODOS_DO_INICIO) com ele. Antes: o topo tinha
+  // {!demo && <InterruptorModo modo={…} />}, que gravava o modo (salvarModo) e abria o Início do outro modo.
   const v = fonte(VG);
   const topo = v.slice(v.indexOf("export function InicioTopo"), v.indexOf("export function MarcadorSecaoInicio"));
-  assert.match(topo, /\{!demo && <InterruptorModo modo=\{mode === "owner" \? "owner" : "tenant"\} \/>\}/);
-  const i = fonte("src/components/painel/interruptor-modo.tsx");
-  assert.match(i, /await salvarModo\(alvo\)/, "a mesma troca da Conta: grava o modo no perfil");
-  assert.match(i, /aria-pressed=\{ativo\}/);
+  assert.doesNotMatch(topo, /InterruptorModo|inicio-modo/);
+  assert.doesNotMatch(fonte("src/lib/painel/inicio-morador.ts"), /MODOS_DO_INICIO/);
 });
 
 test("I7: o cabeçalho com logótipo, sino com contador e foto volta a todas as telas com sessão, também no celular", async () => {
