@@ -2152,3 +2152,11 @@ Sem estouro, CI 4/4 verde.
 **CI e estado:** CI 4/4 verde; o PR está fora de rascunho e `clean`.
 
 **Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
+
+## #4783 (tela 11) na cabeça `0896ec8e1`: PRONTO final (ronda 00:54, comentário 7726623922)
+
+- Só entraram as fusões da `main` `f8300618c`, com o #4777 e o #4768. Os ficheiros da tela 11 têm diff zero desde `82620a6e1`.
+- Vista de novo a 390 e a 1280: as medidas do CD-1, do CD-8a e do CD-8b são iguais às de `82620a6e1`. Sem estouro.
+- CI 4/4 verde; 0 atrás da `main`, sem conflitos, `clean`.
+- **Para decisão, sem mudança:** a dica do e-mail, as 7 linhas, o Som e os Avisos depois do Guardar, a frase "Decisões…" e o interruptor `#1C6B3A`.
+- **Segue NÃO PROVADO até haver conta de teste:** a tela 11 com preferências reais.
