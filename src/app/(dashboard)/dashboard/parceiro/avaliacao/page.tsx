@@ -17,7 +17,7 @@ import { PAGAMENTO_PARCEIROS_ATIVO } from "@/lib/flags";
 import { textoTaxaServicoAoParceiro } from "@/config/taxa-servico-parceiros";
 import { brl } from "@/lib/fiscal/documento";
 import { dataBRT } from "@/lib/datas-brasilia";
-import { APOIO_PASSO, ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PASSOS_CREDENCIAMENTO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO, complementoPassoIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
+import { APOIO_PASSO, ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, NOTA_SO_CNPJ, PASSOS_CREDENCIAMENTO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO, complementoPassoIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
 import { CONFIRMACAO_DO_ACEITE, ROTULO_PROPOSTA_DESCARTADA, ROTULO_PROPOSTA_EXPIRADA, aceitoSemDataDeVisita, precisaDoAceiteDoDono, relogioDoPedido, rotuloSemResposta, textoDasAvaliacoesNaoLidas, textoDoHistoricoVazio, textoDoPrazoDeAceite, textoDoPrazoDeResposta } from "@/lib/vistoria/relogio-do-pedido";
 import { etapaDoPedido, identificacaoDoImovel, regiaoDoItemEncerrado, resumoDoValorNaLista, textoDaPropostaEnviada } from "@/lib/vistoria/pedido-avaliador";
 import { TEXTO_RECUSA_PARA_O_AVALIADOR, concordanciaRecusada } from "@/lib/vistoria/concordancia";
@@ -141,8 +141,9 @@ export default async function AvaliacaoParceiroPage() {
             )}
             <FormAcao acao={pedirCredenciamento} className="grid">
               {!parc && (
-                <fieldset className={EST.dadosParceiro} data-testid="credenciamento-dados-parceiro">
-                  <legend className={EST.cartaoTitulo}>Seus dados de parceiro</legend>
+                <fieldset className={EST.dadosParceiro} data-testid="credenciamento-dados-parceiro" aria-labelledby="credenciamento-dados-parceiro-titulo">
+                  <h2 id="credenciamento-dados-parceiro-titulo" className={EST.cartaoTitulo}>Seus dados de parceiro</h2>
+                  {/* E1372 D5: o título é um h2, como no mockup; o grupo leva o nome dele pelo aria-labelledby. */}
                   <label className={EST.rotulo}>
                     Nome público (o seu ou o da empresa)
                     <input name="nome" required className={EST.campo} />
@@ -150,9 +151,10 @@ export default async function AvaliacaoParceiroPage() {
                   <input type="hidden" name="tipoPessoa" value="pj" />
                   {/* E1152: quando a recusa do documento é a própria regra (o CPF), o formulário esconde esta nota — a frase fica
                       uma vez só, junto do campo. Outro erro do documento tem frase própria, e a nota fica. */}
-                  <div className={EST.linhaInfo} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">
+                  {/* E1372 D2: a nota diz o texto do mockup; a recusa que a esconde vai no data-nota-da-recusa. */}
+                  <div className={EST.linhaInfo} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento" data-nota-da-recusa={MSG_SO_CNPJ}>
                     <DesenhoInfo />
-                    <p className={EST.linhaInfoTexto}>{MSG_SO_CNPJ}</p>
+                    <p className={EST.linhaInfoTexto}>{NOTA_SO_CNPJ}</p>
                   </div>
                   <label className={EST.rotulo}>
                     CNPJ
