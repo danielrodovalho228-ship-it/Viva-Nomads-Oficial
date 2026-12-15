@@ -38,7 +38,7 @@ async function limparCidade(): Promise<void> {
   await adm().from("cidades_liberadas").delete().eq("uf", "GO").eq("chave", CHAVE);
 }
 
-test.describe("T202 — Cidades liberadas com login", () => {
+test.describe("T202 — Cidades liberadas com login @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial" });
 
