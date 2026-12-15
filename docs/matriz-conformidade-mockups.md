@@ -1955,3 +1955,44 @@ A página da tela 12 não mudou.
 **Segue NÃO PROVADO até haver conta de teste:**
 - as telas 9, 12 e 18 com dados reais;
 - a caução nas telas 16 e 17 com contrato.
+
+### #4777 na cabeça `5671d4546` (15/12, ronda 21:03)
+
+**Chamada:** comentário 7721863317.
+
+**O que mudou desde `e1e922730`:**
+- a t2499 confere a borda pela classe;
+- entrou a `main`, que toca no menu da casca e no cabeçalho público.
+
+A página da tela 5 não mudou.
+
+**Como foi visto:**
+- Bancada só na worktree de rascunho, nos estados confirmado, falta confirmar e não lido (já apagada).
+- Rota real no demo, com a conta demo local. A 390 e a 1280. Sem estouro.
+
+| | Em `e1e922730` | Em `5671d4546` | |
+|---|---|---|---|
+| Pílula ok | 11,5/600, `#1C6B3A`, fundo `#EEFAF1`, contínua `#9FD3AE`, sem ícone, 91 px | igual | ✓ |
+| Pílula falta / neutra | tracejada `#E5C07B` com `#FDF6E3` / tracejada `#7BA7AD` sem fundo | igual | ✓ |
+| "confirmada com documento e selfie" a 390 | 1 linha | 1 linha | ✓ |
+| "← Voltar" (rota real) / h1 | 13,5/600 `#0A5C63` / 21 `#17323F` | iguais | ✓ |
+
+**O link entre as telas 5 e 12.** Verificado numa pré-visualização **só local**: a árvore do `git merge-tree` de `5671d4546` com `847f53ab8`, posta numa worktree de rascunho sem commit e já desfeita.
+- A frase da tela 12, "…ficam em Minha moradia › As minhas verificações.", leva a `/dashboard/verificacoes`, que abre com o h1 **"As minhas verificações"**, a 390 e a 1280 ✓.
+- A frase da tela 5 leva a `/dashboard/conta/documentos-e-verificacao`, que abre "Documentos e verificação" ✓.
+- **Só com o #4777**, a mesma rota da tela 12 vai parar a `/dashboard/conta/seguranca` ("Segurança e verificações").
+- A dependência é nos dois sentidos: cada PR sozinho deixa a frase do outro a levar ao ecrã errado.
+
+**Conflito entre os dois PRs.** `git merge-tree 5671d4546 847f53ab8` dá conflito em dois ficheiros:
+- `src/lib/menu-unico/menu-unico.ts`: cada PR acrescenta o seu `import`;
+- `src/lib/menu-unico/e1427-botao-do-fim.test.ts`: cada PR acrescenta a sua página à lista.
+
+Nos dois casos, as duas linhas devem ficar. O PR que entrar em segundo tem de trazer a `main` e resolver isto antes de fundir.
+
+**CI:** `verify`, `lab-critico`, `E2E da prévia` e Vercel passaram (4/4).
+
+**Veredito do #4777@`5671d4546`:** **PRONTO.**
+- **Para decisão do Gerente:** as travas da casa na pílula e o CD-9.
+- **Ordem:** o #4777 e o #4768 entram juntos ou seguidos, resolvendo o conflito acima.
+
+**Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 5.
