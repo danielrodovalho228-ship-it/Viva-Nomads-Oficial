@@ -5,9 +5,9 @@ import { minhasVerificacoes } from "@/lib/data/minhas-verificacoes";
 import {
   HREF_DOCUMENTOS_DA_CONTA,
   HREF_VER_CONTA,
-  NOTA_DOCUMENTOS,
   ROTULO_VER_CONTA,
   TITULO_MINHAS_VERIFICACOES,
+  notaDocumentos,
   type LinhaVerif,
   type TomVerif,
 } from "@/lib/verificacoes/minhas-verificacoes";
@@ -51,7 +51,7 @@ export default async function MinhasVerificacoesPage() {
             {/* E1492: esta tela é o estado das verificações; os documentos da conta e das casas são da tela 12. */}
             <p className={cn("mt-2", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>
               <Link href={HREF_DOCUMENTOS_DA_CONTA} className="font-semibold text-forest underline underline-offset-2" data-testid="verificacoes-documentos">
-                {NOTA_DOCUMENTOS}
+                {notaDocumentos(v.dono)}
               </Link>
             </p>
           </CartaoDoFim>

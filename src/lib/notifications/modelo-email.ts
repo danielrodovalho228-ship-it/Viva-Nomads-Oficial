@@ -7,7 +7,7 @@
 */
 import { AVISO_ANTIGOLPE, rodapeAntigolpeHtml } from "./aviso-antigolpe.ts";
 import { REGRA_ANTIGOLPE } from "../seguranca/antigolpe.ts";
-import { REDES_OFICIAIS } from "../../config/redes.ts";
+import { REDES_EMAIL, type RedeDoEmail } from "../../config/redes.ts";
 
 /** `href` (E438): a imagem real do assunto (capa do anúncio, foto do parceiro) é clicável para a página dele. */
 export type ImagemEmail = { src: string; alt: string; href?: string };
@@ -15,17 +15,17 @@ export type ImagemEmail = { src: string; alt: string; href?: string };
 /**
  * Blocos do rodapé que ficam PRONTOS mas DESLIGADOS: só ligam depois do CNPJ e
  * do app nas lojas (preencher os dados e trocar `ativo` para true).
- * Redes: LIGADO com a constante única REDES_OFICIAIS (Prompt 35A, item 4).
+ * Redes: LIGADO com REDES_EMAIL (Prompt 35A, item 4; E1416: o Instagram e o YouTube, de src/config/redes.ts).
  */
 export interface RodapeOpcional {
   lojas: { ativo: boolean; ios: string; android: string };
-  redes: { ativo: boolean; links: { nome: string; url: string }[] };
+  redes: { ativo: boolean; links: RedeDoEmail[] };
   endereco: { ativo: boolean; texto: string };
 }
 
 export const RODAPE_OPCIONAL: RodapeOpcional = {
   lojas: { ativo: false, ios: "", android: "" },
-  redes: { ativo: REDES_OFICIAIS.length > 0, links: [...REDES_OFICIAIS] },
+  redes: { ativo: REDES_EMAIL.length > 0, links: [...REDES_EMAIL] },
   endereco: { ativo: false, texto: "" },
 };
 
@@ -45,20 +45,23 @@ export function rodapeOpcionalHtml(cfg: RodapeOpcional = RODAPE_OPCIONAL): strin
 }
 
 /**
- * E1416: o símbolo de cada rede (PNG na cor da marca, em public/media/email/). Rede sem símbolo não entra: nada de
- * ligação de reserva nem espaço vazio (o YouTube entra quando houver endereço do canal confirmado).
+ * E1416: o símbolo de cada rede (PNG 52×52 na cor da marca, em public/). Rede sem símbolo não entra: nada de
+ * ligação de reserva nem espaço vazio. O YouTube (decisão do Daniel, 15/12/2026) vai ao lado do Instagram.
  */
-export const ICONE_REDE: Readonly<Record<string, string>> = { Instagram: "email-instagram.png" };
+export const ICONE_REDE: Readonly<Record<string, string>> = { Instagram: "email-instagram.png", YouTube: "email-youtube.png" };
 
 /** E1416: a linha social, por baixo do logótipo, na cor da marca. */
 export function linhaSocialHtml(siteUrl: string, cfg: RodapeOpcional = RODAPE_OPCIONAL): string {
   if (!cfg.redes.ativo) return "";
   const icones = cfg.redes.links
     .filter((r) => ICONE_REDE[r.nome])
-    .map(
-      (r) =>
-        `<a href="${r.url}" aria-label="${r.nome} da Viva Nomads" rel="noopener" style="display:inline-block;margin-right:10px;text-decoration:none;"><img src="${siteUrl}/${ICONE_REDE[r.nome]}" width="26" height="26" alt="${r.nome}" style="display:block;border:0;"></a>`,
-    );
+    .map((r) => {
+      const img = `<img src="${siteUrl}/${ICONE_REDE[r.nome]}" width="26" height="26" alt="${r.nome}" style="display:block;border:0;">`;
+      // E1416: rede com endereço ainda pendente (o canal do YouTube) mostra o símbolo sem ligação, nunca um endereço inventado.
+      return r.url
+        ? `<a href="${r.url}" aria-label="${r.nome} da Viva Nomads" rel="noopener" style="display:inline-block;margin-right:10px;text-decoration:none;">${img}</a>`
+        : `<span style="display:inline-block;margin-right:10px;">${img}</span>`;
+    });
   return icones.length ? `<p style="margin:0 0 12px;font-size:0;line-height:0;">${icones.join("")}</p>` : "";
 }
 

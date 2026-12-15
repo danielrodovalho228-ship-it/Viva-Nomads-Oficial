@@ -22,8 +22,13 @@ export interface EstadoParaFechar {
   contrato: string;
   tipo: "entrada" | "saida";
   /** precisaReparo (Prompt 38): só entra no texto quando marcado — o conteúdo de quem não marcou não muda. */
-  itens: { parte: ParteFechamento; comodo: string; descricao: string; fotoPath: string | null; criadoEm: string; precisaReparo?: boolean }[];
+  itens: { id?: string; parte: ParteFechamento; comodo: string; descricao: string; fotoPath: string | null; criadoEm: string; precisaReparo?: boolean }[];
   respostas: { parte: ParteFechamento; decisao: string; motivo: string | null; decididoEm: string }[];
+  /**
+   * Check-in, tela 5 (0421): a resposta a cada item, na conferência item a item. Entra logo abaixo do item respondido.
+   * Ausente/vazia = não entra no texto (o conteúdo das conferências da Opção B não muda).
+   */
+  itemRespostas?: { itemId: string; parte: ParteFechamento; decisao: string; motivo: string | null; fotoPath: string | null; decididoEm: string }[];
   laudo: { path: string; parte: ParteFechamento; criadoEm: string } | null;
   /**
    * Prompt 59: seção "Padrão mínimo" do morador (só na entrada). Ausente/vazia = não entra no texto (o conteúdo das
@@ -58,10 +63,18 @@ export function prontaParaFechar(respostas: { parte: ParteFechamento }[]): boole
 export function conteudoFechamento(e: EstadoParaFechar, motivo: MotivoFechamento): string {
   const itens = [...e.itens].sort((a, b) => (a.criadoEm < b.criadoEm ? -1 : a.criadoEm > b.criadoEm ? 1 : a.comodo.localeCompare(b.comodo)));
   const respostas = [...e.respostas].sort((a, b) => a.parte.localeCompare(b.parte));
+  const foto = (p: string | null) => (p ? ` · foto sha256 ${e.hashes[p] ?? "indisponível"}` : "");
+  const doItem = new Map((e.itemRespostas ?? []).map((r) => [r.itemId, r]));
   return [
     `Conferência de ${e.tipo} · contrato ${e.contrato} · ${e.conferenciaId}`,
     `Fechada porque ${ROTULO_FECHAMENTO[motivo]}.`,
-    ...itens.map((i) => `Item (${i.parte}) ${i.comodo}: ${i.descricao}${i.precisaReparo ? " · precisa de reparo" : ""}${i.fotoPath ? ` · foto sha256 ${e.hashes[i.fotoPath] ?? "indisponível"}` : ""}`),
+    ...itens.flatMap((i) => {
+      const r = i.id ? doItem.get(i.id) : undefined;
+      return [
+        `Item (${i.parte}) ${i.comodo}: ${i.descricao}${i.precisaReparo ? " · precisa de reparo" : ""}${foto(i.fotoPath)}`,
+        ...(r ? [`Resposta do item (${r.parte}) ${r.decisao} em ${r.decididoEm}${r.motivo ? ` · motivo: ${r.motivo}` : ""}${foto(r.fotoPath)}`] : []),
+      ];
+    }),
     ...[...(e.conforto ?? [])]
       .sort((a, b) => posConforto(a.chave) - posConforto(b.chave) || a.chave.localeCompare(b.chave))
       .map((c) => `Padrão mínimo (inquilino) ${c.chave}: ${c.confere ? "confere" : `não confere · ${c.texto ?? ""}`}${c.fotoPath ? ` · foto sha256 ${e.hashes[c.fotoPath] ?? "indisponível"}` : ""}`),
