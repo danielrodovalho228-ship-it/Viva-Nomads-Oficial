@@ -106,7 +106,7 @@ test.describe("T1719 — E1082: a Garantia do Fechamento diz '50% do aluguel da 
     await continuar(page).click();
     const linha = page.getByTestId("entrada-caucao");
     await expect(linha).toBeVisible({ timeout: 15_000 });
-    await expect(linha).toContainText("Caução (50% do aluguel da estadia, antes da entrada) — devolvida no fim, conforme a conferência de saída");
+    await expect(linha).toContainText("Caução (50% do aluguel da estadia, antes da entrada) — devolvida no fim, conforme a vistoria de saída");
     await expect(linha).toContainText(/R\$\s?1\.292/);
     await expect(linha).not.toContainText(REGRA_ANTIGA);
     await linha.scrollIntoViewIfNeeded();

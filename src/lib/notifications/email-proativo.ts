@@ -42,7 +42,7 @@ export function montarEmailProativo(o: {
   });
   const final = botaoFinal(o.evento, n);
   const finalHtml = final
-    ? `<p style="margin:4px 0 16px;"><a href="${o.siteUrl}${final.caminho}" style="color:#1c6b3a;font-weight:700;">${escaparHtml(final.rotulo)} →</a></p>`
+    ? `<p style="margin:4px 0 16px;"><a href="${o.siteUrl}${final.caminho}" style="color:#0F766E;font-weight:700;">${escaparHtml(final.rotulo)} →</a></p>`
     : "";
   const sair = o.descadastroUrl
     ? `<p class="vn-mut" style="margin:16px 0 0;font-size:12px;color:#6b7280;">Você recebe no máximo 1 e-mail de sugestões por dia. <a href="${o.descadastroUrl}" style="color:#6b7280;">${TEXTO_DESCADASTRO}</a>.</p>`

@@ -36,10 +36,12 @@ test("H3: faixa de confiança tem os 4 selos reais, sem citar lei", () => {
   assert.doesNotMatch(home, /art\. ?48|8\.245/i);
 });
 
-test("H1: 4 passos, o 4º é Conferência de entrada (nunca vistoria)", () => {
+// ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o nome do teste segue a regra nova.
+test("H1: 4 passos, o 4º é Vistoria de entrada (nunca conferência)", () => {
   assert.match(home, /Do anúncio ao contrato em 4 passos/);
-  assert.match(home, /title="Conferência de entrada"/);
-  assert.doesNotMatch(home, /vistoria/i);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o 4º passo da home diz Vistoria de entrada.
+  assert.match(home, /title="Vistoria de entrada"/);
+  assert.doesNotMatch(home, /confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)/i); // ASSERÇÃO ALTERADA: antes /vistoria/i.
 });
 
 test("QA do Muse: nenhum \"Foto do passo em breve\" na home", () => {

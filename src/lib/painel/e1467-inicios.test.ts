@@ -88,23 +88,32 @@ test("I5: o cartão da decisão vive SÓ no Início — nenhuma outra tela o rep
   assert.deepEqual(achados, [VG]);
 });
 
-test("I6: o interruptor Morador | Proprietário no topo do Início, nos dois modos (fora da demonstração)", async () => {
-  const { MODOS_DO_INICIO } = await regras();
-  assert.deepEqual(MODOS_DO_INICIO.map((m) => m.rotulo), ["Morador", "Proprietário"]);
+test("I6: o topo do Início sem o interruptor Morador | Proprietário (E1495)", async () => {
+  await regras();
+  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o interruptor Morador | Proprietário saiu
+  // do topo do Início, e a lista dos seus botões (MODOS_DO_INICIO) com ele. Antes: o topo tinha
+  // {!demo && <InterruptorModo modo={…} />}, que gravava o modo (salvarModo) e abria o Início do outro modo.
   const v = fonte(VG);
   const topo = v.slice(v.indexOf("export function InicioTopo"), v.indexOf("export function MarcadorSecaoInicio"));
-  assert.match(topo, /\{!demo && <InterruptorModo modo=\{mode === "owner" \? "owner" : "tenant"\} \/>\}/);
-  const i = fonte("src/components/painel/interruptor-modo.tsx");
-  assert.match(i, /await salvarModo\(alvo\)/, "a mesma troca da Conta: grava o modo no perfil");
-  assert.match(i, /aria-pressed=\{ativo\}/);
+  assert.doesNotMatch(topo, /InterruptorModo|inicio-modo/);
+  assert.doesNotMatch(fonte("src/lib/painel/inicio-morador.ts"), /MODOS_DO_INICIO/);
 });
 
 test("I7: o cabeçalho com logótipo, sino com contador e foto volta a todas as telas com sessão, também no celular", async () => {
   await regras();
+  // Asserção alterada (E1427, menu único, Daniel 11/12): o cabeçalho das telas com sessão é a faixa do menu único — o
+  // mesmo pedido do E1467 (sino com contador e foto em todas as telas, também no celular), sem o topo-celular de antes.
+  // Antes: o topo do painel com <Sino px="…-celular"> e <MenuConta> (o avatar abria o menu da Conta).
   const casca = fonte("src/components/layout/dashboard-shell.tsx");
-  assert.doesNotMatch(casca, /max-md:hidden/, "o topo do painel já não some abaixo de 768 px");
-  assert.match(casca, /<Sino px=\{`\$\{prefixoPapel\(papelTopo\)\}-celular`\} \/>/);
-  assert.match(casca, /<MenuConta px=\{prefixoPapel\(papelTopo\)\} nome=\{nomeAvatar\} foto=\{fotoNav\}/);
+  assert.doesNotMatch(casca, /max-md:hidden/, "o cabeçalho do painel já não some abaixo de 768 px");
+  assert.match(casca, /\{menuUnico \?\? <AppHeader /, "fora do /admin, a faixa do menu único");
+  const daCasca = fonte("src/components/menu-unico/menu-unico-da-casca.tsx");
+  assert.match(daCasca, /sino=\{<SinoAvisos px="faixa" naFaixa \/>\}/, "o sino na faixa");
+  const pecas = fonte("src/components/menu-unico/pecas.tsx");
+  const faixa = pecas.split("\n").find((l) => l.includes('data-testid="mu-faixa"')) ?? "";
+  assert.match(faixa, /<header className=\{cn\("sticky top-0/, "a faixa é o cabeçalho preso em cima");
+  assert.doesNotMatch(faixa, /(^|[\s"])(hidden|max-md:hidden|max-lg:hidden|md:hidden)(?=[\s"])/, "a faixa aparece em todas as larguras");
+  assert.match(pecas, /data-testid="mu-foto"/, "a foto na faixa");
   const sino = fonte("src/components/painel/sino-avisos.tsx");
   assert.match(sino, /data-testid=\{`sino-\$\{px\}-contagem`\}/, "o sino tem o contador");
 });

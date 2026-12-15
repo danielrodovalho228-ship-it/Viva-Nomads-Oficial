@@ -50,7 +50,7 @@ export default async function NotificacoesPage({ searchParams }: { searchParams:
   const naoCarregou = todas === null || r?.falhou === true;
   const agora = new Date();
   return (
-    <CascaConta ativo="notificacoes">
+    <CascaConta ativo="notificacoes" cabecaDoMenu>
       <TelaNotificacoes inicial={inicial} />
       {/* E489: "Ver todas" do sino (#avisos) leva à lista abaixo, não às preferências acima. */}
       <IrParaAvisos alvo="avisos" titulo="h-avisos" />

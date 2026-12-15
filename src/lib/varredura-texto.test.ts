@@ -6,11 +6,13 @@ import { CAUCAO_FRASE } from "./faixas.ts";
 import { achadoTamanhoDescription, achadosNasMetas, achadosNoTexto, recursoFicticioDoLab, rotaVarreLeis, rotaVarreTermos, rotaVarreVocabulario, semTabelaComparativa } from "./varredura-texto.ts";
 
 test("tela limpa não tem achados", () => {
-  assert.deepEqual(achadosNoTexto("Valor mensal R$ 3.000. Entrada em 12/11/2026. Código 1a2b3c4d. Aguardando aceite. Conferência de saída."), []);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a tela limpa diz Vistoria de saída.
+  assert.deepEqual(achadosNoTexto("Valor mensal R$ 3.000. Entrada em 12/11/2026. Código 1a2b3c4d. Aguardando aceite. Vistoria de saída."), []);
 });
 
 test("pega termos proibidos, com e sem acento", () => {
-  for (const t of ["o aluguel", "Aluguéis", "taxa de comissão", "comissao", "vistoria de saída", "corretagem", "intermediação", "intermedeia", "temporada", "art. 48"]) {
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" sai da lista; "conferência" no sentido da vistoria entra.
+  for (const t of ["o aluguel", "Aluguéis", "taxa de comissão", "comissao", "conferência de saída", "Conferencia de entrada", "conferências da saída", "corretagem", "intermediação", "intermedeia", "temporada", "art. 48"]) {
     assert.equal(achadosNoTexto(t).length, 1, t);
   }
   assert.deepEqual(achadosNoTexto("Aluguel", { termos: false }), []);

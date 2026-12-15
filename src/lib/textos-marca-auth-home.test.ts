@@ -20,7 +20,11 @@ test("home passo 3: a caução diz a regra (REGRA_CAUCAO), nunca 'combinada', se
   const s = ler("app/(public)/page.tsx");
   assert.doesNotMatch(s, /Garantia escolhida/);
   assert.doesNotMatch(s, /Caução combinada/);
-  assert.match(s, /Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário/);
+  // ASSERÇÃO ALTERADA (Gerente, 14/12/2026: a frase do passo 3 tem fonte única): antes o literal no JSX
+  // "Caução de ${REGRA_CAUCAO}, paga direto ao proprietário"; agora a home importa PASSO_ASSINATURA_HOME (lib/faixas),
+  // e é a frase dela que começa assim. Trava inteira: caucao-passo3-home-guardas.
+  assert.match(s, /title="Assine com segurança" text=\{PASSO_ASSINATURA_HOME\}/);
+  assert.match(ler("lib/faixas.ts"), /export const PASSO_ASSINATURA_HOME = `Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, /);
 });
 
 test("textos alternativos das páginas públicas e do onboarding: 'imóvel mobiliado', nunca 'apartamento' (ordem 809fcade)", () => {

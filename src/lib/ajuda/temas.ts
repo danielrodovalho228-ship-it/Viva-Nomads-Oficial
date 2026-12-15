@@ -49,9 +49,10 @@ export const TEMAS_AJUDA: readonly TemaAjuda[] = [
     id: "seguranca",
     ilustracao: "seguranca",
     titulo: "Segurança e conta",
-    resumo: "Pagamento por fora, conferir documento, código de acesso, senha e exclusão da conta",
+    resumo: "Pagamento fora do contrato, conferir documento, código de acesso, senha, celular perdido e exclusão da conta",
     // E907: o artigo da exclusão da conta mora aqui. E887: e o de como conferir um documento.
-    perguntas: ["golpe", "conferir-documento", "email-confirmacao", "senha", "contato", "excluir-conta"],
+    // Segurança F3b: Perdi o celular e Recuperar o acesso, junto do código e da senha.
+    perguntas: ["golpe", "conferir-documento", "email-confirmacao", "senha", "perdi-celular", "recuperar-acesso", "contato", "excluir-conta"],
   },
 ] as const;
 

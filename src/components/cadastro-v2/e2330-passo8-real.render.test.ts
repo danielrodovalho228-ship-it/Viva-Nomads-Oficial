@@ -137,9 +137,9 @@ function semPecasPartilhadas(html: string) {
 }
 
 test("T1. o topo: o Passo 8 real abre no cabeçalho do protótipo (a pergunta e a linha de ajuda), não no h1 antigo", () => {
-  const cadeia = PAGINA.slice(PAGINA.indexOf("step === ETAPA.tipo ? ("), PAGINA.indexOf('<h1 className={TITULO_PASSO_CADASTRO} data-testid="passo-titulo">'));
-  assert.ok(cadeia.length > 0, "a cadeia dos cabeçalhos está na página");
-  assert.match(cadeia, /step === ETAPA\.preco \? \([\s\S]*?<CabecalhoPasso pergunta=\{PERGUNTA\[8\]\} ajuda=\{AJUDA\[8\]\} testidPergunta="passo-titulo" \/>/);
+  // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (no Passo 6, Preço e custos e o porquê).
+  assert.doesNotMatch(PAGINA, /<h1 className=\{TITULO_PASSO_CADASTRO\}/, "sem o h1 antigo");
+  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=[^>]*pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}/);
 });
 
 test("T2. o contentor: o Passo 8 inteiro mora em v2-conteudo (como o 9), não só a disponibilidade", () => {

@@ -1,18 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { layoutEmail, rodapeOpcionalHtml, rodapeTexto, blocoDados, RODAPE_OPCIONAL } from "./modelo-email.ts";
+import { layoutEmail, rodapeOpcionalHtml, linhaSocialHtml, rodapeTexto, blocoDados, RODAPE_OPCIONAL } from "./modelo-email.ts";
 import { REDES_OFICIAIS } from "../../config/redes.ts";
 import { TEMPLATES } from "./eventos-email.ts";
 import { instrucoesSupabase, templatesSupabase } from "./templates-supabase.ts";
 
-const PROIBIDAS = /aluguel|alugu[ée]is|comiss|vistoria|corretagem|intermedia|temporada|art\. ?48/i;
+// ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" sai; "conferência" no sentido da vistoria entra.
+const PROIBIDAS = /aluguel|alugu[ée]is|comiss|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|corretagem|intermedia|temporada|art\. ?48/i;
 const SITE = "https://vivanomads.com.br";
 
-test("modelo único: cabeçalho com Entrar, ajuda, site, avisos, fase de testes e modo escuro", () => {
+test("modelo único: logótipo, ajuda, site, avisos, fase de testes e modo escuro", () => {
   const h = layoutEmail("<p>oi</p>", { siteUrl: SITE });
   assert.match(h, /alt="Viva Nomads"/);
-  assert.ok(h.includes(`href="${SITE}/auth"`) && />Entrar</.test(h));
+  // Asserção alterada (E1416, 13/12): o mockup aprovado não tem a barra do topo nem o "Entrar" dela; o logótipo
+  // oficial passa para o rodapé. Antes: assert.ok(h.includes(`href="${SITE}/auth"`) && />Entrar</.test(h));
+  assert.ok(!/>Entrar</.test(h));
   assert.ok(h.includes(`href="${SITE}/ajuda"`) && h.includes("Central de Ajuda"));
   assert.ok(h.includes(`href="${SITE}/dashboard/notificacoes"`) && h.includes("Gerenciar avisos"));
   assert.ok(h.includes("Plataforma em fase de testes. Lançamento oficial em 2027."));
@@ -25,10 +28,12 @@ test("rodapé opcional: lojas e endereço prontos mas DESLIGADOS; redes LIGADAS 
   assert.equal(RODAPE_OPCIONAL.lojas.ativo || RODAPE_OPCIONAL.endereco.ativo, false);
   assert.equal(RODAPE_OPCIONAL.redes.ativo, true);
   assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_OFICIAIS]);
-  const padrao = rodapeOpcionalHtml();
+  // Asserção alterada (E1416, 13/12): as redes saíram do rodapé opcional para a linha social (símbolo na cor da
+  // marca por baixo do logótipo). Antes: rodapeOpcionalHtml() trazia `<a href="${r.url}" rel="noopener"` e `>${r.nome}</a>`.
+  const padrao = linhaSocialHtml(SITE);
   for (const r of REDES_OFICIAIS) {
-    assert.ok(padrao.includes(`<a href="${r.url}" rel="noopener"`), r.url);
-    assert.ok(padrao.includes(`>${r.nome}</a>`), r.nome);
+    assert.ok(padrao.includes(`<a href="${r.url}" aria-label="${r.nome} da Viva Nomads" rel="noopener"`), r.url);
+    assert.ok(padrao.includes(`alt="${r.nome}"`), r.nome);
   }
   assert.ok(layoutEmail("x", { siteUrl: SITE }).includes("https://www.instagram.com/vivanomads/"));
   assert.doesNotMatch(layoutEmail("x", { siteUrl: SITE }), /App Store|Google Play/);
@@ -39,7 +44,8 @@ test("rodapé opcional: lojas e endereço prontos mas DESLIGADOS; redes LIGADAS 
   });
   assert.match(ligado, /App Store/);
   assert.match(ligado, /Google Play/);
-  assert.match(ligado, /Instagram/);
+  // Asserção alterada (E1416, 13/12): a rede ligada aparece na linha social. Antes: assert.match(ligado, /Instagram/);
+  assert.match(linhaSocialHtml(SITE, { ...RODAPE_OPCIONAL, redes: { ativo: true, links: [{ nome: "Instagram", url: "https://instagram.com/x" }] } }), /Instagram/);
   assert.match(ligado, /Endereço da empresa/);
 });
 
@@ -82,7 +88,9 @@ test("e-mails de conta do Supabase: 6 modelos, assunto do código, código grand
     if (comCodigo.includes(t.arquivo)) {
       assert.ok(!t.html.includes(">Entrar<") && !/\/auth["?]/.test(t.html) && !/TokenHash/.test(t.html), `${t.arquivo}: código sem link de login`);
     } else {
-      assert.ok(t.html.includes(">Entrar<"), t.arquivo);
+      // Asserção alterada (E1416, 13/12): sem a barra do topo não há "Entrar" em nenhum e-mail; o botão principal
+      // de cada modelo continua igual (retrato E1416). Antes: assert.ok(t.html.includes(">Entrar<"), t.arquivo);
+      assert.ok(!t.html.includes(">Entrar<"), t.arquivo);
     }
     if (!comCodigo.includes(t.arquivo)) assert.match(t.html, /\{\{ \.SiteURL \}\}\/auth\/confirm\?token_hash=\{\{ \.TokenHash \}\}&type=(signup|recovery|email_change|invite)&next=\//, t.arquivo);
     assert.doesNotMatch(t.html, /ConfirmationURL/, `${t.arquivo}: use token_hash (correção #182)`);
