@@ -52,8 +52,16 @@ test("MP-1: as portas do servidor passam; o que o editor muda na tela não", () 
     caucaoDevolucaoPendente: true,
   });
   assert.deepEqual(portasDoServidor(null), {});
-  // Ausente no servidor = ausente aqui (o publicado não tem o item; a chave desligada não o torna obrigatório).
+  // Ausente no servidor = ausente aqui (o publicado não tem o item).
   assert.deepEqual(portasDoServidor({ ...base }), {});
+});
+
+test("MP-1b: com a chave desligada, a matrícula não entra no editor (nada muda em produção)", () => {
+  // O servidor manda a matrícula também como item opcional; o editor não a mostrava e continua sem mostrar.
+  assert.deepEqual(portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false }), {});
+  assert.deepEqual(portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false, fotoRepetidaAberta: true }), { fotoRepetidaAberta: true });
+  const p = pendenciasParaPublicar({ fatos: { ...base, ...portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false }) } });
+  assert.ok(!p.prontidao.opcionais.some((o) => o.key === "matricula_atualizada"), "sem o item opcional novo");
 });
 
 test("MP-2: com a matrícula obrigatória e não enviada, não está pronto e diz o que falta", () => {
