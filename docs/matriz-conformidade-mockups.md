@@ -2160,3 +2160,12 @@ Sem estouro, CI 4/4 verde.
 - CI 4/4 verde; 0 atrás da `main`, sem conflitos, `clean`.
 - **Para decisão, sem mudança:** a dica do e-mail, as 7 linhas, o Som e os Avisos depois do Guardar, a frase "Decisões…" e o interruptor `#1C6B3A`.
 - **Segue NÃO PROVADO até haver conta de teste:** a tela 11 com preferências reais.
+
+## #4780 (tela 13) na cabeça `ec80a9658`: PRONTO (comentário 7727689333)
+
+- Entrou a `main` `6e515c8fb`, e a spec t2500 passou a t2503. A página da tela 13, a `casca-conta.tsx`, `components/ui` e `globals.css` têm diff zero desde `1de43b505`.
+- Vista de novo a 390 e a 1280, em bancada e na rota real: as medidas são iguais às de `1de43b505`. Sem estouro.
+- O menu da Conta tem "Documentos e verificação" e "Dados fiscais", cada um com a sua rota. As telas 5, 11 e 12 continuam de pé nesta cabeça.
+- CI 4/4 verde; 0 atrás da `main`, sem conflitos, `clean`.
+- **Para decisão:** o CD-7 (máscara do CPF).
+- **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 13.
