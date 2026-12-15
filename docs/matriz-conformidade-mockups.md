@@ -2417,3 +2417,14 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **PP-C (menor):** a descrição ainda tem os textos velhos.
 - **PP-D (decisão):** com três papéis, os passos comuns e o mesmo botão repetem-se três vezes.
 - **NÃO PROVADO:** o mockup e os dados reais.
+
+### #4815 em `1967ae54a`: DEFEITO EX-1b (comentário 7746555807)
+- **EX-1 curado com as frases fechadas:** a 390, 534 e 534; a 1280, 450, 450 e 450.
+  - Os unitários dão 23/23.
+  - Os mutantes Y1 (sem a caixa) e Y2 (`items-start`) morrem.
+  - A t2506 mede o top do texto.
+- **EX-1b (bloqueia):** a 1280, com a frase do telefone aberta, o "E-mail confirmado" desce para 468, contra 450 dos outros.
+  - Causa: o `dd` flex estica o selo simples, que centra o texto.
+  - A cura `self-start` está provada localmente (450, 450, 450).
+  - Falta a trava no estado aberto.
+- **Seguem:** EX-2 e EX-3 (menores), e D-1 e EX-4 para decisão. A E2E da prévia ficou cancelada (t40 e t8 são da `main`, para a Pista 3).
