@@ -49,6 +49,10 @@ test.describe("T2501 — menu tela 11: Notificações", () => {
       ];
       expect([...ys].sort((a, b) => a - b)).toEqual(ys);
       await expect(p.getByTestId("notif-salvar")).toHaveText("Guardar");
+      // CD-8b (Pista 4): a nota do silêncio no seu cartão branco, como o .card do mockup.
+      await expect(p.getByTestId("notif-silencio")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      await expect(p.getByTestId("notif-silencio")).toHaveCSS("border-top-style", "solid");
+      await expect(p.getByTestId("notif-silencio")).toContainText("Das 22h às 7h");
       expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/tela-11-${largura}.png`, fullPage: true, animations: "disabled" });
       await p.context().close();

@@ -115,8 +115,9 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
       </section>
 
       {/* Minha conta F3 (mockup minha-conta, tela 5): o horário de silêncio, da regra única — informação, sem interruptor.
-          Cura CD-8: a nota curta do mockup debaixo do cartão, sem cartão próprio; o título fica para o leitor de tela. */}
-      <section className="px-1" aria-labelledby="notif-silencio-titulo" data-testid="notif-silencio">
+          Cura CD-8b: a nota curta do mockup no seu cartão branco (o .card), debaixo do das linhas; o título fica para o
+          leitor de tela. */}
+      <section className="rounded-xl border border-line bg-white px-4 py-3 sm:px-6" aria-labelledby="notif-silencio-titulo" data-testid="notif-silencio">
         <h2 id="notif-silencio-titulo" className="sr-only">
           {HORARIO_SILENCIO.titulo}
         </h2>

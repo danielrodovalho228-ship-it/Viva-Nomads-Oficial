@@ -61,9 +61,9 @@ test("NT-4: a letra e as tintas do mockup nas linhas e nos títulos dos cartões
   assert.match(linha, /COR_DO_FIM\.tinta/);
   assert.match(linha, /COR_DO_FIM\.apoio/);
   assert.doesNotMatch(linha, /text-lg|text-sm/);
-  // Asserção alterada (cura CD-8 da Pista 4): os cartões como os do mockup (borda e cantos de 12 px) são três — o das
-  // preferências (canais e temas), o "Neste aparelho" e o da equipe; o silêncio é a nota curta, sem cartão.
-  assert.equal(TELA.match(/rounded-xl border border-line bg-white/g)?.length, 3);
+  // Asserção alterada (cura CD-8b da Pista 4, comentário 7722794715): os cartões como os do mockup (borda e cantos de
+  // 12 px) são quatro — o das preferências (canais e temas), o da nota do silêncio, o "Neste aparelho" e o da equipe.
+  assert.equal(TELA.match(/rounded-xl border border-line bg-white/g)?.length, 4);
 });
 
 test("NT-5: os textos do mockup que não são verdade hoje não entram", () => {
@@ -76,7 +76,7 @@ test("NT-5: os textos do mockup que não são verdade hoje não entram", () => {
 });
 
 // Curas do veredito da Pista 4 (comentário 7717580863, cabeça 9599f5e68f): CD-1 e CD-8.
-test("NT-6 (CD-8): um só cartão com as linhas, sem o título 'Canais'; o silêncio é a nota curta debaixo dele", () => {
+test("NT-6 (CD-8): um só cartão com as linhas, sem o título 'Canais'; o silêncio é a nota curta no seu cartão, debaixo dele", () => {
   const i = pos('data-testid="notif-preferencias"');
   const cartao = TELA.slice(TELA.lastIndexOf("<section", i), TELA.indexOf("</section>", i));
   assert.match(cartao, /CANAIS_AVISO\.map\(/);
@@ -84,10 +84,11 @@ test("NT-6 (CD-8): um só cartão com as linhas, sem o título 'Canais'; o silê
   assert.equal(cartao.match(/<ul\b/g)?.length, 1, "uma lista só");
   assert.doesNotMatch(TELA, />\s*Canais\s*</);
   assert.doesNotMatch(TELA, /notif-canais-titulo/);
-  // A nota: sem cartão, o título só para o leitor de tela, um parágrafo na letra de apoio do mockup.
+  // Asserção alterada (cura CD-8b da Pista 4, comentário 7722794715): a nota dentro de um cartão branco, como o .card
+  // do mockup (antes, a nota solta); o título só para o leitor de tela, um parágrafo na letra de apoio do mockup.
   const j = pos('data-testid="notif-silencio"');
   const nota = TELA.slice(TELA.lastIndexOf("<section", j), TELA.indexOf("</section>", j));
-  assert.doesNotMatch(nota, /rounded-xl|border/);
+  assert.match(nota, /^<section className="rounded-xl border border-line bg-white px-4 py-3 sm:px-6" aria-labelledby="notif-silencio-titulo"/);
   assert.match(nota, /<h2 id="notif-silencio-titulo" className="sr-only">/);
   assert.equal(nota.match(/<p\b/g)?.length, 1);
   assert.match(nota, /<p className=\{cn\(COR_DO_FIM\.apoio, LETRA_DO_FIM\.texto\)\}>/);
