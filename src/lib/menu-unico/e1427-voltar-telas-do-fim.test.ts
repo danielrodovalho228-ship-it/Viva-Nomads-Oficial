@@ -23,13 +23,15 @@ test("MU-10: a cor do Voltar do mockup é token do tema (#0A5C63)", () => {
   assert.match(tema, /--color-voltar-fim: #0a5c63;/);
 });
 
-test("MU-10: as telas do Voltar do mockup são as cinco (15 a 18 e a escolha da casa)", () => {
+// Asserção alterada (menu, tela 5): entra As minhas verificações, do mesmo mockup (antes, as cinco).
+test("MU-10: as telas do Voltar do mockup são as seis (15 a 18, a escolha da casa e As minhas verificações)", () => {
   assert.deepEqual([...TELAS_DO_FIM_COM_VOLTAR].sort(), [
     "/dashboard/avalie-o-aplicativo",
     "/dashboard/configuracoes",
     "/dashboard/fale-com-a-viva",
     "/dashboard/imoveis/editar",
     "/dashboard/sair",
+    "/dashboard/verificacoes",
   ]);
   for (const p of TELAS_DO_FIM_COM_VOLTAR) {
     assert.equal(voltarDoFim(p), true, p);
@@ -55,7 +57,9 @@ test("MU-10: a cor do Voltar do mockup não se espalha para fora do VoltarPainel
       return /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) ? [p] : [];
     });
   const fora = [...todos("app"), ...todos("components"), ...todos("lib")].filter(
-    (f) => f !== "components/layout/voltar-painel.tsx" && /(?<![\w-])(text|fill|bg|border)-voltar-fim(?![\w-])/.test(ler(f)),
+    // Asserção alterada (cura TD-1 da Pista 4, #4768): o "← Conta" da cabeça das telas próprias do menu da Conta
+    // (CascaConta com cabecaDoMenu) é o mesmo voltar do mockup, com a mesma letra e cor.
+    (f) => f !== "components/layout/voltar-painel.tsx" && f !== "components/account/casca-conta.tsx" && /(?<![\w-])(text|fill|bg|border)-voltar-fim(?![\w-])/.test(ler(f)),
   );
   assert.deepEqual(fora, []);
 });

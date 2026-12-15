@@ -11,6 +11,7 @@ import { linkQualificacao } from "@/lib/qualificar-link";
 import {
   ClipboardCheck,
   ArrowRight,
+  Check,
 } from "lucide-react";
 import {
   createProperty,
@@ -124,6 +125,7 @@ import { EtapaFotos } from "./etapa-fotos";
 import { EtapaEncontramos } from "./etapa-encontramos";
 import { EtapaPreco } from "./etapa-preco";
 import { EtapaRevisar } from "./etapa-revisar";
+import { EtapaDocumentos } from "./etapa-documentos";
 import { EtapaTipo } from "./etapa-tipo";
 import { TopoPassos } from "@/components/cadastro-v2/topo-passos";
 import { RodapeCadastro } from "@/components/cadastro-v2/rodape-cadastro";
@@ -135,22 +137,23 @@ import { chavePinoEndereco, pinoDoRascunho, type PinoEndereco } from "@/lib/cada
 import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
 import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
-import { AJUDA, COMODIDADES, ERRO_DA_ETAPA, PERGUNTA, REGRAS_GRUPOS, TIPO, TITULO, TITULO_GRUPOS } from "@/lib/prototipos/cadastro/textos";
+import { COMODIDADES, ERRO_DA_ETAPA, REGRAS_GRUPOS, TIPO, TITULO, TITULO_GRUPOS } from "@/lib/prototipos/cadastro/textos";
 import { EtapaRegras } from "./etapa-regras";
 import { EtapaTitulo, SugestaoDescricao } from "./etapa-titulo";
 import { PetsRegrasCampos } from "@/components/anuncio/pets-regras-campos";
 import { desligarRegra } from "@/lib/anuncio/regras-casa-form";
 import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
-import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
+import { ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { EtapaDetalhes } from "./etapa-detalhes";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
+import { analiseFotosDoChip, chipDaEtapa } from "@/lib/anuncio/chip-etapa";
 import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
 import { avisoTipoDasFotos, linhasDoImovel, sobeAoTopo, totalDeCamas } from "@/lib/anuncio/revisao-etapa10";
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
 import { caucaoDoAnuncio, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
-import { TELAS_ASSISTENTE } from "@/lib/anuncio/assistente-telas";
-import { TITULO_PASSO_CADASTRO } from "@/lib/conta/visual-mockup";
+import { ETAPAS_E1436, GUARDADO_AUTOMATICAMENTE, SALVAR_E_SAIR, textoEtapaTopo, textoPilula } from "@/lib/anuncio/cadastro-e1436";
+import { cn } from "@/lib/utils";
 
 /** E1328: o bloco do Passo 10 que resolve cada seção (o "Resolver" e o motivo descem até ele). */
 const BLOCO_PASSO10: Record<SecaoAntesDePublicar, string> = {
@@ -170,8 +173,6 @@ const BLOCO_PASSO10: Record<SecaoAntesDePublicar, string> = {
  * faixas de prazo e o portão de publicação (documento aprovado — 0120). "Publicar com o que tem" quando os mínimos
  * existem, com a nota do que melhora.
  */
-/** Rótulo, título (H1) e subtítulo de cada passo — mockups cadastro-imovel-01..10 (assistente-telas.ts). */
-const STEP_META = TELAS_ASSISTENTE.map((t) => ({ label: t.rotulo, title: t.titulo, subtitle: t.subtitulo }));
 
 
 /** Tira o erro de um campo (o mesmo objeto quando ele não tem erro: não redesenha à toa). */
@@ -936,15 +937,15 @@ export default function NewPropertyPage() {
     if (!asDraft && !editingId && docStatus !== "approved") {
       setPublishError(
         docStatus === "rejected"
-          ? "O documento precisa ser corrigido: envie outro no cartão “Antes de publicar”, aqui na Revisão."
+          ? "O documento precisa ser corrigido: envie outro na etapa Documentos e confiança (Passo 9)."
           : docStatus === "pending"
             ? "Documentação em revisão. Você pode salvar como rascunho; a publicação libera depois da conferência."
-            : "Envie o documento do imóvel no cartão “Antes de publicar”, aqui na Revisão."
+            : "Envie o documento do imóvel na etapa Documentos e confiança (Passo 9)."
       );
       return;
     }
     if (!asDraft && !editingId && !qualificado) {
-      setPublishError("Faltam as declarações do cartão “Antes de publicar”. Você pode salvar como rascunho e responder depois.");
+      setPublishError("Faltam as declarações da etapa Documentos e confiança (Passo 9). Você pode salvar como rascunho e responder depois.");
       return;
     }
     // E132-A: a elegibilidade derivada do cadastro grava na qualificação do imóvel (sem imóvel ainda: fica à espera e
@@ -1497,6 +1498,21 @@ export default function NewPropertyPage() {
     gravacaoPendenteRef.current = null;
     void saveDraftData(montar()).catch(() => {});
   }, []);
+  // E1436 (fatia 1): o "Salvar e sair" do rodapé grava o que estiver por gravar (sem segurar a pessoa mais que
+  // LIMITE_SALVAR_AO_SAIR_MS, como no E180) e volta a Meus imóveis, onde o rascunho aparece.
+  const [saindo, setSaindo] = useState(false);
+  async function salvarESair() {
+    setSaindo(true);
+    const montar = gravacaoPendenteRef.current;
+    gravacaoPendenteRef.current = null;
+    try {
+      if (montar) await Promise.race([saveDraftData(montar()), new Promise((r) => setTimeout(r, LIMITE_SALVAR_AO_SAIR_MS))]);
+    } catch {
+      /* a saída acontece de qualquer jeito */
+    } finally {
+      router.push(HREF_SAIR_ASSISTENTE);
+    }
+  }
   useEffect(() => {
     gravacaoPendenteRef.current = null; // a execução anterior vale só até esta (o novo conteúdo a substitui)
     if (approved !== true || editId) return;
@@ -2315,7 +2331,6 @@ export default function NewPropertyPage() {
     camposImovel.setPropertyType(v);
     setErros((e) => semErro(e, "tipo"));
   };
-  const meta = STEP_META[step];
   // E1328 (etapa C): a prévia ao vivo é uma só — na coluna fixa (computador) e na folha do "Ver prévia" (telemóvel).
   const previa = (
     <PreviaAnuncio
@@ -2373,7 +2388,16 @@ export default function NewPropertyPage() {
       <div data-testid="v2-topo-faixa" className="-mx-4 -mt-6 sm:-mx-8">
         <TopoPassos
           n={pos + 1}
-          passos={indicePassos(conferencia, step, etapaMax).map((p) => ({ n: p.n, nome: NOMES_ETAPAS[p.n - 1], estado: p.estado, faltam: p.faltam }))}
+          // E1436 (fatia 1): "Etapa N de 10 · Nome" e, no computador, as pílulas com o nome curto.
+          texto={textoEtapaTopo(pos)}
+          pilula={(n, feita) => textoPilula(n - 1, feita)}
+          passos={indicePassos(conferencia, step, etapaMax).map((p) => ({ n: p.n, nome: ETAPAS_E1436[p.n - 1].nome, estado: p.estado, faltam: p.faltam }))}
+          // Divergência 5 do #4699: o chip do celular, com o estado real das etapas e da análise das fotos.
+          chip={chipDaEtapa({
+            atual: pos,
+            passos: indicePassos(conferencia, step, etapaMax),
+            analiseFotos: analiseFotosDoChip({ iaEstado, analisadas: iaAnalisadas, fotos: fotosUrls, editando: !!editingId }),
+          })}
           onIr={(n) => {
             setErros({});
             setPendenciaSaida(null);
@@ -2393,46 +2417,14 @@ export default function NewPropertyPage() {
         <div className="min-w-0" data-testid="novo-coluna-form">
           {/* E1328 (etapa C): sem o selo acima do título (as capturas aprovadas abrem no título); o estado do salvamento
               mora no rodapé ("Guardado há 2 s"). */}
-          {step === ETAPA.tipo ? (
-            // E1328 (etapa D, Passo 1): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[1]} ajuda={AJUDA[1]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.comodidades ? (
-            // E1328 (etapa D): o cabeçalho do protótipo aprovado — "Comodidades · N de 3" e a pergunta, sem linha de ajuda.
-            <CabecalhoPasso subtitulo={COMODIDADES.parte(parteComodidades)} pergunta={meta.title} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.revisao ? (
-            // E1328 (etapa D, Passo 10): o cabeçalho do protótipo aprovado — a pergunta, sem linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[10]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.disponibilidade ? (
-            // E1328 (etapa D, Passo 9): o cabeçalho do protótipo aprovado — a pergunta, sem linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[9]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.endereco ? (
-            // E1328 (etapa D, Passo 3): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda (o endereço exato).
-            <CabecalhoPasso pergunta={PERGUNTA[3]} ajuda={AJUDA[3]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.detalhes ? (
-            // E1328 (etapa D, Passo 4): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[4]} ajuda={AJUDA[4]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.regras ? (
-            // E1328 (etapa D, Passo 6): o cabeçalho do protótipo aprovado — a pergunta, sem linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[6]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.descricao ? (
-            // E1328 (etapa D, Passo 7): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[7]} ajuda={AJUDA[7]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.preco ? (
-            // ORDEM-DUET-2330 (Passo 8): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[8]} ajuda={AJUDA[8]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.fotos ? (
-            // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
-          ) : (
-            <>
-              <h1 className={TITULO_PASSO_CADASTRO} data-testid="passo-titulo">
-                {meta.title}
-              </h1>
-              <p className="mt-2 text-base text-muted" data-testid="passo-subtitulo">
-                {meta.subtitle}
-              </p>
-            </>
-          )}
+          {/* E1436 (fatia 1): o cabeçalho de cada etapa é o do mockup — o título e a linha do porquê. Na etapa 4, as
+              comodidades seguem com as suas três partes ("Comodidades · N de 3"), por baixo dos detalhes. */}
+          <CabecalhoPasso
+            subtitulo={step === ETAPA.detalhes ? COMODIDADES.parte(parteComodidades) : null}
+            pergunta={ETAPAS_E1436[pos].titulo}
+            ajuda={ETAPAS_E1436[pos].porque}
+            testidPergunta="passo-titulo"
+          />
           {/* E608: os passos com campo obrigatório (2 a 4) dizem o que o asterisco quer dizer, onde se preenche. O Passo 5
               (etapa D) segue o protótipo aprovado: sem asterisco, a frase "Estes itens são exigidos para publicar." diz. */}
           {/* E1328 (etapa D, Passos 3 e 4): os desenhos aprovados não têm asterisco nem legenda. */}
@@ -2527,6 +2519,8 @@ export default function NewPropertyPage() {
 
             {step === ETAPA.endereco && (
               <div data-testid="v2-conteudo">
+              {/* Dúvida 10 do #4587 (Gerente, 14/12, opção (a)): o cabeçalho é o porquê do E1436 e a regra do endereço exato
+                  é a do aviso que abre a etapa (E1432); a frase provisória do topo do bloco saiu. */}
               <EtapaOndeFica
                 cepResultado={cepResultado}
                 avisoBairro={avisoDoBairro(neighborhood, { bairroDoCep: cepResultado?.tipo === "rua" ? cepResultado.bairro : null, cidade: city, uf, bairroDoNumero: bairroDoNumeroAtual })}
@@ -2622,9 +2616,10 @@ export default function NewPropertyPage() {
               </div>
             )}
 
-            {step === ETAPA.detalhes && (
-              // E1328 (etapa D, Passo 4): o bloco do protótipo aprovado (DetalhesVista), e a t2301 compara-o com as capturas.
-              <div className="space-y-6" data-testid="v2-conteudo">
+            {step === ETAPA.detalhes && parteComodidades === 1 && (
+              // E1328 (etapa D, Passo 4): o bloco do protótipo aprovado (DetalhesVista). E1436 (fatia 1): detalhes e
+              // comodidades são uma etapa só — os detalhes abrem a primeira parte, com as comodidades por baixo.
+              <div className="mb-8 space-y-6" data-testid="v2-bloco-detalhes">
                 <EtapaDetalhes
                   bedrooms={bedrooms}
                   setBedrooms={setBedrooms}
@@ -2926,19 +2921,11 @@ export default function NewPropertyPage() {
               </div>
             )}
 
-            {step === ETAPA.revisao && (
-              // E1328 (etapa D, Passo 10): a Revisão do protótipo (RevisaoVista), com os dados do rascunho.
+            {step === ETAPA.documentos && (
+              // E1436 (fatia 1): a etapa 9, "Documentos e confiança" — o documento do imóvel, a identidade, quem opera e as
+              // declarações, que antes moravam na revisão (as peças e as regras são as mesmas).
               <div data-testid="v2-conteudo">
-                <EtapaRevisar
-                  pendencias={pendencias}
-                  onResolver={resolverItem}
-                  tipo={propertyType}
-                  onTipo={escolherTipo}
-                  avisoTipo={avisoTipoDasFotos(propertyType, tipoDasFotos)}
-                  dados={linhasDoImovel({ bairro: neighborhood, cidade: city, quartos: bedrooms, camas: totalDeCamas(fichaDentro), banheiros: bathrooms, pessoas: maxGuests, mobiliado: furnished })}
-                  onAlterar={(l) => irPara(l.etapa, l.parte)}
-                  convencaoNaoSei={tipoEmCondominio(propertyType) && declaracoes.convencao === "unknown"}
-                  caucao={caucaoDoAnuncio(Number(monthlyPrice) || 0, Number(minPeriod) || 30)}
+                <EtapaDocumentos
                   operacao={ownershipType}
                   setOperacao={setOwnershipType}
                   documentoOperacao={
@@ -2997,6 +2984,23 @@ export default function NewPropertyPage() {
                       ownershipType={ownershipType}
                     />
                   }
+                />
+              </div>
+            )}
+
+            {step === ETAPA.revisao && (
+              // E1328 (etapa D, Passo 10): a Revisão do protótipo (RevisaoVista), com os dados do rascunho.
+              <div data-testid="v2-conteudo">
+                <EtapaRevisar
+                  pendencias={pendencias}
+                  onResolver={resolverItem}
+                  tipo={propertyType}
+                  onTipo={escolherTipo}
+                  avisoTipo={avisoTipoDasFotos(propertyType, tipoDasFotos)}
+                  dados={linhasDoImovel({ bairro: neighborhood, cidade: city, quartos: bedrooms, camas: totalDeCamas(fichaDentro), banheiros: bathrooms, pessoas: maxGuests, mobiliado: furnished })}
+                  onAlterar={(l) => irPara(l.etapa, l.parte)}
+                  convencaoNaoSei={tipoEmCondominio(propertyType) && declaracoes.convencao === "unknown"}
+                  caucao={caucaoDoAnuncio(Number(monthlyPrice) || 0, Number(minPeriod) || 30)}
                   editingId={editingId}
                   publishing={publishing}
                   publish={publish}
@@ -3035,7 +3039,40 @@ export default function NewPropertyPage() {
       <RodapeCadastro
         n={pos + 1}
         total={ORDEM_ETAPAS.length}
-        voltar={pos > 0 ? { onClick: voltarEtapa } : null}
+        // E1436 (fatia 1): como no mockup, a revisão não tem "Voltar" (as pílulas do topo levam a qualquer etapa).
+        voltar={pos > 0 && pos < ULTIMA_ETAPA ? { onClick: voltarEtapa } : null}
+        // E1436 (fatia 1): o "Salvar e sair" (do mockup). Na edição de um anúncio publicado não há gravação automática:
+        // lá guarda-se pelo "Salvar e sair" da revisão (etapa 10, 11/12: um só botão de guardar).
+        secundario={
+          editId ? null : (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => void salvarESair()}
+              disabled={saindo}
+              className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest"
+              data-testid="cadastro-salvar-sair"
+            >
+              {SALVAR_E_SAIR}
+            </button>
+          )
+        }
+        // E1436 (fatia 1): a faixa "✓ Guardado automaticamente", sempre visível; se a gravação falhar, a faixa diz isso.
+        faixa={
+          <p
+            className={cn("border-b border-line px-4 py-1 text-center text-xs font-semibold", saveStatus === "error" ? "bg-red-50 text-red-700" : "bg-sage-100 text-forest")}
+            data-testid="faixa-guardado"
+            data-estado={saveStatus === "error" ? "erro" : "ok"}
+          >
+            {saveStatus === "error" ? (
+              textoDoSalvamento
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <Check className="h-3 w-3" aria-hidden /> {GUARDADO_AUTOMATICAMENTE}
+              </span>
+            )}
+          </p>
+        }
         guardado={textoDoSalvamento}
         guardadoErro={saveStatus === "error"}
         // No computador, o motivo do "Publicar anúncio" travado fica ao lado dele (no telemóvel, no fim do passo).

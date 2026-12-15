@@ -7,6 +7,7 @@ import { LINHA_FECHAMENTO_CONTA } from "@/lib/conta/secoes";
 import { Bell, CircleHelp, CreditCard, FileText, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
 import { SECOES_MENU_CONTA, itemDaSecao, type ItemSecao, type SecaoConta } from "@/lib/conta/secoes";
 import { cn } from "@/lib/utils";
+import { COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { CASCA_SOMBRA_CARTOES, ROTULO_MENU_CONTA, SOMBRA_CARTAO_CONTA, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
 
 const ICONES: Record<ItemSecao["icone"], React.ComponentType<{ className?: string }>> = {
@@ -35,6 +36,7 @@ export function CascaConta({
   trilha,
   subtela,
   provisoria,
+  cabecaDoMenu,
 }: {
   ativo: SecaoConta;
   /** H1 de uma subtela da seção (ex.: "Senha e duas etapas" dentro de Privacidade); sem ele, o nome da seção. */
@@ -53,11 +55,36 @@ export function CascaConta({
    * e o leitor de tela, o clique e as specs só podem achar UMA Conta (no lab, com o piloto, eram duas).
    */
   provisoria?: boolean;
+  /**
+   * Cura TD-1 da Pista 4 (#4768): as telas próprias do menu da Conta (mockup menu-destinos-celular.html, telas 10 a 13)
+   * levam a cabeça do mockup — "← Conta" à esquerda, o título de 21 px alinhado à esquerda (LETRA_DO_FIM, COR_DO_FIM),
+   * sem subtítulo no ecrã (fica para o leitor de tela) e sem a linha de fechamento. As seções antigas da Conta seguem
+   * com a cabeça delas (a família da linha 694 da matriz, relatada ao Gerente).
+   */
+  cabecaDoMenu?: boolean;
 }) {
   const atual = itemDaSecao(ativo);
   const tid = (id: string) => (provisoria ? undefined : id);
   const Titulo = provisoria ? "p" : "h1";
-  const cabecalho = (
+  // Um título de tela só (o do topo; o lateral é o do Perfil): a cabeça do menu muda a letra, não o elemento.
+  const tituloDaTela = (
+    <Titulo className={cabecaDoMenu ? cn("font-title font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.titulo) : cn(TITULO_TELA_CONTA, "px-12 text-center lg:px-0 lg:text-left")} data-testid={tid("conta-h1")}>
+      {titulo ?? atual.rotulo}
+    </Titulo>
+  );
+  const cabecalho = cabecaDoMenu ? (
+    <header className="min-w-0" data-testid={tid("conta-cabecalho")}>
+      <Link
+        href="/dashboard/conta"
+        className="mb-1 inline-flex min-h-11 items-center gap-1 text-[13.5px] font-semibold text-voltar-fim hover:underline"
+        data-testid={tid("conta-voltar-menu")}
+      >
+        ← Conta
+      </Link>
+      {tituloDaTela}
+      {subtitulo && <p className="sr-only">{subtitulo}</p>}
+    </header>
+  ) : (
     <header className={cn("min-w-0", topoDireita && "xl:hidden")} data-testid={tid("conta-cabecalho")}>
       {/* E176 (parte 2): o padrão único de voltar nas filhas da Conta — "← <seção>" no topo, celular e computador. */}
       {subtela && <VoltarLista href={atual.href} rotulo={atual.rotulo} />}
@@ -75,9 +102,7 @@ export function CascaConta({
         {/* E69: volta para onde a pessoa estava; aberta direto, para a Conta (ou a seção, numa subtela). Ter título
             próprio não faz da tela uma subtela ("Meus dados" é a seção Dados). */}
         {!subtela && <VoltarCelular padrao="/dashboard/conta" rotulo="Conta" className="absolute left-0" />}
-        <Titulo className={cn(TITULO_TELA_CONTA, "px-12 text-center lg:px-0 lg:text-left")} data-testid={tid("conta-h1")}>
-          {titulo ?? atual.rotulo}
-        </Titulo>
+        {tituloDaTela}
       </div>
       {subtitulo && <p className="mt-1 text-center text-sm text-muted lg:text-left">{subtitulo}</p>}
     </header>
@@ -119,7 +144,7 @@ export function CascaConta({
         {!topoDireita && <div className="mb-6">{cabecalho}</div>}
         {topoDireita && <div className="mb-6 xl:hidden">{cabecalho}</div>}
         {children}
-        {!provisoria && <FechamentoConta />}
+        {!provisoria && !cabecaDoMenu && <FechamentoConta />}
       </div>
     </div>
   );

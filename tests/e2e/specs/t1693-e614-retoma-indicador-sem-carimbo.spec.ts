@@ -26,6 +26,8 @@ const donoDe = (tag: string) => ({ email: `dono.t1693.${tag}.${sufixo}@lab.vivan
 const contas: string[] = [];
 const rascunhos: string[] = [];
 const PASSO_FOTOS = 1;
+// E1436 (fatia 1): na ordem nova o Passo 2 é o Endereço (step 1); o rascunho de A é da versão 5, onde step 1 era as Fotos.
+const PASSO_2_NOVO = 1;
 // Tudo o que os passos pedem: sem passo gravado, o assistente abriria na Revisão, nunca no Passo 2.
 const DADOS = {
   propertyType: "apartamento", bedrooms: "1", bathrooms: "1", areaM2: "40", maxGuests: "2",
@@ -151,16 +153,18 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Guardado há\" tamb�
       const gravouDesde = Date.now();
       await p1.getByTestId("v2-tipo-apartamento").click();
       await p1.getByTestId("cadastro-continuar").click();
-      await noPasso(p1, "fotos", 30_000);
+      // Asserção alterada (E1436 fatia 1, 12/12): o Passo 2 é o Endereço.
+      await noPasso(p1, "endereco", 30_000);
       await expect
         .poll(async () => (await rascunho(id)).step, { timeout: 20_000, message: "o rascunho sem conteúdo grava o passo em que o dono está (Passo 2 = step 1)" })
-        .toBe(PASSO_FOTOS);
+        .toBe(PASSO_2_NOVO);
       const gravouAte = Date.now();
       await p1.context().close();
 
       // Reaberto noutra sessão, sem etapa: Passo 2 e "Guardado há" da última gravação.
       const p2 = await abrir(browser, dono.email, largura, `/dashboard/imoveis/novo?draft=${id}`);
-      await noPasso(p2, "fotos", 30_000);
+      // Asserção alterada (E1436 fatia 1, 12/12): o Passo 2 é o Endereço.
+      await noPasso(p2, "endereco", 30_000);
       // E1328 (etapa C), mudança declarada: o indicador conta desde a última gravação ("Guardado há N s").
       await guardadoEntre(p2, gravouDesde, gravouAte, "o rascunho retomado, sem edição");
       await p2.context().close();
@@ -184,8 +188,9 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Guardado há\" tamb�
       // vinha marcado); o tipo sozinho não cria o rascunho no servidor (não entra no "vazio" do autosave).
       await p.getByTestId("v2-tipo-apartamento").click();
       await p.getByTestId("cadastro-continuar").click();
-      await noPasso(p, "fotos", 30_000);
-      await expect.poll(async () => (await copia(p)).step, { timeout: 20_000, message: "a cópia do navegador guarda o passo em que o dono está" }).toBe(PASSO_FOTOS);
+      // Asserção alterada (E1436 fatia 1, 12/12): o Passo 2 é o Endereço.
+      await noPasso(p, "endereco", 30_000);
+      await expect.poll(async () => (await copia(p)).step, { timeout: 20_000, message: "a cópia do navegador guarda o passo em que o dono está" }).toBe(PASSO_2_NOVO);
       const guardouAte = Date.now();
       expect(typeof (await copia(p)).salvoEm, "a cópia do navegador leva a hora em que foi guardada").toBe("string");
       const { count } = await adm().from("properties").select("id", { count: "exact", head: true }).eq("owner_id", donoId);
@@ -195,7 +200,8 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Guardado há\" tamb�
       await p.goto("/dashboard/imoveis/novo", { waitUntil: "domcontentloaded" });
       await expect(p.getByTestId("rascunho-aviso")).toBeVisible({ timeout: 40_000 });
       await p.getByTestId("rascunho-continuar").click();
-      await noPasso(p, "fotos", 30_000);
+      // Asserção alterada (E1436 fatia 1, 12/12): o Passo 2 é o Endereço.
+      await noPasso(p, "endereco", 30_000);
       // E1328 (etapa C), mudança declarada: o indicador conta desde que a cópia foi guardada ("Guardado há N s").
       await guardadoEntre(p, guardouDesde, guardouAte, "a retoma pela cópia do navegador");
       await p.context().close();

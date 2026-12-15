@@ -34,7 +34,8 @@ test("Conta (A1, NAV-A): oito telas na ordem Perfil → Como você usa a Viva �
     assert.match(propria ? ler(`src/app/(dashboard)/dashboard/conta/${id}/page.tsx`) : SECAO, new RegExp(`<CascaConta ativo="${id}"`), id);
   }
   // E176 (parte 2): Notificações é uma página só — a do sino, na casca da Conta.
-  assert.match(ler("src/app/(dashboard)/dashboard/notificacoes/page.tsx"), /<CascaConta ativo="notificacoes">/);
+  // Asserção alterada (cura CD-1 da Pista 4, tela 11): a mesma casca, com a cabeça do mockup (cabecaDoMenu).
+  assert.match(ler("src/app/(dashboard)/dashboard/notificacoes/page.tsx"), /<CascaConta ativo="notificacoes" cabecaDoMenu>/);
 });
 
 test("Conta: sem repetições — cada assunto numa tela só; nada de página longa", () => {
