@@ -462,6 +462,25 @@ export function decisaoMaisUrgente<T>(decisoes: readonly T[]): T | null {
   return decisoes.length ? decisoes[0] : null;
 }
 
+/**
+ * E1500, cura DU-1 da Pista 4 (15/12): que linhas da lista vêm destacadas. Com `destacarPrimeira`, só a mais urgente
+ * (a primeira da fonte); sem ele (o resto recolhido), nenhuma. Nunca todas, nunca a última.
+ */
+export function destaquesDaLista<T>(decisoes: readonly T[], destacarPrimeira: boolean): boolean[] {
+  const maisUrgente = destacarPrimeira ? decisaoMaisUrgente(decisoes) : null;
+  return decisoes.map((d, i) => maisUrgente !== null && i === 0 && d === maisUrgente);
+}
+
+/**
+ * E1500, cura DU-1/DU-2 da Pista 4 (15/12): a borda de cada linha de decisão — o único sinal visível do destaque (sem
+ * texto novo). Destacada: forest no prazo, red-700 atrasada, e SEM hover que a troque (o hover:border-sage vencia o
+ * destaque). As outras: sage-200, com o hover de sempre.
+ */
+export function bordaDaLinhaDecisao(urgente: boolean, atrasada: boolean): string {
+  if (urgente) return atrasada ? "border-red-700" : "border-forest";
+  return "border-sage-200 hover:border-sage";
+}
+
 /** Decisão com o rótulo do papel em que ela é tomada (Prompt 43: o Início junta os papéis ativos). */
 export type DecisaoDoPapel = Decisao & { papel: "proprietario" | "morador" };
 

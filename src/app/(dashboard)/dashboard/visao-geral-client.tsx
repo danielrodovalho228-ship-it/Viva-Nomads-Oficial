@@ -48,7 +48,7 @@ import { useDashDemo, DemoBadge, useDisplayUser } from "@/lib/demo/demo-mode";
 import { useExemplos, type Exemplos } from "@/lib/demo/usar-exemplos";
 import { coverPhoto } from "@/lib/media";
 import { cn } from "@/lib/utils";
-import { decisaoMaisUrgente, juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
+import { bordaDaLinhaDecisao, destaquesDaLista, juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { ServicosPainel } from "@/components/parceiros/servicos-painel";
 import type { EstadiaNaHome } from "@/lib/data/estadia";
@@ -498,12 +498,12 @@ const ICONE_DECISAO: Record<TipoDecisao, React.ComponentType<{ className?: strin
  */
 function ListaDecisoes({ decisoes, destacarPrimeira = false }: { decisoes: (Decisao | DecisaoDoPapel)[]; destacarPrimeira?: boolean }) {
   if (!decisoes.length) return null;
-  const maisUrgente = destacarPrimeira ? decisaoMaisUrgente(decisoes) : null;
+  const destaques = destaquesDaLista(decisoes, destacarPrimeira);
   return (
     <ul className="mb-6 space-y-2" data-testid="lista-decisoes">
-      {decisoes.map((d) => {
+      {decisoes.map((d, i) => {
         const Icone = ICONE_DECISAO[d.tipo];
-        const urgente = d === maisUrgente;
+        const urgente = destaques[i];
         return (
           <li key={d.id}>
             <Link
@@ -514,8 +514,8 @@ function ListaDecisoes({ decisoes, destacarPrimeira = false }: { decisoes: (Deci
               data-papel={"papel" in d ? d.papel : undefined}
               data-urgente={urgente ? "1" : undefined}
               className={cn(
-                "flex min-h-14 items-center gap-3 rounded-xl border bg-white p-4 transition-colors hover:border-sage",
-                urgente ? (d.atrasada ? "border-red-700" : "border-forest") : "border-sage-200",
+                "flex min-h-14 items-center gap-3 rounded-xl border bg-white p-4 transition-colors",
+                bordaDaLinhaDecisao(urgente, d.atrasada),
               )}
             >
               <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full", d.atrasada ? "bg-red-50 text-red-700" : "bg-sage-100 text-forest")}>
