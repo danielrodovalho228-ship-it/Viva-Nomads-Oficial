@@ -57,11 +57,13 @@ test.describe("T535 — E153: pedido do documento em um lugar só", () => {
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     const contagem: Record<string, number> = {};
-    for (const passo of ["endereco", "revisao"] as PassoCadastro[]) {
+    // Asserção alterada (E1436 fatia 1, 12/12): o envio do documento sai da revisão para a etapa 9, Documentos e
+    // confiança; conta-se lá (e na revisão, que não pode voltar a tê-lo).
+    for (const passo of ["endereco", "documentos", "revisao"] as PassoCadastro[]) {
       await page.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=${passo}`, { waitUntil: "domcontentloaded" });
       await noPasso(page, passo, 30_000);
       // E251: na Revisão o envio mora na seção "Documento do imóvel" do acordeão — conta com ela aberta.
-      if (passo === "revisao") await abrirSecoesPasso10(page, ["documento"]);
+      if (passo === "documentos") await abrirSecoesPasso10(page, ["documento"]);
       contagem[passo] = await contar(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t535-${passo}-1280.png`, fullPage: true });
     }

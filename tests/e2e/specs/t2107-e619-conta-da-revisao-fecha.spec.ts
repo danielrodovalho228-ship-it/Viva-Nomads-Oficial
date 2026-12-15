@@ -77,7 +77,8 @@ test.describe("T2107 — E619: a conta da Revisão fecha o Faltam N do título @
       expect(Number(n![1]), "o N do título é a soma dos itens da lista").toBe(itens);
 
       // O documento (rascunho sem documento) e o aceite do termo da IA entram na lista, no grupo do Passo 10.
-      await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Documento do imóvel aprovado (ainda não enviado)");
+      // Asserção alterada (E1436 fatia 1, 12/12): o documento é item do grupo do Passo 9, Documentos e confiança.
+      await expect(lista.getByTestId("v2-revisao-passo-9")).toContainText("Documento do imóvel aprovado (ainda não enviado)");
       // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): o texto do item mora no <span> da linha, ao lado do Resolver.
       await expect(lista.getByTestId("v2-revisao-passo-10").locator("ul > li > span").filter({ hasText: /^Aceite do termo da IA$/ })).toHaveCount(1);
       await p.context().close();

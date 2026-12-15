@@ -39,12 +39,13 @@ export class FalhaOcupacao extends Error {
 
 /**
  * A ocupação de cada imóvel da lista: uma consulta de bloqueios e uma de contratos para todos os ids. `desde` (AAAA-MM-DD)
- * deixa de fora o que acabou antes. LANÇA se qualquer leitura falhar — nunca "tudo livre".
+ * deixa de fora o que acabou antes. `semImportados` deixa de fora o bloqueio importado de outra agenda (a exportação do
+ * iCal: o calendário de outro site não volta para ele). LANÇA se qualquer leitura falhar — nunca "tudo livre".
  */
 export async function lerOcupacao(
   ids: string[],
   clientes: ClientesOcupacao,
-  opcoes: { desde?: string } = {},
+  opcoes: { desde?: string; semImportados?: boolean } = {},
 ): Promise<Map<string, FaixaOcupada[]>> {
   const porId = new Map<string, FaixaOcupada[]>();
   if (ids.length === 0) return porId;
@@ -56,6 +57,7 @@ export async function lerOcupacao(
     const { data, error } = (await q.order("inicio", { ascending: true })) as Resposta;
     if (error) throw new FalhaOcupacao("bloqueios", String(error.code ?? "desconhecido"));
     for (const b of (data ?? []) as { property_id: string; inicio: string; fim: string; origem?: string | null }[]) {
+      if (opcoes.semImportados && b.origem === "importado") continue;
       juntar(String(b.property_id), { inicio: String(b.inicio), fim: String(b.fim), tipo: b.origem === "importado" ? "ocupado" : "bloqueado" });
     }
   }

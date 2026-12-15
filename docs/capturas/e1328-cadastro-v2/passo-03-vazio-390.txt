@@ -25,7 +25,7 @@ Sair
 . Revisão — falta algo para publicar
 Onde fica o imóvel?
 
-Digite o CEP ou o começo do endereço. A Viva preenche o resto para você.
+Conferimos a cidade logo no começo, para você não perder tempo se a Viva ainda não chegou lá.
 
 Seu endereço exato fica protegido. Ele não aparece no anúncio. Só compartilhamos o endereço com o morador depois que você aceita a candidatura ou confirma uma visita presencial.
 
