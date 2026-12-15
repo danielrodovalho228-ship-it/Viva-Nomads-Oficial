@@ -37,16 +37,18 @@ function pend(...comFalta: string[]): Pick<PendenciasParaPublicar, "etapas" | "t
 }
 
 test("MI-1 o rascunho nomeia o passo que falta (o primeiro, onde o Continuar leva), para cada um dos dez passos", () => {
+  // Asserção alterada (junção da main na pilha E1436, 14/12): as 10 etapas do E1436, com os títulos delas (as comodidades
+  // juntam-se aos detalhes; entra "Documentos e confiança"). A regra é a mesma: o título exato do passo.
   const esperado: Record<string, string> = {
     tipo: "falta o passo do tipo do imóvel",
-    fotos: "falta o passo das fotos",
     endereco: "falta o passo do endereço",
-    detalhes: "falta o passo dos detalhes",
-    comodidades: "falta o passo das comodidades",
-    regras: "falta o passo das regras",
-    descricao: "falta o passo do título e descrição",
-    preco: "falta o passo do preço",
+    fotos: "falta o passo das fotos",
+    detalhes: "falta o passo dos detalhes e comodidades",
+    regras: "falta o passo das regras da casa",
+    preco: "falta o passo do preço e custos",
     disponibilidade: "falta o passo da disponibilidade",
+    descricao: "falta o passo do título e descrição",
+    documentos: "falta o passo dos documentos e confiança",
     revisao: "falta o passo Revise e publique",
   };
   assert.equal(ETAPAS_ASSISTENTE.length, 10);
@@ -60,7 +62,8 @@ test("MI-2 mais de um passo: nomeia o primeiro e diz quantos passos mais (nunca 
   assert.equal(oQueFaltaNoRascunho(pend("preco", "fotos", "regras")), "faltam o passo das fotos e mais 2 passos");
   // Vários itens no mesmo passo continuam a ser um passo.
   const p = pend("fotos");
-  p.etapas[1].faltam.push("outro item", "mais um");
+  // Asserção alterada (junção da main na pilha E1436, 14/12): o passo das fotos procurado pelo id (no E1436 é o 3.º).
+  p.etapas.find((e) => e.id === "fotos")!.faltam.push("outro item", "mais um");
   assert.equal(oQueFaltaNoRascunho(p), "falta o passo das fotos");
   assert.equal(oQueFaltaNoRascunho(pend()), "pronto para publicar");
 });

@@ -68,6 +68,8 @@ test("MU-7: a exceção não se espalha — o tom e o peso só no Button; a vari
     "app/(dashboard)/dashboard/imoveis/editar/page.tsx",
     // Asserção alterada (menu, tela 11): o Guardar da Notificações, como no mockup.
     "components/account/tela-notificacoes.tsx",
+    // Asserção alterada (menu, tela 5): As minhas verificações, do mesmo mockup.
+    "app/(dashboard)/dashboard/verificacoes/page.tsx",
   ]);
   const todos = (dir: string): string[] =>
     readdirSync(join(SRC, dir)).flatMap((n) => {

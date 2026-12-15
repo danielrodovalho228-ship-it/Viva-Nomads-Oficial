@@ -51,10 +51,11 @@ test("rota do .ics: confere o token contra a versão ATUAL do imóvel; leitura f
   const r = ler("src/app/api/calendario/[id]/[token]/route.ts");
   const ver = r.indexOf("const versao = await versaoDoLinkCalendario(admin, id);");
   const valida = r.indexOf("tokenCalendarioValido(id, limpo, segredoCalendario(), versao)");
-  const dados = r.indexOf('.from("contracts")');
+  // ASSERÇÃO ALTERADA (iCal pela ocupação única, Gerente 14/12): antes os dados eram `.from("contracts")` na rota.
+  const dados = r.indexOf("await lerOcupacao([id]");
   assert.ok(ver > 0 && valida > ver && dados > valida, "versão → token → dados");
   assert.match(r, /if \(versao === null\) return new NextResponse\("Serviço indisponível\.", \{ status: 503 \}\);/);
-  assert.doesNotMatch(r.slice(0, valida), /\.from\("(contracts|property_blocks)"\)/, "nenhum dado antes do token");
+  assert.doesNotMatch(r.slice(0, valida), /\.from\("(contracts|contratos|property_blocks)"\)|lerOcupacao\(/, "nenhum dado antes do token");
 });
 
 test("só o dono vê o link e só o dono gera outro: a sessão é conferida antes do serviço", () => {
