@@ -68,7 +68,13 @@ test.describe("T2356 — E1371/E1427: o caminho para o painel do parceiro está 
           await expect(filhos.locator("[data-href]"), `${rota}: os destinos do painel do parceiro`).toHaveText(["Pedidos", "Agenda", "Ganhos"]);
           for (const a of ["pedidos", "agenda", "ganhos"]) await expect(filhos.locator(`[data-href="/dashboard/parceiro#${a}"]`), `${rota}: ${a}`).toHaveCount(1);
         } else {
-          await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: fora do modo do avaliador, o grupo não aparece`).toHaveCount(0);
+          // ASSERÇÃO ALTERADA (cura LC-2 da Pista 4, comentário 7744614019): o grupo segue o MODO ATIVO, não a página.
+          // Fora da tela do avaliador vale a regra 4 da variante A (contexto primeiro, depois o último modo usado): o teste
+          // de 1280 acaba no modo do avaliador (irPeloMenu), e o de 390 começa no /dashboard, sem contexto, nesse modo.
+          // Antes: "fora da tela do avaliador, o grupo nunca aparece". Agora: o grupo aparece se, e só se, o Avaliador
+          // está marcado no seletor.
+          const noAvaliador = (await seletorDeModo(p).getByTestId("mu-seletor-parceiro").getAttribute("aria-checked")) === "true";
+          await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: o grupo do avaliador só no modo do avaliador`).toHaveCount(noAvaliador ? 1 : 0);
         }
         await painel.getByTestId("mu-fechar").click();
       }

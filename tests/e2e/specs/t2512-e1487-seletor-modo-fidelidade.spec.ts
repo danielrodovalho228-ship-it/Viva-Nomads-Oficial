@@ -57,7 +57,33 @@ function marcasDoMockup(largura: number, altura: number, novo: ZonaTapada | null
   return novo ? [...zonas, novo] : zonas;
 }
 
+/*
+  Cura LC-1 (Pista 4, comentário 7744614019): as letras estão FORA da conta (tapadas e conferidas à parte), mas a altura da
+  linha `normal` do rótulo depende da fonte. O mockup pede 'Segoe UI'/system-ui, que no Linux do CI cai noutra fonte que
+  a Inter da casa; o bloco media 117 px num lado e 118 no outro (aqui, 116,1 nos dois). Para a trava medir só o desenho,
+  os DOIS blocos são medidos com a MESMA família (a sans-serif da máquina): os mesmos tamanhos e a mesma linha dão a mesma
+  altura, em qualquer máquina.
+*/
+const MESMA_LETRA = (raiz: string) => `${raiz}, ${raiz} * { font-family: sans-serif !important; }`;
+
+/** A folha da mesma letra em CADA carga da página (um script de arranque): uma recarga não a leva. */
+async function comMesmaLetra(page: Page, raiz: string) {
+  await page.addInitScript((css: string) => {
+    const por = () => {
+      if (document.getElementById("t2512-mesma-letra")) return;
+      const st = document.createElement("style");
+      st.id = "t2512-mesma-letra";
+      st.textContent = css;
+      document.documentElement.appendChild(st);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", por);
+    else por();
+    new MutationObserver(por).observe(document, { childList: true, subtree: true });
+  }, MESMA_LETRA(raiz));
+}
+
 async function mockup(page: Page, consulta: string, telefone: string) {
+  await comMesmaLetra(page, ".modo");
   await page.goto(`${MOCKUP}?${consulta}`);
   const bloco = page.locator(`#${telefone} .modo`);
   await expect(bloco).toBeVisible();
@@ -70,15 +96,18 @@ async function mockup(page: Page, consulta: string, telefone: string) {
 }
 
 async function produto(page: Page, modo: "morador" | "proprietario") {
+  await comMesmaLetra(page, '[data-testid="mu-seletor-modo"]');
   await page.goto(`/laboratorio/prototipos/seletor-de-modo?modo=${modo}`);
   const bloco = page.getByTestId("mu-seletor-modo");
   await expect(bloco).toBeVisible({ timeout: 30_000 });
-  await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: "nextjs-portal{display:none !important}" });
+  await page.evaluate(() => document.fonts.ready);
   return bloco;
 }
 
 async function comparar(nome: string, real: Locator, base: Locator, tag: ZonaTapada) {
+  // A mesma letra nos dois blocos no momento da foto (se uma recarga a tivesse levado, a medida seria a da fonte).
+  for (const bloco of [real, base]) expect(await bloco.evaluate((m) => getComputedStyle(m).fontFamily), `${nome}: a mesma letra`).toBe("sans-serif");
   const a = await rgba(await real.screenshot({ animations: "allow" }));
   const b = await rgba(await base.screenshot({ animations: "allow" }));
   expect(`${a.largura}×${a.altura}`, `${nome}: o bloco tem o tamanho do mockup`).toBe(`${b.largura}×${b.altura}`);
