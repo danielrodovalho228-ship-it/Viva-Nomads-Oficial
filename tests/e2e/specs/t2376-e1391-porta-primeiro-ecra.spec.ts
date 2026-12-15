@@ -126,7 +126,13 @@ test.describe("T2376 — E1391: a porta Publicar pedido no primeiro ecrã do In�
       await expect(urgente).toHaveCSS("border-top-color", "rgb(28, 107, 58)", curto);
       await expect(urgente).toHaveCSS("border-top-width", "1px", curto);
       await urgente.hover();
-      await expect(urgente).toHaveCSS("border-top-color", "rgb(28, 107, 58)", curto);
+      // Lida UMA vez, depois de o transition-colors acabar: um toHaveCSS (que repete) passaria no 1.º quadro da transição.
+      const corComOPonteiro = await urgente.evaluate(async (el) => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await Promise.all(el.getAnimations().map((a) => a.finished));
+        return getComputedStyle(el).borderTopColor;
+      });
+      expect(corComOPonteiro, "com o ponteiro por cima, o destaque continua forest").toBe("rgb(28, 107, 58)");
       await p.mouse.move(0, 0);
       await cartao.getByTestId("inicio-decisoes-resto").locator("summary").click();
       const outra = cartao.getByTestId("inicio-decisoes-resto").locator('[data-testid="decisao"]');
