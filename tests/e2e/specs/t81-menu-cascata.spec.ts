@@ -23,7 +23,8 @@ test.describe("T81 — dono (já anunciou)", () => {
     // Agora a faixa em cima, e as 5 abas e a acesa na barra do papel (no DOM, escondida no computador).
     await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
     // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-    await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"], { timeout: 30_000 });
+    // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+    await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"], { timeout: 30_000 });
     await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(barraDoPapel(page).locator('a[aria-current="page"] [data-rotulo]')).toHaveText("Contratos", { timeout: 30_000 });
@@ -39,7 +40,8 @@ test.describe("T81 — dono (já anunciou)", () => {
     await expect(conta).not.toContainText("Ferramentas");
     // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): o grupo "Ferramentas" → "Ferramentas do
     // proprietário" (o nome do mockup); continua fora da Conta.
-    await expect(painelDoMenu(page).getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): o grupo das ferramentas chama-se "Mensagens e Ferramentas".
+    await expect(painelDoMenu(page).getByTestId("mu-grupo-mensagens-ferramentas")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("inicio-dono-todas-ferramentas")).toHaveAttribute("href", "/dashboard/ferramentas");
   });
@@ -56,17 +58,21 @@ test.describe("T81 — quem nunca anunciou", () => {
     const abas = barraDoPapel(page).locator("[data-rotulo]");
     await expect(abas.first()).toHaveText("Início", { timeout: 30_000 });
     // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-    for (const r of ["Meus imóveis", "Interessados", "Ferramentas"]) await expect(abas.filter({ hasText: r })).toHaveCount(0);
+    for (const r of ["Anúncios", "Meus imóveis", "Interessados", "Ferramentas"]) /* ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */ await expect(abas.filter({ hasText: r })).toHaveCount(0);
     const conta = await abrirConta(page);
     await expect(conta).not.toContainText(/Ferramentas|Anunciar/);
     // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, quem nunca anunciou não via o
     // grupo Ferramentas. Agora os dois grupos de ferramentas vivem juntos para toda a conta (caiu o "Ver como", como no
     // aplicativo deles); "nada do dono" prova-se nos itens que só o dono tem: Meus imóveis e Editar anúncio ficam fora.
     const painel = painelDoMenu(page);
-    await expect(painel.getByTestId("mu-grupo-ferramentas-morador")).toBeVisible();
-    await expect(painel.getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
-    for (const h of ["/dashboard/imoveis"]) await expect(painel.locator(`[data-testid="mu-item"][data-href="${h}"]`)).toHaveCount(0);
-    await expect(painel.locator('[data-testid="mu-item"][data-href$="/editar"]')).toHaveCount(0);
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): só os grupos dos papéis da conta; quem nunca anunciou não vê Meus imóveis
+    // nem Contratos e dinheiro (e nenhum destino só do dono).
+    await expect(painel.getByTestId("mu-grupo-moradia")).toBeVisible();
+    await expect(painel.getByTestId("mu-grupo-mensagens-ferramentas")).toBeVisible();
+    await expect(painel.getByTestId("mu-grupo-imoveis")).toHaveCount(0);
+    await expect(painel.getByTestId("mu-grupo-dinheiro")).toHaveCount(0);
+    for (const h of ["/dashboard/imoveis"]) await expect(painel.locator(`[data-href="${h}"]`)).toHaveCount(0);
+    await expect(painel.locator('[data-href$="/editar"]')).toHaveCount(0);
     await page.screenshot({ path: "tests/laboratorio/saida/t79-menu-sem-imovel-1440.png" });
   });
 

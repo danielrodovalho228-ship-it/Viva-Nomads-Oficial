@@ -28,7 +28,9 @@ test("fora do painel do parceiro: nenhuma âncora; Pedidos só nas telas de pedi
 });
 
 test("a barra do celular usa a mesma regra (sem 'pedidos' fixo) e a seção vale só na raiz", () => {
-  const barra = readFileSync(new URL("../components/layout/mobile-tab-bar.tsx", import.meta.url), "utf8");
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12): a lista e a aba acesa passaram de mobile-tab-bar.tsx para o hook
+  // partilhado com a faixa do computador (use-barra-do-papel.ts); a regra é a mesma, lida nos dois ficheiros.
+  const barra = readFileSync(new URL("../components/layout/use-barra-do-papel.ts", import.meta.url), "utf8");
   assert.doesNotMatch(barra, /secao \?\? "pedidos"/);
   assert.match(barra, /if \(ancora\) return ancoraAtiva\(tabs, pathname, secao\) === ancora;/);
   const hook = readFileSync(new URL("../components/layout/use-secao-ancora.ts", import.meta.url), "utf8");

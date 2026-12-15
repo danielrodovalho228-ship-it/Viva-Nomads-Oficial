@@ -17,26 +17,25 @@ import { abrirMenu, barraDeBaixo, enderecosDoMenu, faixa } from "../fixtures/men
 const FORA_DA_CASCA = ["/buscar", "/pedidos/novo", "/dashboard/imoveis/novo"];
 // A barra de baixo do dono (celular): os botões de trabalho, na ordem (fonte única config/abas-painel.ts).
 // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-const OWNER_MENU = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+const OWNER_MENU = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o trabalho na ordem v3.1
 // (Início, Meus imóveis, Contratos e dinheiro, Mensagens, Ferramentas, Minha moradia). Agora a lista inteira do mockup, na
 // ordem, com Sair no fim. "Editar anúncio" só aparece com UM anúncio (depende da conta de teste) e sai da comparação.
 // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Editar anúncio" aparece para todo proprietário
 // (/dashboard/imoveis/editar, tela 6) e entra na comparação; Fale, Avalie e Configurações caem nas telas 15, 16 e 17.
+// ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12): Início único; os grupos do proprietário lidos da lista única
+// (Minha moradia, Meus imóveis, Contratos e dinheiro, Mensagens e Ferramentas); Conta e Ajuda; Sair por fim. Os itens
+// soltos de 12/12 (Pedidos de moradia, Editar anúncio, Meus imóveis, Favoritos, Buscas, Anuncie, Fale, Avalie,
+// Configurações) moram agora dentro dos grupos.
 const ORDEM_DO_MENU = [
-  "mu-item:/dashboard/pedidos-cidade",
-  "mu-grupo-ferramentas-morador",
-  "mu-grupo-ferramentas-proprietario",
-  "mu-item:/dashboard/imoveis/editar",
-  "mu-item:/dashboard/imoveis",
-  "mu-item:/dashboard/favoritos",
-  "mu-item:/dashboard/buscas",
+  "mu-item:/dashboard",
+  "mu-grupo-moradia",
+  "mu-grupo-imoveis",
+  "mu-grupo-dinheiro",
+  "mu-grupo-mensagens-ferramentas",
   "mu-grupo-conta",
-  // ASSERÇÃO ALTERADA (#4691, menu tela 14, mockup menu-destinos-celular.html aprovado pelo Daniel): a entrada do Anuncie.
-  "mu-item:/dashboard/anunciar",
-  "mu-item:/dashboard/fale-com-a-viva",
-  "mu-item:/dashboard/avalie-o-aplicativo",
-  "mu-item:/dashboard/configuracoes",
+  "mu-grupo-ajuda",
   "mu-sair",
 ];
 

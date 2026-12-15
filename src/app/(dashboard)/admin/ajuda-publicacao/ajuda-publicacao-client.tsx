@@ -62,7 +62,7 @@ export function AjudaPublicacaoClient({ fila, soLeitura = false }: { fila: Pedid
       />
       <Panel data-testid="ajuda-fila" id="lista" className="scroll-mt-24">
         {fila.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted" data-testid="ajuda-fila-vazia">Nenhum pedido de ajuda para publicar ainda. Quando um proprietário pedir ajuda em Meus imóveis, o pedido entra aqui para a equipe montar o rascunho e enviar ao dono.</p>
+          <p className="py-6 text-center text-sm text-muted" data-testid="ajuda-fila-vazia">Nenhum pedido de ajuda para publicar ainda. Quando um proprietário pedir ajuda em Anúncios, o pedido entra aqui para a equipe montar o rascunho e enviar ao dono.</p>
         ) : (
           <ul className="divide-y divide-sage-200">
             {fila.map((p) => (
