@@ -23,13 +23,15 @@ test("MU-10: a cor do Voltar do mockup é token do tema (#0A5C63)", () => {
   assert.match(tema, /--color-voltar-fim: #0a5c63;/);
 });
 
-test("MU-10: as telas do Voltar do mockup são as cinco (15 a 18 e a escolha da casa)", () => {
+// Asserção alterada (menu, tela 5): entra As minhas verificações, do mesmo mockup (antes, as cinco).
+test("MU-10: as telas do Voltar do mockup são as seis (15 a 18, a escolha da casa e As minhas verificações)", () => {
   assert.deepEqual([...TELAS_DO_FIM_COM_VOLTAR].sort(), [
     "/dashboard/avalie-o-aplicativo",
     "/dashboard/configuracoes",
     "/dashboard/fale-com-a-viva",
     "/dashboard/imoveis/editar",
     "/dashboard/sair",
+    "/dashboard/verificacoes",
   ]);
   for (const p of TELAS_DO_FIM_COM_VOLTAR) {
     assert.equal(voltarDoFim(p), true, p);

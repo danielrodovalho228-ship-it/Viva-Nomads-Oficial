@@ -35,9 +35,11 @@ test.describe("T364 — E50: entrada do anúncio sem título duplicado", () => {
       if (FASE === "antes") return p.context().close();
       await expect(p.locator("h1")).toHaveCount(1);
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a pergunta do protótipo aprovado (antes, "Qual é o tipo do seu imóvel?").
-      await expect(p.locator("h1")).toHaveText("Que tipo de imóvel você vai anunciar?");
+      // Asserção alterada (E1436 fatia 1, 12/12): o título do mockup e1436 ("Que tipo de imóvel é?").
+      await expect(p.locator("h1")).toHaveText("Que tipo de imóvel é?");
       // E1328 (etapa C), mudança declarada: o passo abre no título, sem o selo "Anunciar imóvel" (as capturas aprovadas).
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · Tipo$/);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Tipo é a Etapa 1, "Tipo do imóvel".
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 1 de 10 · Tipo do imóvel$/);
       await expect(p.getByTestId("cadastro-apresentacao")).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText("Anuncie seu imóvel");
       await expect(p.locator("main")).not.toContainText(/6 passos/);

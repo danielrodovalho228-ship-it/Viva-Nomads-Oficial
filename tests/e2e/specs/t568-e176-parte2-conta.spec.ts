@@ -41,14 +41,16 @@ test.describe("T568 — E176 parte 2: Conta", () => {
     });
   }
 
-  test("390 px — o menu da Conta lista Segurança e verificações; Seu perfil público tem '← Perfil'", async ({ page }) => {
+  test("390 px — o menu da Conta lista Segurança e verificações; o endereço antigo do perfil público cai no Perfil (E1487)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard/conta", { waitUntil: "networkidle" });
     await expect(page.getByTestId("conta-menu").getByRole("link", { name: /Segurança e verificações/ })).toHaveAttribute("href", "/dashboard/conta/seguranca");
     await expect(page.getByTestId("conta-menu").getByRole("link", { name: /Notificações/ })).toHaveAttribute("href", "/dashboard/notificacoes");
     await page.screenshot({ path: `${SAIDA}/t568-menu-conta-390.png`, fullPage: true });
+    // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, a subtela "Seu perfil público" com
+    // "← Perfil"; agora o endereço antigo leva ao Perfil com o bloco "Como os outros veem você".
     await page.goto("/dashboard/conta/perfil-publico", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("voltar-lista")).toHaveText("← Perfil", { timeout: 30_000 });
-    await expect(page.getByTestId("voltar-lista")).toHaveAttribute("href", "/dashboard/conta/perfil");
+    await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).toBe("/dashboard/conta/perfil");
+    await expect(page.getByTestId("perfil-como-te-veem")).toBeVisible({ timeout: 30_000 });
   });
 });

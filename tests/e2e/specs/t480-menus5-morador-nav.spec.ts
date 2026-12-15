@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
-import { abrirMenu, barraDeBaixo, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirMenu, barraDeBaixo, barraDoPapel, faixa, esperarInicioDoPapel, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   T480 — MENUS-5 + MORADOR-NAV + E167 (prioridade do Daniel, 25/10): nenhum menu com mais de 5 destinos; as abas do
@@ -23,7 +23,8 @@ const ids: Record<string, string> = {};
 
 const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
 // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-const DONO_5 = ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"];
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+const DONO_5 = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 const rotulos = (p: import("@playwright/test").Page) => barraDoPapel(p).locator("[data-rotulo]");
 const acesa = (p: import("@playwright/test").Page) => barraDoPapel(p).locator('a[aria-current="page"] [data-rotulo]');
 
@@ -77,10 +78,14 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     // dono). Agora os dois grupos de ferramentas vivem juntos para toda a conta (caiu o "Ver como"); "nada do dono"
     // prova-se nos itens só do dono: Meus imóveis e Editar anúncio ficam fora do menu do morador.
     const painel = await abrirMenu(p);
-    await expect(painel.getByTestId("mu-grupo-ferramentas-morador")).toBeVisible();
-    await expect(painel.getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
-    await expect(painel.locator('[data-testid="mu-item"][data-href="/dashboard/imoveis"]')).toHaveCount(0);
-    await expect(painel.locator('[data-testid="mu-item"][data-href$="/editar"]')).toHaveCount(0);
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): só os grupos dos papéis da conta — o morador vê Minha moradia e Mensagens
+    // e Ferramentas; os grupos do dono (Meus imóveis, Contratos e dinheiro) não aparecem.
+    await expect(painel.getByTestId("mu-grupo-moradia")).toBeVisible();
+    await expect(painel.getByTestId("mu-grupo-mensagens-ferramentas")).toBeVisible();
+    await expect(painel.getByTestId("mu-grupo-imoveis")).toHaveCount(0);
+    await expect(painel.getByTestId("mu-grupo-dinheiro")).toHaveCount(0);
+    await expect(painel.locator('[data-href="/dashboard/imoveis"]')).toHaveCount(0);
+    await expect(painel.locator('[data-href$="/editar"]')).toHaveCount(0);
     await expect(painel.getByTestId("mu-grupo-conta")).toBeVisible();
     await expect(painel.getByTestId("mu-sair")).toHaveText(/Sair/);
     await p.screenshot({ path: `${SAIDA}/t480-morador-menu-1280.png` });
@@ -115,6 +120,9 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
       // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): a Ajuda do menu (/dashboard/conta/ajuda) →
       // "Fale com a Viva" (o item de ajuda do mockup), que tem de estar à vista no celular.
       // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15.
+      // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Fale com a Viva" mora no grupo Ajuda, à vista ao abri-lo.
+      await expect(painel.getByTestId("mu-grupo-ajuda")).toBeVisible();
+      await painel.getByTestId("mu-grupo-ajuda").click();
       await expect(painel.locator('[data-href="/dashboard/fale-com-a-viva"]')).toBeVisible();
       await p.screenshot({ path: `${SAIDA}/t480-morador-menu-${w}.png` });
       await p.context().close();
@@ -142,7 +150,8 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     const painel = await abrirMenu(p);
     // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): o grupo "Ferramentas" → "Ferramentas do
     // proprietário"; continua fora da Conta.
-    await expect(painel.getByTestId("mu-grupo-ferramentas-proprietario")).toBeVisible();
+    // ASSERÇÃO ALTERADA (E1487): as ferramentas moram em "Mensagens e Ferramentas", fora da Conta.
+    await expect(painel.getByTestId("mu-grupo-mensagens-ferramentas")).toBeVisible();
     await painel.getByTestId("mu-grupo-conta").click();
     await expect(painel.getByTestId("mu-filhos-conta")).not.toContainText("Ferramentas");
     await p.screenshot({ path: `${SAIDA}/t480-dono-1280.png` });
@@ -161,13 +170,17 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await expect(p.getByTestId("inicio-so-morador")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("inicio-proprietario")).toHaveCount(0);
     await expect(p.getByText("Como proprietário")).toHaveCount(0);
-    await expect(barraDeBaixo(p).locator("[data-rotulo]")).toHaveText(MORADOR_5, { timeout: 30_000 });
+    // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): as abas de trabalho são as da CONTA e não
+    // mudam com o papel em uso; o Início, sim, é só do morador. Antes: a barra trocava para as 5 do morador (MORADOR_5,
+    // data-papel "morador").
+    await expect(barraDeBaixo(p).locator("[data-rotulo]")).toHaveText(DONO_5, { timeout: 30_000 });
     await p.screenshot({ path: `${SAIDA}/t480-dono-em-modo-morador-390.png` });
     await p.setViewportSize({ width: 1280, height: 900 });
-    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "morador");
+    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario");
     await p.screenshot({ path: `${SAIDA}/t480-dono-em-modo-morador-1280.png` });
     // Volta ao modo dono (para não deixar a conta de teste no modo morador).
     await trocarPapelPeloMenu(p, "proprietario");
+    await esperarInicioDoPapel(p, "proprietario");
     await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
     await p.context().close();
   });
