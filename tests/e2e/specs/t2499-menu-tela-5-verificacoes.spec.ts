@@ -46,6 +46,13 @@ test.describe("T2499 — menu tela 5: As minhas verificações", () => {
       await p.goto("/dashboard/verificacoes");
       await expect(p.getByRole("heading", { level: 1, name: "As minhas verificações" })).toBeVisible({ timeout: 20_000 });
       await expect(p.getByTestId("verificacoes-identidade-estado")).toHaveText("Confirmada");
+      // CD-6 (Pista 4): a .pill.ok do mockup — sem ícone, 11,5 px, borda contínua de 1,5 px, fundo #EEFAF1.
+      const pilula = p.getByTestId("verificacoes-identidade-estado");
+      await expect(pilula.locator("svg")).toHaveCount(0);
+      await expect(pilula).toHaveCSS("font-size", "11.5px");
+      await expect(pilula).toHaveCSS("border-top-width", "1.5px");
+      await expect(pilula).toHaveCSS("border-top-style", "solid");
+      await expect(pilula).toHaveCSS("background-color", "rgb(238, 250, 241)");
       await expect(p.getByTestId("verificacoes-identidade")).toContainText("confirmada com documento e selfie");
       await expect(p.getByTestId("verificacoes-telefone")).toBeVisible();
       await expect(p.getByTestId("verificacoes-email-estado")).toHaveText("Confirmado");
