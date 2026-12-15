@@ -16,6 +16,7 @@ import { FILTROS_AVISOS, type FiltroAvisos } from "@/lib/notifications/sino";
 import { getCanais } from "@/lib/data/canais-actions";
 import { getCategoriasDesligadas } from "@/lib/data/notif-categorias-actions";
 import { getAlertasEquipe } from "@/lib/data/pedidos-actions";
+import { temImovelAnunciado } from "@/lib/data/menu-actions";
 import type { PreferenciasIniciais } from "@/lib/conta/tela-notificacoes";
 
 const MSG_AVISOS_NAO_CARREGARAM = "Não conseguimos carregar os avisos agora. Recarregue a página em instantes.";
@@ -29,7 +30,7 @@ export default async function NotificacoesPage({ searchParams }: { searchParams:
   const pedido = (await searchParams).prioridade;
   // E444 item 3: "e mais N avisos críticos" (faixa) abre já filtrado.
   const filtroInicial: FiltroAvisos = FILTROS_AVISOS.find((f) => f.id === pedido)?.id ?? "todos";
-  const [r, todas, pedidosNovos, caixa, inicial] = await Promise.all([
+  const [r, todas, pedidosNovos, caixa, inicial, dono] = await Promise.all([
     avisosRecentes(),
     // Achado nº 13: a falha das propostas não pode virar "nada para responder" calado.
     listarPropostas({ exigir: true }).catch(() => null),
@@ -43,6 +44,8 @@ export default async function NotificacoesPage({ searchParams }: { searchParams:
     Promise.all([getCategoriasDesligadas(), getCanais(), getAlertasEquipe().catch(() => null)])
       .then(([desligadas, canais, equipe]): PreferenciasIniciais => ({ desligadas, canais, equipe }))
       .catch(() => null),
+    // Prova ao vivo do Gerente (15/12, item 3): quem não tem casa lê os textos sem a parte do dono (o fato único do menu).
+    temImovelAnunciado(),
   ]);
   const avisos = r?.avisos ?? [];
   // Propostas esperando a SUA resposta (prompt 27, item 7): o aviso no site, junto do push e do e-mail.
@@ -51,7 +54,7 @@ export default async function NotificacoesPage({ searchParams }: { searchParams:
   const agora = new Date();
   return (
     <CascaConta ativo="notificacoes" cabecaDoMenu>
-      <TelaNotificacoes inicial={inicial} />
+      <TelaNotificacoes inicial={inicial} dono={dono} />
       {/* E489: "Ver todas" do sino (#avisos) leva à lista abaixo, não às preferências acima. */}
       <IrParaAvisos alvo="avisos" titulo="h-avisos" />
 
