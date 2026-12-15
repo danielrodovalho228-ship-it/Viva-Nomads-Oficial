@@ -139,7 +139,11 @@ test.describe("T2470 — E1458: o Pix do morador @E1458 @chave-build", () => {
         await p.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
         await p.goto(`/dashboard/estadia/${contrato2}/pagar`, { waitUntil: "domcontentloaded" });
         // A1 ou já o código (a 2.ª largura reaproveita o mesmo contrato): pede um código novo se for preciso.
-        if (await p.getByTestId("pix-escolher").isVisible({ timeout: 20_000 }).catch(() => false)) await p.getByTestId("pix-continuar").click();
+        // Cura da corrida (Pista 3, veredito @ 098f65a7c4): isVisible não espera — com a tela ainda a pintar, saltava o A1 e
+        // ficava à espera de um código que nunca vinha. Espera A1 OU o código; só então decide.
+        const escolher = p.getByTestId("pix-escolher");
+        await expect(escolher.or(p.getByTestId("pix-codigo"))).toBeVisible({ timeout: 20_000 });
+        if (await escolher.isVisible()) await p.getByTestId("pix-continuar").click();
         await expect(p.getByTestId("pix-codigo")).toBeVisible({ timeout: 20_000 });
         const r = await p.request.get(`/api/lab/pix?contrato=${contrato2}&evento=expirado`);
         expect(r.status()).toBe(200);
