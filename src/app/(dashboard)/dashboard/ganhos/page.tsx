@@ -36,7 +36,7 @@ export default async function GanhosPage() {
   return (
     <div data-testid="ganhos">
       {/* Pista 4, ronda 7 (tela 5 do mockup): o subtítulo diz o mês e as casas; sem os contratos lidos, fica o de sempre. */}
-      <PageTitle title="Ganhos" subtitle={doMes ? subtituloDoMes(doMes.mes, doMes.casas.length) : SUBTITULO_GANHOS} />
+      <PageTitle title="Ganhos" subtitle={doMes ? subtituloDoMes(doMes.mes, doMes.casas.length) : SUBTITULO_GANHOS} subtituloDaTela={doMes ? subtituloDoMes(doMes.mes, doMes.casas.length) : undefined} />
       {reforma && "aviso" in reforma && reforma.aviso && (
         <div className="mb-6">
           <AvisoReforma />
@@ -53,7 +53,7 @@ export default async function GanhosPage() {
         <>
           {/* Pista 4, ronda 7 (tela 5 do mockup): o mês casa a casa, a caução à parte como garantia. */}
           {doMes ? (
-            <section className="mb-6 rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="ganhos-este-mes" data-valor={doMes.total}>
+            <section data-cartao className="mb-6 rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="ganhos-este-mes" data-valor={doMes.total}>
               <p className="inline-flex rounded-full bg-sage-100 px-3 py-1 text-sm font-semibold text-forest" data-testid="ganhos-pill">
                 Este mês: {formatBRL(doMes.total)} seus
               </p>
@@ -83,7 +83,7 @@ export default async function GanhosPage() {
               )}
             </section>
           ) : (
-            <p className="mb-6 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="ganhos-mes-indisponivel">
+            <p data-cartao className="mb-6 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="ganhos-mes-indisponivel">
               Não conseguimos ler os pagamentos dos seus contratos agora, então o mês casa a casa não aparece. Tente de novo em instantes.
             </p>
           )}
@@ -108,7 +108,7 @@ export default async function GanhosPage() {
                 destaque={hojeBR().slice(0, 7)}
               />
             ) : (
-              <p className="rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="ganhos-seis-meses-indisponivel">
+              <p data-cartao className="rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="ganhos-seis-meses-indisponivel">
                 Não conseguimos ler os pagamentos dos seus contratos agora, então o gráfico dos 6 meses não aparece. Tente de novo em instantes.
               </p>
             )}
@@ -179,7 +179,7 @@ export default async function GanhosPage() {
       {reforma && "numeros" in reforma && <EnquadramentoReforma {...reforma.numeros} />}
       {reforma && "indisponivel" in reforma && (
         // Estados vazios: sem os contratos e imóveis lidos, não há conta a fazer — nunca "R$ 0" nem "não entra".
-        <section className="mt-12 rounded-xl border border-line bg-white p-4 text-sm text-muted sm:p-6" role="status" data-testid="enquadramento-reforma-indisponivel">
+        <section data-cartao className="mt-12 rounded-xl border border-line bg-white p-4 text-sm text-muted sm:p-6" role="status" data-testid="enquadramento-reforma-indisponivel">
           Não conseguimos ler seus contratos e imóveis agora, então não calculamos se você entra na regra nova. Tente de novo em instantes.
         </section>
       )}

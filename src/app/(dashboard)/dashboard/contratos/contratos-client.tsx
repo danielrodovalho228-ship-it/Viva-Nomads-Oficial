@@ -1,5 +1,7 @@
 "use client";
 
+import { numeroPublicoContrato } from "@/lib/contrato-ref";
+import { CTX_CONTRATOS, REGRA_RECEBIMENTO } from "@/lib/ferramentas/contratos-tela";
 import { duracaoDoBloco, rotuloPagamentoBloco } from "@/lib/pagamento-bloco";
 import { ROTULO_CONTAS, ROTULO_LIMPEZA, emAbertoNoBloco, encargosDosComponentes, somarComponentes, textoComponentes, type ComponentesBloco } from "@/lib/pagamento-componentes";
 import { estadoCaucao } from "@/lib/caucao-estado";
@@ -65,6 +67,7 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import { textoDoSeloAnulado } from "@/lib/anulados-antes-da-confirmacao";
 import { MSG_PAGAMENTO_SO_ASSINADO } from "@/lib/pagamento-assinado";
+import { CAUCAO_FRASE } from "@/lib/faixas";
 
 /** Texto imutável da regra de ouro (declaratório — nunca movimenta valores). */
 const REGRA_PAGAMENTO =
@@ -208,15 +211,16 @@ export function ContratosClient({
     <>
       <PageTitle
         title="Contratos"
-        subtitle="Acompanhe cada contrato, seus blocos e registre os recebimentos."
+        subtitle={CTX_CONTRATOS}
         action={demoOn ? <DemoBadge /> : undefined}
       />
       <ValorDiretoAoProprietario className="-mt-2 mb-4 text-sm text-muted" />
 
       {/* Regra de ouro — sempre visível no topo. */}
-      <div className="mb-6 flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
+      <div data-cartao className="mb-6 flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
         <Lock className="mt-1 h-4 w-4 shrink-0 text-sage" />
-        <span>{REGRA_PAGAMENTO}</span>
+        {/* CX-3 (coordenador, 14/12): a caução pela frase pública regulada, ao lado da regra de ouro. */}
+        <span>{REGRA_PAGAMENTO} {CAUCAO_FRASE}</span>
       </div>
 
       {/* PROP-5: a conferência é uma etapa dentro de cada contrato (linha do tempo do detalhe). A âncora fica para o
@@ -241,6 +245,11 @@ export function ContratosClient({
             <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} descontos={demoOn ? undefined : descontos[c.id]} disputa={demoOn ? undefined : disputas[c.id]} devolucao={demoOn ? undefined : devolucoes[c.id]} />
           ))}
         </div>
+      )}
+      {contratos.length > 0 && (
+        <p className="mt-4 text-sm text-muted" data-testid="contratos-regra-recebimento">
+          {REGRA_RECEBIMENTO}
+        </p>
       )}
     </>
   );
@@ -299,6 +308,10 @@ function ContratoCard({
     <Panel className="p-4" id={`contrato-${contrato.id}`} data-testid="contrato-cartao" data-contrato={contrato.id}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
+          {/* E1471 F6+, tela 16: o número público do contrato à cabeça do cartão. */}
+          <p className="text-xs font-semibold text-muted" data-testid="contrato-numero">
+            {numeroPublicoContrato(contrato.id)}
+          </p>
           <h2 className="font-title text-lg font-semibold text-ink">{contrato.propertyTitle}</h2>
           {!demo && <ProblemaComIsto tipo="contrato" id={contrato.id} className="mt-1" />}
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -362,9 +375,12 @@ function ContratoCard({
 
       {/* Caução do CONTRATO (complemento do #884): item próprio, fora dos cartões de bloco: a Caução nunca leva número de bloco. */}
       {caucaoTotal > 0 && (
-        <div className="mt-4 rounded-xl border border-sage-200 p-4" data-testid="caucao-contrato">
+        <div data-cartao className="mt-4 rounded-xl border border-sage-200 p-4" data-testid="caucao-contrato">
           <p className="text-sm font-medium text-ink" data-testid="caucao-contrato-rotulo">
             Caução do contrato — {formatBRL(caucaoTotal)}
+          </p>
+          <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-onde">
+            {CAUCAO_FRASE}
           </p>
           {/* L2-B item 13: o mesmo estado que a Garantias e a tela do inquilino mostram (estadoCaucao). */}
           <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-estado" data-chave={contrato.caucao.chave}>
@@ -776,7 +792,7 @@ function RegistrarRecebimento({
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-sage-200 bg-white p-3">
+    <div data-cartao className="mt-3 rounded-xl border border-sage-200 bg-white p-3">
       <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink">
         <ShieldCheck className="h-3.5 w-3.5 text-sage" /> Registrar recebimento (você declara; a plataforma só registra)
       </p>

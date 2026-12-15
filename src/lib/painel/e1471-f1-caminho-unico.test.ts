@@ -18,13 +18,15 @@ const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(p, RAIZ), "u
 const PAGINA = "src/app/(dashboard)/dashboard/ferramentas/page.tsx";
 const DONO = { temImovel: true, admin: false, estadiaAtiva: false } as const;
 
+// ASSERÇÃO ALTERADA (E1472, ponto 1): os Ganhos e os Recibos das ferramentas abrem nas URLs próprias, dentro de
+// Ferramentas (/dashboard/ferramentas/ganhos, /dashboard/ferramentas/recibos-e-documentos).
 // ASSERÇÃO ALTERADA (E1471 F5): o aditamento de 12/12/2026 uniu os mockups com a página viva — a tela 1 passa a
 // ter os QUATRO grupos (Análise e cálculo; Fechamento e documentos; Proteção e garantias; Para operar) com as 20
 // ferramentas. O caminho único continua: Início, menu e página leem a mesma fonte; os Ganhos continuam dentro.
 test("F1a quatro grupos, nesta ordem — e os Ganhos dentro de Para operar", async () => {
   const { GRUPOS_FERRAMENTAS, FERRAMENTAS_DONO } = await fonteDono();
   assert.deepEqual(GRUPOS_FERRAMENTAS.map((g) => g.titulo), ["Análise e cálculo", "Fechamento e documentos", "Proteção e garantias", "Para operar"]);
-  const ganhos = FERRAMENTAS_DONO.filter((f) => f.href === "/dashboard/ganhos");
+  const ganhos = FERRAMENTAS_DONO.filter((f) => f.href === "/dashboard/ferramentas/ganhos");
   assert.equal(ganhos.length, 1, "Ganhos uma vez só no conjunto");
   assert.equal(ganhos[0].rotulo, "Ganhos");
   assert.equal(ganhos[0].grupo, "operar");
@@ -49,7 +51,7 @@ test("F1b as de decidir funcionam sem casa; as outras nascem com a primeira casa
 test("F1c o cartão do Início lê os atalhos da MESMA fonte, com os Ganhos, e leva a Todas as ferramentas", async () => {
   const { FERRAMENTAS_DONO, ATALHOS_DO_INICIO } = await fonteDono();
   assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.href), ATALHOS_DO_INICIO.map((id) => FERRAMENTAS_DONO.find((f) => f.id === id)?.href));
-  assert.ok(ATALHOS_INICIO_DONO.some((a) => a.href === "/dashboard/ganhos"));
+  assert.ok(ATALHOS_INICIO_DONO.some((a) => a.href === "/dashboard/ferramentas/ganhos"));
   // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): o conjunto sai de atalhosDoInicio, filtrado pela regra do contexto.
   assert.match(ler("src/lib/painel/inicio-dono.ts"), /export const ATALHOS_INICIO_DONO = atalhosDoInicio\(\{ temImovel: true \}\);/);
   // O cartão leva também à página inteira.
@@ -67,14 +69,14 @@ test("F1d o grupo Ferramentas do menu é 'Todas as ferramentas' + a fonte, sem r
     assert.equal(hrefs[0], "/dashboard/ferramentas", "abre com Todas as ferramentas");
     const doGrupo = hrefs.filter((h): h is string => !!h && daFonte.includes(h));
     assert.deepEqual(doGrupo, daFonte.filter((h) => doGrupo.includes(h)), `ordem da fonte, modo ${modo}`);
-    assert.ok(doGrupo.includes("/dashboard/ganhos"), `Ganhos dentro das Ferramentas, modo ${modo}`);
+    assert.ok(doGrupo.includes("/dashboard/ferramentas/ganhos"), `Ganhos dentro das Ferramentas, modo ${modo}`);
   }
   const todas = folhas(menuDoPainel({ ...DONO, modo: "owner" }));
-  assert.equal(todas.filter((f) => f.href === "/dashboard/ganhos").length, 1);
-  assert.equal(todas.filter((f) => f.href === "/dashboard/recibos").length, 1, "Recibos uma vez só");
+  assert.equal(todas.filter((f) => f.href === "/dashboard/ferramentas/ganhos").length, 1);
+  assert.equal(todas.filter((f) => f.href === "/dashboard/ferramentas/recibos-e-documentos").length, 1, "Recibos uma vez só");
   for (const h of daFonte) assert.ok(todas.some((f) => f.href === h || f.href === h.split("#")[0]), `no menu: ${h}`);
   const semCasa = (menuDoPainel({ ...DONO, temImovel: false }).find((i) => i.id === "ferramentas")?.filhos ?? []).map((f) => f.href);
-  assert.ok(!semCasa.includes("/dashboard/ganhos") && semCasa.includes("/dashboard/simulador"));
+  assert.ok(!semCasa.includes("/dashboard/ferramentas/ganhos") && semCasa.includes("/dashboard/simulador"));
   assert.match(ler("src/config/menu-por-papel.ts"), /\.\.\.itensDasFerramentas\(\)/);
 });
 

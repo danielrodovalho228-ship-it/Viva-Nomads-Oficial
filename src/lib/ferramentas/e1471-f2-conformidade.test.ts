@@ -98,8 +98,9 @@ test("C5 tela 3: o nível, o custo e o aluguel a mais, o resumo, as barras com a
 
 test("C6 tela 4: 'Impostos: PF ou PJ?', a tabela à vista desde o início, a sobra em barras e o cartão dos recibos", () => {
   const p = ler(IMP) + ler("src/app/(dashboard)/dashboard/tributacao/page.tsx");
-  assert.match(p, /title="Impostos: PF ou PJ\?"/);
-  assert.match(p, /title: "Impostos: PF ou PJ\?"/);
+  // ASSERÇÃO ALTERADA (decisão do Gerente, 14/12): o nome vem da fonte única (o rótulo do cartão, "Impostos: PF ou PJ?").
+  assert.match(p, /title=\{nomeDaFerramenta\("\/dashboard\/tributacao"\)\}/);
+  assert.match(p, /title: nomeDaFerramenta\("\/dashboard\/tributacao"\)/);
   const i = ler(IMP);
   // A tabela não depende de "pronto": está no ecrã desde o início.
   const tabela = i.indexOf('data-testid="impostos-tabela"');
@@ -121,9 +122,11 @@ test("C7 o texto regulado vence o mockup: nada de dinheiro que 'entra' ou fica '
 test("C8 as três de decidir: rótulo e textos das telas 1 e 11 do mockup", () => {
   const de = (id: string) => FERRAMENTAS_DONO.find((f) => f.id === id)!;
   assert.equal(de("impostos").rotulo, "Impostos: PF ou PJ?");
-  assert.equal(de("impostos").descricao, "A mesma renda como pessoa física e como empresa, lado a lado, em estimativa.");
+  // ASSERÇÃO ALTERADA (decisão do Gerente, 14/12: a descrição do cartão alinha-se pela frase da tela do mockup; tela 4
+  // e tela 3, sem os números da conta).
+  assert.equal(de("impostos").descricao, "A sua renda de aluguel, por mês, nos dois caminhos. Em estimativa.");
   assert.equal(de("impostos").textoSemCasa, "A estimativa com a renda que espera receber.");
-  assert.equal(de("mobilia").descricao, "Quanto custa mobiliar e em quantos meses a renda paga a mobília.");
+  assert.equal(de("mobilia").descricao, "A mesma conta que aparece no cadastro do imóvel, no passo da mobília. Aqui pode refazê-la quando quiser.");
   assert.equal(de("mobilia").textoSemCasa, "Veja se vale a pena mobiliar antes de anunciar.");
   assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), ["simulador", "mobilia", "impostos"]);
 });

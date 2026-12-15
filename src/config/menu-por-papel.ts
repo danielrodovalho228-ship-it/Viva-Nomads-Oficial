@@ -196,26 +196,19 @@ const CONTA_FILHOS: ItemDoPapel[] = [
 ];
 
 /**
- * E1471, F5 (aditamento de 12/12: as 20 ferramentas em quatro grupos): "nenhuma ferramenta fica escondida" sem repetir
- * link no menu. A ferramenta cuja tela já tem entrada noutro grupo do menu não se repete aqui; se essa entrada é
- * condicional (ex.: Solicitações do morador, só com estadia ativa), a ferramenta aparece aqui quando a outra não aparece.
+ * E1471 F5 + E1472 (1): "nenhuma ferramenta fica escondida". Cada ferramenta tem a URL dela (as que moravam em telas de
+ * outras áreas abrem em /dashboard/ferramentas/<nome>), então o grupo Ferramentas lista as 20 sem repetir caminho.
+ * Sem casa, só as três de decidir. Id único no menu inteiro: se a folha de outro grupo já usa o id, prefixa.
  */
-const caminhoDe = (h: string) => h.split("#")[0];
 const FOLHAS_FORA: ItemDoPapel[] = [...MORADOR, ...COMUNICACAO, ...PROPRIETARIO, ...PARCEIRO].flatMap((g) => g.filhos ?? [g]).concat(CONTA_FILHOS);
 function itensDasFerramentas(): ItemDoPapel[] {
-  const out: ItemDoPapel[] = [];
-  for (const f of FERRAMENTAS_DONO) {
-    if (!f.href) continue; // o seguro incêndio (em estruturação) não abre: fica na página, sem link.
-    const fora = FOLHAS_FORA.filter((x) => x.href && caminhoDe(x.href) === caminhoDe(f.href!) && !x.href.includes("#"));
-    if (fora.some((x) => !x.quando)) continue;
-    const outra = fora[0]?.quando;
-    const comCasa = f.soComCasa;
-    const quando = comCasa || outra ? (ctx: ContextoMenu) => (!comCasa || ctx.temImovel) && !(outra?.(ctx) ?? false) : undefined;
-    // Id único no menu inteiro: se a folha de outro grupo já usa este id (ex.: as Solicitações do morador), prefixa.
-    const id = FOLHAS_FORA.some((x) => x.id === f.id) ? `ferramenta-${f.id}` : f.id;
-    out.push({ id, rotulo: f.rotulo, icone: ICONE_DA_FERRAMENTA[f.id], href: f.href, ...(quando ? { quando } : {}) });
-  }
-  return out;
+  return FERRAMENTAS_DONO.map((f) => ({
+    id: FOLHAS_FORA.some((x) => x.id === f.id) ? `ferramenta-${f.id}` : f.id,
+    rotulo: f.rotulo,
+    icone: ICONE_DA_FERRAMENTA[f.id],
+    href: f.href,
+    ...(f.soComCasa ? { quando: (ctx: ContextoMenu) => ctx.temImovel } : {}),
+  }));
 }
 
 const FERRAMENTAS_E_CONTA: ItemDoPapel[] = [

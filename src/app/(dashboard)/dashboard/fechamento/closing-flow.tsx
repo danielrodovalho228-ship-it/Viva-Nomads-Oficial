@@ -61,6 +61,7 @@ import {
   clausulasPrevistas,
 } from "@/lib/modelos-contrato";
 import { hojeBR, dataBR, formatBRL, cn } from "@/lib/utils";
+import { porqueDoPassoFechado } from "@/lib/fechamento/vista";
 import { textoBaseDeCalculo } from "@/lib/base-de-calculo";
 import { validarInicioEstadia } from "@/lib/inicio-estadia";
 import { ocupantesIniciais } from "@/lib/candidaturas/ocupantes";
@@ -90,7 +91,16 @@ const SERVICOS_VISIVEIS = servicosVisiveis();
  * imóvel, partes e valores vêm do `ctx`, e a comissão é a CONGELADA no aceite
  * (regra anti-relâmpago). Reteste QA item 2 — portão do KYC SUAVE.
  */
-export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: boolean }) {
+export function ClosingFlow({
+  ctx,
+  demo,
+  voltar = { href: "/dashboard/leads", rotulo: "Interessados" },
+}: {
+  ctx: FechamentoContexto;
+  demo: boolean;
+  /** E1475: o voltar do topo; null dentro de Ferramentas (o "← Voltar" das ferramentas já está lá). */
+  voltar?: { href: string; rotulo: string } | null;
+}) {
   // Imóvel, partes e valores herdados do contexto (candidatura aceita / exemplo).
   const PROPERTY_FULL = ctx.property;
   // Prompt 17: com proposta aceita, o fechamento abre com o valor mensal, os meses e a data ACORDADOS (sem redigitar).
@@ -415,7 +425,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
 
   return (
     <div>
-      <VoltarLista href="/dashboard/leads" rotulo="Interessados" />
+      {voltar && <VoltarLista href={voltar.href} rotulo={voltar.rotulo} />}
       <PageTitle
         title="Fechamento"
         subtitle={
@@ -442,7 +452,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
       )}
 
       {!demo && ctx.leadId && (
-        <div className="mb-4 rounded-xl border border-sage-200 bg-white p-4">
+        <div className="vn-caixa mb-4 rounded-xl border border-sage-200 bg-white p-4">
           <DocumentosInquilino leadId={ctx.leadId} modo="dono" />
           <FichaPetCandidatura alvo={{ leadId: ctx.leadId }} className="mt-3" />
         </div>
@@ -454,7 +464,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
           <div className="space-y-4 lg:sticky lg:top-20">
             <PropertyMiniCard property={PROPERTY_FULL} />
             {/* Identificação clara dos papéis (A6) */}
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm">
+            <div className="vn-caixa flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm">
               <span className="rounded-full bg-blue-50 px-3 py-1 font-medium text-blue-700">
                 Morador: {tenant.name}
               </span>
@@ -471,7 +481,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
         <div className="order-2 lg:order-1">
           {/* E1064: esta candidatura já tem contrato — a situação REAL fica à vista desde o passo 1. */}
           {!demo && ctx.contratoExistente && (
-            <div className="mb-4 rounded-xl border border-sage-200 bg-sage-100/40 p-4 text-sm" role="status" data-testid="fechamento-contrato-existente">
+            <div className="vn-caixa mb-4 rounded-xl border border-sage-200 bg-sage-100/40 p-4 text-sm" role="status" data-testid="fechamento-contrato-existente">
               <p className="font-semibold text-ink">Esta candidatura já tem contrato.</p>
               <p className="mt-1 text-muted">
                 Situação do contrato: <strong className="text-ink">{ctx.contratoExistente.texto}</strong>
@@ -491,18 +501,24 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             </div>
           )}
           {/* Stepper (passos alcançados são clicáveis — A4).
-              Rola no mobile; quebra em linhas no desktop (sem scroll horizontal). */}
-          <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
+              Rola no mobile; quebra em linhas no desktop (sem scroll horizontal).
+              F0-1 (Pista 4, 14/12): `relative` na faixa e em cada passo — o porquê sr-only (absoluto) fica dentro da
+              rolagem; sem isso escapava e alargava a página a 390 px. */}
+          <div className="relative mb-6 flex items-center gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {STEPS.map((s, i) => {
           const reachable = i <= maxReached || (i === PASSO_RESUMO && RESUMO_ACESSIVEL);
+          // E1472 (7): o passo desativado diz o porquê (o passo que falta concluir antes dele).
+          const porque = reachable ? null : porqueDoPassoFechado(i, maxReached, STEPS);
           return (
             <button
               key={s}
               type="button"
               onClick={() => goToStep(i)}
               disabled={!reachable}
+              title={porque ?? undefined}
+              aria-describedby={porque ? `passo-porque-${i}` : undefined}
               className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap transition-colors",
+                "relative flex items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap transition-colors",
                 i === step
                   ? "bg-forest text-white"
                   : i < step
@@ -514,10 +530,21 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             >
               {i < step ? <Check className="h-4 w-4" /> : <span>{i + 1}</span>}
               {s}
+              {porque && (
+                <span id={`passo-porque-${i}`} className="sr-only">
+                  {porque}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+      {/* E1472 (7): à vista, o porquê dos passos ainda fechados (o próximo que abre e o que falta para ele). */}
+      {maxReached + 1 < STEPS.length && !(maxReached + 1 === PASSO_RESUMO && RESUMO_ACESSIVEL) && (
+        <p className="-mt-4 mb-6 text-xs text-muted" data-testid="fechamento-passo-porque">
+          {porqueDoPassoFechado(maxReached + 1, maxReached, STEPS)}
+        </p>
+      )}
 
       <Panel>
         {/* ── 8.1 CANDIDATURA + VERIFICAÇÃO CAF ── */}
@@ -540,14 +567,14 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
 
             {verifStatus === "confirmada" ? (
               // E1064: a identidade de quem fecha já está confirmada — nada a clicar.
-              <div className="rounded-xl border border-sage-200 bg-sage-100/40 p-4" data-testid="fechamento-identidade-propria">
+              <div className="vn-caixa rounded-xl border border-sage-200 bg-sage-100/40 p-4" data-testid="fechamento-identidade-propria">
                 <p className="flex items-center gap-2 font-title font-semibold text-forest">
                   <ShieldCheck className="h-5 w-5" /> Sua identidade já está confirmada
                 </p>
                 <p className="mt-2 text-sm text-muted">{PORTAO_IDENTIDADE.texto}. Você pode continuar.</p>
               </div>
             ) : verifStatus === "none" ? (
-              <div className="rounded-xl border border-sage-200 p-4 text-center">
+              <div className="vn-caixa rounded-xl border border-sage-200 p-4 text-center">
                 <ShieldCheck className="mx-auto h-10 w-10 text-sage" />
                 <p className="mt-3 text-sm text-muted">
                   Verificação de identidade: documento, foto (selfie) e análise antifraude, com
@@ -574,7 +601,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             )}
 
             {/* Ocupação (Onda 1): nº de pessoas × capacidade do imóvel. */}
-            <div className="rounded-xl border border-sage-200 p-4 text-sm">
+            <div className="vn-caixa rounded-xl border border-sage-200 p-4 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-medium text-ink">Quantas pessoas vão morar?</p>
@@ -602,7 +629,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             </div>
 
             {/* Prazo total pretendido (contrato-mãe) + prévia dos blocos. */}
-            <div className="rounded-xl border border-sage-200 p-4 text-sm">
+            <div className="vn-caixa rounded-xl border border-sage-200 p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-medium text-ink">Por quanto tempo será a estadia?</p>
@@ -786,7 +813,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
 
             {/* Sub-fluxo conforme a garantia escolhida. */}
             {selectedGarantia?.tipo === "caucao" && (
-              <div className="space-y-3 rounded-xl border border-sage-200 p-4 text-sm">
+              <div className="vn-caixa space-y-3 rounded-xl border border-sage-200 p-4 text-sm">
                 {/* E1082: a regra em palavras vem da fonte única (caucao-regra), não escrita à mão aqui. */}
                 <p className="font-medium text-ink" data-testid="garantia-caucao-titulo">{TITULO_CAUCAO_GARANTIA}</p>
                 <p className="text-xs text-muted" data-testid="garantia-caucao-regra">{TEXTO_BLOCOS_GARANTIA(TAMANHO_BLOCO)}</p>
@@ -862,7 +889,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             {/* Título de capitalização foi APOSENTADO (decisão de 2 advogados) —
                 não é mais oferecido como garantia. */}
             {selectedGarantia?.tipo === "garantidor_digital" && (
-              <div className="space-y-2 rounded-xl border border-sage-200 p-4 text-sm">
+              <div className="vn-caixa space-y-2 rounded-xl border border-sage-200 p-4 text-sm">
                 <p className="font-medium text-ink">Como funciona o seguro-fiança</p>
                 <p className="text-muted">
                   A plataforma conecta você ao parceiro garantidor. O inquilino contrata
@@ -1011,7 +1038,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             </div>
 
             {/* Modelo selecionado por FAIXA DE PRAZO (Onda 1 — estrutura). */}
-            <div className="rounded-xl border border-sage-200 p-4 text-sm">
+            <div className="vn-caixa rounded-xl border border-sage-200 p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium text-ink">{MODELO_CONTRATO.titulo}</p>
                 <span className="rounded-full bg-sage-100 px-3 py-1 text-xs font-medium text-forest">
@@ -1045,7 +1072,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 {COST_SPLIT_ITEMS.map((item) => (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between rounded-xl border border-sage-200 px-4 py-3"
+                    className="vn-caixa flex items-center justify-between rounded-xl border border-sage-200 px-4 py-3"
                   >
                     <span className="text-sm text-ink">{item.label}</span>
                     <div className="flex rounded-full bg-surface-2 p-1 text-xs">
@@ -1081,7 +1108,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             </div>
 
             {/* Regime de consumo no contrato (Atualização 6) */}
-            <div className="rounded-xl border border-sage-200 p-4 text-sm">
+            <div className="vn-caixa rounded-xl border border-sage-200 p-4 text-sm">
               <p className="font-medium text-ink">Despesas de consumo</p>
               {CONSUMO_MES > 0 ? (
                 <p className="mt-1 text-muted">
@@ -1095,7 +1122,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             </div>
 
             {/* Taxa de preparação/limpeza (Bloco B) */}
-            <div className="rounded-xl border border-sage-200 p-4 text-sm">
+            <div className="vn-caixa rounded-xl border border-sage-200 p-4 text-sm">
               <p className="font-medium text-ink">Limpeza & preparação</p>
               <div className="mt-2 space-y-1">
                 <Row label="Preparação (limpeza profunda, única)" value={PREPARACAO > 0 ? formatBRL(PREPARACAO) : "Não cobrada"} />
@@ -1474,7 +1501,7 @@ export function SuaProtecao({
     ["Se o morador quebrar algo", "O conserto é descontado da caução", "A seguradora paga o proprietário e cobra do morador"],
   ];
   return (
-    <div className="rounded-xl border border-sage-200 p-4 text-sm" data-testid="sua-protecao">
+    <div className="vn-caixa rounded-xl border border-sage-200 p-4 text-sm" data-testid="sua-protecao">
       <p className="font-title text-base font-semibold text-ink">Sua proteção</p>
       <p className="mt-1 text-xs text-muted">A lei permite uma garantia só. Compare antes de escolher:</p>
       <div className="mt-3 overflow-x-auto">

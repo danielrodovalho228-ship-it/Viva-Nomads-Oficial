@@ -22,7 +22,9 @@ import { cartaoAChegar } from "./estadia-a-chegar.ts";
 
 const RAIZ = new URL("../../../", import.meta.url);
 const fonte = (p: string) => fonteSemComentarios(readFileSync(new URL(p, RAIZ), "utf8"));
-const GANHOS = "/dashboard/ganhos";
+// ASSERÇÃO ALTERADA (E1472, ponto 1): os Ganhos das ferramentas abrem na URL própria, dentro de Ferramentas — o mesmo
+// caminho no Início, no menu e em Todas as ferramentas (a cura segue: sempre alcançável, um caminho só).
+const GANHOS = "/dashboard/ferramentas/ganhos";
 
 /* ── 1. Ganhos: as três portas fixas, o mesmo caminho ── */
 

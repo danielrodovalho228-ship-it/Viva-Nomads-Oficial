@@ -58,7 +58,9 @@ test("menu: 'Recibos e notas' fica junto dos Ganhos, no grupo Ferramentas, com r
   const todos = MENU_POR_PAPEL.find((s) => s.itens.some((i) => i.id === "ferramentas"))!;
   const ferramentas = todos.itens.find((i) => i.id === "ferramentas")!;
   const item = ferramentas.filhos!.find((f) => f.id === "recibos");
-  assert.equal(item?.href, "/dashboard/recibos");
+  // ASSERÇÃO ALTERADA (E1472, ponto 1): a ferramenta abre na URL própria, dentro de Ferramentas (a tela é a mesma).
+  assert.equal(item?.href, "/dashboard/ferramentas/recibos-e-documentos");
+  assert.equal(destinoDaRota("/dashboard/ferramentas/recibos-e-documentos"), "app");
   // ASSERÇÃO ALTERADA (E1471 F5): o rótulo segue a tela 1 dos mockups unidos.
   assert.equal(item?.rotulo, "Recibos e documentos");
   assert.equal(destinoDaRota("/dashboard/recibos"), "app");

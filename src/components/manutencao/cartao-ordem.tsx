@@ -11,7 +11,7 @@ import {
   dataHoraBrasilia,
   responderAte,
 } from "@/config/atendimento";
-import { SO_PRIORITY_META, SO_STATUS_META, categoryLabel, type ServiceOrder, type SOPriority, type SOStatus } from "@/lib/service-orders";
+import { categoryLabel, type ServiceOrder, type SOPriority, type SOStatus } from "@/lib/service-orders";
 import { prazoDaOrdem, proximosStatus, textoEvento, textoMensagensOrdemVazia, type EventoOrdem, type PapelOrdem } from "@/lib/manutencao-solicitacoes";
 import {
   detalheSolicitacao,
@@ -24,7 +24,7 @@ import {
 } from "@/lib/data/manutencao-actions";
 import { CONFIRMACAO_MORADOR_H, estadoSolucao, moradorPodeResponder, type OrdemSolucao } from "@/lib/manutencao-solucao";
 import { cn } from "@/lib/utils";
-import { MSG_CONTATO_NO_CHAMADO, numeroDoChamado } from "@/lib/chamados-estadia/regras";
+import { MSG_CONTATO_NO_CHAMADO, estadoDoCartao, numeroDoChamado } from "@/lib/chamados-estadia/regras";
 
 /** Prazo do proprietário (critério 2): "Responder até <data/hora de Brasília>" + situação. */
 export function PrazoOrdem({ o }: { o: ServiceOrder }) {
@@ -50,6 +50,15 @@ const paraSolucao = (o: ServiceOrder): OrdemSolucao => ({
   solucaoConfirmadaEm: o.solucaoConfirmadaEm,
   status: o.status,
 });
+
+/** E1472 (9): o tom do selo único do cartão. */
+const TOM_DO_CARTAO = {
+  fechado: "bg-emerald-50 text-emerald-700",
+  vencido: "bg-red-50 text-red-700",
+  urgente: "bg-red-50 text-red-700",
+  andamento: "bg-blue-50 text-blue-700",
+  aberto: "bg-surface-2 text-ink",
+} as const;
 
 /** Prompt 59-A: os 4 estados do prazo de solução, sempre visíveis no chamado (morador e dono). */
 export const ROTULO_SOLUCAO = { no_prazo: "No prazo", vencido: "Vencido", resolvido_no_prazo: "Resolvido no prazo", resolvido_fora: "Fora do prazo" } as const;
@@ -134,6 +143,7 @@ export function CartaoOrdem({
   onAtualizada: (o: ServiceOrder) => void;
 }) {
   const [aberto, setAberto] = useState(false);
+  const estado = estadoDoCartao(o, new Date());
   const [eventos, setEventos] = useState<EventoOrdem[] | null>(null);
   const [mensagens, setMensagens] = useState<MensagemOrdem[]>([]);
   const [texto, setTexto] = useState("");
@@ -221,9 +231,6 @@ export function CartaoOrdem({
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("rounded-full border px-3 py-1 text-xs font-semibold", SO_PRIORITY_META[o.priority].tone)}>
-              {SO_PRIORITY_META[o.priority].label}
-            </span>
             <span className="text-sm font-medium text-ink">{categoryLabel(o.category)}</span>
             <span className="min-w-0 truncate text-sm text-muted">· {o.property}</span>
           </div>
@@ -237,11 +244,10 @@ export function CartaoOrdem({
           <p className="mt-1 text-xs text-muted">
             {papel === "proprietario" && o.tenantName ? `${o.tenantName} · ` : ""}aberta em {dataHoraBrasilia(new Date(o.openedAt))}
           </p>
-          <PrazoOrdem o={o} />
-          <SolucaoOrdem o={o} />
         </div>
-        <span data-testid="status-ordem" className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium", SO_STATUS_META[o.status].tone)}>
-          {SO_STATUS_META[o.status].label}
+        {/* E1472 (9): um estado só no cartão, no vocabulário do E1470; o prazo e a solução seguem no detalhe. */}
+        <span data-testid="status-ordem" data-tom={estado.tom} className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium", TOM_DO_CARTAO[estado.tom])}>
+          {estado.rotulo}
         </span>
       </button>
 
@@ -249,6 +255,10 @@ export function CartaoOrdem({
           proprietário e a Viva não a terceiriza. */}
       {aberto && (
         <div className="mt-3 grid gap-4 border-t border-sage-100 pt-3 lg:grid-cols-2" data-testid="solicitacao-detalhe">
+          <div className="lg:col-span-2" data-testid="solicitacao-prazos">
+            <PrazoOrdem o={o} />
+            <SolucaoOrdem o={o} />
+          </div>
           <section>
             {/* E1470 F1: as fotos do chamado — só as partes abrem (URL assinada pela rota do servidor). */}
             {(o.fotoIds?.length ?? 0) > 0 && (

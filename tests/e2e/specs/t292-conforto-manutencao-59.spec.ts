@@ -291,8 +291,9 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     const donoPg = await entrar(browser, dono.email, senha);
     await donoPg.goto("/dashboard/solicitacoes", { waitUntil: "domcontentloaded" });
     const ordem = donoPg.getByTestId("ordem-manutencao").filter({ hasText: URGENTE });
-    await expect(ordem.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "vencido", { timeout: 20_000 });
+    // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
     await ordem.getByTestId("solicitacao-cartao").click();
+    await expect(ordem.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "vencido", { timeout: 20_000 });
     await ordem.getByRole("button", { name: "Marcar como resolvida" }).click();
     await expect(ordem.getByTestId("status-ordem")).toHaveText("Resolvido", { timeout: 20_000 });
     await expect(ordem.getByTestId("solucao-estado")).toHaveText("Fora do prazo");
@@ -301,8 +302,9 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     const morador = await entrar(browser, inquilino.email, senha);
     await morador.goto("/dashboard/solicitacoes", { waitUntil: "domcontentloaded" });
     const mo = morador.getByTestId("ordem-manutencao").filter({ hasText: URGENTE });
-    await expect(mo.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "resolvido_fora", { timeout: 20_000 });
+    // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
     await mo.getByTestId("solicitacao-cartao").click();
+    await expect(mo.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "resolvido_fora", { timeout: 20_000 });
     await mo.getByTestId("ordem-confirmar-solucao").click();
     await expect(mo.getByTestId("ordem-confirmar-solucao")).toHaveCount(0, { timeout: 20_000 });
     await semRolagemLateral(morador);
@@ -331,8 +333,9 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     const donoPg = await entrar(browser, dono.email, senha);
     await donoPg.goto("/dashboard/solicitacoes", { waitUntil: "domcontentloaded" });
     const ordem = donoPg.getByTestId("ordem-manutencao").filter({ hasText: BAIXA });
-    await expect(ordem.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "no_prazo", { timeout: 20_000 });
+    // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
     await ordem.getByTestId("solicitacao-cartao").click();
+    await expect(ordem.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "no_prazo", { timeout: 20_000 });
     await ordem.getByTestId("ordem-pedir-reclassificacao").click();
     await ordem.getByTestId("ordem-motivo-reclassificacao").fill("Armário é da cozinha e a porta cai sozinha.");
     await ordem.getByTestId("ordem-enviar-reclassificacao").click();
@@ -370,8 +373,9 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     const morador = await entrar(browser, inquilino.email, senha);
     await morador.goto("/dashboard/solicitacoes", { waitUntil: "domcontentloaded" });
     const mo = morador.getByTestId("ordem-manutencao").filter({ hasText: BAIXA });
-    await expect(mo.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "vencido", { timeout: 20_000 });
+    // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
     await mo.getByTestId("solicitacao-cartao").click();
+    await expect(mo.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "vencido", { timeout: 20_000 });
     await expect(mo.getByTestId("ordem-dono-avisado")).toContainText("O proprietário foi avisado em");
     await semRolagemLateral(morador);
     await morador.context().close();

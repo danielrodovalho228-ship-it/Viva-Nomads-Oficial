@@ -12,6 +12,9 @@
    - contactos de fora da Viva não são precisos nem permitidos dentro do chamado.
 */
 import { guardContactInfo } from "../messages/contact-guard.ts";
+import { prazoDaOrdem } from "../manutencao-solicitacoes.ts";
+import { PRAZO_MANUTENCAO_H } from "../../config/atendimento.ts";
+import type { SOStatus } from "../service-orders.ts";
 
 export const CATEGORIAS_CHAMADO = [
   { id: "hidraulica", rotulo: "Água e encanamento" },
@@ -65,6 +68,21 @@ const ROTULO_ESTADO: Record<string, string> = {
 };
 export function rotuloDoEstado(status: string): string {
   return ROTULO_ESTADO[status] ?? "Aberto";
+}
+
+/**
+ * E1472 (9): UM estado só por cartão de chamado, no vocabulário do E1470 (tela 19: "Urgente · 4h", "Em atendimento",
+ * "Resolvido"). Fechado → Resolvido/Encerrado; prazo da primeira resposta vencido → "Prazo vencido"; urgente ainda sem
+ * atendimento → "Urgente · 4h"; senão, o estado (Aberto, Em atendimento). O prazo e a solução seguem no detalhe.
+ */
+export function estadoDoCartao(
+  o: { status: string; priority: "baixa" | "media" | "urgente"; openedAt: string; firstResponseAt?: string | null },
+  agora: Date,
+): { rotulo: string; tom: "fechado" | "vencido" | "urgente" | "andamento" | "aberto" } {
+  if (o.status === "resolvido" || o.status === "encerrado") return { rotulo: rotuloDoEstado(o.status), tom: "fechado" };
+  if (prazoDaOrdem({ ...o, firstResponseAt: o.firstResponseAt ?? undefined, status: o.status as SOStatus }, agora).estado === "vencido") return { rotulo: "Prazo vencido", tom: "vencido" };
+  if (o.priority === "urgente" && o.status === "aberto") return { rotulo: `Urgente · ${PRAZO_MANUTENCAO_H.urgente}h`, tom: "urgente" };
+  return { rotulo: rotuloDoEstado(o.status), tom: o.status === "aberto" ? "aberto" : "andamento" };
 }
 
 export type FaseDaEstadia = "antes" | "durante" | "encerrada";

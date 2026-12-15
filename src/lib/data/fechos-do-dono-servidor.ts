@@ -13,6 +13,8 @@ import { COLUNAS_ESTADO_CONTRATO, estadoDoContratoUnico, type LinhaEstadoContrat
 import { lerDaterange, periodoEmDias, type Periodo } from "@/lib/contrato-periodo";
 import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import { decisaoDoPreAceite } from "@/lib/data/pre-aceite-fechamento";
+import { estadosIdentidade } from "@/lib/identidade/estado-servidor";
+import { verificacoesDoFecho, type EntradaVerificacoes } from "@/lib/fechamento/verificacoes-do-fecho";
 import {
   fechosDoDono,
   periodoDaCandidatura,
@@ -58,7 +60,7 @@ export async function lerFechosDoDono(): Promise<LeituraDosFechos | null> {
   const [rPropostas, rContratos, rImoveis, rMoradores, rJanelas] = await Promise.all([
     // Todas as pré-aceitações (aceita_em preenchido): a mais recente decide se a candidatura expirou (E968).
     admin.from("propostas").select("id, lead_id, numero, status, aceita_em, versao_atual").in("lead_id", leadIds).not("aceita_em", "is", null),
-    admin.from("contratos").select(`id, lead_id, proposta_id, created_at, ${COLUNAS_ESTADO_CONTRATO}`).in("lead_id", leadIds),
+    admin.from("contratos").select(`id, lead_id, proposta_id, created_at, garantia, ${COLUNAS_ESTADO_CONTRATO}`).in("lead_id", leadIds),
     admin.from("properties").select("id, title").eq("owner_id", user.id).in("id", [...new Set(aceitas.map((l) => l.property_id))]),
     admin.from("profiles").select("id, full_name").in("id", [...new Set(aceitas.map((l) => l.tenant_id))]),
     admin.from("leads").select("id, inicio_desejado, fim_desejado").in("id", leadIds),
@@ -121,7 +123,9 @@ export async function lerFechosDoDono(): Promise<LeituraDosFechos | null> {
     periodo: periodoDaProposta.get(p.id) ?? null,
   }));
 
-  const contratos: ContratoDoFecho[] = ((rContratos.data ?? []) as unknown as (LinhaEstadoContrato & { id: string; lead_id: string; proposta_id: string | null; created_at: string })[]).map((c) => {
+  type ContratoLido = LinhaEstadoContrato & { id: string; lead_id: string; proposta_id: string | null; created_at: string; garantia: string | null };
+  const lidos = (rContratos.data ?? []) as unknown as ContratoLido[];
+  const contratos: ContratoDoFecho[] = lidos.map((c) => {
     const e = estadoDoContratoUnico(c, "proprietario");
     return {
       id: c.id,
@@ -133,5 +137,32 @@ export async function lerFechosDoDono(): Promise<LeituraDosFechos | null> {
     };
   });
 
-  return { ...fechosDoDono({ donoId: user.id, candidaturas, propostas: doFecho, contratos }), temAceitas: true };
+  const fechos = fechosDoDono({ donoId: user.id, candidaturas, propostas: doFecho, contratos });
+
+  // E1475: as 4 verificações de cada cartão. Uma leitura daqui que falha não derruba a lista: o valor dela fica "—".
+  const moradorDaCandidatura = new Map(aceitas.map((l) => [l.id, l.tenant_id]));
+  const contratoIds = [...new Set(fechos.linhas.map((l) => l.contratoId).filter((id): id is string => Boolean(id)))];
+  const [identidades, rCheckin, rVistorias] = await Promise.all([
+    estadosIdentidade(admin, [user.id, ...new Set(aceitas.map((l) => l.tenant_id))]).catch(() => null),
+    contratoIds.length ? admin.from("contratos_checkin").select("contrato_id, horario").in("contrato_id", contratoIds) : { data: [], error: null },
+    contratoIds.length ? admin.from("vistorias").select("contrato_id, status").eq("tipo", "entrada").in("contrato_id", contratoIds) : { data: [], error: null },
+  ]);
+  const entregaFalhou = Boolean(rCheckin.error || rVistorias.error);
+  const horario = new Map(((rCheckin.data ?? []) as { contrato_id: string; horario: string | null }[]).map((r) => [r.contrato_id, r.horario]));
+  const vistoria = new Map<string, string>();
+  for (const v of (rVistorias.data ?? []) as { contrato_id: string; status: string }[]) if (vistoria.get(v.contrato_id) !== "assinada") vistoria.set(v.contrato_id, v.status);
+  const contratoPorId = new Map(lidos.map((c) => [c.id, c]));
+
+  const linhas = fechos.linhas.map((l) => {
+    const c = l.contratoId ? contratoPorId.get(l.contratoId) : undefined;
+    const morador = moradorDaCandidatura.get(l.leadId);
+    const entrada: EntradaVerificacoes = {
+      identidades: identidades ? { dono: identidades.get(user.id) ?? null, morador: (morador && identidades.get(morador)) || null } : "falhou",
+      contrato: c ? { garantia: c.garantia, assinadoDono: Boolean(c.assinado_proprietario_em), assinadoMorador: Boolean(c.assinado_inquilino_em), inicio: lerDaterange(c.periodo)?.inicio ?? null } : null,
+      entrega: !c ? null : entregaFalhou ? "falhou" : { horario: horario.get(c.id) ?? null, vistoriaEntrada: vistoria.get(c.id) ?? null },
+    };
+    return { ...l, verificacoes: verificacoesDoFecho(entrada) };
+  });
+
+  return { ...fechos, linhas, temAceitas: true };
 }

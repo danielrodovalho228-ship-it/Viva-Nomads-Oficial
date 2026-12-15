@@ -1,5 +1,6 @@
 "use client";
 
+import { paginaDeFerramenta } from "@/config/ferramentas-dono";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MarcaNavInterna } from "@/components/ui/voltar-celular";
@@ -50,7 +51,7 @@ import { contaDaCasca } from "@/lib/conta/menu-conta-casca";
 import { cn } from "@/lib/utils";
 import { useContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import { esperaRetentativaContadores } from "@/lib/painel/retentativa-contadores";
-import { FaixaCritico } from "@/components/painel/sino-avisos";
+import { FaixaCritico, esquecerAvisos } from "@/components/painel/sino-avisos";
 import { useSomDeMensagemNova } from "@/components/painel/som-mensagem";
 import { GravarLarguraDaTela } from "@/components/account/largura-e-ancora";
 
@@ -288,6 +289,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [admin, setDemoOn]);
 
   async function handleSignOut() {
+    // E1472 (6): o estado guardado dos avisos é desta conta — sai com ela.
+    esquecerAvisos();
     // E1427: a mesma sequência do Sair nas páginas públicas (lib/sessao/sair-da-casca): token de push deste aparelho,
     // saída de facto (E1321), store e página inicial.
     await sairDaCasca(signOut, (href) => router.push(href));
@@ -483,7 +486,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             coberto a 1280 px depois que os botões passaram a 56 px no #953). */}
         {/* E69: marca a navegação interna para o "voltar" das subtelas no celular. */}
         <MarcaNavInterna />
-        <main key={mode} id="conteudo" tabIndex={-1} data-painel-main className="mode-transition min-w-0 flex-1 outline-none p-4 pb-[calc(var(--folga-flutuante-celular)+env(safe-area-inset-bottom))] sm:p-8 sm:pb-(--folga-flutuante) lg:overflow-y-auto lg:scroll-pb-28 print:overflow-visible" data-tela-aba={TELAS_DE_ABA.includes(pathname.replace(/\/+$/, "")) ? "" : undefined}>
+        <main key={mode} id="conteudo" tabIndex={-1} data-painel-main className="mode-transition min-w-0 flex-1 outline-none p-4 pb-[calc(var(--folga-flutuante-celular)+env(safe-area-inset-bottom))] sm:p-8 sm:pb-(--folga-flutuante) lg:overflow-y-auto lg:scroll-pb-28 print:overflow-visible" data-tela-aba={TELAS_DE_ABA.includes(pathname.replace(/\/+$/, "")) ? "" : undefined} data-ferramenta={paginaDeFerramenta(pathname) ? "" : undefined}>
           {papelTopo && <SubabasPainel papel={papelTopo} abas={abasTopo} pathname={pathname} />}
           {/* E444 item 4: crítico não resolvido = faixa no topo, com o botão da ação (some quando a ação é feita). */}
           {papelTopo && <FaixaCritico pathname={pathname} modo={mode === "owner" ? "owner" : "tenant"} />}

@@ -24,8 +24,8 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
-import { REGRA_CAUCAO } from "@/lib/caucao-regra";
-import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono } from "@/config/ferramentas-dono";
+import { CAUCAO_FRASE } from "@/lib/faixas";
+import { GRUPOS_FERRAMENTAS, ferramentasVisiveis, IMPORTAR_CALENDARIO, SEM_CASA_DIA, type FerramentaDoDono } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
 import { temImovelAnunciado } from "@/lib/data/menu-actions";
 
@@ -70,8 +70,8 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
   "mensagens-programadas": CalendarClock,
 };
 
-// E1110 (texto regulado): o cartão da garantia diz a caução pela frase-fonte — o dinheiro nunca fica com a plataforma.
-const CAUCAO_DA_GARANTIA = `Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma.`;
+// E1110 (texto regulado): o cartão da garantia diz a caução pela frase pública regulada (CAUCAO_FRASE, coordenador 14/12).
+const CAUCAO_DA_GARANTIA = CAUCAO_FRASE;
 const daFonte = (f: FerramentaDoDono, texto = f.id === "garantias" ? CAUCAO_DA_GARANTIA : f.descricao): Ferramenta => ({
   href: f.href,
   titulo: f.rotulo,
@@ -80,7 +80,8 @@ const daFonte = (f: FerramentaDoDono, texto = f.id === "garantias" ? CAUCAO_DA_G
   status: f.status,
 });
 
-const GRADE = "grid gap-3 sm:grid-cols-2 sm:gap-4 sm:[&>:last-child:nth-child(odd)]:col-span-full";
+// F0-6 (Pista 4, 14/12): a grade do mockup é 1fr 1fr — o cartão sozinho de um grupo fica numa coluna, não estica.
+const GRADE = "grid gap-3 sm:grid-cols-2 sm:gap-4";
 
 /**
  * Pista 4, ronda 7: a forma do mockup — uma linha compacta com o ícone num quadrado verde-claro, o título, a descrição e
@@ -112,11 +113,11 @@ function EntradaFerramenta({ f, testid = "ferramenta-card" }: { f: Ferramenta; t
   );
   const base = "flex items-start gap-3 rounded-xl border border-sage-200 bg-white p-4";
   return f.href ? (
-    <Link href={f.href} data-testid={testid} className={`${base} min-h-11 transition-colors hover:bg-surface-2`}>
+    <Link href={f.href} data-testid={testid} data-cartao className={`${base} min-h-11 transition-colors hover:bg-surface-2`}>
       {corpo}
     </Link>
   ) : (
-    <div data-testid={testid} className={base}>
+    <div data-testid={testid} data-cartao className={base}>
       {corpo}
     </div>
   );
@@ -143,7 +144,7 @@ export default async function FerramentasPage() {
               ))}
             </div>
           </section>
-          <section aria-labelledby="grupo-dia-sem-casa" className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ferramentas-sem-casa">
+          <section data-cartao aria-labelledby="grupo-dia-sem-casa" className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ferramentas-sem-casa">
             <h2 id="grupo-dia-sem-casa" className="font-title text-lg font-semibold text-ink">
               Para o dia a dia
             </h2>
@@ -183,8 +184,8 @@ export default async function FerramentasPage() {
           );
         })}
 
-        {/* Prompt 53: importar o calendário do Airbnb/Booking fica no calendário de cada imóvel (editor). */}
-        <Link href="/dashboard/imoveis" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
+        {/* E1472 (1): importar o calendário do Airbnb/Booking tem a página dele (antes caía em Meus imóveis). */}
+        <Link href={IMPORTAR_CALENDARIO.href} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
           Importar calendário do Airbnb ou Booking
           <ArrowRight className="h-4 w-4" />
         </Link>
@@ -193,12 +194,13 @@ export default async function FerramentasPage() {
           Nenhuma ferramenta fica escondida: o que está aqui está também no menu, no grupo Ferramentas.
         </p>
 
-        <p className="flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
+        <p data-cartao className="flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-sage" />
           {/* Pista 4, ronda 7: o texto num bloco só — solto, cada pedaço virava uma coluna do flex a 390. */}
           <span>
-            Em todas as ferramentas, a Viva Nomads <strong>calcula, conecta e documenta</strong> — o dinheiro (valor mensal,
-            caução, seguros) vai direto ao proprietário, à poupança da caução ou ao parceiro. A plataforma nunca retém valores.
+            {/* CX-4 (coordenador, 14/12): a caução pela frase pública regulada; sem a poupança da caução nem o parceiro, que
+                ainda não existem. */}
+            Em todas as ferramentas, a Viva Nomads <strong>calcula, conecta e documenta</strong> — o valor mensal vai direto ao proprietário. {CAUCAO_FRASE}
           </span>
         </p>
       </div>

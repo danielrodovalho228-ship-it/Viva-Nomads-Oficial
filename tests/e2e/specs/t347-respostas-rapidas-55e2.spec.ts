@@ -106,6 +106,8 @@ test.describe("T347 — Prompt 55-E2: respostas rápidas e mensagens programadas
     test.setTimeout(120_000);
     const d = await abrir(browser, dono.email, 390);
     await d.goto("/dashboard/respostas-rapidas", { waitUntil: "domcontentloaded" });
+    // ASSERÇÃO ALTERADA (F0-4, Pista 4, 14/12): a tela abre na lista; o formulário abre com "Nova resposta rápida".
+    await d.getByTestId("resposta-nova").click({ timeout: 30_000 });
     await d.getByTestId("resposta-titulo").fill("Chegada");
     await d.getByTestId("resposta-texto").fill("Me chama no (34) 99876-5432 que eu explico.");
     await d.getByTestId("resposta-salvar").click();
@@ -114,7 +116,8 @@ test.describe("T347 — Prompt 55-E2: respostas rápidas e mensagens programadas
     await d.getByTestId("resposta-texto").fill(`A entrada é a partir das 14h ${sufixo}.`);
     await d.getByTestId("resposta-salvar").click();
     await expect(d.getByTestId("resposta-item")).toHaveCount(1, { timeout: 20_000 });
-    await expect(d.getByTestId("respostas-contagem")).toHaveText("1 de 20");
+    // ASSERÇÃO ALTERADA (decisão do Gerente, 13/12): o limite é o do mockup aprovado, 25 (migração 0420).
+    await expect(d.getByTestId("respostas-contagem")).toHaveText("1 de 25");
     await semRolagemLateral(d);
     await d.screenshot({ path: `${SAIDA}/t347-respostas-390.png`, fullPage: true });
 

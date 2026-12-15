@@ -116,8 +116,10 @@ test.describe("T55 — Ordem de manutenção: prazo, dois lados, histórico e r�
 
     const ordem = page.getByTestId("ordem-manutencao").filter({ hasText: descricao });
     await expect(ordem).toBeVisible({ timeout: 20_000 });
+    // Asserção alterada (E1472, ponto 9): o urgente ainda sem atendimento diz "Urgente · 4h" (tela 19, vocabulário do E1470).
+    await expect(ordem.getByTestId("status-ordem")).toHaveText("Urgente · 4h");
+    await ordem.getByTestId("solicitacao-cartao").click();
     await expect(ordem.getByTestId("prazo-ordem")).toContainText(/Responder até .+ \(horário de Brasília\) · prazo de 4 h/);
-    await expect(ordem.getByTestId("status-ordem")).toHaveText("Aberto") // E1470: o chamado — Aberto, Em atendimento, Resolvido, Encerrado;
     await semRolagemLateral(page, 360);
     await page.screenshot({ path: "tests/laboratorio/saida/t55-1-inquilino-abriu-360.png", fullPage: true });
     await page.context().close();
@@ -129,8 +131,9 @@ test.describe("T55 — Ordem de manutenção: prazo, dois lados, histórico e r�
     await page.goto("/dashboard/solicitacoes", { waitUntil: "networkidle" });
     const ordem = page.getByTestId("ordem-manutencao").filter({ hasText: descricao });
     await expect(ordem).toBeVisible({ timeout: 15_000 });
-    await expect(ordem.getByTestId("prazo-ordem")).toContainText(/Responder até .+ \(horário de Brasília\)/);
+    // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
     await ordem.getByTestId("solicitacao-cartao").click();
+    await expect(ordem.getByTestId("prazo-ordem")).toContainText(/Responder até .+ \(horário de Brasília\)/);
     await expect(ordem.getByTestId("historico-ordem")).toContainText("Inquilino abriu a ordem");
     await ordem.getByRole("button", { name: "Iniciar atendimento" }).click();
     await expect(ordem.getByTestId("status-ordem")).toHaveText("Em atendimento", { timeout: 15_000 });

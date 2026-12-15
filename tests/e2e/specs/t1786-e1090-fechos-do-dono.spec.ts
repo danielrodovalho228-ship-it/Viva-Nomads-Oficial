@@ -172,16 +172,15 @@ test.describe("T1786 — E1090: o Fechamento mostra todos os fechos do dono @E10
       await expect(page.locator(`[data-testid="fecho-linha"][data-chave="B:${ids.ctA}"]`).getByTestId("fecho-contrato")).toHaveText(numeroPublico(ids.ctA));
       await expect(page.locator(`[data-testid="fecho-linha"][data-chave="B:${ids.ctA}"]`).getByTestId("fecho-imovel")).toHaveText(T.A);
 
-      // A linha aberta está marcada; "Abrir fechamento" na outra abre-a.
-      const aberta = bloco.locator('[data-testid="fecho-linha"][data-atual="sim"]');
-      await expect(aberta).toHaveCount(1);
-      const outra = bloco.locator('[data-testid="fecho-linha"][data-atual="nao"] [data-acao="assistente"]').first();
+      // Asserção alterada (E1472, ponto 7): lista OU detalhe, nunca empilhados — sem `?c=`, com dois ou mais, a lista (nenhuma
+      // linha "aberta"); "Abrir fechamento" abre o detalhe, sem a lista por cima, com "Ver todos os fechamentos".
+      await expect(bloco.locator('[data-testid="fecho-linha"][data-atual="sim"]')).toHaveCount(0);
+      const outra = bloco.locator('[data-testid="fecho-linha"] [data-acao="assistente"]').first();
       const destino = (await outra.getAttribute("href"))!;
       await outra.click();
       await page.waitForURL((u) => u.search === destino.slice(destino.indexOf("?")), { timeout: 30_000 });
-      // E1141: o destino pode levar `&p=` (a estadia anterior); a candidatura lê-se do parâmetro `c`.
-      const candidaturaDestino = new URLSearchParams(destino.slice(destino.indexOf("?"))).get("c");
-      await expect(page.locator(`[data-testid="fecho-linha"][data-candidatura="${candidaturaDestino}"][data-atual="sim"]`)).toHaveCount(1, { timeout: 30_000 });
+      await expect(page.getByTestId("seus-fechamentos")).toHaveCount(0, { timeout: 30_000 });
+      await expect(page.getByTestId("fechamento-ver-lista")).toBeVisible();
       await page.screenshot({ path: `${SAIDA}/t1786-caso1-${largura}.png`, fullPage: true });
       await page.context().close();
     });
@@ -193,15 +192,17 @@ test.describe("T1786 — E1090: o Fechamento mostra todos os fechos do dono @E10
     await expect(bloco).toBeVisible({ timeout: 30_000 });
     await expect(bloco.getByTestId("fecho-linha")).toHaveCount(2);
     await expect(bloco.getByTestId("fecho-linha").first()).toHaveAttribute("data-candidatura", ids.leadP);
-    await expect(linha(page, ids.leadP)).toHaveAttribute("data-atual", "sim");
     await expect(linha(page, ids.leadX)).toHaveCount(0);
     await expect(page.getByText(T.X)).toHaveCount(0);
     await expect(page.getByText("Nenhuma candidatura aceita ainda")).toHaveCount(0);
-    // O assistente aberto é o de P.
-    await expect(page.locator("aside").getByText(T.P).first()).toBeVisible();
+    // Asserção alterada (E1472, ponto 7): lista OU detalhe, nunca empilhados — sem `?c=`, com dois ou mais, a lista (nenhuma
+    // linha "aberta"); "Abrir fechamento" abre o detalhe, sem a lista por cima, com "Ver todos os fechamentos".
+    await linha(page, ids.leadP).getByTestId("fecho-acao").click();
+    await expect(page.locator("aside").getByText(T.P).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("seus-fechamentos")).toHaveCount(0);
     await page.goto(`/dashboard/fechamento?c=${ids.leadS}`, { waitUntil: "domcontentloaded" });
-    await expect(linha(page, ids.leadS)).toHaveAttribute("data-atual", "sim", { timeout: 30_000 });
-    await expect(linha(page, ids.leadP)).toHaveAttribute("data-atual", "nao");
+    await expect(page.locator("aside").getByText(T.S).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("seus-fechamentos")).toHaveCount(0);
     await page.context().close();
   });
 

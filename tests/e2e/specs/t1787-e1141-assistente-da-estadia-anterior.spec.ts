@@ -128,8 +128,9 @@ test.describe("T1787 — E1141: o assistente da estadia anterior @E1141", () => 
       await expect(acao).toBeInViewport({ ratio: 0.5 });
       await acao.click();
       await page.waitForURL((u) => u.searchParams.get("p") === ids.orcAntiga, { timeout: 30_000 });
-      await expect(linhaDe(page, `A:${ids.orcAntiga}`)).toHaveAttribute("data-atual", "sim", { timeout: 30_000 });
-      await expect(linhaDe(page, `A:${ids.orcNova}`)).toHaveAttribute("data-atual", "nao");
+      // Asserção alterada (E1472, ponto 7): lista OU detalhe, nunca empilhados — sem `?c=`, com dois ou mais, a lista (nenhuma
+      // linha "aberta"); "Abrir fechamento" abre o detalhe, sem a lista por cima, com "Ver todos os fechamentos".
+      await expect(page.getByTestId("seus-fechamentos")).toHaveCount(0, { timeout: 30_000 });
       const valores = page.getByTestId("fechamento-proposta");
       await expect(valores).toContainText(ids.numAntiga);
       await expect(valores).not.toContainText(ids.numNova);
@@ -140,8 +141,10 @@ test.describe("T1787 — E1141: o assistente da estadia anterior @E1141", () => 
 
   test("2. sem p, como antes: a candidatura abre a estadia mais nova", async ({ browser }) => {
     const page = await noFechamento(browser, 1280, `?c=${ids.leadB}`);
-    await expect(linhaDe(page, `A:${ids.orcNova}`)).toHaveAttribute("data-atual", "sim", { timeout: 30_000 });
-    await expect(linhaDe(page, `A:${ids.orcAntiga}`)).toHaveAttribute("data-atual", "nao");
+    // Asserção alterada (E1472, ponto 7): lista OU detalhe, nunca empilhados — sem `?c=`, com dois ou mais, a lista (nenhuma
+    // linha "aberta"); "Abrir fechamento" abre o detalhe, sem a lista por cima, com "Ver todos os fechamentos".
+    await expect(page.getByTestId("seus-fechamentos")).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByTestId("fechamento-proposta")).toContainText(ids.numNova, { timeout: 30_000 });
     await page.context().close();
   });
 

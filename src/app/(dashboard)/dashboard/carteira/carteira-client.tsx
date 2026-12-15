@@ -1,5 +1,7 @@
 "use client";
 
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
+
 import { ButtonLink } from "@/components/ui/button";
 import Link from "next/link";
 import { Building2, KeyRound, Wallet, AlertTriangle, CircleDot, CalendarClock, Hourglass } from "lucide-react";
@@ -11,12 +13,23 @@ import { useExemplos } from "@/lib/demo/usar-exemplos";
 import { dataBR, formatBRL } from "@/lib/utils";
 import { ROTULO_MENSAL } from "@/lib/precos";
 import { HREF_RENOVAR } from "@/lib/estadia/renovacao";
+import { GraficoMeses } from "@/components/ferramentas/graficos";
+import type { MesDoGrafico } from "@/lib/ferramentas/dia-a-dia";
+import {
+  cabecaDaCarteira,
+  NOTA_FONTE_CARTEIRA,
+  NOTA_RENOVACAO_CARTEIRA,
+  subtituloDaCarteira,
+  vencimentosAChegar,
+  type NumeroDaCabeca,
+  type VencimentoAChegar,
+} from "@/lib/ferramentas/carteira-tela";
 
 /**
  * Análise da carteira (complemento do prompt 27, item 8). A fonte é o BANCO (getCarteiraDoDono, lida no servidor e
  * recebida em `itens`). Só o modo demonstração do admin troca a fonte pelo seed em memória — as duas nunca se misturam.
  */
-export function CarteiraClient({ itens }: { itens: ItemCarteira[] }) {
+export function CarteiraClient({ itens, seisMeses }: { itens: ItemCarteira[]; seisMeses: MesDoGrafico[] | null }) {
   const demo = useDashDemo();
   const { on: adminDemo } = useDemoMode();
   // E980: os exemplos chegam sob demanda (só com a demonstração ligada).
@@ -26,7 +39,7 @@ export function CarteiraClient({ itens }: { itens: ItemCarteira[] }) {
   if (fonte.length === 0) {
     return (
       <>
-        <PageTitle title="Análise da carteira" subtitle="Ocupação, valor mensal e vencimentos de todos os seus imóveis ativos." />
+        <PageTitle title={nomeDaFerramenta("/dashboard/carteira")} subtitle="Ocupação, valor mensal e vencimentos de todos os seus imóveis ativos." />
         <EmptyState
           ilustracao="anunciar"
           title="Sua carteira está vazia"
@@ -37,22 +50,59 @@ export function CarteiraClient({ itens }: { itens: ItemCarteira[] }) {
 
   const m = indicadoresCarteira(fonte);
   const vagos = fonte.filter((i) => i.situacao === "vago");
+  // E1471 F6+, tela 12: na demonstração do admin os 6 meses não vêm do banco — a receita fica "—", nunca inventada.
+  const meses = demo ? null : seisMeses;
+  const cabeca = cabecaDaCarteira(fonte, meses);
+  const aChegar = vencimentosAChegar(fonte);
 
   return (
     <div data-testid="carteira-analise">
       <PageTitle
-        title="Análise da carteira"
-        subtitle="Ocupação, valor mensal e vencimentos de todos os seus imóveis ativos."
+        title={nomeDaFerramenta("/dashboard/carteira")}
+        subtitle={subtituloDaCarteira(m.ativos)}
+        subtituloDaTela={subtituloDaCarteira(m.ativos)}
         action={adminDemo ? <DemoBadge /> : undefined}
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <div data-testid="carteira-ind-ativos" data-valor={m.ativos}>
-          <StatCard label="Imóveis ativos" value={m.ativos} icon={Building2} />
-        </div>
-        <div data-testid="carteira-ind-ocupacao" data-valor={m.ocupacaoPct}>
-          <StatCard label="Ocupação" value={`${m.ocupacaoPct}%`} icon={CircleDot} hint={`${m.ocupados} de ${m.ativos} ocupados`} />
-        </div>
+      {/* E1471 F6+, tela 12 do mockup: os 4 números da cabeça. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-testid="carteira-cabeca">
+        {cabeca.map((n) => (
+          <NumeroCabeca key={n.chave} n={n} valorBruto={n.chave === "ocupacao" ? m.ocupacaoPct : n.chave === "ativos" ? m.ativos : undefined} />
+        ))}
+      </div>
+
+      <div className="mt-6">
+        {meses ? (
+          <GraficoMeses
+            meses={meses}
+            titulo="Receita dos últimos 6 meses"
+            texto="Os aluguéis registrados nas suas casas ativas em cada mês, pela data do pagamento. A caução não entra."
+            testid="carteira-seis-meses"
+            destaque={meses[meses.length - 1]?.mes}
+          />
+        ) : (
+          <p data-cartao className="rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="carteira-seis-meses-indisponivel">
+            Não conseguimos ler os pagamentos dos seus contratos agora, então a receita dos 6 meses não aparece. Tente de novo em instantes.
+          </p>
+        )}
+        <p className="mt-2 text-xs text-muted" data-testid="carteira-nota-fonte">{NOTA_FONTE_CARTEIRA}</p>
+      </div>
+
+      <Panel title="Vencimentos a chegar" className="mt-6">
+        {aChegar.length === 0 ? (
+          <p className="text-sm text-muted" data-testid="carteira-a-chegar-vazio">Nenhum contrato termina nos próximos 90 dias.</p>
+        ) : (
+          <ul className="divide-y divide-line" data-testid="carteira-a-chegar">
+            {aChegar.map((v) => (
+              <LinhaAChegar key={v.propertyId} v={v} />
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-muted" data-testid="carteira-nota-renovacao">{NOTA_RENOVACAO_CARTEIRA}</p>
+      </Panel>
+
+      {/* O detalhe de antes continua abaixo da cabeça do mockup: as situações, as fórmulas, os vagos e a tabela. */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div data-testid="carteira-ind-reservados" data-valor={m.reservados}>
           <StatCard label="Reservados" value={m.reservados} icon={Hourglass} hint="Aguardando assinatura ou 1º pagamento" />
         </div>
@@ -75,39 +125,29 @@ export function CarteiraClient({ itens }: { itens: ItemCarteira[] }) {
         </ul>
       </Panel>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Vencimentos">
-          <div className="grid gap-3" data-testid="carteira-vencimentos">
-            <ColunaVencimento titulo="Em até 30 dias" tom="urgente" itens={m.vence30} faixa="30" />
-            <ColunaVencimento titulo="De 31 a 60 dias" tom="atencao" itens={m.vence60} faixa="60" />
-            <ColunaVencimento titulo="De 61 a 90 dias" tom="calmo" itens={m.vence90} faixa="90" />
-          </div>
-        </Panel>
-
-        <Panel title="Vagos">
-          {vagos.length === 0 ? (
-            <p className="text-sm text-muted">Nenhum imóvel vago.</p>
-          ) : (
-            <ul className="space-y-3" data-testid="carteira-vagos">
-              {vagos.map((i) => (
-                <li key={i.propertyId} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="carteira-vago">
-                  <span className="min-w-0">
-                    <span className="block font-medium text-ink">{i.titulo}</span>
-                    <span className="text-xs text-muted">{i.bairro}</span>
-                  </span>
-                  <Link
-                    href={`/dashboard/pedidos-cidade?imovel=${i.propertyId}`}
-                    className="alvo-toque font-medium text-forest underline"
-                    data-testid="carteira-pedidos-compativeis"
-                  >
-                    Ver pedidos compatíveis
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
+      <Panel title="Vagos" className="mt-6">
+        {vagos.length === 0 ? (
+          <p className="text-sm text-muted">Nenhum imóvel vago.</p>
+        ) : (
+          <ul className="space-y-3" data-testid="carteira-vagos">
+            {vagos.map((i) => (
+              <li key={i.propertyId} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="carteira-vago">
+                <span className="min-w-0">
+                  <span className="block font-medium text-ink">{i.titulo}</span>
+                  <span className="text-xs text-muted">{i.bairro}</span>
+                </span>
+                <Link
+                  href={`/dashboard/pedidos-cidade?imovel=${i.propertyId}`}
+                  className="alvo-toque font-medium text-forest underline"
+                  data-testid="carteira-pedidos-compativeis"
+                >
+                  Ver pedidos compatíveis
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       {m.vence30.length > 0 && (
         <div className="mt-6 rounded-xl border border-champagne bg-champagne/10 p-4">
@@ -202,35 +242,45 @@ function Situacao({ s }: { s: SituacaoCarteira }) {
   return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${COR[s]}`}>{ROTULO[s]}</span>;
 }
 
-function ColunaVencimento({ titulo, tom, itens, faixa }: { titulo: string; tom: "urgente" | "atencao" | "calmo"; itens: ItemCarteira[]; faixa: string }) {
-  const dot = tom === "urgente" ? "bg-red-500" : tom === "atencao" ? "bg-champagne" : "bg-sage";
+const ICONE: Record<NumeroDaCabeca["chave"], typeof Wallet> = { "receita-mes": Wallet, ocupacao: CircleDot, ativos: Building2, proximo: CalendarClock };
+const TESTID: Record<NumeroDaCabeca["chave"], string> = {
+  "receita-mes": "carteira-ind-receita-mes",
+  ocupacao: "carteira-ind-ocupacao",
+  ativos: "carteira-ind-ativos",
+  proximo: "carteira-ind-proximo",
+};
+
+function NumeroCabeca({ n, valorBruto }: { n: NumeroDaCabeca; valorBruto?: number }) {
   return (
-    <div className="rounded-xl border border-sage-200 p-3" data-testid={`carteira-vence-${faixa}`} data-qtd={itens.length}>
-      <p className="flex items-center gap-2 text-xs font-medium text-muted">
-        <span className={`h-2 w-2 rounded-full ${dot}`} /> {titulo}
-      </p>
-      {itens.length === 0 ? (
-        <p className="mt-3 text-sm text-muted" data-testid={`carteira-vence-${faixa}-vazio`}>Nenhum contrato termina nesta faixa.</p>
-      ) : (
-        <ul className="mt-2 space-y-3">
-          {itens.map((i) => (
-            <li key={i.propertyId} className="text-sm" data-testid="carteira-vencimento">
-              <p className="font-medium text-ink">{i.titulo}</p>
-              <p className="text-xs text-muted">
-                Saída em {i.fim ? dataBR(addDiasISO(i.fim, 1)) : "—"} ({(i.diasAteFim ?? 0) + 1} dias){i.morador ? ` · ${i.morador}` : ""}
-              </p>
-              {i.fim && (
-                <p className="mt-1 text-xs text-muted">Sem renovação, o imóvel fica livre a partir de {dataBR(addDiasISO(i.fim, 1))}: anuncie a disponibilidade.</p>
-              )}
-              {i.contratoId && (
-                <Link href={HREF_RENOVAR(i.contratoId)} className="mt-1 inline-block text-xs font-medium text-forest underline" data-testid="carteira-preparar-renovacao">
-                  Preparar renovação
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+    <div data-testid={TESTID[n.chave]} data-valor={valorBruto ?? n.valor}>
+      <StatCard label={n.rotulo} value={n.valor} icon={ICONE[n.chave]} hint={n.dica} />
     </div>
+  );
+}
+
+const PONTO: Record<VencimentoAChegar["tom"], string> = { urgente: "bg-red-500", atencao: "bg-champagne", calmo: "bg-sage" };
+
+function LinhaAChegar({ v }: { v: VencimentoAChegar }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm" data-testid="carteira-vencimento" data-tom={v.tom}>
+      <span className="min-w-0">
+        <span className="flex items-center gap-2 font-medium text-ink">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${PONTO[v.tom]}`} aria-hidden /> {v.titulo}
+        </span>
+        {v.contrato && v.contratoId && (
+          <span className="block text-xs text-muted">
+            contrato{" "}
+            <Link href={`/dashboard/contratos/${v.contratoId}`} className="underline">
+              {v.contrato}
+            </Link>{" "}
+            ·{" "}
+            <Link href={HREF_RENOVAR(v.contratoId)} className="font-medium text-forest underline" data-testid="carteira-preparar-renovacao">
+              Preparar renovação
+            </Link>
+          </span>
+        )}
+      </span>
+      <span className="font-semibold tabular-nums text-ink" data-testid="carteira-vencimento-dias">{v.dias}</span>
+    </li>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
+
 import { useState } from "react";
 import Link from "next/link";
 import { PageTitle } from "@/components/dashboard/primitives";
@@ -24,9 +26,9 @@ export function MobiliaClient() {
 
   return (
     <>
-      <PageTitle title="Retorno da mobília" subtitle="Quanto custa mobiliar e em quantos meses o valor mensal a mais paga a mobília. Refaça a conta quando quiser." />
+      <PageTitle title={nomeDaFerramenta("/dashboard/mobilia")} subtitle="Quanto custa mobiliar e em quantos meses o valor mensal a mais paga a mobília. Refaça a conta quando quiser." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="space-y-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-campos">
+        <div data-cartao className="space-y-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="mobilia-campos">
           <fieldset>
             <legend className="mb-2 font-title font-semibold text-ink">A que nível quer chegar?</legend>
             <div className="grid grid-cols-3 gap-2" data-testid="mobilia-nivel" role="radiogroup">
@@ -60,7 +62,7 @@ export function MobiliaClient() {
         </div>
         <div className="space-y-4" data-testid="mobilia-resultado">
           {r ? (
-            <dl className="grid grid-cols-2 gap-4 rounded-xl border border-forest bg-forest p-4 text-white" role="status">
+            <dl data-cartao className="grid grid-cols-2 gap-4 rounded-xl border border-forest bg-forest p-4 text-white" role="status">
               <div data-testid="mobilia-paga-em">
                 <dt className="text-sm text-white/80">A mobília paga-se em</dt>
                 <dd className="font-title text-2xl font-semibold tabular-nums">{r.pagaNoMes} {r.pagaNoMes === 1 ? "mês" : "meses"}</dd>
@@ -71,7 +73,7 @@ export function MobiliaClient() {
               </div>
             </dl>
           ) : (
-            <p className="rounded-xl border border-sage-200 bg-white p-4 text-ink" role="status" data-testid="mobilia-frase">
+            <p data-cartao className="rounded-xl border border-sage-200 bg-white p-4 text-ink" role="status" data-testid="mobilia-frase">
               Digite o custo da mobília e o valor mensal a mais para ver em quantos meses ela se paga.
             </p>
           )}

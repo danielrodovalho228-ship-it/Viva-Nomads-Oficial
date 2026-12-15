@@ -348,7 +348,13 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
     for (const rota of ["/dashboard/fale-com-a-viva", "/dashboard/avalie-o-aplicativo", "/dashboard/configuracoes", "/dashboard/sair", "/dashboard/imoveis/editar"]) {
       expect(await estiloDoVoltar(rota), rota).toEqual({ tamanho: "13.5px", cor: "rgb(10, 92, 99)", peso: "600" });
     }
-    expect(await estiloDoVoltar("/dashboard/ferramentas"), "fora das telas do fim, o de sempre").toEqual({ tamanho: "14px", cor: "rgb(28, 107, 58)", peso: "600" });
+    // ASSERÇÃO ALTERADA (pilha F, ao trazer a main: E1472 (2), Gerente — as páginas de Ferramentas têm o Voltar próprio,
+    // `voltar-ferramentas`, link para a página que anuncia, aprovado pela Pista 4): o exemplo "fora das telas do fim" passa
+    // à Conta, que mostra o Voltar do painel por regra explícita (painelMostraVoltar); o das Ferramentas é conferido à parte.
+    expect(await estiloDoVoltar("/dashboard/conta"), "fora das telas do fim, o de sempre").toEqual({ tamanho: "14px", cor: "rgb(28, 107, 58)", peso: "600" });
+    await p.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
+    await expect(p.getByTestId("voltar-ferramentas"), "Ferramentas: o Voltar próprio").toHaveAttribute("href", "/dashboard", { timeout: 30_000 });
+    await expect(p.getByTestId("voltar-painel")).toHaveCount(0);
     await p.context().close();
   });
 

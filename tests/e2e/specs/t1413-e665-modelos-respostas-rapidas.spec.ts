@@ -34,6 +34,8 @@ test.describe("T1413 — E665: modelos de respostas rápidas", () => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       await p.goto("/dashboard/respostas-rapidas", { waitUntil: "domcontentloaded" });
+      // ASSERÇÃO ALTERADA (F0-4, Pista 4, 14/12): a tela abre na lista; o formulário abre com "Nova resposta rápida".
+      await p.getByTestId("resposta-nova").click({ timeout: 30_000 });
       await expect(p.getByTestId("respostas-modelos")).toBeVisible({ timeout: 30_000 });
       for (const m of MODELOS_SUGERIDOS) await expect(p.getByTestId(`resposta-modelo-${m.id}`)).toBeVisible();
       const m = MODELOS_SUGERIDOS.find((x) => x.id === "enxoval")!;

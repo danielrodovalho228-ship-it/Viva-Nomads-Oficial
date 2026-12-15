@@ -132,7 +132,8 @@ test("T6 a página usa as decisões da função pura (nenhuma decisão própria 
   assert.match(t, /const tela = telaComparar\(casas, leitura, agora\)/);
   assert.match(t, /\{tela\.vazio \? \(/);
   assert.match(t, /\{tela\.aviso && \(/);
-  assert.match(t, /\{tela\.colunaPJ && <th/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 9 na forma do mockup, lista com barras, não tabela): sem cabeçalho de coluna; o Preço justo vai por casa, só com a chave.
+  assert.doesNotMatch(t, /<th/);
   assert.match(t, /\{tela\.colunaPJ && pj && \(/);
   assert.match(t, /\{pj\.selo && <PrecoJustoBadge \/>\}/);
   assert.match(t, /data-preco-justo=\{pj\?\.estado\}/);

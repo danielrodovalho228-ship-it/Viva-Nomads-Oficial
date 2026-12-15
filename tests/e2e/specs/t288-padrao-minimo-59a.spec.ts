@@ -334,6 +334,8 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await donoPg.goto("/dashboard/solicitacoes", { waitUntil: "domcontentloaded" });
       for (const [estado, texto] of Object.entries(ORDENS) as [keyof typeof ORDENS, string][]) {
         const o = donoPg.getByTestId("ordem-manutencao").filter({ hasText: texto });
+        // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
+        await o.getByTestId("solicitacao-cartao").click();
         await expect(o.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", estado, { timeout: 30_000 });
         await expect(o.getByTestId("solucao-estado")).toHaveText(esperado[estado]);
         await expect(o.getByTestId("solucao-ordem")).toContainText("Resolver até");
@@ -353,9 +355,10 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await largura(morador, w);
       await morador.goto("/dashboard/solicitacoes", { waitUntil: "domcontentloaded" });
       const o = morador.getByTestId("ordem-manutencao").filter({ hasText: ORDENS.resolvido_no_prazo });
+      // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
+      await o.getByTestId("solicitacao-cartao").click();
       await expect(o.getByTestId("solucao-estado")).toHaveText("Resolvido no prazo", { timeout: 30_000 });
       await expect(morador.getByTestId("ordem-chamar-parceiro")).toHaveCount(0);
-      await o.getByTestId("solicitacao-cartao").click();
       await expect(o.getByTestId("ordem-confirmar-solucao")).toHaveText("Confirmar solução");
       await expect(o.getByTestId("ordem-reabrir")).toHaveText("Ainda não resolveu");
       await expect(o.getByTestId("ordem-responder-ate")).toContainText("Responda até");

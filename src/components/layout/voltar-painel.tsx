@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DESTINO_VOLTAR_PAINEL, painelMostraVoltar, ROTULO_VOLTAR_PAINEL, voltarDoFim } from "@/lib/navegacao/voltar-painel";
 import { veioDeDentroDoSite } from "@/lib/navegacao/voltar";
+import { voltarDaFerramenta } from "@/config/ferramentas-dono";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,6 +16,16 @@ export function VoltarPainel() {
   const pathname = usePathname();
   const router = useRouter();
   if (!painelMostraVoltar(pathname)) return null;
+  // E1472 (2): nas ferramentas, o Voltar é um link de verdade para a página que anuncia (Todas as ferramentas; o índice,
+  // o Início) — no topo, acima do título, o mesmo destino venha a pessoa de onde vier.
+  const destino = voltarDaFerramenta(pathname);
+  if (destino) {
+    return (
+      <Link href={destino} className="mb-2 inline-flex min-h-11 items-center gap-1 text-[14.5px] font-semibold text-[#177245] hover:underline" data-testid="voltar-ferramentas">
+        <span aria-hidden>←</span> {ROTULO_VOLTAR_PAINEL}
+      </Link>
+    );
+  }
   return (
     <Link
       href={DESTINO_VOLTAR_PAINEL}

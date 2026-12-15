@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Panel } from "@/components/dashboard/primitives";
 import { ESTADO_POR_GERAR, textoDoPeriodoDoFecho, type LinhaDoFecho } from "@/lib/fechamento/fechos-do-dono";
+import { REGRA_VERIFICACOES } from "@/lib/fechamento/verificacoes-do-fecho";
 
 /**
  * E1090 — os textos novos do Fechamento (PROPOSTA DE TEXTO, para aprovação no PR — ORDEM-DUET-610, decisão 5).
@@ -36,11 +37,14 @@ export function SeusFechamentos({
   foraDoTeto,
   atual,
   naoEncontrado,
+  base = "/dashboard/fechamento",
 }: {
   linhas: LinhaDoFecho[];
   foraDoTeto: number;
   atual: string | null;
   naoEncontrado: boolean;
+  /** E1472 (7): o caminho desta tela (o Fechamento das ferramentas abre o detalhe no mesmo caminho). */
+  base?: string;
 }) {
   return (
     <Panel title={TEXTOS_FECHOS.titulo} className="mb-4" data-testid="seus-fechamentos">
@@ -77,6 +81,16 @@ export function SeusFechamentos({
                   {l.orcamento && l.contrato && " · "}
                   {l.contrato && <span data-testid="fecho-contrato">{l.contrato}</span>}
                 </p>
+                {l.verificacoes && (
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs" data-testid="fecho-verificacoes">
+                    {l.verificacoes.map((v) => (
+                      <div key={v.rotulo} data-testid="fecho-verificacao" data-feita={v.feita ? "sim" : "nao"}>
+                        <dt className="text-muted">{v.rotulo}</dt>
+                        <dd className={`font-semibold ${v.feita ? "text-forest" : "text-ink"}`}>{v.valor}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
                 {(l.acao.tipo === "orcamento" || (l.acao.tipo === "assistente" && l.acao.anterior)) && (
                   <p className="mt-1 text-xs text-muted" data-testid="fecho-contrato-nao-gerado">
                     {TEXTOS_FECHOS.contratoNaoGerado}
@@ -92,7 +106,7 @@ export function SeusFechamentos({
                     {TEXTOS_FECHOS.abertoAgora}
                   </span>
                 ) : (
-                  <Link href={l.acao.href} data-testid="fecho-acao" data-acao={l.acao.tipo} className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline">
+                  <Link href={l.acao.href.replace(/^\/dashboard\/fechamento(?=[?#]|$)/, base)} data-testid="fecho-acao" data-acao={l.acao.tipo} className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline">
                     {l.acao.tipo === "assistente" ? TEXTOS_FECHOS.abrir : l.acao.tipo === "contrato" ? TEXTOS_FECHOS.verContrato : TEXTOS_FECHOS.verOrcamento}
                   </Link>
                 )}
@@ -101,6 +115,11 @@ export function SeusFechamentos({
           );
         })}
       </ul>
+      {linhas.some((l) => l.verificacoes) && (
+        <p className="mt-3 text-xs text-muted" data-testid="fechos-regra">
+          {REGRA_VERIFICACOES}
+        </p>
+      )}
       {foraDoTeto > 0 && (
         <p className="mt-3 text-sm text-muted" data-testid="fechos-teto">
           {TEXTOS_FECHOS.teto(foraDoTeto)}{" "}

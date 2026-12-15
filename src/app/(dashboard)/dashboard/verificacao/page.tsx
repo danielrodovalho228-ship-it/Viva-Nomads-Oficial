@@ -1,5 +1,6 @@
 "use client";
 
+import { COMO_FUNCIONA_VERIFICACAO, TITULO_SUA_VERIFICACAO } from "@/lib/ferramentas/verificacao-tela";
 import { useEffect, useState } from "react";
 import { gravarLocalStorageBruto, useLocalStorageBruto } from "@/lib/use-client-state";
 import { useSearchParams } from "next/navigation";
@@ -29,6 +30,7 @@ import { useViewMode } from "@/lib/roles";
 import { useDashDemo, DemoBadge } from "@/lib/demo/demo-mode";
 import { cn } from "@/lib/utils";
 import { comoEmBreve, type EstadoIdentidade } from "@/lib/identidade/estado";
+import { estadoDaVerificacao } from "@/lib/identidade/estado-da-verificacao";
 import { NOTA_VERIFICACAO_TESTE, ramoVerificacao } from "@/lib/contas-de-teste";
 import { validadeDoLaudo } from "@/lib/caf/validade";
 import { FalarComAViva } from "@/components/ajuda/falar-com-a-viva";
@@ -46,7 +48,6 @@ export type VerifStatus = "nao_verificado" | "em_andamento" | "verificado" | "ex
 type VerifyCopy = {
   title: string;
   subtitle: string;
-  heading: string;
   badge: string;
   button: string;
   ctaTitle: string;
@@ -68,7 +69,6 @@ const VERIFY_COPY: Record<"tenant" | "owner", VerifyCopy> = {
   tenant: {
     title: "Verificação",
     subtitle: "Verifique uma vez e candidate-se com um clique em qualquer imóvel.",
-    heading: "Crie seu passaporte de locação",
     badge: "Identidade conferida",
     button: "Verificar identidade como morador",
     ctaTitle: "Candidatura com um clique ativada",
@@ -79,7 +79,6 @@ const VERIFY_COPY: Record<"tenant" | "owner", VerifyCopy> = {
   owner: {
     title: "Verificação",
     subtitle: "Verifique seu perfil para gerar mais confiança e converter mais interessados.",
-    heading: "Construa a confiança do seu anúncio",
     badge: "Proprietário Verificado",
     button: "Verificar meu perfil de proprietário",
     ctaTitle: "Selo de confiança ativado",
@@ -113,6 +112,54 @@ export default function VerificationPage() {
       {demo ? <DemoFlow copy={C} mode={mode} /> : <VerificacaoDaConta copy={C} perfil={perfilCopy} />}
       <FalarComAViva />
     </div>
+  );
+}
+
+/** Sem estado de identidade na resposta: a conta real sem laudo (o caminho de hoje, "em breve"). */
+const IDENTIDADE_SEM_LAUDO = { estado: "em_breve", validoAte: null, vencidaEm: null, acao: null } as const;
+
+/**
+ * Tela 18 na forma do mockup (veredito da Pista 4 à F6): "A sua verificação" é um ESTADO — o título e as linhas
+ * rótulo → valor, com uma ação só (antes, os 3 passos numerados com selos). Os valores e a ação vêm dos passos
+ * (identidade/estado-da-verificacao.ts), que leem o estado único. `acaoPropria` substitui a ação (o botão do demo).
+ */
+function EstadoDaVerificacaoPainel({ id, acaoPropria }: { id: Parameters<typeof estadoDaVerificacao>[0]; acaoPropria?: React.ReactNode }) {
+  const e = estadoDaVerificacao(id);
+  return (
+    <>
+      <Panel>
+        <p className="vn-sec">{TITULO_SUA_VERIFICACAO}</p>
+        <div data-testid="verificacao-estado" data-tom={e.tom}>
+          <p>
+            <span className="vn-pill" data-testid="verificacao-estado-titulo">{e.titulo}</span>
+          </p>
+          <dl className="mt-2 divide-y divide-line">
+            {e.linhas.map((l) => (
+              <div key={l.rotulo} className="vn-rule flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2" data-testid="verificacao-estado-linha">
+                <dt className="text-muted">{l.rotulo}</dt>
+                <dd className="font-semibold text-ink">{l.valor}</dd>
+              </div>
+            ))}
+          </dl>
+          {acaoPropria ??
+            (e.acao &&
+              (e.acao.tipo === "tentar" ? (
+                <Button variant="secondary" size="sm" className="mt-2" onClick={() => window.location.reload()} data-testid="verificacao-estado-acao">
+                  {e.acao.texto}
+                </Button>
+              ) : (
+                <a href="#verificacao-acao" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid="verificacao-estado-acao">
+                  {e.acao.texto}
+                </a>
+              )))}
+        </div>
+      </Panel>
+      {/* E1471 F6+, tela 18: "Como funciona", só com o que a casa garante, num cartão próprio (F6-4). */}
+      <Panel data-testid="verificacao-como-funciona">
+        <p className="vn-sec">Como funciona</p>
+        <p className="vn-txt">{COMO_FUNCIONA_VERIFICACAO}</p>
+      </Panel>
+    </>
   );
 }
 
@@ -166,6 +213,8 @@ function VerificacaoDaConta({ copy, perfil }: { copy: VerifyCopy; perfil: "tenan
   }
   return (
     <div className="space-y-4">
+      {/* E1472 (8) na forma da tela 18: o estado e a ação (o que não está feito leva ao botão que o resolve). */}
+      <EstadoDaVerificacaoPainel id={erro ? null : (status?.identidade ?? IDENTIDADE_SEM_LAUDO)} />
       {/* E68: na conta real o "em breve" aparece uma vez só, no cartão abaixo (a faixa repetia o mesmo aviso). */}
       {status?.identidade && status.identidade.estado !== "em_breve" && <LinhaIdentidade id={status.identidade} />}
       {ramo === "teste" && status ? (
@@ -218,11 +267,8 @@ function TesteFlow({ copy, perfil, inicial, onStatus }: { copy: VerifyCopy; perf
       </span>
       {!laudo ? (
         <Panel className="text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sage-100">
-            <ShieldCheck className="h-8 w-8 text-forest" />
-          </div>
-          <h2 className="mt-4 font-title text-xl font-semibold text-ink">{copy.heading}</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+          {/* Tela 18 (veredito da Pista 4 à F6): sem a peça antiga (o escudo e o título do perfil); fica o que a conta de teste faz. */}
+          <p className="mx-auto max-w-md text-sm text-muted">
             Esta é uma conta de teste: a verificação é <strong>simulada</strong>, sem documento, sem CPF e sem consulta ao
             parceiro. Serve para seguir a jornada até a assinatura.
           </p>
@@ -234,7 +280,7 @@ function TesteFlow({ copy, perfil, inicial, onStatus }: { copy: VerifyCopy; perf
             </div>
           )}
           {reprov?.acao !== "analise_humana" && (
-            <Button variant="gold" className="mt-6" onClick={verificar} disabled={carregando} data-testid="verificacao-teste-verificar">
+            <Button id="verificacao-acao" variant="gold" className="mt-6 scroll-mt-24" onClick={verificar} disabled={carregando} data-testid="verificacao-teste-verificar">
               {carregando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
               {carregando ? "Verificando..." : reprov ? "Tentar de novo agora" : "Fazer a verificação simulada"}
             </Button>
@@ -326,7 +372,7 @@ function RealNaoVerificado({ copy, perfil }: { copy: VerifyCopy; perfil: "tenant
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border border-sage-200 bg-surface-2 p-4">
+        <div data-cartao className="mt-4 rounded-xl border border-sage-200 bg-surface-2 p-4">
           <p className="text-sm font-medium text-ink">O que a verificação destrava:</p>
           <ul className="mt-2 space-y-2">
             {copy.unlocks.map((u) => (
@@ -337,7 +383,7 @@ function RealNaoVerificado({ copy, perfil }: { copy: VerifyCopy; perfil: "tenant
           </ul>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div id="verificacao-acao" className="mt-4 flex scroll-mt-24 flex-wrap items-center gap-3">
           {avisar ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-sage-100 px-4 py-2 text-sm font-medium text-forest">
               <Check className="h-4 w-4" /> Avisaremos você assim que abrir.
@@ -416,28 +462,23 @@ function DemoFlow({
       <div>
         <DemoBadge />
       </div>
-
+      {/* Tela 18 na forma do mockup, também no demo: o estado (do laudo de demonstração, quando já correu). Sem a peça
+          antiga ("Construa a confiança…" e os três tópicos): o botão de verificar fica no painel. */}
       {!result ? (
-        <Panel className="text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sage-100">
-            <ShieldCheck className="h-8 w-8 text-forest" />
-          </div>
-          <h2 className="mt-4 font-title text-xl font-semibold text-ink">{copy.heading}</h2>
-          <p className="mx-auto mt-2 max-w-md text-muted">
-            Confirmamos sua <strong>identidade</strong> (documento + foto) para dar segurança à
-            negociação.
-          </p>
-          <div className="mx-auto mt-4 max-w-md space-y-2 text-left text-sm">
-            <Bullet>Identidade confirmada por documento oficial e foto (selfie).</Bullet>
-            <Bullet>Análise antifraude, com um resumo do resultado para o proprietário (sem os documentos).</Bullet>
-            <Bullet>Cobre brasileiros e estrangeiros (documento de estrangeiro CRNM/RNE).</Bullet>
-          </div>
-          <Button variant="gold" className="mt-6" onClick={verify} disabled={loading}>
-            {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
-            {loading ? "Verificando..." : copy.button}
-          </Button>
-        </Panel>
+        <EstadoDaVerificacaoPainel
+          id={IDENTIDADE_SEM_LAUDO}
+          acaoPropria={
+            <Button id="verificacao-acao" variant="gold" className="mt-3 scroll-mt-24" onClick={verify} disabled={loading}>
+              {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
+              {loading ? "Verificando..." : copy.button}
+            </Button>
+          }
+        />
       ) : (
+        <EstadoDaVerificacaoPainel id={result.identity && result.liveness && result.document ? { estado: "confirmada", validoAte: null, vencidaEm: null, acao: null } : IDENTIDADE_SEM_LAUDO} />
+      )}
+
+      {result && (
         <>
           <Panel>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -497,15 +538,6 @@ function DemoFlow({
         </>
       )}
     </div>
-  );
-}
-
-function Bullet({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="flex items-start gap-2 text-muted">
-      <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-sage" />
-      <span>{children}</span>
-    </p>
   );
 }
 

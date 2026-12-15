@@ -171,7 +171,7 @@ export function atalhosDoInicio(ctx: { temImovel: boolean }) {
   const visiveis = ferramentasVisiveis(ctx);
   return ATALHOS_DO_INICIO.flatMap((id) => {
     const f = visiveis.find((x) => x.id === id);
-    return f ? [{ id, rotulo: f.rotulo, texto: f.texto, href: f.href! }] : [];
+    return f ? [{ id, rotulo: f.rotulo, texto: f.texto, href: f.href }] : [];
   });
 }
 /** Os atalhos de um dono com casa (o conjunto curto inteiro). */

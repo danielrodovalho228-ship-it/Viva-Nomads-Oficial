@@ -19,6 +19,7 @@
   E1141 (2.ª fatia): a linha A de uma estadia ANTERIOR sem contrato abre o assistente DELA (`?c=…&p=<proposta>`); com
       contrato, leva ao contrato (nunca reabre o assistente). A linha que a página abre sem `?c=` não muda (R5).
 */
+import type { Verificacao } from "./verificacoes-do-fecho.ts";
 import { lerDaterange, type Periodo } from "../contrato-periodo.ts";
 import { numerosDaLista } from "../contrato-ref.ts";
 import { periodoPeloFim } from "../texto-do-periodo.ts";
@@ -106,6 +107,8 @@ export interface LinhaDoFecho {
   /** 1 = por gerar, 2 = à espera de assinatura, 3 = o resto (R4). */
   grupo: 1 | 2 | 3;
   acao: AcaoDoFecho;
+  /** E1475: as 4 verificações do cartão (lidas no servidor; ausente = não pedidas). */
+  verificacoes?: Verificacao[];
 }
 
 export interface FechosDoDono {

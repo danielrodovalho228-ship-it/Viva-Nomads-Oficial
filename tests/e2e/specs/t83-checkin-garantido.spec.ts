@@ -165,6 +165,8 @@ test.describe("T83 — Check-in garantido: instruções de entrada e 'Não conse
     await d.goto("/dashboard/solicitacoes", { waitUntil: "networkidle" });
     const ordem = d.getByTestId("ordem-manutencao").filter({ hasText: /Não consegui entrar/ });
     await expect(ordem).toBeVisible({ timeout: 20_000 });
+    // Asserção alterada (E1472, ponto 9): um estado só no cartão fechado; o prazo e a solução moram no detalhe (abre antes).
+    await ordem.getByTestId("solicitacao-cartao").click();
     await expect(ordem.getByTestId("prazo-ordem")).toContainText("prazo de 4 h");
     await d.context().close();
   });

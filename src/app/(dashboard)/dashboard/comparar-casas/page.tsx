@@ -1,3 +1,4 @@
+import { nomeDaFerramenta } from "@/config/ferramentas-dono";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
@@ -7,14 +8,23 @@ import { listMyProperties } from "@/lib/data/properties";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { entradasPrecoJusto } from "@/lib/comparador-airbnb/painel-dono";
-import { casasParaComparar, lerPrecoJustoParaTela, telaComparar, SEM_CASAS, UMA_CASA } from "@/lib/ferramentas/comparar";
-import { precoDoImovel } from "@/lib/precos";
-import { formatBRL } from "@/lib/utils";
+import {
+  barrasComparar,
+  casasParaComparar,
+  lerPrecoJustoParaTela,
+  mediaSeisMesesPorCasa,
+  ondeGanhaMais,
+  telaComparar,
+  NOTA_FONTE_COMPARAR,
+  SEM_CASAS,
+  UMA_CASA,
+} from "@/lib/ferramentas/comparar";
+import { getMeusContratos } from "@/lib/data/contratos-actions";
+import { isSupabaseConfigured } from "@/lib/env";
+import { hojeBR } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Comparar casas", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: nomeDaFerramenta("/dashboard/comparar-casas"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
-
-const SITUACAO: Record<string, string> = { active: "Ativo", paused: "Pausado" };
 
 /** A leitura do servidor; sem o cliente de serviço também não se leu (lança → a tela dá o aviso, nunca "sem link"). */
 async function lerDoServidor(ids: string[]) {
@@ -35,10 +45,14 @@ export default async function CompararCasasPage() {
   // que não leu. As decisões da tela são todas de telaComparar (lib/ferramentas/comparar.ts, testada).
   const leitura = await lerPrecoJustoParaTela(PRECO_JUSTO_COMPARADOR, casas.map((c) => c.id), lerDoServidor);
   const tela = telaComparar(casas, leitura, agora);
+  // E1471 F6+, tela 9: o que cada casa rendeu por mês nos últimos 6 meses (null = os pagamentos não se leram → "—").
+  const medias = casas.length ? mediaSeisMesesPorCasa(await contratosDaConta(), casas.map((c) => c.id), hojeBR()) : null;
+  const ganhaMais = ondeGanhaMais(casas, medias);
+  const barras = barrasComparar(casas, medias);
 
   return (
     <div data-testid="comparar-casas">
-      <PageTitle title="Comparar casas" subtitle="As suas casas lado a lado, com o total por mês e o selo Preço justo de cada uma." />
+      <PageTitle title={nomeDaFerramenta("/dashboard/comparar-casas")} subtitle="As suas casas lado a lado, com o total por mês e o selo Preço justo de cada uma." />
       {tela.vazio ? (
         <div data-testid="comparar-casas-vazio">
           <EmptyState
@@ -55,61 +69,87 @@ export default async function CompararCasasPage() {
       ) : (
         <>
           {tela.aviso && (
-            <p className="mb-4 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="comparar-casas-pj-indisponivel">
+            <p data-cartao className="mb-4 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="comparar-casas-pj-indisponivel">
               Não conseguimos ler o Preço justo das suas casas agora. O resto da comparação está certo; tente de novo em instantes.
             </p>
           )}
-          <div className="overflow-x-auto rounded-xl border border-sage-200 bg-white">
-            <table className="w-full min-w-[640px] text-sm" data-testid="comparar-casas-tabela">
-              <thead>
-                <tr className="border-b border-line text-left text-sm text-apoio">
-                  <th className="p-3 font-medium">Casa</th>
-                  <th className="p-3 font-medium">Situação</th>
-                  <th className="p-3 text-right font-medium">Total por mês</th>
-                  <th className="p-3 text-right font-medium">Quartos</th>
-                  {tela.colunaPJ && <th className="p-3 font-medium">Preço justo</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {tela.linhas.map(({ casa: c, pj }) => {
-                  return (
-                    <tr key={c.id} className="border-b border-divisor align-top text-ink last:border-0" data-testid="comparar-casa" data-preco-justo={pj?.estado}>
-                      <td className="p-3">
-                        <Link href={`/dashboard/imoveis/${c.id}/editar`} className="font-semibold text-ink underline-offset-2 hover:underline">
-                          {c.title}
-                        </Link>
-                        <span className="block text-xs text-muted">{c.city}</span>
-                      </td>
-                      <td className="p-3">{SITUACAO[c.status] ?? c.status}</td>
-                      <td className="p-3 text-right font-semibold tabular-nums">{formatBRL(precoDoImovel(c).totalPorMes)}</td>
-                      <td className="p-3 text-right tabular-nums">{c.bedrooms}</td>
-                      {tela.colunaPJ && pj && (
-                        <td className="p-3" data-testid="comparar-casa-preco-justo">
-                          {pj.estado === "indisponivel" ? (
-                            <span className="text-xs text-muted">{pj.texto}</span>
-                          ) : (
-                            <>
-                              {pj.selo && <PrecoJustoBadge />}
-                              <span className="mt-1 block text-xs text-muted" data-testid="comparar-casa-preco-justo-texto">
-                                {pj.texto}
-                              </span>
-                            </>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          {/* Tela 9 na forma do mockup (veredito da Pista 4 à F6): uma lista com a barra da média dos 6 meses, não uma tabela. */}
+          <div data-cartao className="rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-casas-lista">
+            <ul className="space-y-4">
+              {tela.linhas.map(({ casa: c, pj }, i) => {
+                const b = barras[i];
+                return (
+                  <li key={c.id} data-testid="comparar-casa" data-preco-justo={pj?.estado}>
+                    <Link href={`/dashboard/imoveis/${c.id}/editar`} className="vn-no underline-offset-2 hover:underline">
+                      {c.title} · {c.city}
+                    </Link>
+                    {b.largura !== null && (
+                      <div className="vn-barra-trilho mt-1" data-testid="comparar-casa-barra">
+                        <div className={b.maior ? "vn-barra-maior" : "vn-barra"} style={{ width: `${b.largura}%` }} />
+                      </div>
+                    )}
+                    <p className="vn-valor tabular-nums text-ink" data-testid="comparar-casa-media">
+                      {b.valor}
+                    </p>
+                    {tela.colunaPJ && pj && (
+                      <div className="mt-1" data-testid="comparar-casa-preco-justo">
+                        {pj.estado === "indisponivel" ? (
+                          <span className="text-xs text-muted">{pj.texto}</span>
+                        ) : (
+                          <>
+                            {pj.selo && <PrecoJustoBadge />}
+                            <span className="mt-1 block text-xs text-muted" data-testid="comparar-casa-preco-justo-texto">
+                              {pj.texto}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
           {tela.umaCasa && (
             <p className="mt-4 text-sm text-muted" data-testid="comparar-casas-uma">
               {UMA_CASA}
             </p>
           )}
+          {ganhaMais && (
+            <div data-cartao className="mt-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-onde-ganha-mais">
+              <p className="vn-sec">Onde ganha mais</p>
+              <p className="vn-txt">{ganhaMais}</p>
+              {/* F6-3: o botão do retorno da mobília dentro do cartão, em .cta.o do mockup. */}
+              <Link href="/dashboard/mobilia" className="vn-cta-o">
+                Ver o retorno da mobília
+              </Link>
+            </div>
+          )}
+          {!medias && (
+            <p className="mt-4 text-sm text-muted" role="status" data-testid="comparar-casas-media-indisponivel">
+              Não conseguimos ler os pagamentos dos seus contratos agora, então a média dos 6 meses não aparece. Tente de novo em instantes.
+            </p>
+          )}
+          {!ganhaMais && (
+            <Link href="/dashboard/mobilia" className="vn-cta-o">
+              Ver o retorno da mobília
+            </Link>
+          )}
+          <p className="vn-note" data-testid="comparar-nota-fonte">
+            {NOTA_FONTE_COMPARAR}
+          </p>
         </>
       )}
     </div>
   );
+}
+
+/** Os contratos deste dono com os pagamentos. Falha de leitura: null (a coluna mostra "—", nunca R$ 0). */
+async function contratosDaConta(): Promise<Awaited<ReturnType<typeof getMeusContratos>> | null> {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    return await getMeusContratos({ exigir: true });
+  } catch {
+    return null;
+  }
 }

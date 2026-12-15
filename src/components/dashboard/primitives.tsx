@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import type { NomeIlustracao } from "@/lib/ilustracoes/nomes";
+import { FinalidadeDaPagina, NomeDaPagina } from "./nome-da-pagina";
 
 /**
  * Placeholder padrão "Em construção" — SEMPRE dentro da casca do dashboard.
@@ -40,19 +41,23 @@ export function EmConstrucao({
 export function PageTitle({
   title,
   subtitle,
+  subtituloDaTela,
   action,
 }: {
   title: string;
   subtitle?: string;
+  /** Nas ferramentas: a frase da tela do mockup com os dados da conta (decisão do Gerente, 14/12). */
+  subtituloDaTela?: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-8 sm:gap-4">
       <div className="min-w-0">
+        {/* E1472 (3): nas ferramentas, o nome do cartão e a finalidade dele (a fonte única, pelo caminho). */}
         <h1 className="font-title text-2xl font-semibold text-ink sm:text-[28px]" data-titulo-pagina>
-          {title}
+          <NomeDaPagina padrao={title} />
         </h1>
-        {subtitle && <p className="mt-1 text-sm text-muted sm:text-base">{subtitle}</p>}
+        <FinalidadeDaPagina padrao={subtitle} daTela={subtituloDaTela} />
       </div>
       {action}
     </div>
@@ -99,7 +104,7 @@ export function StatCard({
   );
   if (href) {
     return (
-      <Link
+      <Link data-cartao
         href={href}
         className="group relative block h-full rounded-xl border border-sage-200 bg-white p-3 transition-colors hover:border-sage sm:p-4"
       >
@@ -108,7 +113,7 @@ export function StatCard({
       </Link>
     );
   }
-  return <div className="h-full rounded-xl border border-sage-200 bg-white p-3 sm:p-4">{body}</div>;
+  return <div data-cartao className="h-full rounded-xl border border-sage-200 bg-white p-3 sm:p-4">{body}</div>;
 }
 
 export function Panel({
@@ -127,7 +132,7 @@ export function Panel({
   // conteúdo com `truncate` (nowrap) esticar a coluna além da viewport — era a
   // origem do scroll horizontal a 390px na lista "Imóveis recomendados".
   return (
-    <section {...resto} className={cn("min-w-0 rounded-xl border border-sage-200 bg-white p-4 sm:p-6", className)}>
+    <section {...resto} data-cartao className={cn("min-w-0 rounded-xl border border-sage-200 bg-white p-4 sm:p-6", className)}>
       {title && <h2 className="mb-3 font-title text-lg font-semibold text-ink sm:mb-4">{title}</h2>}
       {children}
     </section>
@@ -155,7 +160,7 @@ export function EmptyState({
   action: React.ReactNode;
 }) {
   return (
-    <div data-testid="estado-vazio" className="rounded-xl border border-line bg-white p-6 sm:p-8">
+    <div data-cartao data-testid="estado-vazio" className="rounded-xl border border-line bg-white p-6 sm:p-8">
       <div className={ilustracao ? "flex flex-col items-center text-center" : "flex items-start gap-3"}>
         {ilustracao ? (
           <IlustracaoViva nome={ilustracao} className="h-24 w-32" />
@@ -189,7 +194,7 @@ export function FilaVazia({ ultimaDecisao, texto }: { ultimaDecisao?: string | n
       ? quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
       : null;
   return (
-    <div data-testid="fila-vazia" className="rounded-xl border border-line bg-white p-6">
+    <div data-cartao data-testid="fila-vazia" className="rounded-xl border border-line bg-white p-6">
       <p className="font-title text-base font-semibold text-ink">Nada pendente.</p>
       <p className="mt-1 text-sm text-muted" data-testid="fila-vazia-ultima">
         {texto ?? (data ? `Última decisão em ${data} (horário de Brasília).` : "Nenhuma decisão registrada nesta fila ainda.")}

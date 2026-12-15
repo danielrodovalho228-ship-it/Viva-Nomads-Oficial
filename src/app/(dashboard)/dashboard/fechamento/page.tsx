@@ -55,7 +55,7 @@ export default async function FechamentoPage({
     : null;
   return (
     <>
-      <ClosingClient realCtx={realCtx} fechos={fechos} />
+      <ClosingClient realCtx={realCtx} fechos={fechos} pedido={Boolean(c)} />
       <RespostaRapida faqId="caucao" />
       <FalarComAViva />
     </>

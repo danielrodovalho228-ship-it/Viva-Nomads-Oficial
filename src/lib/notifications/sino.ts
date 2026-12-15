@@ -337,3 +337,46 @@ export function superficieDosAvisos<T extends AvisoTela>(
   if (maiorPrioridade === "critico" && !criticosPendentes(visiveis).length) maiorPrioridade = resumoDosAvisos(pendentesNaoLidos()).maiorPrioridade;
   return { visiveis, criticos: criticosPendentes(visiveis).slice(0, 5), naoLidas, maiorPrioridade };
 }
+
+/*
+  E1472 (6): o selo do sino e a faixa crítica aparecem pelo estado REAL, sem piscar entre cargas. O estado lido fica
+  guardado no navegador (sessionStorage) e abre a carga seguinte — nunca o estado de partida (não lido), que não é
+  verdade nenhuma. Velho demais, fica de fora e a tela espera a leitura nova. Ao sair da conta, vai embora.
+*/
+export interface EstadoAvisosTela {
+  naoLidas: number;
+  maiorPrioridade: PrioridadeAviso | null;
+  recentes: AvisoTela[];
+  criticos: AvisoTela[];
+  falhou: boolean;
+  lido: boolean;
+}
+
+export const CHAVE_AVISOS_GUARDADOS = "vn-avisos";
+export const MAX_IDADE_AVISOS_MS = 5 * 60_000;
+
+/** O texto a guardar (só um estado lido); null = não guarda. */
+export function guardarAvisos(e: EstadoAvisosTela, agora: number): string | null {
+  if (!e.lido) return null;
+  return JSON.stringify({ em: agora, e: { ...e, falhou: false } });
+}
+
+/** O estado guardado, se ainda vale (lido, recente e bem formado); senão, null. */
+export function avisosGuardados(cru: string | null | undefined, agora: number): EstadoAvisosTela | null {
+  if (!cru) return null;
+  try {
+    const j = JSON.parse(cru) as { em?: unknown; e?: Partial<EstadoAvisosTela> };
+    if (typeof j.em !== "number" || agora - j.em > MAX_IDADE_AVISOS_MS || agora < j.em || !j.e || j.e.lido !== true) return null;
+    const e = j.e;
+    return {
+      naoLidas: typeof e.naoLidas === "number" && e.naoLidas > 0 ? e.naoLidas : 0,
+      maiorPrioridade: e.maiorPrioridade ?? null,
+      recentes: Array.isArray(e.recentes) ? e.recentes : [],
+      criticos: Array.isArray(e.criticos) ? e.criticos : [],
+      falhou: false,
+      lido: true,
+    };
+  } catch {
+    return null;
+  }
+}

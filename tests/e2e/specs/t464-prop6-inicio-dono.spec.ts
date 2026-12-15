@@ -65,7 +65,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       // Asserção alterada (E1471 F5): com as 20 ferramentas, o Início mostra 4 atalhos curtos (Ganhos dentro) e o link
       // "Todas as ferramentas".
       await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(4);
-      await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ganhos");
+      // Asserção alterada (E1472, ponto 1): os Ganhos das ferramentas abrem na URL própria, dentro de Ferramentas.
+      await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ferramentas/ganhos");
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);
       // E218-A: com rascunho, os passos são os do rascunho; nenhum guia à parte (um guia só na tela).
       await expect(page.locator('[data-testid="checklist-ativacao"]')).toHaveCount(0);
@@ -114,7 +115,7 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(page.getByTestId("ferramentas-sem-casa")).toContainText("Anunciar a minha casa");
       await expect(page.getByTestId("ferramentas-tambem")).toHaveCount(0);
       await expect(page.getByTestId("ferramentas-operar")).toHaveCount(0);
-      await expect(page.locator('a[href="/dashboard/ganhos"][data-testid="ferramenta-card"]')).toHaveCount(0);
+      await expect(page.locator('a[href="/dashboard/ferramentas/ganhos"][data-testid="ferramenta-card"]')).toHaveCount(0);
       // E1471 F4: no lugar dos cartões do dia a dia, o aviso e o convite a anunciar.
       await expect(page.getByTestId("ferramentas-sem-casa")).toBeVisible();
       await page.context().close();
