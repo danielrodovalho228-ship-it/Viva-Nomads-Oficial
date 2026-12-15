@@ -606,7 +606,6 @@ export default function NewPropertyPage() {
         chacaraFaltam: ehChacara(propertyType) ? faltaChacara({ acesso: chacara.acesso, internet: chacara.internet, pontoMarcado: !!chacara.ponto || chacaraPontoGravado }) : undefined,
         // E102-B: "Não tem internet" barra pelo padrão mínimo (e a velocidade nem é pedida).
         semInternet: semInternet || undefined,
-        ...portasServidor,
       },
       { publicado: !!editingId },
     ),
