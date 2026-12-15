@@ -2370,3 +2370,23 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Fusão:** conflito com o #4806 em `menu-unico-da-casca.tsx` e `pecas.tsx`.
 - **CI:** o `lab-critico` e a E2E da prévia ainda estavam a correr.
 - **NÃO PROVADO:** as specs de laboratório pedidas.
+
+## Ronda encadeada: #4806 FZ-1, #4813 e #4811
+
+### #4806 em `11afacba6`: PRONTO para o FZ-1 (comentário 7744555959)
+- **Fusão:** sem conflito com a `main` `e5498c4d3`; 68/68 e o `tsc` sem erros na árvore conjunta.
+- **Mutantes:** R1 a R5 mortos (a resolução B, os nomes à mão, a faixa sem o `secoes.ts`, a tela 5 à mão, Ajuda pendente).
+- **Ecrã:** a faixa, o h1 e a folha do menu coincidem, salvo o CC-4b, o CC-4c e Avaliações.
+- **Pendentes para fundir:** o CC-1, o CC-4b e o CC-4c; a E2E da prévia foi cancelada; há conflito com o #4813.
+
+### #4813 em `6e43b442b`: DEFEITO, LC-1 e LC-2 (comentário 7744614019)
+- **SM-3 curado:** o convite fica em duas linhas, com folga de 26 px a 360 e de 33 px a 390.
+- **SM-5 (menor):** a 360, a dica deixa "morar." sozinha numa linha.
+- **`lab-critico` vermelho:**
+  - LC-1: a t2512 falha nos 6 casos com o bloco "290×118" esperado e "290×117" recebido;
+  - LC-2: na t2356 a 390, o grupo do avaliador aparece fora do modo do avaliador em `/dashboard`.
+- Os unitários dão 38/38.
+
+### #4811 em `f0ab13ec7`: PRONTO de conformidade (comentário 7744637509)
+- **IC-1 e IC-2 curados:** os U3, U3b, U3c, U5, U5b, U5c e U8 morrem no unitário; a t2505 mede a cor e a posição vertical (✓ no `lab-critico`).
+- **E2E da prévia ❌** em t40 e t8 (rascunho e Início do dono), fora do diff; o mesmo código passou em `38586e538`. Precisa de nova corrida antes da fusão.
