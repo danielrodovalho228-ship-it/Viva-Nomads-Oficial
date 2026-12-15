@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo, pngDeTeste } from "../fixtures/laboratorio";
 
 /*
-  T2495 — E1436, divergência 5 do #4699 (Gerente, 14/12): o chip do celular por baixo de "Etapa 3 de 10 · Fotos".
+  T2510 — E1436, divergência 5 do #4699 (Gerente, 14/12): o chip do celular por baixo de "Etapa 3 de 10 · Fotos".
   A análise da IA é retida pelo teste (page.route):
    • a correr: relógio, sem visto, "Fotos a analisar · faltam N etapas";
    • responde: um só visto, "Fotos · faltam N etapas"; falha: nenhum visto, "Fotos · faltam N etapas";
@@ -18,9 +18,9 @@ async function rascunho(donoId: string): Promise<string> {
   const { data, error } = await adm()
     .from("properties")
     .insert({
-      owner_id: donoId, title: "Rascunho do T2495", description: "Rascunho de teste do laboratório (T2495).", property_type: "Apartamento",
+      owner_id: donoId, title: "Rascunho do T2510", description: "Rascunho de teste do laboratório (T2510).", property_type: "Apartamento",
       address: "Santa Mônica", city: "Uberlândia", state: "MG", bedrooms: 1, bathrooms: 1, area_m2: 40,
-      min_period_days: 30, max_period_days: 180, monthly_price: 0, status: "draft", draft_data: { title: "Rascunho do T2495" },
+      min_period_days: 30, max_period_days: 180, monthly_price: 0, status: "draft", draft_data: { title: "Rascunho do T2510" },
     })
     .select("id")
     .single();
@@ -45,7 +45,7 @@ async function faltamNaBarra(page: Page): Promise<number> {
 }
 const resto = (n: number) => (n === 1 ? "falta 1 etapa" : `faltam ${n} etapas`);
 
-test.describe("T2495 — o chip da etapa das fotos: relógio a analisar, visto só completa @E1436", () => {
+test.describe("T2510 — o chip da etapa das fotos: relógio a analisar, visto só completa @E1436", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial" });
   test.afterAll(async () => {
@@ -55,7 +55,7 @@ test.describe("T2495 — o chip da etapa das fotos: relógio a analisar, visto s
   for (const desfecho of ["responde", "falha"] as const) {
     test(`a análise ${desfecho}: relógio enquanto corre, depois ${desfecho === "responde" ? "um visto" : "nenhum visto"}`, async ({ browser }) => {
       test.setTimeout(240_000);
-      const email = `dono.t2495.${desfecho}.${novoSufixo()}@lab.vivanomads.test`;
+      const email = `dono.t2510.${desfecho}.${novoSufixo()}@lab.vivanomads.test`;
       const donoId = await criarConta({ email, nome: "Dora Chip Sobrenome", role: "owner" }, senha);
       ids.push(donoId);
       const id = await rascunho(donoId);
@@ -83,7 +83,7 @@ test.describe("T2495 — o chip da etapa das fotos: relógio a analisar, visto s
       await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "analisando", { timeout: 60_000 });
       await expect(chip).toHaveAttribute("data-icone", "relogio");
       await expect(chip).toContainText(`Fotos a analisar · ${resto(await faltamNaBarra(page))}`);
-      await page.screenshot({ path: `tests/laboratorio/saida/t2495-analisando-390.png`, fullPage: false });
+      await page.screenshot({ path: `tests/laboratorio/saida/t2510-analisando-390.png`, fullPage: false });
 
       soltar!();
       if (desfecho === "responde") {
@@ -95,7 +95,7 @@ test.describe("T2495 — o chip da etapa das fotos: relógio a analisar, visto s
       }
       await expect(chip).toHaveText(new RegExp(`Fotos · ${resto(await faltamNaBarra(page))}$`));
       await expect(chip).not.toContainText("a analisar");
-      await page.screenshot({ path: `tests/laboratorio/saida/t2495-${desfecho}-390.png`, fullPage: false });
+      await page.screenshot({ path: `tests/laboratorio/saida/t2510-${desfecho}-390.png`, fullPage: false });
 
       // No computador o chip não aparece (as pílulas já dizem o estado).
       await page.setViewportSize({ width: 1280, height: 900 });
