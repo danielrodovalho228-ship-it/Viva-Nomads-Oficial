@@ -98,7 +98,8 @@ test("DV-5: a tela 12 é a rota do mapa, sai das lacunas, e a folha do menu tem 
 test("DV-6: a página lê pela regra única e mostra cada linha, o botão e o porquê", () => {
   const p = ler("src/app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx");
   // Asserção alterada (cura TD-1): a casca com a cabeça do mockup (cabecaDoMenu).
-  assert.match(p, /<CascaConta ativo="seguranca" cabecaDoMenu titulo=\{TITULO_DOCUMENTOS_E_VERIFICACAO\}/);
+  // Asserção alterada (cura da casca da Conta, SEQ-1): a secção é a da própria tela, não a Segurança.
+  assert.match(p, /<CascaConta ativo="documentos-e-verificacao" cabecaDoMenu titulo=\{TITULO_DOCUMENTOS_E_VERIFICACAO\}/);
   assert.match(p, /await documentosDaConta\(\)/);
   assert.match(p, /<Linha linha=\{d\.identidade\} testid="documentos-identidade" \/>/);
   assert.match(p, /<Linha key=\{`\$\{c\.titulo\}-\$\{i\}`\} linha=\{c\} testid="documentos-casa" \/>/);

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirMenu, abrirMinhaConta, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirGrupo, abrirMenu, abrirMinhaConta, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
   T745 — E185 (vigia, 31/10), pacote de menus aprovado (docs/e176-menus-spec.md), morador a 1280 e 390:
@@ -85,9 +85,19 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       // Configurações" não esperava a chegada e a contagem 0 lia ainda a tela de antes). A lista tem a sua linha para a
       // página única das Notificações, como o menu lateral do computador: a mesma prova nas duas larguras — um link só,
       // o da Conta.
-      await expect(notif).toHaveCount(1);
-      if (largura === 1280) await expect(notif).toHaveAttribute("data-testid", "conta-menu-notificacoes");
-      else await expect(p.getByTestId("conta-menu").locator('a[href="/dashboard/notificacoes"]').filter({ visible: true })).toHaveCount(1);
+      // Asserção alterada (cura da casca da Conta, SEQ-1): antes, a 1280, o link único era o item do menu lateral. O menu
+      // lateral saiu: no Perfil (onde a foto leva no computador) não fica link nenhum para a página fora do menu; o
+      // link único das Notificações no computador é a folha do grupo Conta do menu único.
+      if (largura === 1280) {
+        await expect(notif).toHaveCount(0);
+        await expect(p.getByTestId("conta-menu-lateral")).toHaveCount(0);
+        await abrirMenu(p);
+        await expect((await abrirGrupo(p, "conta")).locator('a[href="/dashboard/notificacoes"]')).toHaveCount(1);
+        await p.keyboard.press("Escape");
+      } else {
+        await expect(notif).toHaveCount(1);
+        await expect(p.getByTestId("conta-menu").locator('a[href="/dashboard/notificacoes"]').filter({ visible: true })).toHaveCount(1);
+      }
       await p.context().close();
     });
   }

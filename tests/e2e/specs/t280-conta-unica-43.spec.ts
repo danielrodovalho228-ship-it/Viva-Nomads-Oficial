@@ -14,6 +14,7 @@ import {
   novoSufixo,
 } from "../fixtures/laboratorio";
 import { noPasso, naParteComodidades } from "../fixtures/cadastro";
+import { abrirGrupo, abrirMenu, cobrarCascaSemLateral } from "../fixtures/menu-unico";
 
 // E176 (parte 2): "Notificações" é a página única do sino (/dashboard/notificacoes), não /dashboard/conta/notificacoes.
 const hrefConta = (s: string) => (s === "notificacoes" ? "/dashboard/notificacoes" : `/dashboard/conta/${s}`);
@@ -119,10 +120,15 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
         await expect(async () => expect(await abas(page)).toContain("Pedidos")).toPass({ timeout: 25_000 });
         await expect(page).toHaveURL(/\/dashboard\/candidaturas/);
       } else {
-        // A1: no computador a Conta é uma casca com o menu lateral das oito telas; Pagamentos tem a sua tela.
+        // A1: no computador a Conta é uma casca; Pagamentos tem a sua tela. Asserção alterada (cura da casca da Conta,
+        // SEQ-1): antes, o menu lateral com um link a cada uma de seis secções. O menu lateral saiu: a navegação da Conta
+        // vive no grupo Conta do menu único (taxas, notificações, documentos, dados fiscais, configurações), um link a cada.
         await page.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
-        const menu = page.getByTestId("conta-menu-lateral");
-        for (const s of ["perfil", "papeis", "dados", "privacidade", "notificacoes", "pagamentos"]) await expect(menu.locator(`a[href="${hrefConta(s)}"]`)).toHaveCount(1);
+        await cobrarCascaSemLateral(page, "perfil");
+        await abrirMenu(page);
+        const conta = await abrirGrupo(page, "conta");
+        for (const h of ["/dashboard/conta/taxas-e-pagamentos", hrefConta("notificacoes"), "/dashboard/conta/documentos-e-verificacao", "/dashboard/conta/dados-fiscais", "/dashboard/configuracoes"]) await expect(conta.locator(`a[href="${h}"]`)).toHaveCount(1);
+        await page.keyboard.press("Escape");
         await page.goto("/dashboard/conta/pagamentos", { waitUntil: "domcontentloaded" });
         await expect(page.getByTestId("conta-pagamentos")).toContainText("A Viva não recebe esse valor", { timeout: 25_000 });
       }

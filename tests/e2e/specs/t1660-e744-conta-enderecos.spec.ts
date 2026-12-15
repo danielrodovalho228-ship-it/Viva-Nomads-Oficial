@@ -60,19 +60,19 @@ async function forcarCookieDaTela(page: Page, valor: "larga" | "estreita" | null
 
 const suave = expect.configure({ soft: true });
 
-/** Cobra a tela em que o endereço assentou: endereço, um H1 visível com o título, e o item do menu lateral. */
+/**
+ * Cobra a tela em que o endereço assentou: endereço, um H1 visível com o título, e a secção da casca.
+ * Asserção alterada (cura da casca da Conta, SEQ-1): antes, a ≥ 1024 px, o item ativo do menu lateral (que saía da mesma
+ * secção da casca) e, no celular, o menu lateral escondido. Agora, em todas as larguras: nenhum menu lateral na página e
+ * a secção da casca (data-secao) é a da linha. O item atual do menu único é da trava t2520.
+ */
 async function cobrarTela(page: Page, t: Tela, rotulo: string, esperado: { destino: string; h1: string; menu: string | null }) {
   const comAncora = esperado.destino.includes("#");
   await suave.poll(() => endereco(page, comAncora), { message: `${rotulo}: endereço em que a tela assenta`, timeout: 20_000 }).toBe(esperado.destino);
   await suave(page.locator("h1:visible"), `${rotulo}: um título só, o da tela`).toHaveText([esperado.h1], { timeout: 20_000 });
-  const lateral = page.getByTestId("conta-menu-lateral");
-  if (t.largura >= 1024) {
-    const ativos = lateral.locator('[aria-current="page"]');
-    if (esperado.menu) await suave(ativos, `${rotulo}: item ativo do menu da Conta`).toHaveAttribute("data-testid", `conta-menu-${esperado.menu}`);
-    else await suave(ativos, `${rotulo}: nenhum item ativo no menu da Conta`).toHaveCount(0);
-  } else {
-    await suave(lateral, `${rotulo}: sem menu lateral no celular`).toBeHidden();
-  }
+  await suave(page.getByTestId("conta-menu-lateral"), `${rotulo}: sem menu lateral (${t.largura} px)`).toHaveCount(0);
+  if (esperado.menu) await suave(page.locator("[data-conta-casca]"), `${rotulo}: a secção da casca`).toHaveAttribute("data-secao", esperado.menu);
+  else await suave(page.locator("[data-conta-casca]"), `${rotulo}: fora da casca`).toHaveCount(0);
 }
 
 test.describe("T1660 — E744: todo endereço da Conta leva à tela registrada", () => {

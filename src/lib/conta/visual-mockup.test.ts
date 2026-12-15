@@ -20,8 +20,13 @@ test("os estilos do mockup: rótulo em caixa alta espaçada, título acima de 28
 
 test("a casca usa os estilos do mockup e a guarda isenta só este arquivo", () => {
   const casca = ler("src/components/account/casca-conta.tsx");
-  for (const c of ["ROTULO_MENU_CONTA", "TITULO_TELA_CONTA", "SOMBRA_CARTAO_CONTA", "CASCA_SOMBRA_CARTOES"]) assert.match(casca, new RegExp(c), c);
-  assert.doesNotMatch(casca, /uppercase|tracking-|text-5xl|shadow-\[/);
+  // Asserção alterada (cura da casca da Conta, SEQ-1): o rótulo e a sombra do menu lateral foram com a
+  // coluna estacionada (nav-lateral-conta.tsx); a casca fica com o título e a sombra dos cartões. As duas leem os estilos
+  // do mockup e nenhuma escreve os seus à mão.
+  for (const c of ["TITULO_TELA_CONTA", "CASCA_SOMBRA_CARTOES"]) assert.match(casca, new RegExp(c), c);
+  const estacionada = ler("src/components/account/nav-lateral-conta.tsx");
+  for (const c of ["ROTULO_MENU_CONTA", "SOMBRA_CARTAO_CONTA"]) assert.match(estacionada, new RegExp(c), c);
+  for (const s of [casca, estacionada]) assert.doesNotMatch(s, /uppercase|tracking-|text-5xl|shadow-\[/);
   const guarda = ler("src/lib/estilo/estilo-padrao.test.ts");
   assert.match(guarda, /if \(f === "lib\/conta\/visual-mockup\.ts"\) continue;/);
   assert.equal((guarda.match(/visual-mockup/g) ?? []).length, 1);

@@ -137,7 +137,10 @@ test("MV-8 (E1492): a tela 5 é o estado das verificações, distinta da tela 12
   if ((await import("node:fs")).existsSync(t12)) {
     const doze = ler(t12);
     assert.doesNotMatch(doze, /titulo = "Telefone"|titulo = "E-mail"|titulo: "Telefone"|titulo: "E-mail"/);
-    assert.match(doze, /TITULO_DOCUMENTOS_E_VERIFICACAO = "Documentos e verificação"/);
+    // Asserção alterada (cura da casca da Conta, SEQ-1): o nome da 12 vem de secoes.ts (a fonte única), que é a
+    // "Documentos e verificação" do mockup.
+    assert.match(doze, /TITULO_DOCUMENTOS_E_VERIFICACAO = itemDaSecao\("documentos-e-verificacao"\)\.rotulo;/);
+    assert.match(ler("src/lib/conta/secoes.ts"), /id: "documentos-e-verificacao", rotulo: "Documentos e verificação"/);
   }
 });
 

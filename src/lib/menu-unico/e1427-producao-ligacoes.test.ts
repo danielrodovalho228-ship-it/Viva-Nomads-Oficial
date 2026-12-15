@@ -155,10 +155,10 @@ test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página in
     [],
   );
   for (const l of LACUNAS_DO_MAPA) assert.ok(l.hoje.length > 10 && l.falta.length > 10, `lacuna ${l.tela} sem descrição`);
-  // As três da Conta abrem, até a tela chegar, a seção que hoje faz o papel (o mecanismo de apelidos da Conta).
-  assert.equal(ALIAS_SECAO["taxas-e-pagamentos"], "pagamentos");
-  assert.equal(ALIAS_SECAO["documentos-e-verificacao"], "seguranca");
-  assert.equal(ALIAS_SECAO["dados-fiscais"], "dados");
+  // Asserção alterada (cura da casca da Conta, SEQ-1): as três telas da Conta já não são apelido de uma secção
+  // antiga (só serviam para a barra lateral, que saiu, acender "Pagamentos", "Segurança e verificações" e "Dados"):
+  // são secções com o nome do mockup, e cada endereço é a secção dele (provado em lib/conta/conta-sem-lateral.test.ts).
+  for (const id of ["taxas-e-pagamentos", "documentos-e-verificacao", "dados-fiscais"]) assert.equal(ALIAS_SECAO[id], undefined, id);
   // Asserção alterada (decisão do Gerente de 21:40 CST, mockup aprovado da tela 6): antes exigia ali o redirect de um
   // anúncio só, que deixava de mostrar uma tela; agora exige a lista de escolha ligada ao menu — o "Editar anúncio" aponta
   // para a rota, a página existe, não encaminha para lado nenhum e desenha as linhas da escolha. Vale para a página deste

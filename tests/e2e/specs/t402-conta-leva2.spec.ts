@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { cobrarCascaSemLateral } from "../fixtures/menu-unico";
 
 /**
  * T402 — Conta, leva 2 (QA do Muse, 24/10). Conta de proprietário sem parceria. 390 e 1280.
@@ -150,14 +151,16 @@ test.describe("T402 — Conta leva 2: E68, E69, E70, E71, E75, E76", () => {
     await p.context().close();
   });
 
-  test("E69 + E176. a 1280 px: sem voltar; 'Segurança e verificações' é item próprio do menu da Conta", async ({ browser }) => {
+  // Asserção alterada (cura da casca da Conta, SEQ-1): antes, o item "Segurança e verificações" do menu lateral, clicado
+  // e ativo. O menu lateral saiu: Segurança e verificações segue secção própria da Conta (a sua tela e a sua secção na
+  // casca), aberta pelo endereço, sem menu lateral.
+  test("E69 + E176. a 1280 px: sem voltar; 'Segurança e verificações' é secção própria da Conta", async ({ browser }) => {
     const p = await abrir(browser, 1280, "/dashboard/conta/dados");
     await expect(p.getByTestId("conta-voltar")).toBeHidden();
-    const item = p.getByTestId("conta-menu-seguranca");
-    await expect(item).toBeVisible();
-    await item.click();
-    await p.waitForURL((u) => u.pathname === "/dashboard/conta/seguranca");
-    await expect(p.getByTestId("conta-menu-seguranca")).toHaveAttribute("aria-current", "page");
+    await cobrarCascaSemLateral(p, "dados");
+    await p.goto("/dashboard/conta/seguranca", { waitUntil: "domcontentloaded" });
+    await expect(p.locator("h1:visible")).toHaveText("Segurança e verificações", { timeout: 30_000 });
+    await cobrarCascaSemLateral(p, "seguranca");
     await p.context().close();
   });
 });

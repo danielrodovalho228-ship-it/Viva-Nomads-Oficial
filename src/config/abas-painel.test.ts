@@ -113,7 +113,11 @@ test("E185 (resíduo 31/10) revisto pelo E464: o sino fica também nas telas da 
   assert.doesNotMatch(topo, /secaoDaRota\(p\.pathname\) === null && <Sino/);
   assert.match(topo, /<header className="web-only hidden border-b border-line bg-white lg:block/, "o topo só existe do lg para cima");
   const casca = readFileSync(new URL("../components/account/casca-conta.tsx", import.meta.url), "utf8");
-  assert.match(casca, /hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block/, "o menu lateral aparece na mesma largura");
+  // Asserção alterada (cura da casca da Conta, SEQ-1): a casca da Conta já não tem o menu lateral
+  // (a navegação da Conta é o grupo Conta do menu único); a coluna antiga fica estacionada, com a mesma largura de antes.
+  assert.doesNotMatch(casca, /conta-menu-lateral|hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block/, "sem o menu lateral");
+  const estacionada = readFileSync(new URL("../components/account/nav-lateral-conta.tsx", import.meta.url), "utf8");
+  assert.match(estacionada, /hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block/, "a coluna estacionada guarda a largura");
   const { secaoDaRota, SECOES_CONTA } = await import("../lib/conta/secoes.ts");
   assert.equal(secaoDaRota("/dashboard/conta/ajuda"), "ajuda");
   assert.equal(secaoDaRota("/dashboard/notificacoes"), "notificacoes");

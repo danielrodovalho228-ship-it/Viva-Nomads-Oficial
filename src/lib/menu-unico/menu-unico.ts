@@ -318,6 +318,29 @@ export function menuUnico(c: ContaDoMenu): MenuUnico {
   return { perfil: D.verPerfil, itens, sair: { id: "sair", rotulo: G.sair, icone: "sair", href: D.sair }, versao: VERSAO_DA_VIVA };
 }
 
+/** O endereço sem a consulta, a âncora e a barra final. */
+const caminhoDe = (href: string): string => href.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+
+/**
+ * Cura da casca da Conta (SEQ, ponto 3): o "ativo" é do menu. O item da tela atual, lido do endereço da página: o destino
+ * direto (grupo null) ou a folha e o grupo dela. Dois destinos com o mesmo endereço: vale o primeiro, na ordem do menu.
+ * Uma página fora do menu: null. Vale para todo o menu, não só para a Conta. PURO.
+ */
+export function itemAtualDoMenu(menu: { itens: readonly ItemMenuUnico[]; sair?: ItemMenuUnico | null }, pathname: string): { grupo: string | null; id: string } | null {
+  const alvo = caminhoDe(pathname);
+  for (const i of [...menu.itens, ...(menu.sair ? [menu.sair] : [])]) {
+    if (i.href && caminhoDe(i.href) === alvo) return { grupo: null, id: i.id };
+    const f = (i.filhos ?? []).find((x) => caminhoDe(x.href) === alvo);
+    if (f) return { grupo: i.id, id: f.id };
+  }
+  return null;
+}
+
+/** Cura da casca da Conta (SEQ, ponto 3): a página atual é o Perfil do cartão do topo do menu (o cartão vem marcado). PURO. */
+export function ehPerfilAtual(menu: { perfil: string }, pathname: string): boolean {
+  return caminhoDe(pathname) === caminhoDe(menu.perfil);
+}
+
 /** O menu de quem não entrou, com "Entrar ou criar conta" embaixo (o mockup de 12/12 não o redesenha: muda só o estilo). */
 export const MENU_VISITANTE: readonly ItemMenuUnico[] = [
   { id: "v-buscar", rotulo: "Buscar imóveis", icone: "buscar", href: "/buscar" },
