@@ -2428,3 +2428,18 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - A cura `self-start` está provada localmente (450, 450, 450).
   - Falta a trava no estado aberto.
 - **Seguem:** EX-2 e EX-3 (menores), e D-1 e EX-4 para decisão. A E2E da prévia ficou cancelada (t40 e t8 são da `main`, para a Pista 3).
+
+### #4815 em `d292c642e`: PRONTO de conformidade (comentário 7748073448)
+- **EX-1b curado:** a 1280, com a frase do telefone aberta, o espelho fica em 450, 450 e 450; a 390, nenhum vizinho salta.
+- **Mutantes:** Z1 a Z4 (o `self-start` no selo simples, no invólucro, no `li` da candidatura e a caixa da reputação e dos sinais) morrem.
+- **Testes:** os unitários dão 24/24; no `lab-critico`, 161 passed, com a t2506 a 10 ✓.
+- **Seguem abertos:** D-1 e EX-4 para decisão, e EX-2 e EX-3 menores. A E2E da prévia dá ❌ em t40 e t8, que são da `main`.
+
+### #4814 em `f06c3a27a`: PRONTO de conformidade (comentário 7748122199)
+- **PP-A curado:** a identidade lança quando a leitura falha. Os mutantes W1 e W3 morrem.
+  - PP-E (menor): o W2 (`.then(ok, () => null)`) sobrevive, porque a trava é uma regex.
+- **PP-B curado:** os ícones são os do E1496; o W4 morre.
+  - A trava E1496 dá 3/3 na junção com o #4811.
+  - O conflito textual com o #4811 resolve-se ficando com o #4814.
+- **PP-C:** a descrição está corrigida.
+- **Segue aberto:** PP-D, para decisão.
