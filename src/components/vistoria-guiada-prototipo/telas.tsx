@@ -353,7 +353,7 @@ export function Tela6() {
         </div>
         <aside className="grid gap-4">
           <section className={CARTAO}>
-            <p className={ROTULO}>Sua conferência</p>
+            <p className={ROTULO}>Sua vistoria</p>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-divisor"><div className="h-full w-[88%] rounded-full bg-forest" /></div>
             <dl className="mt-4 grid gap-2 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Aceitos</dt><dd className="font-semibold text-ink">41</dd></div>
@@ -366,7 +366,7 @@ export function Tela6() {
             <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" aria-hidden />{PRAZO_CONFERENCIA.titulo}</p>
             <p className="mt-1">{PRAZO_CONFERENCIA.texto}</p>
           </section>
-          <a href="#" className={BOTAO_CONTINUAR_VISITA}>Enviar conferência</a>
+          <a href="#" className={BOTAO_CONTINUAR_VISITA}>Enviar vistoria</a>
         </aside>
       </div>
     </>
@@ -481,7 +481,7 @@ export function Tela8() {
             <dl className="grid gap-2">
               <div className="flex justify-between gap-3"><dt className="text-muted">Momento</dt><dd className="font-semibold text-ink">{CONTRATO.momento}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Captura</dt><dd className="font-semibold text-ink">Marina Costa</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted">Conferência</dt><dd className="font-semibold text-ink">Paulo Mendes</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Vistoria</dt><dd className="font-semibold text-ink">Paulo Mendes</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Dentro do raio do endereço</dt><dd className="font-semibold text-forest">Sim</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Origem das fotos</dt><dd className="font-semibold text-ink">Câmera do app</dd></div>
             </dl>

@@ -78,11 +78,16 @@ for (const largura of [390, 1280] as const) {
     // 1: "Casa de condomínio" faz aparecer a convenção (pendência do condomínio); nada se apaga.
     await escolherTipo(page, "casa_condominio");
     await expect(page.getByTestId("revisao-tipo")).toHaveText("Casa de condomínio");
-    await expect(page.getByTestId("declaracao-convencao")).toBeVisible();
     await expect(page.getByTestId("revisao-dado-quartos")).toContainText("2");
+    // Asserção alterada (E1436 fatia 1, 12/12): as declarações (e a convenção) moram na etapa 9, Documentos e confiança;
+    // a pílula do topo leva lá e a da etapa 10 traz de volta à revisão.
+    await page.getByTestId("v2-topo-passo-9").click();
+    await expect(page.getByTestId("declaracao-convencao")).toBeVisible();
     // 4: o "Não sei" diz a consequência verdadeira; a frase partida não existe.
     await page.getByTestId("convencao-unknown").click();
     await expect(page.getByTestId("convencao-pendencia")).toHaveText(TEXTO_CONVENCAO_NAO_SEI);
+    await page.getByTestId("v2-topo-passo-10").click();
+    await expect(page.getByTestId("revisao-seu-imovel")).toBeVisible();
     await expect(page.getByText("Publica com pendência")).toHaveCount(0);
     await expect(page.getByTestId("revisao-depois-convencao")).toBeVisible();
 

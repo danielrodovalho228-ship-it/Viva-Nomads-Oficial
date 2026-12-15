@@ -29,9 +29,14 @@ test.describe("T-DOC — Conferência de documentos @criticos", () => {
 
   test("checklist habilita o Aprovar; motivo habilita a Recusa", async ({ page }) => {
     await irParaFila(page);
-    const primeiroCard = page.locator("section, [class*='rounded']").filter({
-      has: page.getByRole("button", { name: /Aprovar/i }),
-    }).first();
+    // LOCALIZADOR ALTERADO (cura das prévias, Gerente 14/12): antes `section, [class*='rounded']` com um "Aprovar", o
+    // primeiro da página. Esse era o cartão da matrícula (matricula-card): um registo pendente sem checklist, com o
+    // "Aprovar" sempre ativo. Agora só o cartão do documento (doc-card), e um cuja aprovação o servidor não bloqueia.
+    const primeiroCard = page
+      .getByTestId("doc-card")
+      .filter({ hasNot: page.getByTestId("aprovar-bloqueado") })
+      .filter({ has: page.getByRole("button", { name: /Aprovar/i }) })
+      .first();
 
     if (!(await primeiroCard.isVisible().catch(() => false))) {
       // Fila vazia é um estado válido — valida o vazio e encerra.
@@ -41,12 +46,15 @@ test.describe("T-DOC — Conferência de documentos @criticos", () => {
     }
 
     const aprovar = primeiroCard.getByRole("button", { name: /Aprovar/i });
+    const checks = primeiroCard.locator('input[type="checkbox"]');
+    const n = await checks.count();
+    expect(n, "o cartão do documento tem o checklist de conferência").toBeGreaterThan(0);
+    // A pré-conferência pode trazer itens já marcados: parte-se do checklist vazio.
+    for (let i = 0; i < n; i++) await checks.nth(i).uncheck();
     // Sem checklist marcado, Aprovar fica desabilitado.
     await expect(aprovar).toBeDisabled();
 
     // Marca todos os itens do checklist → Aprovar habilita.
-    const checks = primeiroCard.locator('input[type="checkbox"]');
-    const n = await checks.count();
     for (let i = 0; i < n; i++) await checks.nth(i).check();
     await expect(aprovar).toBeEnabled();
 
@@ -58,9 +66,10 @@ test.describe("T-DOC — Conferência de documentos @criticos", () => {
     await primeiroCard.getByRole("button", { name: /Recusar/i }).click();
     // Ao recusar, o botão Aprovar some do cartão: o filtro antigo (has: Aprovar)
     // deixaria de achar o cartão. Reencontra pelo botão de confirmar a recusa.
-    const cartaoRecusa = page.locator("section, [class*='rounded']").filter({
-      has: page.getByRole("button", { name: /Confirmar recusa/i }),
-    }).first();
+    const cartaoRecusa = page
+      .getByTestId("doc-card")
+      .filter({ has: page.getByRole("button", { name: /Confirmar recusa/i }) })
+      .first();
     const confirmar = cartaoRecusa.getByRole("button", { name: /Confirmar recusa/i });
     await expect(confirmar).toBeDisabled(); // sem motivo escolhido
     await cartaoRecusa.getByRole("combobox").selectOption("ilegivel");

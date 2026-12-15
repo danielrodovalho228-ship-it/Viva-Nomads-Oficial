@@ -23,6 +23,9 @@ import { marcasDaEstadia, mesesDaEstadia } from "@/lib/calendario/grade";
 import Link from "next/link";
 import { LinhaDoTempoEstadia } from "@/components/contrato/linha-do-tempo-estadia";
 import { LocalEstadia } from "@/components/estadia/local-estadia";
+import { AoChegar } from "@/components/estadia/ao-chegar";
+import { aoChegar } from "@/lib/estadia/chegada";
+import { hrefsDaVistoriaNaEstadia } from "@/lib/estadia/abertura-conferencia";
 import { montarLinhaDoTempo } from "@/lib/estadia-linha-tempo";
 import { HREF_CONFIRMADA } from "@/lib/estadia/confirmacao";
 import { aditivoEmTela } from "@/lib/estadia/aditivo-em-tela";
@@ -30,6 +33,9 @@ import { localDaEstadia } from "@/lib/data/estadia-local";
 import { VoltarLista } from "@/components/ui/voltar-lista";
 import { AbrirVistoriaNoApp } from "@/components/estadia/abrir-vistoria-no-app";
 import { contaDoPilotoDaVistoriaNaSessao } from "@/lib/vistoria-guiada/ponte-app-servidor";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { avisoDaHoraDeEntrada } from "@/lib/data/aviso-hora-entrada";
+import { AvisoHoraEntrada } from "@/components/estadia/aviso-hora-entrada";
 
 export const metadata: Metadata = {
   title: "Estadia",
@@ -70,13 +76,19 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
   const encerrar = encerrarDaEstadia(e.papel, contrato);
   const aberto = aditivoEmTela(e.aditivos);
   const assinados = e.aditivos.filter((a) => a.status === "assinado");
-  const [depois, sugestao, local, convidados] = await Promise.all([
+  const admin = createAdminClient();
+  const [depois, sugestao, local, convidados, avisoHora] = await Promise.all([
     dono ? depoisDaSaida(e.id, e.imovel.id) : Promise.resolve(null),
     !dono && e.topo.fase !== "encerrada" ? sugestaoMorador(e.periodo, e.imovel.cidade) : Promise.resolve(null),
     // Prompt 61-A: o endereço exato só com o contrato assinado pelas duas partes; antes, a região aproximada.
     localDaEstadia(e.imovel.id, e.assinadoPorAmbos),
     // 61-B: só o morador vê e mexe nos convidados (sem a 0225, null e o bloco some).
     e.podeEditarOcupantes ? convidadosParaOMorador(e.id) : Promise.resolve(null),
+    // E1230, a cura da entrada (decisão do Gerente, 23:52 CST): o contrato sem hora e o anúncio com hora → um aviso ao
+    // dono, com a ligação para as instruções de entrada do contrato. Nada se copia; a hora da estadia continua a do contrato.
+    dono && admin
+      ? avisoDaHoraDeEntrada(admin, { contratoId: e.id, propertyId: e.imovel.id, papel: e.papel, status: e.status, horaDoContrato: e.periodo.checkinAfter ?? null, blocos: e.blocos, agora: new Date() })
+      : Promise.resolve(null),
   ]);
   // E1230 (ORDENS-DUET 1207 e 1300): a linha do tempo com a hora de entrada das instruções do contrato (o leitor único,
   // a mesma da âncora do E1238; o morador só a vê depois das duas assinaturas); a saída sem hora. Nada recalculado aqui.
@@ -87,10 +99,15 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
     inicio: e.periodo.inicio,
     fim: e.periodo.fim,
     checkinAfter: e.periodo.checkinAfter ?? null,
+    // E1240, fatia 2: a hora de saída das instruções do contrato (já com a porta das duas assinaturas).
+    horaSaida: e.periodo.horaSaida ?? null,
     // E1238: o prazo de cada conferência, pronto do servidor (o gravado, ou a regra com a hora das instruções).
     prazoEntradaEm: e.periodo.prazoEntradaEm ?? null,
     prazoSaidaEm: e.periodo.prazoSaidaEm ?? null,
   });
+
+  // Check-in, tela 1: o bloco "Ao chegar" (o prazo da conferência de entrada, do servidor, e a entrada para ela).
+  const chegada = aoChegar({ papel: e.papel, assinadoPorAmbos: e.assinadoPorAmbos, status: e.status, contratoId: e.id, prazoEntradaEm: e.periodo.prazoEntradaEm ?? null }, new Date());
 
   return (
     <div data-testid="pagina-estadia" data-papel={e.papel} className="space-y-4">
@@ -110,6 +127,7 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
           <p className="text-sm text-ink" data-testid="estadia-entrada">{textoEntrada(e.periodo)}</p>
           <p className="text-sm text-ink" data-testid="estadia-saida">{textoSaida(e.periodo)}</p>
           <p className="text-xs text-muted">Horário de Brasília.</p>
+          {avisoHora && <AvisoHoraEntrada aviso={avisoHora} />}
           {e.assinadoPorAmbos && (
             <Link href={HREF_CONFIRMADA(e.id)} className="area-de-toque-44 text-sm text-forest underline underline-offset-2" data-testid="estadia-ver-confirmacao">
               Ver a confirmação da estadia
@@ -124,7 +142,10 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
         </div>
       </Panel>
 
-      <LinhaDoTempoEstadia etapas={etapas} semMensagens />
+      {/* Zeus, item 4: as etapas da vistoria levam à sua abertura, para as duas partes, nos estados em que ela abre. */}
+      <LinhaDoTempoEstadia etapas={etapas} semMensagens hrefPorEtapa={hrefsDaVistoriaNaEstadia({ contratoId: e.id, assinadoPorAmbos: e.assinadoPorAmbos, status: e.status })} />
+
+      {chegada && <AoChegar bloco={chegada} />}
 
       {contaVistoria && <AbrirVistoriaNoApp conta={contaVistoria} />}
 

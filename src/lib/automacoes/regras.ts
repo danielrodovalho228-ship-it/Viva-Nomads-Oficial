@@ -106,7 +106,7 @@ export function detalheAutomacao(tipo: TipoAutomacao, ctx: { imovel?: string; fi
     case "anuncio_incompleto":
       return `${imovel} ${ctx.faltam?.length ? `Falta: ${ctx.faltam.join("; ")}.` : "Seu cadastro está parado há 3 dias."} O botão leva direto ao próximo passo.`.trim();
     case "saida_lembrete":
-      return `${imovel} Saída em ${ctx.fim ? dataBr(ctx.fim) : "3 dias"}. Combine a conferência de saída pela plataforma.`.trim();
+      return `${imovel} Saída em ${ctx.fim ? dataBr(ctx.fim) : "3 dias"}. Combine a vistoria de saída pela plataforma.`.trim();
     case "avaliacao_pedido":
       return `${imovel} A estadia terminou em ${ctx.fim ? dataBr(ctx.fim) : "ontem"}. ${FRASE_AVALIACAO}`.trim();
     case "renovacao_aviso":

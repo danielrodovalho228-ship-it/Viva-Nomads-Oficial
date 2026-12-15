@@ -8,6 +8,7 @@ import { ABAS_AVALIACOES, filtrarAvaliacoes, linhaContextoAvaliacao, type AbaAva
 import { SUBTITULO_AVALIACOES, estrelasDaNota, primeiraSemResposta } from "@/lib/conta/tela-avaliacoes";
 import { cn } from "@/lib/utils";
 import { AcoesAvaliacao } from "@/app/(dashboard)/dashboard/avaliacoes/acoes";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 const ROTA = "/dashboard/avaliacoes";
 
@@ -50,6 +51,8 @@ export function AvaliacoesRecebidasLista({
             ))}
           </nav>
           <form action={ROTA} className="relative mt-4" role="search">
+            {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+            <BuscaPropria />
             <input type="hidden" name="aba" value="recebidas" />
             <input type="hidden" name="filtro" value={filtro} />
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden />

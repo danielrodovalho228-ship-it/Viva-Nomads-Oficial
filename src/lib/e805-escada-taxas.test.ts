@@ -63,18 +63,21 @@ test("as duas páginas apresentam a taxa pela MESMA frase única", () => {
   // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /data-testid="anunciar-taxa"[\s\S]{0,400}\{FRASE_ESCADA_TAXAS\}/.
   assert.match(ler(PP), /data-testid="anunciar-taxa"[\s\S]{0,400}\{INTRO_ESCADA_TAXAS\}/);
   assert.match(ler(CF), /data-testid="cf-taxa-proprietario"[\s\S]{0,400}\{FRASE_ESCADA_TAXAS\}/);
-  // A faixa resumida "de 12% a 6%" saiu: a escada inteira está no lugar.
-  assert.doesNotMatch(ler(PP), /TAXA_MENOR/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes
+  // doesNotMatch(ler(PP), /TAXA_MENOR/) ("a faixa resumida 'de 12% a 6%' saiu"). A ordem manda dizer na abertura que a taxa vai
+  // de 12% a 6% pelos imóveis ativos; a escada inteira segue em lista logo abaixo.
+  assert.match(ler(PP), /vai de \{TAXA_MAIOR\} a \{TAXA_MENOR_TEXTO\} sobre o valor mensal × os meses do período/);
 });
 
-test("a cobrança na renovação não é promessa pública nessas páginas (aguarda o parecer jurídico)", () => {
+test("a cobrança na renovação é dita nas duas páginas (ordem do Gerente de 12/12/2026)", () => {
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes o teste
+  // exigia que /como-funciona e /para-proprietarios NÃO dissessem a cobrança na renovação (E805, "aguarda o parecer jurídico"),
+  // e a regra "taxa-na-renovacao-em-pagina-publica" de frases-proibidas.ts apanhava a frase. A ordem manda dizê-la; a regra saiu.
   for (const arq of [PP, CF]) {
+    assert.match(ler(arq), /uma vez por contrato e uma vez por renovação/, arq);
     assert.deepEqual(achadosProibidos(ler(arq), `src/${arq}`).filter((a) => a.id === "taxa-na-renovacao-em-pagina-publica"), [], arq);
   }
   assert.match(ler(CF), /A estadia se renova em blocos, com aceite das duas partes\."/);
-  // A regra pega a frase antiga.
-  const antiga = "A taxa do proprietário é cobrada uma vez em cada contrato e em cada renovação, sobre o valor total do período.";
-  assert.ok(achadosProibidos(antiga, "src/app/(public)/como-funciona/page.tsx").some((a) => a.id === "taxa-na-renovacao-em-pagina-publica"));
-  // Fora do escopo (Ajuda, contrato, termos) a regra não vale.
-  assert.deepEqual(achadosProibidos(antiga, "src/lib/atendimento/faq.ts").filter((a) => a.id === "taxa-na-renovacao-em-pagina-publica"), []);
+  const frase = "A taxa do proprietário é cobrada uma vez por contrato e uma vez por renovação.";
+  assert.deepEqual(achadosProibidos(frase, "src/app/(public)/como-funciona/page.tsx").filter((a) => a.id === "taxa-na-renovacao-em-pagina-publica"), []);
 });

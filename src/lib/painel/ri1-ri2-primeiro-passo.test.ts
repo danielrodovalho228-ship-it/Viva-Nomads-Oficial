@@ -54,7 +54,9 @@ test("RI1 (Q8 da mordida): o 'Não iniciado' leva o ícone do passo atual (a pra
 });
 
 test("RI2: o guia do Início segue a ordem do assistente — Fotos antes de Endereço, Valor depois, Publicar no fim", () => {
-  assert.ok(ETAPAS.indexOf("fotos") < ETAPAS.indexOf("endereco") && ETAPAS.indexOf("endereco") < ETAPAS.indexOf("preco"));
+  // Asserção alterada (E1436 fatia 1, 11/12): a ordem do assistente mudou (endereço antes das fotos); o guia do Início fica como está.
+  // No assistente do E1436 o endereço vem antes das fotos; o guia do Início não muda nesta fatia (Dúvida no PR).
+  assert.ok(ETAPAS.indexOf("endereco") < ETAPAS.indexOf("fotos") && ETAPAS.indexOf("fotos") < ETAPAS.indexOf("preco"));
   const c = checklistProprietario(fatos());
   assert.deepEqual(c.itens.map((i) => i.id), ["fotos", "dados", "valor", "publicar"]);
   // O botão de começar mora no primeiro passo.

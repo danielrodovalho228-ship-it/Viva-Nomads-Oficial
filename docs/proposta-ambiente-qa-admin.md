@@ -75,6 +75,7 @@ Todas as rotas de `src/app/(dashboard)/admin`. Em cada uma: 390 px e 1280 px, se
 | `/admin/pedidos` | Ver pedidos de moradia | Pedido da semente aparece; compatíveis são avisados |
 | `/admin/servicos` | Ver serviços para o morador | Indicadores carregam |
 | `/admin/premissas` | Conferir as premissas do modelo de custos (observador da QA) | Mesmo modelo do /simulacao em leitura; admin comum vai ao /simulacao (E591) |
+| `/admin/registo` | Ver o registo de acções da equipe (Central, fatia 0) | Da mais nova para a mais antiga, com quem e quando; sem botão de editar nem apagar; o banco recusa update e delete (0396) |
 | `/admin/socios` | Ver a caixa dos sócios | Pedido só some com o aceite de quem pediu; para o observador, aviso com o caminho das premissas (E591) |
 | `/admin/solicitacoes` | Ver solicitações de manutenção | Lista por status; abrir uma solicitação |
 | `/admin/usuarios` | Buscar e abrir um usuário | Selo TESTE nas contas `is_teste`; sem acesso a senha |

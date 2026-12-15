@@ -4,6 +4,8 @@
     2. telefone — no 1º contato real (candidatura, pedido de moradia, mensagem ao dono): campo, sem SMS;
     3. identidade (estadoIdentidade/CAF) e documento — depois do pré-aceite e antes do contrato.
   Nenhuma tela anterior ao pré-aceite exige documento (guarda em entrada-49.test.ts).
+  Exceção (E1455, regra do Daniel): o "Fazer uma pergunta" do anúncio exige a identidade confirmada pela CAF dos dois
+  lados (src/lib/pergunta/regra.ts). A candidatura e a visita seguem estes degraus.
 */
 
 export type Momento = "entrada" | "primeiro_contato" | "pre_aceite" | "contrato";

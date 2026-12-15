@@ -50,6 +50,8 @@ export const BARRA_ADMIN: readonly ItemMenu[] = [
   ]),
   grupo("admin-equipe", "Equipe", "agentes", [
     folha("admin-agentes", "Central de Agentes", "/admin/agentes", "agentes"),
+    // Central, fatia 0: quem fez o quê, e quando. Não se edita nem se apaga (0396).
+    folha("admin-registo", "Registo de acções", "/admin/registo", "documentos"),
     folha("admin-socios", "Caixa dos Sócios", "/admin/socios", "socios"),
   ]),
   grupo("admin-sistema", "Sistema", "ferramentas", [

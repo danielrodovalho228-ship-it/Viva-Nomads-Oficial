@@ -116,7 +116,7 @@ export async function avisarUsuario(
     notas = `<p style="margin:16px 0 6px;color:#0f1722;font-weight:600;">Como foi o atendimento? (1 = ruim, 5 = ótimo)</p><p style="margin:0;">${[1, 2, 3, 4, 5]
       .map(
         (n) =>
-          `<a href="${linkNota(c.id, n)}" style="display:inline-block;margin:0 6px 6px 0;padding:8px 14px;border:1px solid #dce9e0;border-radius:10px;color:#1c6b3a;text-decoration:none;font-weight:600;">${n}</a>`
+          `<a href="${linkNota(c.id, n)}" style="display:inline-block;margin:0 6px 6px 0;padding:8px 14px;border:1px solid #dce9e0;border-radius:10px;color:#0F766E;text-decoration:none;font-weight:600;">${n}</a>`
       )
       .join("")}</p>`;
   }
@@ -130,7 +130,7 @@ export async function avisarUsuario(
     pushUrl: "/ajuda",
     subject: assuntoChamado(evento, c.numero_publico),
     detailsText: `Chamado ${c.numero_publico}: ${linkChamado(c)}`,
-    detailsHtml: `<p style="margin:12px 0 0;color:#334155;">Chamado <strong>${numero}</strong> · ${textoEmail(c.assunto, 140)}</p>${extraHtml}${notas}<p style="margin:16px 0 0;"><a href="${linkChamado(c)}" style="color:#1c6b3a;font-weight:600;">${c.usuario_id ? "Acompanhar o chamado" : "Abrir a Central de Ajuda"}</a></p><p style="margin:12px 0 0;color:#64748b;font-size:13px;">${RODAPE_EMAIL_ATENDIMENTO}</p>`,
+    detailsHtml: `<p style="margin:12px 0 0;color:#334155;">Chamado <strong>${numero}</strong> · ${textoEmail(c.assunto, 140)}</p>${extraHtml}${notas}<p style="margin:16px 0 0;"><a href="${linkChamado(c)}" style="color:#0F766E;font-weight:600;">${c.usuario_id ? "Acompanhar o chamado" : "Abrir a Central de Ajuda"}</a></p><p style="margin:12px 0 0;color:#64748b;font-size:13px;">${RODAPE_EMAIL_ATENDIMENTO}</p>`,
   }).catch(() => null);
 }
 
@@ -158,7 +158,7 @@ export async function avisarEquipe(c: ChamadoResumo, motivo: string, detalhesHtm
       prazoHoje: c.prioridade === "p1",
       detailsHtml:
         detalhesHtml ??
-        `<p style="margin:12px 0 0;color:#334155;"><strong>${textoEmail(c.numero_publico, 20)}</strong> · ${textoEmail(c.assunto, 140)}<br/>${textoEmail(motivo, 200)}</p><p style="margin:16px 0 0;"><a href="${SITE_URL}/admin/atendimento/${c.id}" style="color:#1c6b3a;font-weight:600;">Abrir no admin</a></p>`,
+        `<p style="margin:12px 0 0;color:#334155;"><strong>${textoEmail(c.numero_publico, 20)}</strong> · ${textoEmail(c.assunto, 140)}<br/>${textoEmail(motivo, 200)}</p><p style="margin:16px 0 0;"><a href="${SITE_URL}/admin/atendimento/${c.id}" style="color:#0F766E;font-weight:600;">Abrir no admin</a></p>`,
     }).catch(() => null);
   }
 }
