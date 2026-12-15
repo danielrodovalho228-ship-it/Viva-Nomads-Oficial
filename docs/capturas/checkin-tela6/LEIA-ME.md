@@ -24,3 +24,6 @@ pasta num commit. Não se geram na máquina de quem constrói.
 
 A prova é a t2487: a rota do laboratório `/laboratorio/prototipos/checkin/6`, que usa o componente real com os dados de
 `src/lib/estadia/tela6-ensaio.ts`, comparada com estas capturas, com tolerância de 0,5%.
+
+As capturas desta pasta saíram da corrida 49642680924 do laboratório (commit 46af5ba0, ramo
+`claude/checkin-tela6-acerto`): 390 × 770 e 1120 × 506. Na mesma corrida a t2487 passou a 390 e a 1280.
