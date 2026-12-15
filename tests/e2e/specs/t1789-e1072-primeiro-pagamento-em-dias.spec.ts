@@ -179,7 +179,11 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     const valores = page.getByTestId("fechamento-proposta");
     await expect(valores).toContainText(String(antiga!.numero), { timeout: 20_000 });
     await expect(valores).not.toContainText(String(nova.numero));
-    await expect(page.locator(`[data-testid="fecho-linha"][data-chave="A:${ids.proposta}"]`)).toHaveAttribute("data-atual", "sim");
+    // ASSERÇÃO ALTERADA (pilha F: E1472 (7), Gerente — o Fechamento mostra a lista OU o detalhe, nunca empilhados): com o
+    // `?c=` aberto não há lista por cima do assistente (nenhuma linha "atual"); com dois fechamentos, o caminho de volta à
+    // lista fica à vista. O detalhe é o da estadia anterior pelos valores acima.
+    await expect(page.locator('[data-testid="fecho-linha"]')).toHaveCount(0);
+    await expect(page.getByTestId("fechamento-ver-lista")).toBeVisible();
 
     // O mesmo caminho do caso 3 até à etapa do contrato (a identidade pode já estar verificada pelo caso 3).
     const verificar = page.getByRole("button", { name: /verificar identidade/i });
