@@ -16,6 +16,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
+// Um nome por destino (nota do Gerente, 15/12). As telas 10, 12 e 13 são secções da Conta: a faixa lê o nome delas
+// do src/lib/conta/secoes.ts (tituloDaSecaoDaConta, FZ-1). A tela 5 fica fora da Conta e lê a constante dela.
+import { TITULO_MINHAS_VERIFICACOES } from "./verificacoes/minhas-verificacoes.ts";
 
 /**
  * Abas da BARRA INFERIOR. MENUS-5: saem da MESMA lista das abas do topo do computador (config/abas-painel.ts) —
@@ -167,7 +170,7 @@ const TITULOS_APP: [RegExp, string][] = [
   // tituloDaSecaoDaConta abaixo, antes desta lista. Aqui ficam só as subtelas e o resto da Conta.
   [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
   [/^\/dashboard\/conta/, "Conta"],
-  [/^\/dashboard\/verificacoes/, "As minhas verificações"], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
+  [/^\/dashboard\/verificacoes/, TITULO_MINHAS_VERIFICACOES], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
   [/^\/dashboard\/verificacao/, "Verificação"],
   [/^\/dashboard\/ferramentas/, "Ferramentas"],
   [/^\/dashboard\/assinatura/, "Plano"],
