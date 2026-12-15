@@ -13,6 +13,24 @@
 import { PROGRAMA_INDICACAO } from "../lib/flags.ts";
 import { FERRAMENTAS_DONO, type FerramentaDoDono } from "./ferramentas-dono.ts";
 
+/**
+ * E1487 (v3.1 do coordenador, 14/12, "Definindo o destino dos itens do menu"): os nomes dos grupos do MENU ÚNICO (o
+ * painel da direita, o mesmo no celular e no computador). É a lista única destes nomes: o menu (lib/menu-unico) lê-os
+ * daqui e nenhum nome de grupo fica escrito na tela. Ordem: Início, os grupos de trabalho dos papéis da conta, Conta,
+ * Ajuda e Sair por fim.
+ */
+export const GRUPOS_DO_MENU = {
+  inicio: "Início",
+  moradia: "Minha moradia",
+  imoveis: "Meus imóveis",
+  dinheiro: "Contratos e dinheiro",
+  mensagensEFerramentas: "Mensagens e Ferramentas",
+  avaliador: "Meu trabalho de avaliador",
+  conta: "Conta",
+  ajuda: "Ajuda",
+  sair: "Sair",
+} as const;
+
 export type IconeMenu =
   | "visao" | "moradia" | "buscar" | "favoritos" | "buscas" | "pedidos" | "candidaturas"
   | "visitas" | "estadias" | "solicitacoes" | "mensagens" | "notificacoes" | "imoveis" | "interessados"
@@ -79,7 +97,7 @@ const ADMIN: ItemDoPapel[] = [{ id: "admin", rotulo: "Painel admin", icone: "adm
 const MORADOR: ItemDoPapel[] = [
   {
     id: "moradia",
-    rotulo: "Minha moradia",
+    rotulo: GRUPOS_DO_MENU.moradia,
     icone: "moradia",
     filhos: [
       { id: "buscar", rotulo: "Buscar imóveis", icone: "buscar", href: "/buscar" },
@@ -120,7 +138,7 @@ const COMUNICACAO: ItemDoPapel[] = [
 const PROPRIETARIO: ItemDoPapel[] = [
   {
     id: "imoveis",
-    rotulo: "Meus imóveis",
+    rotulo: GRUPOS_DO_MENU.imoveis,
     icone: "imoveis",
     filhos: [
       { id: "imoveis-lista", rotulo: "Anúncios", icone: "imoveis", href: "/dashboard/imoveis" },
@@ -190,7 +208,8 @@ export const MENU_POR_PAPEL: SecaoDoPapel[] = [
 /** Botão de entrada para quem nunca anunciou. */
 export const ANUNCIAR: ItemMenu = {
   id: "anunciar",
-  rotulo: "Anunciar meu imóvel",
+  rotulo: "Anuncie o seu imóvel",
   icone: "anunciar",
-  href: "/dashboard/imoveis/novo",
+  // Menu tela 14 (mockup menu-destinos-celular.html): a entrada do Anuncie, que começa o cadastro direto no passo 1.
+  href: "/dashboard/anunciar",
 };

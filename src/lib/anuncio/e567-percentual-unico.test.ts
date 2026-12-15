@@ -34,5 +34,7 @@ test("o '% pronto' do Início diz de qual anúncio é (o nome do rascunho)", () 
   assert.equal(b.pct, 50);
   assert.equal(b.nome, "[TESTE QA] Studio no Santa Mônica");
   assert.match(ler("src/components/painel/inicio-dono.tsx"), /data-testid="inicio-dono-nome"/);
-  assert.match(ler("src/app/(dashboard)/dashboard/inicio-dados.tsx"), /nome: draft\?\.title \?\? null,/);
+  // Asserção alterada (E1425, decisões do Gerente de 14/12/2026: a mesma etiqueta do rascunho sem título em todo o lado): o
+  // nome passa pela regra única (nomeDoRascunho); com título do dono, é o título, como antes. Antes: draft?.title ?? null.
+  assert.match(ler("src/app/(dashboard)/dashboard/inicio-dados.tsx"), /nome: draft \? nomeDoRascunho\(draft\.title, draft\.criadoEm\) : null,/);
 });

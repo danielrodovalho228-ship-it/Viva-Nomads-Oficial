@@ -48,9 +48,9 @@ test.describe("T371 — CONTA-A A6: Notificações (perfil-06)", () => {
       for (const c of ["email", "push", "whatsapp"]) await expect(p.getByTestId(`notif-canal-${c}`)).toHaveAttribute("aria-checked", "true");
       const tela = p.getByTestId("tela-notificacoes");
       await expect(tela).toContainText("Lembretes da estadia");
-      await expect(tela).toContainText("conferência de entrada e de saída");
+      await expect(tela).toContainText("vistoria de entrada e de saída");
       await expect(tela).toContainText("Notificação no celular (push)");
-      await expect(p.getByTestId("notif-salvar")).toHaveText(/Salvar preferências/);
+      await expect(p.getByTestId("notif-salvar")).toHaveText(/Guardar/); // asserção alterada (menu, tela 11): o nome do mockup
       await expect(p.locator("main")).not.toContainText(/check-in|check-out|reserva|viage|acomoda/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await p.screenshot({ path: `${SAIDA}/t371-notificacoes-${w}.png`, fullPage: true });

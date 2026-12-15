@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 /*
   T1457 — C10 (#3341) e C7 (#3350), na main; jornadas apontadas pela Pista QA. Visitante, sem estouro horizontal.
-    1. C10: /seguranca tem, depois dos golpes, a faixa "Desconfie de quem pede pagamento fora da plataforma" com o botão
+    1. C10: /seguranca tem, depois dos golpes, a faixa "Desconfie de quem pede pagamento fora do contrato ou fora da conversa da Viva" com o botão
        "Fale com a Viva" que leva ao atendimento (/ajuda/fale-com-a-viva). 390 e 1280 px.
     2. C7: em /para-proprietarios a 390 × 844, o botão "Anunciar meu imóvel" do banner fica na primeira tela (inteiro dentro
        do viewport) e NADA o cobre (a navegação de baixo não está na frente do centro do botão); a frase da taxa vem depois dele.
@@ -17,7 +17,9 @@ test.describe("T1457 — C10 /seguranca avise a Viva; C7 botão na dobra", () =>
       expect(r?.status() ?? 0).toBeLessThan(400);
       const faixa = page.getByTestId("seguranca-avise");
       await expect(faixa).toBeVisible({ timeout: 30_000 });
-      await expect(faixa).toContainText("Desconfie de quem pede pagamento fora da plataforma");
+      // Asserção alterada (aditamento do Gerente de 12/12/2026, auditoria do Astra): antes "…pagamento fora da plataforma" (o pagamento direto ao proprietário é o normal).
+      await expect(faixa).toContainText("Desconfie de quem pede pagamento fora do contrato ou fora da conversa da Viva");
+      await expect(faixa).not.toContainText("fora da plataforma");
       const botao = page.getByTestId("seguranca-fale-com-a-viva");
       await expect(botao).toHaveText("Fale com a Viva");
       expect(await botao.getAttribute("href")).toMatch(/\/ajuda\/fale-com-a-viva/);

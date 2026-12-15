@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/notifications/email";
 import { consumirLimite, ipHash, HORA } from "@/lib/limites";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { SITE_URL, SUPORTE_EMAIL } from "@/lib/site";
+import { layoutEmail } from "@/lib/notifications/modelo-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pushParaCeo } from "@/lib/notifications/push-admins";
 import { validarLead, gravarLead } from "@/lib/empresas-lead";
@@ -51,9 +52,13 @@ export async function POST(request: Request) {
     interno: true,
     to,
     subject: `Lead B2B — ${e}`,
-    html: `<h2>Novo contato corporativo</h2><p>${campos
-      .map(([k, v]) => `${esc(k)}: ${esc(v)}`)
-      .join("<br>")}</p>`,
+    // E1416 (Dúvida 3 do #4715): o aviso à equipa na moldura nova; o conteúdo não muda.
+    html: layoutEmail(
+      `<h2>Novo contato corporativo</h2><p>${campos
+        .map(([k, v]) => `${esc(k)}: ${esc(v)}`)
+        .join("<br>")}</p>`,
+      { siteUrl: SITE_URL },
+    ),
     text: campos.map(([k, v]) => `${k}: ${v}`).join("\n"),
   });
 

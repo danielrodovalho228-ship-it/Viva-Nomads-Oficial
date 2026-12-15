@@ -1,0 +1,34 @@
+4
+
+Início
+
+RG
+Início
+
+Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
+
+Início
+Buscar
+Pedidos
+Mensagens
+2
+Estadia
+RG
+Rui Gestão
+Ver perfil
+Início
+Minha moradia
+Mensagens e Ferramentas
+Área da equipe
+Anuncie o seu imóvel
+Conta
+Pagamentos
+Notificações
+4
+Segurança e verificações
+Dados
+Configurações
+Ajuda
+Sair
+
+0.1.0

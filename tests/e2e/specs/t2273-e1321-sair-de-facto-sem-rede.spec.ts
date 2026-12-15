@@ -57,15 +57,20 @@ test.describe("T2273 — E1321: o Sair à mão termina a sessão de facto, mesmo
     await apagarContas(ids);
   });
 
-  test("casca do painel (computador): Conta ▾ → Sair, sem rede para o Auth → cookie fora, o painel pede a entrada", async ({ browser }) => {
+  // Asserção alterada (E1427, menu único, Daniel 11/12): antes, o menu "Conta ▾" do topo do painel, item Sair. O topo de
+  // abas saiu; o Sair da casca é o último item do ≡ da faixa (o mesmo handleSignOut da casca, sem rede para o Auth).
+  // Asserção alterada (E1427 produção, Gerente 12/12, tela 18 do mapa): o Sair do ≡ abre a confirmação (/dashboard/sair);
+  // o botão "Sair" dela chama o mesmo sairDaCasca, sem rede para o Auth — a mesma prova do cookie fora e da entrada.
+  test("casca do painel (computador): ≡ → Sair, sem rede para o Auth → cookie fora, o painel pede a entrada", async ({ browser }) => {
     const { ctx, page } = await comSessao(browser, { width: 1280, height: 900 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    // A casca do painel (dashboard-shell → handleSignOut): o menu "Conta ▾" do topo, item Sair.
-    const conta = page.locator('header button[aria-haspopup="menu"]').filter({ hasText: "Conta" });
-    await expect(conta).toBeVisible({ timeout: 20_000 });
+    const abrir = page.getByTestId("mu-faixa").getByTestId("mu-abrir-menu");
+    await expect(abrir).toBeVisible({ timeout: 20_000 });
     const cortes = await semRedeParaOAuth(ctx);
-    await conta.click();
-    await page.getByRole("menuitem", { name: /^Sair/ }).click();
+    await abrir.click();
+    await page.getByTestId("mu-painel").getByTestId("mu-sair").click();
+    await expect(page).toHaveURL(/\/dashboard\/sair/, { timeout: 20_000 });
+    await page.getByTestId("sair-confirmar").click();
     await saiuDeFacto(ctx, page, "casca do painel");
     expect(cortes.n, "a revogação no servidor foi tentada (e cortada)").toBeGreaterThan(0);
     await ctx.close();

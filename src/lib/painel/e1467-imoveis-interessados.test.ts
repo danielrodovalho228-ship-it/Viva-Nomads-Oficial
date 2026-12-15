@@ -94,3 +94,12 @@ test("J6: Interessados — um estado só por pessoa; a identidade só quando est
   }
   assert.equal((s.match(/data-testid="candidato-estado"/g) ?? []).length, 1);
 });
+
+test("J3b: o 'Ver o anúncio' do cartão é secundário — o primário da tela é o 'Novo anúncio' (T262, um primário por tela)", () => {
+  // E1427 (lab-critico, cabeça 8aba8c38): com o botão no padrão (primário) a T262 achou dois primários em
+  // /dashboard/imoveis ("Novo anúncio | Ver o anúncio"), e um por cartão com mais anúncios. Segue o "Continuar editando".
+  const s = fonte(CLIENTE);
+  const botao = s.match(/<ButtonLink[^>]*data-testid="meu-anuncio-ver"[^>]*>/)?.[0] ?? "";
+  assert.ok(botao, "o botão do cartão publicado existe");
+  assert.match(botao, /variant="secondary"/);
+});

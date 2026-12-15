@@ -38,7 +38,10 @@ test("seções de dono só para quem já anunciou; quem nunca anunciou não vê 
   // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): Ganhos entra no menu — o mesmo caminho da subaba.
   // ASSERÇÃO ALTERADA (E1471 F1): Ganhos e Recibos e notas moram no grupo Ferramentas (a fonte única), uma entrada cada.
   assert.deepEqual(contratos, ["Contratos & blocos", "Caução e garantias"]);
-  assert.equal(ANUNCIAR.href, "/dashboard/imoveis/novo");
+  // Asserção alterada (menu tela 14, mockup menu-destinos-celular.html aprovado pelo Daniel, 12/12/2026): o item do menu
+  // leva à entrada do Anuncie, que começa o cadastro direto no passo 1; o rótulo é o do mockup (os botões "Anunciar meu
+  // imóvel" do site seguem no cadastro, L-072).
+  assert.deepEqual([ANUNCIAR.rotulo, ANUNCIAR.href], ["Anuncie o seu imóvel", "/dashboard/anunciar"]);
 });
 
 test("ADMIN-1: em /dashboard o admin vê UM item 'Painel admin' (a barra do admin mora em menu-admin.ts)", () => {

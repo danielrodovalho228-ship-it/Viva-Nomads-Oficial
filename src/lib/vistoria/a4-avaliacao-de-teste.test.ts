@@ -29,7 +29,8 @@ test("A4: os três passos da avaliação de teste, à letra (aprovados pelo coor
     [
       "Depois da aprovação, a Viva marca a sua avaliação de teste num imóvel de teste.",
       "Você faz a avaliação pelo checklist da Viva e emite o laudo pelo modelo da Viva, como numa avaliação real.",
-      "A Viva revisa a avaliação. Depois da revisão, com a identidade verificada, você fica ativo e aparece na lista de avaliadores da sua cidade.",
+      // Asserção alterada (aditamento do Gerente de 12/12/2026, auditoria do Astra): "com a identidade verificada" ganha "(a verificação está em preparação)".
+      "A Viva revisa a avaliação. Depois da revisão, com a identidade verificada (a verificação está em preparação), você fica ativo e aparece na lista de avaliadores da sua cidade.",
     ],
   );
 });

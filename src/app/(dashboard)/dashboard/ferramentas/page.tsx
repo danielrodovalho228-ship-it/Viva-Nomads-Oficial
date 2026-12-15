@@ -55,7 +55,7 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
 
 /** O resto do painel do dono que não é ferramenta do conjunto: continua alcançável daqui (links, sem grade). */
 const TAMBEM: Ferramenta[] = [
-  { href: "/dashboard/imoveis", titulo: "Desempenho do anúncio", texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.", icone: TrendingUp },
+  { href: "/dashboard/imoveis", titulo: "Desempenho do anúncio", texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Anúncios.", icone: TrendingUp },
   { href: "/dashboard/orcamentos", titulo: "Orçamentos", texto: "Monte e envie propostas numeradas para os interessados.", icone: FileText },
   { href: "/dashboard/fechamento", titulo: "Fechamento", texto: "Verificação, garantia, serviços e contrato — em um fluxo só.", icone: FileSignature },
   { href: "/dashboard/contratos", titulo: "Contratos & blocos", texto: "Acompanhe os blocos e registre os recebimentos que você declara.", icone: Receipt },

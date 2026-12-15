@@ -1,7 +1,6 @@
-import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
-import { AppHeader } from "@/components/app/app-header";
+import { CabecalhoPublico } from "@/components/menu-unico/cabecalho-publico";
 import { AvisoTestes } from "@/components/layout/aviso-testes";
 import { PRE_LANCAMENTO } from "@/lib/flags";
 import { RastroPublico } from "@/components/layout/rastro-publico";
@@ -14,13 +13,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo principal
       </a>
-      {/* Menu de cima e rodapé: só no site. No app, a casca (abas + cabeçalho curto). */}
-      <div className="web-only contents">
-        {/* Aviso de pré-lançamento (flag PRE_LANCAMENTO, ligada por padrão). */}
-        {PRE_LANCAMENTO && <AvisoTestes />}
-        <Navbar />
-      </div>
-      <AppHeader />
+      {/* E1427: com sessão (a busca incluída), a faixa do menu único, no site e no app. Sem sessão: o menu de cima do site
+          e, no app, o cabeçalho curto. O aviso de pré-lançamento vale nos dois casos. */}
+      <CabecalhoPublico antesDoSite={PRE_LANCAMENTO ? <AvisoTestes /> : null} />
       {/* Espaço inferior no mobile para a barra de abas não cobrir o conteúdo. */}
       <main id="conteudo" className="vn-main flex-1 pb-16 md:pb-0">
         {children}
@@ -29,7 +24,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <Footer />
       </div>
       {/* Barra inferior (mundo inquilino) no app/mobile; esconde-se no desktop. */}
-      <MobileTabBar world="tenant" />
+      <MobileTabBar />
     </>
   );
 }

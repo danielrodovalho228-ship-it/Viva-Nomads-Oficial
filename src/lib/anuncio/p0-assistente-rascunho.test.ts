@@ -17,13 +17,14 @@ import { etapaDaUrl } from "../etapas-anuncio.ts";
 const ler = (p: string) => readFileSync(p, "utf8");
 const ID = "73a354cd-a5e8-47e8-8aa3-da8ffd8063eb";
 
-test("rascunho: cada pendência abre o PASSO dela dentro do assistente (fotos → Passo 2, tipo de entrada → Regras)", () => {
-  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.fotos), `/dashboard/imoveis/novo?draft=${ID}&etapa=1`);
-  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.regras), `/dashboard/imoveis/novo?draft=${ID}&etapa=5`);
-  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.endereco), `/dashboard/imoveis/novo?draft=${ID}&etapa=2`);
+test("rascunho: cada pendência abre o PASSO dela dentro do assistente (fotos → Passo 3, tipo de entrada → Regras)", () => {
+  // Asserção alterada (E1436 fatia 1, 11/12): as posições da ordem do E1436.
+  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.fotos), `/dashboard/imoveis/novo?draft=${ID}&etapa=2`);
+  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.regras), `/dashboard/imoveis/novo?draft=${ID}&etapa=4`);
+  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.endereco), `/dashboard/imoveis/novo?draft=${ID}&etapa=1`);
   // O assistente lê o número do passo da URL.
-  assert.equal(etapaDaUrl("1"), ETAPA.fotos);
-  assert.equal(etapaDaUrl("5"), ETAPA.regras);
+  assert.equal(etapaDaUrl("2"), ETAPA.fotos);
+  assert.equal(etapaDaUrl("4"), ETAPA.regras);
   // Sem passo: o assistente retoma no primeiro passo incompleto.
   assert.equal(hrefPassoDoRascunho(ID), `/dashboard/imoveis/novo?draft=${ID}`);
 });

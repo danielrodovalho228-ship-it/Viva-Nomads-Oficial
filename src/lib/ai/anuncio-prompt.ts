@@ -12,7 +12,7 @@ export const IA_LIMITE_DIA = 10;
  * comodidades do Passo 5 vêm de outra análise (Detecção, com limite próprio) e continuam — a mensagem diz isso.
  */
 export function mensagemLimitePreenchimento(limite: number): string {
-  return `Limite de ${limite} preenchimentos automáticos por dia atingido: título, descrição e números ficam para você nas próximas etapas. As comodidades vistas nas fotos continuam aparecendo no Passo 2.`;
+  return `Limite de ${limite} preenchimentos automáticos por dia atingido: título, descrição e números ficam para você nas próximas etapas. As comodidades vistas nas fotos continuam aparecendo no Passo 3.`;
 }
 
 /** Campos SEGUROS enviados ao modelo — sem PII, sem endereço exato, sem contato. */

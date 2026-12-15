@@ -33,11 +33,15 @@ test("t262: nada da barra antiga (Perfil na barra, 'Estadias', Ganhos do dono) n
   assert.doesNotMatch(spec, /nome: "Perfil"/);
 });
 
-// Asserção alterada (E1404, 11/12): o avatar do topo saiu do celular; a Conta que a spec procura é a aba da barra de baixo,
-// que sai da mesma fonte (abaDaConta em src/lib/nav-mobile.ts).
-test("t262: a aba Conta que a spec procura existe na barra de baixo", () => {
-  const nav = readFileSync("src/lib/nav-mobile.ts", "utf8");
-  assert.match(nav, /href: "\/dashboard\/conta",\s+label: "Conta"/);
-  assert.ok(spec.includes(`{ nome: "Conta", href: "/dashboard/conta" }`));
-  assert.ok(spec.includes(`const comConta = (nomes: string[]) => [...nomes.map((n) => CURTO[n] ?? n), "Conta"];`));
+// Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) a spec procurava a aba Conta na barra de baixo. A aba
+// saiu: com sessão a barra tem só os 5 botões de trabalho, e a Conta (com o Perfil) é o grupo "conta" do ≡ da faixa.
+test("t262: a spec procura a Conta no ≡ (não na barra de baixo), e as listas da barra são as 5 da fonte única", () => {
+  const menu = readFileSync("src/lib/menu-unico/menu-unico.ts", "utf8");
+  // ASSERÇÃO ALTERADA (E1487, v3.1): o nome do grupo vem da lista única (GRUPOS_DO_MENU.conta = "Conta").
+  assert.match(menu, /id: "conta",\s+rotulo: G\.conta/);
+  assert.match(readFileSync("src/config/menu-por-papel.ts", "utf8"), /conta: "Conta"/);
+  assert.ok(spec.includes(`await expect(abaConta(page)).toHaveCount(0);`));
+  assert.ok(spec.includes(`const WEB_MORADOR = NOMES_MORADOR;`));
+  assert.ok(!spec.includes(`{ nome: "Conta", href: "/dashboard/conta" }`));
+  assert.ok(!spec.includes(`nome: "Chat"`));
 });

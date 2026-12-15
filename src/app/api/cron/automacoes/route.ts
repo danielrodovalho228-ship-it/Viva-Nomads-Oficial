@@ -42,7 +42,7 @@ import { corpoAutomacao, type DadosAutomacao, type TipoCorpoAutomacao } from "@/
 import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
 import { conferenciasParaFechar, type ConferenciaAberta } from "@/lib/fiscal/fechamento";
-import { congelarAbertasNaAncora, datasDaJanela, horaDeEntrada, janelasDosContratos } from "@/lib/data/janela-conferencia";
+import { congelarAbertasNaAncora, datasDaJanela, horaDeEntrada, horaDeSaida, janelasDosContratos } from "@/lib/data/janela-conferencia";
 import { precalcularTempos } from "@/lib/data/tempos";
 import { automacaoDaEstadia } from "@/lib/automacao/servidor";
 import { rodarEliminacao } from "@/lib/minimizacao/servidor";
@@ -54,6 +54,8 @@ import { lembretesDeBloco } from "@/lib/estadia/lembrete-bloco-servidor";
 import { expirarVisitasVencidas, vesperasDasVisitas } from "@/lib/visitas/avisos-servidor";
 import { acaoDoPasso, emSilencio, linhaOutrosRascunhos, rascunhosPorDono, textoRascunho } from "@/lib/lembretes/regras";
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
+// E1425: o nome do rascunho pela regra única (assunto, texto e a lista dos outros rascunhos do e-mail).
+import { nomeDoRascunho } from "@/lib/anuncio/cartao-rascunho";
 import { checklistAnuncio, prontidaoAnuncio } from "@/lib/anuncio/prontidao";
 import type { DadosDaDecisao } from "@/lib/notifications/regra-push";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
@@ -123,7 +125,7 @@ export async function GET(request: Request) {
   // sobram, o mais recente vai no assunto e no botão e os outros entram na linha "Você também tem…" (e ficam marcados).
   const candidatos = (emSilencio(new Date()) ? [] : (rascunhos ?? []))
     .filter((p) => p.owner_id && avisoAnuncioIncompleto(p.created_at as string, hoje))
-    .map((p) => ({ id: p.id as string, ownerId: p.owner_id as string, titulo: (p.title as string) || "", criadoEm: p.created_at as string, chave: chaveEnvio("anuncio_incompleto", p.id as string, p.owner_id as string, "3") }));
+    .map((p) => ({ id: p.id as string, ownerId: p.owner_id as string, titulo: nomeDoRascunho(p.title as string | null, p.created_at as string), criadoEm: p.created_at as string, chave: chaveEnvio("anuncio_incompleto", p.id as string, p.owner_id as string, "3") }));
   // Chave do dia por dono: uma 2ª rodada no mesmo dia (manual + agendada) não manda outro e-mail de rascunho.
   const chaveDoDia = (ownerId: string) => chaveEnvio("anuncio_incompleto", `dia-${hoje}`, ownerId);
   const jaAvisados = new Set<string>();
@@ -326,8 +328,9 @@ export async function GET(request: Request) {
         // E1089: a linha "Saída" do e-mail é o dia da SAÍDA (o dia seguinte à última noite gravada).
         saida: saidaPeloFim(blocos.map((b) => b.fim).sort().at(-1)) || null,
         // E1230 (ORDENS-DUET 1207 e 1300): a hora do leitor único (as instruções do contrato), sem o recurso do anúncio;
-        // a saída vai sem hora ("horário a combinar com o proprietário").
+        // E1240, fatia 2: a saída com a hora de saída das instruções; sem ela, "horário a combinar com o proprietário".
         horarioEntrada: await horaDeEntrada(admin, c.id as string),
+        horarioSaida: await horaDeSaida(admin, c.id as string),
       };
       const corpo = corpoDaChegada(estadia, instrucoes, true, detalheAutomacao("estadia_instrucoes_liberadas", { imovel, fim: inicio }));
       alvos.push({

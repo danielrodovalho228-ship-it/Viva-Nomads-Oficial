@@ -2,8 +2,9 @@ import { test, expect } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 
 /*
-  Central de Ferramentas (ampliação da ordem 9f3085d8): três grupos (3 + 4 + 4 ferramentas
-  desde o E495, que tirou "Recibos e notas" de Análise & cálculo: a porta única é Contratos), foto do grupo carregada, cards da mesma altura em
+  Central de Ferramentas (ampliação da ordem 9f3085d8): três grupos (4 + 4 + 4 ferramentas
+  desde o E1467, que pôs "Ganhos" em Análise & cálculo; o E495 tinha tirado de lá "Recibos e notas", cuja porta única é
+  Contratos), foto do grupo carregada, cards da mesma altura em
   grade 2×2 (desktop) / 1 coluna (celular), e todo card com link abre uma tela
   real do painel (sem 404 e dentro da casca). Desktop 1440 e mobile 390.
   Asserções alteradas (E1471 F1, mockups aprovados em 12/12): dois grupos da fonte única — Para decidir (2) e Para o dia a
@@ -56,7 +57,7 @@ test("Ferramentas: cada card com link abre uma tela do painel", async ({ page })
     const res = await page.goto(href, { waitUntil: "domcontentloaded" });
     if (res) expect(res.status(), href).toBeLessThan(400);
     expect(new URL(page.url()).pathname, href).toBe(href.split("#")[0]);
-    // PROP-1 (#1337): no computador o dono não tem barra lateral — a casca é o topo com abas (topo-dono).
-    await expect(page.locator('aside nav:visible, [data-testid="topo-dono"]:visible').first(), href).toBeVisible();
+    // PROP-1 (#1337): no computador o dono não tem barra lateral. E1427: a casca é a faixa do menu único (mu-faixa).
+    await expect(page.locator('aside nav:visible, [data-testid="mu-faixa"]:visible').first(), href).toBeVisible();
   }
 });

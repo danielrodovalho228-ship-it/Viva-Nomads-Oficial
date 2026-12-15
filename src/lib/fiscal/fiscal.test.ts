@@ -108,11 +108,13 @@ test("servidor: recibo só depois da confirmação do inquilino; papéis conferi
   assert.match(corpo(ler("lib/fiscal/emitir.ts"), "emitirTermoDevolucao"), /devolvida_integral", "desconto_confirmado"/);
 });
 
-test("download só pelo RLS da pessoa + URL assinada de 10 min; conferência pública com limite de 20/h e sem CPF", () => {
+// ASSERÇÃO ALTERADA (E1460 fatia 5, cadeado 3): a rota lê também as partes (só elas abrem; o admin não) e a ligação
+// passou de 10 min (600 s) a SEGUNDOS_LINK_DOCUMENTO (60 s). Antes: select("pdf_path") e createSignedUrl(pdfPath, 600.
+test("download só pelo RLS da pessoa e só para as partes + URL assinada curta; conferência pública com limite de 20/h e sem CPF", () => {
   const rota = ler("app/api/documentos/[id]/route.ts");
-  assert.match(rota, /supabase\.from\("documentos_fiscais"\)\.select\("pdf_path"\)/);
+  assert.match(rota, /supabase\.from\("documentos_fiscais"\)\.select\("pdf_path, owner_id, tenant_id"\)/);
   assert.doesNotMatch(rota, /createAdminClient/);
-  assert.match(ler("lib/fiscal/emitir.ts"), /createSignedUrl\(pdfPath, 600/);
+  assert.match(ler("lib/fiscal/emitir.ts"), /createSignedUrl\(pdfPath, SEGUNDOS_LINK_DOCUMENTO/);
   const conferir = ler("app/(public)/conferir/[codigo]/page.tsx");
   assert.match(conferir, /LIMITE_HORA = 20/);
   assert.match(conferir, /rpc\("conferir_documento"/);
