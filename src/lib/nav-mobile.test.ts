@@ -124,7 +124,9 @@ test("a barra decide o papel pela regra única (admin sem barra) e desenha a bar
   // ASSERÇÃO ALTERADA (E1488, coordenador 14/12): a lista e a aba acesa passaram de mobile-tab-bar.tsx para o hook
   // partilhado com a faixa do computador (use-barra-do-papel.ts); a regra é a mesma, lida nos dois ficheiros.
   const f = readFileSync(new URL("../components/layout/mobile-tab-bar.tsx", import.meta.url), "utf8") + readFileSync(new URL("../components/layout/use-barra-do-papel.ts", import.meta.url), "utf8");
-  assert.match(f, /papelDaBarra\(\{ admin: user\?\.role === "admin"/);
+  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): a regra única passou a ser a da CONTA
+  // (papelDasAbasDaConta, em abas-painel.ts), sem o modo. Antes: papelDaBarra({ admin: user?.role === "admin", modo, … }).
+  assert.match(f, /papelDasAbasDaConta\(\{ admin: user\?\.role === "admin"/);
   assert.match(f, /if \(!papel \|\| tabs\.length === 0\) return null;/);
   // Asserção alterada (E1427, menu único): a barra é a das capturas aprovadas (BarraMenuUnico): a borda de cima a separa
   // da página, como no mockup — sem a sombra flutuante — e as colunas são iguais (grid auto-cols-fr). Antes: shadow-flutuante
