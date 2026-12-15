@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2496 — Defeito 1 da prova ao vivo do Gerente (15/12): a matrícula no editor do anúncio.
+  T9601 — Defeito 1 da prova ao vivo do Gerente (15/12): a matrícula no editor do anúncio.
   Ao vivo (chave MATRICULA_OBRIGATORIA desligada), o editor de um rascunho não dizia "matrícula" em lado nenhum. Agora,
   com a chave desligada, a matrícula aparece como melhoria ("Para melhorar (opcional)"), não barra o Publicar e leva à
   etapa Documentos do assistente, naquele anúncio. 390 e 1280. Só no laboratório, com a chave desligada (o padrão).
@@ -11,7 +11,7 @@ const senha = novaSenha();
 const sufixo = novoSufixo();
 const contas: string[] = [];
 
-test.describe("T2496 — a matrícula no editor, com a chave desligada", () => {
+test.describe("T9601 — a matrícula no editor, com a chave desligada", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.skip(process.env.NEXT_PUBLIC_MATRICULA_OBRIGATORIA === "on", "Prova a chave desligada, como ao vivo.");
   test.describe.configure({ mode: "serial", timeout: 120_000 });
