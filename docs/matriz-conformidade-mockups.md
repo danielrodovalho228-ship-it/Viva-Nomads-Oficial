@@ -2471,3 +2471,10 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - o `lab-critico` está vermelho por uma t2157 instável (falha e passa na repetição, fora do diff).
   - Falta trazer a `main` e correr de novo.
 - **Segue:** DU-3 para decisão. A lista corrida no ecrã fica NÃO PROVADA.
+
+### #4816 em `586b24d9e`: PRONTO (comentário 7751535779)
+- Junta a `main` (`8eaec0dd2`) sem conflitos. Os ficheiros do E1500 estão idênticos aos da cura `c20a0738e`.
+- **CI:** `verify`, `lab-critico` (t2376 8 ✓; a t2157 passou à primeira) e Vercel estão verdes. A E2E da prévia dá ❌ só em t40 e t8, que são da `main`.
+- **Travas e mutantes:** as travas mais os guardas dão 27/27, e os mutantes V1 a V5 morrem.
+- **Ecrã:** destaque forest ou red-700 a 390 e a 1280, que se mantém com o ponteiro por cima.
+- **Seguem:** DU-3 para decisão; a lista corrida no ecrã fica NÃO PROVADA.
