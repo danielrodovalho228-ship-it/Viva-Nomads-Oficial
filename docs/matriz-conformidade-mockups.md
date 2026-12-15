@@ -2483,3 +2483,17 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **LC-3:** o `t2513` usa a conta partilhada `proprietario`, acaba em modo morador e não repõe o papel (não tem `afterEach`). Daí vêm as falhas t40:13 e t8 em todas as E2E da prévia desde as 16:4x de 15/12 (diagnóstico 7751216726).
 - **Autocrítica:** atribuí essas falhas à `main` ou ao ambiente em cinco vereditos (#4811, #4815, #4817, #4816). A partir de agora, cada mordida confere se as specs com sessão repõem o estado das contas partilhadas.
 - **Para o Gerente:** repor a conta `proprietario` na base das prévias. Não lhe toco.
+
+### #4813 em `ecc9bb85f`: PRONTO de conformidade (comentário 7753061473)
+- **Cabeça:** é a actual. O pedido falava de `89eee909a`; a `ecc9bb85f` só muda a fixture da reposição.
+- **LC-3 curado:**
+  - o t2513 e o t2514 repõem a conta `proprietario` num `afterEach`, com a prova do Início do dono;
+  - a trava `conta-partilhada-proprietario` mata os mutantes R1 e R3;
+  - o R2 (a reposição sem a prova) sobrevive (LC-3c, menor).
+- **CI:**
+  - `verify` ✅;
+  - `lab-critico` ✅ 151 passed, 0 repetições;
+  - E2E da prévia ✅ 56 passed, 0 repetições, com a t40 e a t8 verdes.
+- **Junção com a `main`:** os unitários dão 58/58 e a t2512 dá 8 passed localmente. O seletor cabe no painel a 360, 390 e 1280.
+- **PS-1 (menor):** o t2513 oscilou em paralelo na `89eee909a`. Sugestão: marcá-lo como `serial` ou `@processo-proprio`.
+- **Bloqueios de fusão:** a D-1 com o #4815, e as decisões SM-1, SM-2, SM-4 e SM-5.
