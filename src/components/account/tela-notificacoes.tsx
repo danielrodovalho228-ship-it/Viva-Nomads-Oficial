@@ -91,11 +91,8 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
 
   return (
     <div className="grid gap-4" aria-busy={carregando || undefined} data-testid={carregando ? "tela-notificacoes-carregando" : "tela-notificacoes"}>
-      {/* Menu, tela 11 (mockup menu-destinos-celular): os canais primeiro, depois os temas, o silêncio e um só Guardar. */}
-      <section className="rounded-xl border border-line bg-white px-4 pt-3 sm:px-6" aria-labelledby="notif-canais-titulo">
-        <h2 id="notif-canais-titulo" className={cn("font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.cartao)}>
-          Canais
-        </h2>
+      {/* Menu, tela 11 (mockup menu-destinos-celular): um só cartão, os canais primeiro e depois os temas (cura CD-8). */}
+      <section className="rounded-xl border border-line bg-white px-4 sm:px-6" aria-label="Canais e tipos de aviso" data-testid="notif-preferencias">
         <ul className="divide-y divide-divisor">
           {CANAIS_AVISO.map((c) => (
             <Linha key={c.canal} titulo={c.titulo} texto={c.texto} extra={c.canal === "whatsapp" && !temCelular ? (
@@ -109,11 +106,6 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
               {canais ? <Switch checked={canais[c.canal] && !(c.canal === "whatsapp" && !temCelular)} disabled={c.canal === "whatsapp" && !temCelular} onChange={(v) => setCanaisUi({ ...canais, [c.canal]: v })} label={c.titulo} testId={`notif-canal-${c.canal}`} /> : trilho}
             </Linha>
           ))}
-        </ul>
-      </section>
-
-      <section className="rounded-xl border border-line bg-white px-4 sm:px-6" aria-label="Tipos de aviso">
-        <ul className="divide-y divide-divisor">
           {TIPOS_AVISO.map((t) => (
             <Linha key={t.categoria} titulo={t.titulo} texto={t.texto}>
               {tipos ? <Switch checked={tipos[t.categoria]} onChange={(v) => setTipos({ ...tipos, [t.categoria]: v })} label={t.titulo} testId={`notif-tipo-${t.categoria}`} /> : trilho}
@@ -121,15 +113,16 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
           ))}
         </ul>
       </section>
-      <p className={cn("px-1", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>Decisões que dependem de você e avisos de segurança chegam sempre.</p>
 
-      {/* Minha conta F3 (mockup minha-conta, tela 5): o horário de silêncio, da regra única — informação, sem interruptor. */}
-      <section className="rounded-xl border border-line bg-white px-4 py-3 sm:px-6" aria-labelledby="notif-silencio-titulo" data-testid="notif-silencio">
-        <h2 id="notif-silencio-titulo" className={cn("font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.cartao)}>
+      {/* Minha conta F3 (mockup minha-conta, tela 5): o horário de silêncio, da regra única — informação, sem interruptor.
+          Cura CD-8: a nota curta do mockup debaixo do cartão, sem cartão próprio; o título fica para o leitor de tela. */}
+      <section className="px-1" aria-labelledby="notif-silencio-titulo" data-testid="notif-silencio">
+        <h2 id="notif-silencio-titulo" className="sr-only">
           {HORARIO_SILENCIO.titulo}
         </h2>
-        <p className={cn("mt-1", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{HORARIO_SILENCIO.texto}</p>
-        <p className={cn("mt-1", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>{HORARIO_SILENCIO.nota}</p>
+        <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.texto)}>
+          Decisões que dependem de você e avisos de segurança chegam sempre. {HORARIO_SILENCIO.texto} {HORARIO_SILENCIO.nota}
+        </p>
       </section>
 
       {/* Um só Guardar, no fim, como no mockup: grava os canais e os temas de uma vez. */}

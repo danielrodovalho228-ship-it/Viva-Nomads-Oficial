@@ -49,5 +49,6 @@ test("a tela grava as duas preferências num só 'Guardar' e não liga envio", (
   assert.match(acoes, /updateUser\(\{ data: \{ notif_push: c\.push \} \}\)/);
   // E176 (parte 2): a página única de Notificações (a do sino) mostra o mockup perfil-06 na casca da Conta.
   const pagina = ler("src/app/(dashboard)/dashboard/notificacoes/page.tsx");
-  assert.match(pagina, /<CascaConta ativo="notificacoes">\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
+  // Asserção alterada (cura CD-1 da Pista 4, tela 11): a cabeça do mockup (cabecaDoMenu).
+  assert.match(pagina, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
 });

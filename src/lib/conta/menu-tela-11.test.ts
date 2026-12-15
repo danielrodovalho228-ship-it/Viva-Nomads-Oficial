@@ -21,8 +21,9 @@ const pos = (s: string) => {
 };
 
 test("NT-1: a ordem do mockup — os canais, os temas, o silêncio e o Guardar, antes do 'Neste aparelho'", () => {
-  const canais = pos('aria-labelledby="notif-canais-titulo"');
-  const tipos = pos('aria-label="Tipos de aviso"');
+  // Asserção alterada (cura CD-8 da Pista 4): os canais e os temas no MESMO cartão, os canais primeiro.
+  const canais = pos("CANAIS_AVISO.map(");
+  const tipos = pos("TIPOS_AVISO.map(");
   const silencio = pos('data-testid="notif-silencio"');
   const guardar = pos('data-testid="notif-salvar"');
   const aparelho = pos('data-testid="notif-neste-aparelho"');
@@ -60,9 +61,9 @@ test("NT-4: a letra e as tintas do mockup nas linhas e nos títulos dos cartões
   assert.match(linha, /COR_DO_FIM\.tinta/);
   assert.match(linha, /COR_DO_FIM\.apoio/);
   assert.doesNotMatch(linha, /text-lg|text-sm/);
-  // Os cartões como os do mockup: borda e cantos de 12 px.
-  assert.equal(TELA.match(/rounded-xl border border-line bg-white/g)?.length, 5);
-  assert.match(TELA, /id="notif-canais-titulo" className=\{cn\("font-semibold", COR_DO_FIM\.tinta, LETRA_DO_FIM\.cartao\)\}/);
+  // Asserção alterada (cura CD-8 da Pista 4): os cartões como os do mockup (borda e cantos de 12 px) são três — o das
+  // preferências (canais e temas), o "Neste aparelho" e o da equipe; o silêncio é a nota curta, sem cartão.
+  assert.equal(TELA.match(/rounded-xl border border-line bg-white/g)?.length, 3);
 });
 
 test("NT-5: os textos do mockup que não são verdade hoje não entram", () => {
@@ -72,4 +73,30 @@ test("NT-5: os textos do mockup que não são verdade hoje não entram", () => {
   // A dica do e-mail continua a aprovada (E1161), à letra.
   assert.equal(CANAIS_AVISO.find((c) => c.canal === "email")!.texto, DICA_EMAIL);
   assert.doesNotMatch(TELA + textos, /\b(tu|teu|tua|teus|tuas|podes|recebes)\b/i);
+});
+
+// Curas do veredito da Pista 4 (comentário 7717580863, cabeça 9599f5e68f): CD-1 e CD-8.
+test("NT-6 (CD-8): um só cartão com as linhas, sem o título 'Canais'; o silêncio é a nota curta debaixo dele", () => {
+  const i = pos('data-testid="notif-preferencias"');
+  const cartao = TELA.slice(TELA.lastIndexOf("<section", i), TELA.indexOf("</section>", i));
+  assert.match(cartao, /CANAIS_AVISO\.map\(/);
+  assert.match(cartao, /TIPOS_AVISO\.map\(/);
+  assert.equal(cartao.match(/<ul\b/g)?.length, 1, "uma lista só");
+  assert.doesNotMatch(TELA, />\s*Canais\s*</);
+  assert.doesNotMatch(TELA, /notif-canais-titulo/);
+  // A nota: sem cartão, o título só para o leitor de tela, um parágrafo na letra de apoio do mockup.
+  const j = pos('data-testid="notif-silencio"');
+  const nota = TELA.slice(TELA.lastIndexOf("<section", j), TELA.indexOf("</section>", j));
+  assert.doesNotMatch(nota, /rounded-xl|border/);
+  assert.match(nota, /<h2 id="notif-silencio-titulo" className="sr-only">/);
+  assert.equal(nota.match(/<p\b/g)?.length, 1);
+  assert.match(nota, /<p className=\{cn\(COR_DO_FIM\.apoio, LETRA_DO_FIM\.texto\)\}>/);
+  // A frase solta de antes entra na nota (já não fica sozinha entre os cartões).
+  assert.equal(TELA.match(/Decisões que dependem de você e avisos de segurança chegam sempre\./g)?.length, 1);
+  assert.ok(nota.includes("Decisões que dependem de você e avisos de segurança chegam sempre."));
+});
+
+test("NT-7 (CD-1): a cabeça do mockup na rota (cabecaDoMenu)", () => {
+  const rota = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/notificacoes/page.tsx"));
+  assert.match(rota, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
 });
