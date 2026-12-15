@@ -6,7 +6,7 @@
   (CND … v2) com motivo. Sempre registra quem não respondeu.
 */
 
-import { janelaEncerrada, type EntradaDoContrato } from "../conferencia.ts";
+import { janelaEncerrada, ladoQueCaptura, ladoQueConfirma, type EntradaDoContrato } from "../conferencia.ts";
 import { CHAVES_CONFORTO } from "../../config/conforto-minimo.ts";
 import { CHAVE_RUIDO_CONFERENCIA, CHAVES_NIVEL } from "../../config/niveis.ts";
 
@@ -21,6 +21,11 @@ export interface EstadoParaFechar {
   conferenciaId: string;
   contrato: string;
   tipo: "entrada" | "saida";
+  /**
+   * Check-in, tela 5 (0421): só "item_a_item" entra aqui. Ausente = a Opção B (o registo inteiro), como antes.
+   * Decide quem fica "Sem resposta" (semResposta); o texto do hash não o escreve.
+   */
+  regime?: "item_a_item";
   /** precisaReparo (Prompt 38): só entra no texto quando marcado — o conteúdo de quem não marcou não muda. */
   itens: { id?: string; parte: ParteFechamento; comodo: string; descricao: string; fotoPath: string | null; criadoEm: string; precisaReparo?: boolean }[];
   respostas: { parte: ParteFechamento; decisao: string; motivo: string | null; decididoEm: string }[];
@@ -46,7 +51,15 @@ export const ROTULO_FECHAMENTO: Record<MotivoFechamento, string> = {
 };
 
 /** Quem não respondeu (fica registrado no fechamento). */
-export function semResposta(e: Pick<EstadoParaFechar, "respostas">): ParteFechamento[] {
+export function semResposta(e: Pick<EstadoParaFechar, "respostas"> & Partial<Pick<EstadoParaFechar, "regime" | "tipo" | "itens" | "itemRespostas">>): ParteFechamento[] {
+  // Check-in, tela 5 (Pista 3, mordida do #4812): no item a item só o lado que confere responde, e falta-lhe a resposta
+  // enquanto houver item do lado que captura sem resposta. Quem captura regista, não responde.
+  if (e.regime === "item_a_item" && e.tipo) {
+    const captura = ladoQueCaptura(e.tipo);
+    const respondidos = new Set((e.itemRespostas ?? []).map((r) => r.itemId));
+    const falta = (e.itens ?? []).some((i) => i.parte === captura && !(i.id && respondidos.has(i.id)));
+    return falta ? [ladoQueConfirma(e.tipo)] : [];
+  }
   const responderam = new Set(e.respostas.map((r) => r.parte));
   return (["proprietario", "inquilino"] as const).filter((p) => !responderam.has(p));
 }

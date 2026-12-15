@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
+import { cobrarCascaSemLateral, itemAtualNoMenu } from "../fixtures/menu-unico";
 
 /*
   T568 — E176-IMPL parte 2 (mesma especificação aprovada): "Notificações" é uma página só (a do sino, na casca da
@@ -20,14 +21,21 @@ test.describe("T568 — E176 parte 2: Conta", () => {
       await expect(page.locator("h1:visible")).toHaveText("Notificações");
       await expect(page.getByTestId("notif-salvar")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("notificacoes-avisos")).toBeVisible();
-      if (w === 1280) await expect(page.getByTestId("conta-menu-notificacoes")).toHaveAttribute("aria-current", "page");
+      // Asserção alterada (cura da casca da Conta, SEQ-1): antes, a 1280, o item Notificações ativo no menu lateral; agora,
+      // sem menu lateral, e o menu único aberto marca as Notificações (a folha da Conta).
+      if (w === 1280) {
+        await cobrarCascaSemLateral(page, "notificacoes");
+        expect(await itemAtualNoMenu(page)).toBe("/dashboard/notificacoes");
+      }
       await page.screenshot({ path: `${SAIDA}/t568-notificacoes-${w}.png`, fullPage: true });
 
       await page.goto("/dashboard/conta/seguranca", { waitUntil: "domcontentloaded" });
       await expect(page.locator("h1:visible")).toHaveText("Segurança e verificações", { timeout: 30_000 });
+      // Asserção alterada (cura da casca da Conta, SEQ-1): antes, Segurança ativa e Privacidade não, no menu lateral; agora
+      // a casca diz Segurança (não Privacidade), sem menu lateral.
       if (w === 1280) {
-        await expect(page.getByTestId("conta-menu-seguranca")).toHaveAttribute("aria-current", "page");
-        await expect(page.getByTestId("conta-menu-privacidade")).not.toHaveAttribute("aria-current", "page");
+        await cobrarCascaSemLateral(page, "seguranca");
+        await expect(page.locator("[data-conta-casca]")).not.toHaveAttribute("data-secao", "privacidade");
       }
       await page.screenshot({ path: `${SAIDA}/t568-seguranca-${w}.png` });
 

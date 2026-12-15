@@ -38,6 +38,7 @@ import { instrucoesEfetivas, instrucoesLiberadas, instrucoesParaEditar, instruco
 import { blocoIniciado, linhaDoHistorico, mesesNaoIniciados, type BlocoAtual, type MudancasAditivo } from "@/lib/estadia/aditivo";
 import { cartaoAChegar, type CartaoAChegar } from "@/lib/painel/estadia-a-chegar";
 import { caucaoDoChecklist, estadoCaucao as estadoCaucaoUnico } from "@/lib/caucao-estado";
+import { pixMoradorAtivo } from "@/lib/flags";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -271,6 +272,8 @@ export function checklistDoContrato(
       primeiroPagamento: primeiroPagamentoConfirmado(pagamentos),
       // E1068: o estado do meio (registrado pelo proprietário, à espera do morador), das mesmas fontes do confirmado.
       primeiroPagamentoRegistrado: primeiroPagamentoRegistrado(pagamentos),
+      // Defeito 2 da prova ao vivo (15/12): a entrada do Pix do morador, só com a chave ligada (desligada = nada muda).
+      pixHref: pixMoradorAtivo() ? `/dashboard/estadia/${c.id}/pagar` : undefined,
       caucao: caucaoDoChecklist(estadoCaucaoUnico(entradaCaucao)),
       caucaoRegistrada: estadoCaucaoUnico(entradaCaucao).chave === "aguardando_confirmacao",
       conferencia: { estado: o.conferencia ? estadoConferencia(o.conferencia) : null, prazo: o.prazoConferencia },
