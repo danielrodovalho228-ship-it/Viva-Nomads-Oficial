@@ -4,7 +4,8 @@
   (profiles.papel_ativo). Desde então o /dashboard dessa conta mostra o Início do morador em TODAS as prévias e o
   t40:13 e o t8 (T-RASC-2, -6, -4) não acham o inicio-dono-principal. scripts/teste/repor-papel-proprietario.mjs
   põe a conta de volta no modo proprietário (papel_ativo = proprietario, preferred_mode = owner).
-  Cercas: só o banco de TESTE (trava da semente), só uma conta is_teste de proprietário, só estas duas colunas.
+  Cercas: só o banco de TESTE (trava da semente), só a conta de TESTES_PROPRIETARIO_EMAIL, de proprietário, só estas
+  duas colunas. (A conta do E2E da prévia não tem is_teste: a 1.ª corrida, 49665514168, recusou-a por isso.)
   Idempotente: já no modo proprietário, nada escreve.
   Roda: node --test tests/teste/ordem-repor-papel-proprietario.test.ts
 */
@@ -20,7 +21,7 @@ const ENV_OK = {
   TESTE_SENHA: "uma-senha-de-teste-com-16+",
   TESTES_PROPRIETARIO_EMAIL: "dono@teste.vivanomads.test",
 };
-const conta = (o: Record<string, unknown> = {}) => ({ id: "p-1", role: "owner", is_teste: true, papel_ativo: "morador", preferred_mode: "tenant", ...o });
+const conta = (o: Record<string, unknown> = {}) => ({ id: "p-1", role: "owner", papel_ativo: "morador", preferred_mode: "tenant", ...o });
 
 test("o papel reposto é o do proprietário, nas duas colunas que o Início lê", () => {
   assert.deepEqual(PAPEL_DO_PROPRIETARIO, { papel_ativo: "proprietario", preferred_mode: "owner" });
@@ -36,10 +37,8 @@ test("R2 idempotente: já no modo proprietário, nada", () => {
   assert.deepEqual(planoDoPapel(conta({ papel_ativo: "proprietario", preferred_mode: "owner" })), { acao: "nada" });
 });
 
-test("R3 recusas: conta inexistente, que não é de teste, ou que não é de proprietário", () => {
+test("R3 recusas: conta inexistente ou que não é de proprietário", () => {
   assert.equal(planoDoPapel(null).acao, "erro");
-  assert.match(String(planoDoPapel(conta({ is_teste: false })).motivo), /teste/);
-  assert.match(String(planoDoPapel(conta({ is_teste: null })).motivo), /teste/);
   assert.match(String(planoDoPapel(conta({ role: "tenant" })).motivo), /proprietário/);
   assert.match(String(planoDoPapel(conta({ role: "admin" })).motivo), /proprietário/);
 });
@@ -75,10 +74,10 @@ test("R5 pelo porto: repõe uma vez, nada na segunda, e lança nas recusas sem e
   const b = portoFalso(conta({ papel_ativo: "proprietario", preferred_mode: "owner" }));
   assert.equal(await reporPapelProprietario(b.porto, "dono@teste.vivanomads.test"), "ja-estava");
   assert.deepEqual(b.escritas, []);
-  const c = portoFalso(conta({ is_teste: false }));
-  await assert.rejects(reporPapelProprietario(c.porto, "dono@teste.vivanomads.test"), /teste/);
+  const c = portoFalso(conta({ role: "tenant" }));
+  await assert.rejects(reporPapelProprietario(c.porto, "dono@teste.vivanomads.test"), /proprietário/);
   assert.deepEqual(c.escritas, []);
-  // A escrita que não toca exatamente uma linha (a cerca is_teste no update) é falha, não "reposto".
+  // A escrita que não toca exatamente uma linha (a cerca role = owner no update) é falha, não "reposto".
   const d = portoFalso(conta());
   d.porto.actualizar = async () => 0;
   await assert.rejects(reporPapelProprietario(d.porto, "dono@teste.vivanomads.test"), /0 linhas/);

@@ -7,7 +7,9 @@
   acham o inicio-dono-principal. Este passo põe a conta de volta no modo proprietário.
 
   Cercas: só o banco de TESTE_SUPABASE_URL (a trava da semente: nunca o de produção); só a conta de
-  TESTES_PROPRIETARIO_EMAIL, e só se for is_teste e de proprietário; só papel_ativo e preferred_mode, nada mais.
+  TESTES_PROPRIETARIO_EMAIL, e só se for de proprietário; só papel_ativo e preferred_mode, nada mais. (A conta do E2E
+  da prévia não tem is_teste: a primeira corrida, 49665514168, recusou-a por isso e nada escreveu. A base já é a de
+  testes pela trava da semente.)
   Idempotente: já no modo proprietário, nada escreve. Nunca imprime o e-mail nem hosts.
 
   Uso (o workflow semear-teste.yml, com repor_papel_proprietario = true):
@@ -31,7 +33,6 @@ export function travaDoPapel(env) {
 /** PURO. Actualizar (só as duas colunas), nada (já está no modo proprietário) ou erro (com o motivo). */
 export function planoDoPapel(conta) {
   if (!conta) return { acao: "erro", motivo: "a conta de TESTES_PROPRIETARIO_EMAIL não existe no banco de teste" };
-  if (conta.is_teste !== true) return { acao: "erro", motivo: "a conta não é de teste (is_teste): recusado" };
   if (conta.role !== "owner") return { acao: "erro", motivo: "a conta não é de proprietário: recusado" };
   const certo = Object.entries(PAPEL_DO_PROPRIETARIO).every(([k, v]) => conta[k] === v);
   if (certo) return { acao: "nada" };
@@ -54,12 +55,12 @@ function portoSupabase(admin) {
   };
   return {
     async acharConta(email) {
-      const { data, error } = await admin.from("profiles").select("id, role, is_teste, papel_ativo, preferred_mode").eq("email", email.trim().toLowerCase()).maybeSingle();
+      const { data, error } = await admin.from("profiles").select("id, role, papel_ativo, preferred_mode").eq("email", email.trim().toLowerCase()).maybeSingle();
       falha("achar a conta", error);
       return data;
     },
     async actualizar(id, campos) {
-      const { data, error } = await admin.from("profiles").update(campos).eq("id", id).eq("is_teste", true).select("id");
+      const { data, error } = await admin.from("profiles").update(campos).eq("id", id).eq("role", "owner").select("id");
       falha("actualizar o papel", error);
       return (data ?? []).length;
     },
