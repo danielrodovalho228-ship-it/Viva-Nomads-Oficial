@@ -2402,3 +2402,18 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Mutantes:** X1, X2 e X3 morrem. Os unitários dão 22/22.
 - **E2E da prévia ❌:** as mesmas 4 falhas t40 e t8 do #4811, fora do diff.
 - **NÃO PROVADO:** o mockup (indisponível), a candidatura, o anúncio e a página pública com dados reais.
+
+### #4813 em `e44bc05b7`: PRONTO de conformidade (comentário 7746111951)
+- **LC-1 curado:** a t2512 dá 8 passed localmente.
+  - Os mutantes de geometria M1 a M4 (tamanho, linha, enchimento e margem do rótulo) morrem nos 6 casos, mesmo com a mesma letra nos dois lados.
+  - O M5 (espaçamento entre letras) sobrevive. As letras ficam fora da conta por desenho, e isto já era assim antes da cura.
+- **LC-2 curado:** a asserção liga o grupo do avaliador ao seletor nos dois sentidos. A t2356 passa no `lab-critico` (1280 e 390). Localmente NÃO PROVADO, porque precisa da conta de parceiro.
+- **Antes de fundir:** as decisões SM-1, SM-2, SM-4 e SM-5, a D-1 com o #4815, a E2E da prévia (cancelada) e a junção com o #4806.
+
+### #4814 em `8ff8cde140`: DEFEITO (comentário 7746184668)
+- Os textos fechados do coordenador estão conformes a 390 e a 1280: títulos, estados, botões sem artigo, coluna do estado alinhada, botão secundário de 52 e 56 px. A trava dá 10/10.
+- **PP-A (bloqueia):** `estadoIdentidade(...).catch(() => null)` passa a identidade a "fora". Uma leitura falhada encolhe o total em silêncio, contra o achado 61 que a própria descrição declara.
+- **PP-B (junção guardada):** o "Feito" usa `Check` em vez do `CheckCircle2` do E1496. A trava do #4811 falha contra esta cabeça, por isso quem fundir em segundo tem de manter o E1496.
+- **PP-C (menor):** a descrição ainda tem os textos velhos.
+- **PP-D (decisão):** com três papéis, os passos comuns e o mesmo botão repetem-se três vezes.
+- **NÃO PROVADO:** o mockup e os dados reais.
