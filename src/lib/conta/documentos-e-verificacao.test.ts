@@ -179,7 +179,7 @@ test("DV-11 (E1492): a tela 12 diz onde ficam as verificações da pessoa, pelo 
   assert.match(moradia, /rotulo: G\.moradia,/);
   assert.match(moradia, /\{ id: "verificacoes", rotulo: "As minhas verificações", href: D\.verificacoes \}/);
   assert.doesNotMatch(moradia, /\.\.\.\(c\.[a-zA-Z]+ \? \[\{ id: "verificacoes"/); // sem condição de papel: toda a conta a vê
-  // O link vai ao destino do mapa (o fluxo da verificação; com o #4777, a tela 5), no cartão "Por que pedimos".
+  // O link vai ao destino do mapa (a tela 5, que entrou com o #4777), no cartão "Por que pedimos".
   const pag = ler("src/app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx");
   assert.match(pag, /import \{ DESTINOS_DO_MAPA \} from "@\/lib\/menu-unico\/menu-unico";/);
   const cartao = pag.slice(pag.indexOf('testId="documentos-por-que"'), pag.indexOf("</CartaoDoFim>", pag.indexOf('testId="documentos-por-que"')));

@@ -64,11 +64,10 @@ test.describe("T2502 — menu tela 12: Documentos e verificação", () => {
       await expect(falta).toHaveCSS("border-top-style", "dashed");
       await expect(falta).toHaveCSS("background-color", "rgb(253, 246, 227)");
       await expect(p.getByTestId("documentos-por-que")).toContainText("sem ele aprovado, a casa não é publicada");
-      // E1492: a frase de volta para a tela 5, pelo destino do menu (o fluxo da verificação; com o #4777, a tela 5).
+      // E1492: a frase de volta para a tela 5, pelo destino do menu (a tela 5, /dashboard/verificacoes).
       await expect(p.getByTestId("documentos-verificacoes")).toHaveText("O telefone, o e-mail e o estado de todas as suas verificações ficam em Minha moradia › As minhas verificações."); // asserção alterada (E1487: o item mora na Minha moradia)
-      // Asserção alterada (lab-critico de dd23c465a): o destino do mapa é o fluxo /dashboard/verificacao (main) ou, com o
-      // #4777, a tela 5 /dashboard/verificacoes; o "s?" de antes só tornava opcional o "s" e recusava o fluxo.
-      await expect(p.getByTestId("documentos-verificacoes")).toHaveAttribute("href", /^\/dashboard\/(verificacao|verificacoes)(\?|$)/);
+      // Asserção alterada (o #4777 entrou na main, a1a3c326b): o destino do mapa é a tela 5, /dashboard/verificacoes.
+      await expect(p.getByTestId("documentos-verificacoes")).toHaveAttribute("href", "/dashboard/verificacoes");
       await expect(p.getByTestId("documentos-enviar")).toHaveAttribute("href", `/dashboard/imoveis/novo?draft=${ids.falta}&etapa=9`);
       // Curas da Pista 4 (TD-1, TD-4, TD-5, TD-6): a cabeça do mockup, o nome da linha do mockup, a casa sem o link que
       // repetia o botão e sem a linha de fechamento.
