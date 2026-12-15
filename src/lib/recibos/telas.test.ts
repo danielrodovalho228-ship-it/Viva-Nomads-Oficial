@@ -59,7 +59,7 @@ test("menu: 'Recibos e notas' fica junto dos Ganhos, no grupo Ferramentas, com r
   const ferramentas = todos.itens.find((i) => i.id === "ferramentas")!;
   const item = ferramentas.filhos!.find((f) => f.id === "recibos");
   assert.equal(item?.href, "/dashboard/recibos");
-  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4674): o nome da tela 7, "Recibos e documentos".
+  // ASSERÇÃO ALTERADA (E1471 F5): o rótulo segue a tela 1 dos mockups unidos.
   assert.equal(item?.rotulo, "Recibos e documentos");
   assert.equal(destinoDaRota("/dashboard/recibos"), "app");
   // ASSERÇÃO ALTERADA (E1471 F1): os recibos voltam ao conjunto das ferramentas (mockup aprovado: "Para o dia a dia"),

@@ -137,9 +137,10 @@ test("D7 /dashboard/tributacao volta a ser a ferramenta dos impostos (a cara nov
   assert.doesNotMatch(p, /IBS|CBS/);
 });
 
+// ASSERÇÃO ALTERADA (E1471 F5): as de decidir passam a abrir o grupo Análise e cálculo.
 test("D8 as três de decidir novas entram na fonte única (o mesmo conjunto nos três caminhos)", async () => {
   const { FERRAMENTAS_DONO } = await import("../../config/ferramentas-dono.ts");
-  const decidirIds = FERRAMENTAS_DONO.filter((f) => f.grupo === "decidir").map((f) => f.id);
+  const decidirIds = FERRAMENTAS_DONO.filter((f) => f.grupo === "analise").map((f) => f.id).slice(0, 4);
   assert.deepEqual(decidirIds, ["simulador", "mobilia", "impostos", "carteira"]);
   assert.equal(FERRAMENTAS_DONO.find((f) => f.id === "mobilia")?.href, "/dashboard/mobilia");
   assert.equal(FERRAMENTAS_DONO.find((f) => f.id === "impostos")?.href, "/dashboard/tributacao");

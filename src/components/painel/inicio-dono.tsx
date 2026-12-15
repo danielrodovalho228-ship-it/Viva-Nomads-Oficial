@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, Columns3, LayoutGrid, Landmark, Lock, ReceiptText, Sofa, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, Lock, ReceiptText, Wallet } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { FotoDoInicio } from "./foto-inicio-dono";
 import { ehUrlDeImagem } from "@/lib/fotos-anuncio";
 import type { Decisao } from "@/lib/painel/decisoes";
-import type { FerramentaDoDono } from "@/config/ferramentas-dono";
+import type { ATALHOS_DO_INICIO } from "@/config/ferramentas-dono";
 import { atalhosDoInicio, PECA_NA_VIVA, estadosDosPassos, type BlocoPrincipalDono, type EstadoPasso } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import { classesDaGrade } from "@/lib/estilo/grade-sem-sozinho";
@@ -22,7 +22,7 @@ import { PendenciasDono } from "./pendencias-dono";
 /** RI1: sem rascunho a retomar, o passo atual é "Não iniciado" (nunca "Em andamento"). */
 export const ROTULO_ESTADO_PASSO = { feito: "Concluído", agora: "Em andamento", nao_iniciado: "Não iniciado", depois: "Pendente" } as const;
 
-const ICONE: Record<FerramentaDoDono["id"], typeof Wallet> = { simulador: ChartNoAxesColumnIncreasing, mobilia: Sofa, impostos: Landmark, carteira: LayoutGrid, ganhos: Wallet, agenda: CalendarDays, recibos: ReceiptText, comparar: Columns3 };
+const ICONE: Record<(typeof ATALHOS_DO_INICIO)[number], typeof Wallet> = { simulador: ChartNoAxesColumnIncreasing, ganhos: Wallet, agenda: CalendarDays, recibos: ReceiptText };
 
 /**
  * PROP-6 — Início do dono (mockup painel-proprietario): faixa de alerta · bloco principal · três

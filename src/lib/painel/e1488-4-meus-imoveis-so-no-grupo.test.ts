@@ -37,7 +37,9 @@ test("E1488-4: os textos trocados, um a um", () => {
     ["src/components/property/ajuda-publicar.tsx", "Acompanhe o andamento em <strong>Anúncios</strong>."],
     ["src/app/(dashboard)/admin/ajuda-publicacao/ajuda-publicacao-client.tsx", "Quando um proprietário pedir ajuda em Anúncios,"],
     ["src/app/(dashboard)/qualificar/qualificar-client.tsx", "Volte a Anúncios e escolha o imóvel."],
-    ["src/app/(dashboard)/dashboard/ferramentas/page.tsx", "de cada anúncio, em Anúncios."],
+    // ASSERÇÃO ALTERADA (pilha F, ao trazer a main: E1471 F1–F5 — o texto do cartão de Ferramentas vem da fonte única,
+    // config/ferramentas-dono, e não da página).
+    ["src/config/ferramentas-dono.ts", "de cada anúncio, em Anúncios."],
     ["src/app/(dashboard)/dashboard/visao-geral-client.tsx", '<Panel title="Anúncios">'],
     ["src/app/prova/celular/aviso/page.tsx", "Ir para Anúncios"],
     ["src/lib/atendimento/faq.ts", "Em Anúncios e na etapa Revisão aparece exatamente o que falta."],

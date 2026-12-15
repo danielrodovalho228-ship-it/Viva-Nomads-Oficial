@@ -9,7 +9,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { precoJustoDaCasa, casasParaComparar, SEM_CASAS, UMA_CASA, FERRAMENTAS_SEM_CASA } from "./comparar.ts";
+import { precoJustoDaCasa, casasParaComparar, SEM_CASAS, UMA_CASA } from "./comparar.ts";
+import { SEM_CASA_DIA } from "../../config/ferramentas-dono.ts";
 import { DIAS_DADO_VALIDO } from "../comparador-airbnb/comparacao.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
@@ -86,21 +87,24 @@ test("P5 a tela Comparar casas: as casas do dono lado a lado, o Preço justo de 
   assert.match(s, /totalViva: totalVivaDoImovel/);
 });
 
-test("P6 Comparar casas entra no dia a dia da fonte única (o mesmo conjunto nos três caminhos), com a rota do dono", () => {
+// ASSERÇÃO ALTERADA (E1471 F5): Comparar as minhas casas mora em Análise e cálculo (tela 1 unida).
+test("P6 Comparar casas entra na fonte única da fonte única (o mesmo conjunto nos três caminhos), com a rota do dono", () => {
   const f = ler("src/config/ferramentas-dono.ts");
-  assert.match(f, /id: "comparar",\s*rotulo: "Comparar casas",[\s\S]*?href: "\/dashboard\/comparar-casas",\s*grupo: "dia",\s*soComCasa: true/);
+  assert.match(f, /id: "comparar",\s*rotulo: "Comparar as minhas casas",[\s\S]*?href: "\/dashboard\/comparar-casas",\s*grupo: "analise",\s*soComCasa: true/);
   for (const arq of ["src/components/layout/dashboard-shell.tsx", "src/config/areas-por-papel.ts"]) assert.match(ler(arq), /"\/dashboard\/comparar-casas"/, arq);
   assert.match(ler("src/config/rotas-app.ts"), /ramo\("\/dashboard\/comparar-casas"\)/);
 });
 
-test("P7 Todas as ferramentas sem casa: o aviso no dia a dia e o convite a anunciar — só as de decidir em cartão", () => {
+// ASSERÇÃO ALTERADA (E1471 F5): a tela 11 dos mockups unidos — sem casa, "Para decidir, já" com as três contas e o
+// bloco do dia a dia com o convite a anunciar; com casa, os quatro grupos da fonte inteira.
+test("P7 Todas as ferramentas sem casa: as de decidir, o aviso do dia a dia e o convite a anunciar", () => {
   const t = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx"));
   assert.match(t, /data-testid="ferramentas-sem-casa"/);
-  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4662, propagada): sem casa, a página é a tela 11 do mockup — as de decidir
-  // e o bloco "Para o dia a dia" com a frase do mockup (SEM_CASA_DIA) e "Anunciar a minha casa".
-  assert.match(t, /if \(!temImovel\) \{/);
   assert.match(t, /\{SEM_CASA_DIA\}/);
-  assert.match(t, /Anunciar a minha casa/);
+  assert.match(t, /ferramentasVisiveis\(\{ temImovel: false \}\)/);
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): a tela 11 sai da leitura do menu (temImovelAnunciado), e os grupos
+  // filtram a fonte pela regra do contexto.
+  assert.match(t, /const semCasa = !temImovel;/);
   assert.match(t, /ferramentasVisiveis\(\{ temImovel \}\)\.filter\(\(f\) => f\.grupo === g\.id\)/);
-  assert.match(FERRAMENTAS_SEM_CASA, /primeira casa/);
+  assert.match(SEM_CASA_DIA, /primeira casa/);
 });

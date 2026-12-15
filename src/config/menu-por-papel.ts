@@ -166,7 +166,57 @@ const PROPRIETARIO: ItemDoPapel[] = [
 // Prompt 31a: o papel de parceiro é a tabela parceiros (conta única); o item aparece quando ela existe.
 const PARCEIRO: ItemDoPapel[] = [{ id: "parceiro", rotulo: "Parceiro", icone: "parceiros", href: "/dashboard/parceiro" }];
 
-const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"], IconeMenu> = { simulador: "simulador", mobilia: "roi", impostos: "documentos", carteira: "carteira", ganhos: "dinheiro", agenda: "visitas", recibos: "documentos", comparar: "carteira" };
+const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"], IconeMenu> = {
+  simulador: "simulador",
+  mobilia: "roi",
+  impostos: "documentos",
+  carteira: "carteira",
+  comparar: "carteira",
+  "preco-justo": "carteira",
+  desempenho: "imoveis",
+  orcamentos: "orcamentos",
+  fechamento: "fechamento",
+  contratos: "contratos",
+  recibos: "documentos",
+  agenda: "visitas",
+  garantias: "garantias",
+  verificacao: "verificacao",
+  solicitacoes: "solicitacoes",
+  "seguro-incendio": "garantias",
+  ganhos: "dinheiro",
+  resumo: "documentos",
+  respostas: "mensagens",
+  "mensagens-programadas": "mensagens",
+};
+
+const CONTA_FILHOS: ItemDoPapel[] = [
+  { id: "conta-dados", rotulo: "Perfil", icone: "conta", href: "/dashboard/conta" },
+  { id: "avaliacoes", rotulo: "Avaliações", icone: "conta", href: "/dashboard/avaliacoes" },
+  { id: "verificacao", rotulo: "Verificação", icone: "verificacao", href: "/dashboard/verificacao" },
+];
+
+/**
+ * E1471, F5 (aditamento de 12/12: as 20 ferramentas em quatro grupos): "nenhuma ferramenta fica escondida" sem repetir
+ * link no menu. A ferramenta cuja tela já tem entrada noutro grupo do menu não se repete aqui; se essa entrada é
+ * condicional (ex.: Solicitações do morador, só com estadia ativa), a ferramenta aparece aqui quando a outra não aparece.
+ */
+const caminhoDe = (h: string) => h.split("#")[0];
+const FOLHAS_FORA: ItemDoPapel[] = [...MORADOR, ...COMUNICACAO, ...PROPRIETARIO, ...PARCEIRO].flatMap((g) => g.filhos ?? [g]).concat(CONTA_FILHOS);
+function itensDasFerramentas(): ItemDoPapel[] {
+  const out: ItemDoPapel[] = [];
+  for (const f of FERRAMENTAS_DONO) {
+    if (!f.href) continue; // o seguro incêndio (em estruturação) não abre: fica na página, sem link.
+    const fora = FOLHAS_FORA.filter((x) => x.href && caminhoDe(x.href) === caminhoDe(f.href!) && !x.href.includes("#"));
+    if (fora.some((x) => !x.quando)) continue;
+    const outra = fora[0]?.quando;
+    const comCasa = f.soComCasa;
+    const quando = comCasa || outra ? (ctx: ContextoMenu) => (!comCasa || ctx.temImovel) && !(outra?.(ctx) ?? false) : undefined;
+    // Id único no menu inteiro: se a folha de outro grupo já usa este id (ex.: as Solicitações do morador), prefixa.
+    const id = FOLHAS_FORA.some((x) => x.id === f.id) ? `ferramenta-${f.id}` : f.id;
+    out.push({ id, rotulo: f.rotulo, icone: ICONE_DA_FERRAMENTA[f.id], href: f.href, ...(quando ? { quando } : {}) });
+  }
+  return out;
+}
 
 const FERRAMENTAS_E_CONTA: ItemDoPapel[] = [
   {
@@ -175,9 +225,9 @@ const FERRAMENTAS_E_CONTA: ItemDoPapel[] = [
     icone: "ferramentas",
     filhos: [
       { id: "ferramentas-todas", rotulo: "Todas as ferramentas", icone: "ferramentas", href: "/dashboard/ferramentas" },
-      // E1471, F1: o MESMO conjunto do cartão do Início e de "Todas as ferramentas" (config/ferramentas-dono.ts), com os
-      // Ganhos sempre dentro. As do dia a dia nascem com a primeira casa; as de decidir funcionam sem casa.
-      ...FERRAMENTAS_DONO.map((f): ItemDoPapel => ({ id: f.id, rotulo: f.rotulo, icone: ICONE_DA_FERRAMENTA[f.id], href: f.href, ...(f.soComCasa ? { quando: (ctx: ContextoMenu) => ctx.temImovel } : {}) })),
+      // E1471, F1/F5: o MESMO conjunto do cartão do Início e de "Todas as ferramentas" (config/ferramentas-dono.ts), com
+      // os Ganhos sempre dentro. Sem casa, só as de decidir; o que já tem entrada noutro grupo não se repete.
+      ...itensDasFerramentas(),
       // NAV-A: o programa de indicação saiu do menu da Conta (a Conta é só a pessoa) e mora aqui, com a mesma chave.
       { id: "indicacoes", rotulo: "Indicações", icone: "ferramentas", href: "/dashboard/indicacoes", quando: () => PROGRAMA_INDICACAO },
     ],
@@ -186,11 +236,7 @@ const FERRAMENTAS_E_CONTA: ItemDoPapel[] = [
     id: "conta",
     rotulo: "Minha conta",
     icone: "conta",
-    filhos: [
-      { id: "conta-dados", rotulo: "Perfil", icone: "conta", href: "/dashboard/conta" },
-      { id: "avaliacoes", rotulo: "Avaliações", icone: "conta", href: "/dashboard/avaliacoes" },
-      { id: "verificacao", rotulo: "Verificação", icone: "verificacao", href: "/dashboard/verificacao" },
-    ],
+    filhos: CONTA_FILHOS,
   },
 ];
 

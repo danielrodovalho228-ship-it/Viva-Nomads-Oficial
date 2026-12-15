@@ -21,7 +21,8 @@ const P = () => fonteSemComentarios(readFileSync(new URL("src/app/(dashboard)/da
 
 test("K1 tela 11: subtítulo, 'Para decidir, já' e 'Para o dia a dia' com o convite; sem 'Também' nem 'Para operar'", () => {
   const p = P();
-  const i = p.indexOf("if (!temImovel) {");
+  // Propagado à F5, que escreve o mesmo ramo como `if (semCasa) {` (const semCasa = !temImovel).
+  const i = Math.max(p.indexOf("if (!temImovel) {"), p.indexOf("if (semCasa) {"));
   assert.ok(i > 0, "a tela 11 é um ramo próprio");
   const ramo = p.slice(i, p.indexOf("\n  }\n", i));
   assert.match(ramo, /subtitle="Ainda não tem casas ativas\. As ferramentas de decidir já funcionam; as do dia a dia nascem com a primeira casa\."/);
