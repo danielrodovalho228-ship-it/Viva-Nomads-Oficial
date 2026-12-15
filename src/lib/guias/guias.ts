@@ -220,7 +220,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Onde fica",
         paragrafos: [
-          "No anúncio já criado: em Meus imóveis, toque em Editar e abra a seção Vídeo, logo depois das Fotos.",
+          "No anúncio já criado: em Anúncios, toque em Editar e abra a seção Vídeo, logo depois das Fotos.",
           "No cadastro de um anúncio novo: no passo Fotos, no bloco Vídeo do imóvel, logo depois do envio das fotos. O vídeo é opcional e nunca impede publicar.",
         ],
       },
