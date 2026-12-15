@@ -138,8 +138,9 @@ test.describe("T214 — Análise da carteira ligada ao banco (complemento do pro
       await expect(p.getByTestId("carteira-vago")).toHaveCount(2);
       await expect(p.getByTestId("carteira-pedidos-compativeis").first()).toHaveAttribute("href", /\/dashboard\/pedidos-cidade\?imovel=/);
       // Vencimentos pelos blocos: o vigente termina em 59 dias (31–60) e a Carteira 3 em 69 (61–90).
-      await expect(p.getByTestId("carteira-vence-60")).toContainText(TITULO_VIGENTE);
-      await expect(p.getByTestId("carteira-vence-90")).toContainText("[TESTE QA] Carteira 3");
+      // ASSERÇÃO ALTERADA (E1471 F6+, tela 12: as colunas viraram a lista "Vencimentos a chegar"; a faixa é o tom da linha).
+      await expect(p.locator('[data-testid="carteira-vencimento"][data-tom="atencao"]')).toContainText(TITULO_VIGENTE);
+      await expect(p.locator('[data-testid="carteira-vencimento"][data-tom="calmo"]')).toContainText("[TESTE QA] Carteira 3");
       await expect(p.getByTestId("carteira-preparar-renovacao").first()).toBeVisible();
       await expect(p.locator("main")).not.toContainText(/aluguel/i);
       await semRolagemLateral(p);

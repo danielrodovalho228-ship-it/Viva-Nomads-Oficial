@@ -34,7 +34,9 @@ test.describe("T869 — indicadores da carteira com a mesma altura na linha", ()
           return { top: Math.round(c.top), h: Math.round(c.height) };
         }),
       );
-      expect(caixas.length).toBe(6);
+      // ASSERÇÃO ALTERADA (E1471 F6+, tela 12: os 4 números da cabeça do mockup e, abaixo, os 4 do detalhe — 8 caixas;
+      // a regra é a mesma: na mesma linha, a mesma altura).
+      expect(caixas.length).toBe(8);
       const linhas = new Map<number, number[]>();
       for (const c of caixas) linhas.set(c.top, [...(linhas.get(c.top) ?? []), c.h]);
       for (const [top, alturas] of linhas) expect(Math.max(...alturas) - Math.min(...alturas), `linha em ${top}px: ${alturas}`).toBeLessThanOrEqual(1);

@@ -11,6 +11,7 @@ import { casasParaComparar, SEM_CASAS } from "@/lib/ferramentas/comparar";
 import {
   blocoDesempenho,
   CTA_DESEMPENHO,
+  dicaDoDesempenho,
   CTX_DESEMPENHO,
   HREF_MEUS_IMOVEIS,
 } from "@/lib/ferramentas/desempenho-tela";
@@ -102,6 +103,17 @@ export default async function DesempenhoFerramentaPage() {
               );
             })}
           </ul>
+          {(() => {
+            // E1471 F6+, tela 13: a dica do fim, das ações reais da nota (nunca do plano).
+            const dica = dicaDoDesempenho(
+              casas.map((c, i) => ({ titulo: c.title, nota: paineis[i]?.nota ?? null, acoes: paineis[i]?.acoes ?? [] })),
+            );
+            return dica ? (
+              <p data-cartao className="mt-4 rounded-xl border border-line bg-white p-4 text-sm text-ink" data-testid="desempenho-dica">
+                {dica}
+              </p>
+            ) : null;
+          })()}
           <ButtonLink
             href={HREF_MEUS_IMOVEIS}
             variant="secondary"

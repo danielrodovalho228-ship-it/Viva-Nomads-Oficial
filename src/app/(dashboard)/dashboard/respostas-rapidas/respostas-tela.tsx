@@ -7,9 +7,10 @@ import { LIMITE_RESPOSTAS, TEXTO_MAX, TITULO_MAX, validarResposta, type Resposta
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { MODELOS_SUGERIDOS } from "@/lib/respostas/modelos-sugeridos";
 import { Button } from "@/components/ui/button";
-import { CTA_NOVA_RESPOSTA, UM_TOQUE, formularioAberto } from "@/lib/ferramentas/respostas-tela";
+import Link from "next/link";
+import { CTA_NOVA_RESPOSTA, SEM_LEITURA_ANUNCIO, UM_TOQUE, formularioAberto, type MensagemDoAnuncio } from "@/lib/ferramentas/respostas-tela";
 
-export function RespostasTela({ inicial }: { inicial: RespostaRapida[] }) {
+export function RespostasTela({ inicial, doAnuncio = [] }: { inicial: RespostaRapida[]; doAnuncio?: MensagemDoAnuncio[] | null }) {
   const router = useRouter();
   const [edicao, setEdicao] = useState<{ id: string | null; titulo: string; texto: string }>({ id: null, titulo: "", texto: "" });
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -46,6 +47,31 @@ export function RespostasTela({ inicial }: { inicial: RespostaRapida[] }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section aria-label="Respostas salvas" className="lg:col-span-2">
+        {/* E1471 F6+, tela 21: a mensagem do seu anúncio vem primeiro (edita-se no anúncio, não aqui). */}
+        {doAnuncio === null ? (
+          <p className="mb-3 rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="resposta-do-anuncio-indisponivel">
+            {SEM_LEITURA_ANUNCIO}
+          </p>
+        ) : (
+          doAnuncio.length > 0 && (
+            <ul className="mb-3 space-y-3">
+              {doAnuncio.map((a) => (
+                <li key={a.propertyId} className="rounded-xl border border-line bg-white p-4" data-testid="resposta-do-anuncio">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-ink">{a.titulo}</span>
+                      <span className="block truncate text-sm text-muted">{a.texto}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-ink">{UM_TOQUE}</span>
+                  </div>
+                  <Link href={a.href} className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-forest underline">
+                    Editar no anúncio
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
         {inicial.length === 0 ? (
           <p className="rounded-xl border border-line bg-white p-4 text-sm text-muted" data-testid="respostas-vazio">
             Nenhuma resposta salva ainda. Comece pelas perguntas que você mais responde: horário de entrada, vaga de garagem, regras da casa.

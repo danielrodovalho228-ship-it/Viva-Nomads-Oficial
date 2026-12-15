@@ -84,6 +84,18 @@ export async function apagarResposta(id: string): Promise<Res> {
   return { ok: true, valor: undefined };
 }
 
+/**
+ * E1471 F6+, tela 21: a mensagem para quem vai pedir de cada casa deste dono, para a lista da ferramenta. Falha de
+ * leitura: null (a tela avisa), nunca [] (que diria "não tem").
+ */
+export async function mensagensDosMeusAnuncios(): Promise<{ id: string; titulo: string; mensagem: string | null }[] | null> {
+  const s = await sessao();
+  if (!s) return [];
+  const { data, error } = await s.supabase.from("properties").select("id, title, mensagem_para_pedido").eq("owner_id", s.userId).order("created_at");
+  if (error) return null;
+  return ((data ?? []) as { id: string; title: string | null; mensagem_para_pedido: string | null }[]).map((p) => ({ id: p.id, titulo: p.title ?? "", mensagem: p.mensagem_para_pedido }));
+}
+
 /** As respostas da conversa de um imóvel do dono: a mensagem do anúncio (61-B) primeiro, depois as salvas. */
 export async function respostasDaConversaDoImovel(propertyId: string): Promise<RespostaRapida[]> {
   const s = await sessao();

@@ -36,7 +36,7 @@ export default async function GanhosPage() {
   return (
     <div data-testid="ganhos">
       {/* Pista 4, ronda 7 (tela 5 do mockup): o subtítulo diz o mês e as casas; sem os contratos lidos, fica o de sempre. */}
-      <PageTitle title="Ganhos" subtitle={doMes ? subtituloDoMes(doMes.mes, doMes.casas.length) : SUBTITULO_GANHOS} />
+      <PageTitle title="Ganhos" subtitle={doMes ? subtituloDoMes(doMes.mes, doMes.casas.length) : SUBTITULO_GANHOS} subtituloDaTela={doMes ? subtituloDoMes(doMes.mes, doMes.casas.length) : undefined} />
       {reforma && "aviso" in reforma && reforma.aviso && (
         <div className="mb-6">
           <AvisoReforma />

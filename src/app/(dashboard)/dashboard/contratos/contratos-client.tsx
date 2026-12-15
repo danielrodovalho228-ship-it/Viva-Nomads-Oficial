@@ -1,5 +1,7 @@
 "use client";
 
+import { numeroPublicoContrato } from "@/lib/contrato-ref";
+import { CTX_CONTRATOS, REGRA_RECEBIMENTO } from "@/lib/ferramentas/contratos-tela";
 import { duracaoDoBloco, rotuloPagamentoBloco } from "@/lib/pagamento-bloco";
 import { ROTULO_CONTAS, ROTULO_LIMPEZA, emAbertoNoBloco, encargosDosComponentes, somarComponentes, textoComponentes, type ComponentesBloco } from "@/lib/pagamento-componentes";
 import { estadoCaucao } from "@/lib/caucao-estado";
@@ -209,7 +211,7 @@ export function ContratosClient({
     <>
       <PageTitle
         title="Contratos"
-        subtitle="Acompanhe cada contrato, seus blocos e registre os recebimentos."
+        subtitle={CTX_CONTRATOS}
         action={demoOn ? <DemoBadge /> : undefined}
       />
       <ValorDiretoAoProprietario className="-mt-2 mb-4 text-sm text-muted" />
@@ -243,6 +245,11 @@ export function ContratosClient({
             <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} descontos={demoOn ? undefined : descontos[c.id]} disputa={demoOn ? undefined : disputas[c.id]} devolucao={demoOn ? undefined : devolucoes[c.id]} />
           ))}
         </div>
+      )}
+      {contratos.length > 0 && (
+        <p className="mt-4 text-sm text-muted" data-testid="contratos-regra-recebimento">
+          {REGRA_RECEBIMENTO}
+        </p>
       )}
     </>
   );
@@ -301,6 +308,10 @@ function ContratoCard({
     <Panel className="p-4" id={`contrato-${contrato.id}`} data-testid="contrato-cartao" data-contrato={contrato.id}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
+          {/* E1471 F6+, tela 16: o número público do contrato à cabeça do cartão. */}
+          <p className="text-xs font-semibold text-muted" data-testid="contrato-numero">
+            {numeroPublicoContrato(contrato.id)}
+          </p>
           <h2 className="font-title text-lg font-semibold text-ink">{contrato.propertyTitle}</h2>
           {!demo && <ProblemaComIsto tipo="contrato" id={contrato.id} className="mt-1" />}
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -367,6 +378,9 @@ function ContratoCard({
         <div data-cartao className="mt-4 rounded-xl border border-sage-200 p-4" data-testid="caucao-contrato">
           <p className="text-sm font-medium text-ink" data-testid="caucao-contrato-rotulo">
             Caução do contrato — {formatBRL(caucaoTotal)}
+          </p>
+          <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-onde">
+            {CAUCAO_FRASE}
           </p>
           {/* L2-B item 13: o mesmo estado que a Garantias e a tela do inquilino mostram (estadoCaucao). */}
           <p className="mt-1 text-xs text-muted" data-testid="caucao-contrato-estado" data-chave={contrato.caucao.chave}>

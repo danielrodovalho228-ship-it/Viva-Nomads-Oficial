@@ -98,9 +98,12 @@ test("3. o título é o nome do cartão, palavra por palavra, com a frase curta 
   const p = ler("src/components/dashboard/primitives.tsx");
   const titulo = p.slice(p.indexOf("export function PageTitle"), p.indexOf("export function StatCard"));
   assert.match(titulo, /<h1 [^>]*data-titulo-pagina>\s*<NomeDaPagina padrao=\{title\} \/>/);
-  assert.match(titulo, /<FinalidadeDaPagina padrao=\{subtitle\} \/>/);
+  // ASSERÇÃO ALTERADA (decisão do Gerente, 14/12: nas ferramentas, o subtítulo é a frase da tela do mockup; a página pode
+  // passar a versão com os dados da conta em subtituloDaTela).
+  assert.match(titulo, /<FinalidadeDaPagina padrao=\{subtitle\} daTela=\{subtituloDaTela\} \/>/);
   const n = ler("src/components/dashboard/nome-da-pagina.tsx");
   assert.match(n, /cabecalhoDaFerramenta\(pathname/);
+  assert.match(n, /subtituloNaPagina\(pathname/);
 });
 
 test("4. cabeçalho estável: dentro de Ferramentas o topo acende o Início e não aparece subnavegação de outra área", () => {
@@ -187,9 +190,10 @@ test("8. Verificação: passos com estado e ação, não texto morto", () => {
   assert.equal(passosDaVerificacao(casos[1])[0].acao?.tipo, "verificar");
   assert.equal(passosDaVerificacao(casos[3])[1].acao?.tipo, "avisar", "em breve: avisar quando abrir");
   const v = ler("src/app/(dashboard)/dashboard/verificacao/page.tsx");
-  assert.match(v, /passosDaVerificacao\(/);
-  assert.match(v, /data-testid="verificacao-passos"/);
-  assert.match(v, /data-testid="verificacao-passo"[^>]*data-estado=\{p\.estado\}/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 18 na forma do mockup, o estado em vez dos 3 passos): os passos continuam a ser a fonte (estadoDaVerificacao lê passosDaVerificacao); a tela desenha o estado.
+  assert.match(v, /estadoDaVerificacao\(/);
+  assert.match(v, /data-testid="verificacao-estado" data-tom=\{e\.tom\}/);
+  assert.match(v, /data-testid="verificacao-estado-acao"/);
 });
 
 test("9. Solicitações: um estado só por cartão, no vocabulário do E1470", () => {

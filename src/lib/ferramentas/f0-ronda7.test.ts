@@ -71,6 +71,7 @@ test("F0-6 a grade dos grupos é a do mockup (1fr 1fr): o último cartão de um 
 test("tela 18: o demo da verificação mostra os 3 passos, e a ação dos passos chega ao botão do demo", () => {
   const v = src(`${D}/verificacao/page.tsx`);
   const demo = v.slice(v.indexOf("function DemoFlow("));
-  assert.match(demo, /<PassosDaVerificacao passos=\{passosDaVerificacao\(/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 18 na forma do mockup, o estado em vez dos 3 passos): o demo mostra o estado, e o botão de verificar fica dentro do painel.
+  assert.match(demo, /<EstadoDaVerificacaoPainel/);
   assert.match(demo, /<Button id="verificacao-acao" variant="gold"/);
 });

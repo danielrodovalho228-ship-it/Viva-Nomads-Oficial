@@ -38,7 +38,9 @@ test("o botão, o e-mail e a carteira levam ao MESMO fluxo (o aditivo aberto com
   assert.match(detalhe, /<ButtonLink href=\{HREF_RENOVAR\(c\.id\)\} variant="secondary"/, "botão de contorno; o cheio segue a ação principal");
   assert.match(detalhe, /\{TEXTO_NO_MAXIMO\}/);
   assert.match(ler("src/app/api/cron/automacoes/route.ts"), /tipo: "renovacao_aviso",[\s\S]{0,200}url: HREF_RENOVAR\(c\.id as string\)/);
-  assert.match(ler("src/app/(dashboard)/dashboard/carteira/carteira-client.tsx"), /href=\{HREF_RENOVAR\(i\.contratoId\)\}[^>]*data-testid="carteira-preparar-renovacao"/);
+  // ASSERÇÃO ALTERADA (E1471 F6+, tela 12: a lista "Vencimentos a chegar" do mockup troca as colunas 30/60/90; o link
+  // de renovar segue, agora na linha `v` da lista).
+  assert.match(ler("src/app/(dashboard)/dashboard/carteira/carteira-client.tsx"), /href=\{HREF_RENOVAR\(v\.contratoId\)\}[^>]*data-testid="carteira-preparar-renovacao"/);
 });
 
 test("a renovação manda só os meses pelo aditivo que já existe (proporAlteracao), sem caminho próprio", () => {
