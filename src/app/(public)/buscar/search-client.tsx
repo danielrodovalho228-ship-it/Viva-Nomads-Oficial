@@ -812,7 +812,7 @@ export function SearchClient({
       {/* E1390 (decisão do Daniel, 10/12): no celular a barra e a linha de controles vão de fora a fora — só a margem
           pequena (16 px, a do FF); nada de coluna estreita centrada. */}
       {/* E1397 (à FF): a barra encosta no cabeçalho — só 8 px de ar (antes 24 a 32 px vazios). */}
-      <div className="container-page max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-2">
+      <div data-sem-faixa-flutuante className="container-page max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-2">
         <BarraPilulas
           filtros={filtrosPainel}
           contar={contarComPainel}

@@ -50,8 +50,9 @@ async function novoContrato(): Promise<string> {
   return id;
 }
 
-test.describe("T2470 — E1458: o Pix do morador", () => {
+test.describe("T2470 — E1458: o Pix do morador @E1458 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
+  test.skip(process.env.PIX_MORADOR_ATIVO !== "on", "Só no job do laboratório com as chaves ligadas (PIX_MORADOR_ATIVO).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
   test.beforeAll(async () => {
