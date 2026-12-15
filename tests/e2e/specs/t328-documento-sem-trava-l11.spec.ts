@@ -56,7 +56,8 @@ test.describe("T328 — enviar documento sem trava silenciosa (L1-1)", () => {
   test("1. rascunho retomado com endereço salvo: envia sem redigitar", async ({ browser }) => {
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.goto(`/dashboard/imoveis/novo?draft=${ids.salvo}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+    // Asserção alterada (E1436 fatia 1, 12/12): o documento mora na etapa 9, Documentos e confiança.
+    await p.goto(`/dashboard/imoveis/novo?draft=${ids.salvo}&etapa=documentos`, { waitUntil: "domcontentloaded" });
     // E744 (tabela da Fable #3832): desde o E251 as seções do "Antes de publicar" chegam fechadas (acordeão).
     await abrirSecoesPasso10(p, ["documento"]);
     const botao = p.getByTestId("documento-enviar");
@@ -78,7 +79,7 @@ test.describe("T328 — enviar documento sem trava silenciosa (L1-1)", () => {
   test("2. sem número: 'Falta: número', foco e marca no campo; com o número, envia para conferência", async ({ browser }) => {
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.goto(`/dashboard/imoveis/novo?draft=${ids.semNumero}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+    await p.goto(`/dashboard/imoveis/novo?draft=${ids.semNumero}&etapa=documentos`, { waitUntil: "domcontentloaded" }); // Asserção alterada (E1436 fatia 1, 12/12): o documento mora na etapa 9.
     await abrirSecoesPasso10(p, ["documento"]);
     const botao = p.getByTestId("documento-enviar");
     await expect(botao).toBeEnabled({ timeout: 20_000 });
@@ -86,7 +87,8 @@ test.describe("T328 — enviar documento sem trava silenciosa (L1-1)", () => {
     p.on("filechooser", () => (abriu = true));
     await botao.click();
     // E104: o número mora no Passo 3 — o toque leva até lá, com o foco e a marca no campo.
-    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /, { timeout: 15_000 });
+    // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Endereço é a Etapa 2.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · /, { timeout: 15_000 });
     const numero = p.getByTestId("cadastro-numero");
     await expect(numero).toBeFocused();
     await expect(numero).toHaveAttribute("aria-invalid", "true");
@@ -110,7 +112,7 @@ test.describe("T328 — enviar documento sem trava silenciosa (L1-1)", () => {
     await expect
       .poll(async () => JSON.stringify((await adm().from("properties").select("draft_data").eq("id", ids.semNumero).single()).data?.draft_data ?? {}), { timeout: 30_000 })
       .toContain(`"numero":"102"`);
-    await p.goto(`/dashboard/imoveis/novo?draft=${ids.semNumero}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+    await p.goto(`/dashboard/imoveis/novo?draft=${ids.semNumero}&etapa=documentos`, { waitUntil: "domcontentloaded" }); // Asserção alterada (E1436 fatia 1, 12/12): o documento mora na etapa 9.
     await abrirSecoesPasso10(p, ["documento"]);
     await expect(p.getByTestId("documento-vinculo")).not.toContainText("Para enviar, o endereço precisa", { timeout: 20_000 });
     const [seletor] = await Promise.all([p.waitForEvent("filechooser"), p.getByTestId("documento-enviar").click()]);

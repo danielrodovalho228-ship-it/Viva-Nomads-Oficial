@@ -8,7 +8,7 @@
 import type { ItemQueFalta } from "./exibicao.ts";
 
 export const TEXTO_ESSENCIAL_DECLARADO =
-  "O Essencial é o que você declara no padrão mínimo: não pede foto de cada item (as 8 fotos do anúncio, do Passo 2, continuam valendo).";
+  "O Essencial é o que você declara no padrão mínimo: não pede foto de cada item (as 8 fotos do anúncio, do Passo 3, continuam valendo).";
 
 export const TEXTO_SUBIR_NIVEL = "Você pode publicar agora e fotografar depois. Cada item com foto sobe o anúncio de nível.";
 

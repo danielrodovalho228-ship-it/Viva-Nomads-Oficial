@@ -37,14 +37,16 @@ test.describe("T422 — E133 + E602: mínimo de 8 fotos para publicar, não para
     await expect(page.getByTestId("v2-fotos-contador")).toHaveText("3 de 8 mínimas", { timeout: 20_000 });
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a frase nova da lista (pendenciasParaPublicar).
     await expect(page.getByTestId("v2-para-publicar-falta")).toContainText("Mais 5 fotos (mínimo 8)");
-    await expect(page.getByTestId("v2-topo-passo-2")).toHaveAttribute("data-estado", "atual");
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova as Fotos são o Passo 3 (seguem para os Detalhes) e o
+    // Preço o Passo 6.
+    await expect(page.getByTestId("v2-topo-passo-3")).toHaveAttribute("data-estado", "atual");
     await expect(page.getByTestId("cadastro-continuar"), "E602: as fotos seguram o publicar, não a navegação").toBeEnabled();
-    await continuarFicaEm(page, "endereco");
-    await expect(page.getByTestId("v2-topo-passo-2")).toHaveAttribute("data-estado", "falta");
+    await continuarFicaEm(page, "detalhes");
+    await expect(page.getByTestId("v2-topo-passo-3")).toHaveAttribute("data-estado", "falta");
     // O índice (E1328, etapa C: a barra do topo da moldura nova) leva de volta (e adiante) a qualquer passo.
-    await page.getByTestId("v2-topo-passo-8").click();
+    await page.getByTestId("v2-topo-passo-6").click();
     await noPasso(page, "preco");
-    await page.getByTestId("v2-topo-passo-2").click();
+    await page.getByTestId("v2-topo-passo-3").click();
     await noPasso(page, "fotos");
     await page.context().close();
   });
@@ -52,7 +54,8 @@ test.describe("T422 — E133 + E602: mínimo de 8 fotos para publicar, não para
   test("2. com 8 fotos, o Continuar avança para o Endereço", async ({ browser }) => {
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.com8!, "fotos");
     await expect(page.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 20_000 });
-    await continuarFicaEm(page, "endereco");
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova as Fotos seguem para os Detalhes.
+    await continuarFicaEm(page, "detalhes");
     await page.context().close();
   });
 });

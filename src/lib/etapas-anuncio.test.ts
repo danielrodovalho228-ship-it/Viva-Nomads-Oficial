@@ -24,7 +24,8 @@ import { ETAPAS_ASSISTENTE } from "./anuncio/assistente-dez-etapas.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 
 test("10 passos, na ordem dos mockups (e do mapa de dados da Pista B)", () => {
-  assert.deepEqual([...ETAPAS], ["tipo", "fotos", "endereco", "detalhes", "comodidades", "regras", "descricao", "preco", "disponibilidade", "revisao"]);
+  // Asserção alterada (E1436 fatia 1, 11/12): a ordem do E1436; comodidades é apelido de detalhes.
+  assert.deepEqual([...ETAPAS], ["tipo", "endereco", "fotos", "detalhes", "regras", "preco", "disponibilidade", "descricao", "documentos", "revisao"]);
   assert.deepEqual([...ORDEM_ETAPAS], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.deepEqual(ETAPAS_ASSISTENTE.map((e) => e.id), [...ETAPAS], "a mesma ordem de assistente-dez-etapas.ts");
   for (const nome of ETAPAS) assert.equal(ETAPAS[ETAPA[nome]], nome, "ETAPA e ETAPAS concordam");
@@ -32,6 +33,7 @@ test("10 passos, na ordem dos mockups (e do mapa de dados da Pista B)", () => {
   assert.equal(ETAPA.onde, ETAPA.endereco);
   assert.equal(ETAPA.espaco, ETAPA.detalhes);
   assert.equal(ETAPA.revisar, ETAPA.revisao);
+  assert.equal(ETAPA.comodidades, ETAPA.detalhes);
 });
 
 test("etapa já visitada fica liberada mesmo depois de voltar", () => {
@@ -69,8 +71,9 @@ const COMPLETO = {
   garantias: { caucao_avista: true },
 };
 
-test("rascunho antigo abre na PRIMEIRA etapa ainda incompleta, na ordem dos 10 passos (fotos antes do endereço)", () => {
-  assert.equal(primeiraEtapaIncompleta({}), ETAPA.fotos);
+test("rascunho antigo abre na PRIMEIRA etapa ainda incompleta, na ordem dos 10 passos (endereço antes das fotos, E1436)", () => {
+  // Asserção alterada (E1436 fatia 1, 11/12): na ordem do E1436 o endereço vem antes das fotos.
+  assert.equal(primeiraEtapaIncompleta({}), ETAPA.endereco);
   assert.equal(primeiraEtapaIncompleta({ ...COMPLETO, street: "" }), ETAPA.endereco);
   assert.equal(primeiraEtapaIncompleta({ ...COMPLETO, areaM2: "" }), ETAPA.detalhes);
   assert.equal(primeiraEtapaIncompleta({ ...COMPLETO, photos: FOTOS_8.slice(0, 7) }), ETAPA.fotos);
@@ -112,7 +115,8 @@ test("nenhum campo do rascunho se perde na troca de ordem: só a etapa muda", ()
 });
 
 test("rascunho da ordem atual mantém a etapa e a mais avançada", () => {
-  assert.equal(VERSAO_ORDEM_ETAPAS, 5);
+  // Asserção alterada (E1436 fatia 1, 11/12): a ordem do E1436 é a versão 6 (a 5 migra, ver e1436-fatia1-ordem.test.ts).
+  assert.equal(VERSAO_ORDEM_ETAPAS, 6);
   assert.equal(etapaDoRascunho({ step: 2, ordemEtapas: VERSAO_ORDEM_ETAPAS }), 2);
   assert.equal(etapaDoRascunho({ step: 12, ordemEtapas: VERSAO_ORDEM_ETAPAS }), 0);
   assert.equal(posMaxDoRascunho({ step: 1, etapaMax: 7, ordemEtapas: VERSAO_ORDEM_ETAPAS }), 7);

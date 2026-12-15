@@ -58,6 +58,7 @@ export const TELAS_PAINEL = [
   "/dashboard/parceiro/avaliacao",
   "/dashboard/solicitacoes",
   "/dashboard/verificacao",
+  "/dashboard/verificacoes", // menu, tela 5
   "/dashboard/viabilidade",
   "/dashboard/visitas",
   "/qualificar",
@@ -119,6 +120,7 @@ export const ROTAS_COM_PARAMETRO: Record<string, readonly string[]> = {
   "/dashboard/estadia/[contratoId]/conferencia/[tipo]": [],
   "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": [],
   "/dashboard/estadia/[contratoId]/confirmada": [],
+  "/dashboard/estadia/[contratoId]/pagar": [],
   "/dashboard/estadia/[contratoId]/encerrar": [],
   "/dashboard/estadia/[contratoId]/ocupantes": [],
   "/dashboard/estadia/[contratoId]/mensagens": [],
