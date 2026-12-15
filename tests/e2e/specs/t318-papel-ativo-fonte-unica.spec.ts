@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { esperarInicioDoPapel } from "../fixtures/menu-unico";
 
 /**
  * Rodada da vigia 24/10 (Pista C): re-teste dos instáveis do #1230 (run 40072532185) e do #1232 (run 40075189536).
@@ -59,14 +60,20 @@ test.describe("T318 — papel ativo com fonte única (PAPEL-B)", () => {
       await papeis.getByTestId(`usar-papel-${alvo}`).click();
       await expect.poll(gravado, { timeout: 20_000 }).toBe(alvo);
       await p.waitForURL((u) => u.pathname === "/dashboard", { timeout: 20_000 });
-      await expect(selo(p)).toHaveAttribute("data-papel", alvo, { timeout: 15_000 });
+      // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o papel em uso vê-se no Início que abre;
+      // as abas de trabalho são as da CONTA (a Paula tem anúncio: as do proprietário) e não mudam com a troca. Antes: a
+      // barra de baixo levava o papel em uso (data-papel = alvo).
+      await esperarInicioDoPapel(p, alvo);
+      await expect(selo(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 15_000 });
       await p.reload({ waitUntil: "domcontentloaded" });
-      await expect(selo(p)).toHaveAttribute("data-papel", alvo, { timeout: 15_000 });
+      await esperarInicioDoPapel(p, alvo);
+      await expect(selo(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 15_000 });
       await p.context().close();
       // Outro aparelho (contexto novo, sem nada guardado): o mesmo papel.
       const outro = await abrir(browser, largura);
       await outro.goto("/dashboard", { waitUntil: "domcontentloaded" });
-      await expect(selo(outro)).toHaveAttribute("data-papel", alvo, { timeout: 20_000 });
+      await esperarInicioDoPapel(outro, alvo);
+      await expect(selo(outro)).toHaveAttribute("data-papel", "proprietario", { timeout: 20_000 });
       await outro.context().close();
     });
   }
@@ -90,9 +97,13 @@ test.describe("T318 — papel ativo com fonte única (PAPEL-B)", () => {
     ];
     for (const [rota, papel] of roteiro) {
       await p.goto(rota, { waitUntil: "domcontentloaded" });
-      await expect(selo(p), rota).toHaveAttribute("data-papel", papel, { timeout: 20_000 });
+      // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): as abas são as da CONTA em todas as
+      // páginas (as do proprietário: a Paula tem anúncio); o papel escolhido vê-se no Início. Antes: a barra seguia a área
+      // da página e o papel escolhido (data-papel = papel do roteiro).
+      await expect(selo(p), rota).toHaveAttribute("data-papel", "proprietario", { timeout: 20_000 });
       const barra = p.locator("nav[data-papel]").filter({ visible: true });
-      if (await barra.count()) await expect(barra.first(), rota).toHaveAttribute("data-papel", papel);
+      if (await barra.count()) await expect(barra.first(), rota).toHaveAttribute("data-papel", "proprietario");
+      if (rota === "/dashboard") await esperarInicioDoPapel(p, papel);
       if (rota === "/dashboard/imoveis") {
         // Espera a tela assentar (as gravações da casca, se houvesse, sairiam aqui) e confere o banco: segue "morador".
         await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
