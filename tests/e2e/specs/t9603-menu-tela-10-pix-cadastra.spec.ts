@@ -3,7 +3,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 import { comCodigoDoEmail } from "../fixtures/confirmacao-dinheiro";
 
 /*
-  T2520 — menu, tela 10 (Conta › Taxas e pagamentos), a AÇÃO central, de ponta a ponta (Pista 3, ordem do Gerente:
+  T9603 — menu, tela 10 (Conta › Taxas e pagamentos), a AÇÃO central, de ponta a ponta (Pista 3, ordem do Gerente:
   cobertura automática das ações das telas novas da Conta). Um proprietário com um anúncio ativo e SEM chave Pix:
     1. a tela 10 mostra os recebimentos por cadastrar (tom de atenção, "Cadastrar ›" para a Conta › Pagamentos);
     2. ele segue o "Cadastrar ›", cadastra a chave Pix (CPF) com o código da confirmação extra que chega ao e-mail;
@@ -15,7 +15,7 @@ import { comCodigoDoEmail } from "../fixtures/confirmacao-dinheiro";
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const dono = { email: `dono.t2520.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
+const dono = { email: `dono.t9603.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
 const ids: { dono?: string; imovel?: string } = {};
 const CPF = "529.982.247-25";
 const CPF_DIGITOS = "52998224725";
@@ -26,7 +26,7 @@ async function linhaPix() {
   return data;
 }
 
-test.describe("T2520 — menu tela 10: cadastrar a chave Pix guarda e a tela 10 volta a mostrá-la mascarada", () => {
+test.describe("T9603 — menu tela 10: cadastrar a chave Pix guarda e a tela 10 volta a mostrá-la mascarada", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
