@@ -94,7 +94,8 @@ test.describe("T2152 — E633: com a chave ligada, sem a matrícula atualizada o
 
     const faltas = cardC.getByTestId("reativar-faltas");
     await expect(faltas, "a recusa lista o que falta").toBeVisible({ timeout: 30_000 });
-    await expect(faltas).toContainText(`${ROTULO_MATRICULA_ATUALIZADA}: ${DETALHE_MATRICULA_OBRIGATORIA}`);
+    // A frase da pendência é a da função única (fraseDaPendencia, Passo 10 de 06/12): "rótulo (detalhe)".
+    await expect(faltas).toContainText(`${ROTULO_MATRICULA_ATUALIZADA} (${DETALHE_MATRICULA_OBRIGATORIA})`);
     // O servidor não publicou: o banco segue pausado.
     expect(await statusDoImovel(ids.c), "o anúncio sem matrícula não volta ao ar").toBe("paused");
     await p.context().close();
