@@ -50,7 +50,10 @@ test.describe("T2499 — menu tela 5: As minhas verificações", () => {
       const pilula = p.getByTestId("verificacoes-identidade-estado");
       await expect(pilula.locator("svg")).toHaveCount(0);
       await expect(pilula).toHaveCSS("font-size", "11.5px");
-      await expect(pilula).toHaveCSS("border-top-width", "1.5px");
+      // A borda de 1,5 px do mockup vai na classe. Asserção alterada (lab-critico de e1e922730): o Chromium arredonda a
+      // largura calculada da borda para 1px (a própria .pill do mockup também dá 1px), por isso não se compara 1.5px.
+      await expect(pilula).toHaveClass(/(^|\s)border-\[1\.5px\](\s|$)/);
+      expect(await pilula.evaluate((e) => parseFloat(getComputedStyle(e).borderTopWidth))).toBeGreaterThanOrEqual(1);
       await expect(pilula).toHaveCSS("border-top-style", "solid");
       await expect(pilula).toHaveCSS("background-color", "rgb(238, 250, 241)");
       await expect(p.getByTestId("verificacoes-identidade")).toContainText("confirmada com documento e selfie");
