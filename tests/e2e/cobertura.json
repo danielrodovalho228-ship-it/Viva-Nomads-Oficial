@@ -3337,6 +3337,14 @@
       "specs": [
         "t2470-e1458-pix"
       ]
+    },
+    "/laboratorio/prototipos/seletor-de-modo": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2512-e1487-seletor-modo-fidelidade"
+      ]
     }
   },
   "rotas": {

@@ -1,0 +1,25 @@
+/*
+  E1487, emenda variante A (decisão do Daniel de 15/12; ordem do Gerente: "o mockup A como lei"): os estilos do seletor de
+  modo, tirados do bloco `.modo` de docs/mockups/troca-modo-morador-proprietario.html. O mockup aprovado vale sobre a
+  regra da casa (o mesmo regime das telas da Conta, lib/conta/visual-mockup.ts, e do credenciamento,
+  lib/vistoria/credenciamento-estilo.ts): as exceções à guarda de estilo (estilo-padrao.test.ts) ficam TODAS neste
+  ficheiro, e a trava de píxeis t2512 confere o desenho (0,5% a 390 e a 1280).
+*/
+export const EST_SELETOR = {
+  // .modo: margem 14px 0 4px, raio 16, enchimento 10/10/11; borda de 1,5 px transparente (o tracejado é marca do mockup).
+  bloco: "relative mx-4 mb-1 mt-[14px] shrink-0 rounded-2xl border-[1.5px] border-transparent px-[10px] pb-[11px] pt-[10px]",
+  // .lbl: 11 px, 800, espaçamento 0,8 px, caixa alta, margem 0 2px 8px.
+  rotulo: "mx-[2px] mb-2 text-[11px] font-extrabold uppercase leading-[normal] tracking-[0.8px] text-[#5d7280]",
+  // .seg: a pílula de 46 px.
+  pilula: "relative flex h-[46px] rounded-full border border-[#dce5e2] bg-[#eef4f2] p-1",
+  // .thumb: 36 px, verde-escuro, sombra 0 3px 8px; desliza só com o movimento permitido.
+  polegar: "absolute left-1 top-1 h-9 rounded-full bg-[#0b5136] shadow-[0_3px_8px_rgba(11,81,54,0.35)] motion-safe:transition-transform",
+  // .seg button: 13,5 px, 800, intervalo 6 px.
+  opcao: "relative z-[2] flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[13.5px] font-extrabold",
+  // O convite da conta sem imóvel (o mockup não o desenha): o nome inteiro cabe na metade da pílula a 390.
+  anunciar: "relative z-[2] flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1 text-[12px] font-extrabold",
+  // .hint: 11,8 px, linha 1,45, margem 8px 2px 0.
+  dica: "mx-[2px] mt-2 text-[11.8px] leading-[1.45] text-[#5d7280]",
+  ativa: "text-white",
+  outra: "text-[#5d7280]",
+} as const;

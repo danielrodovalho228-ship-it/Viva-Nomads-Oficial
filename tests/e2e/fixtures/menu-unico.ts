@@ -6,7 +6,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
   O ≡ abre o painel pela direita. Desde o E1487 (v3.1 do coordenador, 14/12): o cartão do perfil no topo (leva ao
   Perfil, o mesmo destino da foto), o Início único, os grupos dos papéis da conta (Minha moradia, Meus imóveis, Contratos
   e dinheiro, Mensagens e Ferramentas, Meu trabalho de avaliador), Conta e Ajuda, Sair por fim, e a versão no fim. Sem
-  ?modo= no menu: a troca de modo é o interruptor do Início (E1467). Antes (E1427 de 12/12): a lista plana com Ferramentas
+  ?modo= no menu. E1487 variante A (Daniel, 15/12): a troca de modo é o seletor logo abaixo do cartão do perfil, e o menu
+  mostra os grupos do modo ativo mais os comuns. Antes (E1427 de 12/12): a lista plana com Ferramentas
   do morador e do proprietário, cada uma com a sua "Visão geral" (/dashboard?modo=…). A foto leva ao Perfil e NÃO abre o menu. A barra de baixo (celular)
   fica só com os botões de trabalho, sem aba Conta.
   Antes (até ao E1404): o topo de abas no computador (topo-dono/abas-dono…), o avatar que abria a Conta (conta-dono…) e
@@ -32,16 +33,34 @@ export const barraDeBaixo = (p: Page): Locator => p.locator('nav[data-testid="mu
 
 /** Toca no ≡ e espera o painel aberto. */
 export async function abrirMenu(p: Page): Promise<Locator> {
-  await faixa(p).getByTestId("mu-abrir-menu").click();
   const painel = painelDoMenu(p);
+  // Já aberto (E1487 variante A: as ajudas que passam pelos modos reabrem-no): nada a fazer.
+  if (await painel.isVisible()) return painel;
+  await faixa(p).getByTestId("mu-abrir-menu").click();
   await expect(painel).toBeVisible();
   return painel;
 }
 
-/** Abre um grupo do painel (moradia, imoveis, dinheiro, mensagens-ferramentas, avaliador, conta, ajuda). Um de cada vez. */
+/**
+ * E1487 variante A: o papel de cada grupo (config/menu-por-papel.ts, PAPEL_DOS_GRUPOS). O menu mostra só os grupos do
+ * modo ativo mais os comuns; para abrir um grupo de outro papel, a spec troca primeiro o modo pelo seletor.
+ */
+const PAPEL_DO_GRUPO: Record<string, "morador" | "proprietario" | "parceiro"> = { moradia: "morador", imoveis: "proprietario", dinheiro: "proprietario", avaliador: "parceiro" };
+
+/**
+ * Abre um grupo do painel (moradia, imoveis, dinheiro, mensagens-ferramentas, avaliador, conta, ajuda). Um de cada vez.
+ * E1487 variante A: o grupo de um papel que não é o do modo ativo não está no menu — se a conta tem o papel (o seletor o
+ * oferece), troca o modo pelo seletor e reabre o menu.
+ */
 export async function abrirGrupo(p: Page, grupo: string): Promise<Locator> {
-  const painel = painelDoMenu(p);
-  const botao = painel.getByTestId(`mu-grupo-${grupo}`);
+  let painel = painelDoMenu(p);
+  let botao = painel.getByTestId(`mu-grupo-${grupo}`);
+  const papel = PAPEL_DO_GRUPO[grupo];
+  if (papel && !(await botao.count()) && (await seletorDeModo(p).getByTestId(`mu-seletor-${papel}`).count())) {
+    await trocarPapelPeloMenu(p, papel);
+    painel = await abrirMenu(p);
+    botao = painel.getByTestId(`mu-grupo-${grupo}`);
+  }
   if ((await botao.getAttribute("aria-expanded")) !== "true") await botao.click();
   const filhos = painel.getByTestId(`mu-filhos-${grupo}`);
   await expect(filhos).toBeVisible();
@@ -72,15 +91,37 @@ export async function sairPeloMenu(p: Page): Promise<void> {
   await p.getByTestId("sair-confirmar").click();
 }
 
-/** Todos os endereços do menu aberto: os itens diretos e as folhas de cada grupo (abre um grupo de cada vez). */
+/**
+ * Todos os endereços do menu: os itens diretos e as folhas de cada grupo (abre um grupo de cada vez). E1487 variante A:
+ * o menu mostra os grupos do modo ativo; esta ajuda passa por TODOS os modos do seletor (os papéis da conta) e junta os
+ * endereços, sem repetir os comuns. Volta ao modo de partida e deixa o menu aberto, como antes.
+ */
 export async function enderecosDoMenu(p: Page): Promise<string[]> {
   const painel = await abrirMenu(p);
-  const hrefs = new Set<string>(await painel.locator('[data-testid="mu-item"][data-href]').evaluateAll((els) => els.map((e) => e.getAttribute("data-href")!)));
-  const grupos = await painel.locator('[data-testid^="mu-grupo-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")!.slice("mu-grupo-".length)));
-  for (const g of grupos) {
-    const filhos = await abrirGrupo(p, g);
-    for (const h of await filhos.locator('[data-testid="mu-folha"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-href")!))) hrefs.add(h);
+  const opcoes = seletorDeModo(p).locator('[role="radio"]');
+  const modos = await opcoes.evaluateAll((els) => els.map((e) => ({ papel: e.getAttribute("data-testid")!.slice("mu-seletor-".length), ativo: e.getAttribute("aria-checked") === "true" })));
+  const inicial = modos.find((m) => m.ativo)?.papel;
+  const hrefs = new Set<string>();
+  const doModo = async () => {
+    const aberto = await abrirMenu(p);
+    for (const h of await aberto.locator('[data-testid="mu-item"][data-href]').evaluateAll((els) => els.map((e) => e.getAttribute("data-href")!))) hrefs.add(h);
+    const grupos = await aberto.locator('[data-testid^="mu-grupo-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")!.slice("mu-grupo-".length)));
+    for (const g of grupos) {
+      const filhos = await abrirGrupo(p, g);
+      for (const h of await filhos.locator('[data-testid="mu-folha"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-href")!))) hrefs.add(h);
+    }
+  };
+  if (!modos.length || !inicial || !(await painel.isVisible())) {
+    await doModo();
+    return [...hrefs];
   }
+  await doModo();
+  for (const m of modos.filter((x) => !x.ativo)) {
+    await trocarPapelPeloMenu(p, m.papel as "morador" | "proprietario" | "parceiro");
+    await doModo();
+  }
+  if (modos.length > 1) await trocarPapelPeloMenu(p, inicial as "morador" | "proprietario" | "parceiro");
+  await abrirMenu(p);
   return [...hrefs];
 }
 
@@ -106,35 +147,39 @@ export async function abrirMinhaConta(p: Page): Promise<void> {
   }
 }
 
-/**
- * E1495 (Gerente, 14/12 — menu único SEM troca de modo): o papel em uso vê-se no Início que abre (o do morador ou o do
- * dono); as abas de trabalho são as da conta e já não o dizem.
- */
-export async function esperarInicioDoPapel(p: Page, papel: "morador" | "proprietario"): Promise<void> {
-  await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-  await expect(p.getByTestId(papel === "morador" ? "inicio-so-morador" : "inicio-dono")).toBeVisible({ timeout: 30_000 });
-}
+/** E1487 variante A: o seletor de modo do menu (logo abaixo do cartão do perfil). */
+export const seletorDeModo = (p: Page): Locator => painelDoMenu(p).getByTestId("mu-seletor-modo");
 
 /** E1487: o Início único do topo do menu (antes, as duas "Visão geral" com ?modo=, uma em cada grupo de ferramentas). */
 export const INICIO = { href: "/dashboard" } as const;
 
 /**
- * Troca o papel ativo: foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este" (o papel já em uso fica
- * como está). E1495 (Gerente, 14/12 — menu único SEM troca de modo): o interruptor Morador | Proprietário do Início
- * (E1467) saiu, e os três papéis trocam-se no mesmo lugar da Conta. O papel decide o Início que abre; as abas de trabalho
- * são as da conta e não mudam com ele. (O menu não tem "Ver como" nem ?modo=.)
+ * Troca o papel ativo. E1487, emenda variante A (Daniel, 15/12): ≡ → o seletor de modo logo abaixo do cartão do perfil
+ * (mu-seletor-<papel>), que grava o papel, fecha o menu e abre o Início do modo sem recarregar. Parceiro sem a opção no
+ * seletor (conta sem parceria aprovada): foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este".
+ * Antes (E1467 → E1495): o interruptor Morador | Proprietário do Início (inicio-modo-<papel>), hoje estacionado.
  */
 export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprietario" | "parceiro"): Promise<void> {
+  const painel = await abrirMenu(p);
+  const opcao = seletorDeModo(p).getByTestId(`mu-seletor-${papel}`);
+  if (papel !== "parceiro" || (await opcao.count())) {
+    await expect(opcao).toBeVisible({ timeout: 30_000 });
+    if ((await opcao.getAttribute("aria-checked")) !== "true") {
+      await opcao.click();
+      await expect(painel).toBeHidden({ timeout: 30_000 });
+      await expect(p).toHaveURL(papel === "parceiro" ? /\/dashboard\/parceiro/ : /\/dashboard\/?$/, { timeout: 30_000 });
+    } else {
+      await painel.getByTestId("mu-fechar").click();
+    }
+    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", papel, { timeout: 30_000 });
+    return;
+  }
+  await painel.getByTestId("mu-fechar").click();
   await abrirMinhaConta(p);
   await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
   await expect(p).toHaveURL(/\/dashboard\/conta\/papeis/, { timeout: 30_000 });
-  const lista = p.getByTestId("seus-papeis").filter({ visible: true });
-  const usar = lista.getByTestId(`usar-papel-${papel}`);
-  await expect(usar.or(lista.getByTestId(`papel-em-uso-${papel}`))).toBeVisible({ timeout: 30_000 });
-  if (!(await usar.count())) {
-    await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
-    return;
-  }
+  const usar = p.getByTestId("seus-papeis").filter({ visible: true }).getByTestId(`usar-papel-${papel}`);
+  await expect(usar).toBeVisible({ timeout: 30_000 });
   await usar.click();
   await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -49,6 +49,15 @@ import { cn } from "@/lib/utils";
   Um destino é um link de verdade na casca (`irPara` ausente) e um botão no protótipo (`irPara` presente: troca a tela
   de ensaio sem sair da rota). As classes são as mesmas nos dois.
 */
+
+/**
+ * E1487 variante A: os nomes das abas trocaram depois de a tela abrir (troca de modo)? Só então o nome novo entra a
+ * esmaecer (a transição do mockup A) — no primeiro desenho, nada anima.
+ */
+function useNomesTrocaram(nomes: string): boolean {
+  const [primeiros] = useState(nomes);
+  return nomes !== primeiros;
+}
 
 export const ICONES_MENU_UNICO: Record<IconeMenuUnico, React.ComponentType<{ className?: string }>> = {
   pedidosMoradia: SearchCheck,
@@ -181,6 +190,7 @@ export function FaixaMenuUnico({
 }) {
   const n = rotuloDoSino(avisos);
   const comAbas = !!(pessoa && abas && abas.length > 0);
+  const abasTrocaram = useNomesTrocaram((abas ?? []).map((a) => a.rotulo).join("|"));
   const classeLogo = cn("pl-1 font-title text-base font-semibold text-forest", pessoa ? "hidden lg:inline" : "mr-auto");
   return (
     <header className={cn("sticky top-0 z-30 flex h-11 items-center gap-1 border-b border-line bg-white px-2 lg:h-14 lg:gap-2 lg:px-4 print:hidden", className)} data-testid="mu-faixa">
@@ -208,7 +218,9 @@ export function FaixaMenuUnico({
                 )}
                 data-testid="mu-faixa-aba"
               >
-                {a.rotulo}
+                <span key={a.rotulo} className={cn(abasTrocaram && "vn-troca-de-modo-esmaece")}>
+                  {a.rotulo}
+                </span>
                 {contagem && <span className="grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{contagem}</span>}
               </Destino>
             );
@@ -299,6 +311,8 @@ export function PainelMenuUnico({
   numero,
   irPara,
   aoTocar,
+  seletor,
+  modoDaLista,
 }: {
   pessoa: PessoaDoMenu | null;
   menu: MenuUnico | null;
@@ -311,6 +325,10 @@ export function PainelMenuUnico({
   irPara?: (t: Tela) => void;
   /** A casca real: cada toque num destino passa por aqui antes de navegar (as Visões gerais gravam o modo). */
   aoTocar?: (href: string, e: React.MouseEvent) => void;
+  /** E1487 variante A: o seletor de modo, logo abaixo do cartão do perfil (a casca real dá-o). */
+  seletor?: React.ReactNode;
+  /** E1487 variante A: o modo da lista; ao mudar, a lista nova entra com a transição do mockup (esmaece e desliza 14 px). */
+  modoDaLista?: string;
 }) {
   return (
     <>
@@ -346,7 +364,8 @@ export function PainelMenuUnico({
               <ChevronRight className="h-5 w-5 text-muted" aria-hidden />
             </Destino>
             {/* Como no mockup: o cartão fica preso em cima e a versão em baixo; só a lista rola. */}
-            <div className="min-h-0 flex-1 overflow-y-auto" data-testid="mu-rolagem">
+            {seletor}
+            <div key={modoDaLista} className={cn("min-h-0 flex-1 overflow-y-auto", modoDaLista && "vn-troca-de-modo")} data-testid="mu-rolagem" data-modo={modoDaLista}>
               <Lista itens={[...menu.itens, menu.sair]} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} aoTocar={aoTocar} testId="mu-lista" />
             </div>
             <p className="shrink-0 px-4 pb-4 pt-3 text-center text-sm text-ink" data-testid="mu-versao">
@@ -494,6 +513,7 @@ export function BarraMenuUnico({
   /** A barra encosta no fim da tela: soma a faixa de gestos do aparelho aos 8 px de baixo. */
   areaDoAparelho?: boolean;
 }) {
+  const nomesTrocaram = useNomesTrocaram(abas.map((t) => t.rotulo).join("|"));
   return (
     <nav
       aria-label={rotulo}
@@ -521,7 +541,10 @@ export function BarraMenuUnico({
                 Linha de 12 px e sem intervalo: ícone 24 + duas linhas 24 = os mesmos 48 px, a barra fica nos 61 px de
                 --altura-abas (nada fixo por cima é tapado); a aba encosta em cima para os ícones ficarem alinhados. */}
             <span className="block max-w-full text-center text-balance leading-3 max-[389px]:text-[11px] max-[359px]:tracking-tighter" data-rotulo>
-              {t.rotulo}
+              {/* E1487 variante A: o nome que mudou com o modo entra a esmaecer (a transição do mockup A). */}
+              <span key={t.rotulo} className={cn(nomesTrocaram && "vn-troca-de-modo-esmaece")}>
+                {t.rotulo}
+              </span>
             </span>
             {n && <span className="absolute left-1/2 top-0 ml-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{n}</span>}
           </Destino>

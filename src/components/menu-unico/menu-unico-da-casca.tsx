@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
 import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
 import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
-import { salvarModo } from "@/lib/salvar-modo";
 import { versaoMostrada } from "@/lib/menu-unico/versao";
 import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
 import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
 import { useHaBuscaPropria } from "@/lib/busca-propria";
+import { useTrocaPapel } from "@/components/papel/use-troca-papel";
+import { DURACAO_TROCA_DE_MODO_MS, SeletorDeModoDoMenu } from "@/components/menu-unico/seletor-de-modo";
+import type { ModoDoMenu } from "@/config/menu-por-papel";
 import type { MobileTab } from "@/lib/nav-mobile";
 
 const ANCORAS_PARCEIRO = ancorasDasAbas(ABAS_PARCEIRO);
@@ -31,7 +33,7 @@ export function MenuUnicoDaCasca({
   conta,
   titulo,
   contagens,
-  proprietario,
+  world,
   comContrato,
   badges,
   className,
@@ -43,11 +45,8 @@ export function MenuUnicoDaCasca({
   titulo: string;
   /** Os números que a casca já lê (mensagens, propostas, contratos…). Os avisos vêm do sino. */
   contagens: Partial<Record<ContadorMenu, number>>;
-  /**
-   * E1495: a conta é de proprietário para as abas de trabalho (a casca dá o que já leu; sem ele, a faixa lê sozinha). As
-   * abas são as da conta, nunca as do modo nem as da página.
-   */
-  proprietario?: boolean;
+  /** E1488: o modo de onde a faixa tira as abas de trabalho (o mesmo `world` da barra de baixo). */
+  world: "tenant" | "owner";
   /** E1488: o mesmo `comContrato` e os mesmos números que a casca dá à barra de baixo (as abas são as mesmas). */
   comContrato?: boolean;
   badges?: Partial<Record<NonNullable<MobileTab["badge"]>, number>>;
@@ -56,8 +55,7 @@ export function MenuUnicoDaCasca({
   const pathname = usePathname();
   // E1488 (coordenador, 14/12): as 5 abas de trabalho do papel ativo na faixa do computador — a MESMA lista da barra de
   // baixo do celular (um hook só, que lê abas-painel.ts). Nenhum nome é escrito aqui.
-  // E1495: o conjunto é o da conta (tem imóvel → proprietário), o mesmo dado do grupo «Meus imóveis» deste menu.
-  const barra = useBarraDoPapel(proprietario, comContrato);
+  const barra = useBarraDoPapel(world, comContrato);
   const abas = barra.user && barra.papel ? barra.paraAsPecas(barra.tabs, badges) : undefined;
   // A seção visível do painel do parceiro (a mesma régua da barra de baixo): dá o nome da tela à faixa.
   const secao = useSecaoAncora(ANCORAS_PARCEIRO?.rota ?? "", ANCORAS_PARCEIRO?.ids ?? [], pathname);
@@ -106,7 +104,22 @@ export function MenuUnicoDaCasca({
     };
   }, [aberto]);
 
-  const menu = menuUnico(conta);
+  // E1487, emenda variante A (Daniel, 15/12): o menu é o do MODO ativo — o mesmo papel da barra de baixo e da faixa (a
+  // regra que já existe: a área da tela, senão o modo guardado). Ao tocar outro papel no seletor, o seletor e a lista
+  // mudam na hora (a transição do mockup A); o papel é gravado no perfil (o mesmo campo da escolha de papel), o menu fecha
+  // e o site abre o Início desse modo sem recarregar.
+  const troca = useTrocaPapel();
+  const [pedido, setPedido] = useState<ModoDoMenu | null>(null);
+  const modoDaBarra: ModoDoMenu = barra.papel ?? "morador";
+  if (pedido && pedido === modoDaBarra && !troca.trocando) setPedido(null);
+  const modo = pedido ?? modoDaBarra;
+  const trocarModo = (papel: ModoDoMenu) => {
+    if (troca.trocando) return;
+    setPedido(papel);
+    void troca.trocar(papel);
+    window.setTimeout(() => setAberto(false), DURACAO_TROCA_DE_MODO_MS);
+  };
+  const menu = menuUnico({ ...conta, modo });
   // MU-3 (decisão do Gerente, fatia B): dentro do app, a versão dele (o User-Agent); no servidor e na hidratação, a do site.
   const versao = useSyncExternalStore(
     semAssinatura,
@@ -116,16 +129,15 @@ export function MenuUnicoDaCasca({
   const pessoa: PessoaDoMenu = { nome, papeis: linhaDosPapeis(conta), foto };
   const numeros: Partial<Record<ContadorMenu, number>> = { ...contagens, avisos };
   const numero = (k?: string) => (k ? (numeros[k as ContadorMenu] ?? 0) : 0);
-  // E1427 produção (mapa do menu): cada "Visão geral" abre o Início do SEU papel — grava o modo (a troca do interruptor
-  // do Início, E1467) e abre o Início. O resto dos destinos navega como link.
+  // E1427 produção (mapa do menu): um endereço antigo de "Visão geral" (?modo=) abre o Início do SEU papel pela mesma troca
+  // do seletor (E1487 variante A). O resto dos destinos navega como link.
   const aoTocar = (href: string, e: React.MouseEvent) => {
     const modo = modoDaVisaoGeral(href);
     if (!modo) return;
     e.preventDefault();
     setAberto(false);
-    void salvarModo(modo)
-      .catch(() => false)
-      .then(() => window.location.assign("/dashboard"));
+    // E1487 variante A: sem recarregar — a mesma troca do seletor.
+    trocarModo(modo === "owner" ? "proprietario" : "morador");
   };
 
   return (
@@ -143,7 +155,19 @@ export function MenuUnicoDaCasca({
         semBusca={semBusca}
         className={className}
       />
-      <PainelMenuUnico pessoa={pessoa} menu={{ ...menu, versao }} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} />
+      <PainelMenuUnico
+        pessoa={pessoa}
+        menu={{ ...menu, versao }}
+        aberto={aberto}
+        grupo={grupo}
+        alternarGrupo={setGrupo}
+        fechar={() => setAberto(false)}
+        fecharRef={fechar}
+        numero={numero}
+        aoTocar={aoTocar}
+        modoDaLista={menu.seletor ? modo : undefined}
+        seletor={menu.seletor && <SeletorDeModoDoMenu seletor={menu.seletor} trocar={trocarModo} ocupado={!!troca.trocando} aoAnunciar={() => setAberto(false)} />}
+      />
     </>
   );
 }

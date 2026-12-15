@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 import { CLASSE_CONTAGEM_SINO_FAIXA, CLASSE_SINO_FAIXA } from "@/components/menu-unico/pecas";
 import { EVENTOS_CONTADORES, INTERVALO_CONTADORES_MS } from "@/lib/painel/contadores";
 import type { PrioridadeAviso } from "@/lib/notifications/avisos";
+import { useAuthStore } from "@/lib/store";
+import { salvarModo } from "@/lib/salvar-modo";
+import { rotuloDoPapelDoItem, trocaAoAbrir } from "@/lib/menu-unico/modo-do-item";
 import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, criticosDoModo, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
 
 /*
@@ -95,8 +98,22 @@ export function useAvisos(): EstadoAvisos {
   return useSyncExternalStore(assinar, () => estado, () => INICIAL);
 }
 
+/**
+ * E1487, emenda variante A (ponto 6): o aviso com papel (o de contrato) abre no modo desse papel — a barra, a faixa e o
+ * menu trocam junto, sem recarregar, e o modo fica gravado no perfil. Aviso sem papel: o modo fica.
+ */
+function abrirNoModoDoAviso(a: AvisoTela) {
+  const loja = useAuthStore.getState();
+  const alvo = trocaAoAbrir({ papel: a.papel, modoAtual: loja.activeMode === "owner" ? "owner" : "tenant", isOwner: true });
+  if (!alvo) return;
+  loja.setActiveMode(alvo);
+  useAuthStore.setState({ papelConhecido: true });
+  void salvarModo(alvo).catch(() => false);
+}
+
 /** Marca lido (sem segurar a navegação) e já tira da contagem na tela. */
 export function marcarLidoEIr(a: AvisoTela, irPara: (href: string) => void) {
+  abrirNoModoDoAviso(a);
   if (!a.lido_em) {
     versao++;
     fetch(ROTA_AVISOS, {
@@ -284,7 +301,15 @@ export function SinoAvisos({ px, naFaixa }: { px: string; naFaixa?: boolean }) {
                           {a.texto}
                         </span>
                       )}
-                      <span className="mt-1 block text-xs text-muted">{quando(a.criado_em)}</span>
+                      <span className="mt-1 block text-xs text-muted">
+                        {quando(a.criado_em)}
+                        {/* E1487 variante A (ponto 6): o sino mostra tudo, cada aviso com o papel da pessoa nele. */}
+                        {rotuloDoPapelDoItem(a.papel) && (
+                          <span className="font-semibold text-forest" data-testid="sino-papel-do-item" data-papel={a.papel}>
+                            {` · ${rotuloDoPapelDoItem(a.papel)}`}
+                          </span>
+                        )}
+                      </span>
                     </span>
                     <SeloPrioridade prioridade={a.prioridade} />
                   </button>

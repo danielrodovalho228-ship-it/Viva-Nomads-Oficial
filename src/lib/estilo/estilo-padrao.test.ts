@@ -205,6 +205,9 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // Asserção alterada (E1372 — ordem do Gerente, 09/12/2026: a tela do credenciamento do avaliador IDÊNTICA ao mockup
       // aprovado pelo Daniel). Mesmo regime da Conta: as exceções desta tela ficam todas neste arquivo.
       if (f === "lib/vistoria/credenciamento-estilo.ts") continue;
+      // Asserção alterada (E1487, emenda variante A — decisão do Daniel de 15/12, "o mockup A como lei"): o seletor de modo
+      // do menu IDÊNTICO ao mockup aprovado. Mesmo regime: as exceções ficam todas neste arquivo (trava de píxeis t2512).
+      if (f === "lib/menu-unico/seletor-estilo.ts") continue;
       const t = ler(f);
       for (const v of [...violacoesEstilo(t), ...violacoesAdendo(t, { heroAte40: HEROS.has(f) })]) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
     }

@@ -20,7 +20,7 @@
   página que hoje faz o papel). Travas: e1427-producao-ligacoes.test.ts.
 
   E1487 (v3.1 do coordenador, 14/12, "Definindo o destino dos itens do menu"; o que vale agora sobre a lista de 12/12):
-  - no topo, um "Início" único (as duas "Visão geral" com ?modo= saíram; a troca de modo é o interruptor do Início);
+  - no topo, um "Início" único (as duas "Visão geral" com ?modo= saíram; a troca de modo vive hoje no seletor do topo do menu, E1487 variante A);
   - os grupos da v3.1, com os nomes lidos de config/menu-por-papel.ts (GRUPOS_DO_MENU): Minha moradia, Meus imóveis,
     Contratos e dinheiro, Mensagens e Ferramentas, o do avaliador; depois Conta e Ajuda; Sair por fim. "Ferramentas do
     morador" e "Ferramentas do proprietário" saíram. Só aparecem os grupos dos papéis da conta;
@@ -29,6 +29,12 @@
 
   Fica como antes: fora do menu os serviços de parceiros escondidos (E1368) e o plano gestor (E1375); a equipe vê a
   porta "Área da equipe"; o avaliador mantém o seu grupo (o mockup não o desenha).
+
+  E1487, emenda variante A (decisão do Daniel de 15/12; a frase anterior "sem troca de modo" deixou de valer): o seletor
+  de modo mora DENTRO do menu, logo abaixo do cartão do perfil, com o desenho do mockup A
+  (docs/mockups/troca-modo-morador-proprietario.html). As opções são os papéis da conta; quem não tem imóvel vê "Anunciar
+  meu imóvel" (o cadastro, sem mudar o modo). Com o modo dado, o menu mostra os grupos dele mais os comuns
+  (config/menu-por-papel.ts, PAPEL_DOS_GRUPOS). O interruptor antigo do Início fica estacionado (não aparece).
 */
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPainel } from "../../config/abas-painel.ts";
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
@@ -39,7 +45,7 @@ import { HREF_DADOS_FISCAIS, TITULO_DADOS_FISCAIS } from "../conta/tela-dados-fi
 import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { HREF_MINHAS_VERIFICACOES } from "../verificacoes/minhas-verificacoes.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
-import { GRUPOS_DO_MENU } from "../../config/menu-por-papel.ts";
+import { GRUPOS_DO_MENU, grupoNoModo, type ModoDoMenu } from "../../config/menu-por-papel.ts";
 
 export type IconeMenuUnico =
   | "pedidosMoradia" | "ferramentas" | "editar" | "imoveis" | "favoritos" | "buscas" | "conta" | "anunciar" | "fale"
@@ -85,6 +91,28 @@ export interface ContaDoMenu {
   imoveisAtivos: number;
   /** A chave do programa de indicação (lib/flags.ts, PROGRAMA_INDICACAO). */
   indicacoes: boolean;
+  /**
+   * E1487 variante A (Daniel, 15/12): o modo ativo (o mesmo papel da barra de baixo e da faixa). Com ele, o menu mostra só
+   * os grupos desse modo mais os comuns, e traz o seletor de modo. Sem ele (os protótipos do laboratório), a lista inteira.
+   */
+  modo?: ModoDoMenu;
+}
+
+/** Uma opção do seletor de modo (um papel da conta). */
+export interface OpcaoDoSeletor {
+  papel: ModoDoMenu;
+  rotulo: string;
+  icone: "casa" | "chave" | "avaliador";
+  ativo: boolean;
+}
+
+/** O seletor de modo do topo do menu (mockup A): os papéis da conta e, para quem não anunciou, "Anunciar meu imóvel". */
+export interface SeletorDeModo {
+  opcoes: OpcaoDoSeletor[];
+  /** Conta sem imóvel: em lugar do Proprietário, a porta do cadastro (não muda o modo). */
+  anunciar: { rotulo: string; href: string } | null;
+  /** A linha de apoio por baixo ("Vendo a Viva como…"). */
+  dica: string;
 }
 
 export interface MenuUnico {
@@ -95,6 +123,8 @@ export interface MenuUnico {
   sair: ItemMenuUnico;
   /** A versão, centrada no fim do painel. */
   versao: string;
+  /** E1487 variante A: o seletor de modo, logo abaixo do cartão do perfil (só com o modo dado). */
+  seletor?: SeletorDeModo;
 }
 
 /** A versão do site (a do package.json; a trava confere que as duas andam juntas). */
@@ -165,7 +195,7 @@ export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [];
 
 /**
  * Os endereços das antigas Visões gerais do menu (E1427, 12/12). E1487: saíram do menu (a troca de modo vive no
- * interruptor do Início, E1467), mas um link guardado com ?modo= ainda acerta o modo ao chegar (dashboard-shell).
+ * seletor do menu, E1487 variante A), mas um link guardado com ?modo= ainda acerta o modo ao chegar (dashboard-shell).
  */
 export const ENDERECOS_ANTIGOS_DO_MODO = { morador: `${HREF_VISAO_GERAL}?modo=morador`, proprietario: `${HREF_VISAO_GERAL}?modo=proprietario` } as const;
 
@@ -315,7 +345,58 @@ export function menuUnico(c: ContaDoMenu): MenuUnico {
     conta(),
     ajuda(),
   ];
-  return { perfil: D.verPerfil, itens, sair: { id: "sair", rotulo: G.sair, icone: "sair", href: D.sair }, versao: VERSAO_DA_VIVA };
+  const sair: ItemMenuUnico = { id: "sair", rotulo: G.sair, icone: "sair", href: D.sair };
+  if (!c.modo) return { perfil: D.verPerfil, itens, sair, versao: VERSAO_DA_VIVA };
+  const modo = modoDoMenu(c);
+  const doModo = itens
+    .filter((i) => grupoNoModo(GRUPO_DO_ITEM[i.id] ?? "inicio", modo))
+    // O Início do modo: o do parceiro é o topo do painel dele; os outros, o Início único.
+    .map((i) => (i.id === "inicio" ? { ...i, href: INICIO_DO_MODO[modo] } : i));
+  return { perfil: D.verPerfil, itens: doModo, sair, versao: VERSAO_DA_VIVA, seletor: seletorDeModo(c, modo) };
+}
+
+/** O grupo de cada item do menu (as chaves de GRUPOS_DO_MENU). A porta da equipe e o "Anuncie" são comuns (o Início). */
+const GRUPO_DO_ITEM: Partial<Record<string, keyof typeof GRUPOS_DO_MENU>> = {
+  inicio: "inicio",
+  moradia: "moradia",
+  imoveis: "imoveis",
+  dinheiro: "dinheiro",
+  "mensagens-ferramentas": "mensagensEFerramentas",
+  avaliador: "avaliador",
+  conta: "conta",
+  ajuda: "ajuda",
+};
+
+/** O Início de cada modo (para onde a troca leva). */
+export const INICIO_DO_MODO: Record<ModoDoMenu, string> = {
+  morador: HREF_VISAO_GERAL,
+  proprietario: HREF_VISAO_GERAL,
+  parceiro: ABAS_PARCEIRO.find((a) => a.id === "inicio")!.href.split("#")[0],
+};
+
+/** O modo que o menu usa: o pedido, se a conta tem esse papel; senão, morador (toda a conta mora). */
+export function modoDoMenu(c: ContaDoMenu): ModoDoMenu {
+  if (c.modo === "proprietario" && c.proprietario) return "proprietario";
+  if (c.modo === "parceiro" && c.avaliador) return "parceiro";
+  return "morador";
+}
+
+/** A porta do cadastro no seletor, para a conta sem imóvel (decisão do Daniel, 15/12). */
+export const ANUNCIAR_DO_SELETOR = { rotulo: "Anunciar meu imóvel", href: "/dashboard/imoveis/novo" } as const;
+
+/** As linhas de apoio do seletor (mockup A; a do avaliador segue o mesmo molde). */
+export const DICAS_DO_MODO: Record<ModoDoMenu, string> = {
+  morador: "Vendo a Viva como quem procura onde morar.",
+  proprietario: "Vendo a Viva como quem anuncia e recebe.",
+  parceiro: "Vendo a Viva como quem avalia imóveis.",
+};
+
+/** O seletor de modo (mockup A): Morador, Proprietário (ou "Anunciar meu imóvel") e, com a parceria aprovada, Avaliador. */
+export function seletorDeModo(c: ContaDoMenu, modo: ModoDoMenu = modoDoMenu(c)): SeletorDeModo {
+  const opcoes: OpcaoDoSeletor[] = [{ papel: "morador", rotulo: "Morador", icone: "casa", ativo: modo === "morador" }];
+  if (c.proprietario) opcoes.push({ papel: "proprietario", rotulo: "Proprietário", icone: "chave", ativo: modo === "proprietario" });
+  if (c.avaliador) opcoes.push({ papel: "parceiro", rotulo: "Avaliador", icone: "avaliador", ativo: modo === "parceiro" });
+  return { opcoes, anunciar: c.proprietario ? null : { ...ANUNCIAR_DO_SELETOR }, dica: DICAS_DO_MODO[modo] };
 }
 
 /** O menu de quem não entrou, com "Entrar ou criar conta" embaixo (o mockup de 12/12 não o redesenha: muda só o estilo). */

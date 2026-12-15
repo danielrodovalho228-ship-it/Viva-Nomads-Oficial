@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { abrirGrupo, abrirMenu, faixa, irPeloMenu } from "../fixtures/menu-unico";
+import { abrirGrupo, abrirMenu, faixa, irPeloMenu, seletorDeModo } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
 /*
@@ -50,23 +50,29 @@ test.describe("T2356 — E1371/E1427: o caminho para o painel do parceiro está 
         await expect(faixa(p), `${rota}: a faixa`).toBeVisible({ timeout: 20_000 });
         await p.waitForTimeout(1500); // a leitura da parceria volta: o grupo não pode aparecer nem sumir depois dela
         const painel = await abrirMenu(p);
-        await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: um grupo do avaliador`).toHaveCount(1);
-        // No mesmo lugar. Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, na lista de
-        // trabalho e antes de Mensagens (que saiu do menu: é da barra de baixo). Agora, na lista única, depois de "Buscas
-        // salvas" e antes do grupo "Conta" — o mesmo lugar em todas as páginas.
-        const ids = await painel.getByTestId("mu-lista").locator(':scope > li > [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid") + "|" + (e.getAttribute("data-href") ?? "")));
-        const iAval = ids.indexOf("mu-grupo-avaliador|");
-        const iBuscas = ids.findIndex((x) => x.endsWith("|/dashboard/buscas"));
-        const iConta = ids.indexOf("mu-grupo-conta|");
-        expect(iAval, `${rota}: ${ids.join(" · ")}`).toBeGreaterThan(-1);
-        expect(iAval, `${rota}: depois de Buscas salvas`).toBeGreaterThan(iBuscas);
-        expect(iAval, `${rota}: antes da Conta`).toBeLessThan(iConta);
-        const filhos = await abrirGrupo(p, "avaliador");
-        await expect(filhos.locator("[data-href]"), `${rota}: os destinos do painel do parceiro`).toHaveText(["Pedidos", "Agenda", "Ganhos"]);
-        for (const a of ["pedidos", "agenda", "ganhos"]) await expect(filhos.locator(`[data-href="/dashboard/parceiro#${a}"]`), `${rota}: ${a}`).toHaveCount(1);
+        // ASSERÇÃO ALTERADA (E1487, emenda variante A, Daniel 15/12): o menu mostra os grupos do modo ativo; o caminho para
+        // o trabalho de avaliador, em TODAS as páginas, é a opção "Avaliador" do seletor de modo (uma só, logo abaixo do
+        // cartão do perfil). Antes: o grupo "Meu trabalho de avaliador" em todas as páginas, depois de Buscas salvas.
+        await expect(seletorDeModo(p).getByTestId("mu-seletor-parceiro"), `${rota}: o Avaliador no seletor`).toHaveCount(1);
+        await expect(seletorDeModo(p).getByTestId("mu-seletor-parceiro"), `${rota}`).toContainText("Avaliador");
+        if (rota === "/dashboard/parceiro") {
+          // No modo do avaliador (a tela dele): o grupo, um só, antes da Conta, com Pedidos · Agenda · Ganhos.
+          await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: um grupo do avaliador`).toHaveCount(1);
+          const ids = await painel.getByTestId("mu-lista").locator(':scope > li > [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid") + "|" + (e.getAttribute("data-href") ?? "")));
+          const iAval = ids.indexOf("mu-grupo-avaliador|");
+          const iConta = ids.indexOf("mu-grupo-conta|");
+          expect(iAval, `${rota}: ${ids.join(" · ")}`).toBeGreaterThan(-1);
+          expect(iAval, `${rota}: antes da Conta`).toBeLessThan(iConta);
+          expect(ids.filter((x) => /mu-grupo-(moradia|imoveis|dinheiro)\|/.test(x)), `${rota}: nenhum grupo de outro papel`).toEqual([]);
+          const filhos = await abrirGrupo(p, "avaliador");
+          await expect(filhos.locator("[data-href]"), `${rota}: os destinos do painel do parceiro`).toHaveText(["Pedidos", "Agenda", "Ganhos"]);
+          for (const a of ["pedidos", "agenda", "ganhos"]) await expect(filhos.locator(`[data-href="/dashboard/parceiro#${a}"]`), `${rota}: ${a}`).toHaveCount(1);
+        } else {
+          await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: fora do modo do avaliador, o grupo não aparece`).toHaveCount(0);
+        }
         await painel.getByTestId("mu-fechar").click();
       }
-      // O toque leva ao painel do parceiro.
+      // O toque leva ao painel do parceiro (E1487 variante A: a ajuda troca primeiro para o modo do avaliador, pelo seletor).
       await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
       await irPeloMenu(p, "/dashboard/parceiro#pedidos", "avaliador");
       await expect(p).toHaveURL(/\/dashboard\/parceiro(\?|#|$)/, { timeout: 20_000 });

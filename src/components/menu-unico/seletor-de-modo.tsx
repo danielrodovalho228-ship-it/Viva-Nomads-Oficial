@@ -1,0 +1,126 @@
+"use client";
+
+import Link from "next/link";
+import type { ModoDoMenu } from "@/config/menu-por-papel";
+import type { SeletorDeModo } from "@/lib/menu-unico/menu-unico";
+import { EST_SELETOR } from "@/lib/menu-unico/seletor-estilo";
+
+/**
+ * E1487, emenda variante A (decisão do Daniel de 15/12): o seletor de modo DENTRO do menu único, logo abaixo do cartão do
+ * perfil, com o desenho do mockup A (docs/mockups/troca-modo-morador-proprietario.html, bloco `.modo`): o rótulo "VOCÊ
+ * ESTÁ COMO", a pílula com o polegar verde-escuro que desliza e a linha de apoio por baixo. O contorno tracejado e a
+ * etiqueta NOVO do mockup são a marca de "coisa nova" dos mockups (combinado com o Daniel), não fazem parte da tela: o
+ * contorno fica transparente (a geometria é a mesma) e a etiqueta não existe.
+ *
+ * O toque num papel chama `trocar` (a casca grava o papel, fecha o menu e abre o Início do modo, sem recarregar). A conta
+ * sem imóvel vê "Anunciar meu imóvel": um link para o cadastro, que não muda o modo.
+ */
+
+/** A duração da troca no seletor (o polegar, as listas e a linha de apoio). A casca fecha o menu ao fim dela. */
+export const DURACAO_TROCA_DE_MODO_MS = 450;
+/** A curva do mockup (smoothstep, x²·(3−2x)): simétrica, lenta nas pontas. */
+export const CURVA_TROCA_DE_MODO = "cubic-bezier(0.45, 0, 0.55, 1)";
+
+// Os ícones do mockup A (I.casa e I.chave), traço a traço.
+function Casa() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+    </svg>
+  );
+}
+function Chave() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden>
+      <circle cx="8" cy="15" r="4.5" />
+      <path d="M11.5 11.5 20 3" />
+      <path d="M16.5 6.5 19 9" />
+    </svg>
+  );
+}
+function Avaliador() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden>
+      <path d="M7 3h7l4 4v14H7z" />
+      <path d="M14 3v4h4" />
+      <path d="m9.5 17.5 2 2 3.5-4" />
+    </svg>
+  );
+}
+const ICONES = { casa: Casa, chave: Chave, avaliador: Avaliador } as const;
+
+
+export function SeletorDeModoDoMenu({
+  seletor,
+  trocar,
+  ocupado,
+  aoAnunciar,
+}: {
+  seletor: SeletorDeModo;
+  trocar: (papel: ModoDoMenu) => void;
+  /** Uma troca a caminho: os botões não respondem a um segundo toque. */
+  ocupado?: boolean;
+  /** O link do cadastro fecha o menu (como qualquer folha). */
+  aoAnunciar?: () => void;
+}) {
+  const vagas = seletor.opcoes.length + (seletor.anunciar ? 1 : 0);
+  const indice = Math.max(0, seletor.opcoes.findIndex((o) => o.ativo));
+  const ativo = seletor.opcoes[indice];
+  return (
+    <div
+      className={EST_SELETOR.bloco}
+      data-testid="mu-seletor-modo"
+      data-modo={ativo?.papel}
+    >
+      <p className={EST_SELETOR.rotulo} id="mu-seletor-rotulo">
+        Você está como
+      </p>
+      <div role="radiogroup" aria-labelledby="mu-seletor-rotulo" className={EST_SELETOR.pilula} data-testid="mu-seletor-pilula">
+        <div
+          aria-hidden
+          className={EST_SELETOR.polegar}
+          style={{
+            width: `calc(${100 / vagas}% - ${8 / vagas}px)`,
+            transform: `translateX(${indice * 100}%)`,
+            transitionDuration: `${DURACAO_TROCA_DE_MODO_MS}ms`,
+            transitionTimingFunction: CURVA_TROCA_DE_MODO,
+          }}
+          data-testid="mu-seletor-polegar"
+        />
+        {seletor.opcoes.map((o) => {
+          const Icone = ICONES[o.icone];
+          return (
+            <button
+              key={o.papel}
+              type="button"
+              role="radio"
+              aria-checked={o.ativo}
+              disabled={ocupado}
+              onClick={() => !o.ativo && trocar(o.papel)}
+              className={`${EST_SELETOR.opcao} ${o.ativo ? EST_SELETOR.ativa : EST_SELETOR.outra}`}
+              data-testid={`mu-seletor-${o.papel}`}
+            >
+              <Icone />
+              {o.rotulo}
+            </button>
+          );
+        })}
+        {seletor.anunciar && (
+          <Link
+            href={seletor.anunciar.href}
+            onClick={aoAnunciar}
+            className={`${EST_SELETOR.anunciar} ${EST_SELETOR.outra}`}
+            data-testid="mu-seletor-anunciar"
+          >
+            {/* Sem ícone: o nome inteiro cabe na metade da pílula a 390 (o mockup não desenha esta opção). */}
+            {seletor.anunciar.rotulo}
+          </Link>
+        )}
+      </div>
+      <p className={EST_SELETOR.dica} data-testid="mu-seletor-dica" aria-live="polite">
+        {seletor.dica}
+      </p>
+    </div>
+  );
+}

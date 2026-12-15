@@ -31,6 +31,32 @@ export const GRUPOS_DO_MENU = {
   sair: "Sair",
 } as const;
 
+/**
+ * E1487, emenda variante A (decisão do Daniel de 15/12, mockup docs/mockups/troca-modo-morador-proprietario.html): o
+ * papel de cada grupo do menu único. O menu mostra os grupos do MODO ativo mais os comuns (Início, Mensagens, Conta, Ajuda
+ * e Sair); nenhum grupo de outro papel aparece. Esta é a lista que se edita para mudar um grupo de papel.
+ */
+export type PapelDoGrupo = "comum" | "morador" | "proprietario" | "parceiro";
+export type ModoDoMenu = Exclude<PapelDoGrupo, "comum">;
+
+export const PAPEL_DOS_GRUPOS: Record<keyof typeof GRUPOS_DO_MENU, PapelDoGrupo> = {
+  inicio: "comum",
+  moradia: "morador",
+  imoveis: "proprietario",
+  dinheiro: "proprietario",
+  mensagensEFerramentas: "comum",
+  avaliador: "parceiro",
+  conta: "comum",
+  ajuda: "comum",
+  sair: "comum",
+};
+
+/** O grupo aparece neste modo? Os comuns aparecem em todos; os de um papel, só no modo desse papel. */
+export function grupoNoModo(grupo: keyof typeof GRUPOS_DO_MENU, modo: ModoDoMenu): boolean {
+  const papel = PAPEL_DOS_GRUPOS[grupo];
+  return papel === "comum" || papel === modo;
+}
+
 export type IconeMenu =
   | "visao" | "moradia" | "buscar" | "favoritos" | "buscas" | "pedidos" | "candidaturas"
   | "visitas" | "estadias" | "solicitacoes" | "mensagens" | "notificacoes" | "imoveis" | "interessados"
