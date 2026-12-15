@@ -2181,3 +2181,12 @@ Sem estouro, CI 4/4 verde.
   - FZ-3: a E2E verde na cabeça nova.
 - Não fundível nesta cabeça. A forma vai ser vista de novo depois da junção.
 - **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 10.
+
+## #4771 (tela 10) na cabeça `f73188e23`: PRONTO (comentário 7729065941)
+
+- A tela 10 tem diff zero desde `1c7cd7d8b`. As medidas na bancada e na rota real, a 390 e a 1280, são iguais às do PRONTO 7722172656. Sem estouro.
+- **FZ-1:** o menu da Conta mostra "Taxas e pagamentos", "Notificações", "Documentos e verificação", "Dados" (→ `dados-fiscais`, que abre "Meus dados" até o #4780) e "Configurações". As telas 5, 11 e 12 e `/dashboard/conta/pagamentos` estão de pé, sem estouro.
+- **FZ-2:** `LACUNAS_DO_MAPA` tem só a tela 13.
+- **FZ-3:** a E2E correu e passou. CI 4/4 verde.
+- **Fusão:** `clean`, 2 atrás da `main` `a40a0055f`, sem conflitos com ela. Com o #4780@`ec80a9658` há 4 conflitos (`menu-unico.ts`, dois testes e1427 e a spec t2473). Quem fundir em segundo esvazia `LACUNAS_DO_MAPA` e põe "Dados fiscais".
+- **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 10.
