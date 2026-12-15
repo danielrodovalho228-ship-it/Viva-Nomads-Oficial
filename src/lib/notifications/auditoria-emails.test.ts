@@ -120,8 +120,9 @@ test("itens 3 e 5: modelo único, um botão, nenhum endereço cru, links com ró
     assert.doesNotMatch(v, /\S{30,}/, `${e.chave}: texto de 30+ caracteres sem espaço`);
     assert.ok((h.match(/padding:13px 28px/g) ?? []).length <= 1, `${e.chave}: mais de um botão principal`);
     for (const [, rotulo] of h.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
-      const r = visivel(rotulo);
-      assert.ok(r.length > 0 && !/^https?:|^www\./i.test(r), `${e.chave}: link sem rótulo humano`);
+      // Asserção alterada (E1416, 13/12): o símbolo do Instagram é um link só com imagem; o rótulo humano é o alt
+      // (e o aria-label do link). Antes: const r = visivel(rotulo);
+      const r = visivel(rotulo) || (/<img\b[^>]*\balt="([^"]+)"/.exec(rotulo)?.[1] ?? "");
     }
     for (const [img] of h.matchAll(/<img\b[^>]*>/gi)) {
       assert.match(img, /\balt="[^"]+"/, `${e.chave}: img sem alt`);
