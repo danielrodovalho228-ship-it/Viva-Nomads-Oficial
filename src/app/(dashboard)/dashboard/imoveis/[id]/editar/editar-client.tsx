@@ -462,6 +462,12 @@ export function EditarImovelClient({
             {!comp.podePublicar && !publicado && (
               <p className="mt-1 text-sm text-muted">Falta para publicar: {comp.faltam.join(" · ")}</p>
             )}
+            {/* Defeito 1 da prova ao vivo (15/12): a matrícula obrigatória em falta tem porta — o envio vive no assistente. */}
+            {!publicado && comp.obrigatorios.some((o) => o.key === "matricula_atualizada" && !o.ok) && (
+              <a href={hrefParaMelhorar("matricula_atualizada", property.id, false) ?? undefined} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline" data-testid="falta-matricula">
+                Enviar a matrícula
+              </a>
+            )}
             {avisoRascunho && (
               <p className="mt-1 text-sm text-ink" role="status" data-testid="editor-rascunho-ilegivel">
                 {avisoRascunho}
