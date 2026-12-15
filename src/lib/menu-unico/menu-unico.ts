@@ -31,6 +31,7 @@
   porta "Área da equipe"; o avaliador mantém o seu grupo (o mockup não o desenha).
 */
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPainel } from "../../config/abas-painel.ts";
+import { TITULO_CONFIGURACOES } from "./configuracoes.ts";
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
@@ -265,7 +266,7 @@ function conta(): ItemMenuUnico {
       { id: "documentos-e-verificacao", rotulo: TITULO_DOCUMENTOS_E_VERIFICACAO, href: D.documentosEVerificacao },
       // Menu, tela 13: a página própria (Dados fiscais), com o nome dela.
       { id: "dados-fiscais", rotulo: TITULO_DADOS_FISCAIS, href: D.dadosFiscais },
-      { id: "configuracoes", rotulo: "Configurações", href: D.configuracoes },
+      { id: "configuracoes", rotulo: TITULO_CONFIGURACOES, href: D.configuracoes },
     ],
   };
 }

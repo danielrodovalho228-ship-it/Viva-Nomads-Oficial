@@ -14,6 +14,7 @@ import { SECOES_CONTA } from "../../../src/lib/conta/secoes";
   5. CC-2 e CC-2b (Pista 4): por forma, na página inteira (fora a faixa, o painel do menu e a barra de baixo) — nenhuma
      ligação para secções da Conta fora da casca, nem à esquerda da coluna da tela ou acima do título dentro dela.
   6. O menu aberto sem interativos aninhados.
+  7. CC-4: a 390 e 1280, a faixa de cima, o h1 e a folha do menu dizem o mesmo nome (CC-4b, Meus dados, pendente).
   A fidelidade de 0,5% contra os mockups a 390 e 1280 é da matriz da Pista 4. Unitários: src/lib/conta/conta-sem-lateral.test.ts.
 */
 const senha = novaSenha();
@@ -217,4 +218,46 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
     }
     await p.context().close();
   });
+  // CC-4 (Pista 4, remordida 7740019278; ordem do Gerente): um nome por destino também na faixa de cima. A 390 (visível)
+  // e a 1280 (o mesmo texto, a faixa só o esconde), o título da faixa é o h1 da tela e, onde a tela tem folha no menu
+  // único, o texto dessa folha. CC-4b ("Dados" ou "Meus dados") pendente de decisão: /dashboard/conta/dados fica fora.
+  const TELAS_CC4: readonly { rota: string; nome: string; noMenu: boolean }[] = [
+    { rota: "/dashboard/conta/perfil", nome: "Perfil", noMenu: false },
+    { rota: "/dashboard/conta/papeis", nome: "Como você usa a Viva", noMenu: false },
+    { rota: "/dashboard/avaliacoes", nome: "Avaliações", noMenu: false },
+    { rota: "/dashboard/conta/privacidade", nome: "Privacidade", noMenu: false },
+    { rota: "/dashboard/conta/seguranca", nome: "Segurança e verificações", noMenu: false },
+    { rota: "/dashboard/notificacoes", nome: "Notificações", noMenu: true },
+    { rota: "/dashboard/conta/pagamentos", nome: "Pagamentos", noMenu: false },
+    { rota: "/dashboard/conta/ajuda", nome: "Ajuda", noMenu: false },
+    { rota: "/dashboard/conta/taxas-e-pagamentos", nome: "Taxas e pagamentos", noMenu: true },
+    { rota: "/dashboard/conta/documentos-e-verificacao", nome: "Documentos e verificação", noMenu: true },
+    { rota: "/dashboard/conta/dados-fiscais", nome: "Dados fiscais", noMenu: true },
+    { rota: "/dashboard/configuracoes", nome: "Configurações", noMenu: true },
+  ];
+  for (const largura of [390, 1280] as const) {
+    test(`${largura} px: CC-4 — a faixa, o título da tela e a folha do menu dizem o mesmo nome`, async ({ browser }) => {
+      const p = await entrar(browser, dono.email, senha);
+      await naLargura(p, largura);
+      for (const t of TELAS_CC4) {
+        await test.step(t.rota, async () => {
+          await p.goto(t.rota, { waitUntil: "domcontentloaded" });
+          const h1 = p.locator("h1:visible");
+          await expect(h1, `${t.rota}: o h1`).toHaveText([t.nome], { timeout: 30_000 });
+          const faixa = p.getByTestId("mu-titulo");
+          if (largura === 390) await expect(faixa, `${t.rota}: a faixa à vista`).toBeVisible();
+          await expect(faixa, `${t.rota}: a faixa`).toHaveText(t.nome);
+          if (t.noMenu) {
+            await abrirMenu(p);
+            const grupo = await abrirGrupo(p, "conta");
+            const folha = grupo.locator(`[data-href="${t.rota}"]`);
+            await expect(folha).toHaveCount(1);
+            expect((await folha.innerText()).split("\n")[0].trim(), `${t.rota}: a folha do menu`).toBe(t.nome);
+            await p.keyboard.press("Escape");
+          }
+        });
+      }
+      await p.context().close();
+    });
+  }
 });

@@ -117,7 +117,9 @@ test("DV-6: a página lê pela regra única e mostra cada linha, o botão e o po
 test("DV-7: a faixa do app diz o nome da tela, não o \"Conta\" genérico", async () => {
   const { tituloDaTelaApp } = await import("../nav-mobile.ts");
   assert.equal(tituloDaTelaApp(HREF_DOCUMENTOS_E_VERIFICACAO), TITULO_DOCUMENTOS_E_VERIFICACAO);
-  assert.equal(tituloDaTelaApp("/dashboard/conta/seguranca"), "Senha e segurança");
+  // Asserção alterada (CC-4, cura da casca da Conta, Pista 4): antes "Senha e segurança", escrito à mão em nav-mobile.ts;
+  // agora a faixa diz o nome do destino em secoes.ts, o mesmo do título da tela (mesma força: o nome exato).
+  assert.equal(tituloDaTelaApp("/dashboard/conta/seguranca"), "Segurança e verificações");
 });
 
 test("DV-8: a validade guardada só como data não perde um dia; o instante segue o fuso de Brasília", () => {
