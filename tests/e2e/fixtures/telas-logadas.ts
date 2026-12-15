@@ -24,6 +24,7 @@ export const TELAS_PAINEL = [
   "/dashboard/avalie-o-aplicativo", // E1427 produção: tela 16 do menu
   "/dashboard/sair", // E1427 produção: tela 18 do menu (a confirmação; abrir não sai)
   "/dashboard/conta/seguranca",
+  "/dashboard/conta/documentos-e-verificacao", // menu, tela 12
   "/dashboard/conta/excluir",
   "/dashboard/conta/apagar", // E1349
   "/dashboard/conta/avaliacoes",
