@@ -58,6 +58,7 @@ export const TELAS_PAINEL = [
   "/dashboard/parceiro/avaliacao",
   "/dashboard/solicitacoes",
   "/dashboard/verificacao",
+  "/dashboard/verificacoes", // menu, tela 5
   "/dashboard/viabilidade",
   "/dashboard/visitas",
   "/qualificar",
