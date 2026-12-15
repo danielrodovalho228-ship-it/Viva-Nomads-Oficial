@@ -2478,3 +2478,8 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Travas e mutantes:** as travas mais os guardas dão 27/27, e os mutantes V1 a V5 morrem.
 - **Ecrã:** destaque forest ou red-700 a 390 e a 1280, que se mantém com o ponteiro por cima.
 - **Seguem:** DU-3 para decisão; a lista corrida no ecrã fica NÃO PROVADA.
+
+### #4813 em `e44bc05b7`: correcção, de PRONTO para DEFEITO LC-3 (comentário 7751911056)
+- **LC-3:** o `t2513` usa a conta partilhada `proprietario`, acaba em modo morador e não repõe o papel (não tem `afterEach`). Daí vêm as falhas t40:13 e t8 em todas as E2E da prévia desde as 16:4x de 15/12 (diagnóstico 7751216726).
+- **Autocrítica:** atribuí essas falhas à `main` ou ao ambiente em cinco vereditos (#4811, #4815, #4817, #4816). A partir de agora, cada mordida confere se as specs com sessão repõem o estado das contas partilhadas.
+- **Para o Gerente:** repor a conta `proprietario` na base das prévias. Não lhe toco.
