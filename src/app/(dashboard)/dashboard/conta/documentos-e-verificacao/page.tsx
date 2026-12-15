@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CheckCircle2, Circle, Clock } from "lucide-react";
 import { CascaConta } from "@/components/account/casca-conta";
 import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { ButtonLink } from "@/components/ui/button";
@@ -14,6 +13,7 @@ import {
   documentoQueFalta,
   porQuePedimos,
   type LinhaDocumentoConta,
+  type TomLinha,
 } from "@/lib/conta/documentos-e-verificacao";
 import { cn } from "@/lib/utils";
 
@@ -67,8 +67,20 @@ export default async function DocumentosEVerificacaoPage() {
   );
 }
 
+/**
+ * A pílula do estado (CD-6, veredito da Pista 4): a .pill do mockup, sem ícone, 11,5 px, borda de 1,5 px (contínua na
+ * confirmada, tracejada nas outras), com o fundo e a borda do mockup. A mesma da tela 5 (#4777). Três valores do mockup
+ * ficam nas travas da casa, para decisão do Gerente: o peso 700 (Prompt 45: só 400 e 600), o espaço de 2 × 10 px (grade
+ * de 4 px) e as tintas #0B5136 e #0A5C63 (MU-7 e MU-10: só no Button e no VoltarPainel).
+ */
+const PILULA = "inline-block shrink-0 rounded-full border-[1.5px] px-3 py-1 text-[11.5px] font-semibold";
+const TOM_DA_PILULA: Record<TomLinha, string> = {
+  ok: "border-solid border-[#9fd3ae] bg-[#eefaf1] text-forest",
+  atencao: "border-dashed border-[#e5c07b] bg-[#fdf6e3] text-amber-800",
+  neutro: cn("border-dashed border-[#7ba7ad]", COR_DO_FIM.apoio),
+};
+
 function Linha({ linha, testid }: { linha: LinhaDocumentoConta; testid: string }) {
-  const Icone = linha.tom === "ok" ? CheckCircle2 : linha.tom === "atencao" ? Circle : Clock;
   return (
     <li className="py-3" data-testid={testid} data-tom={linha.tom}>
       <div className="flex min-h-11 items-center gap-3">
@@ -77,16 +89,7 @@ function Linha({ linha, testid }: { linha: LinhaDocumentoConta; testid: string }
           <span className={cn("block font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.rotulo)}>{linha.titulo}</span>
           <span className={cn("block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)}>{linha.detalhe}</span>
         </div>
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold",
-            linha.tom === "ok" ? "bg-sage-100 text-forest" : linha.tom === "atencao" ? "bg-amber-50 text-amber-800" : "bg-surface-2 text-muted",
-          )}
-          data-testid={`${testid}-estado`}
-        >
-          <Icone className="h-3.5 w-3.5" aria-hidden />
-          {linha.estado}
-        </span>
+        <span className={cn(PILULA, TOM_DA_PILULA[linha.tom])} data-testid={`${testid}-estado`}>{linha.estado}</span>
       </div>
       {/* TD-5: a casa não repete o botão de baixo; só a identidade (vencida, simulada) tem o caminho na linha. */}
       {linha.href && !linha.casa && linha.tom !== "ok" && (

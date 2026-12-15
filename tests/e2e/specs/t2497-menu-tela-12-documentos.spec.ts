@@ -49,6 +49,17 @@ test.describe("T2497 — menu tela 12: Documentos e verificação", () => {
       await expect(casa(`Casa do Tibery ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Em dia");
       await expect(casa(`Apto do Centro ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Em análise");
       await expect(casa(`Casa de Santa Mônica ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Falta enviar");
+      // CD-6 (Pista 4): a .pill do mockup — sem ícone, 11,5 px, borda de 1,5 px (contínua na ok, tracejada na de atenção).
+      const ok = casa(`Casa do Tibery ${sufixo}`).getByTestId("documentos-casa-estado");
+      await expect(ok.locator("svg")).toHaveCount(0);
+      await expect(ok).toHaveCSS("font-size", "11.5px");
+      await expect(ok).toHaveCSS("border-top-width", "1.5px");
+      await expect(ok).toHaveCSS("border-top-style", "solid");
+      await expect(ok).toHaveCSS("background-color", "rgb(238, 250, 241)");
+      const falta = casa(`Casa de Santa Mônica ${sufixo}`).getByTestId("documentos-casa-estado");
+      await expect(falta.locator("svg")).toHaveCount(0);
+      await expect(falta).toHaveCSS("border-top-style", "dashed");
+      await expect(falta).toHaveCSS("background-color", "rgb(253, 246, 227)");
       await expect(p.getByTestId("documentos-por-que")).toContainText("sem ele aprovado, a casa não é publicada");
       // E1492: a frase de volta para a tela 5, pelo destino do menu (o fluxo da verificação; com o #4777, a tela 5).
       await expect(p.getByTestId("documentos-verificacoes")).toHaveText("O telefone, o e-mail e o estado de todas as suas verificações ficam em Ferramentas do morador › As minhas verificações.");

@@ -180,3 +180,19 @@ test("DV-11 (E1492): a tela 12 diz onde ficam as verificações da pessoa, pelo 
   // A tela 12 continua sem as linhas do telefone e do e-mail (são da tela 5).
   assert.doesNotMatch(ler("src/lib/conta/documentos-e-verificacao.ts"), /titulo: "(Telefone|E-mail)"/);
 });
+
+test("DV-12 (CD-6, veredito da Pista 4): a pílula do estado segue a .pill do mockup — 11,5 px, borda de 1,5 px, sem ícone — dentro das travas da casa; a mesma da tela 5", () => {
+  const p = ler("src/app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx");
+  // Sem ícone: com ele, a pílula alargava e o apoio de cada linha partia em duas a 390.
+  assert.doesNotMatch(p, /lucide-react/);
+  assert.doesNotMatch(p, /<Icone/);
+  // A base (.pill): 11,5 px e borda de 1,5 px; o peso e o espaço ficam na grade e nos pesos da casa (Prompt 45).
+  assert.match(p, /const PILULA = "inline-block shrink-0 rounded-full border-\[1\.5px\] px-3 py-1 text-\[11\.5px\] font-semibold"/);
+  // .pill.ok: borda contínua #9FD3AE e fundo #EEFAF1 (a tinta #0B5136 é só do Button, MU-7).
+  assert.match(p, /ok: "border-solid border-\[#9fd3ae\] bg-\[#eefaf1\] text-forest"/);
+  // .pill.warn: a borda tracejada da base em #E5C07B, fundo #FDF6E3, tinta âmbar #92400E (amber-800).
+  assert.match(p, /atencao: "border-dashed border-\[#e5c07b\] bg-\[#fdf6e3\] text-amber-800"/);
+  // .pill (neutra): tracejada #7BA7AD, sem fundo (a tinta #0A5C63 é só do VoltarPainel, MU-10).
+  assert.match(p, /neutro: cn\("border-dashed border-\[#7ba7ad\]", COR_DO_FIM\.apoio\)/);
+  assert.match(p, /className=\{cn\(PILULA, TOM_DA_PILULA\[linha\.tom\]\)\} data-testid=\{`\$\{testid\}-estado`\}>\{linha\.estado\}<\/span>/);
+});
