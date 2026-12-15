@@ -2567,6 +2567,15 @@
         "t675-varredura-bloco68"
       ]
     },
+    "/dashboard/verificacoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2499-menu-tela-5-verificacoes"
+      ]
+    },
     "/dashboard/verificacao": {
       "personas": [
         "inquilino",
