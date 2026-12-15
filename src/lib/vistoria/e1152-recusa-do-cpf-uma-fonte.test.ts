@@ -54,10 +54,14 @@ test("E1152 (varredura): a nota da tela é a da fonte e sai quando a recusa do c
   const pagina = ler("src/app/(dashboard)/dashboard/parceiro/avaliacao/page.tsx");
   // Asserção alterada (E1372 — Gerente 09/12/2026, tela IDÊNTICA ao mockup): a nota é a linha com o "i" do mockup; a frase
   // continua a da fonte e é o único texto do bloco marcado (o desenho não tem texto), por isso a recusa ainda a esconde.
-  assert.match(pagina, /data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">\s*<DesenhoInfo \/>\s*<p className=\{EST\.linhaInfoTexto\}>\{MSG_SO_CNPJ\}<\/p>\s*<\/div>/);
+  // Asserção alterada (E1372 D2, auditoria contra o mockup): a nota diz o texto do mockup (mais curto); a frase da recusa
+  // que a esconde vai no data-nota-da-recusa e continua a ser a da fonte (MSG_SO_CNPJ). A regra continua dita uma vez.
+  assert.match(pagina, /data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento" data-nota-da-recusa=\{MSG_SO_CNPJ\}>\s*<DesenhoInfo \/>\s*<p className=\{EST\.linhaInfoTexto\}>\{NOTA_SO_CNPJ\}<\/p>\s*<\/div>/);
   const form = ler("src/components/vistoria/form-acao.tsx");
   // Esconde só a nota do MESMO campo com a MESMA frase; a tentativa seguinte devolve-a.
-  assert.match(form, /nota\.getAttribute\(NOTA_DO_CAMPO\) !== c\.campo \|\| nota\.textContent\?\.trim\(\) !== c\.mensagem\) return;/);
+  // A frase comparada é a do data-nota-da-recusa, quando a nota a traz (E1372 D2); senão, o texto da nota, como antes.
+  assert.match(form, /nota\.getAttribute\(NOTA_DO_CAMPO\) !== c\.campo \|\| \(nota\.getAttribute\(NOTA_DA_RECUSA\) \?\? nota\.textContent\?\.trim\(\)\) !== c\.mensagem\) return;/);
+  assert.match(form, /const NOTA_DA_RECUSA = "data-nota-da-recusa";/);
   assert.match(form, /nota\.setAttribute\("hidden", ""\);/);
   assert.match(form, /form\.querySelectorAll\(`\[\$\{NOTA_ESCONDIDA\}\]`\)\.forEach\(\(n\) => \{\s*n\.removeAttribute\("hidden"\);/);
 });
