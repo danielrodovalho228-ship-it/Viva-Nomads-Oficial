@@ -264,3 +264,23 @@ test("TRAVAS no servidor: a ação de cada item passa pela regra; os dois regime
   assert.match(pagina, /vistaParaConferir\(base\)/);
   assert.match(pagina, /contestacaoDoItem\(\{ \.\.\.base/);
 });
+
+test("fidelidade: as capturas do mockup refazem-se no laboratório (linhas-de-base.yml), não na máquina de quem constrói", () => {
+  // A 1.ª prévia (0d5084fa) reprovou a t2475 com 7,9% a 390 e 18 px a mais a 1280: as capturas tinham sido tiradas fora da
+  // imagem oficial do Playwright, que desenha o texto de outra largura. Como a C8 da F1: a referência sai do laboratório.
+  const wf = ler(".github/workflows/linhas-de-base.yml");
+  assert.match(wf, /so_capturas_checkin_tela5:/, "o disparo manual tem a opção das capturas da tela 5");
+  const passo = wf.slice(wf.indexOf("- name: Refazer as capturas da tela 5 do check-in"), wf.indexOf("- name: Listar o que mudou"));
+  assert.match(passo, /git fetch --no-tags --depth=1 origin 65c75e6b9154be0b09e91d916ecfb7ace331cd7c/, "o mockup é o do commit fixado");
+  assert.match(passo, /npx playwright test t2486-checkin-tela5-capturas/);
+  assert.match(passo, /GERAR_CAPTURAS_CHECKIN_TELA5: "1"/);
+  assert.match(passo, /mcr\.microsoft\.com\/playwright:/, "na imagem oficial do Playwright, a mesma da prévia");
+  assert.match(wf, /if: \$\{\{ !inputs\.so_capturas_f1 && !inputs\.so_capturas_e1427 && !inputs\.so_capturas_cadastro_passo3 && !inputs\.so_capturas_checkin_tela5 \}\}/);
+  assert.match(wf, /git ls-files -m -o --exclude-standard [^\n]*docs\/capturas\/checkin-tela5/, "as capturas entram na evidência");
+  // A t2486 só escreve a pedido; numa corrida normal salta, e a t2475 compara com as do repositório.
+  const t2486 = ler("tests/e2e/specs/t2486-checkin-tela5-capturas.spec.ts");
+  assert.match(t2486, /test\.skip\(process\.env\.GERAR_CAPTURAS_CHECKIN_TELA5 !== "1"/);
+  assert.match(t2486, /docs\/capturas\/checkin-tela5/);
+  // Nenhuma outra forma de gerar: o script local saiu.
+  assert.throws(() => ler("scripts/capturas-checkin-tela5.cjs"));
+});

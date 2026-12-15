@@ -11,11 +11,13 @@ Diferenças em relação ao mockup tal como está no ramo:
 - A letra é a Inter da casa (`src/app/fonts`), e não a letra do sistema do mockup.
 - As fotos do Unsplash saem trocadas por um fundo liso. Na conta essas zonas ficam tapadas.
 
-Para gerar as capturas outra vez:
+Para gerar as capturas outra vez: no GitHub, Actions → "Linhas de base visuais" → Run workflow no ramo, com a opção
+"Refazer só as capturas da tela 5 do check-in". A t2486 tira-as na imagem oficial do Playwright, a mesma da prévia, e a
+t2475 corre logo contra elas. As imagens saem no artefato `linhas-de-base-<run>` e no ramo `linhas-de-base-evidencia`.
+Copiam-se para esta pasta num commit.
 
-```bash
-node scripts/capturas-checkin-tela5.cjs <pasta com celular.html e desktop.html> src/app/fonts docs/capturas/checkin-tela5
-```
+Não se geram na máquina de quem constrói. A primeira versão destas capturas saiu de fora da imagem, e a prévia reprovou a
+t2475: 7,9% a 390 e 18 px de altura a mais a 1280, porque o texto tem outra largura no navegador da imagem.
 
 A prova é a t2475: a rota do laboratório `/laboratorio/prototipos/checkin/5`, que usa o componente real, comparada com estas
 capturas, com tolerância de 0,5%.
