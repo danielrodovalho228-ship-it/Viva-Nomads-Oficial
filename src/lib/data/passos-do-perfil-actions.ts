@@ -32,9 +32,12 @@ export async function meusPassosDoPerfil(): Promise<PassosDoPerfil[] | null> {
   if (error) throw new Error("Não foi possível ler seu perfil agora.");
   const p = (data ?? {}) as { avatar_url?: string | null; phone?: string | null; bio?: string | null };
   const admin = createAdminClient();
+  // Pista 4 (PP-A, 15/12): sem o cliente de serviço não se lê a identidade; uma leitura falhada LANÇA (achado 61) e a
+  // peça mostra o aviso com "Tentar de novo" — nunca um total menor em silêncio.
+  if (!admin) throw new Error("Não foi possível ler seu perfil agora.");
   const [ident, contato, sms, fatos] = await Promise.all([
-    admin ? estadoIdentidade(admin, user.id).catch(() => null) : Promise.resolve(null),
-    admin ? situacaoDoInquilino(admin, user.id) : Promise.resolve({ emailConfirmadoEm: user.email_confirmed_at ?? null, telefoneConfirmadoEm: null, telefoneVerificadoEm: null }),
+    estadoIdentidade(admin, user.id),
+    situacaoDoInquilino(admin, user.id),
     lerChaveSms(),
     fatosDaConta(null),
   ]);

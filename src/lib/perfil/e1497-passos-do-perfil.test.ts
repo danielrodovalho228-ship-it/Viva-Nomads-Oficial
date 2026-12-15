@@ -155,3 +155,23 @@ test("PP-10: o avaliador lê a mesma fonte do papel (parceria aprovada pelo pape
   const acao = ler("src/lib/data/passos-do-perfil-actions.ts");
   assert.match(acao, /ativo\("parceiro"\)\) r\.push\(passosDoPerfil\("avaliador", base\)\)/);
 });
+
+test("PP-11 (Pista 4, PP-A): uma leitura falhada da identidade LANÇA — nunca encolhe o total em silêncio", () => {
+  const acao = ler("src/lib/data/passos-do-perfil-actions.ts");
+  // A falha de estadoIdentidade sobe até à peça, que mostra o aviso com "Tentar de novo" (achado 61).
+  assert.doesNotMatch(acao, /estadoIdentidade\([^)]*\)\s*\.catch\(/, "sem engolir a falha da identidade");
+  assert.match(acao, /if \(!admin\) throw new Error\(/, "sem o cliente de serviço não há leitura: lança");
+  // "fora" só para quem não tem caminho aberto (em breve / indisponível), nunca para uma leitura falhada.
+  assert.match(acao, /: "fora";/);
+  const c = ler("src/components/account/degraus-perfil.tsx");
+  assert.match(c, /\.catch\(\(\) => vivo && setFalhou\(true\)\)/, "a falha vira o aviso, não uma lista menor");
+});
+
+test("PP-12 (Pista 4, PP-B): os ícones de estado do conjunto (E1496) e o título ao lado do ícone", () => {
+  const c = ler("src/components/account/degraus-perfil.tsx");
+  assert.match(c, /import \{[^}]*\bCheckCircle2\b[^}]*\} from "lucide-react";/);
+  assert.doesNotMatch(c, /<Check\b/, "sem o certo nu");
+  assert.match(c, /\{d\.feito \? <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden \/> : <Circle className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden \/>\}/);
+  // O título é o primeiro elemento do bloco ao lado do ícone (a medida do t2505: svg → irmão → primeiro filho).
+  assert.match(c, /<span className="min-w-0">\s*<span className="block text-sm font-semibold text-ink">\{d\.titulo\}<\/span>\s*<\/span>/);
+});
