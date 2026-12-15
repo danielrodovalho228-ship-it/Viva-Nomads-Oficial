@@ -39,6 +39,8 @@ test("PE-2: o proprietário nunca recebe a ação do Pix do morador", () => {
 test("PE-3: registrado pelo dono (estado do meio) fica a confirmação; confirmado não tem ação", () => {
   assert.deepEqual(pagamento({ ...base, pixHref: PIX, primeiroPagamentoRegistrado: true }, "inquilino").acao, { ...ACAO_CONFIRMAR_NO_ITEM });
   assert.equal(pagamento({ ...base, pixHref: PIX, primeiroPagamento: true, primeiroPagamentoRegistrado: true }, "inquilino").acao, undefined);
+  // Confirmado sem a marca de registrado (linhas antigas): também sem ação.
+  assert.equal(pagamento({ ...base, pixHref: PIX, primeiroPagamento: true }, "inquilino").acao, undefined);
 });
 
 test("PE-4: chave desligada (sem pixHref): nada muda — sem ação e o mesmo texto", () => {
