@@ -1742,3 +1742,39 @@ A 390, com a pílula alargada pelo ícone, o texto de apoio de cada linha parte 
 **Veredito corrigido do #4768@`815465fee`:** **DEFEITO** (CD-6). Corrige o "conforme" que dei em `67705312f`; a pílula já lá estava e passou-me. Os TD-1 a TD-6 continuam curados. A cura do CD-6 é a mesma do #4777: uma só pílula, a do mockup.
 
 **Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
+
+### #4777 na cabeça `e1e922730`: a cura do CD-6 (15/12)
+
+**O que mudou desde `4669e14cc`:**
+- o commit `e1e922730`, que troca a pílula da tela 5 pela forma do `.pill` do mockup;
+- um merge da `main` (`e2b852cca`), sem mudança visual nesta tela.
+
+**Como foi visto:**
+- Numa bancada **só na worktree de rascunho**, com os construtores reais e dados de exemplo, nos estados confirmado, falta confirmar e não lido (já apagada).
+- Na rota real no demo, com a conta demo local. A 390 e a 1280. Sem estouro.
+- O `.pill` do próprio mockup foi medido no mesmo navegador.
+
+| | Mockup `.pill` | Em `e1e922730` | |
+|---|---|---|---|
+| Ícone | nenhum | nenhum | ✓ |
+| Letra | 11,5 px | 11,5 px | ✓ |
+| Borda ok | 1,5 px contínua `#9FD3AE` (o Chromium mostra 1 px) | 1,5 px contínua `#9FD3AE` (o Chromium mostra 1 px) | ✓ |
+| Fundo ok | `#EEFAF1` | `#EEFAF1` | ✓ |
+| Borda e fundo warn | tracejada `#E5C07B`, `#FDF6E3` | tracejada `#E5C07B`, `#FDF6E3` | ✓ |
+| Borda neutra | tracejada `#7BA7AD`, sem fundo | tracejada `#7BA7AD`, sem fundo | ✓ |
+| Linha da identidade a 390 | 1 linha | 1 linha (18 px); a pílula passa de 110 a 91 px | ✓ |
+| Peso | 700 | 600 | trava da casa (Prompt 45), declarada |
+| Espaço | 2 × 10 px | 4 × 12 px | trava da casa (grade de 4 px), declarada |
+| Tinta ok / neutra | `#0B5136` / `#0A5C63` | `#1C6B3A` / `#5D7280` | trava da casa (MU-7, MU-10), declarada |
+| Tinta warn | `#92400E` | `amber-800` | quase igual |
+
+**O resto da tela continua como na ronda anterior:**
+- o "← Voltar" na rota real (13,5 px, 600, `#0A5C63`);
+- o h1 de 21 px em `#17323F`;
+- as linhas, o "Para que serve" e o botão `fim`.
+
+**Veredito do #4777@`e1e922730`:** **PRONTO.** O CD-6 está curado na forma: sem ícone, com a letra, a borda e o fundo do mockup, e a linha volta a uma só. Os três valores que ficam nas travas da casa (o peso, o espaço e a tinta) estão declarados para decisão do Gerente. Seguem o mesmo critério do peso 600 aceite no TD-2. Se o Gerente decidir que o mockup vence as travas, o ponto reabre.
+
+**O CD-6 continua aberto no #4768** (`815465fee`): a mesma pílula, ainda com ícone.
+
+**Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 5.
