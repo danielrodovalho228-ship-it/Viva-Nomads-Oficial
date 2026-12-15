@@ -137,6 +137,9 @@ export const REQUISITOS_CREDENCIAMENTO: readonly { forte: string; resto?: string
 /** A nota do pedido único (quem ainda não é parceiro) e a de quem já é. */
 export const NOTA_PEDIDO_UNICO = { forte: "Um só pedido:", resto: " os dados de parceiro e os do credenciamento vão juntos, e a Viva aprova os dois de uma vez." } as const;
 export const NOTA_JA_PARCEIRO = "Você já é parceiro: mande só os dados do credenciamento.";
+/** E1372 D2: a nota do CNPJ do pedido de credenciamento, como no mockup (sem a orientação do "Seja parceiro").
+ *  A recusa do CPF junto do campo continua a ser MSG_SO_CNPJ, e é ela que esconde esta nota (E1152). */
+export const NOTA_SO_CNPJ = "A Viva só trabalha com parceiros que têm CNPJ, em qualquer categoria. O CPF não é aceito.";
 
 export const ESTADO_CREDENCIAMENTO: Record<StatusCredenciamento, string> = {
   solicitado: "Em análise",
