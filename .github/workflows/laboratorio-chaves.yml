@@ -118,7 +118,7 @@ jobs:
         id: e2e
         continue-on-error: true
         # Sem --pass-with-no-tests: nenhum spec listado reprova (E964: nunca verde sem ter rodado).
-        run: npx playwright test --grep "@chave-build|T2157 — jornada do piloto" --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=2400000 > tests/laboratorio/saida/e2e.txt 2>&1
+        run: npx playwright test --grep "T2500" --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=2400000 > tests/laboratorio/saida/e2e.txt 2>&1
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
 
