@@ -146,8 +146,9 @@ export default async function AvaliacaoParceiroPage() {
             )}
             <FormAcao acao={pedirCredenciamento} className="grid">
               {!parc && (
-                <fieldset className={EST.dadosParceiro} data-testid="credenciamento-dados-parceiro">
-                  <legend className={EST.cartaoTitulo}>Seus dados de parceiro</legend>
+                <fieldset className={EST.dadosParceiro} data-testid="credenciamento-dados-parceiro" aria-labelledby="credenciamento-dados-parceiro-titulo">
+                  <h2 id="credenciamento-dados-parceiro-titulo" className={EST.cartaoTitulo}>Seus dados de parceiro</h2>
+                  {/* E1372 D5: o título é um h2, como no mockup; o grupo leva o nome dele pelo aria-labelledby. */}
                   <label className={EST.rotulo}>
                     Nome público (o seu ou o da empresa)
                     <input name="nome" required className={EST.campo} />
