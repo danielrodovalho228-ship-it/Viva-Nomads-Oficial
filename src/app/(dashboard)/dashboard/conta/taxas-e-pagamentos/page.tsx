@@ -33,7 +33,7 @@ export const metadata = { title: TITULO_TAXAS_E_PAGAMENTOS, robots: { index: fal
 export default async function TaxasEPagamentosPage() {
   const d = await taxasDaConta();
   return (
-    <CascaConta ativo="pagamentos" cabecaDoMenu titulo={TITULO_TAXAS_E_PAGAMENTOS} subtitulo={SUBTITULO_TAXAS_E_PAGAMENTOS}>
+    <CascaConta ativo="taxas-e-pagamentos" cabecaDoMenu titulo={TITULO_TAXAS_E_PAGAMENTOS} subtitulo={SUBTITULO_TAXAS_E_PAGAMENTOS}>
       {d && (
         <div className="flex flex-col gap-3">
           <CartaoDoFim titulo="Seu plano" testId="taxas-plano">

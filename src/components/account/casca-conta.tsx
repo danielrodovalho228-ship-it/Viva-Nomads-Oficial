@@ -4,27 +4,15 @@ import Link from "next/link";
 import { VoltarCelular } from "@/components/ui/voltar-celular";
 import { VoltarLista } from "@/components/ui/voltar-lista";
 import { LINHA_FECHAMENTO_CONTA } from "@/lib/conta/secoes";
-import { Bell, CircleHelp, CreditCard, FileText, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
-import { SECOES_MENU_CONTA, itemDaSecao, type ItemSecao, type SecaoConta } from "@/lib/conta/secoes";
+import { itemDaSecao, type SecaoConta } from "@/lib/conta/secoes";
 import { cn } from "@/lib/utils";
 import { COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
-import { CASCA_SOMBRA_CARTOES, ROTULO_MENU_CONTA, SOMBRA_CARTAO_CONTA, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
-
-const ICONES: Record<ItemSecao["icone"], React.ComponentType<{ className?: string }>> = {
-  UserRound,
-  Star,
-  Users,
-  FileText,
-  Shield,
-  ShieldCheck,
-  Bell,
-  CreditCard,
-  CircleHelp,
-};
+import { CASCA_SOMBRA_CARTOES, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
 
 /**
- * A1 — a casca das telas da Conta (mockups perfil-01..08): fundo clean (E166; antes, areia), menu lateral "Conta" com as oito seções (a
- * ativa numa pílula verde) no computador; no celular, "‹ Conta" volta ao menu e o título fica no topo. Um H1 por tela
+ * A1 — a casca das telas da Conta (mockups perfil-01..08): fundo clean (E166; antes, areia); no celular, "‹ Conta" volta ao
+ * menu e o título fica no topo. Cura da casca (SEQ): sem a barra lateral "Conta" (estacionada em nav-lateral-conta.tsx);
+ * a navegação da Conta é o grupo Conta do menu único, que marca a tela atual. Um H1 por tela
  * (o nome da seção). `lateral` (opcional) é a coluna da direita no computador (ex.: o espelho do Perfil).
  */
 export function CascaConta({
@@ -108,38 +96,11 @@ export function CascaConta({
     </header>
   );
   return (
-    <div className={cn("grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start", CASCA_SOMBRA_CARTOES)}
+    // Cura da casca da Conta (SEQ-1 a SEQ-11; MU-1, MU-4, MU-5): sem a barra lateral "CONTA", em todas as larguras; a
+    // navegação da Conta vive só no menu único (o grupo Conta). A coluna antiga está estacionada em nav-lateral-conta.tsx.
+    <div className={cn("grid gap-6", CASCA_SOMBRA_CARTOES)}
       {...(provisoria ? { inert: true, "aria-hidden": true, "data-conta-casca-provisoria": true } : { "data-conta-casca": true, "data-secao": ativo })}
     >
-      {/* Conformidade (29/10): no computador quem rola é o <main> do painel, e o sticky já conta a partir do respiro
-          dele (p-8) — então top-0: o menu nasce na linha do título, como nos mockups, e ao rolar para a 32 px do topo.
-          Com top-24 ele nascia 96 px abaixo do título em toda tela longa e "pulava" de altura entre as seções (só
-          Avaliações, curta, ficava no lugar). */}
-      <nav aria-label="Conta" className={cn("hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block", SOMBRA_CARTAO_CONTA)} data-testid={tid("conta-menu-lateral")}>
-        <p className={cn("px-3 pb-2 pt-1", ROTULO_MENU_CONTA)}>Conta</p>
-        <ul className="grid gap-1">
-          {/* E493: a Ajuda não se repete aqui — a porta dela é o "Ajuda" do menu da Conta. */}
-          {SECOES_MENU_CONTA.map((s) => {
-            const Icone = ICONES[s.icone];
-            const on = s.id === ativo;
-            return (
-              <li key={s.id}>
-                <Link
-                  href={s.href}
-                  aria-current={on && !provisoria ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-full px-4 text-sm transition-colors",
-                    on ? "bg-forest font-semibold text-white" : "text-ink hover:bg-surface-2",
-                  )}
-                  data-testid={tid(`conta-menu-${s.id}`)}
-                >
-                  <Icone className="h-5 w-5 shrink-0" aria-hidden /> {s.rotuloMenu ?? s.rotulo}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
       <div className="min-w-0">
         {!topoDireita && <div className="mb-6">{cabecalho}</div>}
         {topoDireita && <div className="mb-6 xl:hidden">{cabecalho}</div>}

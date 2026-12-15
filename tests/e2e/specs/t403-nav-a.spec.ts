@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarAdmin, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirGrupo, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirGrupo, abrirMenu, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /**
  * T403 — NAV-A (24/10): a barra verde é a única navegação de trabalho; a Conta é só a pessoa. 390 e 1280.
@@ -14,6 +14,9 @@ import { abrirGrupo, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/me
 const SAIDA = "tests/laboratorio/saida";
 // E493: a Ajuda não se repete na lista da Conta — a porta dela é o "Ajuda" do menu da Conta (avatar).
 const CONTA = ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos"];
+// Cura da casca da Conta (SEQ-1): no computador a Conta não tem menu lateral; a navegação dela é o grupo Conta do menu
+// único, com os nomes de secoes.ts (telas 10, 12 e 13) e as Notificações e Configurações.
+const CONTA_NO_MENU = ["Taxas e pagamentos", "Notificações", "Documentos e verificação", "Dados fiscais", "Configurações"];
 const FORA_DA_CONTA = ["Seus avisos", "Ferramentas", "Painel Admin", "Equipe e aprovações", "Indicações", "Verificação", "Termos de uso", "Política de privacidade"];
 
 test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () => {
@@ -51,19 +54,28 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
     test(`1. a ${w} px: a Conta só tem a pessoa (também para o admin)`, async ({ browser }) => {
       for (const [quem, email] of [["morador", morador.email], ["admin", admin.email]] as const) {
         const p = await abrir(browser, email, w, w === 390 ? "/dashboard/conta" : "/dashboard/conta/dados");
-        const lista = w === 390 ? p.getByTestId("conta-menu") : p.getByTestId("conta-menu-lateral");
+        // Asserção alterada (cura da casca da Conta, SEQ-1): antes, a 1280, a lista era o menu lateral da Conta (as mesmas
+        // secções do celular). O menu lateral saiu: a 1280 não há lateral, e a lista é o grupo Conta do menu único
+        // (CONTA_NO_MENU), com a mesma regra de nada de trabalho nem de equipa ali.
+        if (w === 1280) {
+          await expect(p.locator("[data-conta-casca]")).toBeVisible({ timeout: 20_000 });
+          await expect(p.getByTestId("conta-menu-lateral")).toHaveCount(0);
+          await abrirMenu(p);
+        }
+        const lista = w === 390 ? p.getByTestId("conta-menu") : await abrirGrupo(p, "conta");
         await lista.waitFor({ timeout: 20_000 });
         // Asserção alterada (E1404, 11/12): a 390 a tela Conta absorveu o menu do avatar (que saiu com o topo) num grupo
         // próprio, "Atalhos" (Modo, Parceiro, Ajuda e, só para a equipa, Painel admin). A lista da pessoa conta-se fora dele.
         const daPessoa = w === 390 ? lista.locator('[data-testid="conta-grupo"]:not([data-grupo="atalhos"])') : lista;
         const rotulos = (await daPessoa.locator("a").allInnerTexts()).map((t) => t.split("\n")[0].trim()).filter(Boolean);
-        expect(rotulos, quem).toEqual(CONTA);
+        expect(rotulos, quem).toEqual(w === 390 ? CONTA : CONTA_NO_MENU);
         if (w === 390) {
           const atalhos = (await lista.locator('[data-grupo="atalhos"] a').allInnerTexts()).map((t) => t.split("\n")[0].trim());
           expect(atalhos, `${quem}: atalhos`).toEqual(quem === "admin" ? ["Ajuda", "Painel admin"] : ["Ajuda"]);
         }
         if (w === 390) await expect(lista.getByRole("button", { name: /Sair/ })).toBeVisible();
         for (const fora of FORA_DA_CONTA) await expect(daPessoa.getByText(fora, { exact: true }), `${quem}: ${fora}`).toHaveCount(0);
+        if (w === 1280) await p.keyboard.press("Escape");
         await semRolagemLateral(p);
         if (quem === "morador") await p.screenshot({ path: `${SAIDA}/t403-conta-depois-${w}.png`, fullPage: w === 390 });
         await p.context().close();

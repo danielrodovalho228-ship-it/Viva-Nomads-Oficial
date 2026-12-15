@@ -29,7 +29,7 @@ export default async function DocumentosEVerificacaoPage() {
   const d = await documentosDaConta();
   const enviar = d ? documentoQueFalta(d.casas) : null;
   return (
-    <CascaConta ativo="seguranca" cabecaDoMenu titulo={TITULO_DOCUMENTOS_E_VERIFICACAO} subtitulo={SUBTITULO_DOCUMENTOS_E_VERIFICACAO}>
+    <CascaConta ativo="documentos-e-verificacao" cabecaDoMenu titulo={TITULO_DOCUMENTOS_E_VERIFICACAO} subtitulo={SUBTITULO_DOCUMENTOS_E_VERIFICACAO}>
       {d && (
         <div className="flex flex-col gap-3">
           {/* TD-6: as linhas num cartão branco do mockup (.card com .row), como as telas do fim do menu. */}

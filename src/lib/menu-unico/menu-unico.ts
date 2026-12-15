@@ -31,6 +31,7 @@
   porta "Área da equipe"; o avaliador mantém o seu grupo (o mockup não o desenha).
 */
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, HREF_SINO, type AbaPainel } from "../../config/abas-painel.ts";
+import { TITULO_CONFIGURACOES } from "./configuracoes.ts";
 import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
@@ -265,7 +266,7 @@ function conta(): ItemMenuUnico {
       { id: "documentos-e-verificacao", rotulo: TITULO_DOCUMENTOS_E_VERIFICACAO, href: D.documentosEVerificacao },
       // Menu, tela 13: a página própria (Dados fiscais), com o nome dela.
       { id: "dados-fiscais", rotulo: TITULO_DADOS_FISCAIS, href: D.dadosFiscais },
-      { id: "configuracoes", rotulo: "Configurações", href: D.configuracoes },
+      { id: "configuracoes", rotulo: TITULO_CONFIGURACOES, href: D.configuracoes },
     ],
   };
 }
@@ -316,6 +317,29 @@ export function menuUnico(c: ContaDoMenu): MenuUnico {
     ajuda(),
   ];
   return { perfil: D.verPerfil, itens, sair: { id: "sair", rotulo: G.sair, icone: "sair", href: D.sair }, versao: VERSAO_DA_VIVA };
+}
+
+/** O endereço sem a consulta, a âncora e a barra final. */
+const caminhoDe = (href: string): string => href.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+
+/**
+ * Cura da casca da Conta (SEQ, ponto 3): o "ativo" é do menu. O item da tela atual, lido do endereço da página: o destino
+ * direto (grupo null) ou a folha e o grupo dela. Dois destinos com o mesmo endereço: vale o primeiro, na ordem do menu.
+ * Uma página fora do menu: null. Vale para todo o menu, não só para a Conta. PURO.
+ */
+export function itemAtualDoMenu(menu: { itens: readonly ItemMenuUnico[]; sair?: ItemMenuUnico | null }, pathname: string): { grupo: string | null; id: string } | null {
+  const alvo = caminhoDe(pathname);
+  for (const i of [...menu.itens, ...(menu.sair ? [menu.sair] : [])]) {
+    if (i.href && caminhoDe(i.href) === alvo) return { grupo: null, id: i.id };
+    const f = (i.filhos ?? []).find((x) => caminhoDe(x.href) === alvo);
+    if (f) return { grupo: i.id, id: f.id };
+  }
+  return null;
+}
+
+/** Cura da casca da Conta (SEQ, ponto 3): a página atual é o Perfil do cartão do topo do menu (o cartão vem marcado). PURO. */
+export function ehPerfilAtual(menu: { perfil: string }, pathname: string): boolean {
+  return caminhoDe(pathname) === caminhoDe(menu.perfil);
 }
 
 /** O menu de quem não entrou, com "Entrar ou criar conta" embaixo (o mockup de 12/12 não o redesenha: muda só o estilo). */
