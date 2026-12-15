@@ -454,6 +454,14 @@ export function ordenarDecisoes(itens: Decisao[]): Decisao[] {
   return [...itens].sort((a, b) => t(a) - t(b) || PRIORIDADE_TIPO[a.tipo] - PRIORIDADE_TIPO[b.tipo] || a.texto.localeCompare(b.texto, "pt-BR"));
 }
 
+/**
+ * E1500: a decisão mais urgente é a PRIMEIRA da lista que já sai ordenada por ordenarDecisoes (prazo mais próximo pelo
+ * instante, vencidas no topo). Sem regra nova e sem reordenar: a faixa do proprietário e o cartão do morador leem aqui.
+ */
+export function decisaoMaisUrgente<T>(decisoes: readonly T[]): T | null {
+  return decisoes.length ? decisoes[0] : null;
+}
+
 /** Decisão com o rótulo do papel em que ela é tomada (Prompt 43: o Início junta os papéis ativos). */
 export type DecisaoDoPapel = Decisao & { papel: "proprietario" | "morador" };
 

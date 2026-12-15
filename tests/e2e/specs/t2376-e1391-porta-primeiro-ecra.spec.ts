@@ -113,6 +113,10 @@ test.describe("T2376 — E1391: a porta Publicar pedido no primeiro ecrã do In�
       await portaNoPrimeiroEcra(paginas.moradorDecide, largura, async (p) => {
         await expect(p.getByTestId("lista-decisoes").getByText("para o seu pedido de moradia")).toHaveCount(2, curto);
         await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
+        // E1500: a mais urgente (a primeira da lista da fonte) abre o cartão destacada; só ela.
+        const cartao = p.getByTestId("inicio-cartao-decisao");
+        await expect(cartao.locator('[data-testid="decisao"][data-urgente="1"]')).toHaveCount(1, curto);
+        await expect(cartao.locator('[data-testid="decisao"]').first()).toHaveAttribute("data-urgente", "1", curto);
       });
     });
 
