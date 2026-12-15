@@ -74,6 +74,7 @@ export const ROTAS_APP: Regra[] = [
   // TODO(bc09134e): só o checkout do pagamento sai para o navegador (janela por cima); hoje não há checkout ativo.
   ramo("/dashboard/ferramentas"),
   ramo("/dashboard/simulador"),
+  ramo("/dashboard/mobilia"),
   ramo("/dashboard/roi-imovel"),
   ramo("/dashboard/tributacao"),
   ramo("/dashboard/assinatura"),

@@ -54,6 +54,7 @@ export const TELAS_PAINEL = [
   "/dashboard/reembolsos",
   "/dashboard/roi-imovel",
   "/dashboard/simulador",
+  "/dashboard/mobilia",
   "/dashboard/tributacao",
   "/dashboard/servicos",
   "/dashboard/servicos/avaliacao",

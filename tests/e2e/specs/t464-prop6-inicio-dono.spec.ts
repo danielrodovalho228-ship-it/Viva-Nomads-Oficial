@@ -60,7 +60,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(page.getByTestId("inicio-dono-servico")).toHaveText("Pedir um serviço");
       // Asserção alterada (E1467, cura da ronda de produção, 12/12): o 4.º atalho, Ganhos.
       // Asserção alterada (E1471 F1): os atalhos são o conjunto da fonte única (5), com os Ganhos.
-      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(5);
+      // Asserção alterada (E1471 F2): 7 (entram o Retorno da mobília e os Impostos PF ou PJ).
+      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(7);
       await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ganhos");
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);
       // E218-A: com rascunho, os passos são os do rascunho; nenhum guia à parte (um guia só na tela).
@@ -94,15 +95,17 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await page.screenshot({ path: `${SAIDA}/t464-inicio-sem-anuncio-${w}.png`, fullPage: true });
       // Cura da Pista 3 (#4662): sem casa, o Início e "Todas as ferramentas" mostram só as de decidir (como o menu).
       const atalhos = page.getByTestId("inicio-dono-atalhos").locator("li");
-      // Pista 4, ronda 7: a Análise da carteira só com casa (tela 11) — sem casa, no F1, só o Simulador.
-      await expect(atalhos).toHaveCount(1);
+      // Pista 4, ronda 7: a Análise da carteira só com casa (tela 11) — sem casa, as 3 de decidir da tela 11
+      // (Simulador, Retorno da mobília, Impostos).
+      await expect(atalhos).toHaveCount(3);
       await expect(page.getByTestId("inicio-dono-atalho-simulador")).toBeVisible();
-      await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveCount(0);
+      for (const id of ["ganhos", "agenda", "recibos"]) await expect(page.getByTestId(`inicio-dono-atalho-${id}`)).toHaveCount(0);
       await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
       const grupos = page.getByTestId("ferramentas-grupo");
       await expect(grupos).toHaveCount(1, { timeout: 30_000 });
       await expect(grupos.first()).toHaveAttribute("data-grupo", "decidir");
-      await expect(grupos.first().getByTestId("ferramenta-card")).toHaveCount(1);
+      await expect(grupos.first().getByTestId("ferramenta-card")).toHaveCount(3);
+      await expect(grupos.first()).toContainText("Veja se vale a pena mobiliar antes de anunciar.");
       // Pista 4, ronda 7 (tela 11): o dia a dia por nascer, com o convite; nada de "Também no seu painel" nem "Para operar".
       await expect(page.getByTestId("ferramentas-sem-casa")).toContainText("Anunciar a minha casa");
       await expect(page.getByTestId("ferramentas-tambem")).toHaveCount(0);

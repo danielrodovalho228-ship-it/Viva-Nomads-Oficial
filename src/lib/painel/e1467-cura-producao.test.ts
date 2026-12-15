@@ -35,7 +35,9 @@ test("C1a o Início do proprietário tem o atalho fixo de Ganhos (/dashboard/gan
   assert.match(comp, /const ICONE[^=]*= \{[^}]*\bganhos: Wallet\b[^}]*\}/);
   // ASSERÇÃO ALTERADA (E1471 F1): os atalhos são o conjunto da fonte única (5), na grelha de 5 colunas no computador.
   assert.match(comp, /data-testid="inicio-dono-atalhos"/);
-  assert.match(comp, /lg:grid-cols-5/);
+  // ASSERÇÃO ALTERADA (E1471 F2): com 7 atalhos, as colunas saem de classesDaGrade (nenhum cartão sozinho na última linha).
+  // ASSERÇÃO ALTERADA (cura da Pista 3, #4662): a grade conta os atalhos do contexto (sem casa, só as de decidir).
+  assert.match(comp, /classesDaGrade\(atalhosDoInicio\(\{ temImovel \}\)\.length\)/);
 });
 
 // ASSERÇÃO ALTERADA (E1471 F1): o item de Ganhos do menu mora no grupo Ferramentas (o conjunto da fonte única), não em

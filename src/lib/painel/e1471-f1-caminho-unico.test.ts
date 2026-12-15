@@ -41,7 +41,8 @@ test("F1b as de decidir funcionam sem casa; as do dia a dia nascem com a primeir
   assert.equal(FERRAMENTAS_DONO.find((f) => f.id === "carteira")!.soComCasa, true);
   assert.deepEqual(ferramentasVisiveis({ temImovel: true }).map((f) => f.id), FERRAMENTAS_DONO.map((f) => f.id));
   assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), FERRAMENTAS_DONO.filter((f) => !f.soComCasa).map((f) => f.id));
-  assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), ["simulador"]);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4665): sem casa, as 3 de decidir da tela 11 (entram a mobília e os impostos).
+  assert.deepEqual(ferramentasVisiveis({ temImovel: false }).map((f) => f.id), ["simulador", "mobilia", "impostos"]);
 });
 
 test("F1c o cartão do Início leva ao MESMO conjunto (lido da fonte), com os Ganhos", async () => {

@@ -15,7 +15,7 @@ export const GRUPOS_FERRAMENTAS: readonly { id: GrupoFerramenta; titulo: string;
 ];
 
 export interface FerramentaDoDono {
-  id: "simulador" | "carteira" | "ganhos" | "agenda" | "recibos";
+  id: "simulador" | "mobilia" | "impostos" | "carteira" | "ganhos" | "agenda" | "recibos";
   rotulo: string;
   /** A linha curta (cartão do Início). */
   texto: string;
@@ -39,6 +39,26 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     grupo: "decidir",
     soComCasa: false,
     textoSemCasa: "Faça a conta com os valores da casa que quer anunciar.",
+  },
+  {
+    id: "mobilia",
+    rotulo: "Retorno da mobília",
+    texto: "Em que mês a mobília se paga",
+    descricao: "Quanto custa mobiliar e em quantos meses a renda paga a mobília.",
+    href: "/dashboard/mobilia",
+    grupo: "decidir",
+    soComCasa: false,
+    textoSemCasa: "Veja se vale a pena mobiliar antes de anunciar.",
+  },
+  {
+    id: "impostos",
+    rotulo: "Impostos: PF ou PJ?",
+    texto: "Pessoa física ou empresa, em estimativa",
+    descricao: "A mesma renda como pessoa física e como empresa, lado a lado, em estimativa.",
+    href: "/dashboard/tributacao",
+    grupo: "decidir",
+    soComCasa: false,
+    textoSemCasa: "A estimativa com a renda que espera receber.",
   },
   {
     id: "carteira",

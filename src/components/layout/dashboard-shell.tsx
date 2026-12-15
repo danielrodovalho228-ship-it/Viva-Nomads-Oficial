@@ -85,6 +85,7 @@ const OWNER_ONLY = [
   "/dashboard/assinatura",
   "/dashboard/pedidos-cidade",
   "/dashboard/simulador",
+  "/dashboard/mobilia",
   "/dashboard/roi-imovel",
   "/dashboard/tributacao",
   "/dashboard/garantias",

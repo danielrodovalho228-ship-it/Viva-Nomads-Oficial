@@ -29,6 +29,8 @@ import { BarraValor, CobrancaToggle, ComoCalculamos, GraficoColunas, NumInput, R
 import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "@/lib/campos-valor";
 import { buttonClasses } from "@/components/ui/button";
 import { IndicesReferencia } from "@/components/simulador/indices-referencia";
+import { EscadaDaTaxa, GraficoAnoMesAMes } from "@/components/ferramentas/graficos";
+import { anoMesAMes, escadaDaTaxa } from "@/lib/ferramentas/decidir";
 import type { Indice } from "@/lib/indices/bcb";
 
 const PRAZOS = [2, 3, 4, 6];
@@ -137,6 +139,74 @@ export default function SimuladorPage() {
   return (
     <>
       <PageTitle title="Simulador do imóvel" subtitle="Rentabilidade, comparação com o contrato tradicional e retorno da mobília numa conta só, com os seus números." />
+
+      {/* Cura da Pista 4 (ronda 7, tela 2/d2): o resultado à vista no topo, com os 3 campos que mudam a conta. Os mesmos
+          números do formulário completo (o mesmo estado), que continua abaixo, em "Mais campos". */}
+      <section className="grid gap-4 lg:grid-cols-2" data-testid="sim-rapido" aria-label="A sua conta">
+        <div className="space-y-3 rounded-xl border border-sage-200 bg-white p-4">
+          <NumInput label="Valor mensal" value={e.valorMensal} onChange={muda("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-rapido-aluguel" marca={marca("valorMensal")} />
+          <NumInput label="Meses ocupados por ano" value={e.mesesOcupados} onChange={(v) => muda("mesesOcupados")(Math.min(12, v))} step={1} max={12} vazioQuandoZero testid="sim-rapido-meses" marca={marca("mesesOcupados")} />
+          <NumInput label="Custos seus por mês (condomínio, contas)" value={e.condoIptu} onChange={muda("condoIptu")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-rapido-custos" marca={marca("condoIptu")} />
+          <button
+            type="button"
+            onClick={usarMeuImovel}
+            disabled={lendoAnuncio}
+            aria-busy={lendoAnuncio}
+            data-testid="sim-rapido-usar-anuncio"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage disabled:opacity-60"
+          >
+            <Home className="h-3.5 w-3.5" /> Usar dados do meu imóvel
+          </button>
+        </div>
+        <div className="rounded-xl border border-forest bg-forest p-4 text-white" data-testid="sim-rapido-resultado" role="status">
+          {calc.pronto ? (
+            <dl className="grid grid-cols-2 gap-4">
+              {[
+                { rotulo: "Recebe por ano", valor: res.receitaBrutaAnual, id: "bruto" },
+                { rotulo: `Taxa de serviço (${taxaTexto})`, valor: res.comissaoAnual, id: "taxa" },
+                { rotulo: "Custos do ano", valor: res.receitaBrutaAnual - res.comissaoAnual - res.receitaLiquidaAnual, id: "custos" },
+                { rotulo: "Sobra para si", valor: res.receitaLiquidaAnual, id: "sobra" },
+              ].map((x) => (
+                <div key={x.id} data-testid="sim-rapido-numero" data-numero={x.id}>
+                  <dt className="text-sm text-white/80">{x.rotulo}</dt>
+                  <dd className={x.id === "sobra" ? "font-title text-2xl font-semibold tabular-nums" : "font-title text-lg font-semibold tabular-nums"}>{formatBRL(x.valor)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-sm text-white/90">Digite o valor mensal e os meses ocupados para ver a conta do ano.</p>
+          )}
+        </div>
+      </section>
+
+      {/* E1471, F2: o ano mês a mês, com os meses vazios à vista, e a escada da taxa dita (Pista 4: sobe para o topo). */}
+      <div className="mt-6 grid gap-4 lg:grid-cols-2" data-testid="sim-ano-e-escada">
+        <GraficoAnoMesAMes meses={anoMesAMes(e, faixa.taxa)} />
+        <EscadaDaTaxa escada={escadaDaTaxa(imoveisAtivos)} />
+      </div>
+
+      {calc.pronto && (
+        <section className="mt-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-casa-parada" aria-labelledby="sim-casa-parada-titulo">
+          <h2 id="sim-casa-parada-titulo" className="font-title text-lg font-semibold text-ink">
+            E a casa parada?
+          </h2>
+          <p className="mt-1 text-sm text-ink">
+            {e.condoIptu > 0 ? <>Sem alugar, a casa custa os mesmos {formatBRL(e.condoIptu)} por mês e rende zero.</> : <>Sem alugar, a casa rende zero.</>} Na Viva, com estes
+            números, o mesmo ano rende {formatBRL(res.receitaLiquidaAnual)} limpos.
+          </p>
+        </section>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Link href="/dashboard/imoveis/novo" className={buttonClasses({ size: "md" })} data-testid="sim-anunciar">
+          Anunciar esta casa
+        </Link>
+        <p className="text-sm text-muted">Simulação com os seus números. Não é promessa de ocupação: é a conta, à vista.</p>
+      </div>
+
+      <h2 className="mt-8 font-title text-xl font-semibold text-ink" data-testid="sim-mais-campos">
+        Mais campos
+      </h2>
+      <p className="mb-2 text-sm text-muted">O prazo médio, as contas, a mobília, o contrato tradicional e os cenários entram aqui.</p>
 
       <SimHero
         icon={TrendingUp}

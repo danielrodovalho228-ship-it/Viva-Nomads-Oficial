@@ -16,6 +16,8 @@ import {
   Wallet,
   LayoutGrid,
   ReceiptText,
+  Sofa,
+  Landmark,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
@@ -43,6 +45,8 @@ interface Ferramenta {
 
 const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: string }>> = {
   simulador: TrendingUp,
+  mobilia: Sofa,
+  impostos: Landmark,
   carteira: LayoutGrid,
   ganhos: Wallet,
   agenda: CalendarDays,

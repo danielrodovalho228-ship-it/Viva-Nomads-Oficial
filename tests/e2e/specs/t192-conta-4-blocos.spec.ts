@@ -90,17 +90,19 @@ test.describe("T192 — simulador tributário só em Ferramentas", () => {
   test.use({ storageState: authFile("proprietario") });
 
   for (const largura of [390, 1280]) {
-    test(`${largura}px — E292-bis: sem Tributação PF × PJ (redirect a Ferramentas); cadastro sem simulador`, async ({ page, browser }) => {
+    test(`${largura}px — E1471 F2: Impostos PF ou PJ em /dashboard/tributacao (estimativa); cadastro sem simulador`, async ({ page, browser }) => {
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-      // E292-bis: o simulador PF × PJ saiu (a Viva não calcula imposto com regra própria): nenhum cartão nem link no
-      // hub, e o endereço antigo leva a Ferramentas.
-      await expect(page.locator('main a[href="/dashboard/tributacao"]')).toHaveCount(0);
+      // Asserção alterada (E1471 F2, ordem do Gerente de 12/12/2026): o endereço volta a ser a ferramenta — Impostos PF ou
+      // PJ, a cara nova da conta que já existe, em estimativa com o aviso do contador; um cartão no hub, pela fonte única.
+      await expect(page.locator('main a[href="/dashboard/tributacao"]')).toHaveCount(1);
       await expect(page.locator('a[href="/tributario"]')).toHaveCount(0);
       expect(await page.locator("main").innerText()).not.toMatch(/PF × PJ|Simulador tributário/);
       await page.goto("/dashboard/tributacao", { waitUntil: "domcontentloaded" });
-      await expect(page).toHaveURL(/\/dashboard\/ferramentas$/);
+      await expect(page).toHaveURL(/\/dashboard\/tributacao$/);
+      await expect(page.getByTestId("impostos-estimativa")).toBeVisible();
+      await expect(page.getByTestId("impostos-aviso-contador")).toContainText("confirme com o seu contador");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t192-tributacao-${largura}.png`, fullPage: true });
 
