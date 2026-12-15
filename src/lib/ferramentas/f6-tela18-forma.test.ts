@@ -40,3 +40,12 @@ test("E3: a tela desenha o estado, não os passos; o demo sem a peça antiga e c
   assert.doesNotMatch(demo(), /\{copy\.heading\}|<Bullet>/);
   assert.match(demo(), /<EstadoDaVerificacaoPainel[\s\S]*?id="verificacao-acao"[\s\S]*?onClick=\{verify\}/);
 });
+
+/* A conta de teste (o fluxo que o laboratório vê) repetia a mesma peça: o escudo e "Construa a confiança do seu
+   anúncio" / "Crie seu passaporte de locação". Sai em todos os fluxos; a explicação e o botão da verificação ficam. */
+test("E4: a peça antiga sai de todos os fluxos, e o teste continua com a explicação e o botão", () => {
+  assert.doesNotMatch(TELA, /Construa a confiança|passaporte de locação|copy\.heading|heading:/);
+  const teste = TELA.slice(TELA.indexOf("function TesteFlow"), TELA.indexOf("function RealNaoVerificado"));
+  assert.match(teste, /a verificação é <strong>simulada<\/strong>/);
+  assert.match(teste, /<Button id="verificacao-acao" variant="gold"[^>]*data-testid="verificacao-teste-verificar"/);
+});

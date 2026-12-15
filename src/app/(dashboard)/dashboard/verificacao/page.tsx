@@ -48,7 +48,6 @@ export type VerifStatus = "nao_verificado" | "em_andamento" | "verificado" | "ex
 type VerifyCopy = {
   title: string;
   subtitle: string;
-  heading: string;
   badge: string;
   button: string;
   ctaTitle: string;
@@ -70,7 +69,6 @@ const VERIFY_COPY: Record<"tenant" | "owner", VerifyCopy> = {
   tenant: {
     title: "Verificação",
     subtitle: "Verifique uma vez e candidate-se com um clique em qualquer imóvel.",
-    heading: "Crie seu passaporte de locação",
     badge: "Identidade conferida",
     button: "Verificar identidade como morador",
     ctaTitle: "Candidatura com um clique ativada",
@@ -81,7 +79,6 @@ const VERIFY_COPY: Record<"tenant" | "owner", VerifyCopy> = {
   owner: {
     title: "Verificação",
     subtitle: "Verifique seu perfil para gerar mais confiança e converter mais interessados.",
-    heading: "Construa a confiança do seu anúncio",
     badge: "Proprietário Verificado",
     button: "Verificar meu perfil de proprietário",
     ctaTitle: "Selo de confiança ativado",
@@ -271,11 +268,8 @@ function TesteFlow({ copy, perfil, inicial, onStatus }: { copy: VerifyCopy; perf
       </span>
       {!laudo ? (
         <Panel className="text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-sage-100">
-            <ShieldCheck className="h-8 w-8 text-forest" />
-          </div>
-          <h2 className="mt-4 font-title text-xl font-semibold text-ink">{copy.heading}</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+          {/* Tela 18 (veredito da Pista 4 à F6): sem a peça antiga (o escudo e o título do perfil); fica o que a conta de teste faz. */}
+          <p className="mx-auto max-w-md text-sm text-muted">
             Esta é uma conta de teste: a verificação é <strong>simulada</strong>, sem documento, sem CPF e sem consulta ao
             parceiro. Serve para seguir a jornada até a assinatura.
           </p>
