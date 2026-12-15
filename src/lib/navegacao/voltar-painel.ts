@@ -9,7 +9,7 @@ export const ROTULO_VOLTAR_PAINEL = "Voltar";
 export const DESTINO_VOLTAR_PAINEL = "/dashboard";
 
 /** Telas que já trazem o próprio voltar (CascaConta, VoltarLista, fluxo do fechamento, verificação). */
-const PREFIXOS_COM_VOLTAR_PROPRIO = ["/dashboard/conta", "/dashboard/notificacoes", "/dashboard/verificacao", "/dashboard/fechamento"];
+const PREFIXOS_COM_VOLTAR_PROPRIO = ["/dashboard/conta", "/dashboard/notificacoes", "/dashboard/verificacao", "/dashboard/identidade", "/dashboard/fechamento"];
 /** Listas cujas telas de detalhe (um nível abaixo) trazem o "← lista" próprio (E176). */
 const LISTAS_COM_DETALHE_PROPRIO = ["/dashboard/estadia", "/dashboard/visitas", "/dashboard/contratos", "/dashboard/leads"];
 /** Telas de fluxo ou edição com o "Voltar" próprio no rodapé ou no topo. */

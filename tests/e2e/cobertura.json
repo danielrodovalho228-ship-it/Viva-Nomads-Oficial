@@ -3288,6 +3288,14 @@
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
       ]
+    },
+    "/dashboard/identidade": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2471-e1458-identidade"
+      ]
     }
   },
   "rotas": {

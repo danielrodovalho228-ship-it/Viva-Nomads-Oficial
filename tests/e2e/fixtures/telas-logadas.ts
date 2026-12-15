@@ -35,6 +35,7 @@ export const TELAS_PAINEL = [
   "/dashboard/imoveis",
   "/dashboard/imoveis/editar", // E1425: a escolha da casa em "Editar anúncio"
   "/dashboard/imoveis/novo",
+  "/dashboard/identidade", // E1458
   "/dashboard/indicacoes",
   "/dashboard/leads",
   "/dashboard/locacoes",
