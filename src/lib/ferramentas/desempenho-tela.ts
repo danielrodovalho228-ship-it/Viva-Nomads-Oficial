@@ -6,7 +6,7 @@
 
 export const CTX_DESEMPENHO =
   "Visitas, interessados e a nota de qualidade de cada anúncio, nos últimos 30 dias.";
-export const CTA_DESEMPENHO = "Ver em Meus imóveis";
+export const CTA_DESEMPENHO = "Ver em Anúncios";
 export const HREF_MEUS_IMOVEIS = "/dashboard/imoveis";
 
 export interface NumerosDoPainel {
@@ -71,5 +71,5 @@ export function dicaDoDesempenho(
   if (!alvo) return null;
   const a = alvo.acoes[0];
   const acao = a.texto.charAt(0).toLocaleLowerCase("pt-BR") + a.texto.slice(1);
-  return `A nota de ${alvo.titulo} está ${PALAVRA_NOTA[tomDaNota(alvo.nota!)]}: ${acao} é o que mais pesa nela agora (+${a.pontos.toLocaleString("pt-BR")} na nota). Veja em Meus imóveis.`;
+  return `A nota de ${alvo.titulo} está ${PALAVRA_NOTA[tomDaNota(alvo.nota!)]}: ${acao} é o que mais pesa nela agora (+${a.pontos.toLocaleString("pt-BR")} na nota). Veja em Anúncios.`;
 }

@@ -30,6 +30,10 @@
   /* Adendo do Prompt 40: secundário #3F3F3F; o #6A6A6A (apoio) é só para miúdo e legenda, nunca corpo. */
   --color-ink: #222222; /* tinta: texto principal */
   --color-muted: #3f3f3f; /* secundário: texto corrido de apoio */
+  /* MU-9 (decisão do Gerente, E1427, 14/12: "o mockup vence"): as duas tintas do mockup das telas do fim do menu. Só essas telas as usam. */
+  --color-ink-fim: #17323f;
+  --color-muted-fim: #5d7280;
+  --color-voltar-fim: #0a5c63;
   --color-apoio: #6a6a6a; /* apoio: só miúdo (≤ 14 px) e legenda */
   --color-line: #dddddd; /* linha de borda 1 px (campos, chips, cartões de lista) */
   --color-divisor: #ebebeb; /* divisor 1 px entre blocos e cinza do esqueleto */
@@ -49,6 +53,8 @@
   --color-ferr-pilula: #9db3a8;
   --color-forest-700: #123b26;
   --color-forest-600: #238049;
+  /* MU-7 (decisão do Gerente, E1427 fatia B): o fundo do botão das telas do fim do menu, o .btn do mockup. Só a variante "fim" do Button usa. */
+  --color-forest-800: #0b5136;
   --color-sage: #2e7d5b; /* secundária (verde médio) */
   --color-sage-100: #eef6ef;
   --color-sage-200: #dce9e0;
@@ -96,6 +102,8 @@
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --font-weight-black: 600;
+  /* MU-7 (decisão do Gerente, E1427 fatia B): o peso 800 do .btn do mockup, exceção nomeada à regra 400/600. Só a variante "fim" do Button usa. */
+  --font-weight-botao-fim: 800;
 
   /* Sombra: UMA no app inteiro, a do botão flutuante (shadow-flutuante). O resto sem sombra. */
   --shadow-flutuante: 0 6px 16px rgba(0, 0, 0, 0.12);
@@ -352,11 +360,18 @@ html[data-app] {
 :root {
   --topo-fixo: 4.5rem;
 }
-/* E1404 (Daniel, 11/12): no celular o site não tem barra do topo — as barras presas (abas da ficha do imóvel) encostam no
-   topo. O modo app mantém a medida do AppHeader (html[data-app] pesa mais que :root). */
-@media (max-width: 767.98px) {
-  :root {
-    --topo-fixo: 0rem;
+/* E1461 (Daniel, 12/12): o topo volta ao celular — sem sessão, as barras presas ficam abaixo dele (4.5rem) em todas as
+   larguras, como antes do E1404 (que tinha posto 0 abaixo de 768 px). */
+/* E1427 (menu único, Daniel 11/12): com sessão, a faixa curta do menu único fica presa em cima em TODAS as telas, no site
+   e no app — 44 px (h-11); no computador, 56 px (h-14). As barras presas por baixo dela usam esta medida. O <html> leva
+   data-faixa enquanto a faixa está na tela (components/menu-unico/menu-unico-da-casca.tsx). */
+html[data-faixa] {
+  --topo-fixo: 2.75rem;
+  scroll-padding-top: 4.5rem;
+}
+@media (min-width: 1024px) {
+  html[data-faixa] {
+    --topo-fixo: 3.5rem;
   }
 }
 html[data-app] .web-only {
@@ -473,8 +488,10 @@ main[data-ferramenta] .vn-barra {
   background: var(--color-ferr-verde-2);
 }
 /* A barra inferior do app aparece em qualquer largura dentro do app. */
+/* E1427: a barra do app é a do menu único (BarraMenuUnico), uma grelha de colunas iguais — "block" empilhava as abas
+   (253 px de altura no app a 1280, achado do lab-critico do #4618). */
 html[data-app] .vn-tabbar {
-  display: block !important;
+  display: grid !important;
 }
 /* Sem "puxa e estica" nem seleção acidental de texto nos controles do app. */
 html[data-app] body {
@@ -490,7 +507,8 @@ html[data-app] .vn-tabbar-spacer {
   --folga-flutuante: 7rem;
   --folga-flutuante-celular: 6rem;
   --folga-rodape-imovel: 16rem;
-  --altura-abas: 3.5rem;
+  /* E1427: a barra do menu único — 1 px de borda + 4 px + linha de 48 px (ícone 24 + rótulo até 2 linhas de 12, E1425) + 8 px = 61 px. */
+  --altura-abas: 3.8125rem;
 }
 /* E60: no celular o "Fale com a Viva" nunca desce até a barra de abas — nem na posição padrão nem depois de arrastado
    (o piso da posição arrastada é o mesmo da padrão de cada tela). */

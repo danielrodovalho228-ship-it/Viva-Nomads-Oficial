@@ -142,7 +142,7 @@ export function corpoDaJornada(
       };
     case "jornada_semana_saida":
       return {
-        texto: `${lugar}A saída é em ${dataBR(saidaPeloFim(c.fim) || c.fim)}${hs ? `, até as ${hs}` : ""}: falta uma semana. Combine a conferência de saída pela plataforma e, se quiserem seguir por mais tempo, é só pedir a prorrogação lá.`,
+        texto: `${lugar}A saída é em ${dataBR(saidaPeloFim(c.fim) || c.fim)}${hs ? `, até as ${hs}` : ""}: falta uma semana. Combine a vistoria de saída pela plataforma e, se quiserem seguir por mais tempo, é só pedir a prorrogação lá.`,
       };
     case "jornada_meio_estadia":
       return {

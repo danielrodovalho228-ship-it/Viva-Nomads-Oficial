@@ -40,3 +40,11 @@ export function painelMostraVoltar(pathname: string): boolean {
   if (TELAS_DE_ABA.includes(p)) return false;
   return true;
 }
+
+/** MU-10 (E1427, decisão do Gerente, 14/12): nas telas do fim do menu (15 a 18) e na escolha da casa do Editar anúncio
+    (6), o "← Voltar" leva a letra e a cor do mockup aprovado (13,5 px, #0A5C63); o peso fica o 600 da casa. */
+export const TELAS_DO_FIM_COM_VOLTAR: readonly string[] = ["/dashboard/fale-com-a-viva", "/dashboard/avalie-o-aplicativo", "/dashboard/configuracoes", "/dashboard/sair", "/dashboard/imoveis/editar"];
+
+export function voltarDoFim(pathname: string): boolean {
+  return TELAS_DO_FIM_COM_VOLTAR.includes(pathname.replace(/\/+$/, "") || "/");
+}

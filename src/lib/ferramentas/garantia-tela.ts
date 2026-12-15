@@ -14,10 +14,10 @@ export const REGRAS_CAUCAO_VISIVEIS: readonly { rotulo: string; valor: string }[
   { rotulo: "Valor", valor: REGRA_CAUCAO_BASE },
   { rotulo: "Teto", valor: `${REGRAS_CONTRATO.caucaoMaxAlugueis} meses de aluguel` },
   { rotulo: "Onde fica", valor: CAUCAO_FRASE },
-  { rotulo: "Devolução", valor: "Depois da conferência de saída" },
+  { rotulo: "Devolução", valor: "Depois da vistoria de saída" },
 ];
 
-export const NOTA_CAUCAO = "Desconto só do que a conferência de saída provar; o restante volta ao morador.";
+export const NOTA_CAUCAO = "Desconto só do que a vistoria de saída provar; o restante volta ao morador.";
 
 export const SEGURO_FIANCA = {
   titulo: "Seguro-fiança",

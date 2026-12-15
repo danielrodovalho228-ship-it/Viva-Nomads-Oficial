@@ -19,8 +19,10 @@ test("G1 as quatro regras da caução, à vista, pela fonte única da regra", ()
   assert.equal(REGRAS_CAUCAO_VISIVEIS[1].valor, "3 meses de aluguel");
   // ASSERÇÃO ALTERADA (decisão do coordenador, ronda do Gerente de 14/12: a caução diz a verdade de hoje por uma só constante, CAUCAO_FRASE): antes "Paga direto a você".
   assert.equal(REGRAS_CAUCAO_VISIVEIS[2].valor, CAUCAO_FRASE);
-  assert.equal(REGRAS_CAUCAO_VISIVEIS[3].valor, "Depois da conferência de saída");
-  assert.match(NOTA_CAUCAO, /só do que a conferência de saída provar/);
+  // ASSERÇÃO ALTERADA (ao trazer a main: "Vistoria em tudo", decisão do Daniel de 13/12, guarda e4735): a conferência de
+  // saída chama-se vistoria de saída.
+  assert.equal(REGRAS_CAUCAO_VISIVEIS[3].valor, "Depois da vistoria de saída");
+  assert.match(NOTA_CAUCAO, /só do que a vistoria de saída provar/);
 });
 
 test("G2 o dinheiro no texto: nunca 'guardada na Viva' nem 'entra na Viva'", () => {

@@ -19,7 +19,8 @@ test("D1: a casa de nota mais baixa abaixo de Boa, com a ação que mais pesa", 
     { titulo: "Casa Lago", nota: 61, acoes: [acao("Responda as conversas", 5)] },
     { titulo: "Apto Centro", nota: 55, acoes: [acao("Fotografe mais cômodos diferentes", 4), acao("Complete as regras da casa", 2)] },
   ]);
-  assert.equal(d, "A nota de Apto Centro está Média: fotografe mais cômodos diferentes é o que mais pesa nela agora (+4 na nota). Veja em Meus imóveis.");
+  // ASSERÇÃO ALTERADA (ao trazer a main: E1488-4, Gerente 14/12 — o destino chama-se "Anúncios").
+  assert.equal(d, "A nota de Apto Centro está Média: fotografe mais cômodos diferentes é o que mais pesa nela agora (+4 na nota). Veja em Anúncios.");
   assert.doesNotMatch(d!, SEM_ESTIMATIVA);
   assert.doesNotMatch(d!, /Essencial|plano/);
 });
@@ -28,10 +29,11 @@ test("D2: sem casa abaixo de Boa, sem ação ou sem nota lida, não há dica", (
   assert.equal(dicaDoDesempenho([{ titulo: "A", nota: 70, acoes: [acao("x", 1)] }]), null);
   assert.equal(dicaDoDesempenho([{ titulo: "A", nota: 30, acoes: [] }]), null);
   assert.equal(dicaDoDesempenho([{ titulo: "A", nota: null, acoes: [acao("x", 1)] }]), null);
-  assert.equal(dicaDoDesempenho([{ titulo: "B", nota: 12, acoes: [acao("Cadastre o endereço exato", 6)] }]), "A nota de B está Baixa: cadastre o endereço exato é o que mais pesa nela agora (+6 na nota). Veja em Meus imóveis.");
+  // ASSERÇÃO ALTERADA (ao trazer a main: E1488-4, Gerente 14/12 — o destino chama-se "Anúncios").
+  assert.equal(dicaDoDesempenho([{ titulo: "B", nota: 12, acoes: [acao("Cadastre o endereço exato", 6)] }]), "A nota de B está Baixa: cadastre o endereço exato é o que mais pesa nela agora (+6 na nota). Veja em Anúncios.");
 });
 
-test("D3: a página mostra a dica dos painéis lidos, antes do botão Ver em Meus imóveis", () => {
+test("D3: a página mostra a dica dos painéis lidos, antes do botão Ver em Anúncios", () => {
   assert.match(PAGINA, /dicaDoDesempenho\(/);
   assert.match(PAGINA, /data-testid="desempenho-dica"/);
   assert.ok(PAGINA.indexOf('data-testid="desempenho-dica"') < PAGINA.indexOf("{CTA_DESEMPENHO}"));

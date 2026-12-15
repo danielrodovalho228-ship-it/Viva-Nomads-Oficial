@@ -5,11 +5,12 @@
  * MobileTabBar (celular). O admin fora (trilha ADMIN: config/menu-admin.ts).
  *
  *  • Morador (MORADOR-NAV + E176 D1): Início · Buscar · Pedidos · Mensagens · Estadia — Estadia SEMPRE visível.
- *  • Proprietário (PROP-1): Início · Anúncios · Interessados · Contratos · Mensagens — igual no celular.
+ *  • Proprietário (PROP-1): Início · Anúncios (E1488, 14/12; entre o E1425 e o E1488, "Meus imóveis") · Interessados · Contratos · Mensagens — igual no celular.
  *  • Parceiro: Início · Pedidos · Agenda · Ganhos · Mensagens (as seções do painel do parceiro, até o PARCEIRO-A).
  */
 import { rotaAtiva } from "./menu-painel.ts";
 import { paginaDeFerramenta } from "./ferramentas-dono.ts";
+import { AREA_PARCEIRO } from "./areas-por-papel.ts";
 
 export type IconeAba = "inicio" | "buscar" | "pedidos" | "mensagens" | "estadia" | "anuncios" | "interessados" | "contratos" | "agenda" | "ganhos";
 
@@ -106,6 +107,9 @@ export const GANHOS_DISPONIVEL = true;
 
 export const ABAS_PROPRIETARIO: readonly AbaPainel[] = [
   INICIO,
+  // E1488 (decisão do coordenador de 14/12/2026): a aba chama-se "Anúncios" (antes "Meus imóveis", E1425); o mesmo
+  // rótulo no título do app (TITULOS_APP) e no sub-item do menu. "Meus imóveis" fica só como nome do grupo do menu.
+  // O id segue "anuncios" (testids e âncoras estáveis).
   { id: "anuncios", rotulo: "Anúncios", href: "/dashboard/imoveis", icone: "anuncios", authRequired: true },
   {
     id: "interessados",
@@ -163,8 +167,38 @@ export function abasDoPapelPainel(papel: PapelAbas | null, ctx: ContextoAbas = {
   return BASE[papel];
 }
 
+/**
+ * E1495 (Gerente, 14/12 — resíduo do E1487 provado ao vivo: menu único SEM troca de modo). O conjunto das abas de
+ * trabalho é o da CONTA, não o do modo nem o da página aberta: proprietário quando a conta tem imóvel (o mesmo dado que
+ * abre o grupo «Meus imóveis» do menu), senão morador. Antes (papelDaBarra), o modo ativo e a área da página escolhiam o
+ * conjunto, e o dono que abria /dashboard/pedidos via as abas do morador.
+ * O painel do parceiro aprovado (abas-âncora da própria página) e a escolha de parceiro ficam como estavam (E340/E459).
+ * Admin nas telas /admin: nenhuma (a área da equipe tem a sua barra).
+ */
+export function papelDasAbasDaConta(p: {
+  admin: boolean;
+  pathname: string;
+  proprietario: boolean;
+  parceiroAprovado: boolean;
+  preferenciaParceiro?: boolean;
+}): PapelAbas | null {
+  if (p.admin && (p.pathname === "/admin" || p.pathname.startsWith("/admin/"))) return null;
+  const naAreaDoParceiro = AREA_PARCEIRO.some((r) => p.pathname === r || p.pathname.startsWith(r + "/"));
+  if (p.parceiroAprovado && (p.preferenciaParceiro || naAreaDoParceiro)) return "parceiro";
+  return p.proprietario ? "proprietario" : "morador";
+}
+
 function acende(item: ItemAba, pathname: string): boolean {
   return [item.href, ...(item.ativoEm ?? [])].some((h) => !h.includes("#") && rotaAtiva(h, pathname));
+}
+
+/**
+ * CK-23 (decisão do Daniel, 13/12/2026, igual aos mockups aprovados): as telas da vistoria (check-in e check-out, em
+ * /dashboard/estadia/<id>/conferencia/...) levam só a barra normal do aplicativo e o "← Voltar". A fileira de subabas da
+ * Estadia ("Minha estadia · Contrato · Solicitações · Serviços") não fica por cima delas. Em todo o resto, fica.
+ */
+export function subabasNaRota(pathname: string): boolean {
+  return !/^\/dashboard\/estadia\/[^/]+\/conferencia(?:\/|$)/.test(pathname);
 }
 
 /** A aba acesa nesta rota (a aba ou qualquer subaba dela); fora delas, nenhuma. */

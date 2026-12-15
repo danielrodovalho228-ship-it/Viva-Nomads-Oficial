@@ -21,7 +21,10 @@ const ICONES = [
 const STUBS = {
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
   "lucide-react": H + ICONES.map((n) => `export const ${n} = ({ className }) => h("svg", { "data-icone": "${n}", className });`).join("\n"),
-  "next/image": H + `export default ({ src, alt, priority, fill, sizes, ...p }) => h("img", { src: typeof src === "string" ? src : "", alt, ...p });`,
+  // E1472 (pilha F, ao trazer a main): o título das páginas (PageTitle → NomeDaPagina) lê o caminho por usePathname —
+  // sem roteador no node, o caminho é null e o título é o de sempre (o padrão).
+  "next/navigation": `export const usePathname = () => null; export const useRouter = () => ({ refresh() {}, push() {}, replace() {}, back() {} }); export const useSearchParams = () => new URLSearchParams();`,
+  "next/image": H +`export default ({ src, alt, priority, fill, sizes, ...p }) => h("img", { src: typeof src === "string" ? src : "", alt, ...p });`,
   // E1328 (Passo 9, mordida da pilha): o ecrã real do preço/disponibilidade chama o servidor (a taxa da faixa) e a grade
   // do calendário do imóvel — dublês, para a disponibilidade se desenhar no node.
   "@/lib/preco-justo-actions": `export const taxaDoMeuNovoAnuncio = async () => 0.1;`,

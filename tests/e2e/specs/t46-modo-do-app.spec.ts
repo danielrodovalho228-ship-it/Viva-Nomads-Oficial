@@ -14,6 +14,8 @@ const conta = { email: `dono.modo.${sufixo}@lab.vivanomads.test`, nome: "Moa Mod
 const ids: { id?: string } = {};
 
 // Prompt 41: barra por papel (5 itens).
+// Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
 const ABAS_PROPRIETARIO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]; // src/config/abas-painel.ts
 
 async function abas(page: Page, nomes: string[]) {

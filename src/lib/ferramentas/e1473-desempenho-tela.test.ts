@@ -1,6 +1,6 @@
 /*
   E1473 (Pista 4, ronda 6 sobre a F0, tela 13 "Desempenho do anúncio"): um bloco por casa com Visitas · Interessados ·
-  Nota de qualidade · Pedidos recebidos (os últimos 30 dias) e "Ver em Meus imóveis" em largura total. Números só de
+  Nota de qualidade · Pedidos recebidos (os últimos 30 dias) e "Ver em Anúncios" em largura total. Números só de
   dados reais: o que não se leu diz "—", nunca 0.
    - Visitas = aberturas da página do anúncio (as visualizações do painel do Prompt 54);
    - Interessados = candidaturas enviadas (cada uma é um interessado na aba Interessados);
@@ -101,7 +101,9 @@ test("D4 a frase e o botão da tela 13", () => {
     CTX_DESEMPENHO,
     "Visitas, interessados e a nota de qualidade de cada anúncio, nos últimos 30 dias.",
   );
-  assert.equal(CTA_DESEMPENHO, "Ver em Meus imóveis");
+  // ASSERÇÃO ALTERADA (ao trazer a main: E1488-4, Gerente 14/12 — o destino /dashboard/imoveis chama-se "Anúncios";
+  // "Meus imóveis" só no grupo do menu).
+  assert.equal(CTA_DESEMPENHO, "Ver em Anúncios");
   assert.equal(HREF_MEUS_IMOVEIS, "/dashboard/imoveis");
 });
 

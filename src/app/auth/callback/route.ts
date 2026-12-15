@@ -5,6 +5,7 @@ import { safeInternalPath } from "@/lib/safe-redirect";
 import { cadastroFechado } from "@/lib/integracoes";
 import { contaNova } from "@/lib/seguranca/codigo-acesso";
 import { gravarEvento } from "@/lib/eventos/gravar";
+import { registrarEntradaNoLogin } from "@/lib/seguranca/registrar-entrada-servidor";
 import {
   CAMPOS_PERFIL_PREENCHIDO,
   PROVEDOR_DO_APAGAMENTO,
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     if (supabase) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const { data: troca, error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
         const { data } = await supabase.auth.getUser();
         const user = data?.user ?? null;
@@ -63,6 +64,8 @@ export async function GET(request: Request) {
         if (user && contaNova(user.created_at, agora.getTime())) {
           await gravarEvento(request, { tipo: "concluir_cadastro", imovel_id: null, cidade_chave: null, plataforma: "web", caminho: caminhoDaVoltaSocial(user) }, user.id);
         }
+        // Segurança F2c (remordida da Pista 3): a entrada social também regista o aparelho (e o alerta de aparelho novo).
+        if (user) await registrarEntradaNoLogin({ id: user.id, email: user.email ?? null }, troca?.session?.access_token, request.headers.get("user-agent"));
         return NextResponse.redirect(new URL(destinoDaVoltaSocial(next, user, agora), origin));
       }
     }

@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 /**
  * E1472 (1) e E1473 (tela 13 do mockup): a página do Desempenho do anúncio. Um bloco por casa deste dono com Visitas ·
  * Interessados · Nota de qualidade · Pedidos recebidos dos últimos 30 dias (o painel do Prompt 54 e os pedidos de
- * visita), o título da casa leva ao detalhe com as fórmulas, e "Ver em Meus imóveis" fecha a tela em largura total.
+ * visita), o título da casa leva ao detalhe com as fórmulas, e "Ver em Anúncios" fecha a tela em largura total.
  * O que não se leu diz "—" (blocoDesempenho), nunca 0.
  */
 /** As cores do mockup: Boa a verde, Média a âmbar; Baixa a vermelho. */

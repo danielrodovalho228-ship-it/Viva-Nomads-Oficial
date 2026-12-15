@@ -27,7 +27,7 @@ import {
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { DemoBadge } from "@/lib/demo/demo-mode";
-import { KYC_PORTAO_RIGIDO } from "@/lib/flags";
+import { KYC_PORTAO_RIGIDO, CAUCAO_CUSTODIA_ATIVA, DIVISAO_NA_ORIGEM_ATIVA } from "@/lib/flags";
 import { PropertyMiniCard } from "@/components/property-mini-card";
 import { DocumentShare } from "@/components/document-share";
 import { PlatformLegalNotice, OwnerDecisionNotice } from "@/components/legal-notice";
@@ -58,7 +58,7 @@ import { faixaForDays, faixaLabel } from "@/lib/faixas";
 import {
   selecionarModeloContrato,
   faixaResumo,
-  CLAUSULAS_PLACEHOLDER,
+  clausulasPrevistas,
 } from "@/lib/modelos-contrato";
 import { hojeBR, dataBR, formatBRL, cn } from "@/lib/utils";
 import { porqueDoPassoFechado } from "@/lib/fechamento/vista";
@@ -1051,7 +1051,7 @@ export function ClosingFlow({
               <div className="mt-3">
                 <p className="text-xs font-medium text-ink">Cláusulas previstas:</p>
                 <ul className="mt-2 grid gap-1">
-                  {CLAUSULAS_PLACEHOLDER.map((c) => (
+                  {clausulasPrevistas({ custodia: CAUCAO_CUSTODIA_ATIVA, divisao: DIVISAO_NA_ORIGEM_ATIVA }).map((c) => (
                     <li key={c.key} className="flex gap-2 text-xs text-muted">
                       <span className="text-sage">•</span>
                       <span>
@@ -1159,7 +1159,7 @@ export function ClosingFlow({
                 <div className="mt-3 space-y-1 border-t border-blue-200 pt-2" data-testid="entrada-caucao">
                   <div className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
-                      {ROTULO_CAUCAO_NA_ENTRADA} — devolvida no fim, conforme a conferência de saída
+                      {ROTULO_CAUCAO_NA_ENTRADA} — devolvida no fim, conforme a vistoria de saída
                     </span>
                     <span className="shrink-0">{formatBRL(quadroEntrada.caucao)}</span>
                   </div>

@@ -66,6 +66,7 @@ async function enviarPelaTela(page: Page, c: Cenario, validade = "7"): Promise<s
   await page.getByTestId("proposta-validade").selectOption(validade);
   await expect(page.getByTestId("resumo-total-contrato")).toContainText("12.800");
   await expect(page.getByTestId("proposta-taxa-dono")).toContainText("12%");
+  await page.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
   await page.getByTestId("enviar-proposta").click();
   await page.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 20_000 });
   return page.url().split("/").pop()!;
@@ -147,6 +148,7 @@ test.describe("T193 — propostas", () => {
       await expect(dono.getByTestId("historico-versoes")).toContainText("6 meses");
       await dono.screenshot({ path: `${SAIDA}/t193-5-historico-${largura}.png`, fullPage: true });
       await dono.getByTestId("proposta-aceitar").click();
+      await dono.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
       await dono.waitForURL(/\/dashboard\/fechamento\?c=/, { timeout: 20_000 });
       const acordo = dono.getByTestId("fechamento-proposta");
       await expect(acordo).toContainText("3.008", { timeout: 20_000 });

@@ -20,7 +20,9 @@ test("Conta (A1, NAV-A): oito telas na ordem Perfil → Como você usa a Viva �
   assert.match(CONTA, /window\.location\.replace\(destinoDaContaNoComputador\(destino\)\)/);
   // E789 (devolução do julgamento, 11/11): a página de servidor entrega o Perfil já lido (`inicial`); a casca é a mesma.
   // E972: a página passa também a prévia lida no servidor (previaInicial); a casca do Perfil é a mesma.
-  assert.match(SECAO, /<CascaConta ativo="perfil" topoDireita>\s*<PerfilTela inicial=\{inicial\} previaInicial=\{previaInicial\} \/>/);
+  // ASSERÇÃO ALTERADA (E1487, um perfil só): o Perfil abre com o bloco "Como os outros veem você" e a edição por baixo.
+  // Antes: <CascaConta ativo="perfil" topoDireita> seguido direto de <PerfilTela …/>.
+  assert.match(SECAO, /<CascaConta ativo="perfil" topoDireita>[\s\S]*?<ComoOsOutrosTeVeem \/>\s*<PerfilTela inicial=\{inicial\} previaInicial=\{previaInicial\} \/>/);
   assert.match(CONTA, /<div className="lg:hidden">\s*<ContaMenu \/>/);
   // Cada seção é um caso de /conta/[secao] ou a sua rota própria (as que leem dados no servidor, ex.: Avaliações).
   // E679: Avaliações saiu da casca da Conta — é o painel único /dashboard/avaliacoes; a rota antiga só redireciona.

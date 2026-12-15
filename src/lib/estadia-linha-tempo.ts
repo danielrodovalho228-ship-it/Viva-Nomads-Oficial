@@ -1,6 +1,6 @@
 /*
   Linha do tempo da estadia (ordem f1b437bb, Pacote Clareza UX6, item a) — regra pura, sem banco.
-  Mostra ao inquilino (e ao proprietário) Entrada, Conferência de entrada e Saída, cada uma com dia e
+  Mostra ao inquilino (e ao proprietário) Entrada, Vistoria de entrada e Saída, cada uma com dia e
   horário. E1230: o horário de entrada vem das instruções do contrato (o leitor único, já com a porta das duas
   assinaturas); sem ele, diz "a combinar" em vez de inventar. A saída diz "horário a combinar com o proprietário".
 */
@@ -41,6 +41,8 @@ export function montarLinhaDoTempo(p: {
   fim: string | null;
   /** E1230: a hora de entrada já resolvida (as instruções do contrato, e a porta das duas assinaturas). */
   checkinAfter: string | null;
+  /** E1240, fatia 2: a hora de saída já resolvida (as instruções do contrato, pela mesma porta). Vazio: a combinar. */
+  horaSaida?: string | null;
   /**
    * E1238 (ORDEM-DUET 1207): o prazo de cada conferência vem PRONTO do servidor (o gravado quando ela nasceu, ou a mesma
    * regra com a hora das instruções de entrada — janela-conferencia.ts). Sem ele, a regra sem hora (23:59).
@@ -55,17 +57,19 @@ export function montarLinhaDoTempo(p: {
     { chave: "entrada", titulo: "Entrada", dia: p.inicio, horario: horario(p.checkinAfter, "a partir das") },
     {
       chave: "conferencia",
-      titulo: "Conferência de entrada",
+      // Jornadas do Zeus (Z4, ordem do Gerente de 13/12/2026): a linha do tempo diz "Vistoria", a palavra das telas da
+      // vistoria guiada (aberturaDaConferencia, aoChegar); a chave interna continua "conferencia".
+      titulo: "Vistoria de entrada",
       dia: diaBRT(prazo) ?? p.inicio,
       horario: textoPrazoConferencia(prazo),
       prazo: prazo?.toISOString(),
     },
     // E1089: a etapa "Saída" é o dia da SAÍDA (o dia seguinte à última noite gravada), a mesma data da proposta.
-    { chave: "saida", titulo: "Saída", dia: saidaPeloFim(p.fim) || p.fim, horario: HORARIO_SAIDA_A_COMBINAR },
+    { chave: "saida", titulo: "Saída", dia: saidaPeloFim(p.fim) || p.fim, horario: HORA_RE.test((p.horaSaida ?? "").trim()) ? horario(p.horaSaida, "até as") : HORARIO_SAIDA_A_COMBINAR },
     // Prompt 56: a conferência de saída também tem prazo (48 h depois da saída), da fonte única prazoConferenciaSaida.
     {
       chave: "conferencia_saida",
-      titulo: "Conferência de saída",
+      titulo: "Vistoria de saída",
       dia: diaBRT(prazoSaida) ?? (saidaPeloFim(p.fim) || p.fim),
       horario: textoPrazoConferencia(prazoSaida),
       prazo: prazoSaida?.toISOString(),

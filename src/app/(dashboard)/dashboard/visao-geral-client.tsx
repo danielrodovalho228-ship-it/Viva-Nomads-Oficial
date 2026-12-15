@@ -59,10 +59,10 @@ import { PECA_NA_VIVA_MORADOR, type BlocoPrincipalDono } from "@/lib/painel/inic
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
 import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
+import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
-import { InterruptorModo } from "@/components/painel/interruptor-modo";
 import { TITULO_CARTAO_DECISAO, TITULO_JORNADA, cartaoDaDecisao, estadiasDoModo, jornadaDoMorador, rotuloDoResto } from "@/lib/painel/inicio-morador";
 
 /** Card de pendência "Anúncio em andamento" — o rascunho mais recente, lido no servidor (page.tsx). */
@@ -106,7 +106,7 @@ export function VisaoGeral({
   /** E181: o número de /dashboard/buscas (a mesma lista). */
   totalBuscasSalvas?: number | null;
   /** PROP-6: o Início do dono (faixa + bloco principal), montado no servidor; aparece no modo dono. */
-  inicioDono?: { alerta: Decisao | null; bloco: BlocoPrincipalDono; hoje?: CartaoHoje[]; dinheiro?: CartaoDoDinheiro | null; proximos?: ProximosDoDono | null } | null;
+  inicioDono?: { alerta: Decisao | null; bloco: BlocoPrincipalDono; hoje?: CartaoHoje[]; dinheiro?: CartaoDoDinheiro | null; proximos?: ProximosDoDono | null; pendencias?: PendenciasDoDono | null } | null;
   /** E1467: as candidaturas (para "N em andamento" na jornada). null = leitura falhou. */
   candidaturas?: { situacao: { chave: string } }[] | null;
   /** E1467: as conversas ativas (para "N não lidas" na jornada). null = leitura falhou. */
@@ -133,7 +133,7 @@ export function VisaoGeral({
     // E1166: o convite da foto de perfil, como no morador e no ramo geral — depois do bloco principal (onde mora o guia).
     return (
       <>
-        <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} dinheiro={inicioDono.dinheiro} proximos={inicioDono.proximos} />
+        <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} dinheiro={inicioDono.dinheiro} proximos={inicioDono.proximos} pendencias={inicioDono.pendencias} />
         {/* E1467 (cura da ronda de produção, 12/12): a estadia a chegar também no Início do dono (só as dele). */}
         <CartaoEstadiaAChegar estadias={estadiasDoModo(estadias, "owner")} className="mt-6" />
         <ConviteFotoPerfil className="mt-6" />
@@ -382,7 +382,7 @@ function PainelDoDono({
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Meus imóveis">
+        <Panel title="Anúncios">
           {myProperties.length === 0 ? (
             <p className="py-3 text-sm text-muted">
               Você ainda não publicou imóveis.{" "}
@@ -862,13 +862,10 @@ function Activity({ text, time }: { text: string; time: string }) {
 /** O topo do Início: a saudação com o primeiro nome (sem nome, neutra). */
 export function InicioTopo() {
   const nome = primeiroNomeExibicao(useDisplayUser());
-  const { mode } = useViewMode();
-  const demo = useDashDemo();
   return (
     <div className="mb-4" data-testid="inicio-topo">
       <p className="font-title text-lg font-semibold text-ink">{textoDoTopo(nome)}</p>
-      {/* E1467: o interruptor Morador | Proprietário à vista no Início dos dois modos. */}
-      {!demo && <InterruptorModo modo={mode === "owner" ? "owner" : "tenant"} />}
+      {/* E1495 (Gerente, 14/12): menu único SEM troca de modo — o interruptor Morador | Proprietário do E1467 saiu daqui. */}
     </div>
   );
 }

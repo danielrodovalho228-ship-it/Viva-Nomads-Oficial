@@ -129,7 +129,9 @@ test("outras regras: editor tem o campo com limite, e a folha tem ícone para a 
   const campos = ler("src/components/anuncio/regras-casa-campos.tsx");
   assert.match(campos, /data-testid="regras-casa-outras"/);
   assert.match(campos, /maxLength=\{MAX_OUTRAS_REGRAS\}/);
-  assert.match(ler("src/components/property/bom-saber.tsx"), /outras: ListChecks/);
+  // Asserção alterada (E1454 fatia 1, 12/12): as regras da casa vivem só no bloco único "Regras da estadia" (o Bom saber já
+  // não as repete); "Outras regras" tem lá o seu ícone.
+  assert.match(ler("src/components/property/stay-rules.tsx"), /outras: ListChecks/);
 });
 
 test("comodidade TV (tela 05): no catálogo, com ícone e reconhecida na importação", () => {
