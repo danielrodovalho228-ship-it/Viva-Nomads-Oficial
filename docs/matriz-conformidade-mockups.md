@@ -2306,3 +2306,19 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - `minhasVerificacoes()` com `dono: true` à mão passa no unitário e só é apanhado pelo t2504 item 2. O t2504 correu no `lab-critico` desta cabeça (5/5 ✓), não na E2E da prévia.
 - **NÃO PROVADO:** o item 1 pede a leitura do banco de QA, que fica com o Gerente; o conteúdo real com sessão verdadeira.
 - **Para decisão:** o item 6 e o E1493.
+
+## #4806 remordida do CC-2b em `6676cb96d`: DEFEITO (comentário 7740019278)
+
+- **CC-2b, curado.**
+  - Mortos: o MA6 pelo unitário e pela regra geométrica; o MA8 (componente importado pela `dashboard-shell`) e o MA9 (`href` montado na `dashboard-shell`) pela t2520; o MA5 pelo unitário do CC-2c.
+  - A t2520 correu no `lab-critico` desta cabeça: 11 ✓, `139 passed`.
+- **CC-2d (menor):** a regra tira todo o `header`; o MA10 (o MA9 dentro de um `<header>` à esquerda) passa nas duas camadas.
+- **CC-2c, resto (menor):** `href` montados num componente da casca, por baixo do título (MA12), passam.
+- **CC-4 (bloqueia):** a 390, o título da faixa (`nav-mobile.ts`, à mão) não lê o `secoes.ts`:
+  - Segurança: "Senha e segurança";
+  - Ajuda: "Ajuda e contato";
+  - Dados, Privacidade, Pagamentos e Como você usa a Viva: "Conta";
+  - Configurações: "Viva Nomads".
+- **CC-4b, para decisão:** h1 "Meus dados" (mockup perfil-04) contra "Dados" (`secoes.ts`).
+- **Autocrítica:** em `304badc17` não medi a faixa a 390.
+- O CC-1 segue com o coordenador.
