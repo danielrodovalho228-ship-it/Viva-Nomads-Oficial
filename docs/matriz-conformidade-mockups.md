@@ -2259,3 +2259,25 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - o conteúdo real das telas 5, 10, 11, 12 e 13;
 - a foto, as iniciais e o nome no avatar e no cartão do perfil;
 - o contador do sino.
+
+## #4806 (Code 7, cura da casca) em `304badc17`, válido para `32f814933`: DEFEITO (comentário 7737743614)
+
+**Travas vistas no ecrã (390, 1024 e 1280):**
+- sem barra lateral nas 14 telas da casca ✓;
+- título = rótulo de `secoes.ts` = folha do menu ✓;
+- o item actual marcado (`aria-current`, 600 `#1C6B3A`, grupo aberto) nas telas 10 a 13, na 5, em Configurações e no Início ✓;
+- os apelidos `plano`, `excluir`, `conta/notificacoes`, `perfil-publico` e `/dashboard/conta` abrem a tela certa ✓;
+- `/dashboard/avaliacoes` fica NÃO PROVADO (pede sessão).
+
+**Mutantes meus contra `conta-sem-lateral.test.ts`:** MB a MF mortos. **O MA sobrevive**: uma lateral escrita de novo, sem `testid` nem `aria-label`, passa no unitário e na t2520.
+
+**Itens:**
+- **CC-1:** os SEQ-1 a SEQ-5 e SEQ-7 a SEQ-11 não foram tocados. Medidos, estão iguais à `main` `c4971123c`. Só o SEQ-6 está curado. A fidelidade de 0,5% falha na casca.
+- **CC-2:** a trava da lateral é por nome. Pede-se uma trava geométrica e de código.
+
+**Para decisão do Gerente:**
+- CC-3: o cartão do Perfil marcado sem marca à vista;
+- a cor da marca, `#1C6B3A` contra `#0B5136` (MU-7);
+- as portas no computador que ficam sem acesso: "Como você usa a Viva", Avaliações e Pagamentos.
+
+**CI:** o `lab-critico` de `304badc17` falhou (t280:97 e t402:136, mais um flaky na t2157). `32f814933` muda essas asserções; fica com a Pista 3.
