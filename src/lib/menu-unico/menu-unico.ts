@@ -35,6 +35,7 @@ import { SECOES_CONTA, itemDaSecao, type SecaoConta } from "../conta/secoes.ts";
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../cobranca/regra.ts";
 import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SAIR } from "./telas-do-fim.ts";
 import { HREF_TAXAS_E_PAGAMENTOS, TITULO_TAXAS_E_PAGAMENTOS } from "../conta/taxas-e-pagamentos.ts";
+import { HREF_DADOS_FISCAIS, TITULO_DADOS_FISCAIS } from "../conta/tela-dados-fiscais.ts";
 import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { HREF_MINHAS_VERIFICACOES } from "../verificacoes/minhas-verificacoes.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
@@ -142,7 +143,7 @@ export const DESTINOS_DO_MAPA = {
   taxasEPagamentos: HREF_TAXAS_E_PAGAMENTOS, // 10: a tela própria (menu, tela 10)
   notificacoes: itemDaSecao("notificacoes").href, // 11
   documentosEVerificacao: HREF_DOCUMENTOS_E_VERIFICACAO, // 12: a tela própria (menu, tela 12)
-  dadosFiscais: "/dashboard/conta/dados-fiscais", // 13 (lacuna)
+  dadosFiscais: HREF_DADOS_FISCAIS, // 13: a tela própria (menu, tela 13)
   anunciar: HREF_ENTRADA_ANUNCIAR, // 14: a entrada do Anuncie, que começa o cadastro direto no passo 1 (#4691)
   fale: HREF_TELA_FALE, // 15
   avalie: HREF_TELA_AVALIE, // 16
@@ -160,9 +161,7 @@ export interface LacunaDoMapa {
 }
 
 /** As telas do mapa que ainda não existem em produção (relatadas ao Gerente; nenhuma página inventada aqui). */
-export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [
-  { tela: 13, rota: DESTINOS_DO_MAPA.dadosFiscais, hoje: "a seção Dados da Conta (nome, contato e documento)", falta: "o tipo (pessoa física ou jurídica) e o endereço fiscal do recibo" },
-];
+export const LACUNAS_DO_MAPA: readonly LacunaDoMapa[] = [];
 
 /**
  * Os endereços das antigas Visões gerais do menu (E1427, 12/12). E1487: saíram do menu (a troca de modo vive no
@@ -264,7 +263,8 @@ function conta(): ItemMenuUnico {
       { id: "notificacoes", rotulo: nomeDaPagina("notificacoes"), href: D.notificacoes, contador: "avisos", saida: true },
       // Menu, tela 12: a página própria (Documentos e verificação), com o nome dela.
       { id: "documentos-e-verificacao", rotulo: TITULO_DOCUMENTOS_E_VERIFICACAO, href: D.documentosEVerificacao },
-      { id: "dados-fiscais", rotulo: nomeDaPagina("dados"), href: D.dadosFiscais },
+      // Menu, tela 13: a página própria (Dados fiscais), com o nome dela.
+      { id: "dados-fiscais", rotulo: TITULO_DADOS_FISCAIS, href: D.dadosFiscais },
       { id: "configuracoes", rotulo: "Configurações", href: D.configuracoes },
     ],
   };

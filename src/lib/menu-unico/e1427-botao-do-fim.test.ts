@@ -74,6 +74,8 @@ test("MU-7: a exceção não se espalha — o tom e o peso só no Button; a vari
     "app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx",
     // Asserção alterada (menu, tela 5): As minhas verificações, do mesmo mockup.
     "app/(dashboard)/dashboard/verificacoes/page.tsx",
+    // Asserção alterada (menu, tela 13): o botão do fim da Dados fiscais, como no mockup.
+    "app/(dashboard)/dashboard/conta/dados-fiscais/page.tsx",
   ]);
   const todos = (dir: string): string[] =>
     readdirSync(join(SRC, dir)).flatMap((n) => {

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { layoutEmail, rodapeOpcionalHtml, linhaSocialHtml, rodapeTexto, blocoDados, RODAPE_OPCIONAL } from "./modelo-email.ts";
-import { REDES_OFICIAIS } from "../../config/redes.ts";
+import { REDES_OFICIAIS, REDES_EMAIL } from "../../config/redes.ts";
 import { TEMPLATES } from "./eventos-email.ts";
 import { instrucoesSupabase, templatesSupabase } from "./templates-supabase.ts";
 
@@ -24,10 +24,12 @@ test("modelo único: logótipo, ajuda, site, avisos, fase de testes e modo escur
   assert.doesNotMatch(h, PROIBIDAS);
 });
 
-test("rodapé opcional: lojas e endereço prontos mas DESLIGADOS; redes LIGADAS com REDES_OFICIAIS (35A, item 4)", () => {
+test("rodapé opcional: lojas e endereço prontos mas DESLIGADOS; redes LIGADAS com REDES_EMAIL (35A, item 4; E1416)", () => {
   assert.equal(RODAPE_OPCIONAL.lojas.ativo || RODAPE_OPCIONAL.endereco.ativo, false);
   assert.equal(RODAPE_OPCIONAL.redes.ativo, true);
-  assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_OFICIAIS]);
+  // ASSERÇÃO ALTERADA (E1416, decisão do Daniel de 15/12/2026: o YouTube ao lado do Instagram).
+  // Antes: assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_OFICIAIS]);
+  assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_EMAIL]);
   // Asserção alterada (E1416, 13/12): as redes saíram do rodapé opcional para a linha social (símbolo na cor da
   // marca por baixo do logótipo). Antes: rodapeOpcionalHtml() trazia `<a href="${r.url}" rel="noopener"` e `>${r.nome}</a>`.
   const padrao = linhaSocialHtml(SITE);

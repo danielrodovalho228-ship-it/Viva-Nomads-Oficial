@@ -12,6 +12,7 @@
 import type { EstadoIdentidade } from "../identidade/estado.ts";
 import { CAF_VALIDADE_MESES } from "../caf/validade.ts";
 import { ROTA_CONFIRMAR_CONTATO } from "../pedidos/confirmacao.ts";
+import { TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 
 export const HREF_MINHAS_VERIFICACOES = "/dashboard/verificacoes";
 export const TITULO_MINHAS_VERIFICACOES = "As minhas verificações";
@@ -22,7 +23,11 @@ export const ROTULO_VER_CONTA = "Ver a minha conta";
  * são da tela 12 (Conta › Documentos e verificação). Esta tela não lista documento nenhum e diz onde eles moram.
  */
 export const HREF_DOCUMENTOS_DA_CONTA = "/dashboard/conta/documentos-e-verificacao";
-export const NOTA_DOCUMENTOS = "Os documentos da conta e das suas casas ficam em Conta › Documentos e verificação.";
+// O nome do destino vem da fonte dele (TITULO_DOCUMENTOS_E_VERIFICACAO), nunca escrito à mão (nota do Gerente, 15/12).
+export const NOTA_DOCUMENTOS = `Os documentos da conta e das suas casas ficam em Conta › ${TITULO_DOCUMENTOS_E_VERIFICACAO}.`;
+/** Prova ao vivo do Gerente (15/12, item 2): quem não tem casa lê só a parte dela, sem "das suas casas". */
+export const NOTA_DOCUMENTOS_MORADOR = `Os documentos da sua conta ficam em Conta › ${TITULO_DOCUMENTOS_E_VERIFICACAO}.`;
+export const notaDocumentos = (dono: boolean): string => (dono ? NOTA_DOCUMENTOS : NOTA_DOCUMENTOS_MORADOR);
 /** Onde o e-mail se vê e se troca (Conta › Dados). */
 export const HREF_DADOS_DA_CONTA = "/dashboard/conta/dados";
 
