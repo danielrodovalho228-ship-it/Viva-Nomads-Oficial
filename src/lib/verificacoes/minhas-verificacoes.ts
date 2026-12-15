@@ -23,6 +23,9 @@ export const ROTULO_VER_CONTA = "Ver a minha conta";
  */
 export const HREF_DOCUMENTOS_DA_CONTA = "/dashboard/conta/documentos-e-verificacao";
 export const NOTA_DOCUMENTOS = "Os documentos da conta e das suas casas ficam em Conta › Documentos e verificação.";
+/** Prova ao vivo do Gerente (15/12, item 2): quem não tem casa lê só a parte dela, sem "das suas casas". */
+export const NOTA_DOCUMENTOS_MORADOR = "Os documentos da sua conta ficam em Conta › Documentos e verificação.";
+export const notaDocumentos = (dono: boolean): string => (dono ? NOTA_DOCUMENTOS : NOTA_DOCUMENTOS_MORADOR);
 /** Onde o e-mail se vê e se troca (Conta › Dados). */
 export const HREF_DADOS_DA_CONTA = "/dashboard/conta/dados";
 

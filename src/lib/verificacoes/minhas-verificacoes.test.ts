@@ -131,7 +131,9 @@ test("MV-8 (E1492): a tela 5 é o estado das verificações, distinta da tela 12
   assert.doesNotMatch(ler("src/lib/data/minhas-verificacoes.ts"), /properties|qualification_checklists|statusPorImovel/);
   // A ponte para a tela 12, no fim do "Para que serve".
   assert.match(p, /<Link href=\{HREF_DOCUMENTOS_DA_CONTA\}[^>]*data-testid="verificacoes-documentos">/);
-  assert.match(p, /\{NOTA_DOCUMENTOS\}/);
+  // Asserção alterada (prova ao vivo do Gerente, 15/12, item 2): a ponte diz "das suas casas" só a quem tem casa; o texto
+  // vem de notaDocumentos(v.dono) (antes, {NOTA_DOCUMENTOS} para toda a gente).
+  assert.match(p, /\{notaDocumentos\(v\.dono\)\}/);
   // O par: quando a tela 12 estiver na árvore (#4768), ela não lista telefone nem e-mail, que são da tela 5.
   const t12 = "src/lib/conta/documentos-e-verificacao.ts";
   if ((await import("node:fs")).existsSync(t12)) {
@@ -155,4 +157,22 @@ test("MV-9 (CD-6, veredito da Pista 4): a pílula do estado segue a .pill do moc
   // .pill (neutra): tracejada #7BA7AD, sem fundo (a tinta #0A5C63 é só do VoltarPainel, MU-10).
   assert.match(p, /neutro: cn\("border-dashed border-\[#7ba7ad\]", COR_DO_FIM\.apoio\)/);
   assert.match(p, /className=\{cn\(PILULA, TOM_DA_PILULA\[linha\.tom\]\)\} data-testid=\{`\$\{testid\}-estado`\}>\{linha\.estado\}<\/span>/);
+});
+
+/*
+  Prova ao vivo do Gerente (15/12, conta inquilino1, item 2): o rodapé da tela 5 dizia a todos "os documentos da conta e
+  das suas casas", e quem não tem casa nenhuma lia uma frase que não é sua. Ter casa é o fato único da conta
+  (temImovelAnunciado: já anunciou um imóvel, a mesma leitura do menu).
+*/
+test("MV-10 (prova ao vivo, item 2): a ponte para a tela 12 fala das casas só a quem as tem", async () => {
+  const { NOTA_DOCUMENTOS, NOTA_DOCUMENTOS_MORADOR, notaDocumentos } = await import("./minhas-verificacoes.ts");
+  assert.equal(notaDocumentos(true), NOTA_DOCUMENTOS);
+  assert.equal(notaDocumentos(false), NOTA_DOCUMENTOS_MORADOR);
+  assert.equal(NOTA_DOCUMENTOS_MORADOR, "Os documentos da sua conta ficam em Conta › Documentos e verificação.");
+  assert.doesNotMatch(notaDocumentos(false), /casa|imóve/i);
+  // A leitura: o fato único do menu, sem ler as casas aqui (E1492: a tela 5 não lista documento de casa nenhum).
+  const dados = ler("src/lib/data/minhas-verificacoes.ts");
+  assert.match(dados, /import \{ temImovelAnunciado \} from "@\/lib\/data\/menu-actions";/);
+  assert.match(dados, /dono: boolean;/);
+  assert.match(dados, /temImovelAnunciado\(\)/);
 });
