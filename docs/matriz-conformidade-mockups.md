@@ -2169,3 +2169,15 @@ Sem estouro, CI 4/4 verde.
 - CI 4/4 verde; 0 atrás da `main`, sem conflitos, `clean`.
 - **Para decisão:** o CD-7 (máscara do CPF).
 - **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 13.
+
+## #4771 (tela 10): veredito completo na cabeça `1c7cd7d8b` (comentário 7728125638)
+
+- **Forma:** PRONTO, sem mudança (CD-1 ao CD-5 curados; comentário 7722172656). Não há cabeça nova.
+- **CI:** `verify`, `lab-critico` e Vercel passaram. A `E2E da prévia` foi cancelada aos 58 s pelo grupo de concorrência (`e2e-previa-contas-de-teste`) e nunca correu.
+- **Fusão:** o PR está `dirty`, 93 commits atrás da `main`, que já tem as telas 5, 11 e 12. Há 11 conflitos: `secoes.ts`, `menu-unico.ts`, `nav-mobile.ts`, três testes e1427, `cobertura.json`, duas fixtures e as specs t2471 e t2473.
+- **Itens para a cura:**
+  - FZ-1: trazer a `main` e manter todas as telas no menu da Conta;
+  - FZ-2: tirar a tela 10 de `LACUNAS_DO_MAPA`;
+  - FZ-3: a E2E verde na cabeça nova.
+- Não fundível nesta cabeça. A forma vai ser vista de novo depois da junção.
+- **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 10.
