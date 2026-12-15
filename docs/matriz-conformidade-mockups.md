@@ -2069,3 +2069,54 @@ Quem fundir depois tem de trazer a `main` e resolver.
 **Veredito do #4780@`1de43b505`:** **PRONTO.** O CD-1 está curado. O CD-7 (máscara do CPF) segue para decisão e não bloqueia.
 
 **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 13 (CNPJ e razão social, perfil sem dados).
+
+## Ronda do Gerente das 21:43 — três vereditos
+
+### #4768 (tela 12) na cabeça `847f53ab8`: PRONTO confirmado (comentário 7722714727)
+
+- A cabeça é a mesma do PRONTO 7720626874.
+- O CI está agora 4/4 verde, com a `E2E da prévia` incluída. `mergeable_state` clean.
+- A `main` andou 11 commits (fatias E1372 do parceiro e `form-acao.tsx` da vistoria). Nada toca na tela 12, e não há conflitos.
+- Com o #4777@`5671d4546` há 2 conflitos triviais. A ordem mantém-se: o #4777 funde antes ou junto.
+
+### #4685 (F0) na cabeça `ca7f10826`: PRONTO (comentário 7722758271)
+
+| Resíduo | Mockup | Em `ca7f10826` (390 e 1280) | |
+|---|---|---|---|
+| `.txt` do "Onde ganha mais" (tela 9) | 14 px `#33523F` | 14/400 `rgb(51, 82, 63)` | ✓ |
+| `.txt` do "Como funciona" (tela 18) | 14 px `#33523F` | 14/400 `rgb(51, 82, 63)`, nos dois estados | ✓ |
+| `.rule` das linhas do estado (tela 18) | 14,5 px | `dt` e `dd` a 14,5 px | ✓ |
+
+Sem estouro.
+
+**A `E2E da prévia` em FAILURE é anterior a esta cabeça:**
+- falha um só teste, o B3 de `t2-persistencia-modo.spec.ts`: `/home` com `networkidle` passa dos 45 s;
+- o mesmo teste falha na base da `main` `cabd854a6`, onde a pilha F assenta, e no F6@`73b541cd9`;
+- a pilha F não toca no `/home` e está 477 commits atrás da `main`, onde a mesma E2E passa.
+
+Fica como estava o F6-2.
+
+### #4783 (tela 11) na cabeça `db6f0027ea`: DEFEITO (comentário 7722794715)
+
+| CD | Mockup | Em `db6f0027ea` | |
+|---|---|---|---|
+| CD-1 | "← Conta" 13,5 `#0A5C63`; h1 21 px à esquerda `#17323F` | Igual, nas duas larguras | ✓ curado |
+| CD-8a | Um só cartão de linhas, sem título | Um só cartão com 7 linhas, sem "Canais"; 13,8/600 `#17323F` + 12,3 `#5D7280` | ✓ curado |
+| CD-8b | A nota do silêncio num `.card` branco, 12,8 `#5D7280` | 12,8 `#5D7280`, mas solta, sem cartão | **defeito** |
+| — | Guardar `#0B5136` 15/800 r12, largura total | Igual | ✓ |
+
+**Para decisão do Gerente:**
+- a linha do e-mail (E1161);
+- 7 linhas e não 5;
+- o Som e os Avisos depois do Guardar;
+- a frase "Decisões que dependem de você…";
+- o interruptor `#1C6B3A` contra `#0B5136`, a mesma trava da pílula.
+
+**CI e fusão:**
+- CI 4/4 verde.
+- 20 commits atrás da `main`, sem conflitos com ela.
+- 1 conflito (`e1427-botao-do-fim.test.ts`) com o #4768, o #4777, o #4771 e o #4780.
+
+**O que faltou da minha parte:** a cabeça `db6f0027ea` estava publicada desde a chamada 7718173092 (00:02 UTC) e só a reconferi nesta ronda. A ronda das 17:13 listava a cabeça antiga, e não voltei a ver o PR.
+
+**Segue NÃO PROVADO até haver conta de teste:** o conteúdo real das telas 9, 11, 12 e 18.
