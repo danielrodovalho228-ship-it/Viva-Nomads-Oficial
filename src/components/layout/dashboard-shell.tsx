@@ -29,6 +29,8 @@ import {
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { MolduraAssistente, ehAssistenteCadastro } from "@/components/layout/moldura-assistente";
+import { CascaCentral } from "@/components/layout/casca-central";
+import { ehTelaDaCentral } from "@/lib/central/casca-central";
 import { PularParaConteudo } from "@/components/layout/pular-para-conteudo";
 import { AppHeader } from "@/components/app/app-header";
 import { useDemoMode, DemoToggle, DemoBanner, useDisplayUser } from "@/lib/demo/demo-mode";
@@ -326,7 +328,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // que abre a mesma Conta. Nada do dono no modo morador e vice-versa (E167). A barra lateral fica só no /admin.
   // E1371: o papel do topo e o menu da Conta saem de uma rotina só (lib/conta/menu-conta-casca), que põe o caminho para o
   // painel do parceiro em todas as páginas das contas de parceiro aprovado.
-  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel });
+  // E1495: as abas são as da CONTA (tem imóvel → proprietário), não as do modo nem as da página. Antes de os números
+  // chegarem, vale o papel de cadastro da conta.
+  const contaProprietaria = lido ? temImovel : display.role === "owner";
+  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel, proprietario: contaProprietaria });
   const comContrato = estadiaAtiva || contratosParaAssinar > 0;
   // E1427 (Daniel, 11/12 — menu único): fora do /admin, a faixa curta (sino · nome da tela · foto · ≡) fica em TODAS as
   // telas, no celular e no computador, e o ≡ abre o painel pela direita com tudo o que a conta tem (a Conta incluída). A
@@ -349,6 +354,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
       titulo={tituloDaTelaApp(pathname, abasTopo)}
       contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
+      proprietario={contaProprietaria}
+      comContrato={comContrato}
+      badges={{ equipe: badgeDaEquipe(contadores) }}
     />
   ) : null;
 
@@ -404,6 +412,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   // CADASTRO-MOLDURA (E89): no assistente de cadastro, a casca do painel sai de cena (topo mínimo e rodapé do fluxo).
   if (ehAssistenteCadastro(pathname)) return <MolduraAssistente>{children}</MolduraAssistente>;
+  // Central da equipe (Pista 4 no #4610, decisão do Gerente de 12/12): nas telas da Central, o cabeçalho do mockup
+  // aprovado no lugar da casca do admin (sem barra lateral, hambúrguer, "Equipe ▾" nem "‹ Voltar ao site").
+  if (ehTelaDaCentral(pathname)) return <CascaCentral>{children}</CascaCentral>;
 
   return (
     // App-shell: no desktop a altura trava na viewport e SÓ o conteúdo (main)
@@ -487,7 +498,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           telas de fluxo. Verde = inquilino, âmbar = proprietário. */}
       {/* E798: a largura da tela vai num cookie (o proxy decide /dashboard/conta no servidor). */}
       <GravarLarguraDaTela />
-      <MobileTabBar world={mode === "owner" ? "owner" : "tenant"} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
+      <MobileTabBar proprietario={contaProprietaria} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
     </div>
   );
 }

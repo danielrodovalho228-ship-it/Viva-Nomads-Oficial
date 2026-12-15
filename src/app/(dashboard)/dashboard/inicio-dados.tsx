@@ -8,6 +8,7 @@ import { listarPropostas } from "@/lib/data/propostas-actions";
 import { listMinhasCandidaturas } from "@/lib/data/leads-actions";
 import { estadiasDaHome } from "@/lib/data/estadia";
 import { getLatestDraft } from "@/lib/data/actions";
+import { nomeDoRascunho } from "@/lib/anuncio/cartao-rascunho";
 import { dadosDasDecisoes, VAZIO as DECISOES_VAZIAS } from "@/lib/data/painel-decisoes";
 import { decisoesDoMorador, decisoesDoProprietario, type EstadiaParaDecisao } from "@/lib/painel/decisoes";
 import { checklistAnuncio, hrefRetomarRascunho } from "@/lib/anuncio/prontidao";
@@ -206,7 +207,7 @@ export async function InicioDados() {
       quedasNivel: dados.quedasNivel,
       // E1391 (D1): o pedido compatível à espera do dono.
       pedidosCompativeis: dados.pedidosCompativeis,
-      rascunho: draft ? { id: draft.id, titulo: draft.title, prontidao: draft.prontidao } : null,
+      rascunho: draft ? { id: draft.id, titulo: nomeDoRascunho(draft.title, draft.criadoEm), prontidao: draft.prontidao } : null,
     },
     agora,
   );
@@ -238,8 +239,9 @@ export async function InicioDados() {
             foto: capaRascunho,
             // E507: o mesmo destino de retomada de Meus imóveis.
             retomar: hrefRetomarRascunho(draft?.prontidao, rascunho.id),
-            // E567: o nome do rascunho junto do "% pronto" — o percentual é DESTE anúncio em andamento.
-            nome: draft?.title ?? null,
+            // E567: o nome do rascunho junto do "% pronto" — o percentual é DESTE anúncio em andamento. E1425: o nome pela
+            // regra única (sem título → "Rascunho sem título, criado em dd/mm/aaaa").
+            nome: draft ? nomeDoRascunho(draft.title, draft.criadoEm) : null,
           }
         : null,
       decisoes: decisoesDono,

@@ -199,7 +199,7 @@ export function checklistAntesDaEntrada(e: EstadoChecklist, papel: PapelEstadia)
     },
     {
       chave: "conferencia",
-      rotulo: "Conferência de entrada",
+      rotulo: "Vistoria de entrada",
       feito: conf.estado === "confirmada",
       detalhe: [conf.estado ? rotConf[conf.estado] : "Ainda não começou", conf.prazo ? textoPrazoConferencia(conf.prazo) : ""].filter(Boolean).join(" · "),
     },

@@ -1,7 +1,7 @@
 "use client";
 
 import { ROTULO_FALTA_CHACARA, linhasChacaraRevisao, type DadosChacara } from "@/lib/anuncio/chacara";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { TEXTO_CAUCAO_CADASTRO } from "@/lib/anuncio/nada-nasce-decidido";
 import { BASE_DA_TAXA } from "@/lib/cobranca/bolso";
 import { formatBRL } from "@/lib/utils";
@@ -23,30 +23,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { TERMO_IA_TEXTO, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { etapaDoItemProntidao } from "@/lib/anuncio/assistente-dez-etapas";
-import { OPERACOES, type Operacao } from "@/lib/anuncio/operacao";
-import { TEXTO_HABITAVEL, TEXTO_IPTU, type DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
-import { IDENTIDADE_OPCIONAL } from "@/lib/identidade/situacao";
-import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
-import { ESTADO_IDENTIDADE, REVISAO } from "@/lib/prototipos/cadastro/textos";
+import { REVISAO } from "@/lib/prototipos/cadastro/textos";
 import { cn } from "@/lib/utils";
 import { ConviteFotoCandidatura } from "@/components/account/convite-foto-candidatura";
 import { CONVITE_FOTO_ANUNCIO_TEXTO } from "@/lib/perfil/convite-foto";
 import { AceiteDaRevisao, RevisaoVista } from "@/components/cadastro-v2/etapa-revisao";
 import { GruposFechados, type GrupoFechado } from "@/components/cadastro-v2/etapa-comodidades";
-import { ConvencaoDoCondominio } from "./declaracoes-passo10";
-import { VerificarIdentidade } from "./etapa-onde-fica";
 
 /**
  * Passo 10 — Revise e publique. E1328 (etapa D): a Revisão do protótipo aprovado, com a mesma vista (RevisaoVista):
  *  • etapa 10 (coordenador, 11/12): no topo, "O seu imóvel" (o tipo com "Alterar" e os dados de base); depois
  *    "Para publicar, falta: N", agrupado por passo, com um "Resolver" por item (de pendenciasParaPublicar, a mesma conta
  *    do "Para publicar, falta:" de cada passo, E1323) e, separada, "Pode melhorar depois (não impede publicar)";
- *  • a situação da identidade (opcional), "Quem opera o imóvel?" e as declarações, nada escolhido de início (W-3);
- *  • W-1: o que trava a publicação fica junto do bloco — o documento da operação (junto de "Quem opera") e a
- *    convenção (dentro das declarações);
- *  • decisão de 06/12: o documento do imóvel e o aceite são itens da lista e resolvem-se no "Antes de publicar",
- *    depois das declarações; a prévia lateral (computador) é a prévia inteira — não há outra dentro da página;
- *  • os opcionais em grupos fechados: verificar a identidade, os dados da chácara e a foto de perfil.
+ *  • E1436 (fatia 1): a identidade, quem opera, as declarações e o documento do imóvel saíram para a etapa 9
+ *    (EtapaDocumentos); o "Resolver" deles leva até lá;
+ *  • o aceite do termo resolve-se no "Antes de publicar"; a prévia lateral (computador) é a prévia inteira;
+ *  • os opcionais em grupos fechados: os dados da chácara e a foto de perfil (verificar a identidade foi para a
+ *    etapa 9, ao lado do documento, que só se confere com a identidade confirmada).
  * O "Publicar anúncio" mora no rodapé, em todas as larguras, com o motivo ao lado (computador) ou logo acima (telemóvel).
  * As regras de publicar não mudam (prontidão + isEligible + aceite).
  */
@@ -70,16 +63,6 @@ export function EtapaRevisar(p: {
   convencaoNaoSei: boolean;
   /** Pacote 2 (11/12): a caução calculada do 1.º bloco (caucaoDoAnuncio, a mesma do Preço e da página); null sem preço. */
   caucao: { valor: number; rotulo: string } | null;
-  /** E1322: null = quem opera ainda não foi respondido. */
-  operacao: Operacao | null;
-  setOperacao: (v: Operacao) => void;
-  /** O documento da sublocação ou da gestão (DocumentoDaOperacao). */
-  documentoOperacao: ReactNode;
-  declaracoes: DeclaracoesPasso10;
-  setDeclaracoes: (d: DeclaracoesPasso10) => void;
-  emCondominio: boolean;
-  /** O documento do imóvel (DocumentoDoImovel). */
-  documentoImovel: ReactNode;
   editingId: string | null;
   publishing: boolean;
   publish: (asDraft?: boolean) => void;
@@ -97,9 +80,6 @@ export function EtapaRevisar(p: {
   /** E102-A: só no tipo Chácara/Sítio — os dados preenchidos do grupo rural. */
   chacara?: DadosChacara | null;
 }) {
-  // E748: a situação da identidade vem de uma fonte só (a mesma do Passo 1, IdentidadeOpcional).
-  const { situacao, recarregar } = useEstadoIdentidade();
-  const chaveIdentidade = situacao?.situacao ?? null;
   const [escolhendoTipo, setEscolhendoTipo] = useState(false);
   const { impede, alcance, depois } = listasDaRevisao(p.pendencias.prontidao, { convencaoNaoSei: p.convencaoNaoSei });
 
@@ -140,10 +120,13 @@ export function EtapaRevisar(p: {
   // Depois do "Antes de publicar": o "Salvar sem publicar" da edição e os termos.
   const junto = (
     <div className="grid gap-4" data-testid="revisao-junto">
-      {/* Etapa 10 (coordenador, 11/12): um só botão de guardar, no rascunho e na edição; guarda sem mudar a publicação e sai. */}
-      <Button variant="outline" onClick={() => p.publish(true)} disabled={p.publishing} className="justify-self-start" data-testid="revisao-salvar-e-sair">
-        {SALVAR_E_SAIR}
-      </Button>
+      {/* Etapa 10 (coordenador, 11/12): um só botão de guardar; guarda sem mudar a publicação e sai. E1436 (fatia 1): no
+          rascunho ele mora no rodapé (mockup e1436); aqui fica só na edição, onde o rodapé não o tem. */}
+      {p.editingId && (
+        <Button variant="outline" onClick={() => p.publish(true)} disabled={p.publishing} className="justify-self-start" data-testid="revisao-salvar-e-sair">
+          {SALVAR_E_SAIR}
+        </Button>
+      )}
       <p className="text-sm text-muted" data-testid="revisao-termos">
         Ao publicar, você concorda com os{" "}
         <Link href="/termos" className="underline underline-offset-2">
@@ -159,7 +142,6 @@ export function EtapaRevisar(p: {
   );
 
   const opcionais: GrupoFechado[] = [
-    { id: "identidade", titulo: REVISAO.grupos.identidade, conteudo: <div className="pb-4"><VerificarIdentidade onConfirmada={() => void recarregar()} /></div> },
     ...(p.chacara
       ? [
           {
@@ -319,26 +301,14 @@ export function EtapaRevisar(p: {
         total={impede.length}
         // E557: "Tudo pronto" só com o "Publicar anúncio" de fato liberado (a mesma regra do botão).
         travado={p.motivoTravado}
-        identidade={{
-          // Enquanto a situação não chega, só o nome; nunca um estado inventado.
-          titulo: chaveIdentidade ? ESTADO_IDENTIDADE[chaveIdentidade] : "Identidade",
-          texto: IDENTIDADE_OPCIONAL,
-        }}
-        operacoes={OPERACOES}
-        operacao={p.operacao}
-        aoOperacao={(v) => p.setOperacao(v as Operacao)}
-        juntoOperacao={p.documentoOperacao}
-        declaracoes={[
-          { chave: "iptu", rotulo: TEXTO_IPTU, marcada: p.declaracoes.iptuOk, aoMudar: (m) => p.setDeclaracoes({ ...p.declaracoes, iptuOk: m }) },
-          { chave: "habitavel", rotulo: TEXTO_HABITAVEL, marcada: p.declaracoes.habitavel, aoMudar: (m) => p.setDeclaracoes({ ...p.declaracoes, habitavel: m }) },
-        ]}
-        juntoDeclaracoes={p.emCondominio ? <div className="mt-3"><ConvencaoDoCondominio valor={p.declaracoes} onChange={p.setDeclaracoes} /></div> : null}
-        antes={{ documento: p.documentoImovel, aceite }}
+        // E1436 (fatia 1): a identidade, quem opera, as declarações e o documento do imóvel moram na etapa 9
+        // (EtapaDocumentos); aqui fica o aceite do termo.
+        antes={{ aceite }}
         junto={junto}
         motivo={p.publishing ? null : p.motivoTravado}
         aoMotivo={p.onMotivo}
       />
-      <GruposFechados grupos={opcionais} />
+      {opcionais.length > 0 && <GruposFechados grupos={opcionais} />}
     </div>
   );
 }

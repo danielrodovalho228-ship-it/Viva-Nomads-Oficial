@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 
 /**
  * Calendário sincronizado (ordem 7f905568, parte 1: EXPORTAÇÃO). O dono cola o link .ics no
- * Airbnb/Booking e as datas ocupadas por contratos Viva passam a bloquear lá. PURO (sem banco).
+ * Airbnb/Booking/Vrbo e as datas ocupadas na Viva (contratos e bloqueios do dono) passam a bloquear lá. PURO (sem banco).
  * Privacidade: o evento é só "Ocupado" — nunca nome, contato ou valor do inquilino.
  * O link é secreto por imóvel: HMAC(imóvel) com segredo de servidor. E2411: o dono pode GERAR OUTRO — a versão do link
  * (calendario_exportacao, 0392) entra no HMAC e o link antigo deixa de responder. A versão 0 (sem linha) é o token de
@@ -34,7 +34,7 @@ export function tokenCalendarioValido(propertyId: string, token: unknown, segred
 
 const compacta = (d: string) => d.replaceAll("-", "");
 
-/** Dia seguinte (bloqueio do dono é inclusivo no último dia; no iCal o fim é exclusivo). */
+/** Dia seguinte (as faixas da ocupação são inclusivas no último dia; no iCal o fim é exclusivo). */
 function diaSeguinte(d: string): string {
   const t = new Date(`${d}T12:00:00Z`);
   t.setUTCDate(t.getUTCDate() + 1);
@@ -42,18 +42,15 @@ function diaSeguinte(d: string): string {
 }
 
 /**
- * E44: o que a exportação publica. Contratos ativos (fim = dia de saída, já exclusivo) e os bloqueios MANUAIS do dono
- * (o último dia bloqueado também fica ocupado → fim + 1). Bloqueio IMPORTADO de outro site não volta para fora: senão o
- * Airbnb recebe de volta as próprias datas e os calendários se realimentam.
+ * O que a exportação publica: as faixas da leitura ÚNICA da ocupação (E1298, lerOcupacao com `semImportados`), todas
+ * com o fim INCLUSIVO (a última noite ocupada do contrato; o último dia bloqueado pelo dono). No iCal o DTEND é
+ * exclusivo → fim + 1. O bloqueio importado já vem fora da leitura: o calendário de outro site não volta para ele.
  */
-export function ocupacoesDaExportacao(e: {
-  contratos: Ocupacao[];
-  bloqueios: { inicio: string; fim: string; origem?: string | null }[];
-}): Ocupacao[] {
-  const manuais = e.bloqueios
-    .filter((b) => (b.origem ?? "manual") === "manual" && DATA.test(b.inicio) && DATA.test(b.fim) && b.fim >= b.inicio)
-    .map((b) => ({ inicio: b.inicio, fim: diaSeguinte(b.fim) }));
-  return [...e.contratos, ...manuais].sort((a, b) => a.inicio.localeCompare(b.inicio));
+export function ocupacoesParaIcs(faixas: { inicio: string; fim: string }[]): Ocupacao[] {
+  return faixas
+    .filter((f) => DATA.test(f.inicio) && DATA.test(f.fim) && f.fim >= f.inicio)
+    .map((f) => ({ inicio: f.inicio, fim: diaSeguinte(f.fim) }))
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 
 /** Link de exportação que o dono cola no Airbnb/Booking; null sem segredo de servidor. */

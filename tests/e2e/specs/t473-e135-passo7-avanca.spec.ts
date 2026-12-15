@@ -51,7 +51,8 @@ test.describe("T473 — E135: Passo 7 avança", () => {
       await p.getByTestId("cadastro-descricao").focus();
       if (tipo === "celular") await p.getByTestId("cadastro-continuar").tap();
       else await p.getByTestId("cadastro-continuar").click();
-      await noPasso(p, "preco", 15_000);
+      // Asserção alterada (E1436 fatia 1, 12/12): o Título e descrição seguem para os Documentos e confiança.
+      await noPasso(p, "documentos", 15_000);
       await p.screenshot({ path: `${SAIDA}/t473-passo8-${tipo}.png` });
       await ctx.close();
     });

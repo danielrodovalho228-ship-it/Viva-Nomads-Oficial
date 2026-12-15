@@ -50,7 +50,7 @@ export async function solicitarReserva(
   const ownerId = imovel?.owner_id as string | undefined;
   if (!ownerId || imovel?.status !== "active") return { ok: false, error: "Imóvel não encontrado." };
   if (ownerId === user.id)
-    return { ok: false, error: "Este imóvel é seu — você não pode reservá-lo. Gerencie-o em Meus imóveis." };
+    return { ok: false, error: "Este imóvel é seu — você não pode reservá-lo. Gerencie-o em Anúncios." };
   // E1453: a duração, o mínimo e o máximo do imóvel conferidos aqui, antes de gravar a mensagem (a tela só repete a regra).
   const erroPrazo = erroPrazoDoPedido({ dias: diasDoPeriodo(checkIn, checkOut), minPeriodDays: imovel?.min_period_days, maxPeriodDays: imovel?.max_period_days });
   if (erroPrazo) return { ok: false, error: erroPrazo };

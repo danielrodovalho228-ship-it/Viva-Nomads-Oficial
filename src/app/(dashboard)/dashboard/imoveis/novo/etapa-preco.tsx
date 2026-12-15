@@ -17,7 +17,7 @@ import {
   textoSugestaoConsumo,
   textoSugestaoPreco,
 } from "@/lib/anuncio/nada-nasce-decidido";
-import { PRECO_JUSTO_COMPARADOR, SELO_NF_UI } from "@/lib/flags";
+import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { CampoLinkAirbnb } from "@/components/precos/campo-link-airbnb";
 import { TAXA_COMISSAO_PADRAO } from "@/lib/cobranca/regra";
 import { taxaDoMeuNovoAnuncio } from "@/lib/preco-justo-actions";
@@ -28,7 +28,7 @@ import { cn, formatBRL, hojeBR } from "@/lib/utils";
 import { calcularTudoIncluido, parcelasDoMes, type CamposTotalMes } from "@/lib/precos";
 import { MESES_EXEMPLO } from "@/config/planos";
 import { caucaoDoAnuncio } from "@/lib/anuncio/passo10-colunas";
-import { CampoDataUnico, Labeled, MarcaSugerido, Toggle } from "./campos";
+import { CampoDataUnico, Labeled, MarcaSugerido } from "./campos";
 import type { CampoSugerido } from "./tipos";
 import { DisponibilidadeVista } from "@/components/cadastro-v2/etapa-disponibilidade";
 import { GruposFechados } from "@/components/cadastro-v2/etapa-comodidades";
@@ -82,8 +82,6 @@ export function EtapaPreco(p: {
   setGarantias: (fn: (s: Record<string, boolean>) => Record<string, boolean>) => void;
   prepFee: number;
   setPrepFee: (v: number) => void;
-  issuesInvoice: boolean;
-  setIssuesInvoice: (fn: (v: boolean) => boolean) => void;
   negociacao: Negociacao;
   setNegociacao: (n: Negociacao) => void;
   limites: LimitesPrivados;
@@ -235,14 +233,8 @@ export function EtapaPreco(p: {
         <CampoReais semPrefixo centavos id="taxa-preparacao" value={p.prepFee || null} onChange={(v) => p.setPrepFee(v ?? 0)} placeholder="450" className={cn(CLASSE_CAMPO_V2, "border-line")} />
         <p className="mt-2 text-sm text-muted">Limpeza profunda antes da entrada, cobrada uma única vez.</p>
       </div>
-      {SELO_NF_UI && (
-        <Toggle
-          checked={p.issuesInvoice}
-          onChange={() => p.setIssuesInvoice((v) => !v)}
-          label="Este imóvel emite Nota Fiscal do valor mensal"
-          hint="Decisivo para o público corporativo (reembolso pela empresa)."
-        />
-      )}
+      {/* Tarefa 63 (Gerente, 14/12): sem o interruptor da nota do aluguel — pelo modelo decidido, o aluguel tem recibo
+          automático, não nota fiscal. O dado guardado (issues_invoice) segue intocado no cadastro. */}
     </>
   );
   // E1328 (etapa D, Passo 9): o passo é o do protótipo aprovado, com a mesma peça (DisponibilidadeVista) — "Já está

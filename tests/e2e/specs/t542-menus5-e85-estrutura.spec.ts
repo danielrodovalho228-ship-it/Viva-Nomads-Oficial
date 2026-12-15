@@ -83,7 +83,9 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): o Início do ≡ é a "Visão geral" de
     // cada grupo (/dashboard?modo=morador e /dashboard?modo=proprietario: troca o modo e abre o Início), não o /dashboard
     // seco da barra. O /dashboard entra na lista de faltas e as duas Visões gerais provam-se no ≡ — a segunda porta do Início.
-    const SO_NA_BARRA: Record<string, string[]> = { morador: ["/buscar", "/dashboard", "/dashboard/mensagens"], proprietario: ["/dashboard", "/dashboard/leads", "/dashboard/mensagens"] };
+    // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): o Início único (/dashboard) e as Mensagens (em "Mensagens e Ferramentas")
+    // voltam ao ≡; ficam só na barra a Busca (na faixa) e os Interessados do dono.
+    const SO_NA_BARRA: Record<string, string[]> = { morador: ["/buscar"], proprietario: ["/dashboard/leads"] };
     for (const [papel, { noComputador, naBarra, hrefsComputador, hrefsBarra, noMenu, hrefBusca }] of Object.entries(menus)) {
       expect(naBarra.length, `${papel}: abas ${JSON.stringify(naBarra)}`).toBeGreaterThan(0);
       expect(naBarra.length, `${papel}: abas ${JSON.stringify(naBarra)}`).toBeLessThanOrEqual(5);
@@ -93,7 +95,8 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
       expect(naBarra.filter((n) => n === "Chat" || n === "Interesse" || n === "Conta"), `${papel}: nomes inteiros`).toEqual([]);
       expect(hrefsBarra.filter((h) => !noMenu.includes(h)).sort(), `${papel}: destinos da barra que o ≡ não tem`).toEqual(SO_NA_BARRA[papel]);
       expect(hrefBusca, `${papel}: a Busca na faixa`).toBe("/buscar");
-      expect(noMenu, `${papel}: as Visões gerais (o Início) no ≡`).toEqual(expect.arrayContaining(["/dashboard?modo=morador", "/dashboard?modo=proprietario"]));
+      expect(noMenu, `${papel}: o Início único no ≡`).toContain("/dashboard");
+      expect(noMenu.filter((h) => /[?&]modo=/.test(h)), `${papel}: nenhum ?modo= no ≡`).toEqual([]);
     }
   });
 

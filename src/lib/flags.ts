@@ -7,13 +7,6 @@
 export const PROGRAMA_INDICACAO = process.env.NEXT_PUBLIC_PROGRAMA_INDICACAO === "on";
 
 /**
- * Selo "Emite Nota Fiscal" na UI pública. OFF por padrão: proprietário PF emite
- * recibo, não NF — o selo como está promete errado. O dado continua no banco; a
- * definição correta (recibo / NF só para PJ) sai depois com o jurídico.
- */
-export const SELO_NF_UI = process.env.NEXT_PUBLIC_SELO_NF_UI === "on";
-
-/**
  * NFS-e da Viva (só do que ela vende: assinatura e comissão, para o
  * proprietário). OFF até existir CNPJ e a emissão pelo Asaas (PR F2). Com OFF,
  * as telas dizem "emitida após a abertura do CNPJ" — nunca prometem o que ainda
@@ -247,5 +240,15 @@ export function ondaPainelSessaoServidor(valor: string | undefined = process.env
  * pública. Só "on" liga. Nada foi apagado: ligar a variável na Vercel e refazer o deploy traz as páginas de volta.
  */
 export function servicosPublicosLigados(valor: string | undefined = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO): boolean {
+  return valor === "on";
+}
+
+/**
+ * E1458 (mockup 56539943, aprovado pelo Daniel) — o Pix do morador PELA VIVA (escolher a forma, o código, a espera,
+ * o confirmado e o expirado). DESLIGADO por omissão: hoje o morador paga o aluguel direto ao proprietário e a Viva não
+ * toca no dinheiro ("ValorDiretoAoProprietario", E641). A cobrança real é do servidor e depende dessa decisão; até lá,
+ * ligada, a tela só anda no laboratório (Pix simulado, integracoesSimuladas()). Só "on" liga.
+ */
+export function pixMoradorAtivo(valor: string | undefined = process.env.PIX_MORADOR_ATIVO): boolean {
   return valor === "on";
 }

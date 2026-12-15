@@ -6,7 +6,8 @@ import { REDES_OFICIAIS } from "../../config/redes.ts";
 import { TEMPLATES } from "./eventos-email.ts";
 import { instrucoesSupabase, templatesSupabase } from "./templates-supabase.ts";
 
-const PROIBIDAS = /aluguel|alugu[ée]is|comiss|vistoria|corretagem|intermedia|temporada|art\. ?48/i;
+// ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" sai; "conferência" no sentido da vistoria entra.
+const PROIBIDAS = /aluguel|alugu[ée]is|comiss|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|corretagem|intermedia|temporada|art\. ?48/i;
 const SITE = "https://vivanomads.com.br";
 
 test("modelo único: logótipo, ajuda, site, avisos, fase de testes e modo escuro", () => {

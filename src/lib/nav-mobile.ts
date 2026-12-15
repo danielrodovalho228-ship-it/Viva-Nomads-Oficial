@@ -150,6 +150,8 @@ const TITULOS_APP: [RegExp, string][] = [
   // E1425 (mockup menu-destinos, tela 6): a escolha da casa em "Editar anúncio" tem o nome do item do menu.
   [/^\/dashboard\/imoveis\/editar\/?$/, "Editar anúncio"],
   [/^\/dashboard\/imoveis\/[^/]+\/editar/, "Editar anúncio"],
+  // E1425 (decisão do Gerente de 13/12/2026): a secção dos anúncios do dono chama-se "Meus imóveis", como a aba.
+  // E1488 (coordenador, 14/12): o destino /dashboard/imoveis lê "Anúncios", o mesmo rótulo da aba e do menu.
   [/^\/dashboard\/imoveis/, "Anúncios"],
   [/^\/dashboard\/leads/, "Interessados"],
   [/^\/dashboard\/mensagens/, "Mensagens"],
@@ -165,7 +167,10 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/notificacoes/, "Notificações"],
   [/^\/dashboard\/conta\/ajuda/, "Ajuda e contato"],
   [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
+  [/^\/dashboard\/conta\/taxas-e-pagamentos/, "Taxas e pagamentos"], // menu, tela 10
+  [/^\/dashboard\/conta\/documentos-e-verificacao/, "Documentos e verificação"], // menu, tela 12
   [/^\/dashboard\/conta/, "Conta"],
+  [/^\/dashboard\/verificacoes/, "As minhas verificações"], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
   [/^\/dashboard\/verificacao/, "Verificação"],
   [/^\/dashboard\/ferramentas/, "Ferramentas"],
   [/^\/dashboard\/assinatura/, "Plano"],

@@ -27,7 +27,8 @@ test("os três textos do lote 34, letra a letra (o corpo com a frase do pagament
   assert.equal(T.SUBTITULO_DA_TELA_REAL, "Como a devolução da caução é calculada.");
   assert.equal(
     T.CORPO_DA_TELA_REAL,
-    "Ao fim da locação, o proprietário compara o imóvel com as fotos da conferência de entrada e dá o parecer: sem desconto, ou com cada desconto e a sua prova. Desgaste natural nunca desconta. O morador aceita ou contesta cada desconto. Sem parecer no prazo, a caução fica liberada por inteiro. A devolução pode sair em partes: cada parte confirmada gera um termo, e o último encerra a caução. O pagamento é feito pelo locador; a plataforma nunca movimenta o valor.",
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz vistoria de entrada.
+    "Ao fim da locação, o proprietário compara o imóvel com as fotos da vistoria de entrada e dá o parecer: sem desconto, ou com cada desconto e a sua prova. Desgaste natural nunca desconta. O morador aceita ou contesta cada desconto. Sem parecer no prazo, a caução fica liberada por inteiro. A devolução pode sair em partes: cada parte confirmada gera um termo, e o último encerra a caução. O pagamento é feito pelo locador; a plataforma nunca movimenta o valor.",
     "lote 40: a frase do pagamento volta ao fim do corpo",
   );
 });

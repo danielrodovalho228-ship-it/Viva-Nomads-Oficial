@@ -38,7 +38,8 @@ const grupos = () => {
 test("o cabeçalho do desenho, com a ajuda; o passo dentro de v2-conteudo, com a vista partilhada", () => {
   assert.equal(PERGUNTA[7], "Título e descrição");
   assert.equal(AJUDA[7], "O título aparece na busca. A descrição, na página do anúncio.");
-  assert.match(PAGINA, /\) : step === ETAPA\.descricao \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[7\]\} ajuda=\{AJUDA\[7\]\} testidPergunta="passo-titulo" \/>/);
+  // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (título e porquê de ETAPAS_E1436); PERGUNTA/AJUDA ficam no protótipo.
+  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
   assert.match(conteudo(), /^<div data-testid="v2-conteudo">\s*<EtapaTitulo\b[^]*\/>\s*<\/div>\s*$/);
   assert.match(PROTO, /export function EtapaTitulo\([^]*?<TituloVista\b/);
   assert.match(TELA, /<TituloVista\b/);

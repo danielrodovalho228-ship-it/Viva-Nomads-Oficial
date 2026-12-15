@@ -23,6 +23,8 @@ const inter = localFont({
     { path: "./fonts/inter-latin-500-normal.woff2", weight: "500", style: "normal" },
     { path: "./fonts/inter-latin-600-normal.woff2", weight: "600", style: "normal" },
     { path: "./fonts/inter-latin-700-normal.woff2", weight: "700", style: "normal" },
+    // MU-7 (E1427 fatia B): o peso 800 do botão das telas do fim do menu.
+    { path: "./fonts/inter-latin-800-normal.woff2", weight: "800", style: "normal" },
   ],
   display: "swap",
 });

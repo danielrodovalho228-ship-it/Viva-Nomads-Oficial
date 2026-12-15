@@ -524,6 +524,14 @@
         "t420-varredura-bloco37"
       ]
     },
+    "/admin/registo": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2441-central-f0-registo-acoes"
+      ]
+    },
     "/admin/retencao": {
       "personas": [
         "admin"
@@ -656,7 +664,8 @@
         "t1423-varredura-bloco497",
         "t1448-varredura-bloco514",
         "t1645-reprovas-e916-e915-e887-e931",
-        "t1677-p078-escada-sem-gestor"
+        "t1677-p078-escada-sem-gestor",
+        "t2476-seguranca-f3b-celular-e-identidade"
       ]
     },
     "/ajuda/fale-com-a-viva": {
@@ -763,7 +772,8 @@
         "t599-varredura-bloco49",
         "t1409-varredura-bloco487",
         "t1435-varredura-bloco504",
-        "t1458-varredura-bloco521"
+        "t1458-varredura-bloco521",
+        "t2496-e1486-primeiro-acesso"
       ]
     },
     "/auth/pronto": {
@@ -843,6 +853,7 @@
       "specs": [
         "t277-preco-grade-47",
         "t2373-e1390-busca-folhas",
+        "t9485-e1485-topo-buscar-computador",
         "t732-conformidade-busca",
         "t234-ideal-para",
         "t10-buscar-url",
@@ -1376,6 +1387,30 @@
         "t1461-varredura-bloco523"
       ]
     },
+    "/dashboard/conta/documentos-e-verificacao": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2502-menu-tela-12-documentos"
+      ]
+    },
+    "/dashboard/conta/taxas-e-pagamentos": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2498-menu-tela-10-taxas"
+      ]
+    },
     "/dashboard/conta/excluir": {
       "personas": [
         "inquilino",
@@ -1411,7 +1446,8 @@
         "t608-e174-vinculo-pela-tela",
         "t1411-varredura-bloco489",
         "t1439-varredura-bloco506",
-        "t1461-varredura-bloco523"
+        "t1461-varredura-bloco523",
+        "t2476-seguranca-f3b-celular-e-identidade"
       ]
     },
     "/dashboard/contratos": {
@@ -2201,7 +2237,8 @@
         "t1425-varredura-bloco499",
         "t1438-e703-whatsapp-sem-celular",
         "t1448-varredura-bloco514",
-        "t1450-varredura-bloco516"
+        "t1450-varredura-bloco516",
+        "t2501-menu-tela-11-notificacoes"
       ]
     },
     "/dashboard/orcamentos": {
@@ -2541,6 +2578,15 @@
         "t266-painel-42",
         "t298-varredura-logada-bloco4",
         "t675-varredura-bloco68"
+      ]
+    },
+    "/dashboard/verificacoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2499-menu-tela-5-verificacoes"
       ]
     },
     "/dashboard/verificacao": {
@@ -3136,7 +3182,16 @@
         "t1405-varredura-bloco483",
         "t1426-varredura-bloco500",
         "t1451-varredura-bloco517",
-        "t1457-c10-c7-seguranca-e-botao-na-dobra"
+        "t1457-c10-c7-seguranca-e-botao-na-dobra",
+        "t2477-seguranca-f3c-nunca-pede-codigo"
+      ]
+    },
+    "/seguranca/codigo": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2477-seguranca-f3c-nunca-pede-codigo"
       ]
     },
     "/simulacao": {
@@ -3257,6 +3312,14 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/dashboard/estadia/[contratoId]/pagar": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   },
@@ -4167,6 +4230,14 @@
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
       ]
+    },
+    "/api/lab/pix": {
+      "personas": [
+        "sistema"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
     }
   },
   "actions": {
@@ -4866,6 +4937,42 @@
       ],
       "specs": []
     },
+    "src/lib/data/aparelho-novo-actions.ts#meusAlertasDeAparelho": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#minhaTravaDeDinheiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#registrarEntrada": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
+    "src/lib/data/aparelho-novo-actions.ts#responderAlerta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2474-seguranca-f2c-aparelho-novo"
+      ]
+    },
     "src/lib/data/avatar-actions.ts#setMyAvatarPath": {
       "personas": [
         "inquilino",
@@ -5237,6 +5344,32 @@
       ],
       "specs": [
         "t85-conferencia-entrada-saida"
+      ]
+    },
+    "src/lib/data/configuracoes-actions.ts#getIdiomaApp": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
+      ]
+    },
+    "src/lib/data/configuracoes-actions.ts#setIdiomaApp": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes"
+      ]
+    },
+    "src/lib/data/confirmacao-dinheiro-actions.ts#enviarCodigoDeDinheiro": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t362-perfil-avaliacoes-pix"
       ]
     },
     "src/lib/data/conforto-actions.ts#agirNaPendencia": {
@@ -6890,6 +7023,13 @@
       ],
       "specs": []
     },
+    "src/lib/data/push-actions.ts#removerPushTokensDosOutros": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/push-actions.ts#removerTodosPushTokens": {
       "personas": [
         "inquilino",
@@ -7008,6 +7148,20 @@
     "src/lib/data/servicos-morador-actions.ts#pedidosServicoAdmin": {
       "personas": [
         "admin"
+      ],
+      "specs": []
+    },
+    "src/lib/data/sessoes-actions.ts#fecharSessao": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/sessoes-actions.ts#minhasSessoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
       ],
       "specs": []
     },
@@ -8380,6 +8534,38 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "src/lib/data/perfil-dono-actions.ts#meuPerfilDonoCompleto": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2494-revisao-porta-perfil"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#estadoDoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#gerarCodigoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#marcarPixCopiado": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   }

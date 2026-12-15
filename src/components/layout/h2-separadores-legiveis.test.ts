@@ -19,8 +19,12 @@ const barra = fonteSemComentarios(readFileSync(new URL("../menu-unico/pecas.tsx"
 // Asserção alterada (E1427, menu único): o rótulo fica a 12 px a 390 px (o mockup aprovado) e a 11 px abaixo de 390, sem
 // folga lateral, com o espaçamento justo abaixo de 360 — nunca abaixo de 11 px (regra 75). Antes: 11 px em todas as larguras.
 test("o rótulo do separador nunca fica abaixo de 11 px (12 px a 390, 11 px abaixo de 390)", () => {
-  assert.match(barra, /<span className="block max-w-full whitespace-nowrap max-\[389px\]:text-\[11px\] max-\[359px\]:tracking-tighter" data-rotulo>/);
-  assert.match(barra, /relative flex min-h-12 flex-col items-center justify-center gap-1 text-xs/);
+  // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026; mordida da Pista 3 do
+  // #4741): o rótulo deixa de ser whitespace-nowrap (cortava "Meus imóveis") e parte no espaço; a aba encosta em cima
+  // (justify-start, antes justify-center), sem o gap-1, e o rótulo tem linha de 12 px (leading-3): duas linhas cabem nos mesmos
+  // 48 px e a barra fica nos 61 px. Os tamanhos de letra (12/11 px) e o espaçamento entre letras ficam iguais.
+  assert.match(barra, /<span className="block max-w-full text-center text-balance leading-3 max-\[389px\]:text-\[11px\] max-\[359px\]:tracking-tighter" data-rotulo>/);
+  assert.match(barra, /relative flex min-h-12 flex-col items-center justify-start text-xs/);
   assert.match(barra, /pb-2 pt-1 max-\[389px\]:px-0/);
 });
 

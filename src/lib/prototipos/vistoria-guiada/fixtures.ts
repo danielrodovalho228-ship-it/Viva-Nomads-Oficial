@@ -14,7 +14,7 @@ export const TELAS = [
   { n: 3, nome: "Captura do cômodo" },
   { n: 4, nome: "Itens do cômodo" },
   { n: 5, nome: "Leitura automática" },
-  { n: 6, nome: "Conferência da outra parte" },
+  { n: 6, nome: "Vistoria da outra parte" },
   { n: 7, nome: "Divergência" },
   { n: 8, nome: "Registro final" },
 ] as const;
