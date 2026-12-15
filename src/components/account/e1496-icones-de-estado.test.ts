@@ -31,6 +31,15 @@ for (const [f, cond] of [
     const tamanho = (c: string) => c.split(/\s+/).filter((k) => /^(h|w|size)-/.test(k)).sort().join(" ");
     assert.equal(tamanho(m![1]), tamanho(m![2]), "o mesmo tamanho nas duas");
     assert.equal(tamanho(m![1]), "h-4 w-4");
+    // IC-1 (Pista 4): a cor é o que separa "feito" de "pendente" — o feito em text-forest, o pendente em text-muted.
+    const classes = (c: string) => c.split(/\s+/);
+    assert.ok(classes(m![1]).includes("text-forest"), "o feito em text-forest");
+    assert.ok(!classes(m![1]).includes("text-muted"), "o feito sem text-muted");
+    assert.ok(classes(m![2]).includes("text-muted"), "o pendente em text-muted");
+    assert.ok(!classes(m![2]).includes("text-forest"), "o pendente sem text-forest");
+    // IC-2 (Pista 4): o mesmo deslocamento vertical nos dois, para o ícone ficar na altura do título em todas as linhas.
+    const margem = (c: string) => classes(c).filter((k) => /^(m|mt|my|-mt|translate-y|top)-/.test(k)).sort().join(" ");
+    assert.equal(margem(m![1]), margem(m![2]), "o mesmo deslocamento vertical nos dois");
   });
 }
 

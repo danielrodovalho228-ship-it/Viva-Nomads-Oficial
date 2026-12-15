@@ -7,13 +7,16 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo
   o círculo no pendente), nunca um glifo solto nem o certo nu. Os ícones têm o mesmo tamanho e a mesma coluna nas
   quatro linhas, e o texto de estado à direita fica alinhado num ponto só (E67c). O mesmo na lista dos papéis
   (Conta › Como você usa a Viva), que a varredura achou com o certo nu. A 390 e a 1280 px.
+  Pista 4 (IC-1, IC-2): a cor separa o feito (o verde da marca, #1C6B3A) do pendente, e o ícone fica na mesma altura
+  em relação ao título em todas as linhas.
   Unitário: src/components/account/e1496-icones-de-estado.test.ts.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const eva = { email: `eva.t2505.${sufixo}@lab.vivanomads.test`, nome: "Eva Lima", role: "tenant" as const };
 const ids: { eva?: string } = {};
-const GLIFOS = /[✓✔✗✘○●◯☐☑☒◉✅❌]/;
+const VERDE_FOREST = "rgb(28, 107, 58)"; // #1C6B3A
+const GLIFOS =/[✓✔✗✘○●◯☐☑☒◉✅❌]/;
 
 /** O ícone de estado de cada linha: a classe do lucide, a caixa e se há glifo de texto na linha. */
 async function estados(linhas: Locator, atributo: "data-feito" | "data-ativo") {
@@ -22,12 +25,17 @@ async function estados(linhas: Locator, atributo: "data-feito" | "data-ativo") {
       els.map((li) => {
         const svg = li.querySelector("svg");
         const r = svg?.getBoundingClientRect();
+        // O título da linha: o primeiro texto do bloco ao lado do ícone.
+        const titulo = svg?.nextElementSibling?.firstElementChild ?? null;
+        const rt = titulo?.getBoundingClientRect();
         return {
           feito: li.getAttribute(attr as string) === "1",
           classe: svg ? [...svg.classList].find((c) => /^lucide-/.test(c)) ?? null : null,
           w: r ? Math.round(r.width) : 0,
           h: r ? Math.round(r.height) : 0,
           x: r ? Math.round(r.left) : -1,
+          cor: svg ? getComputedStyle(svg).color : null,
+          dy: r && rt ? Math.round(r.top - rt.top) : null,
           glifo: new RegExp(glifos as string).test(li.textContent ?? ""),
         };
       }),
@@ -43,6 +51,16 @@ function conferir(lista: Awaited<ReturnType<typeof estados>>) {
     expect([e.w, e.h]).toEqual([16, 16]);
   }
   expect(new Set(lista.map((e) => e.x)).size, "a mesma coluna").toBe(1);
+  // IC-1 (Pista 4): a cor separa o feito do pendente; o feito é o verde da marca (--color-forest, #1C6B3A).
+  const feitos = lista.filter((e) => e.feito);
+  const pendentes = lista.filter((e) => !e.feito);
+  expect(feitos.length, "há um feito").toBeGreaterThan(0);
+  expect(pendentes.length, "há um pendente").toBeGreaterThan(0);
+  for (const e of feitos) expect(e.cor, JSON.stringify(e)).toBe(VERDE_FOREST);
+  for (const e of pendentes) expect(e.cor, JSON.stringify(e)).not.toBe(VERDE_FOREST);
+  // IC-2 (Pista 4): o ícone fica na mesma altura em relação ao título em todas as linhas.
+  expect(lista.every((e) => e.dy !== null), "cada ícone tem o título ao lado").toBe(true);
+  expect(new Set(lista.map((e) => e.dy)).size, `o mesmo top − top do título: ${JSON.stringify(lista.map((e) => e.dy))}`).toBe(1);
 }
 
 async function semEstouro(p: Page) {
