@@ -179,7 +179,9 @@ test("ações do servidor: só as partes do contrato agem, foto só da própria 
   const src = readFileSync("src/lib/data/conferencia-actions.ts", "utf8");
   assert.match(src, /^"use server";/);
   // ASSERÇÃO ALTERADA (E1419, ORDEM-DUET-2386): 7 → 8, + registrarEntregaDasChaves (também só as partes).
-  assert.equal((src.match(/await parteDoContrato\(/g) ?? []).length, 8); // E669: + retirarLaudoConferencia; E1419: + registrarEntregaDasChaves
+  // Asserção alterada (check-in, tela 5 — ordem do Gerente de 15/12/2026): 8 → 10, + respostasDosItens e
+  // responderItemConferencia (a conferência item a item; também só as partes).
+  assert.equal((src.match(/await parteDoContrato\(/g) ?? []).length, 10); // E669: + retirarLaudoConferencia; E1419: + registrarEntregaDasChaves; tela 5: + 2
   assert.match(src, /tenant_id === user\.id \? "inquilino" : donoId === user\.id \? "proprietario" : null/);
   assert.match(src, /startsWith\(`\$\{ctx\.uid\}\/`\)/);
   assert.match(src, /consumirLimite\(/);

@@ -19,7 +19,7 @@ export async function fecharConferencia(admin: SupabaseClient, conferenciaId: st
   try {
     const { data: c, error: erroConferencia } = await admin
       .from("conferencias")
-      .select("id, tipo, contrato_id, fechada_em, contratos(tenant_id, properties(owner_id))")
+      .select("id, tipo, regime, contrato_id, fechada_em, contratos(tenant_id, properties(owner_id))")
       .eq("id", conferenciaId)
       .maybeSingle();
     if (erroConferencia) throw new Error(`conferência não lida (${erroConferencia.message})`);
@@ -47,6 +47,8 @@ export async function fecharConferencia(admin: SupabaseClient, conferenciaId: st
       conferenciaId,
       contrato: numeroPublicoContrato(c.contrato_id as string),
       tipo: c.tipo as "entrada" | "saida",
+      // Check-in, tela 5 (Pista 3, mordida do #4812): o regime decide quem fica "Sem resposta"; a Opção B fica sem a chave.
+      ...(c.regime === "item_a_item" ? { regime: "item_a_item" as const } : {}),
       itens: ((itens ?? []) as { id: string; parte: "proprietario" | "inquilino"; comodo: string; descricao: string; foto_path: string | null; criado_em: string; precisa_reparo: boolean | null }[]).map((i) => ({
         id: i.id,
         parte: i.parte,

@@ -35,6 +35,7 @@ export default async function AberturaConferenciaPage({ params }: { params: Prom
     ficha: fonte?.ficha ?? null,
     banheiros: fonte?.banheiros ?? null,
     conferencia: conf ? { respostas: conf.respostas, itens: conf.itens } : null,
+    regime: conf ? conf.regime : "item_a_item",
     prazoEm: tipo === "saida" ? dados.prazoSaidaEm : dados.prazoEntradaEm,
     janelaEncerrada: tipo === "saida" ? dados.janelaSaidaEncerrada : dados.janelaEntradaEncerrada,
   });
