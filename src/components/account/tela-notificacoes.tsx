@@ -12,7 +12,7 @@ import { getCanais, setCanais } from "@/lib/data/canais-actions";
 import { getCategoriasDesligadas, setCategoriasDesligadas } from "@/lib/data/notif-categorias-actions";
 import { getAlertasEquipe, setAlertasEquipe } from "@/lib/data/pedidos-actions";
 import type { CategoriaComInterruptor } from "@/config/matriz-notificacoes";
-import { CANAIS_AVISO, CONVITE_CELULAR_WHATSAPP, HORARIO_SILENCIO, TIPOS_AVISO, categoriasDesligadasDe, tiposDeDesligadas, type CanaisAviso, type PreferenciasIniciais } from "@/lib/conta/tela-notificacoes";
+import { CANAIS_AVISO, CONVITE_CELULAR_WHATSAPP, HORARIO_SILENCIO, TIPOS_AVISO, categoriasDesligadasDe, textoParaAConta, tiposDeDesligadas, type CanaisAviso, type PreferenciasIniciais } from "@/lib/conta/tela-notificacoes";
 
 type Tipos = Record<CategoriaComInterruptor, boolean>;
 
@@ -20,8 +20,9 @@ type Tipos = Record<CategoriaComInterruptor, boolean>;
  * A6 — Conta › Notificações (mockup perfil-06): o cartão dos tipos de aviso (Novas mensagens, Lembretes da estadia,
  * Novidades e dicas, Sugestões e novidades) e o cartão "Canais" (push, WhatsApp, e-mail) e um só "Guardar" no fim (menu, tela 11). Decisões e segurança
  * sempre chegam (sem interruptor). Gravar a preferência não liga envio: WhatsApp e push seguem atrás das chaves.
+ * `dono` (prova ao vivo do Gerente, 15/12, item 3): quem não tem casa lê os textos sem a parte do dono (textoParaAConta).
  */
-export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIniciais | null }) {
+export function TelaNotificacoes({ inicial = null, dono = true }: { inicial?: PreferenciasIniciais | null; dono?: boolean }) {
   // E549: a página lê as preferências no servidor — os interruptores já nascem ligados/desligados. Antes, os 7 ficavam
   // no trilho de carregamento (oval vazio) enquanto as três leituras do navegador não voltavam.
   const [tipos, setTipos] = useState<Tipos | null>(inicial ? tiposDeDesligadas(inicial.desligadas) : null);
@@ -95,7 +96,7 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
       <section className="rounded-xl border border-line bg-white px-4 sm:px-6" aria-label="Canais e tipos de aviso" data-testid="notif-preferencias">
         <ul className="divide-y divide-divisor">
           {CANAIS_AVISO.map((c) => (
-            <Linha key={c.canal} titulo={c.titulo} texto={c.texto} extra={c.canal === "whatsapp" && !temCelular ? (
+            <Linha key={c.canal} titulo={c.titulo} texto={textoParaAConta(c.texto, dono)} extra={c.canal === "whatsapp" && !temCelular ? (
                 <span className={cn("mt-1 block", COR_DO_FIM.apoio, LETRA_DO_FIM.apoio)} data-testid="notif-whatsapp-convite">
                   {CONVITE_CELULAR_WHATSAPP.texto}{" "}
                   <Link href={CONVITE_CELULAR_WHATSAPP.href} className="font-semibold text-forest underline">
@@ -107,7 +108,7 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
             </Linha>
           ))}
           {TIPOS_AVISO.map((t) => (
-            <Linha key={t.categoria} titulo={t.titulo} texto={t.texto}>
+            <Linha key={t.categoria} titulo={t.titulo} texto={textoParaAConta(t.texto, dono)}>
               {tipos ? <Switch checked={tipos[t.categoria]} onChange={(v) => setTipos({ ...tipos, [t.categoria]: v })} label={t.titulo} testId={`notif-tipo-${t.categoria}`} /> : trilho}
             </Linha>
           ))}

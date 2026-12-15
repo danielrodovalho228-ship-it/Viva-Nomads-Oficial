@@ -1408,7 +1408,8 @@
       "specs": [
         "t2471-e1427-telas-do-fim-e-ligacoes",
         "t2473-e1427-menu-unico-uso",
-        "t2502-menu-tela-12-documentos"
+        "t2502-menu-tela-12-documentos",
+        "t2504-conta-do-morador-prova-ao-vivo"
       ]
     },
     "/dashboard/conta/taxas-e-pagamentos": {
@@ -1420,7 +1421,8 @@
       "specs": [
         "t2471-e1427-telas-do-fim-e-ligacoes",
         "t2473-e1427-menu-unico-uso",
-        "t2498-menu-tela-10-taxas"
+        "t2498-menu-tela-10-taxas",
+        "t2504-conta-do-morador-prova-ao-vivo"
       ]
     },
     "/dashboard/conta/excluir": {
@@ -2250,7 +2252,8 @@
         "t1438-e703-whatsapp-sem-celular",
         "t1448-varredura-bloco514",
         "t1450-varredura-bloco516",
-        "t2501-menu-tela-11-notificacoes"
+        "t2501-menu-tela-11-notificacoes",
+        "t2504-conta-do-morador-prova-ao-vivo"
       ]
     },
     "/dashboard/orcamentos": {
@@ -2598,7 +2601,8 @@
         "proprietario"
       ],
       "specs": [
-        "t2499-menu-tela-5-verificacoes"
+        "t2499-menu-tela-5-verificacoes",
+        "t2504-conta-do-morador-prova-ao-vivo"
       ]
     },
     "/dashboard/verificacao": {
@@ -8554,6 +8558,14 @@
       ],
       "specs": [
         "t2494-revisao-porta-perfil"
+      ]
+    },
+    "src/lib/data/portas-rascunho-actions.ts#portasDoMeuRascunho": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2511-e633-passo10-portas-do-servidor"
       ]
     },
     "src/lib/data/pix-morador-actions.ts#estadoDoPix": {
