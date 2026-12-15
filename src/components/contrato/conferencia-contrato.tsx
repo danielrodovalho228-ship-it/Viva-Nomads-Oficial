@@ -15,6 +15,8 @@ import {
   type ConferenciasContrato,
 } from "@/lib/data/conferencia-actions";
 import {
+  ladoQueCaptura,
+  ladoQueConfirma,
   ajudaConfirmar,
   ERRO_ANTES_DA_OUTRA_PARTE,
   erroTamanhoLaudo,
@@ -103,6 +105,8 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
   // Prompt 38: na saída, o dono marca o que precisa de reparo (vira o pedido de manutenção quando a conferência fecha).
   const podeReparo = tipo === "saida" && parte === "proprietario";
   const liberado = parte ? podeResponder({ parte, itensPorParte, respostas, janelaEncerrada: encerrada }) : false;
+  // Check-in, tela 5 (0421): na conferência item a item (e na que ainda vai nascer) não há resposta ao registo inteiro.
+  const itemAItem = conf ? conf.regime === "item_a_item" : true;
 
   async function rodar(fn: () => Promise<{ ok: boolean; error?: string; item?: ItemTela; resposta?: RespostaTela; laudo?: LaudoTela }>) {
     setErro(null);
@@ -332,7 +336,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
         </ul>
       )}
 
-      {parte && !travada && (
+      {parte && !travada && (!itemAItem || parte === ladoQueCaptura(tipo)) && (
         <form onSubmit={adicionar} className="mt-4 grid grid-cols-1 gap-2" data-testid={`conferencia-${tipo}-form`}>
           <input value={comodo} onChange={(e) => setComodo(e.target.value)} maxLength={60} placeholder="Cômodo (ex.: Sala)" aria-label="Cômodo" className="h-11 rounded-lg border border-line px-3 text-sm" />
           <textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={300} rows={2} placeholder="Itens e estado do cômodo" aria-label="Itens e estado do cômodo" className="rounded-lg border border-line p-3 text-sm" />
@@ -372,13 +376,21 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
         </div>
       )}
 
-      {parte && !respondeu && !travada && !liberado && (
+      {parte && itemAItem && (
+        <p className="mt-4 text-sm text-ink" data-testid={`conferencia-${tipo}-item-a-item`}>
+          <Link href={`${HREF_ABERTURA_CONFERENCIA(contratoId, tipo)}/conferir`} className="font-semibold text-forest underline">
+            {parte === ladoQueConfirma(tipo) ? "Conferir os itens, um a um" : "Ver as respostas aos itens"}
+          </Link>
+        </p>
+      )}
+
+      {parte && !itemAItem && !respondeu && !travada && !liberado && (
         <p className="mt-4 text-xs text-muted" data-testid={`conferencia-${tipo}-aguardando-registro`}>
           {ERRO_ANTES_DA_OUTRA_PARTE}
         </p>
       )}
 
-      {parte && !respondeu && !travada && liberado && (
+      {parte && !itemAItem && !respondeu && !travada && liberado && (
         <div className="mt-4 space-y-2">
           {contestando ? (
             <>

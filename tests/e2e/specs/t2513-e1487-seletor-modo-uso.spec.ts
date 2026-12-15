@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
-import { abrirMenu, barraDoPapel, faixa, painelDoMenu, seletorDeModo, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirMenu, barraDoPapel, faixa, painelDoMenu, reporModoProprietario, seletorDeModo, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   t2513 — E1487, emenda variante A (decisão do Daniel de 15/12; ordem do Gerente, Pista 4) @E1487: o seletor de modo na
@@ -28,6 +28,11 @@ const marcada = (p: Page) => p.evaluate(() => (window as unknown as { __semRecar
 
 test.describe("t2513 — o seletor de modo na casca real (proprietário) @E1487", () => {
   test.use({ storageState: authFile("proprietario") });
+  // Cura do LC-3 (Pista 4, 15/12): a conta `proprietario` é partilhada com o resto da prévia (t40, t8). Cada teste daqui
+  // troca o modo dela; no fim, mesmo que o teste falhe a meio, ela volta ao modo proprietário — e a volta é provada.
+  test.afterEach(async ({ page }) => {
+    await reporModoProprietario(page);
+  });
 
   for (const largura of [390, 1280] as const) {
     test(`${largura} px — a troca muda abas, faixa, grupos e Início sem recarregar; nenhum grupo de outro papel`, async ({ page }) => {

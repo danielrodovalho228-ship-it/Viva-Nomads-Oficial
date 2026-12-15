@@ -38,7 +38,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { FotoDoAvatar } from "@/components/ui/foto-do-avatar";
 import { Logo } from "@/components/ui/logo";
 import { rostoDoAvatar } from "@/lib/avatar";
-import { ENTRAR_VISITANTE, MENU_VISITANTE, ehExterno, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
+import { ENTRAR_VISITANTE, MENU_VISITANTE, ehExterno, ehPerfilAtual, itemAtualDoMenu, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
 import { cn } from "@/lib/utils";
 
 /*
@@ -313,6 +313,7 @@ export function PainelMenuUnico({
   aoTocar,
   seletor,
   modoDaLista,
+  atual,
 }: {
   pessoa: PessoaDoMenu | null;
   menu: MenuUnico | null;
@@ -329,6 +330,8 @@ export function PainelMenuUnico({
   seletor?: React.ReactNode;
   /** E1487 variante A: o modo da lista; ao mudar, a lista nova entra com a transição do mockup (esmaece e desliza 14 px). */
   modoDaLista?: string;
+  /** Cura da casca da Conta (SEQ, ponto 3): o endereço da página; o item dela vem marcado no menu aberto. */
+  atual?: string | null;
 }) {
   return (
     <>
@@ -353,6 +356,7 @@ export function PainelMenuUnico({
               tela={{ rotulo: "Perfil", href: menu.perfil }}
               irPara={irPara}
               onNavegar={fechar}
+              aria-current={atual && ehPerfilAtual(menu, atual) ? "page" : undefined}
               className="mx-3 mb-2 flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-line bg-surface-3 px-3 py-3 text-left"
               data-testid="mu-cartao-perfil"
             >
@@ -366,7 +370,7 @@ export function PainelMenuUnico({
             {/* Como no mockup: o cartão fica preso em cima e a versão em baixo; só a lista rola. */}
             {seletor}
             <div key={modoDaLista} className={cn("min-h-0 flex-1 overflow-y-auto", modoDaLista && "vn-troca-de-modo")} data-testid="mu-rolagem" data-modo={modoDaLista}>
-              <Lista itens={[...menu.itens, menu.sair]} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} aoTocar={aoTocar} testId="mu-lista" />
+              <Lista itens={[...menu.itens, menu.sair]} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} aoTocar={aoTocar} atual={atual} testId="mu-lista" />
             </div>
             <p className="shrink-0 px-4 pb-4 pt-3 text-center text-sm text-ink" data-testid="mu-versao">
               {menu.versao}
@@ -398,6 +402,13 @@ const CLASSE_LINHA = "flex min-h-12 w-full items-center gap-4 px-4 py-3 text-lef
 /** Um filho de grupo: alinhado com o texto das linhas (o lugar do ícone fica vazio), sem ícone. */
 const CLASSE_FILHO = "flex min-h-11 w-full items-center gap-4 px-4 py-2 text-left text-base font-medium text-ink";
 
+/**
+ * Cura da casca da Conta (SEQ, ponto 3): a marca do item da tela atual no menu aberto, o `.on` do mockup aprovado. A
+ * mesma marca que a barra de baixo já dá ao `.on` (a aba atual): a cor da marca e o peso 600 da casa (regras-estilo). O
+ * #0B5136 do mockup fica no botão do fim (a trava MU-7 não o deixa espalhar).
+ */
+export const MARCA_DO_ATUAL = "font-semibold text-forest";
+
 function Selo({ n }: { n: number }) {
   return n > 0 ? <span className="rounded-full bg-sage-100 px-2 text-xs font-semibold text-forest">{n}</span> : null;
 }
@@ -410,6 +421,7 @@ function Lista({
   fechar,
   numero,
   aoTocar,
+  atual,
   testId,
 }: {
   itens: readonly ItemMenuUnico[];
@@ -419,8 +431,10 @@ function Lista({
   fechar: () => void;
   numero: (k?: string) => number;
   aoTocar?: (href: string, e: React.MouseEvent) => void;
+  atual?: string | null;
   testId: string;
 }) {
+  const marcado = atual ? itemAtualDoMenu({ itens, sair: null }, atual) : null;
   return (
     <ul className="flex-1" data-testid={testId}>
       {itens.map((i) => {
@@ -458,7 +472,15 @@ function Lista({
               </button>
             ) : (
               // E1427 produção: o Sair também é destino (a confirmação, tela 18), com o seu testid de sempre.
-              <Destino tela={{ rotulo: i.rotulo, href: i.href }} irPara={irPara} onNavegar={(e) => tocar(i.href!, e)} className={CLASSE_LINHA} data-testid={i.id === "sair" ? "mu-sair" : "mu-item"} data-href={i.href}>
+              <Destino
+                tela={{ rotulo: i.rotulo, href: i.href }}
+                irPara={irPara}
+                onNavegar={(e) => tocar(i.href!, e)}
+                aria-current={marcado?.id === i.id && !marcado.grupo ? "page" : undefined}
+                className={cn(CLASSE_LINHA, marcado?.id === i.id && !marcado.grupo && MARCA_DO_ATUAL)}
+                data-testid={i.id === "sair" ? "mu-sair" : "mu-item"}
+                data-href={i.href}
+              >
                 {conteudo}
               </Destino>
             )}
@@ -466,7 +488,15 @@ function Lista({
               <ul data-testid={`mu-filhos-${i.id}`}>
                 {i.filhos!.map((f) => (
                   <li key={f.id}>
-                    <Destino tela={{ rotulo: f.rotulo, href: f.href }} irPara={irPara} onNavegar={(e) => tocar(f.href, e)} className={CLASSE_FILHO} data-testid="mu-folha" data-href={f.href}>
+                    <Destino
+                      tela={{ rotulo: f.rotulo, href: f.href }}
+                      irPara={irPara}
+                      onNavegar={(e) => tocar(f.href, e)}
+                      aria-current={marcado?.grupo === i.id && marcado.id === f.id ? "page" : undefined}
+                      className={cn(CLASSE_FILHO, marcado?.grupo === i.id && marcado.id === f.id && MARCA_DO_ATUAL)}
+                      data-testid="mu-folha"
+                      data-href={f.href}
+                    >
                       <span className="w-6 shrink-0" aria-hidden />
                       <span className="min-w-0 flex-1">{f.rotulo}</span>
                       <Selo n={numero(f.contador)} />

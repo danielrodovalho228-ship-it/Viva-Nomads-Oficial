@@ -24,7 +24,8 @@ export const TELAS_DE_ABA: readonly string[] = [
       .filter((h) => h.startsWith("/dashboard/")),
   ),
 ];
-const TELAS_COM_VOLTAR_PROPRIO = [/^\/dashboard\/imoveis\/novo$/, /^\/dashboard\/imoveis\/[^/]+\/editar$/, /^\/dashboard\/parceiro\/avaliacao\/[^/]+$/, /^\/dashboard\/avaliacoes$/];
+/** E1372 D6: o credenciamento do avaliador traz o "← Voltar" do mockup dentro do conteúdo (VoltarDoCredenciamento). */
+const TELAS_COM_VOLTAR_PROPRIO = [/^\/dashboard\/imoveis\/novo$/, /^\/dashboard\/imoveis\/[^/]+\/editar$/, /^\/dashboard\/parceiro\/avaliacao\/[^/]+$/, /^\/dashboard\/parceiro\/avaliacao$/, /^\/dashboard\/avaliacoes$/];
 
 export function painelMostraVoltar(pathname: string): boolean {
   const p = pathname.replace(/\/+$/, "") || "/";

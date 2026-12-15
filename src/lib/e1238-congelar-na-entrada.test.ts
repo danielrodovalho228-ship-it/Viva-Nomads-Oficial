@@ -107,7 +107,9 @@ test("D2b. a conferência criada antes da entrada nasce com prazo_em NULO (abrir
   assert.equal(j.congelarJanelaDeConferencia, undefined, "o nome velho, que gravava o prazo na criação, sai");
   const f = falso();
   j.abrirConferencia!(f.admin, { contratoId: CONTRATO, tipo: "entrada", abertaPor: "u1" });
-  assert.deepEqual(f.upserts, [{ linha: { contrato_id: CONTRATO, tipo: "entrada", aberta_por: "u1" }, opcoes: { onConflict: "contrato_id,tipo", ignoreDuplicates: true } }]);
+  // Asserção alterada (check-in, tela 5 — ordem do Gerente de 15/12/2026; 0421): a conferência que nasce agora é item a item.
+  // Continua sem prazo; a que já existia fica como estava (ignoreDuplicates).
+  assert.deepEqual(f.upserts, [{ linha: { contrato_id: CONTRATO, tipo: "entrada", aberta_por: "u1", regime: "item_a_item" }, opcoes: { onConflict: "contrato_id,tipo", ignoreDuplicates: true } }]);
   assert.equal(f.tabelas.conferencias[0].prazo_em, null);
   const acoes = ler("./data/conferencia-actions.ts");
   assert.equal((acoes.match(/abrirConferencia\(admin, \{ contratoId[^}]*\}\)/g) ?? []).length, 4, "os quatro pontos de abertura abrem sem prazo");

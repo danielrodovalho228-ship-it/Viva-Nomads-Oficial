@@ -26,7 +26,8 @@ test("P3-J2 a jornada aparece no Início do morador (fora da demonstração), no
 
 test("P3-C1 o cartão da decisão: uma à vista, o resto recolhido, contado certo, a partir de uma a mais", () => {
   const t = trecho(fonte(VG), "function CartaoDecisao(", "\nfunction ");
-  assert.ok(t.includes("<ListaDecisoes decisoes={[c.primeira]} />"));
+  // Asserção alterada (E1500, 15/12): a primeira (a mais urgente) passa a vir destacada (destacarPrimeira).
+  assert.ok(t.includes("<ListaDecisoes decisoes={[c.primeira]} destacarPrimeira />"));
   assert.ok(t.includes("{c.resto.length > 0 && ("));
   assert.ok(t.includes("{rotuloDoResto(c.resto.length)}</summary>"));
   assert.ok(t.includes("<ListaDecisoes decisoes={c.resto} />"));

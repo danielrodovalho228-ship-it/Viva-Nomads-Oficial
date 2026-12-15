@@ -156,7 +156,8 @@ export const INICIO = { href: "/dashboard" } as const;
 /**
  * Troca o papel ativo. E1487, emenda variante A (Daniel, 15/12): ≡ → o seletor de modo logo abaixo do cartão do perfil
  * (mu-seletor-<papel>), que grava o papel, fecha o menu e abre o Início do modo sem recarregar. Parceiro sem a opção no
- * seletor (conta sem parceria aprovada): foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este".
+ * seletor (conta sem parceria aprovada): foto da faixa → Perfil → Conta → "Como você usa a Viva" (no computador, pelo
+ * endereço: SEQ-1) → "Usar este" (o papel já em uso fica como está).
  * Antes (E1467 → E1495): o interruptor Morador | Proprietário do Início (inicio-modo-<papel>), hoje estacionado.
  */
 export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprietario" | "parceiro"): Promise<void> {
@@ -176,10 +177,58 @@ export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprieta
   }
   await painel.getByTestId("mu-fechar").click();
   await abrirMinhaConta(p);
-  await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
+  // Cura da casca da Conta (SEQ-1): no computador a porta era o item do menu lateral da Conta, que saiu; o menu único
+  // (v3.1) não tem "Como você usa a Viva". Até a decisão da porta (Dúvidas do PR da cura), no computador vai-se pelo
+  // endereço; no celular, a linha da lista da Conta, como antes.
+  if ((p.viewportSize()?.width ?? 1280) >= 1024) await p.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
+  else await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
   await expect(p).toHaveURL(/\/dashboard\/conta\/papeis/, { timeout: 30_000 });
-  const usar = p.getByTestId("seus-papeis").filter({ visible: true }).getByTestId(`usar-papel-${papel}`);
-  await expect(usar).toBeVisible({ timeout: 30_000 });
+  const lista = p.getByTestId("seus-papeis").filter({ visible: true });
+  const usar = lista.getByTestId(`usar-papel-${papel}`);
+  await expect(usar.or(lista.getByTestId(`papel-em-uso-${papel}`))).toBeVisible({ timeout: 30_000 });
+  if (!(await usar.count())) {
+    await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
+    return;
+  }
   await usar.click();
   await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+}
+
+/**
+ * Cura do LC-3 (Pista 4, 15/12; diagnóstico 7751216726): a conta de teste `proprietario` é PARTILHADA por todas as specs da
+ * prévia (o t40 e o t8 abrem o Início do dono e procuram o `inicio-dono-principal`). Uma spec que troque o modo dela tem de
+ * a deixar como a encontrou: grava o modo proprietário (a mesma troca do menu, que grava o papel no perfil) e prova-o
+ * recarregando o Início — só o Início do DONO tem o `inicio-dono-principal`. Para usar num `afterEach`.
+ */
+export async function reporModoProprietario(p: Page): Promise<void> {
+  await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
+  await expect(faixa(p)).toBeVisible({ timeout: 30_000 });
+  await trocarPapelPeloMenu(p, "proprietario");
+  await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
+  await expect(p.getByTestId("inicio-dono-principal"), "a conta proprietario volta ao modo proprietário").toBeVisible({ timeout: 30_000 });
+}
+
+/**
+ * Cura da casca da Conta (SEQ-1 a SEQ-11): a Conta não tem menu lateral em largura nenhuma; a casca diz a secção da tela
+ * (data-secao). Substitui, nas specs da Conta, a leitura do item ativo do menu lateral (que saía desta mesma secção).
+ */
+export async function cobrarCascaSemLateral(p: Page, secao: string): Promise<void> {
+  await expect(p.locator("[data-conta-casca]")).toHaveAttribute("data-secao", secao, { timeout: 30_000 });
+  await expect(p.getByTestId("conta-menu-lateral")).toHaveCount(0);
+}
+
+/**
+ * Cura da casca da Conta (SEQ, ponto 3): abre o menu único e devolve o que ele marca como a tela atual
+ * (aria-current="page"): o data-href da linha ou da folha, "perfil" para o cartão do topo, ou null. Exige um só marcado.
+ * Fecha o painel no fim.
+ */
+export async function itemAtualNoMenu(p: Page): Promise<string | null> {
+  const painel = await abrirMenu(p);
+  const marcados = painel.locator('[aria-current="page"]');
+  const n = await marcados.count();
+  expect(n, "no máximo um item atual no menu aberto").toBeLessThanOrEqual(1);
+  const atual = n ? ((await marcados.first().getAttribute("data-testid")) === "mu-cartao-perfil" ? "perfil" : await marcados.first().getAttribute("data-href")) : null;
+  await p.keyboard.press("Escape");
+  await expect(painel).toBeHidden();
+  return atual;
 }

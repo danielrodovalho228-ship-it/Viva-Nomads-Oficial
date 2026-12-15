@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
 import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
-import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
+import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, itemAtualDoMenu, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
 import { versaoMostrada } from "@/lib/menu-unico/versao";
 import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
@@ -151,25 +151,16 @@ export function MenuUnicoDaCasca({
         sino={<SinoAvisos px="faixa" naFaixa />}
         perfil={FAIXA.foto}
         aberto={aberto}
-        onAbrir={() => setAberto(true)}
+        onAbrir={() => {
+          setGrupo(itemAtualDoMenu(menu, pathname)?.grupo ?? grupo);
+          setAberto(true);
+        }}
         abrirRef={abrir}
         abas={abas}
         semBusca={semBusca}
         className={className}
       />
-      <PainelMenuUnico
-        pessoa={pessoa}
-        menu={{ ...menu, versao }}
-        aberto={aberto}
-        grupo={grupo}
-        alternarGrupo={setGrupo}
-        fechar={() => setAberto(false)}
-        fecharRef={fechar}
-        numero={numero}
-        aoTocar={aoTocar}
-        modoDaLista={menu.seletor ? modo : undefined}
-        seletor={menu.seletor && <SeletorDeModoDoMenu seletor={menu.seletor} trocar={trocarModo} ocupado={!!troca.trocando} aoAnunciar={() => setAberto(false)} />}
-      />
+      <PainelMenuUnico pessoa={pessoa} menu={{ ...menu, versao }} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} modoDaLista={menu.seletor ? modo : undefined} seletor={menu.seletor && <SeletorDeModoDoMenu seletor={menu.seletor} trocar={trocarModo} ocupado={!!troca.trocando} aoAnunciar={() => setAberto(false)} />} atual={pathname} />
     </>
   );
 }

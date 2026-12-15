@@ -5,7 +5,7 @@
   Fica de fora o que não tem fonte real: o raio do endereço, a contagem de itens do inventário e o tempo estimado.
   O nome do proprietário não está na leitura da estadia: aparece o papel, nunca um nome inventado.
 */
-import { JANELA_ENTRADA_HORAS, JANELA_SAIDA_HORAS, ROTULO_ESTADO_CONFERENCIA, estadoConferenciaLista, textoPrazoConferencia, type ParteConferencia, type RespostaConferencia, type TipoConferencia } from "../conferencia.ts";
+import { JANELA_ENTRADA_HORAS, JANELA_SAIDA_HORAS, ROTULO_ESTADO_CONFERENCIA, estadoConferenciaLista, ladoQueCaptura, textoPrazoConferencia, type ParteConferencia, type RegimeConferencia, type RespostaConferencia, type TipoConferencia } from "../conferencia.ts";
 import type { FichaDentro } from "../ficha-dentro/ficha-dentro.ts";
 import { HREF_ESTADIA, type PapelEstadia } from "./estadia.ts";
 
@@ -18,6 +18,9 @@ export const TEXTO_ANTES_DE_COMECAR = {
 } as const;
 
 export const TEXTO_REGRA_OPCAO_B = "Cada lado confirma ou contesta o registro do outro uma vez. Depois disso, nada muda.";
+
+/** Check-in, tela 5 (0421): a regra da vistoria respondida item a item (um lado captura, o outro confere cada item). */
+export const TEXTO_REGRA_ITEM_A_ITEM = "Quem confere responde a cada item uma vez: aceita ou contesta, com o motivo. Depois disso, o item não muda.";
 
 export interface EntradaAbertura {
   tipo: TipoConferencia;
@@ -32,6 +35,8 @@ export interface EntradaAbertura {
   conferencia: { respostas: RespostaConferencia[]; itens: { parte: ParteConferencia }[] } | null;
   prazoEm: string | null;
   janelaEncerrada: boolean;
+  /** Check-in, tela 5: o regime da conferência (a que ainda não existe nasce item a item). Sem ele, a Option B. */
+  regime?: RegimeConferencia;
 }
 
 export interface PessoaAbertura {
@@ -52,6 +57,10 @@ export interface AberturaConferencia {
   regra: string;
   botao: { rotulo: string; href: string };
 }
+
+/** Item a item: quem captura regista; quem confere aceita ou contesta cada item do outro (o texto do mockup). */
+const TEXTO_QUEM_ITEM_A_ITEM = (capturaEste: boolean, outro: string) =>
+  capturaEste ? "Faz a captura: registra o que vê, cômodo por cômodo." : `Confere cada item do ${outro}: aceita ou contesta, com o motivo.`;
 
 /** Os mesmos estados em que o servidor aceita itens (conferencia-actions: STATUS_ENTRADA e STATUS_SAIDA). */
 export const STATUS_ABERTURA_ENTRADA: readonly string[] = ["ativo"];
@@ -82,6 +91,8 @@ export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia |
   const estado = estadoConferenciaLista(!!p.conferencia, respostas);
   const meus = itens.filter((i) => i.parte === p.papel).length;
   const prazo = prazoValido(p.prazoEm);
+  const itemAItem = p.regime === "item_a_item";
+  const captura = ladoQueCaptura(p.tipo);
 
   const numeros: { rotulo: string; valor: string }[] = [];
   const quartos = p.ficha?.quartos.length ?? 0;
@@ -102,17 +113,26 @@ export function aberturaDaConferencia(p: EntradaAbertura): AberturaConferencia |
           ? `O prazo de ${horas} horas para registrar já terminou.`
           : `Você tem ${horas} horas depois da ${saida ? "saída" : "entrada"} para registrar: ${textoPrazoConferencia(prazo)}.`,
     },
-    quem: [
-      { rotulo: "Morador", nome: p.morador, texto: "Registra o que vê, cômodo por cômodo, e confirma ou contesta o registro do proprietário.", voce: p.papel === "inquilino" },
-      { rotulo: "Proprietário", nome: null, texto: "Registra o que vê, cômodo por cômodo, e confirma ou contesta o registro do morador.", voce: p.papel === "proprietario" },
-    ],
+    quem: itemAItem
+      ? [
+          { rotulo: "Morador", nome: p.morador, texto: TEXTO_QUEM_ITEM_A_ITEM(captura === "inquilino", "proprietário"), voce: p.papel === "inquilino" },
+          { rotulo: "Proprietário", nome: null, texto: TEXTO_QUEM_ITEM_A_ITEM(captura === "proprietario", "morador"), voce: p.papel === "proprietario" },
+        ]
+      : [
+          { rotulo: "Morador", nome: p.morador, texto: "Registra o que vê, cômodo por cômodo, e confirma ou contesta o registro do proprietário.", voce: p.papel === "inquilino" },
+          { rotulo: "Proprietário", nome: null, texto: "Registra o que vê, cômodo por cômodo, e confirma ou contesta o registro do morador.", voce: p.papel === "proprietario" },
+        ],
     numeros,
     antes: TEXTO_ANTES_DE_COMECAR,
-    regra: TEXTO_REGRA_OPCAO_B,
-    botao: {
-      rotulo: estado === "confirmada" ? "Ver a vistoria" : meus > 0 ? "Continuar a vistoria" : "Começar a vistoria",
-      // Tela 3: o roteiro por cômodo (que, no fim, leva à resposta de sempre, dentro do contrato).
-      href: `${HREF_ABERTURA_CONFERENCIA(p.contratoId, p.tipo)}/roteiro`,
-    },
+    regra: itemAItem ? TEXTO_REGRA_ITEM_A_ITEM : TEXTO_REGRA_OPCAO_B,
+    botao:
+      itemAItem && p.papel !== captura
+        ? // Tela 5: quem confere vai à lista dos itens (Confere / Contesta com foto).
+          { rotulo: "Conferir os itens", href: `${HREF_ABERTURA_CONFERENCIA(p.contratoId, p.tipo)}/conferir` }
+        : {
+            rotulo: estado === "confirmada" ? "Ver a vistoria" : meus > 0 ? "Continuar a vistoria" : "Começar a vistoria",
+            // Tela 3: o roteiro por cômodo (que, no fim, leva à resposta de sempre, dentro do contrato).
+            href: `${HREF_ABERTURA_CONFERENCIA(p.contratoId, p.tipo)}/roteiro`,
+          },
   };
 }

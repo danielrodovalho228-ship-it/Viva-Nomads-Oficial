@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
-import { abrirMenu, faixa, painelDoMenu, seletorDeModo, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirMenu, faixa, painelDoMenu, reporModoProprietario, seletorDeModo, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   t2514 — E1487, emenda variante A: o trio (ordem do Gerente de 15/12; textos fechados pelo coordenador a 15/12) @E1487.
@@ -70,6 +70,11 @@ async function conferirEspelho(page: Page, modo: "morador" | "proprietario") {
 
 test.describe("t2514 — a reputação e a etiqueta seguem o modo (proprietário) @E1487", () => {
   test.use({ storageState: authFile("proprietario") });
+  // Cura do LC-3 (Pista 4, 15/12): a conta `proprietario` é partilhada com o resto da prévia (t40, t8). Cada teste daqui
+  // troca o modo dela; no fim, mesmo que o teste falhe a meio, ela volta ao modo proprietário — e a volta é provada.
+  test.afterEach(async ({ page }) => {
+    await reporModoProprietario(page);
+  });
 
   test("390 px — trocar no menu muda a etiqueta e o espelho do Perfil; o ponto bate com o sino", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });

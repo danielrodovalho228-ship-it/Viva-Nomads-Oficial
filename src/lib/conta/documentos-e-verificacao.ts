@@ -12,9 +12,11 @@ import type { StatusDocumento } from "../documento/vigente.ts";
 import { dataIdentidade, type EstadoIdentidade } from "../identidade/estado.ts";
 import { ETAPA } from "../anuncio/etapas-ids.ts";
 import { GRUPOS_DO_MENU } from "../../config/menu-por-papel.ts";
+import { itemDaSecao } from "./secoes.ts";
 
-export const HREF_DOCUMENTOS_E_VERIFICACAO = "/dashboard/conta/documentos-e-verificacao";
-export const TITULO_DOCUMENTOS_E_VERIFICACAO = "Documentos e verificação";
+// Cura da casca da Conta (SEQ): o nome e o endereço vêm de secoes.ts, a fonte única (o título da tela e o item do menu).
+export const HREF_DOCUMENTOS_E_VERIFICACAO = itemDaSecao("documentos-e-verificacao").href;
+export const TITULO_DOCUMENTOS_E_VERIFICACAO = itemDaSecao("documentos-e-verificacao").rotulo;
 export const SUBTITULO_DOCUMENTOS_E_VERIFICACAO = "A identidade e os documentos da conta, com o estado de cada um.";
 export const ROTULO_ENVIAR_QUE_FALTA = "Enviar o documento que falta";
 /**
