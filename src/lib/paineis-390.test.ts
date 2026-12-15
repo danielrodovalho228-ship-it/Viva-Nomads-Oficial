@@ -6,7 +6,7 @@ const ler = (p: string) => readFileSync(p, "utf8");
 
 test("D3: 'Meus imóveis' do proprietário põe os selos abaixo do título (390 px)", () => {
   const f = ler("src/app/(dashboard)/dashboard/visao-geral-client.tsx");
-  const lista = f.slice(f.indexOf('<Panel title="Meus imóveis">'), f.indexOf('<Panel title="Atividade recente">'));
+  const lista = f.slice(f.indexOf('<Panel title="Anúncios">') /* ASSERÇÃO ALTERADA (E1488-4, Gerente 14/12: o destino /dashboard/imoveis chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */, f.indexOf('<Panel title="Atividade recente">'));
   assert.match(lista, /line-clamp-2/, "título limitado a 2 linhas");
   assert.match(lista, /h-14 w-14 shrink-0/, "miniatura com largura fixa");
   const iTitulo = lista.indexOf("{p.title}");

@@ -83,8 +83,10 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
 
     // A Conta: as rotas do mapa abrem, até as telas 10, 12 e 13 chegarem, a seção que faz o papel.
     for (const [href, url, h1] of [
-      ["/dashboard/conta/taxas-e-pagamentos", /\/dashboard\/conta\/taxas-e-pagamentos/, "Pagamentos"],
-      ["/dashboard/conta/documentos-e-verificacao", /\/dashboard\/conta\/seguranca/, "Segurança e verificações"],
+      // Asserção alterada (menu, tela 10): a tela tem página própria, com o nome dela (antes mostrava a seção Pagamentos).
+      ["/dashboard/conta/taxas-e-pagamentos", /\/dashboard\/conta\/taxas-e-pagamentos/, "Taxas e pagamentos"],
+      // Asserção alterada (menu, tela 12): a tela tem página própria, já não cai em Segurança e verificações.
+      ["/dashboard/conta/documentos-e-verificacao", /\/dashboard\/conta\/documentos-e-verificacao/, "Documentos e verificação"],
       ["/dashboard/conta/dados-fiscais", /\/dashboard\/conta\/dados-fiscais/, "Meus dados"],
     ] as const) {
       await abrirMenu(p);
@@ -96,17 +98,22 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
   });
 
   // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12: "sai a troca de modo do menu"): antes, cada Visão geral (?modo=) trocava o
-  // modo. Agora o Início único abre o Início e a troca é o interruptor dele (E1467); um link guardado com ?modo= ainda
-  // acerta o modo ao chegar.
-  test("390 px — o Início único abre o Início; a troca de modo é o interruptor; um link antigo com ?modo= ainda a acerta", async ({ browser }) => {
+  // modo. Agora o Início único abre o Início; um link guardado com ?modo= ainda acerta o modo ao chegar.
+  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o Início já não tem o grupo «Modo» com os
+  // botões Morador e Proprietário (o interruptor do E1467), e as abas de trabalho são as da CONTA: não mudam com o modo.
+  // Antes: tocava-se em "Morador" no Início e a barra passava a "morador"; o link com ?modo=proprietario devolvia-a.
+  test("390 px — o Início único abre o Início, sem grupo «Modo»; as abas são as da conta; um link antigo com ?modo= ainda acerta o modo", async ({ browser }) => {
     const p = await entrar(browser, 390);
     await abrirMenu(p);
     await destinoDoMenu(p, "/dashboard").click();
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-    await p.getByTestId("inicio-modo-morador").click();
-    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "morador", { timeout: 30_000 });
+    await expect(p.getByTestId("inicio-topo")).toBeVisible({ timeout: 30_000 });
+    await expect(p.getByRole("group", { name: "Modo" })).toHaveCount(0);
+    await expect(p.locator('[data-testid^="inicio-modo"]')).toHaveCount(0);
+    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
     await p.goto("/dashboard?modo=proprietario", { waitUntil: "domcontentloaded" });
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+    await expect(p.getByTestId("inicio-dono")).toBeVisible({ timeout: 30_000 });
     await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
   });
 

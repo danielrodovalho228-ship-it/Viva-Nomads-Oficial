@@ -6,7 +6,8 @@
    - matrícula atualizada (E633), só com a chave MATRICULA_OBRIGATORIA ligada; enviada ou não;
    - foto repetida à espera da conferência da equipe (E640 b);
    - devolução de caução em atraso do dono (E637, atrás de CAUCAO_PRAZOS_ATIVA).
-  O padrão mínimo (confortoFaltam) fica de fora: o editor o confirma na própria tela e o valor do servidor ficaria velho.
+  O padrão mínimo (confortoFaltam) fica de fora por ora: confirma-se na página à parte /dashboard/imoveis/[id]/conforto,
+  não no editor; se entra aqui é decisão do Gerente, pendente desde a ronda de 15/12.
   Ausente no servidor = ausente aqui (o publicado não tem o item). PURO.
 */
 import type { FatosAnuncio } from "./prontidao.ts";

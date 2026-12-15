@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
-import { FOTOS_TESTE_MINIMO, noPasso, abrirCadastroNovo } from "../fixtures/cadastro";
+import { FOTOS_TESTE_MINIMO, noPasso, abrirCadastroNovo, preencherEnderecoLab } from "../fixtures/cadastro";
 import { FOTOS } from "../../../src/lib/prototipos/cadastro/textos";
 
 /*
@@ -81,6 +81,10 @@ async function abrirPassoFotos(p: Page) {
   await noPasso(p, "tipo");
   // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
   await p.getByTestId("v2-tipo-apartamento").click();
+  await continuar(p).click();
+  // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+  await noPasso(p, "endereco");
+  await preencherEnderecoLab(p);
   await continuar(p).click();
   await noPasso(p, "fotos");
 }
@@ -163,7 +167,8 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       await expect(continuar(p)).toBeEnabled();
       await semRolagemLateral(p);
       await continuar(p).click();
-      await noPasso(p, "endereco");
+      // Asserção alterada (E1436 fatia 1, 12/12): depois das Fotos (Etapa 3) vêm os Detalhes (Etapa 4).
+      await noPasso(p, "detalhes");
       await p.context().close();
     });
   }

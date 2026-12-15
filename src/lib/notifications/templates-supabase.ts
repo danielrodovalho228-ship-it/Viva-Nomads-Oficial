@@ -20,7 +20,7 @@ export interface TemplateSupabase {
   html: string;
 }
 
-const titulo = (t: string) => `<h1 class="vn-t" style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#123b26;">${t}</h1>`;
+const titulo = (t: string) => `<h1 class="vn-t" style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#17323F;">${t}</h1>`;
 const texto = (t: string) => `<p class="vn-p" style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#374151;">${t}</p>`;
 const nota = (t: string) => `<p class="vn-mut" style="margin:22px 0 0;font-size:13px;line-height:1.6;color:#6b7280;">${t}</p>`;
 /** Link por token_hash (correção #182): {{ .ConfirmationURL }} quebra confirmar/redefinir/trocar/convite. */
@@ -43,8 +43,8 @@ function comBotao(arq: string, modelo: string, url: string, assunto: string, img
 
 /** Código de 6 dígitos grande e espaçado; sem botão (o Gmail oferece "Copiar código") e sem link de login no topo (Prompt 49). */
 function comCodigo(arq: string, modelo: string, assunto: string, img: string, alt: string, t: string, intro: string, aviso: string): TemplateSupabase {
-  const codigo = `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;"><tr><td align="center" class="vn-box" style="padding:20px;background:#f2fbe9;border:1px dashed #8FD63A;border-radius:12px;">
-    <span class="vn-t" style="font-size:38px;font-weight:800;letter-spacing:10px;color:#123b26;font-family:'Courier New',Courier,monospace;">{{ .Token }}</span>
+  const codigo = `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;"><tr><td align="center" class="vn-box" style="padding:20px;background:#FBFDFD;border:1px solid #DCE7E4;border-radius:12px;">
+    <span class="vn-t" style="font-size:38px;font-weight:800;letter-spacing:10px;color:#17323F;font-family:'Courier New',Courier,monospace;">{{ .Token }}</span>
   </td></tr></table>`;
   return {
     arquivo: arq,

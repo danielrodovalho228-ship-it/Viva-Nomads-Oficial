@@ -30,15 +30,17 @@ test("E242/E1328: a coluna do formulário abre no título — sem selo, link ou 
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): o Passo 7 também (a pergunta e a ajuda), depois do Passo 6.
   // ASSERÇÃO ALTERADA (MUDANÇA DECLARADA, ORDEM-DUET-2330 — Passo 8): o Passo 8 também (a pergunta e a ajuda), depois do
   // Passo 7; era o h1 antigo com o subtítulo. Só desenho: o título é o mesmo ("Quanto custa por mês?").
+  // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (o título e o
+  // porquê de ETAPAS_E1436); a cadeia de cabeçalhos por passo saiu. Nada antes dele na coluna.
   const i = NOVO.indexOf('data-testid="novo-coluna-form"');
   const c = NOVO.indexOf("<CabecalhoPasso", i);
-  const j = NOVO.indexOf('data-testid="passo-titulo"', i);
+  const j = NOVO.indexOf('testidPergunta="passo-titulo"', i);
   assert.ok(i > 0 && c > i && j > c, "coluna antes do título");
   const antes = fonteSemComentarios(NOVO.slice(NOVO.indexOf(">", i) + 1, c)).trim();
-  assert.equal(antes, "{step === ETAPA.tipo ? (", `algo antes do título: ${antes.slice(0, 80)}`);
+  assert.equal(antes, "", `algo antes do título: ${antes.slice(0, 80)}`);
   assert.match(
     fonteSemComentarios(NOVO.slice(c, j + 40)),
-    /^<CabecalhoPasso pergunta=\{PERGUNTA\[1\]\} ajuda=\{AJUDA\[1\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.comodidades \? \(\s*<CabecalhoPasso subtitulo=\{COMODIDADES\.parte\(parteComodidades\)\} pergunta=\{meta\.title\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.revisao \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[10\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.disponibilidade \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[9\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.endereco \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[3\]\} ajuda=\{AJUDA\[3\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.detalhes \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[4\]\} ajuda=\{AJUDA\[4\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.regras \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[6\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.descricao \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[7\]\} ajuda=\{AJUDA\[7\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.preco \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[8\]\} ajuda=\{AJUDA\[8\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.fotos \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[2\]\} ajuda=\{AJUDA\[2\]\} testidPergunta="passo-titulo" \/>\s*\) : \(\s*<>\s*<h1 className=\{TITULO_PASSO_CADASTRO\} data-testid="passo-titulo">/,
+    /^<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/,
   );
   assert.doesNotMatch(NOVO, /data-testid="cadastro-linha-selo"|data-testid="cadastro-modo"/);
 });

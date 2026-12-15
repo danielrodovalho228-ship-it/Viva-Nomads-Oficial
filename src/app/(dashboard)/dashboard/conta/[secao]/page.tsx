@@ -95,8 +95,8 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
       // E176 (parte 2): Notificações é uma página só (/dashboard/notificacoes). O redirect do next.config chega antes.
       redirect("/dashboard/notificacoes");
     case "seguranca":
-      // E1427 produção: a rota do mapa "documentos-e-verificacao" (tela 12, por construir) cai aqui pelo apelido; a seção
-      // Segurança e verificações tem rota própria.
+      // A seção Segurança e verificações tem rota própria. A tela 12 do menu ("documentos-e-verificacao") também tem página
+      // própria, que vence esta rota dinâmica; o apelido dela só acende a Segurança no menu da Conta.
       redirect("/dashboard/conta/seguranca");
     case "pagamentos":
       return (

@@ -22,7 +22,8 @@ test("(4) o limite diz o que parou (o preenchimento) e o que continua (as comodi
   const m = mensagemLimitePreenchimento(IA_LIMITE_DIA);
   assert.match(m, /^Limite de 10 preenchimentos automáticos por dia atingido/);
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): as sugestões das fotos moram agora no Passo 2.
-  assert.match(m, /As comodidades vistas nas fotos continuam aparecendo no Passo 2\./);
+  // Asserção alterada (E1436 fatia 1, 11/12): nova ordem dos passos.
+  assert.match(m, /As comodidades vistas nas fotos continuam aparecendo no Passo 3\./);
   assert.doesNotMatch(m, /análises por dia/);
   // A detecção do Passo 5 tem limite próprio (não usa o do preenchimento).
   const det = ler("src/lib/data/deteccao-actions.ts");

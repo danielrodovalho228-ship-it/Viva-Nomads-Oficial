@@ -52,7 +52,10 @@ test.describe("T248 — Antes de anunciar: o link antigo cai no 'Antes de public
     // E1328 (etapa D — Passo 10): o cartão "antes-de-publicar" deu lugar aos blocos da Revisão — os requisitos legais nas
     // declarações e o documento no "Antes de publicar".
     await expect(page.getByTestId("v2-revisao-antes")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId("v2-revisao-declaracoes")).toBeVisible();
+    // Asserção alterada (E1436 fatia 1, 12/12): as declarações saem da revisão para a etapa 9, Documentos e confiança; na
+    // revisão ficam como item do grupo do Passo 9, com o "Resolver" que leva lá.
+    await expect(page.getByTestId("v2-revisao-passo-9")).toContainText("Declarações do imóvel");
+    await expect(page.getByTestId("v2-revisao-declaracoes")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Requisitos e selo" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: "tests/laboratorio/saida/t248-revisao-390.png", fullPage: false });
