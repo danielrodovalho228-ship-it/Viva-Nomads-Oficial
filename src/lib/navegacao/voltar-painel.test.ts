@@ -12,7 +12,7 @@ test("E720: telas internas sem voltar próprio mostram o voltar do painel", () =
 });
 
 test("E720: início, equipe e telas com voltar próprio não duplicam", () => {
-  for (const p of ["/dashboard", "/admin/usuarios", "/dashboard/qa/emails", "/dashboard/conta/perfil", "/dashboard/notificacoes", "/dashboard/verificacao", "/dashboard/fechamento", "/dashboard/estadia/abc", "/dashboard/visitas/abc", "/dashboard/contratos/abc/ficha", "/dashboard/leads/abc", "/dashboard/imoveis/novo", "/dashboard/imoveis/x/editar", "/dashboard/parceiro/avaliacao/x", "/dashboard/avaliacoes"]) { // E782: Avaliações traz a seta junto do título
+  for (const p of ["/dashboard", "/admin/usuarios", "/dashboard/qa/emails", "/dashboard/conta/perfil", "/dashboard/notificacoes", "/dashboard/verificacao", "/dashboard/fechamento", "/dashboard/estadia/abc", "/dashboard/visitas/abc", "/dashboard/contratos/abc/ficha", "/dashboard/leads/abc", "/dashboard/imoveis/novo", "/dashboard/imoveis/x/editar", "/dashboard/parceiro/avaliacao/x", "/dashboard/parceiro/avaliacao", "/dashboard/avaliacoes"]) { // E782: Avaliações traz a seta junto do título
     assert.equal(painelMostraVoltar(p), false, p);
   }
 });

@@ -35,7 +35,7 @@ const EMAIL_DONO = `dono.t661.${sufixo}@lab.vivanomads.test`;
 const CODIGO_SOCIOS = process.env.SOCIOS_ACCESS_CODE;
 
 const TELAS: Tela[] = [
-  { conta: "DONO", papel: "proprietário", nome: "Conta, 'Conta' uma vez (E238)", rota: () => "/dashboard/conta", marca: (l) => (l < 1024 ? "conta-menu" : "conta-menu-lateral") }, // no computador, a casca com o menu lateral
+  { conta: "DONO", papel: "proprietário", nome: "Conta, 'Conta' uma vez (E238)", rota: () => "/dashboard/conta", marca: (l) => (l < 1024 ? "conta-menu" : "perfil-tela") /* Asserção alterada (cura da casca da Conta, SEQ-1): antes, o menu lateral marcava a casca no computador; saiu, e a tela que a casca mostra é o Perfil (E492). */ },
   { conta: "DONO", papel: "proprietário", nome: "Início com os próximos passos do rascunho (E239)", rota: () => "/dashboard", marca: "inicio-dono-passos" },
   { conta: "DONO", papel: "proprietário", nome: "Cadastro, passo 1 com o estado na linha do selo (#1532)", rota: () => `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=tipo`, marca: "passo-titulo" },
   { conta: "DONO", papel: "proprietário", nome: "Cadastro, passo da descrição (#1532)", rota: () => `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=descricao`, marca: "cadastro-descricao" },

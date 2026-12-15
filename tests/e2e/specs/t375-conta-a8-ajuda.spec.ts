@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { faixa, sairPeloMenu } from "../fixtures/menu-unico";
+import { cobrarCascaSemLateral, faixa, sairPeloMenu } from "../fixtures/menu-unico";
 
 // Regressão dos merges #1472–#1479 (Pista C, 29/10): mexido pelos merges e pulado pelo teto da suíte completa; roda no portão do PR.
 /**
@@ -68,9 +68,10 @@ test.describe("T375 — CONTA-A A8: Ajuda (perfil-08)", () => {
       // E312: sem "Sair da conta" na tela (o do menu da Conta basta); a tela fecha na linha institucional, sem vão.
       await expect(p.getByTestId("ajuda-sair")).toHaveCount(0);
       await expect(p.getByTestId("conta-fechamento")).toHaveText("Viva Nomads · Uberlândia, MG");
-      // E493: a Ajuda não está na lista lateral (a porta é o "Ajuda" do menu da Conta); a lateral segue, sem ela.
+      // E493: a Ajuda não está na lista da Conta. Asserção alterada (cura da casca da Conta, SEQ-1): antes, a 1280, a
+      // lateral visível e sem o item da Ajuda; a lateral saiu de toda a Conta: agora, nenhuma lateral (nem item da Ajuda).
       if (w === 1280) {
-        await expect(p.getByTestId("conta-menu-lateral")).toBeVisible();
+        await cobrarCascaSemLateral(p, "ajuda");
         await expect(p.getByTestId("conta-menu-ajuda")).toHaveCount(0);
       }
       else await expect(p.getByTestId("conta-voltar")).toBeVisible();
@@ -84,7 +85,9 @@ test.describe("T375 — CONTA-A A8: Ajuda (perfil-08)", () => {
     const p = await como(browser, 1280);
     await p.goto("/dashboard/conta/excluir", { waitUntil: "domcontentloaded" });
     await expect(p.locator("h1:visible")).toHaveText("Sair da Viva");
-    await expect(p.getByTestId("conta-menu-privacidade")).toHaveAttribute("aria-current", "page");
+    // Asserção alterada (cura da casca da Conta, SEQ-1): antes, o item Privacidade ativo no menu lateral; agora a casca
+    // diz a secção (Privacidade), sem menu lateral.
+    await cobrarCascaSemLateral(p, "privacidade");
     await expect(p.getByTestId("sair-da-viva")).toBeVisible();
     await p.context().close();
   });

@@ -102,7 +102,8 @@ test("TP-5: o menu abre a tela própria, com o nome dela, e a lacuna 10 sai do m
 test("TP-6: a página lê pelas fontes únicas e mostra o plano, as linhas, os recibos e o extrato", () => {
   const p = ler("src/app/(dashboard)/dashboard/conta/taxas-e-pagamentos/page.tsx");
   // Asserção alterada (cura CD-1 da Pista 4): a cabeça do mockup (cabecaDoMenu), sem o subtítulo no ecrã.
-  assert.match(p, /<CascaConta ativo="pagamentos" cabecaDoMenu titulo=\{TITULO_TAXAS_E_PAGAMENTOS\}/);
+  // Asserção alterada (cura da casca da Conta, SEQ-1): a secção é a da própria tela, não a Pagamentos.
+  assert.match(p, /<CascaConta ativo="taxas-e-pagamentos" cabecaDoMenu titulo=\{TITULO_TAXAS_E_PAGAMENTOS\}/);
   assert.match(p, /await taxasDaConta\(\)/);
   for (const id of ["taxas-plano", "taxas-faixa", "taxas-pagamento-da-taxa", "taxas-recebimentos", "taxas-ultima", "taxas-recibos", "taxas-extrato", "taxas-morador"])
     assert.match(p, new RegExp(`"${id}"`), id);
@@ -122,7 +123,8 @@ const PAG = () => fonteSemComentarios(ler("src/app/(dashboard)/dashboard/conta/t
 
 test("TP-8 (CD-1, CD-2): a cabeça do mockup e o plano num cartão do fim, num parágrafo só com a faixa em negrito", () => {
   const p = PAG();
-  assert.match(p, /<CascaConta ativo="pagamentos" cabecaDoMenu titulo=\{TITULO_TAXAS_E_PAGAMENTOS\}/);
+  // Asserção alterada (cura da casca da Conta, SEQ-1): a secção é a da própria tela, não a Pagamentos.
+  assert.match(p, /<CascaConta ativo="taxas-e-pagamentos" cabecaDoMenu titulo=\{TITULO_TAXAS_E_PAGAMENTOS\}/);
   assert.doesNotMatch(p, /\bPanel\b|font-title text-(xl|2xl)/);
   assert.match(p, /<CartaoDoFim titulo="Seu plano" testId="taxas-plano">/);
   // Um parágrafo: a introdução e a faixa de hoje em negrito, na letra do mockup; sem a base nem a escada à parte.

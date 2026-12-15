@@ -2,6 +2,7 @@ import { ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
 import { DIAS_PARA_NOVA_TAXA_APOS_QUEDA, brlTaxa, faixaPorExtenso, pctTexto, type TaxaAplicada } from "../cobranca/regra.ts";
 import { numeroPublicoContrato } from "../contrato-ref.ts";
 import { GRUPOS_DO_MENU } from "../../config/menu-por-papel.ts";
+import { itemDaSecao } from "./secoes.ts";
 
 /*
   Menu, tela 10 (mockup menu-destinos-celular.html, aprovado pelo Daniel): Conta › Taxas e pagamentos. Regras puras e
@@ -17,8 +18,9 @@ import { GRUPOS_DO_MENU } from "../../config/menu-por-papel.ts";
   - "Última taxa": a taxa gravada no contrato mais recente do dono, com o número público (VN-CT-…).
 */
 
-export const HREF_TAXAS_E_PAGAMENTOS = "/dashboard/conta/taxas-e-pagamentos";
-export const TITULO_TAXAS_E_PAGAMENTOS = "Taxas e pagamentos";
+// Cura da casca da Conta (SEQ): o nome e o endereço vêm de secoes.ts, a fonte única (o título da tela e o item do menu).
+export const HREF_TAXAS_E_PAGAMENTOS = itemDaSecao("taxas-e-pagamentos").href;
+export const TITULO_TAXAS_E_PAGAMENTOS = itemDaSecao("taxas-e-pagamentos").rotulo;
 export const SUBTITULO_TAXAS_E_PAGAMENTOS = "A taxa da Viva, como ela é paga e para onde vai o que você recebe.";
 // Cura CD-2 da Pista 4: um parágrafo só, como o mockup ("sobre o aluguel do período" resume BASE_DA_TAXA).
 export const INTRO_PLANO = "Anunciar é grátis. A Viva cobra a taxa de serviço do proprietário uma vez por contrato e uma vez por renovação, sobre o aluguel do período, só com contrato fechado.";

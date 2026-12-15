@@ -119,14 +119,18 @@ export async function esperarInicioDoPapel(p: Page, papel: "morador" | "propriet
 export const INICIO = { href: "/dashboard" } as const;
 
 /**
- * Troca o papel ativo: foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este" (o papel já em uso fica
+ * Troca o papel ativo: foto da faixa → Perfil → Conta → "Como você usa a Viva" (no computador, pelo endereço: SEQ-1) → "Usar este" (o papel já em uso fica
  * como está). E1495 (Gerente, 14/12 — menu único SEM troca de modo): o interruptor Morador | Proprietário do Início
  * (E1467) saiu, e os três papéis trocam-se no mesmo lugar da Conta. O papel decide o Início que abre; as abas de trabalho
  * são as da conta e não mudam com ele. (O menu não tem "Ver como" nem ?modo=.)
  */
 export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprietario" | "parceiro"): Promise<void> {
   await abrirMinhaConta(p);
-  await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
+  // Cura da casca da Conta (SEQ-1): no computador a porta era o item do menu lateral da Conta, que saiu; o menu único
+  // (v3.1) não tem "Como você usa a Viva". Até a decisão da porta (Dúvidas do PR da cura), no computador vai-se pelo
+  // endereço; no celular, a linha da lista da Conta, como antes.
+  if ((p.viewportSize()?.width ?? 1280) >= 1024) await p.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
+  else await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
   await expect(p).toHaveURL(/\/dashboard\/conta\/papeis/, { timeout: 30_000 });
   const lista = p.getByTestId("seus-papeis").filter({ visible: true });
   const usar = lista.getByTestId(`usar-papel-${papel}`);
@@ -137,4 +141,29 @@ export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprieta
   }
   await usar.click();
   await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+}
+
+/**
+ * Cura da casca da Conta (SEQ-1 a SEQ-11): a Conta não tem menu lateral em largura nenhuma; a casca diz a secção da tela
+ * (data-secao). Substitui, nas specs da Conta, a leitura do item ativo do menu lateral (que saía desta mesma secção).
+ */
+export async function cobrarCascaSemLateral(p: Page, secao: string): Promise<void> {
+  await expect(p.locator("[data-conta-casca]")).toHaveAttribute("data-secao", secao, { timeout: 30_000 });
+  await expect(p.getByTestId("conta-menu-lateral")).toHaveCount(0);
+}
+
+/**
+ * Cura da casca da Conta (SEQ, ponto 3): abre o menu único e devolve o que ele marca como a tela atual
+ * (aria-current="page"): o data-href da linha ou da folha, "perfil" para o cartão do topo, ou null. Exige um só marcado.
+ * Fecha o painel no fim.
+ */
+export async function itemAtualNoMenu(p: Page): Promise<string | null> {
+  const painel = await abrirMenu(p);
+  const marcados = painel.locator('[aria-current="page"]');
+  const n = await marcados.count();
+  expect(n, "no máximo um item atual no menu aberto").toBeLessThanOrEqual(1);
+  const atual = n ? ((await marcados.first().getAttribute("data-testid")) === "mu-cartao-perfil" ? "perfil" : await marcados.first().getAttribute("data-href")) : null;
+  await p.keyboard.press("Escape");
+  await expect(painel).toBeHidden();
+  return atual;
 }

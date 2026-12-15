@@ -1586,6 +1586,14 @@
       ],
       "specs": []
     },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": []
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",
@@ -2873,6 +2881,14 @@
       "specs": [
         "t2370-f1-vistoria-guiada-capturas",
         "t2371-f1-vistoria-guiada-fidelidade"
+      ]
+    },
+    "/laboratorio/prototipos/checkin/[tela]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2475-checkin-tela5-contestacao-fidelidade"
       ]
     },
     "/modelodenegocio": {
@@ -5345,6 +5361,20 @@
         "t240-conferencia-provas-admin"
       ]
     },
+    "src/lib/data/conferencia-actions.ts#responderItemConferencia": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/conferencia-actions.ts#respostasDosItens": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/conferencia-actions.ts#responderConfortoEntrada": {
       "personas": [
         "inquilino",
@@ -6430,6 +6460,15 @@
       ],
       "specs": [
         "t318-papel-ativo-fonte-unica"
+      ]
+    },
+    "src/lib/data/passos-do-perfil-actions.ts#meusPassosDoPerfil": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t9602-passos-do-perfil"
       ]
     },
     "src/lib/data/pedido-contador-actions.ts#contarImoveisQueCombinam": {

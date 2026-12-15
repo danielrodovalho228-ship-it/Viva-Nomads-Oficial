@@ -1,4 +1,5 @@
 import { LINK_DOCUMENTO, documentoNaTela, type PerfilDocumento } from "../documento-pessoa.ts";
+import { itemDaSecao } from "./secoes.ts";
 
 /*
   Menu, tela 13 (mockup menu-destinos-celular.html, aprovado pelo Daniel): Conta › Dados fiscais. PURO (node --test).
@@ -8,8 +9,9 @@ import { LINK_DOCUMENTO, documentoNaTela, type PerfilDocumento } from "../docume
   alugado (enderecoDoDocumento, lib/fiscal/documento.ts), e é isso que a linha diz.
 */
 
-export const HREF_DADOS_FISCAIS = "/dashboard/conta/dados-fiscais";
-export const TITULO_DADOS_FISCAIS = "Dados fiscais";
+// Cura da casca da Conta (SEQ): o nome e o endereço vêm de secoes.ts, a fonte única (o título da tela e o item do menu).
+export const HREF_DADOS_FISCAIS = itemDaSecao("dados-fiscais").href;
+export const TITULO_DADOS_FISCAIS = itemDaSecao("dados-fiscais").rotulo;
 export const HREF_EDITAR_DADOS_FISCAIS = LINK_DOCUMENTO;
 export const ROTULO_EDITAR_DADOS_FISCAIS = "Editar em Meus dados";
 export const LEGENDA_DADOS_FISCAIS = "Os dados que saem no recibo de locação de cada pagamento.";

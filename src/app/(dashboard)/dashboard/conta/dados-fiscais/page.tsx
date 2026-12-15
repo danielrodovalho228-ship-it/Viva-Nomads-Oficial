@@ -27,7 +27,7 @@ export const metadata = { title: TITULO_DADOS_FISCAIS, robots: { index: false } 
 export default async function DadosFiscaisPage() {
   const d = await dadosFiscaisDaConta();
   return (
-    <CascaConta ativo="dados" cabecaDoMenu titulo={TITULO_DADOS_FISCAIS} subtitulo={LEGENDA_DADOS_FISCAIS}>
+    <CascaConta ativo="dados-fiscais" cabecaDoMenu titulo={TITULO_DADOS_FISCAIS} subtitulo={LEGENDA_DADOS_FISCAIS}>
       {d && (
         <div className="mt-6 flex flex-col gap-3 pb-8">
           {d.falhou ? (
