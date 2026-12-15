@@ -54,7 +54,9 @@ export async function meusPassosDoPerfil(): Promise<PassosDoPerfil[] | null> {
     identidade,
   };
   const r: PassosDoPerfil[] = [passosDoPerfil("morador", base)];
-  const dono = fatos ? papeisDaConta(fatos).some((x) => x.papel === "proprietario" && x.ativo) : false;
+  const papeis = fatos ? papeisDaConta(fatos) : [];
+  const ativo = (papel: string) => papeis.some((x) => x.papel === papel && x.ativo);
+  const dono = ativo("proprietario");
   if (dono) {
     const [pix, fiscais] = await Promise.all([minhaChavePix(), dadosFiscaisDaConta()]);
     if (!fiscais || fiscais.falhou) throw new Error("Não foi possível ler os seus dados fiscais agora.");
@@ -66,5 +68,7 @@ export async function meusPassosDoPerfil(): Promise<PassosDoPerfil[] | null> {
       }),
     );
   }
+  // Avaliador = parceria aprovada (o mesmo critério do menu, parceiroAprovado): só os passos comuns.
+  if (ativo("parceiro")) r.push(passosDoPerfil("avaliador", base));
   return r;
 }

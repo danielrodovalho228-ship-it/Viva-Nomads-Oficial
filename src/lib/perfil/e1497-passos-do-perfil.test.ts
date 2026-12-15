@@ -42,14 +42,14 @@ test("PP-1: morador — os passos reais, na ordem, com o título que conta passo
   assert.deepEqual(r.passos.map((p) => p.id), ["email_telefone", "foto_apresentacao", "telefone_verificado", "documentos"]);
   assert.equal(r.total, 4);
   assert.equal(r.feitos, 4);
-  assert.equal(r.titulo, "O seu perfil para morar — 4 de 4 passos");
+  assert.equal(r.titulo, "Seu perfil para morar: 4 de 4 passos");
   assert.equal(r.proximo, null, "tudo feito: nenhum botão");
 });
 
 test("PP-2: proprietário — os mesmos passos e mais a chave Pix e os dados fiscais, cada um no seu sítio", () => {
   const r = passosDoPerfil("proprietario", { ...nada, smsLigada: true, identidade: { feita: false, href: "/dashboard/verificacao" }, chavePix: false, dadosFiscaisOk: false });
   assert.deepEqual(r.passos.map((p) => p.id), ["email_telefone", "foto_apresentacao", "telefone_verificado", "documentos", "chave_pix", "dados_fiscais"]);
-  assert.equal(r.titulo, "O seu perfil de proprietário — 0 de 6 passos");
+  assert.equal(r.titulo, "Seu perfil de proprietário: 0 de 6 passos");
   const href = Object.fromEntries(r.passos.map((p) => [p.id, p.acao?.href]));
   assert.equal(href.chave_pix, "/dashboard/conta/pagamentos");
   assert.equal(href.dados_fiscais, "/dashboard/conta/dados-fiscais");
@@ -61,23 +61,23 @@ test("PP-2: proprietário — os mesmos passos e mais a chave Pix e os dados fis
 test("PP-3: o botão é a ação do PRIMEIRO passo em falta; passo feito não tem ação", () => {
   const r = passosDoPerfil("morador", { ...tudo, temApresentacao: false, telefoneVerificado: false });
   assert.equal(r.feitos, 2);
-  assert.equal(r.titulo, "O seu perfil para morar — 2 de 4 passos");
-  assert.deepEqual(r.proximo, { rotulo: "Completar a foto e a apresentação", href: "/dashboard/conta/perfil" });
+  assert.equal(r.titulo, "Seu perfil para morar: 2 de 4 passos");
+  assert.deepEqual(r.proximo, { rotulo: "Completar foto e apresentação", href: "/dashboard/conta/perfil" });
   for (const p of r.passos) if (p.feito) assert.equal(p.acao, null, p.id);
 });
 
 test("PP-4: e-mail e telefone — a ação diz o que falta (o e-mail primeiro)", () => {
-  assert.deepEqual(passosDoPerfil("morador", { ...tudo, emailConfirmado: false }).proximo, { rotulo: "Confirmar o e-mail", href: "/dashboard/conta/dados" });
-  assert.deepEqual(passosDoPerfil("morador", { ...tudo, temTelefone: false }).proximo, { rotulo: "Informar o telefone", href: "/dashboard/conta/dados#celular" });
+  assert.deepEqual(passosDoPerfil("morador", { ...tudo, emailConfirmado: false }).proximo, { rotulo: "Confirmar e-mail", href: "/dashboard/conta/dados" });
+  assert.deepEqual(passosDoPerfil("morador", { ...tudo, temTelefone: false }).proximo, { rotulo: "Informar telefone", href: "/dashboard/conta/dados#celular" });
   assert.equal(passosDoPerfil("morador", { ...tudo, temTelefone: false }).passos[0].feito, false);
-  assert.deepEqual(passosDoPerfil("morador", { ...tudo, emailConfirmado: false, temTelefone: false }).proximo, { rotulo: "Confirmar o e-mail", href: "/dashboard/conta/dados" });
+  assert.deepEqual(passosDoPerfil("morador", { ...tudo, emailConfirmado: false, temTelefone: false }).proximo, { rotulo: "Confirmar e-mail", href: "/dashboard/conta/dados" });
 });
 
 test("PP-5: só passos que a pessoa pode dar hoje — telefone verificado sem SMS e identidade fora não entram no total", () => {
   // Sem o fornecedor de SMS (desligado até ao CNPJ), verificar o telefone não está aberto: o passo não conta.
   const semSms = passosDoPerfil("morador", { ...tudo, smsLigada: false, telefoneVerificado: false, identidade: "fora" });
   assert.deepEqual(semSms.passos.map((p) => p.id), ["email_telefone", "foto_apresentacao"]);
-  assert.equal(semSms.titulo, "O seu perfil para morar — 2 de 2 passos");
+  assert.equal(semSms.titulo, "Seu perfil para morar: 2 de 2 passos");
   // Já verificado conta como feito mesmo com o SMS desligado (não se perde o que se fez).
   assert.ok(passosDoPerfil("morador", { ...tudo, smsLigada: false, telefoneVerificado: true }).passos.some((p) => p.id === "telefone_verificado" && p.feito));
   // Identidade em falta sem caminho aberto (em breve / não lida) não promete nada.
@@ -85,14 +85,16 @@ test("PP-5: só passos que a pessoa pode dar hoje — telefone verificado sem SM
 });
 
 test("PP-6: cerca — passos, nunca percentagem, pontuação, confiança, probabilidade de aprovação nem estadias", () => {
-  const textos = (["morador", "proprietario"] as const).flatMap((papel) =>
+  const textos = (["morador", "proprietario", "avaliador"] as const).flatMap((papel) =>
     [nada, tudo, { ...tudo, temFoto: false }].flatMap((f) => {
       const r = passosDoPerfil(papel, { ...f, identidade: f.identidade, smsLigada: true });
       return [r.titulo, ...(r.proximo ? [r.proximo.rotulo] : []), ...r.passos.flatMap((p) => [p.titulo, p.estado, p.acao?.rotulo ?? ""])];
     }),
   );
+  for (const t of textos) assert.doesNotMatch(t, /Confirmámos|à espera|O seu perfil/, t);
   for (const t of textos) assert.doesNotMatch(t, /%|pontua|confian|confiabil|probabil|aprova|estadia|histórico|nota\b/i, t);
   const fonte = ler("src/lib/perfil/passos-do-perfil.ts") + ler("src/components/account/degraus-perfil.tsx");
+  assert.doesNotMatch(fonte, /Confirmámos|à espera|O seu perfil/, "formas proibidas pelo verificador de português");
   assert.doesNotMatch(fonte, /%|\bpct\b|progressbar|<progress|confian|confiabil|probabil|pontua/i);
 });
 
@@ -122,4 +124,34 @@ test("PP-8: a peça é o componente de passos já decidido (não um cartão novo
   // Falha de leitura: aviso com "Tentar de novo" (achado 61), nunca os passos como "falta".
   assert.match(c, /data-testid="degraus-perfil-tentar"/);
   assert.match(c, /PERFIL_ATUALIZADO/);
+});
+
+test("PP-9: textos fechados do coordenador (15/12) — estados por passo, botão sem artigo, avaliador com os passos comuns", () => {
+  const r = passosDoPerfil("proprietario", { ...nada, smsLigada: true, identidade: { feita: false, href: "/dashboard/verificacao" }, chavePix: false, dadosFiscaisOk: false });
+  const estado = Object.fromEntries(r.passos.map((p) => [p.id, p.estado]));
+  assert.deepEqual(estado, {
+    email_telefone: "Falta completar",
+    foto_apresentacao: "Falta completar",
+    telefone_verificado: "Falta fazer",
+    documentos: "Falta enviar",
+    chave_pix: "Falta completar",
+    dados_fiscais: "Falta completar",
+  });
+  const rotulo = Object.fromEntries(r.passos.map((p) => [p.id, p.acao?.rotulo]));
+  assert.equal(rotulo.telefone_verificado, "Verificar telefone");
+  assert.equal(rotulo.documentos, "Enviar documentos");
+  assert.equal(rotulo.chave_pix, "Cadastrar chave Pix");
+  assert.equal(rotulo.dados_fiscais, "Completar dados fiscais");
+  for (const p of passosDoPerfil("proprietario", { ...tudo }).passos) assert.equal(p.estado, "Feito", p.id);
+  const av = passosDoPerfil("avaliador", { ...tudo, chavePix: undefined, dadosFiscaisOk: undefined, temFoto: false });
+  assert.equal(av.titulo, "Seu perfil de avaliador: 3 de 4 passos");
+  assert.deepEqual(av.passos.map((p) => p.id), ["email_telefone", "foto_apresentacao", "telefone_verificado", "documentos"]);
+  // Constantes únicas: o componente não escreve título, estado nem rótulo próprios.
+  const c = ler("src/components/account/degraus-perfil.tsx");
+  assert.doesNotMatch(c, /Seu perfil|Falta (enviar|fazer|completar)|"Feito"/);
+});
+
+test("PP-10: o avaliador lê a mesma fonte do papel (parceria aprovada pelo papeisDaConta)", () => {
+  const acao = ler("src/lib/data/passos-do-perfil-actions.ts");
+  assert.match(acao, /ativo\("parceiro"\)\) r\.push\(passosDoPerfil\("avaliador", base\)\)/);
 });

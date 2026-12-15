@@ -2,14 +2,14 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
- * T9602 — E1497, a peça dos passos do perfil, por papel (Meus dados). O morador vê "O seu perfil para morar — n de
- * total passos"; o proprietário vê também "O seu perfil de proprietário", com a chave Pix e os dados fiscais. O botão é a
+ * T9602 — E1497, a peça dos passos do perfil, por papel (Meus dados). O morador vê "Seu perfil para morar: n de
+ * total passos"; o proprietário vê também "Seu perfil de proprietário", com a chave Pix e os dados fiscais. O botão é a
  * ação do primeiro passo em falta. A chave Pix gravada na fonte da tela Pagamentos (recebimento_pix) vira "Feito" e
  * conta mais um passo — as portas e os passos leem a mesma fonte. Nunca percentagem. 390 e 1280.
  */
 const SAIDA = "tests/laboratorio/saida";
-const TITULO_MORAR = /^O seu perfil para morar — (\d+) de (\d+) passos$/;
-const TITULO_DONO = /^O seu perfil de proprietário — (\d+) de (\d+) passos$/;
+const TITULO_MORAR = /^Seu perfil para morar: (\d+) de (\d+) passos$/;
+const TITULO_DONO = /^Seu perfil de proprietário: (\d+) de (\d+) passos$/;
 
 test.describe("T9602 — E1497: passos do perfil por papel", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -52,8 +52,10 @@ test.describe("T9602 — E1497: passos do perfil por papel", () => {
       // Conta do laboratório: e-mail confirmado e telefone informado; sem foto nem apresentação.
       await expect(sec.locator('[data-degrau="email_telefone"]')).toHaveAttribute("data-feito", "1");
       await expect(sec.locator('[data-degrau="foto_apresentacao"]')).toHaveAttribute("data-feito", "0");
+      await expect(sec.locator('[data-degrau="foto_apresentacao"] [data-testid="degrau-estado"]')).toHaveText("Falta completar");
+      await expect(sec.locator('[data-degrau="email_telefone"] [data-testid="degrau-estado"]')).toHaveText("Feito");
       const botao = p.getByTestId("passos-morador-proximo");
-      await expect(botao).toHaveText("Completar a foto e a apresentação");
+      await expect(botao).toHaveText("Completar foto e apresentação");
       await expect(botao).toHaveAttribute("href", "/dashboard/conta/perfil");
       await expect(p.getByTestId("degraus-perfil")).not.toContainText("%");
       await p.screenshot({ path: `${SAIDA}/t9602-morador-${w}.png`, fullPage: true });
