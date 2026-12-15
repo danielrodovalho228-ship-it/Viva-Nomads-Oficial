@@ -10,6 +10,7 @@ import type { Estado, TipoCamaEnsaio } from "@/lib/prototipos/cadastro/fixtures"
 import { COMODIDADES, ERRO_GUARDAR } from "@/lib/prototipos/cadastro/textos";
 import { adicionarCama, camasDaFicha, mudarCama, mudarTipoCama } from "@/lib/cadastro-v2/comodidades";
 import { SEM_INTERNET_NO_IMOVEL } from "@/lib/anuncio/internet-imovel";
+import { AJUDA_MOBILIADO, OPCOES_MOBILIADO, PERGUNTA_MOBILIADO } from "@/lib/anuncio/mobiliado-publicar";
 import { PRIVACIDADE_VAZIA, type Privacidade } from "@/lib/anuncio/privacidade";
 import { PrivacidadeCampos } from "@/components/anuncio/privacidade-campos";
 import { LegendaObrigatorio, MarcaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
@@ -260,7 +261,8 @@ export function ExtrasVista(p: { grupos: readonly GrupoExtras[]; escolhidos: Rea
       <p className="text-sm text-muted">{COMODIDADES.extrasAjuda}</p>
       <div className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
         {p.grupos.map((g) => {
-          const n = g.items.filter((i) => p.escolhidos.has(i.key)).length;
+          // Mobiliado (11/12): a caixa "Mobiliado completo" sai das extras; é a pergunta obrigatória do 5.2 (uma fonte só).
+          const n = g.items.filter((i) => i.key !== "mobiliado" && p.escolhidos.has(i.key)).length;
           return (
             <details key={g.category} className="group px-4" data-testid={`v2-extras-${g.category}`}>
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink">
@@ -271,7 +273,7 @@ export function ExtrasVista(p: { grupos: readonly GrupoExtras[]; escolhidos: Rea
                 <ChevronDown className="h-4 w-4 shrink-0 text-ink group-open:rotate-180" aria-hidden />
               </summary>
               <ul className="grid gap-2 pb-4 sm:grid-cols-2">
-                {g.items.map((i) => (
+                {g.items.filter((i) => i.key !== "mobiliado").map((i) => (
                   <li key={i.key}>
                     <label className="flex min-h-11 items-center gap-3 text-sm text-ink" data-testid={`v2-extra-${i.key}`}>
                       <input type="checkbox" checked={p.escolhidos.has(i.key)} onChange={() => p.aoAlternar(i.key)} className="h-6 w-6 accent-forest" />
@@ -296,6 +298,10 @@ export function ExtrasVista(p: { grupos: readonly GrupoExtras[]; escolhidos: Rea
  * tem dentro" (E660, prontidão "ficha"), aberto — item obrigatório nunca fica num grupo fechado. Com a legenda (E608).
  */
 export function ObrigatoriosVista(p: {
+  /** Mobiliado (coordenador, 11/12): "Sim" ou "Ainda não, vou mobiliar" (com esta, não publica). Uma fonte: furnished.
+   *  Sem o valor (o ensaio do protótipo), fica "Sim". */
+  mobiliado?: boolean;
+  aoMobiliado?: (v: boolean) => void;
   mbps: string;
   aoMbps: (v: string) => void;
   semInternet: boolean;
@@ -308,6 +314,24 @@ export function ObrigatoriosVista(p: {
 }) {
   return (
     <div className="mt-6 space-y-4" data-testid="v2-obrigatorios">
+      <fieldset className="rounded-lg border border-line bg-white p-4" data-testid="v2-mobiliado">
+        <legend className="text-sm font-medium text-ink">
+          {PERGUNTA_MOBILIADO}
+          <MarcaObrigatorio />
+        </legend>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {OPCOES_MOBILIADO.map((o) => (
+            <LinhaEscolha key={o.rotulo} nome="mobiliado" valor={o.valor ? "sim" : "ainda-nao"} escolhido={(p.mobiliado ?? true) === o.valor} aoEscolher={() => p.aoMobiliado?.(o.valor)} testid={`v2-mobiliado-${o.valor ? "sim" : "ainda-nao"}`}>
+              {o.rotulo}
+            </LinhaEscolha>
+          ))}
+        </div>
+        {p.mobiliado === false && (
+          <p className="mt-3 text-sm text-ink" data-testid="v2-mobiliado-aviso">
+            {AJUDA_MOBILIADO}
+          </p>
+        )}
+      </fieldset>
       <div className="rounded-lg border border-line bg-white p-4" data-testid="v2-internet">
         {p.semInternet ? (
           <p className="text-sm font-medium text-ink" data-testid="sem-internet-imovel">{SEM_INTERNET_NO_IMOVEL}</p>

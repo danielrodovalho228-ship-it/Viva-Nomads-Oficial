@@ -50,8 +50,9 @@ export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
     id: "comodidades",
     titulo: "Comodidades",
     mockup: "cadastro-imovel-05-comodidades",
-    campos: ["amenities", "internetMbps", "privacidade", "detalhesAnuncio"],
-    prontidao: ["internet", "privacidade", "conforto", "ficha"],
+    campos: ["amenities", "internetMbps", "privacidade", "detalhesAnuncio", "furnished"],
+    // Mobiliado (coordenador, 11/12): a pergunta "Sim" / "Ainda não, vou mobiliar" mora nos obrigatórios do 5.2.
+    prontidao: ["internet", "privacidade", "conforto", "ficha", "mobiliado"],
   },
   {
     n: 6,

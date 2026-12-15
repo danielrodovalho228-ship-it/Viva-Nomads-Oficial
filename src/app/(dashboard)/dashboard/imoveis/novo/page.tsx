@@ -600,6 +600,8 @@ export default function NewPropertyPage() {
         chacaraFaltam: ehChacara(propertyType) ? faltaChacara({ acesso: chacara.acesso, internet: chacara.internet, pontoMarcado: !!chacara.ponto || chacaraPontoGravado }) : undefined,
         // E102-B: "Não tem internet" barra pelo padrão mínimo (e a velocidade nem é pedida).
         semInternet: semInternet || undefined,
+        // Mobiliado (coordenador, 11/12): "Ainda não, vou mobiliar" não publica; o anúncio publicado não ganha o item.
+        semMobilia: (!editingId && !furnished) || undefined,
       },
       { publicado: !!editingId },
     ),
@@ -2716,6 +2718,11 @@ export default function NewPropertyPage() {
                         setFichaDentro(f);
                       }}
                       mostrarFaltasFicha={mostrarFaltasFicha}
+                      mobiliado={furnished}
+                      aoMobiliado={(v) => {
+                        editouRef.current = true;
+                        setFurnished(v);
+                      }}
                     />
                   </>
                 )}
