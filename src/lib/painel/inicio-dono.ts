@@ -10,7 +10,7 @@
   A foto do bloco principal é a capa do anúncio. Sem anúncio (ou sem foto), o bloco fica sem foto: a imagem padrão
   aprovada ainda não foi identificada, e nenhuma foto é inventada.
 */
-import type { Decisao } from "./decisoes.ts";
+import { decisaoMaisUrgente, type Decisao } from "./decisoes.ts";
 import type { ChecklistAtivacao } from "../onboarding/ativacao.ts";
 
 export interface ItemPassoDono {
@@ -38,11 +38,12 @@ export interface BlocoPrincipalDono {
   nome?: string | null;
 }
 
-/** A pendência mais urgente: atrasada primeiro, depois o prazo mais próximo; sem prazo, a primeira da lista. */
+/**
+ * A pendência mais urgente (E1500): a primeira da lista de decisões, que já vem ordenada pela fonte (ordenarDecisoes).
+ * Antes esta faixa reordenava por conta própria (prazo comparado como texto) e podia mostrar outra decisão.
+ */
 export function alertaDoTopo(decisoes: readonly Decisao[]): Decisao | null {
-  if (!decisoes.length) return null;
-  const peso = (d: Decisao) => (d.atrasada ? 0 : d.prazo ? 1 : 2);
-  return [...decisoes].sort((a, b) => peso(a) - peso(b) || (a.prazo ?? "9999").localeCompare(b.prazo ?? "9999"))[0];
+  return decisaoMaisUrgente(decisoes);
 }
 
 export function blocoPrincipalDono(p: {
