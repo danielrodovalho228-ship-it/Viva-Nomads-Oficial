@@ -70,7 +70,9 @@ export const ELENCO = [
  * Os imóveis e os contratos da semente: a chave natural é o título "[semente] …"; só se criam se faltarem. O contrato do
  * Imóvel 1 começou a 20/11 (entrada passada); o do Imóvel 4 (ORDEM-DUET 1576) tem a entrada 10 dias à frente, para o
  * dono ainda o poder assinar (as provas que precisam de blocos, pagamento e recibo).
- * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number, campos?: Record<string, unknown> }[]}
+ * Os Imóveis 6 e 7 são das provas Z-064 e Z-067 do Zeus (do proprietario2): o 6, negociável e sem contrato; o 7, com
+ * uma estadia do Zeus que nasce assinada (`assinado`), noutro imóvel que não o do contrato-semente do Imóvel 4.
+ * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number, assinarPeloSite?: boolean, campos?: Record<string, unknown> }[]}
  */
 export const IMOVEIS_DA_SEMENTE = [
   { titulo: "[semente] Imóvel 1 — Paulo Essencial", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}` },
@@ -84,6 +86,26 @@ export const IMOVEIS_DA_SEMENTE = [
     titulo: "[semente] Imóvel 5 — Proprietário 2 (3 quartos, garagem)",
     dono: PROPRIETARIO2,
     campos: { property_type: "Apartamento", address: "Santa Mônica", bedrooms: 3, bathrooms: 2, area_m2: 85, max_guests: 5, parking_spots: 1, monthly_price: 2400 },
+  },
+  // Preparação do Gerente para a Z-064 (perna da contraproposta): um anúncio DEDICADO de preço NEGOCIÁVEL, do
+  // proprietario2, sem contrato, para a conta do Zeus se candidatar e negociar. O valor é o já normalizado pela regra do
+  // produto (src/lib/anuncio/negociacao.ts). Resposta do Gerente: só o valor mensal é negociável e não há valor mínimo;
+  // meses e data de entrada são termos da proposta, no fluxo que já existe.
+  {
+    titulo: "[semente] Imóvel 6 — Proprietário 2 (negociável, Z-064)",
+    dono: PROPRIETARIO2,
+    campos: { negociacao: { aceita: true, itens: ["valor_mensal"], descontos: [] } },
+  },
+  // Preparação do Gerente para a Z-067: uma estadia LIVRE e ASSINADA do Zeus com o proprietario2, num imóvel só dela
+  // (o contrato-semente do Imóvel 4 fica intocado). A semente cria-a POR ASSINAR (como qualquer contrato); quem a assina
+  // são as duas contas, pelo fluxo real do site de testes (scripts/teste/assinar-estadia.mjs, o passo seguinte do
+  // workflow da semente), para o dossiê ficar com a prova da assinatura como num contrato assinado de verdade.
+  {
+    titulo: "[semente] Imóvel 7 — Proprietário 2 (estadia do Zeus, Z-067)",
+    dono: PROPRIETARIO2,
+    contratoCom: ZEUS_MORADOR,
+    inicioEmDias: 10,
+    assinarPeloSite: true,
   },
 ];
 

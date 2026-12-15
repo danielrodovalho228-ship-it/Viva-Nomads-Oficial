@@ -74,6 +74,8 @@ test("valor: 'R$ X/mês · R$ Y em N meses' pela regra do cartão e 'a Viva não
 
 test("botão: data-cta=\"primary\" só no primário (primary e os nomes antigos accent/gold)", () => {
   const b = ler("components/ui/button.tsx");
-  assert.match(b, /return variant === "primary" \|\| variant === "accent" \|\| variant === "gold" \? "primary" : "";/);
+  // Asserção alterada (decisão do Gerente, E1427 fatia B, MU-7): a variante "fim" (o .btn do mockup nas telas do fim do
+  // menu) é o primário dessas telas e leva a mesma marca; continua exata, só acrescenta a variante nomeada.
+  assert.match(b, /return variant === "primary" \|\| variant === "accent" \|\| variant === "gold" \|\| variant === "fim" \? "primary" : "";/);
   assert.match(b, /data-cta=\{marcaCta\(variant\)\}/);
 });

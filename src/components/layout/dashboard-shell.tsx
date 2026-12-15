@@ -15,9 +15,7 @@ import { lerFotoAvatar, gravarFotoAvatar } from "@/lib/foto-avatar-cache";
 import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
 import { FOTO_ATUALIZADA } from "@/components/account/foto-perfil";
 import { salvarModo } from "@/lib/salvar-modo";
-import { createClient } from "@/lib/supabase/client";
-import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
-import { removerPushToken } from "@/lib/data/push-actions";
+import { sairDaCasca } from "@/lib/sessao/sair-da-casca";
 import { EVENTO_AVISO_ASSINATURA } from "@/components/contrato/aviso-assinatura";
 import {
   CONTADORES_VAZIOS,
@@ -31,6 +29,8 @@ import {
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { MolduraAssistente, ehAssistenteCadastro } from "@/components/layout/moldura-assistente";
+import { CascaCentral } from "@/components/layout/casca-central";
+import { ehTelaDaCentral } from "@/lib/central/casca-central";
 import { PularParaConteudo } from "@/components/layout/pular-para-conteudo";
 import { AppHeader } from "@/components/app/app-header";
 import { useDemoMode, DemoToggle, DemoBanner, useDisplayUser } from "@/lib/demo/demo-mode";
@@ -38,10 +38,13 @@ import { MenuCascata } from "@/components/layout/menu-cascata";
 import { ANUNCIAR, destinoForaDoPapel, menuDoPainel } from "@/config/menu-painel";
 import { barraAdminPara, MINHA_CONTA_ADMIN } from "@/config/menu-admin";
 import { PapelAtivo, SeloEquipe } from "@/components/layout/papel-ativo";
-import { papelDaBarra } from "@/lib/nav-mobile";
+import { papelDaBarra, tituloDaTelaApp } from "@/lib/nav-mobile";
 import { ProvedorContaDaCasca } from "@/components/account/conta-da-casca";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
-import { MenuConta, Sino, SubabasPainel, TopoPainel, prefixoPapel } from "@/components/layout/topo-dono";
+import { SubabasPainel } from "@/components/layout/topo-dono";
+import { MenuUnicoDaCasca } from "@/components/menu-unico/menu-unico-da-casca";
+import { modoDaVisaoGeral } from "@/lib/menu-unico/menu-unico";
+import { PROGRAMA_INDICACAO } from "@/lib/flags";
 import { abasDoPapelPainel, itensDaEquipe, type ItemConta } from "@/config/abas-painel";
 import { contaDaCasca } from "@/lib/conta/menu-conta-casca";
 import { cn } from "@/lib/utils";
@@ -244,6 +247,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     await salvarModo(alvo).catch(() => {});
     window.location.assign("/dashboard");
   }
+  // E1427 produção (mapa do menu): cada "Visão geral" leva ao Início do SEU papel (/dashboard?modo=…). O toque no menu
+  // grava o modo ali mesmo (menu-unico-da-casca); quem CHEGA por endereço (página pública com sessão, link guardado)
+  // monta a casca e tem o modo acertado aqui, uma vez, com a troca do interruptor. Lê window.location (sem Suspense).
+  useEffect(() => {
+    const alvo = modoDaVisaoGeral(`${window.location.pathname}${window.location.search}`);
+    if (alvo) void irParaModo(alvo);
+  }, []);
   const badges = { "admin-documentos": docsPendentes, "admin-agentes": aprovacoesPendentes, "contratos-inquilino": contratosParaAssinar, "propostas-inquilino": propostasAguardando };
 
   // Guarda de rota por papel (B1). Ao abrir por URL/deep-link uma tela exclusiva
@@ -278,23 +288,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [admin, setDemoOn]);
 
   async function handleSignOut() {
-    // Celular compartilhado: apaga o token de push DESTE aparelho antes de sair,
-    // senão o próximo usuário receberia as notificações desta conta. Best-effort.
-    try {
-      const t = localStorage.getItem("vn-push-token");
-      if (t) {
-        removerPushToken(t).catch(() => {});
-        localStorage.removeItem("vn-push-token");
-      }
-    } catch {
-      /* localStorage indisponível: segue o logout */
-    }
-    // Encerra a sessão TAMBÉM no Supabase. E1321: pela saída de facto do E1319 — os cookies saem sem rede, e só
-    // depois a store e a navegação. E391 (1): só ESTE aparelho; "Sair de todos os aparelhos" fica em Conta → Segurança.
-    const supabase = createClient();
-    if (supabase) await sairDeFacto(supabase.auth);
-    signOut();
-    router.push("/");
+    // E1427: a mesma sequência do Sair nas páginas públicas (lib/sessao/sair-da-casca): token de push deste aparelho,
+    // saída de facto (E1321), store e página inicial.
+    await sairDaCasca(signOut, (href) => router.push(href));
   }
 
   /**
@@ -334,10 +330,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // que abre a mesma Conta. Nada do dono no modo morador e vice-versa (E167). A barra lateral fica só no /admin.
   // E1371: o papel do topo e o menu da Conta saem de uma rotina só (lib/conta/menu-conta-casca), que põe o caminho para o
   // painel do parceiro em todas as páginas das contas de parceiro aprovado.
-  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel });
+  // E1495: as abas são as da CONTA (tem imóvel → proprietário), não as do modo nem as da página. Antes de os números
+  // chegarem, vale o papel de cadastro da conta.
+  const contaProprietaria = lido ? temImovel : display.role === "owner";
+  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel, proprietario: contaProprietaria });
   const comContrato = estadiaAtiva || contratosParaAssinar > 0;
-  // E1467 / E1461 (desenho aprovado em 12/12): o cabeçalho com logótipo, sino com contador e foto VOLTA a todas as telas
-  // com sessão, também no celular (o E1404 tinha-o tirado). A barra de baixo continua com a aba Conta.
+  // E1427 (Daniel, 11/12 — menu único): fora do /admin, a faixa curta (sino · nome da tela · foto · ≡) fica em TODAS as
+  // telas, no celular e no computador, e o ≡ abre o painel pela direita com tudo o que a conta tem (a Conta incluída). A
+  // barra de baixo fica só com os botões de trabalho. O /admin mantém a sua estrutura (barra lateral e ☰ à esquerda).
   const abasTopo = abasDoPapelPainel(papelTopo, { comContrato });
   const aoAcaoConta = (acao: NonNullable<ItemConta["acao"]>) => {
     if (acao === "sair") handleSignOut();
@@ -349,11 +349,17 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   ) : (
     <SeloEquipe nome={nomeAvatar} foto={fotoNav} itens={itensDaEquipe()} onAcao={aoAcaoConta} />
   );
-  const contaCelular = papelTopo ? (
-    <div className="flex items-center gap-1">
-      <Sino px={`${prefixoPapel(papelTopo)}-celular`} />
-      <MenuConta px={prefixoPapel(papelTopo)} nome={nomeAvatar} foto={fotoNav} itens={itensConta} onAcao={aoAcaoConta} compacto />
-    </div>
+  const menuUnico = papelTopo ? (
+    <MenuUnicoDaCasca
+      nome={nomeAvatar}
+      foto={fotoNav}
+      conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
+      titulo={tituloDaTelaApp(pathname, abasTopo)}
+      contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
+      proprietario={contaProprietaria}
+      comContrato={comContrato}
+      badges={{ equipe: badgeDaEquipe(contadores) }}
+    />
   ) : null;
 
   const sidebar = (
@@ -408,6 +414,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   // CADASTRO-MOLDURA (E89): no assistente de cadastro, a casca do painel sai de cena (topo mínimo e rodapé do fluxo).
   if (ehAssistenteCadastro(pathname)) return <MolduraAssistente>{children}</MolduraAssistente>;
+  // Central da equipe (Pista 4 no #4610, decisão do Gerente de 12/12): nas telas da Central, o cabeçalho do mockup
+  // aprovado no lugar da casca do admin (sem barra lateral, hambúrguer, "Equipe ▾" nem "‹ Voltar ao site").
+  if (ehTelaDaCentral(pathname)) return <CascaCentral>{children}</CascaCentral>;
 
   return (
     // App-shell: no desktop a altura trava na viewport e SÓ o conteúdo (main)
@@ -430,31 +439,32 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden print:overflow-visible">
         {/* Topbar mobile (logo + menu) */}
         {/* Modo app: cabeçalho curto (voltar + título), no lugar do topo do site. */}
-        <AppHeader direita={<>{contaCelular ?? papelChip}{chipModo}</>} abas={abasTopo} />
+        {/* E1427: fora do /admin, a faixa do menu único (a mesma no site e no app). No /admin, o cabeçalho da equipe. */}
+        {menuUnico ?? <AppHeader direita={<>{papelChip}{chipModo}</>} abas={abasTopo} />}
+        {/* O interruptor do modo demonstração (só o admin o vê) fica debaixo da faixa, fora do desenho dela. */}
+        {menuUnico && <div className="flex justify-end px-4 pt-2 empty:hidden print:hidden">{chipModo}</div>}
 
-        {papelTopo && (
-          <TopoPainel papel={papelTopo} abas={abasTopo} pathname={pathname} nome={nomeAvatar} foto={fotoNav} itensConta={itensConta} onAcao={aoAcaoConta} />
-        )}
-        <div className={cn("web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden", papelTopo && "lg:hidden")} data-testid="topo-celular">
+        {/* O topo da equipe (/admin): logo, selo e o ☰ da gaveta. Fora do /admin, a faixa do menu único (acima). */}
+        {!papelTopo && (
+        <div className="web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden" data-testid="topo-celular">
           {/* E1046: `min-h-11` dá os 44 px à própria âncora (eram 32); o símbolo e o nome ficam centrados nela, e a barra
               tem 64 px, por isso o desenho não muda. É o mesmo conserto do E960 no logo do site público. */}
           <Logo prefetch={false} className="min-h-11 lg:hidden" />
           <div className="flex items-center gap-2">
-            {contaCelular ?? papelChip}
+            {papelChip}
             {chipModo}
-            {/* Só na área da equipe: o menu lateral (no resto, a barra de baixo e a Conta no avatar — MENUS-5). */}
-            {!papelTopo && (
-              <button
-                className="grid h-10 w-10 place-items-center rounded-lg text-forest lg:hidden"
-                onClick={() => setOpen(true)}
-                aria-label="Abrir menu"
-                data-testid={naAreaAdmin ? "admin-abrir-menu" : undefined}
-              >
-                <Menu className="h-6 w-6" />
-              </button>
-            )}
+            {/* Só na área da equipe: o menu lateral. */}
+            <button
+              className="grid h-10 w-10 place-items-center rounded-lg text-forest lg:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Abrir menu"
+              data-testid={naAreaAdmin ? "admin-abrir-menu" : undefined}
+            >
+              <Menu className="h-6 w-6" />
+            </button>
           </div>
         </div>
+        )}
 
         {/* E73 (QA 24/10): nas telas da equipe (/admin), "‹ Voltar ao site" fica à vista. E176 (D3): a navegação da equipe tem
             UM caminho só — o hambúrguer do topo abre a gaveta (saiu o segundo botão de menu). E784 (reprovado a 1920 px): a
@@ -490,7 +500,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           telas de fluxo. Verde = inquilino, âmbar = proprietário. */}
       {/* E798: a largura da tela vai num cookie (o proxy decide /dashboard/conta no servidor). */}
       <GravarLarguraDaTela />
-      <MobileTabBar world={mode === "owner" ? "owner" : "tenant"} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
+      <MobileTabBar proprietario={contaProprietaria} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
     </div>
   );
 }

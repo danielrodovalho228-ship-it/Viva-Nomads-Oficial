@@ -97,16 +97,20 @@ test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade
         await expect(cardB.getByTestId("prontidao"), "o card do rascunho B mostra a prontidão").toBeVisible({ timeout: 1_000 });
       }, "Meus imóveis leu o rascunho de A e de B (prontidão nos dois cards) dentro do orçamento").toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
       test.info().annotations.push({ type: "t2121-voltas", description: `${largura} px: ${voltas} pedido(s) a Meus imóveis até a leitura dos dois rascunhos chegar` });
-      const quantos = async (card: typeof cardA) => {
-        const txt = ((await card.getByTestId("cartao-faltam").textContent()) ?? "").trim();
-        const m = /^Faltam (\d+) itens para publicar$|^Falta (1) item para publicar$/.exec(txt);
-        expect(m, `contagem legível: "${txt}"`).not.toBeNull();
-        return Number(m![1] ?? m![2]);
+      // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o cartão nomeia o passo que falta e já não
+      // conta itens. A prova de que o cartão lê o draft_data passa à percentagem, da mesma função (pendenciasParaPublicar):
+      // A, com internet e privacidade respondidas no rascunho, está mais perto de publicar do que B. Os itens exatos
+      // (os dois, nem mais nem menos) continuam provados no Passo 10, em baixo.
+      const pct = async (card: typeof cardA) => {
+        const txt = ((await card.getByTestId("cartao-pct").textContent()) ?? "").trim();
+        const m = /^(\d+)%$/.exec(txt);
+        expect(m, `percentagem legível: "${txt}"`).not.toBeNull();
+        return Number(m![1]);
       };
-      const a = await quantos(cardA);
-      const b = await quantos(cardB);
-      // As colunas são iguais; só o draft_data muda. A resposta do rascunho tira exatamente internet e privacidade.
-      expect(b - a, `A=${a} B=${b}: o rascunho respondido tem exatamente 2 itens a menos`).toBe(2);
+      const a = await pct(cardA);
+      const b = await pct(cardB);
+      // As colunas são iguais; só o draft_data muda. A resposta do rascunho tira internet e privacidade.
+      expect(a, `A=${a}% B=${b}%: o rascunho respondido está mais perto de publicar`).toBeGreaterThan(b);
       await p.context().close();
 
       // O QUE falta, no Passo 10 (onde os nomes moram): controle B com os dois, A sem nenhum; garantia em nenhum.

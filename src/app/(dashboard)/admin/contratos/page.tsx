@@ -154,7 +154,7 @@ export default async function AdminContratosPage({ searchParams }: { searchParam
                     <strong>{fmtReais((c.aluguelMensal ?? 0) * meses)}</strong>
                   </p>
                   <p className="mt-1 text-xs text-muted">
-                    Conferência de entrada:{" "}
+                    Vistoria de entrada:{" "}
                     <span className="font-semibold text-ink" data-testid="contrato-conferencia-entrada">
                       {ROTULO_ESTADO_CONFERENCIA[conferencias.get(c.id) ?? "nao_aberta"]}
                     </span>

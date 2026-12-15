@@ -93,9 +93,11 @@ test.describe("T434 — Cadastro 02: Fotos (cadastro-imovel-02)", () => {
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: a grelha do protótipo`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: as Fotos são a Etapa 3.
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 3 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
-      await expect(p.locator("h1")).toHaveText("Fotos do imóvel");
+      // Asserção alterada (E1436 fatia 1, 12/12): o título do mockup e1436 ("As fotos do imóvel").
+      await expect(p.locator("h1")).toHaveText("As fotos do imóvel");
       await expect(p.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas");
       const grelha = p.getByTestId("v2-fotos-grelha");
       const capa = p.getByTestId("v2-foto-1");

@@ -29,6 +29,6 @@ export function proximosPassos(p: PeriodoEstadia, caucao: "pendente" | "recebida
   if (caucao === "pendente") passos.push({ chave: "caucao", rotulo: "Caução", prazo: p.inicio ? `até a entrada, em ${ddmmaaaa(p.inicio)}` : "até a entrada, data a definir" });
   // E1238: o mesmo prazo da lista "antes da entrada" (o pronto do servidor, ou a regra sem hora).
   const prazo = p.inicio ? prazoDaConferencia(p) : null;
-  passos.push({ chave: "conferencia", rotulo: "Conferência de entrada", prazo: prazo ? textoPrazoConferencia(prazo) : "a definir, com a data de entrada" });
+  passos.push({ chave: "conferencia", rotulo: "Vistoria de entrada", prazo: prazo ? textoPrazoConferencia(prazo) : "a definir, com a data de entrada" });
   return passos;
 }

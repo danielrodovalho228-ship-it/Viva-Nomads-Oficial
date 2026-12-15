@@ -7,6 +7,7 @@ import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { LinhaEmergencia } from "@/components/institucional/linha-emergencia";
+import { HREF_NUNCA_PEDE_CODIGO, RESUMO_NUNCA_PEDE_CODIGO, TITULO_NUNCA_PEDE_CODIGO } from "@/lib/seguranca/nunca-pede-codigo";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/seguranca" },
@@ -65,7 +66,7 @@ export default function SegurancaPage() {
         testid="topo-seguranca"
         subtitulo={
           <p>
-            Golpistas agem quase sempre com pressa e pedido de dinheiro por fora. Veja os golpes mais comuns e como a
+            Golpistas agem quase sempre com pressa e pedido de dinheiro fora do contrato. Veja os golpes mais comuns e como a
             plataforma foi desenhada para proteger os dois lados.
           </p>
         }
@@ -96,7 +97,7 @@ export default function SegurancaPage() {
       <section className="mt-8 flex flex-col gap-4 rounded-xl border border-sage-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="seguranca-avise" aria-labelledby="seguranca-avise-titulo">
         <div>
           <h2 id="seguranca-avise-titulo" className="font-title text-xl font-semibold text-ink">
-            Desconfie de quem pede pagamento fora da plataforma
+            Desconfie de quem pede pagamento fora do contrato ou fora da conversa da Viva
           </h2>
           <p className="mt-1 text-sm text-muted">Recebeu um pedido assim? Conte para a gente: a equipe da Viva olha o caso.</p>
         </div>
@@ -105,14 +106,23 @@ export default function SegurancaPage() {
         </ButtonLink>
       </section>
 
+      {/* Segurança F3c: o caminho para "A Viva nunca pede o seu código". */}
+      <section className="mt-4 rounded-xl border border-sage-200 bg-white p-6" aria-labelledby="seguranca-codigo-titulo">
+        <h2 id="seguranca-codigo-titulo" className="font-title text-xl font-semibold text-ink">{TITULO_NUNCA_PEDE_CODIGO}</h2>
+        <p className="mt-1 text-sm text-muted">{RESUMO_NUNCA_PEDE_CODIGO}</p>
+        <a href={HREF_NUNCA_PEDE_CODIGO} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline" data-testid="seguranca-nunca-pede-codigo">
+          O que fazer se alguém pediu
+        </a>
+      </section>
+
       <section className="mt-12">
         <h2 className="font-title text-2xl font-semibold text-ink">Perguntas frequentes</h2>
         <div className="mt-4 grid gap-4">
           <Faq q="Como a Viva Nomads protege meu dinheiro?">
             <p>
               A plataforma <strong className="text-ink">nunca movimenta o valor mensal</strong>: ele vai
-              direto do morador para a conta do proprietário. A taxa de serviço da Viva é única por
-              contrato, transparente no fechamento.
+              direto do morador para a conta do proprietário. A taxa de serviço da Viva é cobrada
+              separadamente do proprietário, uma vez por contrato e por renovação, transparente no fechamento.
             </p>
           </Faq>
           <Faq q="Por que a conversa fica na plataforma?">

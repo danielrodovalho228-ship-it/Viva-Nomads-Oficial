@@ -51,7 +51,7 @@ test.describe("T1716 — E1076: o texto-regra da caução diz '50% do aluguel da
       // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, alinhamento à regra final do I3 — #4420 — e ao #4452, ORDEM-DUET-2139): antes
       // "Paga direto ao proprietário e devolvida no fim" na nota; agora a nota é a LINHA_CAUCAO, que diz como se paga e quando
       // volta, e o "direto ao proprietário" mora na linha do topo do cartão.
-      await expect(linha).toContainText("paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.");
+      await expect(linha).toContainText("paga à vista, no início de cada bloco. A devolução acontece no fim, depois da vistoria de saída."); // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes "depois da conferência de saída".
       await expect(linha, "o 'em partes' do #4452 não volta").not.toContainText("em partes");
       await expect(page.getByTestId("cartao-nao-segura").first()).toHaveText("A Viva não segura dinheiro: o valor vai direto ao proprietário.");
       await expect(linha, "a regra antiga saiu").not.toContainText(REGRA_ANTIGA);

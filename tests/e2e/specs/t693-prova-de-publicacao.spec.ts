@@ -87,16 +87,12 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     const continuar = page.getByTestId("cadastro-continuar");
     await page.goto(`/dashboard/imoveis/novo?draft=${ids.imovel}&etapa=tipo`, { waitUntil: "domcontentloaded" });
 
+    // Asserção alterada (E1436 fatia 1, 11/12): a ordem nova do cadastro (Tipo → Endereço → Fotos → Detalhes → Comodidades → Regras → Preço → Disponibilidade →
+    // Descrição → Documentos → Revisão). Os blocos são os mesmos, noutra ordem; quem opera e o documento passam à etapa 9.
     // 1. Tipo
     await noPasso(page, "tipo", 30_000);
     // E1328 (etapa D, Passo 1, W-3): o rascunho vazio da massa não tem tipo — o dono escolhe (antes vinha "Apartamento" marcado).
     await page.getByTestId("v2-tipo-apartamento").click();
-    await continuar.click();
-    // 2. Fotos (a IA simulada analisa sozinha)
-    await noPasso(page, "fotos");
-    await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-    await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
-    await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
     await continuar.click();
     // 3. Endereço (ViaCEP simulado)
     await noPasso(page, "endereco");
@@ -104,6 +100,12 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua da Prova", { timeout: 10_000 });
     await page.getByTestId("cadastro-numero").fill("120");
     await esperarSalvo(page);
+    await continuar.click();
+    // 2. Fotos (a IA simulada analisa sozinha)
+    await noPasso(page, "fotos");
+    await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
+    await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
+    await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
     await continuar.click();
     // 4. Detalhes
     await noPasso(page, "detalhes");
@@ -126,11 +128,6 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await page.getByTestId("tipo-entrada-porteiro").click();
     await expect(page.getByTestId("tipo-entrada-porteiro").getByRole("radio")).toBeChecked();
     await continuar.click();
-    // 7. Título e descrição: o título da massa segue (é o que faz dele um anúncio de teste)
-    await noPasso(page, "descricao");
-    const campoTitulo = page.getByTestId("cadastro-titulo");
-    if ((await campoTitulo.inputValue()) !== titulo) await campoTitulo.fill(titulo);
-    await continuar.click();
     // 8. Preço: R$ 3.200/mês, negociação como a t186, e a taxa de preparação (limpeza) de R$ 450, fora do total
     await noPasso(page, "preco");
     await page.getByTestId("cadastro-preco").fill("3200");
@@ -151,16 +148,20 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
     await escolherPartida(page, emDiasBR(10));
     await continuar.click();
-
-    // 10. Revise e publique: identidade (documento já aprovado pela massa) e a prévia
-    await noPasso(page, "revisao");
+    // 7. Título e descrição: o título da massa segue (é o que faz dele um anúncio de teste)
+    await noPasso(page, "descricao");
+    const campoTitulo = page.getByTestId("cadastro-titulo");
+    if ((await campoTitulo.inputValue()) !== titulo) await campoTitulo.fill(titulo);
+    await continuar.click();
+    // 9. Documentos e confiança (E1436): quem opera e o documento (já aprovado pela massa)
+    await noPasso(page, "documentos");
+    // Asserção alterada (E1436 fatia 1, 11/12): quem opera e o documento passam da Revisão para esta etapa (antes, na Revisão).
     await abrirSecoesPasso10(page);
-    const revisao = page.getByTestId("etapa-revisar");
     // E1322: quem opera nasce sem resposta — o dono responde.
-    await revisao.getByTestId("v2-revisao-operacao").getByRole("radio", { name: "É meu (próprio)" }).click();
+    await page.getByTestId("etapa-documentos").getByTestId("v2-revisao-operacao").getByRole("radio", { name: "É meu (próprio)" }).click();
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): verificar a identidade é o grupo
-    // fechado "Verificar a identidade", depois do bloco (era uma seção do "Antes de publicar").
-    const grupoIdentidade = revisao.getByTestId("v2-grupo-identidade");
+    // fechado "Verificar a identidade", na etapa 9, depois do bloco (E1436: saiu da Revisão).
+    const grupoIdentidade = page.getByTestId("etapa-documentos").getByTestId("v2-grupo-identidade");
     if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
     await expect(grupoIdentidade).toHaveAttribute("open", "");
     const identidade = grupoIdentidade.getByTestId("etapa-identidade");
@@ -169,6 +170,11 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
     }
     await expect(page.getByTestId("revisao-documento").getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
+    await continuar.click();
+
+    // 10. Revise e publique: identidade (documento já aprovado pela massa) e a prévia
+    await noPasso(page, "revisao");
+    const revisao = page.getByTestId("etapa-revisar");
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem preços dentro
     // da página — a prévia lateral (novo-resumo, computador) é a prévia inteira, e os preços dela são o cartão do
     // "Ver no tamanho real" (o PriceCard da página pública). É daí que se leem o Mensal e o Total por mês.

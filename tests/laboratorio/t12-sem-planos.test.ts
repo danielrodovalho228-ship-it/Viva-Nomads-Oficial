@@ -11,7 +11,9 @@ import { violacaoDePlano } from "../e2e/fixtures/sem-planos.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
-const FRASE_APROVADA = "12% sobre o valor total do contrato fechado (menor com mais imóveis), cobrado do proprietário. Sem mensalidade.";
+// Alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "(menor com mais imóveis)"; a cura da t12 continua a mesma (só o eixo foi dito).
+// Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "12% sobre o valor total do contrato fechado (menor com mais imóveis ativos), cobrado do proprietário. Sem mensalidade."; a negação aprovada "Sem mensalidade." e a cura da t12 ficam iguais.
+const FRASE_APROVADA = "De 12% a 6% sobre o valor mensal × os meses do período, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação, cobrado do proprietário. Sem mensalidade.";
 
 const CORPO_DA_PREVIA = [
   "Simulador do imóvel",

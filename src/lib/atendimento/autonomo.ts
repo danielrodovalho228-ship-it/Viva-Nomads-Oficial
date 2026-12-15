@@ -92,12 +92,12 @@ export function htmlAvisoEquipe(p: {
   }
   if (p.sugestao) {
     partes.push(
-      `<p style="margin:14px 0 4px;color:#0f1722;font-weight:600;">${p.respondidaPelaViva ? "A Viva já respondeu (informação oficial)" : "Resposta sugerida pela Viva"}</p><blockquote style="margin:0;padding:10px 14px;border-left:3px solid #1c6b3a;color:#334155;">${textoEmail(p.sugestao, 1500)}</blockquote>`
+      `<p style="margin:14px 0 4px;color:#0f1722;font-weight:600;">${p.respondidaPelaViva ? "A Viva já respondeu (informação oficial)" : "Resposta sugerida pela Viva"}</p><blockquote style="margin:0;padding:10px 14px;border-left:3px solid #0F766E;color:#334155;">${textoEmail(p.sugestao, 1500)}</blockquote>`
     );
   }
   const botao = p.sugestao && !p.respondidaPelaViva ? "Aprovar e enviar no admin" : "Abrir no admin";
   partes.push(
-    `<p style="margin:16px 0 0;"><a href="${p.linkAdmin}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:#1c6b3a;color:#fff;text-decoration:none;font-weight:600;">${botao}</a></p>`
+    `<p style="margin:16px 0 0;"><a href="${p.linkAdmin}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:#0F766E;color:#fff;text-decoration:none;font-weight:600;">${botao}</a></p>`
   );
   return partes.join("");
 }

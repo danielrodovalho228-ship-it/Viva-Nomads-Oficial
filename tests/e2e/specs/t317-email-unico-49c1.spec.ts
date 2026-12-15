@@ -76,9 +76,10 @@ test.describe("T317 — e-mail único com código (49-C1)", () => {
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await page.waitForURL(/\/auth\/intencao/, { timeout: 45_000 });
     criadas.push(await idDe(email));
+    // Asserção alterada (E1486 peça 1, 14/12): um toque em "Quero morar" já avança (sem "Continuar") e leva à busca.
+    // Antes: marcava, "Continuar" e caía em /dashboard.
     await page.getByTestId("tela-intencao").getByTestId("intencao-morar").click();
-    await page.getByTestId("tela-intencao").getByTestId("intencao-continuar").click();
-    await page.waitForURL((u) => u.pathname === "/dashboard", { timeout: 30_000 });
+    await page.waitForURL((u) => u.pathname === "/buscar", { timeout: 30_000 });
     // Depois de entrar, só as boas-vindas (E205-B: uma vez, na 1ª entrada, pela intenção) — nenhum outro e-mail,
     // nenhum link de confirmação e um só código.
     await expect.poll(async () => (await emailsPara(email)).length, { timeout: 20_000 }).toBe(2);

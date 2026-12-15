@@ -46,9 +46,14 @@ test("E898 (varredura): toda seção do menu da Conta tem a sua tela na CascaCon
   }
 });
 
-test("E898 (varredura): a subtela 'Seu perfil público' também fica na casca (Perfil ativo, '← Perfil')", () => {
+// ASSERÇÃO ALTERADA (E1487, um perfil só, 14/12): a subtela "Seu perfil público" deixou de existir. O endereço leva ao
+// Perfil, que abre com o bloco "Como os outros veem você" — dentro da casca da Conta, com o Perfil ativo (o que o E898
+// garantia continua garantido). Antes: <CascaConta ativo="perfil" subtela titulo="Seu perfil público">.
+test("E898 (varredura): o perfil público abre na casca do Perfil (E1487: o endereço leva ao Perfil, com o bloco)", () => {
   const SECAO = ler(`${APP}/conta/[secao]/page.tsx`);
   const bloco = SECAO.slice(SECAO.indexOf('bruta === "perfil-publico"'), SECAO.indexOf("const secao ="));
-  assert.match(bloco, /<CascaConta ativo="perfil" subtela titulo="Seu perfil público"/);
+  assert.match(bloco, /redirect\(HREF_PERFIL_COMO_TE_VEEM\)/);
   assert.doesNotMatch(bloco, /<VoltarLista|<PageTitle/);
+  const perfil = SECAO.slice(SECAO.indexOf('case "perfil":'), SECAO.indexOf('case "papeis":'));
+  assert.match(perfil, /<CascaConta ativo="perfil"[^>]*>[\s\S]*<ComoOsOutrosTeVeem \/>/);
 });

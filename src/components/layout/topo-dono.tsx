@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
 import { SinoAvisos } from "@/components/painel/sino-avisos";
-import { HREF_LOGO_PAINEL, abaAtivaPainel, ancorasDasAbas, subabaAtivaPainel, type AbaPainel, type ItemConta, type PapelAbas } from "@/config/abas-painel";
+import { HREF_LOGO_PAINEL, abaAtivaPainel, ancorasDasAbas, subabaAtivaPainel, subabasNaRota, type AbaPainel, type ItemConta, type PapelAbas } from "@/config/abas-painel";
 
 /**
  * Topo do painel no computador. PROP-1 (dono, mockup painel-proprietario-desktop) e MENUS-5/MORADOR-NAV (morador e
@@ -164,6 +164,7 @@ export function MenuConta(p: {
 
 /** Subabas da aba ativa, num componente só (computador e celular). Sem subabas: nada. */
 export function SubabasPainel({ papel, abas, pathname }: { papel: PapelAbas; abas: readonly AbaPainel[]; pathname: string }) {
+  if (!subabasNaRota(pathname)) return null;
   const aba = abaAtivaPainel(abas, pathname);
   if (!aba?.subabas?.length) return null;
   const ativa = subabaAtivaPainel(abas, pathname);

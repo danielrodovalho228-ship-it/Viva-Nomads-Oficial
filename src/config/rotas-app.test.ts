@@ -55,6 +55,23 @@ test("telas do proprietário que antes caíam no aviso agora ficam no app", () =
   assert.equal(destinoDaRota("/dashboard/simuladorx"), "site");
 });
 
+// E1427 curas, ordem do Gerente (ronda de 14/12): as quatro telas do fim do menu único (Fale com a Viva, Avalie o
+// aplicativo, Configurações e Sair) são telas do app. Sem isto, dentro do app, tocar nelas no menu abria o aviso "Esta
+// parte fica no site" (o Sair também). Só o caminho exato: as quatro não têm telas abaixo.
+test("E1427: as quatro telas do fim do menu ficam no app (o Sair também)", () => {
+  for (const p of ["/dashboard/fale-com-a-viva", "/dashboard/avalie-o-aplicativo", "/dashboard/configuracoes", "/dashboard/sair", "/dashboard/sair?de=menu"]) {
+    assert.equal(destinoDaRota(p), "app", p);
+  }
+  for (const p of ["/dashboard/sairx", "/dashboard/configuracoes/outra", "/dashboard/fale-com-a-viva-x"]) assert.equal(destinoDaRota(p), "site", p);
+  // Os arquivos que saem da lista as levam: o da Apple e o filtro de links do Android (app.json do Expo).
+  const apple = JSON.stringify(aasa(["ABCDE12345.br.com.vivanomads.app"]));
+  const android = JSON.stringify(intentFiltersExpo());
+  for (const c of ["/dashboard/fale-com-a-viva", "/dashboard/avalie-o-aplicativo", "/dashboard/configuracoes", "/dashboard/sair"]) {
+    assert.ok(apple.includes(`"${c}"`), `apple: ${c}`);
+    assert.ok(android.includes(`"${c}"`), `android: ${c}`);
+  }
+});
+
 test("Equipe (admin) abre dentro do app; o acesso é decidido no servidor (404 a não-admin)", () => {
   for (const p of ["/admin", "/admin/agentes", "/admin/documentos", "/admin/atendimento/1"]) assert.equal(destinoDaRota(p), "app", p);
   assert.equal(destinoDaRota("/adminx"), "site");

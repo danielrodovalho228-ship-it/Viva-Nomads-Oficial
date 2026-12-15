@@ -123,7 +123,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "desempenho",
     rotulo: "Desempenho do anúncio",
     texto: "Visitas, interessados e a nota",
-    descricao: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.",
+    descricao: "Visitas, interessados e a nota de qualidade de cada anúncio, em Anúncios.",
     href: "/dashboard/imoveis#desempenho",
     grupo: "analise",
     soComCasa: true,
