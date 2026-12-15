@@ -51,7 +51,8 @@ test.describe("T565 — E194: a Qualificação na moldura do assistente", () => 
       await p.screenshot({ path: `${SAIDA}/t565-resultado-${largura}.png` });
       const fimQualificacao = Number(await barra(p).getAttribute("aria-valuenow"));
       await p.getByTestId("qualificacao-comecar").click();
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /, { timeout: 30_000 });
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Tipo é a Etapa 1.
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 1 de 10 · /, { timeout: 30_000 });
       // E1328 (etapa C), mudança declarada: no Passo 1 a barra é a da moldura nova, o passo (1 de 10), e o selo
       // "Anunciar imóvel" fica só na Qualificação (as capturas aprovadas abrem no título).
       void fimQualificacao;

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { CampoCidade } from "@/components/busca/campo-cidade";
 import { localDaBusca } from "@/lib/busca/cidades-da-busca";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 /**
  * Busca principal da home (ordem bab1b2aa): UM campo só — "Para onde você vai?".
@@ -26,6 +27,8 @@ export function BuscaPrincipal() {
 
   return (
     <form onSubmit={buscar} role="search" data-testid="busca-principal" className="w-full text-left">
+      {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+      <BuscaPropria />
       <label htmlFor="busca-principal-local" className="mb-2 block px-4 font-title text-base font-semibold text-white sm:text-lg">
         Para onde você vai?
       </label>

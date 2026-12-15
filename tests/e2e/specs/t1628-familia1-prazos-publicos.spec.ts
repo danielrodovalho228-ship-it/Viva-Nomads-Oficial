@@ -76,7 +76,8 @@ test.describe("T1628 — Família 1: um prazo por canal, a 390 px", () => {
   test("E861 /ajuda/seguranca: golpe e código de acesso com o prazo do atendimento", async ({ page }) => {
     await abrir(page, "/ajuda/seguranca");
     const main = page.locator("main").first();
-    await main.getByRole("button", { name: "Pediram para eu pagar por fora (Pix direto). É seguro?" }).click({ timeout: 30_000 });
+    // Asserção alterada (aditamento do Gerente de 12/12/2026, auditoria do Astra): antes "Pediram para eu pagar por fora (Pix direto). É seguro?".
+    await main.getByRole("button", { name: "Pediram para eu pagar algo fora do contrato. É seguro?" }).click({ timeout: 30_000 });
     await expect(main).toContainText(`Seu caso tem prioridade máxima: a equipe já foi avisada e uma pessoa responde ${PRAZO_SUPORTE}.`);
     await main.getByRole("button", { name: "Não recebi o código de acesso" }).click();
     await expect(main).toContainText(`Persistindo, abra um chamado: Uma pessoa da equipe responde ${PRAZO_SUPORTE}.`);

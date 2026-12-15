@@ -135,6 +135,9 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       const continuar = page.getByTestId("cadastro-continuar");
 
+      // Asserção alterada (E1436 fatia 1, 11/12): a ordem nova do cadastro (Tipo → Endereço → Fotos → Detalhes → Comodidades → Regras → Preço → Disponibilidade →
+      // Descrição → Documentos → Revisão). Os blocos de cada passo são os mesmos; só mudam de lugar. O documento, quem opera
+      // e as declarações passam da Revisão à etapa 9, Documentos e confiança.
       // ── Passo 1: Tipo ───────────────────────────────────────────────────
       await abrirCadastroNovo(page, "domcontentloaded");
       await noPasso(page, "tipo");
@@ -149,6 +152,29 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(page.getByTestId("v2-tipo-apartamento").locator("input")).toBeChecked();
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-1-tipo-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 3: Endereço ───────────────────────────────────────────────
+      await noPasso(page, "endereco");
+      const cep = page.getByTestId("cadastro-cep");
+      await expect(cep).toBeFocused();
+      await cep.fill("38400100");
+      await expect(cep).toHaveValue("38400-100");
+      await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
+      await expect(page.getByTestId("cadastro-bairro")).toHaveValue(bairro);
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
+      await page.getByTestId("cadastro-numero").fill("102");
+      await esperarSalvo(page); // o rascunho existe: o documento fica ligado a ele
+      // E268-B: o primeiro rascunho declarou a intenção de anunciar.
+      await expect.poll(async () => (await adm().from("profiles").select("intencao").eq("id", donoId).single()).data?.intencao, { timeout: 20_000 }).toEqual(largura === 390 ? ["morar", "anunciar"] : ["anunciar"]);
+
+      // E104: o Passo 3 é só endereço (identidade e documento ficam no "Antes de publicar" da Revisão).
+      await expect(page.getByTestId("etapa-identidade")).toHaveCount(0);
+      await expect(page.getByTestId("documento-vinculo")).toHaveCount(0);
+      await camposDentroDoCartao(page, "etapa-onde-fica");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-3-endereco-${largura}.png`, fullPage: true });
       await continuar.click();
 
       // ── Passo 2: Fotos (a IA analisa sozinha) ───────────────────────────
@@ -172,29 +198,6 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       expect(await page.getByTestId("aviso-metadados").evaluate((el) => getComputedStyle(el).display)).toBe("block");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-2-fotos-${largura}.png`, fullPage: true });
-      await continuar.click();
-
-      // ── Passo 3: Endereço ───────────────────────────────────────────────
-      await noPasso(page, "endereco");
-      const cep = page.getByTestId("cadastro-cep");
-      await expect(cep).toBeFocused();
-      await cep.fill("38400100");
-      await expect(cep).toHaveValue("38400-100");
-      await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
-      await expect(page.getByTestId("cadastro-bairro")).toHaveValue(bairro);
-      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
-      await page.getByTestId("cadastro-numero").fill("102");
-      await esperarSalvo(page); // o rascunho existe: o documento fica ligado a ele
-      // E268-B: o primeiro rascunho declarou a intenção de anunciar.
-      await expect.poll(async () => (await adm().from("profiles").select("intencao").eq("id", donoId).single()).data?.intencao, { timeout: 20_000 }).toEqual(largura === 390 ? ["morar", "anunciar"] : ["anunciar"]);
-
-      // E104: o Passo 3 é só endereço (identidade e documento ficam no "Antes de publicar" da Revisão).
-      await expect(page.getByTestId("etapa-identidade")).toHaveCount(0);
-      await expect(page.getByTestId("documento-vinculo")).toHaveCount(0);
-      await camposDentroDoCartao(page, "etapa-onde-fica");
-      await semRolagemLateral(page);
-      await page.screenshot({ path: `${SAIDA}/t186-3-endereco-${largura}.png`, fullPage: true });
       await continuar.click();
 
       // ── Passo 4: Detalhes ───────────────────────────────────────────────
@@ -267,24 +270,6 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await page.screenshot({ path: `${SAIDA}/t186-6-regras-${largura}.png`, fullPage: true });
       await continuar.click();
 
-      // ── Passo 7: Título e descrição ─────────────────────────────────────
-      await noPasso(page, "descricao");
-      // O título e a descrição saíram das Comodidades para este passo; seguem sugeridos pela IA ("Sugerido · confira").
-      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): d34b6ce9c9 (Passo 7 no assistente real com o desenho aprovado)
-      // tirou o aviso "ia-resumo" do Passo 7 — a trava e1328-passo7.render.test.ts proíbe-o. O que veio das fotos segue
-      // marcado campo a campo ("Sugerido · confira", marca-sugerido ≥ 2 logo abaixo).
-      await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
-      const titulo = await page.getByTestId("cadastro-titulo").inputValue();
-      expect(titulo.length).toBeGreaterThan(10);
-      expect(titulo.length).toBeLessThanOrEqual(60);
-      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): d34b6ce9c9 tirou o invólucro "etapa-descricao"; o Passo 7 mora no
-      // v2-conteudo do assistente. As duas marcas "Sugerido" (título e descrição) e os campos dentro do cartão valem iguais.
-      expect(await page.getByTestId("v2-conteudo").getByTestId("marca-sugerido").count()).toBeGreaterThanOrEqual(2); // título e descrição
-      await camposDentroDoCartao(page, "v2-conteudo");
-      await semRolagemLateral(page);
-      await page.screenshot({ path: `${SAIDA}/t186-7-descricao-${largura}.png`, fullPage: true });
-      await continuar.click();
-
       // ── Passo 8: Preço ──────────────────────────────────────────────────
       await noPasso(page, "preco");
       // E1322 (asserção alterada): o preço e o consumo nascem vazios; a sugestão fica ao lado e o dono a usa pelo botão.
@@ -332,18 +317,33 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await page.screenshot({ path: `${SAIDA}/t186-9-disponibilidade-${largura}.png`, fullPage: true });
       await continuar.click();
 
-      // ── Passo 10: Revise e publique ─────────────────────────────────────
-      await noPasso(page, "revisao");
-      // Endereço (Passo 3) → identidade → matrícula (decisão do Daniel, 18/10), na Revisão (E104).
-      // E1328 (etapa D — Passo 10): a Revisão do desenho aprovado, com os blocos sempre à vista (sem acordeão).
-      const revisao = page.getByTestId("etapa-revisar");
-      await expect(revisao).toBeVisible();
+      // ── Passo 7: Título e descrição ─────────────────────────────────────
+      await noPasso(page, "descricao");
+      // O título e a descrição saíram das Comodidades para este passo; seguem sugeridos pela IA ("Sugerido · confira").
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): d34b6ce9c9 (Passo 7 no assistente real com o desenho aprovado)
+      // tirou o aviso "ia-resumo" do Passo 7 — a trava e1328-passo7.render.test.ts proíbe-o. O que veio das fotos segue
+      // marcado campo a campo ("Sugerido · confira", marca-sugerido ≥ 2 logo abaixo).
+      await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
+      const titulo = await page.getByTestId("cadastro-titulo").inputValue();
+      expect(titulo.length).toBeGreaterThan(10);
+      expect(titulo.length).toBeLessThanOrEqual(60);
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): d34b6ce9c9 tirou o invólucro "etapa-descricao"; o Passo 7 mora no
+      // v2-conteudo do assistente. As duas marcas "Sugerido" (título e descrição) e os campos dentro do cartão valem iguais.
+      expect(await page.getByTestId("v2-conteudo").getByTestId("marca-sugerido").count()).toBeGreaterThanOrEqual(2); // título e descrição
+      await camposDentroDoCartao(page, "v2-conteudo");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-7-descricao-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Etapa 9: Documentos e confiança (E1436) ─────────────────────────
+      await noPasso(page, "documentos");
+      // Asserção alterada (E1436 fatia 1, 11/12): o documento, a identidade, quem opera e as declarações moram aqui (antes, na Revisão).
       await abrirSecoesPasso10(page);
       // E1322: quem opera nasce sem resposta — o dono responde.
       const operacao = page.getByTestId("v2-revisao-operacao");
       await expect(operacao.getByRole("radio", { name: "É meu (próprio)" })).not.toBeChecked();
       await operacao.getByRole("radio", { name: "É meu (próprio)" }).click();
-      // E1328: verificar a identidade é o grupo fechado "Verificar a identidade" (opcional), depois do "Antes de publicar".
+      // E1328: verificar a identidade é o grupo fechado "Verificar a identidade" (opcional), na etapa 9, depois do bloco: o documento só se confere com a identidade confirmada.
       const grupoIdentidade = page.getByTestId("v2-grupo-identidade");
       if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
       await expect(grupoIdentidade).toHaveAttribute("open", "");
@@ -354,6 +354,15 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await page.getByTestId("revisao-documento").getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula-ficticia.pdf", mimeType: "application/pdf", buffer: matriculaLab() });
       await expect(page.getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
       await expect(page.getByTestId("documento-estado")).toContainText("Documentação conferida");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-9-documentos-${largura}.png`, fullPage: true });
+      await continuar.click();
+      // ── Passo 10: Revise e publique ─────────────────────────────────────
+      await noPasso(page, "revisao");
+      // Endereço (Passo 3) → identidade → matrícula (decisão do Daniel, 18/10), na Revisão (E104).
+      // E1328 (etapa D — Passo 10): a Revisão do desenho aprovado, com os blocos sempre à vista (sem acordeão).
+      const revisao = page.getByTestId("etapa-revisar");
+      await expect(revisao).toBeVisible();
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): não há estado por seção (o ✓ da
       // seção do acordeão saiu); o documento conferido sai da lista "Faltam N itens" (pendenciasParaPublicar).
       const falta = page.getByTestId("v2-revisao-falta");
@@ -400,7 +409,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await aceitarTermoIaSePreciso(page);
       // Sem o padrão mínimo confirmado, a linha de Comodidades da lista de conferência leva a ele (E260: a lista é a
       // única fonte das pendências): se o rascunho reabrir sem ele, confirma por esse caminho e volta à revisão.
-      const resolver = page.getByTestId("conferencia-resolver-comodidades");
+      // Asserção alterada (E1436 fatia 1, 12/12): o padrão mínimo é da etapa 4 (Detalhes e comodidades), cujo "Resolver" é o do grupo detalhes.
+      const resolver = page.getByTestId("conferencia-resolver-detalhes");
       const publicar = page.getByTestId("publicar-anuncio");
       await expect(publicar.and(page.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 20_000 });
       if (await resolver.isVisible()) {

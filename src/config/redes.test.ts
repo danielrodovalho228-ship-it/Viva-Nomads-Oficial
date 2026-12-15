@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { REDES_OFICIAIS } from "./redes.ts";
-import { RODAPE_OPCIONAL, rodapeOpcionalHtml } from "../lib/notifications/modelo-email.ts";
+import { RODAPE_OPCIONAL, linhaSocialHtml } from "../lib/notifications/modelo-email.ts";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
@@ -37,7 +37,9 @@ test("rodapé do site e /ajuda usam o componente que lê REDES_OFICIAIS", () => 
 test("rodapé dos e-mails liga RODAPE_OPCIONAL.redes com a mesma constante", () => {
   assert.equal(RODAPE_OPCIONAL.redes.ativo, true);
   assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_OFICIAIS]);
-  assert.match(rodapeOpcionalHtml(), /href="https:\/\/www\.instagram\.com\/vivanomads\/" rel="noopener"/);
+  // Asserção alterada (E1416, 13/12): o link mora na linha social do rodapé. Antes: rodapeOpcionalHtml() casava
+  // /href="https:\/\/www\.instagram\.com\/vivanomads\/" rel="noopener"/.
+  assert.match(linhaSocialHtml("https://vivanomads.com.br"), /href="https:\/\/www\.instagram\.com\/vivanomads\/" aria-label="Instagram da Viva Nomads" rel="noopener"/);
 });
 
 test("a URL do Instagram oficial não aparece escrita à mão fora da constante", () => {

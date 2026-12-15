@@ -10,6 +10,8 @@ const rota = (href: string) => `src/app/(dashboard)${href}/page.tsx`;
 test("abas do topo (snapshot): Início · Anúncios · Interessados · Contratos · Mensagens", () => {
   assert.deepEqual(
     ABAS_DONO.map((a) => [a.rotulo, a.href]),
+    // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+    // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
     [["Início", "/dashboard"], ["Anúncios", "/dashboard/imoveis"], ["Interessados", "/dashboard/leads"], ["Contratos", "/dashboard/contratos"], ["Mensagens", "/dashboard/mensagens"]],
   );
   assert.deepEqual(ABAS_DONO.find((a) => a.id === "interessados")!.subabas!.map((s) => s.rotulo), ["Interessados", "Orçamentos", "Fechamento", "Pedidos na cidade", "Visitas"]);
@@ -65,15 +67,18 @@ test("'Conferência de entrada' saiu do menu", () => {
   assert.ok(!todos.includes("Conferência de entrada"));
 });
 
-test("MENUS-5: fora do /admin, todo papel navega pelo topo (sem barra lateral); a barra lateral só na equipe", () => {
+test("MENUS-5: fora do /admin, todo papel navega sem barra lateral; a barra lateral só na equipe", () => {
   const s = readFileSync("src/components/layout/dashboard-shell.tsx", "utf8");
   // E1371: o papel do topo sai de contaDaCasca (no /admin, null — a trava e1371-parceiro-na-conta.test.ts executa a rotina).
   assert.match(s, /const \{ papelTopo, itensConta \} = contaDaCasca\(/);
   assert.match(s, /\{!papelTopo && <aside [^>]*data-testid="barra-lateral">/);
-  assert.match(s, /<TopoPainel papel=\{papelTopo\}/);
+  // Asserção alterada (E1427, menu único): o topo de abas do computador (TopoPainel) e o avatar que abria a Conta
+  // (MenuConta compacto) saíram. Fora do /admin, a faixa do menu único (sino · nome · foto · ≡) em todas as larguras, e o ≡
+  // abre o mesmo painel pela direita com tudo o que a conta tem.
+  assert.match(s, /<MenuUnicoDaCasca\b/);
+  assert.doesNotMatch(s, /<TopoPainel\b|<MenuConta\b/);
   assert.match(s, /<SubabasPainel papel=\{papelTopo\}/);
   assert.match(s, /modo: mode === "owner" \? "owner" : "tenant"/);
-  // Celular: a barra de baixo (da mesma fonte) e a Conta no avatar do topo.
+  // Celular: a barra de baixo (da mesma fonte), só com os botões de trabalho.
   assert.match(s, /<MobileTabBar [^>]*comContrato=\{comContrato\}/);
-  assert.match(s, /<MenuConta [^>]*compacto \/>/);
 });

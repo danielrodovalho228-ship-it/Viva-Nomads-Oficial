@@ -96,8 +96,11 @@ test("um mesmo imóvel junta garagem, 2–3 quartos e preço diferente de R$ 3.2
 
 test("os 4 imóveis que já existiam seguem iguais (Centro, R$ 3.200, 1 quarto, sem vaga) — os 5 actuais podem ficar", async () => {
   const linhas = await semearECapturar();
-  const antigos = linhas.filter((l) => !passa(l, { comodidades: ["garagem"] }));
+  // ASSERÇÃO ALTERADA (preparação Z-064/Z-067): os 4 antigos são os Imóveis 1 a 4, pelo título; antes, "todos os que
+  // não passam em Garagem", que agora apanhava também os Imóveis 6 e 7 do proprietario2 (com os campos de omissão).
+  const antigos = linhas.filter((l) => /^\[semente\] Imóvel [1-4] /.test(String(l.title)));
   assert.equal(antigos.length, 4);
+  assert.ok(antigos.every((l) => !passa(l, { comodidades: ["garagem"] })));
   for (const l of antigos) {
     assert.deepEqual([l.address, Number(l.monthly_price), Number(l.bedrooms)], ["Centro", 3200, 1], String(l.title));
     for (const [ramo, f] of RAMOS) assert.equal(passa(l, f), false, `${l.title} não devia passar em ${ramo}`);
@@ -105,7 +108,9 @@ test("os 4 imóveis que já existiam seguem iguais (Centro, R$ 3.200, 1 quarto, 
 });
 
 test("o dono do imóvel variado é a proprietario2 do elenco (ORDEM-DUET-2260), e o imóvel não ganha contrato (os contratos seguem 2)", () => {
-  const novos = IMOVEIS_DA_SEMENTE.filter((i) => "campos" in i && i.campos);
+  // ASSERÇÃO ALTERADA (preparação Z-064): o imóvel variado é o Imóvel 5, pelo título; antes, "o único com campos", e o
+  // Imóvel 6 (negociável, Z-064) também tem campos (a negociação).
+  const novos = IMOVEIS_DA_SEMENTE.filter((i) => i.titulo.startsWith("[semente] Imóvel 5 "));
   assert.equal(novos.length, 1);
   const dono = ELENCO.find((c) => c.email === novos[0].dono);
   assert.equal(dono?.marcas.role, "owner");
@@ -113,7 +118,8 @@ test("o dono do imóvel variado é a proprietario2 do elenco (ORDEM-DUET-2260), 
   assert.equal(novos[0].dono, "proprietario2@vivanomads.com.br");
   assert.equal((dono?.marcas as { is_teste?: boolean } | undefined)?.is_teste, true);
   assert.equal(novos[0].contratoCom, undefined);
-  assert.equal(IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length, 2);
+  // ASSERÇÃO ALTERADA (preparação Z-067): três contratos (mais a estadia assinada do Zeus no Imóvel 7); antes, 2.
+  assert.equal(IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length, 3);
   assert.ok(novos[0].titulo.startsWith("[semente] "), "chave natural [semente] (idempotente)");
 });
 

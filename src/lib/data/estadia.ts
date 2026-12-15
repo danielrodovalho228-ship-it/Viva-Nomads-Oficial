@@ -119,6 +119,9 @@ export async function periodoComPrazos(admin: NonNullable<ReturnType<typeof crea
     // E1230 (ORDENS-DUET 1207 e 1300): a hora de entrada é a do leitor único (a mesma da âncora); o morador só a vê
     // depois das duas assinaturas.
     checkinAfter: horaParaQuemVe({ hora: janela.hora, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
+    // E1240, fatia 2: a hora de saída das instruções do contrato, pela mesma porta (o dono sempre; o morador depois das
+    // duas assinaturas).
+    horaSaida: horaParaQuemVe({ hora: janela.horaSaida, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
     prazoEntradaEm: prazoDaJanela("entrada", datas, janela.gravado.entrada)?.toISOString() ?? null,
     prazoSaidaEm: prazoDaJanela("saida", datas, janela.gravado.saida)?.toISOString() ?? null,
   };
@@ -508,6 +511,10 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
     if (topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
       const conf = confs.find((x) => x.contrato_id === c.id);
       const pagos = (c.pagamentos_bloco ?? []).filter((p) => p.tipo === "aluguel" && !p.anulado_em);
+      // Jornadas do Zeus (Z1): o prazo da vistoria de entrada vem da MESMA fonte da estadia, da confirmação e do
+      // contrato — o período com os prazos do servidor (a hora das instruções de entrada, ou o prazo já gravado).
+      // Antes, o período sem prazos caía na regra sem hora e o Início dizia 23:59 onde as outras diziam 14:00.
+      const comPrazos = await periodoComPrazos(admin, c, papel);
       aChegar = cartaoAChegar({
         dias: topo.dias,
         inicio: periodo.inicio,
@@ -517,7 +524,7 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
         valorCaucao: blocosOrdenados(c).filter((b) => b.status !== "nao_aceito").reduce((t, b) => t + (Number(b.caucao) || 0), 0),
         checklist: checklistDoContrato(c, papel, {
           conferencia: conf ? (conf.conferencia_respostas ?? []) : null,
-          prazoConferencia: prazoDaConferencia(periodo),
+          prazoConferencia: prazoDaConferencia(comPrazos),
           ocupantesPreenchidos: ((ocup ?? []) as { contrato_id: string }[]).filter((o) => o.contrato_id === c.id).length,
           instrucoesPublicadas: papel === "proprietario" ? instrucoesPreenchidas(instrucoes) : false,
         }),

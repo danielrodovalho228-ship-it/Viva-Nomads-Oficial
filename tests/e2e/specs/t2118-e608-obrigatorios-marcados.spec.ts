@@ -79,7 +79,7 @@ test.describe("T2118 — E608: os obrigatórios dos Passos 2 a 5 têm o asterisc
       await abrir(p, "endereco");
       await expect(p.getByTestId("legenda-obrigatorio"), "Passo 3 sem legenda (protótipo aprovado)").toHaveCount(0);
       await expect(p.getByTestId("etapa-onde-fica").getByTestId("marca-obrigatorio"), "Passo 3: sem asterisco").toHaveCount(0);
-      await expect(p.getByTestId("etapa-onde-fica").locator("label")).toHaveText(["Buscar pelo CEP ou pela rua", "CEP", "Rua", "Número", "Complemento", "Bairro", "Cidade"]);
+      await expect(p.getByTestId("etapa-onde-fica").locator("label")).toHaveText(["CEP ou endereço", "Rua", "Número", "Complemento", "CEP", "Bairro", "Cidade", "Estado"]);
 
       // Passo 4 — Detalhes. MUDANÇA DECLARADA (E1328, etapa D — Passo 4 do protótipo aprovado): como nos Passos 2, 3 e 5,
       // sem legenda nem asterisco — os rótulos são os do desenho; o que falta diz-se junto do campo ao "Continuar" e na
