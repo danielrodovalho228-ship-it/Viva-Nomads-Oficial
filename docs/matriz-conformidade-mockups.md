@@ -2136,3 +2136,19 @@ Sem estouro, CI 4/4 verde.
 **Para decisão, sem mudança:** a dica do e-mail, as 7 linhas, o Som e os Avisos depois do Guardar, a frase "Decisões…" e o interruptor `#1C6B3A` (MU-7).
 
 **Segue NÃO PROVADO até haver conta de teste:** a tela 11 com preferências reais.
+
+## #4768 (tela 12) na cabeça `e6561b285`: PRONTO (ronda 22:53, comentário 7724189139)
+
+**O que mudou:**
+- entrou a `main` `a1a3c326b`, já com o #4777, e a spec t2502 foi ajustada;
+- os ficheiros da tela 12 têm diff zero desde `847f53ab8`: a página, a `lib`, os dados, a `casca-conta.tsx`, `estado.ts` e `globals.css`.
+
+**Visto na rota real no demo, a 390 e a 1280:**
+- "← Conta" 13,5 `#0A5C63`; h1 21 px `#17323F` à esquerda;
+- sem estouro.
+
+**O link 5↔12 está provado na própria cabeça:** `DESTINOS_DO_MAPA.verificacoes` aponta para `/dashboard/verificacoes`, que abre com "As minhas verificações".
+
+**CI e estado:** CI 4/4 verde; o PR está fora de rascunho e `clean`.
+
+**Segue NÃO PROVADO até haver conta de teste:** a tela 12 com dados reais.
