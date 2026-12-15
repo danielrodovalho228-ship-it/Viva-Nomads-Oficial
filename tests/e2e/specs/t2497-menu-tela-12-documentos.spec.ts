@@ -53,7 +53,10 @@ test.describe("T2497 — menu tela 12: Documentos e verificação", () => {
       const ok = casa(`Casa do Tibery ${sufixo}`).getByTestId("documentos-casa-estado");
       await expect(ok.locator("svg")).toHaveCount(0);
       await expect(ok).toHaveCSS("font-size", "11.5px");
-      await expect(ok).toHaveCSS("border-top-width", "1.5px");
+      // A borda de 1,5 px do mockup vai na classe. Asserção alterada (lab-critico de 01734a227): o Chromium arredonda a
+      // largura calculada da borda para 1px (a própria .pill do mockup também dá 1px), por isso não se compara 1.5px.
+      await expect(ok).toHaveClass(/(^|\s)border-\[1\.5px\](\s|$)/);
+      expect(await ok.evaluate((e) => parseFloat(getComputedStyle(e).borderTopWidth))).toBeGreaterThanOrEqual(1);
       await expect(ok).toHaveCSS("border-top-style", "solid");
       await expect(ok).toHaveCSS("background-color", "rgb(238, 250, 241)");
       const falta = casa(`Casa de Santa Mônica ${sufixo}`).getByTestId("documentos-casa-estado");
