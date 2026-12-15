@@ -1897,3 +1897,61 @@ A página da tela 12, a `TelaDoFim`, a `CascaConta` e o `Button` não mudaram.
 - as telas 9 e 18 com dados reais;
 - a caução nas telas 16 e 17 com contrato;
 - a tela 12 com dados reais.
+
+### Ronda de 15/12, 19:54
+
+#### F6 #4753 na cabeça `73b541cd9`: a cura do F6-3, do F6-4 e do F6-5
+
+**Chamada:** comentário 7720506219.
+
+**O que mudou desde `345aba532`:**
+- as telas 9 e 18 passam a usar as classes `vn-*`;
+- em `globals.css`, há regras novas debaixo de `main[data-ferramenta]` e tokens `--color-ferr-*`.
+
+**Como foi visto:**
+- **Tela 9:** bancada só na worktree de rascunho, com médias de exemplo (3.690, 2.880 e 3.270). Pus o `data-ferramenta` no `main`, como a casca da rota real faz.
+- **Tela 18:** rota real no demo. O estado inicial e o confirmado, com o `/api/caf/verify` simulado no navegador.
+- Medi a 390 e a 1280, com a conta demo local. As bancadas já foram apagadas.
+
+| Nº | Mockup | Em `73b541cd9` | |
+|---|---|---|---|
+| F6-3 | `.cta.o` dentro de "Onde ganha mais": 1,6 px `#0B5136`, 15/800, raio 14 | Dentro do cartão; 15/800, `#0B5136`, contorno `#0B5136`, raio 14, centrado. O Chromium mostra o contorno a 1 px, como faz com o do mockup | ✓ |
+| F6-4 | `.pill` tracejada 1,6 px `#9DB3A8`, 12,5/700 `#33523F`; `.sec` 16,5/800; "Como funciona" em cartão próprio | Pílula com estas medidas ("Ainda não verificada" e "Identidade confirmada"); os dois títulos a 16,5/800; "Como funciona" em cartão próprio, com raio 16 e a sombra | ✓ |
+| F6-5 | `.no` 12,5 `#6B7D74`; valor 13/800; barras `#0B5136` e `#3D8B37` sobre `#DFE5E1`, 20 px, raio 7; `.note` centrada, 12,5 `#6B7D74`; `.sec` 16,5/800 | Todos iguais; as larguras das barras ficam em 92/72/82 % | ✓ |
+
+**Resíduos menores, sem número:**
+- O texto do "Como funciona" (tela 18) está a `#3F3F3F` e o do "Onde ganha mais" (tela 9) a `#222222`; o `.txt` do mockup é `#33523F`.
+- As linhas `.rule` da 18 estão a 14 px; no mockup, 14,5.
+
+**Fica igual:** o F6-2 (a nota do demo cortada a 390, anterior a este PR) e a observação do demo para a Pista 3.
+
+**Para o Gerente, fora do meu veredito:**
+- A Code 6 pôs o peso 800 e o `#0B5136` em regras de `globals.css`, debaixo de `main[data-ferramenta]`, porque as travas da casa não os deixam nas classes.
+- A Code 2, nas telas 5 e 12, manteve as travas e declarou-as para decisão.
+- As duas frentes tratam a mesma trava de formas diferentes, e convém uma regra só.
+
+**CI quando vi:** a `E2E da prévia` está em FAILURE; `verify` e `lab-critico` ainda em curso.
+
+**Veredito do #4753@`73b541cd9`:** **PRONTO** na conformidade visual: F6-3, F6-4 e F6-5 estão curados. A fusão depende do CI, que não é meu.
+
+#### #4768 na cabeça `847f53ab8`
+
+**Chamada:** comentário 7720490768.
+
+**O que mudou desde `01734a227`:**
+- os testes: a borda conferida pela classe, a regex do link e a spec renumerada para t2502;
+- a `main` `984af6986`, que só toca em `menu-unico-da-casca.tsx` e `cabecalho-publico.tsx`.
+
+A página da tela 12 não mudou.
+
+**Como foi visto:** numa bancada com as cinco situações e na rota real, a 390 e a 1280. Os valores medidos são os mesmos de `01734a227`: a pílula (CD-6), "← Conta", o h1, o botão e a frase E1492. Sem estouro.
+
+**CI:** `verify`, `lab-critico`, `E2E da prévia` e Vercel passaram.
+
+**Veredito do #4768@`847f53ab8`:** **PRONTO.**
+- **Para decisão do Gerente:** as travas da casa na pílula e o CD-9.
+- **Ordem de fusão:** o #4777 vai antes ou junto. Nesta cabeça, o link da frase ainda abre "Verificação".
+
+**Segue NÃO PROVADO até haver conta de teste:**
+- as telas 9, 12 e 18 com dados reais;
+- a caução nas telas 16 e 17 com contrato.
