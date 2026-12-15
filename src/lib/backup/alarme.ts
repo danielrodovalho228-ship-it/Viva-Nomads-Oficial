@@ -7,6 +7,8 @@
 */
 import { escaparHtml } from "../escapar-html.ts";
 import { dataHoraBRT } from "../datas-brasilia.ts";
+import { layoutEmail } from "../notifications/modelo-email.ts";
+import { SITE_URL } from "../site.ts";
 
 export type TipoExecucao = "copia" | "drill";
 
@@ -105,12 +107,13 @@ export function montarAlarme(o: { tipo: TipoExecucao; motivos: string[]; quando:
   ]
     .filter((l): l is string => l !== null)
     .join("\n");
-  const html =
+  const conteudo =
     `<p><strong>O que aconteceu</strong> em ${escaparHtml(quando)}:</p><ul>` +
     motivos.map((m) => `<li>${escaparHtml(m)}</li>`).join("") +
     `</ul><p><strong>O que fazer:</strong> ${escaparHtml(oQueFazer)}</p>` +
     (link ? `<p><a href="${escaparHtml(link)}">Abrir a execução no GitHub</a></p>` : "") +
     `<p><a href="${escaparHtml(LINK_RESTAURACAO)}">Passo a passo de restauração</a></p>` +
     `<p>O cartão “Backup e recuperação” do /admin mostra o mesmo aviso.</p>`;
-  return { assunto, texto, html };
+  // E1416 (15/12): o alarme vai direto ao Resend pela Action, fora do sendEmail — por isso entra na casca aqui.
+  return { assunto, texto, html: layoutEmail(conteudo, { siteUrl: SITE_URL }) };
 }

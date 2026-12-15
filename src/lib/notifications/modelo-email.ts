@@ -156,6 +156,15 @@ export function layoutEmail(
   </body></html>`;
 }
 
+/**
+ * E1416, cura de 15/12: a casca ÚNICA de todo e-mail que sai. HTML que já vem no Modelo 1 (layoutEmail, a marca
+ * <!--vn:conteudo-->) passa igual; fragmento solto (o aviso de entrada nova, a mensagem final de apagar conta, avisos
+ * internos) entra na mesma layoutEmail — sem variante por tipo e sem segunda casca.
+ */
+export function comCascaUnica(html: string, siteUrl: string): string {
+  return html.includes("<!--vn:conteudo-->") ? html : layoutEmail(html, { siteUrl });
+}
+
 /** Rodapé do texto puro (mesmos links do HTML). */
 export function rodapeTexto(siteUrl: string): string {
   return [
