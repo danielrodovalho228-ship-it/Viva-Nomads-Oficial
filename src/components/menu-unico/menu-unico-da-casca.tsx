@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
 import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
-import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
+import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, itemAtualDoMenu, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
 import { salvarModo } from "@/lib/salvar-modo";
 import { versaoMostrada } from "@/lib/menu-unico/versao";
 import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
@@ -137,13 +137,16 @@ export function MenuUnicoDaCasca({
         sino={<SinoAvisos px="faixa" naFaixa />}
         perfil={FAIXA.foto}
         aberto={aberto}
-        onAbrir={() => setAberto(true)}
+        onAbrir={() => {
+          setGrupo(itemAtualDoMenu(menu, pathname)?.grupo ?? grupo);
+          setAberto(true);
+        }}
         abrirRef={abrir}
         abas={abas}
         semBusca={semBusca}
         className={className}
       />
-      <PainelMenuUnico pessoa={pessoa} menu={{ ...menu, versao }} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} />
+      <PainelMenuUnico pessoa={pessoa} menu={{ ...menu, versao }} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} atual={pathname} />
     </>
   );
 }

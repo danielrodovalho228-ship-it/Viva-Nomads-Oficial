@@ -81,6 +81,8 @@ import { registrarEvento, registrarEventoUmaVez } from "@/lib/eventos/registrar"
 import { TERMO_IA_VERSAO, camposDaIa, precisaAceitarTermo } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
 import { meuPerfilDonoCompleto } from "@/lib/data/perfil-dono-actions";
+import { portasDoMeuRascunho } from "@/lib/data/portas-rascunho-actions";
+import type { PortasDoServidor } from "@/lib/anuncio/portas-do-servidor";
 import { miniaturaBase64 } from "@/lib/fotos/miniatura";
 import {
   FOTOS_LADO_MAX_PX,
@@ -316,6 +318,9 @@ export default function NewPropertyPage() {
   // Revisão × porta do perfil (Gerente, 13/12): o perfil de proprietário (nome e telefone) segura o publicar no
   // servidor (F45). Lido ao abrir; null = não se sabe (não trava a tela; o servidor decide).
   const [perfilDonoOk, setPerfilDonoOk] = useState<boolean | null>(null);
+  // Passo 10 × portas do servidor (Pista 3, 15/12): matrícula obrigatória, caução em atraso e foto repetida, dos mesmos
+  // fatos da barreira do Publicar (o molde do editor, #4793). Lidas para o imóvel aberto, de novo a cada passo.
+  const [portasServidor, setPortasServidor] = useState<PortasDoServidor>({});
   useEffect(() => {
     let vivo = true;
     meuPerfilDonoCompleto()
@@ -601,6 +606,7 @@ export default function NewPropertyPage() {
         chacaraFaltam: ehChacara(propertyType) ? faltaChacara({ acesso: chacara.acesso, internet: chacara.internet, pontoMarcado: !!chacara.ponto || chacaraPontoGravado }) : undefined,
         // E102-B: "Não tem internet" barra pelo padrão mínimo (e a velocidade nem é pedida).
         semInternet: semInternet || undefined,
+        ...portasServidor,
       },
       { publicado: !!editingId },
     ),
@@ -756,6 +762,20 @@ export default function NewPropertyPage() {
   }, [editId]);
 
   const imovelId = editId ?? draftParam ?? draftServerId;
+  // As portas do servidor mudam fora desta tela (a matrícula enviada no Passo 9, a caução regularizada): relidas a cada
+  // passo, para o Passo 10 contar o estado de agora. Sem imóvel gravado ainda, nenhuma porta (o servidor decide).
+  useEffect(() => {
+    if (!imovelId) return;
+    let vivo = true;
+    portasDoMeuRascunho(imovelId)
+      .then((portas) => {
+        if (vivo) setPortasServidor(portas);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [imovelId, step]);
 
   // E1328 (etapa D, Passo 2 — regra W-1): as sugestões das fotos moram no Passo 2 (é lá que analisam). No Passo 5, o
   // nível (itens com sugestão à espera) e as comodidades achadas vêm da lista gravada, sem análise nova.

@@ -26,6 +26,7 @@ import { EXPLICACAO_SOBRE, SOBRE_MAX } from "@/lib/vistoria/vitrine-avaliadores"
 import { CRITERIOS_PUBLICOS, DIAS_DIREITO_DE_RESPOSTA } from "@/lib/vistoria/escolha";
 import { PRAZO_LAUDO_MAX_DIAS_UTEIS, PRAZO_RESPOSTA_MAX_HORAS, PRAZO_RESPOSTA_PADRAO_HORAS } from "@/lib/vistoria/prazos";
 import { MSG_SO_CNPJ } from "@/lib/parceiros/regras";
+import { VoltarDoCredenciamento } from "@/components/avaliadores/voltar-do-credenciamento";
 import { NotaDiasUteis } from "@/components/ui/nota-dias-uteis";
 import { RESPOSTA_DO_AVALIADOR, STATUS_PEDIDO } from "@/lib/vistoria/rotulos-do-pedido";
 import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
@@ -53,6 +54,9 @@ type Pedido = { id: string; property_id: string; cidade: string; porte: Porte; v
  * e a agenda — para responder (contador das 24 h), visitas (as da semana marcadas) e o histórico de recusas e ausências.
  * O avaliador nunca é contratado direto: não há catálogo nem orçamento aqui.
  */
+/** E1372 D6: fora do estado do mockup (já com credenciamento), o Voltar tem o visual de sempre, o da casca (VoltarPainel). */
+const VOLTAR_DA_CASCA = "mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline";
+
 export default async function AvaliacaoParceiroPage() {
   const supabase = await createClient();
   const admin = createAdminClient();
@@ -86,6 +90,7 @@ export default async function AvaliacaoParceiroPage() {
       <>
         {/* E1372: o pedido IDÊNTICO ao mockup aprovado. Uma só árvore, na ordem do telemóvel (topo → passos → pendência → pedido);
             no computador, a pendência sobe para logo depois do topo e os passos e o pedido ficam lado a lado. */}
+        <VoltarDoCredenciamento className={EST.voltar} />
         <h1 className={EST.titulo}>Avaliação de imóveis</h1>
         <p className={EST.subtitulo}>{`Credenciamento de avaliador: ${ESCOLHA_E_TERMOS_AO_AVALIADOR}`}</p>
         <div className={EST.grade}>
@@ -248,6 +253,7 @@ export default async function AvaliacaoParceiroPage() {
 
   return (
     <div className="space-y-6">
+      <VoltarDoCredenciamento className={VOLTAR_DA_CASCA} />
       {comPainel ? (
         <PainelAvaliador nome={nome} fotoUrl={foto} resumo={resumoDoPainel(lista, paraResponder.length, agora)} estadoCredenciamento={ESTADO_CREDENCIAMENTO[cred.status as StatusCredenciamento]} />
       ) : (

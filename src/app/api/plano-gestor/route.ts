@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/notifications/email";
 import { consumirLimite, ipHash, HORA } from "@/lib/limites";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { SITE_URL, SUPORTE_EMAIL } from "@/lib/site";
+import { layoutEmail } from "@/lib/notifications/modelo-email";
 import { CARTEIRAS_MINIMO_IMOVEIS } from "@/config/planos";
 import { escaparHtml, validarLeadGestor } from "@/lib/cobranca/plano-gestor-lead";
 import { HREF_FALE_COM_A_VIVA_GERAL, planoGestorPublico } from "@/config/plano-gestor-publico";
@@ -41,7 +42,11 @@ export async function POST(request: Request) {
     interno: true,
     to: process.env.EMPRESAS_LEAD_EMAIL ?? SUPORTE_EMAIL,
     subject: `Contato — carteira (${CARTEIRAS_MINIMO_IMOVEIS}+ imóveis ou administradora)`,
-    html: `<h2>Novo pedido de contato sobre carteiras</h2><p>${campos.map(([k, x]) => `${escaparHtml(k)}: ${escaparHtml(x)}`).join("<br>")}</p>`,
+    // E1416 (Dúvida 3 do #4715): o aviso à equipa na moldura nova; o conteúdo não muda.
+    html: layoutEmail(
+      `<h2>Novo pedido de contato sobre carteiras</h2><p>${campos.map(([k, x]) => `${escaparHtml(k)}: ${escaparHtml(x)}`).join("<br>")}</p>`,
+      { siteUrl: SITE_URL },
+    ),
     text: campos.map(([k, x]) => `${k}: ${x}`).join("\n"),
   });
   return NextResponse.json({ ok: true, delivered: !r.demo });

@@ -100,7 +100,7 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     }
   });
 
-  test("2. Conta: cada destino com um nome só (barra de baixo, Conta no ≡, menu lateral e cartões)", async ({ browser }) => {
+  test("2. Conta: cada destino com um nome só (barra de baixo, Conta no ≡, títulos das telas e cartões)", async ({ browser }) => {
     // E85 resolvido pelo E176 (D2): o avatar virou atalho curto (Minha conta · Modo · Ajuda · Sair) e não espelha mais a
     // Conta — "Pagamentos" tem um nome só.
     const nomes = new Map<string, Set<string>>();
@@ -126,8 +126,15 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     // /dashboard de antes; a ajuda do ≡ agora é "Fale com a Viva", fora do /dashboard, e não entrava na conta).
     somar(await links(page, '[data-testid="mu-filhos-conta"]'), "Conta no ≡");
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("conta-menu-lateral")).toBeVisible({ timeout: 20_000 });
-    somar(await links(page, '[data-testid="conta-menu-lateral"]'), "menu lateral da Conta");
+    // Asserção alterada (cura da casca da Conta, SEQ-1): antes, juntavam-se também os links do menu lateral da Conta. O
+    // menu lateral saiu (nenhum, nesta tela da casca): juntam-se os títulos das telas do grupo Conta do ≡, cada um no seu
+    // endereço, para o mesmo destino ter o mesmo nome no menu e no título (o ponto 2 da cura).
+    await expect(page.locator("[data-conta-casca]")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("conta-menu-lateral")).toHaveCount(0);
+    for (const href of ["/dashboard/conta/taxas-e-pagamentos", "/dashboard/conta/documentos-e-verificacao", "/dashboard/conta/dados-fiscais", "/dashboard/notificacoes"]) {
+      await page.goto(href, { waitUntil: "domcontentloaded" });
+      somar([[href, await page.getByTestId("conta-h1").innerText({ timeout: 30_000 })]], "título da tela");
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("conta-menu")).toBeVisible({ timeout: 30_000 });

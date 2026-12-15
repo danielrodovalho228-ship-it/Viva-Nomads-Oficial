@@ -173,4 +173,27 @@ test.describe("T2470 — E1458: o Pix do morador @E1458 @chave-build", () => {
     await expect(p.getByTestId("pix-escolher")).toHaveCount(0);
     await p.context().close();
   });
+
+  test("4. a entrada: na estadia à espera do 1º pagamento, o morador chega ao Pix; o proprietário não vê a ação", async ({ browser }) => {
+    // Defeito 2 da prova ao vivo do Gerente (15/12): nenhuma superfície levava ao Pix. Um contrato limpo, sem pagamento.
+    const contrato4 = await novoContrato();
+    try {
+      const m = await entrar(browser, morador.email, senha);
+      await m.goto(`/dashboard/estadia/${contrato4}`, { waitUntil: "domcontentloaded" });
+      const acao = m.getByTestId("checklist-primeiro_pagamento-acao");
+      await expect(acao).toHaveText("Pagar com o Pix", { timeout: 20_000 });
+      await expect(acao).toHaveAttribute("href", `/dashboard/estadia/${contrato4}/pagar`);
+      await acao.click();
+      await expect(m.getByTestId("pix-escolher").or(m.getByTestId("pix-codigo"))).toBeVisible({ timeout: 20_000 });
+      await m.context().close();
+
+      const d = await entrar(browser, dono.email, senha);
+      await d.goto(`/dashboard/estadia/${contrato4}`, { waitUntil: "domcontentloaded" });
+      await expect(d.getByTestId("checklist-primeiro_pagamento")).toBeVisible({ timeout: 20_000 });
+      await expect(d.getByText("Pagar com o Pix")).toHaveCount(0);
+      await d.context().close();
+    } finally {
+      await adm().from("contratos").delete().eq("id", contrato4);
+    }
+  });
 });

@@ -37,6 +37,8 @@ import { avisarPendenciaConforto } from "@/lib/conforto/avisos";
 import { ERRO_SAIDA_NAO_ABERTA, STATUS_DAS_CHAVES, validarDataDasChaves } from "@/lib/estadia/chaves";
 import { estadoItemValido } from "@/lib/estadia/roteiro-conferencia";
 import { hojeEmBrasilia } from "@/lib/datas-brasilia";
+import { decidirRespostaItem, ladoQueCaptura, regimeDaConferencia, type DecisaoItem, type RegimeConferencia } from "@/lib/conferencia";
+import type { RespostaGravada } from "@/lib/estadia/conferencia-item-a-item";
 
 /*
   Vistoria de entrada e de saída (ordem 404cd213, item 1). Toda escrita passa por aqui,
@@ -147,12 +149,14 @@ export async function registrarItemConferencia(input: {
   if (await estaFechada(admin, input.contratoId, input.tipo)) return erro(ERRO_FECHADA);
   // E1238 (ORDEM-DUET 1269): a conferência nasce aqui (ou já existia), sem prazo — o prazo congela no momento da entrada.
   const { data: conf } = await abrirConferencia(admin, { contratoId: input.contratoId, tipo: input.tipo, abertaPor: ctx.uid })
-    .select("id")
+    .select("id, regime")
     .maybeSingle();
-  const confId =
-    conf?.id ??
-    (await admin.from("conferencias").select("id").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle()).data?.id;
+  const confRow = conf ?? (await admin.from("conferencias").select("id, regime").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle()).data;
+  const confId = confRow?.id;
   if (!confId) return erro("Não foi possível abrir a vistoria. Tente de novo.");
+  // Check-in, tela 5 (Pista 3, mordida do #4812): no item a item só o lado que captura regista; o item do lado que confere
+  // não teria quem o respondesse (a 0421 recusa) e entraria no fecho sem resposta possível.
+  if (regimeDaConferencia(confRow) === "item_a_item" && ctx.parte !== ladoQueCaptura(input.tipo)) return erro(ERRO_SO_QUEM_CAPTURA);
 
   const { data: respostas } = await admin.from("conferencia_respostas").select("parte, decisao, motivo").eq("conferencia_id", confId);
   if (!podeEditarItens((respostas ?? []) as RespostaConferencia[], ctx.parte)) return erro("Você já respondeu esta vistoria e ela não pode mais ser alterada.");
@@ -248,16 +252,18 @@ export async function responderConferencia(input: {
   const admin = createAdminClient()!;
   if (await estaFechada(admin, input.contratoId, input.tipo)) return erro(ERRO_FECHADA);
   const encerrada = janelaEncerrada(input.tipo, ctx.entrada, new Date(), ctx.gravado[input.tipo]);
-  let { data: conf } = await admin.from("conferencias").select("id").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle();
+  let { data: conf } = await admin.from("conferencias").select("id, regime").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle();
   if (!conf) {
     // Sem conferência = a outra parte não registrou nada. Com o prazo da entrada encerrado, responde mesmo assim.
     if (!encerrada) return erro(ERRO_ANTES_DA_OUTRA_PARTE);
     // E1238 (ORDEM-DUET 1269): a conferência nasce sem prazo; o prazo congela no momento da entrada.
     await abrirConferencia(admin, { contratoId: input.contratoId, tipo: input.tipo, abertaPor: ctx.uid });
-    ({ data: conf } = await admin.from("conferencias").select("id").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle());
+    ({ data: conf } = await admin.from("conferencias").select("id, regime").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle());
     if (!conf) return erro("Não foi possível abrir a vistoria. Tente de novo.");
   }
 
+  // Check-in, tela 5 (0421): a conferência item a item não recebe a resposta ao registo inteiro (os regimes não se misturam).
+  if (regimeDaConferencia(conf) === "item_a_item") return erro(ERRO_JA_ITEM_A_ITEM);
   const [{ data: respostas }, { data: itens }] = await Promise.all([
     admin.from("conferencia_respostas").select("parte, decisao, motivo").eq("conferencia_id", conf.id),
     admin.from("conferencia_itens").select("parte").eq("conferencia_id", conf.id),
@@ -286,9 +292,124 @@ export async function responderConferencia(input: {
   return { ok: true, resposta: { parte: ctx.parte, decisao: input.decisao, motivo: d.motivo, decididoEm: new Date().toISOString() } };
 }
 
+/*
+  Check-in, tela 5 (ordem do Gerente de 15/12/2026) — a conferência ITEM A ITEM. A tabela, a coluna conferencias.regime
+  e as regras do banco são da migração 0421 (Code 2, #4810; funde antes desta tela):
+    conferencia_item_respostas (conferencia_id, item_id UNIQUE, parte, autor_id, decisao 'confere'|'contesta',
+    motivo, foto_path, decidido_em) — uma resposta por item, só do lado confirmador, imutável.
+  A regra de cada resposta é decidirRespostaItem (lib/conferencia.ts), que o banco repete; o que a tela mostra está em
+  lib/estadia/conferencia-item-a-item.ts.
+*/
+const TABELA_AUSENTE_ITEM = "42P01";
+const ERRO_SO_QUEM_CAPTURA = "Nesta vistoria, quem registra os itens é a outra parte. Você confere cada item, um a um.";
+const ERRO_JA_ITEM_A_ITEM = "Esta vistoria é conferida item a item: responda em cada item.";
+const ERRO_ITEM_A_ITEM_INDISPONIVEL = "A resposta item a item desta vistoria ainda não está disponível. Tente de novo mais tarde.";
+
+export type RespostasDosItens = { disponivel: true; respostas: (RespostaGravada & { fotoUrl: string | null })[] } | { disponivel: false };
+
+/** As respostas por item das conferências do contrato, pelo RLS (as partes e a equipe). Sem a tabela: indisponível. */
+export async function respostasDosItens(contratoId: string, conferenciaIds: string[]): Promise<RespostasDosItens> {
+  const supabase = await createClient();
+  if (!supabase || !UUID_RE.test(contratoId)) return { disponivel: false };
+  if (!conferenciaIds.length) return { disponivel: true, respostas: [] };
+  const { data, error } = await supabase
+    .from("conferencia_item_respostas")
+    .select("item_id, parte, decisao, motivo, foto_path, decidido_em")
+    .in("conferencia_id", conferenciaIds)
+    .order("decidido_em");
+  if (error) return { disponivel: false };
+  const ctx = await parteDoContrato(contratoId);
+  const uidAtual = ctx?.uid ?? null;
+  const linhas = (data ?? []) as { item_id: string; parte: ParteConferencia; decisao: DecisaoItem; motivo: string | null; foto_path: string | null; decidido_em: string }[];
+  return {
+    disponivel: true,
+    respostas: await Promise.all(
+      linhas.map(async (r) => ({
+        itemId: r.item_id,
+        parte: r.parte,
+        decisao: r.decisao,
+        motivo: r.motivo,
+        fotoPath: r.foto_path,
+        decididoEm: r.decidido_em,
+        fotoUrl: await linkProtegidoDe(r.foto_path, uidAtual),
+      })),
+    ),
+  };
+}
+
+/**
+ * Responde UM item: "confere" ou "contesta" (com motivo e, se quiser, a foto já enviada por enviarFotoConferencia).
+ * Só a parte que confere, uma vez por item, dentro do prazo de hoje, na conferência aberta e no regime item a item.
+ */
+export async function responderItemConferencia(input: {
+  contratoId: string;
+  tipo: TipoConferencia;
+  itemId: string;
+  decisao: DecisaoItem;
+  motivo?: string;
+  fotoPath?: string | null;
+}): Promise<{ ok: true; resposta: RespostaGravada } | { ok: false; error: string }> {
+  if (input.tipo !== "entrada" && input.tipo !== "saida") return { ok: false, error: "Tipo de vistoria inválido." };
+  if (input.decisao !== "confere" && input.decisao !== "contesta") return { ok: false, error: "Resposta inválida." };
+  if (!UUID_RE.test(input.itemId)) return { ok: false, error: "Item inválido." };
+  const ctx = await parteDoContrato(input.contratoId);
+  if (!ctx) return { ok: false, error: "Você não faz parte deste contrato." };
+  const admin = createAdminClient()!;
+  if (await estaFechada(admin, input.contratoId, input.tipo)) return { ok: false, error: ERRO_FECHADA };
+  const { data: conf } = await admin.from("conferencias").select("id, regime").eq("contrato_id", input.contratoId).eq("tipo", input.tipo).maybeSingle();
+  if (!conf) return { ok: false, error: "Ainda não há o que conferir nesta vistoria." };
+  const [{ data: item }, { data: jaDados, error: erroLeitura }] = await Promise.all([
+    admin.from("conferencia_itens").select("id, parte").eq("id", input.itemId).eq("conferencia_id", conf.id).maybeSingle(),
+    admin.from("conferencia_item_respostas").select("item_id, parte, decisao, motivo, foto_path, decidido_em").eq("conferencia_id", conf.id),
+  ]);
+  if (erroLeitura) return { ok: false, error: erroLeitura.code === TABELA_AUSENTE_ITEM ? ERRO_ITEM_A_ITEM_INDISPONIVEL : "Não foi possível ler a vistoria agora. Tente de novo." };
+  if (!item) return { ok: false, error: "Este item não é desta vistoria." };
+  const respostas = ((jaDados ?? []) as { item_id: string; parte: ParteConferencia; decisao: DecisaoItem; motivo: string | null; foto_path: string | null; decidido_em: string }[]).map((r) => ({
+    itemId: r.item_id,
+    parte: r.parte,
+    decisao: r.decisao,
+    motivo: r.motivo,
+    fotoPath: r.foto_path,
+    decididoEm: r.decidido_em,
+  }));
+  const d = decidirRespostaItem({
+    regime: regimeDaConferencia(conf),
+    tipo: input.tipo,
+    parte: ctx.parte,
+    item: { id: item.id as string, parte: item.parte as ParteConferencia },
+    respostasItem: respostas,
+    decisao: input.decisao,
+    motivo: input.motivo ?? "",
+    fotoPath: input.fotoPath ?? null,
+    janelaEncerrada: janelaEncerrada(input.tipo, ctx.entrada, new Date(), ctx.gravado[input.tipo]),
+  });
+  if (!d.ok) return { ok: false, error: d.erro };
+  // A foto da contestação tem de estar na pasta de quem responde (o caminho que enviarFotoConferencia devolveu).
+  if (d.fotoPath && !d.fotoPath.startsWith(`${ctx.uid}/`)) return { ok: false, error: "Foto inválida." };
+  const decididoEm = new Date().toISOString();
+  const { error } = await admin.from("conferencia_item_respostas").insert({
+    conferencia_id: conf.id,
+    item_id: input.itemId,
+    parte: ctx.parte,
+    autor_id: ctx.uid,
+    decisao: input.decisao,
+    motivo: d.motivo,
+    foto_path: d.fotoPath,
+  });
+  if (error) {
+    if (error.code === "23505") return { ok: false, error: "Este item já tem resposta e não muda mais." };
+    if (error.code === TABELA_AUSENTE_ITEM) return { ok: false, error: ERRO_ITEM_A_ITEM_INDISPONIVEL };
+    return { ok: false, error: "Não foi possível registrar sua resposta. Tente de novo." };
+  }
+  revalidatePath(`/dashboard/estadia/${input.contratoId}/conferencia/${input.tipo}/conferir`);
+  return { ok: true, resposta: { itemId: input.itemId, parte: ctx.parte, decisao: input.decisao, motivo: d.motivo, fotoPath: d.fotoPath, decididoEm } };
+}
+
 export interface ConferenciaView {
   id: string;
   tipo: TipoConferencia;
+  /** Check-in, tela 5 (0421): opcao_b (as de antes) ou item_a_item (as que abrem a partir da tela 5). */
+  regime: RegimeConferencia;
   estado: ReturnType<typeof estadoConferencia>;
   itens: { id: string; parte: ParteConferencia; comodo: string; descricao: string; fotoUrl: string | null; criadoEm: string; estado?: string | null }[];
   respostas: (RespostaConferencia & { decididoEm: string })[];
@@ -451,7 +572,7 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
   const janelaSaidaEncerrada = ctx ? janelaEncerrada("saida", ctx.entrada, new Date(), ctx.gravado.saida) : false;
   const adminNivel = createAdminClient();
   const confortoAdicionais = adminNivel ? await adicionaisDaConferencia(adminNivel, ctx?.propertyId ?? null) : [];
-  const { data: confs } = await supabase.from("conferencias").select("id, tipo, aviso_foto_em, chaves_entregues_em").eq("contrato_id", contratoId);
+  const { data: confs } = await supabase.from("conferencias").select("id, tipo, aviso_foto_em, chaves_entregues_em, regime").eq("contrato_id", contratoId);
   // E1261 PR 1: a marca da conferência de entrada decide o texto da foto e o regime (a regra pura avisoFotoNaConferencia).
   const entrada = (confs ?? []).find((c) => c.tipo === "entrada") as { aviso_foto_em?: string | null } | undefined;
   const avisoFoto = avisoFotoNaConferencia({ chaveLigada: CAUCAO_PRAZOS_ATIVA, entrada: { existe: !!entrada, marca: entrada?.aviso_foto_em ?? null }, parte: ctx?.parte ?? null });
@@ -473,6 +594,7 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
       return {
         id: c.id as string,
         tipo: c.tipo as TipoConferencia,
+        regime: regimeDaConferencia(c as { regime?: string | null }),
         estado: estadoConferencia(rs),
         itens: await Promise.all(
           (itens ?? [])

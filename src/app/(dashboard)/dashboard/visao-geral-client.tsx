@@ -48,7 +48,7 @@ import { useDashDemo, DemoBadge, useDisplayUser } from "@/lib/demo/demo-mode";
 import { useExemplos, type Exemplos } from "@/lib/demo/usar-exemplos";
 import { coverPhoto } from "@/lib/media";
 import { cn } from "@/lib/utils";
-import { juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
+import { bordaDaLinhaDecisao, destaquesDaLista, juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { ServicosPainel } from "@/components/parceiros/servicos-painel";
 import type { EstadiaNaHome } from "@/lib/data/estadia";
@@ -193,7 +193,7 @@ export function VisaoGeral({
       />
       {/* Sem decisão, o checklist de ativação vem primeiro; havendo decisão, ela vem antes (adendo de onboarding). */}
       {decisoes.length === 0 && blocos.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
-      <ListaDecisoes decisoes={decisoes} />
+      <ListaDecisoes decisoes={decisoes} destacarPrimeira />
       {decisoes.length > 0 && blocos.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
       {!demo && <ConviteFotoPerfil className="mb-6" />}
       <CartaoEstadias estadias={estadias} />
@@ -492,12 +492,18 @@ const ICONE_DECISAO: Record<TipoDecisao, React.ComponentType<{ className?: strin
  * "Hoje você tem N decisões" (Prompt 42, item 1): uma linha por decisão — ícone, a coisa concreta, o prazo quando há —
  * e a linha inteira é o link para a tela onde se decide. Nada é decidido aqui.
  */
-function ListaDecisoes({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] }) {
+/**
+ * E1500: com `destacarPrimeira`, a primeira linha (a mais urgente da fonte, já ordenada) vem destacada, com o prazo
+ * quando houver. A ordem é a da lista recebida: aqui nada se reordena.
+ */
+function ListaDecisoes({ decisoes, destacarPrimeira = false }: { decisoes: (Decisao | DecisaoDoPapel)[]; destacarPrimeira?: boolean }) {
   if (!decisoes.length) return null;
+  const destaques = destaquesDaLista(decisoes, destacarPrimeira);
   return (
     <ul className="mb-6 space-y-2" data-testid="lista-decisoes">
-      {decisoes.map((d) => {
+      {decisoes.map((d, i) => {
         const Icone = ICONE_DECISAO[d.tipo];
+        const urgente = destaques[i];
         return (
           <li key={d.id}>
             <Link
@@ -506,7 +512,11 @@ function ListaDecisoes({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
               data-tipo={d.tipo}
               data-decisao={d.id}
               data-papel={"papel" in d ? d.papel : undefined}
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-sage-200 bg-white p-4 transition-colors hover:border-sage"
+              data-urgente={urgente ? "1" : undefined}
+              className={cn(
+                "flex min-h-14 items-center gap-3 rounded-xl border bg-white p-4 transition-colors",
+                bordaDaLinhaDecisao(urgente, d.atrasada),
+              )}
             >
               <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full", d.atrasada ? "bg-red-50 text-red-700" : "bg-sage-100 text-forest")}>
                 <Icone className="h-5 w-5" aria-hidden />
@@ -545,7 +555,7 @@ function CartaoDecisao({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
       <h2 id="cartao-decisao-titulo" className="mb-3 font-title text-base font-semibold text-ink">
         {TITULO_CARTAO_DECISAO}
       </h2>
-      <ListaDecisoes decisoes={[c.primeira]} />
+      <ListaDecisoes decisoes={[c.primeira]} destacarPrimeira />
       {c.resto.length > 0 && (
         <details className="-mt-3" data-testid="inicio-decisoes-resto">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-forest">{rotuloDoResto(c.resto.length)}</summary>

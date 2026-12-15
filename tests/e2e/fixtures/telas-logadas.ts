@@ -24,7 +24,9 @@ export const TELAS_PAINEL = [
   "/dashboard/avalie-o-aplicativo", // E1427 produção: tela 16 do menu
   "/dashboard/sair", // E1427 produção: tela 18 do menu (a confirmação; abrir não sai)
   "/dashboard/conta/seguranca",
+  "/dashboard/conta/taxas-e-pagamentos", // menu, tela 10
   "/dashboard/conta/documentos-e-verificacao", // menu, tela 12
+  "/dashboard/conta/dados-fiscais", // menu, tela 13
   "/dashboard/conta/excluir",
   "/dashboard/conta/apagar", // E1349
   "/dashboard/conta/avaliacoes",
@@ -120,6 +122,7 @@ export const ROTAS_COM_PARAMETRO: Record<string, readonly string[]> = {
   "/dashboard/estadia/[contratoId]/alteracao": [],
   "/dashboard/estadia/[contratoId]/conferencia/[tipo]": [],
   "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir": [],
   "/dashboard/estadia/[contratoId]/confirmada": [],
   "/dashboard/estadia/[contratoId]/pagar": [],
   "/dashboard/estadia/[contratoId]/encerrar": [],
