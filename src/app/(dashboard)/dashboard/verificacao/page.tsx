@@ -135,9 +135,9 @@ function EstadoDaVerificacaoPainel({ id, acaoPropria }: { id: Parameters<typeof 
           </p>
           <dl className="mt-2 divide-y divide-line">
             {e.linhas.map((l) => (
-              <div key={l.rotulo} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2" data-testid="verificacao-estado-linha">
-                <dt className="text-sm text-muted">{l.rotulo}</dt>
-                <dd className="text-sm font-semibold text-ink">{l.valor}</dd>
+              <div key={l.rotulo} className="vn-rule flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2" data-testid="verificacao-estado-linha">
+                <dt className="text-muted">{l.rotulo}</dt>
+                <dd className="font-semibold text-ink">{l.valor}</dd>
               </div>
             ))}
           </dl>
@@ -157,7 +157,7 @@ function EstadoDaVerificacaoPainel({ id, acaoPropria }: { id: Parameters<typeof 
       {/* E1471 F6+, tela 18: "Como funciona", só com o que a casa garante, num cartão próprio (F6-4). */}
       <Panel data-testid="verificacao-como-funciona">
         <p className="vn-sec">Como funciona</p>
-        <p className="text-sm text-muted">{COMO_FUNCIONA_VERIFICACAO}</p>
+        <p className="vn-txt">{COMO_FUNCIONA_VERIFICACAO}</p>
       </Panel>
     </>
   );

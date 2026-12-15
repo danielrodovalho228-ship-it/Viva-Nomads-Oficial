@@ -421,6 +421,15 @@ main[data-ferramenta] .vn-cta-o {
   padding: 13px;
   margin-top: 14px;
 }
+/* Resíduos do veredito 7720626617: o .txt (14/1,55 #33523F) e o .rule (14,5 px) do mockup. */
+main[data-ferramenta] .vn-txt {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ferr-texto);
+}
+main[data-ferramenta] .vn-rule {
+  font-size: 14.5px;
+}
 main[data-ferramenta] .vn-pill {
   display: inline-block;
   border: 1.6px dashed var(--color-ferr-pilula);

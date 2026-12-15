@@ -118,7 +118,7 @@ export default async function CompararCasasPage() {
           {ganhaMais && (
             <div data-cartao className="mt-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-onde-ganha-mais">
               <p className="vn-sec">Onde ganha mais</p>
-              <p className="text-sm text-ink">{ganhaMais}</p>
+              <p className="vn-txt">{ganhaMais}</p>
               {/* F6-3: o botão do retorno da mobília dentro do cartão, em .cta.o do mockup. */}
               <Link href="/dashboard/mobilia" className="vn-cta-o">
                 Ver o retorno da mobília
