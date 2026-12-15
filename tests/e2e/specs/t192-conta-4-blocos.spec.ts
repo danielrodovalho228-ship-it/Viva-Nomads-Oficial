@@ -58,11 +58,14 @@ for (const [persona, rotulo] of [["proprietario", "dono"], ["inquilino", "inquil
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
         await expect(page.getByTestId("confianca-lista")).toHaveCount(0);
 
-        // O Perfil não repete a lista nem o cartão "Seu perfil público"; o espelho é a visão do proprietário.
+        // O Perfil não repete a lista; o espelho é a visão do proprietário.
+        // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, o cartão "Seu perfil público" não
+        // aparecia no Perfil (contagem 0); agora aparece UMA vez, no bloco "Como os outros veem você" do topo.
         await page.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
         await expect(page.locator('[data-testid="espelho-perfil"]:visible')).toHaveCount(1);
-        await expect(page.getByTestId("seu-perfil-publico")).toHaveCount(0);
+        await expect(page.getByTestId("perfil-como-te-veem").getByTestId("seu-perfil-publico")).toHaveCount(1);
+        await expect(page.getByTestId("seu-perfil-publico")).toHaveCount(1);
         await expect(page.getByTestId("confianca-lista")).toHaveCount(0);
         await semRolagemLateral(page);
 

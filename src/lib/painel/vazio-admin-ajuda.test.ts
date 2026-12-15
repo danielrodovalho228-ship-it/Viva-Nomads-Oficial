@@ -13,7 +13,8 @@ const FILA = ler("src/app/(dashboard)/admin/ajuda-publicacao/ajuda-publicacao-cl
 
 test("a fila vazia diz de onde o pedido vem e o que a equipe faz, com testid", () => {
   assert.doesNotMatch(FILA, />Nenhum pedido ainda\.</);
-  assert.match(FILA, /data-testid="ajuda-fila-vazia">Nenhum pedido de ajuda para publicar ainda\. Quando um proprietário pedir ajuda em Meus imóveis, o pedido entra aqui para a equipe montar o rascunho e enviar ao dono\./);
+  // ASSERÇÃO ALTERADA (E1488-4, Gerente 14/12: o destino /dashboard/imoveis chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  assert.match(FILA, /data-testid="ajuda-fila-vazia">Nenhum pedido de ajuda para publicar ainda\. Quando um proprietário pedir ajuda em Anúncios, o pedido entra aqui para a equipe montar o rascunho e enviar ao dono\./);
 });
 
 test("o fluxo que o texto descreve existe: o pedido nasce em Meus imóveis; estados 'em montagem' e 'com o dono'", () => {

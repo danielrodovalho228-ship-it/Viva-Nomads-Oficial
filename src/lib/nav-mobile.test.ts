@@ -23,7 +23,8 @@ import {
 const ROTULOS: Record<PapelBarra, string[]> = {
   morador: ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"],
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-  proprietario: ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"],
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  proprietario: ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"],
   parceiro: ["Início", "Pedidos", "Agenda", "Ganhos", "Mensagens"],
 };
 
@@ -120,7 +121,9 @@ test("painel /admin lista todos os itens do menu do admin como atalhos", () => {
 });
 
 test("a barra decide o papel pela regra única (admin sem barra) e desenha a barra do menu único", () => {
-  const f = readFileSync(new URL("../components/layout/mobile-tab-bar.tsx", import.meta.url), "utf8");
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12): a lista e a aba acesa passaram de mobile-tab-bar.tsx para o hook
+  // partilhado com a faixa do computador (use-barra-do-papel.ts); a regra é a mesma, lida nos dois ficheiros.
+  const f = readFileSync(new URL("../components/layout/mobile-tab-bar.tsx", import.meta.url), "utf8") + readFileSync(new URL("../components/layout/use-barra-do-papel.ts", import.meta.url), "utf8");
   assert.match(f, /papelDaBarra\(\{ admin: user\?\.role === "admin"/);
   assert.match(f, /if \(!papel \|\| tabs\.length === 0\) return null;/);
   // Asserção alterada (E1427, menu único): a barra é a das capturas aprovadas (BarraMenuUnico): a borda de cima a separa

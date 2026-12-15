@@ -113,7 +113,7 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
         await expect(async () => expect(await abas(page)).toContain("Agenda")).toPass({ timeout: 25_000 });
         await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
         // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-        await expect(async () => expect(await abas(page)).toContain("Meus imóveis")).toPass({ timeout: 25_000 });
+        await expect(async () => expect(await abas(page)).toContain("Anúncios") /* ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */).toPass({ timeout: 25_000 });
         // MENUS-5: sem contrato a aba "Estadia" não aparece; a tela do morador traz as abas do morador.
         await page.goto("/dashboard/candidaturas", { waitUntil: "domcontentloaded" });
         await expect(async () => expect(await abas(page)).toContain("Pedidos")).toPass({ timeout: 25_000 });

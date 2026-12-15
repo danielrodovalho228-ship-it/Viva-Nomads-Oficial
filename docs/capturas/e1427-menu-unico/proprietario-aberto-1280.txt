@@ -9,27 +9,17 @@ Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, 
 PM
 Paulo Mendes
 Ver perfil
-Pedidos de moradia
-Ferramentas do morador
-Ferramentas do proprietário
-Visão geral
-Todas as ferramentas
-Ganhos
-Simulador do imóvel
-Análise da carteira
-Contratos e blocos
-1
-Recibos e documentos
-Agenda e calendário
-Editar anúncio
+Início
+Minha moradia
 Meus imóveis
-Imóveis favoritos
-Buscas salvas
-Conta
+Pedidos de moradia
+Anúncios
+Editar anúncio
 Anuncie o seu imóvel
-Fale com a Viva
-Avalie o aplicativo
-Configurações
+Contratos e dinheiro
+Mensagens e Ferramentas
+Conta
+Ajuda
 Sair
 
 0.1.0

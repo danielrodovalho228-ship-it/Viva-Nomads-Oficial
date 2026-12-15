@@ -4,7 +4,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
 /*
   T1623 — E898: Avaliações abre na casca da Conta como as seções irmãs (menu lateral "Conta" com Avaliações ativo no
   computador; "‹ Conta" e o título no celular), com as abas e o conteúdo de antes. A varredura achou o mesmo desvio em
-  "Seu perfil público" (subtela do Perfil): também na casca, com Perfil ativo e "← Perfil".
+  "Seu perfil público" (subtela do Perfil): E1487 — o endereço antigo cai no Perfil da casca, bloco "Como os outros veem você".
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -64,14 +64,16 @@ test.describe("T1623 — E898: Avaliações na casca da Conta", () => {
     await p.context().close();
   });
 
-  test("varredura: 'Seu perfil público' também na casca (Perfil ativo, '← Perfil')", async ({ browser }) => {
+  // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, /perfil-publico era uma subtela da casca
+  // ("Seu perfil público", "← Perfil"); agora leva ao Perfil, na casca, com o bloco "Como os outros veem você".
+  test("varredura: o endereço antigo do perfil público cai no Perfil da casca, com o bloco 'Como os outros veem você'", async ({ browser }) => {
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto("/dashboard/conta/perfil-publico", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => new URL(p.url()).pathname, { timeout: 30_000 }).toBe("/dashboard/conta/perfil");
     await expect(p.getByTestId("conta-menu-lateral")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("conta-menu-perfil")).toHaveAttribute("aria-current", "page");
-    await expect(p.getByTestId("conta-h1")).toHaveText("Seu perfil público");
-    await expect(p.getByTestId("voltar-lista")).toHaveText("← Perfil");
+    await expect(p.getByTestId("perfil-como-te-veem").getByRole("heading", { name: "Como os outros veem você" })).toBeVisible();
     await p.context().close();
   });
 });
