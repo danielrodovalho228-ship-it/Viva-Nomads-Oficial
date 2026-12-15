@@ -2347,3 +2347,26 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **CI:** a E2E da prévia foi cancelada.
 - **CC-4c (para decisão):** as subtelas de Privacidade dizem, na faixa, "Privacidade" (`excluir`) e "Conta" (`apagar`), e nenhuma diz o seu h1.
 - **Autocrítica:** não medi as subtelas na ronda anterior.
+
+## #4811 (E1496, ícones de estado da Conta) em `38586e538`: DEFEITO, IC-1 (comentário 7742440775)
+
+- **Ecrã:** a 390 e a 1280, em bancada com os construtores reais:
+  - feito `lucide-circle-check` e pendente `lucide-circle`, 16×16, na mesma coluna;
+  - sem glifo e sem estouro.
+  - Os mockups perfil-03 e perfil-04 não desenham estes cartões.
+- **Mutantes:** U1, U2 e U4 mortos; U3 (o pendente com a cor do feito) e U5 (o ícone desalinhado na vertical) passam no unitário e na t2505.
+- **Itens:**
+  - IC-1 (bloqueia): a cor do estado não está travada;
+  - IC-2 (menor): a posição vertical do ícone não está travada;
+  - IC-3 (para decisão): o círculo vazio dos papéis pesa mais à vista do que o certo e parece uma caixa de seleção.
+
+## #4813 (E1487, seletor de modo, variante A) em `4fa568511`: DEFEITO, SM-3 (comentário 7742579760)
+
+- **O bloco `.modo` igual ao mockup A** (pílula 46, polegar 36 `#0b5136` com sombra, rótulo, dica), com duas diferenças:
+  - SM-1: o peso é 600 e não 800, pela trava da casa; para decisão;
+  - SM-2: o fundo `#fbfdfc` não entra.
+- **SM-3 (bloqueia):** "Anunciar meu imóvel" fica a 2,3 px do polegar a 390 e entra 4 px por baixo dele a 360. O MA-4 (o convite a 13,5 px) passa.
+- **SM-4 (para decisão):** "Anunciar meu imóvel" e "Anuncie o seu imóvel" aparecem juntos no painel.
+- **Fusão:** conflito com o #4806 em `menu-unico-da-casca.tsx` e `pecas.tsx`.
+- **CI:** o `lab-critico` e a E2E da prévia ainda estavam a correr.
+- **NÃO PROVADO:** as specs de laboratório pedidas.
