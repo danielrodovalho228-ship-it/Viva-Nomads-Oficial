@@ -87,7 +87,8 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       ["/dashboard/conta/taxas-e-pagamentos", /\/dashboard\/conta\/taxas-e-pagamentos/, "Taxas e pagamentos"],
       // Asserção alterada (menu, tela 12): a tela tem página própria, já não cai em Segurança e verificações.
       ["/dashboard/conta/documentos-e-verificacao", /\/dashboard\/conta\/documentos-e-verificacao/, "Documentos e verificação"],
-      ["/dashboard/conta/dados-fiscais", /\/dashboard\/conta\/dados-fiscais/, "Meus dados"],
+      // Asserção alterada (menu, tela 13): a tela tem página própria, com o nome dela (antes mostrava Meus dados).
+      ["/dashboard/conta/dados-fiscais", /\/dashboard\/conta\/dados-fiscais/, "Dados fiscais"],
     ] as const) {
       await abrirMenu(p);
       await abrirGrupo(p, "conta");

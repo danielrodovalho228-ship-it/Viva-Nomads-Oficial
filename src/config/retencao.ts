@@ -117,6 +117,7 @@ export const INVENTARIO: ItemInventario[] = [
   i("conforto_pendencias", "public.conforto_pendencias", "texto do morador e motivo da contestação", "pendência do padrão mínimo (59)", DISPUTA),
   i("conferencia_laudos", "public.conferencia_laudos", "caminho do laudo", "prova da vistoria", DISPUTA),
   i("conferencia_respostas", "public.conferencia_respostas", "motivo da contestação", "prova da vistoria", DISPUTA),
+  i("conferencia_item_respostas", "public.conferencia_item_respostas", "motivo da contestação e caminho da foto, por item (check-in, tela 5)", "prova da vistoria", DISPUTA),
   i("conferencia_correcoes", "public.conferencia_correcoes", "texto da correção", "prova da vistoria", DISPUTA),
   i("vistoria_fotos", "public.vistoria_fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria-fotos", "bucket:vistoria-fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
