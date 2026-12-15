@@ -57,7 +57,7 @@ export async function taxasDaConta(): Promise<TaxasDaConta | null> {
     dono,
     faixa: faixaDeHoje(taxa),
     taxaFalhou: !taxa,
-    recebimentos: linhaDosRecebimentos(null),
+    recebimentos: linhaDosRecebimentos(pix),
     ultima: contratos.error ? null : ultimaTaxa(linhas),
     ultimaFalhou: !!contratos.error,
   };

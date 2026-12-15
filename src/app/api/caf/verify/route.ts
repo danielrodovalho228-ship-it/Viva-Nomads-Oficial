@@ -48,6 +48,7 @@ export async function POST() {
     // Só no laboratório: o cookie de teste força uma reprovação (exercita o motivo, a nova tentativa e a fila humana).
     const reprovado = integracoesSimuladas() ? laudoReprovadoDeLaboratorio((await cookies()).get(COOKIE_LAB_CAF)?.value) : null;
     const laudo: CafResult = reprovado ? { ...laudoSimuladoTeste(), ...reprovado, light: "red" } : laudoSimuladoTeste();
+    await gravarSimulado(admin, user.id, laudo);
     const reprovacao = await depoisDaTentativa(admin, user.id, laudo, { devolverCota: false }).catch(() => null);
     return NextResponse.json({ ...laudo, reprovacao });
   }

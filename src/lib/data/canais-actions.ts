@@ -28,7 +28,7 @@ export async function getCanais(): Promise<CanaisAviso & { temCelular: boolean }
   const lidos = normalizarCanais({
     email: (data as { notif_email?: unknown } | null)?.notif_email,
     whatsapp: (data as { notif_whatsapp?: unknown } | null)?.notif_whatsapp,
-    push: undefined,
+    push: (user.user_metadata as { notif_push?: unknown } | undefined)?.notif_push,
   });
   return { ...canaisComDado(lidos, { temCelular }), temCelular };
 }
