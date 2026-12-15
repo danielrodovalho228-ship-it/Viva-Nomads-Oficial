@@ -2292,3 +2292,17 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **CC-2b (bloqueia):** a regra sobre a página inteira, sem o `header` nem o painel do menu, mais uma trava de código na `dashboard-shell` e no `layout.tsx`.
 - **CC-2c (menor):** a trava de código não segue os imports.
 - O CC-1 segue com o coordenador.
+
+## #4805 (Conta de quem não tem casa) em `7b725594a`: PRONTO (comentário 7739108553)
+
+- **Fusão:** a `main` está 6 commits à frente, sem conflito; com o #4806 (`e4c99b3ef`) também não há conflito. Na árvore main + #4806 + #4805, os 7 ficheiros de teste do PR dão 47/47 e o `tsc` sai sem erros.
+- **Telas 5 e 11**, com e sem casa, a 390 e a 1280, em bancada com os construtores reais:
+  - só o texto muda: o rodapé da tela 5 e as linhas Sugestões e Avisos por e-mail da tela 11;
+  - a forma fica como no PRONTO da varredura SEQ;
+  - sem estouro e sem texto cortado.
+- **Item 4:** o link da tela 12 aparece inteiro, em 3 linhas a 390 e 1 linha a 1280, dentro do cartão.
+- **Mutantes:**
+  - 4 apanhados: `textoParaAConta`, `notaDocumentos`, `dono={dono}` na página da tela 11 e `notaDocumentos(true)` na da tela 5;
+  - `minhasVerificacoes()` com `dono: true` à mão passa no unitário e só é apanhado pelo t2504 item 2. O t2504 correu no `lab-critico` desta cabeça (5/5 ✓), não na E2E da prévia.
+- **NÃO PROVADO:** o item 1 pede a leitura do banco de QA, que fica com o Gerente; o conteúdo real com sessão verdadeira.
+- **Para decisão:** o item 6 e o E1493.
