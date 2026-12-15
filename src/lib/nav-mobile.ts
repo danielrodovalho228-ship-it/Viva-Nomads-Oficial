@@ -191,7 +191,7 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/propostas/, "Propostas"],
   [/^\/dashboard\/ganhos/, "Ganhos"],
   [/^\/dashboard\/garantias/, "Caução"],
-  [/^\/dashboard\/recibos/, "Recibos e notas"],
+  [/^\/dashboard\/recibos/, "Recibos e documentos"],
   [/^\/dashboard\/orcamentos/, "Orçamentos"],
   [/^\/admin\/documentos/, "Documentos"],
   [/^\/admin\/atendimento/, "Atendimento"],

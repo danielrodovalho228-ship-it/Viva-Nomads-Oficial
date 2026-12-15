@@ -75,6 +75,7 @@ export const ROTAS_APP: Regra[] = [
   ramo("/dashboard/ferramentas"),
   ramo("/dashboard/simulador"),
   ramo("/dashboard/mobilia"),
+  ramo("/dashboard/comparar-casas"),
   ramo("/dashboard/roi-imovel"),
   ramo("/dashboard/tributacao"),
   ramo("/dashboard/assinatura"),

@@ -178,7 +178,8 @@ test.describe("T266 — Painel do Prompt 42", () => {
       // cartão estica na linha inteira, sem buraco).
       const porGrupo = await page.getByTestId("ferramentas-grupo").evaluateAll((gs) => gs.map((g) => g.querySelectorAll('[data-testid="ferramenta-card"]').length));
       // Asserção alterada (E1471 F2): Para decidir passa a 4 (Retorno da mobília e Impostos PF ou PJ).
-      expect(porGrupo).toEqual([4, 3]);
+      // Asserção alterada (E1471 F4): o dia a dia passa a 4 (Comparar casas).
+      expect(porGrupo).toEqual([4, 4]);
       await semRolagemLateral(page);
       await page.context().close();
     });

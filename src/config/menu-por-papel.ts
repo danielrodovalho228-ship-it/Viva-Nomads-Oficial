@@ -166,7 +166,7 @@ const PROPRIETARIO: ItemDoPapel[] = [
 // Prompt 31a: o papel de parceiro é a tabela parceiros (conta única); o item aparece quando ela existe.
 const PARCEIRO: ItemDoPapel[] = [{ id: "parceiro", rotulo: "Parceiro", icone: "parceiros", href: "/dashboard/parceiro" }];
 
-const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"], IconeMenu> = { simulador: "simulador", mobilia: "roi", impostos: "documentos", carteira: "carteira", ganhos: "dinheiro", agenda: "visitas", recibos: "documentos" };
+const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"], IconeMenu> = { simulador: "simulador", mobilia: "roi", impostos: "documentos", carteira: "carteira", ganhos: "dinheiro", agenda: "visitas", recibos: "documentos", comparar: "carteira" };
 
 const FERRAMENTAS_E_CONTA: ItemDoPapel[] = [
   {

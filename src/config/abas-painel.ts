@@ -139,7 +139,7 @@ export const ABAS_PROPRIETARIO: readonly AbaPainel[] = [
       { id: "contratos", rotulo: "Contratos", href: "/dashboard/contratos" },
       ...(GANHOS_DISPONIVEL ? [{ id: "ganhos", rotulo: "Ganhos", href: "/dashboard/ganhos" }] : []),
       { id: "caucao", rotulo: "Caução", href: "/dashboard/garantias" },
-      { id: "recibos", rotulo: "Recibos e notas", href: "/dashboard/recibos" },
+      { id: "recibos", rotulo: "Recibos e documentos", href: "/dashboard/recibos" }, // Pista 4, ronda 7: o nome da tela 7 do mockup
     ],
   },
   MENSAGENS,

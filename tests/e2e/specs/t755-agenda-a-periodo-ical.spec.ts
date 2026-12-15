@@ -62,7 +62,10 @@ test.describe("T755 — AGENDA-A: período pintado e iCal na Agenda", () => {
       await expect(p.getByTestId("agenda")).toBeVisible({ timeout: 30_000 });
       // Hoje (a entrada) já é do período; o resto da grade deste mês, do jeito que vier (o mês pode acabar hoje).
       await expect(p.getByTestId(`agenda-dia-${diaDoBloco()}`)).toHaveAttribute("data-estadia", "1");
-      await expect(p.getByTestId("agenda-exportar-escolha")).toBeVisible();
+      // ASSERÇÃO ALTERADA (E1471 F3): com um imóvel só, ele já vem escolhido — o cartão do calendário (com o aviso do
+      // link novo) aparece direto, sem a frase "escolha um imóvel".
+      await expect(p.getByTestId("exportar-calendario")).toBeVisible({ timeout: 20_000 });
+      await expect(p.getByTestId("agenda-exportar-escolha")).toHaveCount(0);
       await p.screenshot({ path: `${SAIDA}/t755-agenda-mes-${largura}.png`, fullPage: true });
 
       // No mês seguinte (o bloco vai de hoje a hoje + 59): o dia 1 e um dia do MEIO marcados; o do meio, sem entrada

@@ -51,8 +51,10 @@ test("Peça na Viva (um botão cheio) e os atalhos do mockup (mais Ganhos, cura 
   // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): o 4.º atalho, Ganhos (sempre alcançável, mesmo caminho).
   // ASSERÇÃO ALTERADA (E1471 F1): os atalhos são o conjunto da fonte única (decidir, depois o dia a dia).
   // ASSERÇÃO ALTERADA (E1471 F2): entram o Retorno da mobília e os Impostos PF ou PJ (as de decidir).
+  // ASSERÇÃO ALTERADA (E1471 F4): entra o Comparar casas (do dia a dia).
   // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4665): o rótulo dos Impostos é o do mockup e do título da tela.
-  assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.rotulo), ["Simulador do imóvel", "Retorno da mobília", "Impostos: PF ou PJ?", "Análise da carteira", "Ganhos", "Agenda", "Recibos e notas"]);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4674): Agenda e calendário e Recibos e documentos, os nomes das telas 6 e 7.
+  assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.rotulo), ["Simulador do imóvel", "Retorno da mobília", "Impostos: PF ou PJ?", "Análise da carteira", "Ganhos", "Agenda e calendário", "Recibos e documentos", "Comparar casas"]);
   const c = readFileSync("src/components/painel/inicio-dono.tsx", "utf8");
   assert.match(c, /href=\{PECA_NA_VIVA\.secundario\.href\} variant="outline"/);
   // Sem foto: nada de imagem inventada — a foto só vem de bloco.foto; no rascunho sem foto, o placeholder desenhado (E308).

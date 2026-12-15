@@ -97,7 +97,8 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto("/dashboard/contratos", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("subabas-dono").locator("a")).toHaveText(["Contratos", "Ganhos", "Caução", "Recibos e notas"], { timeout: 30_000 });
+    // ASSERÇÃO ALTERADA (Pista 4, ronda 7: a tela 7 do mockup chama-se "Recibos e documentos"; a subaba diz o nome da tela, E1421).
+    await expect(p.getByTestId("subabas-dono").locator("a")).toHaveText(["Contratos", "Ganhos", "Caução", "Recibos e documentos"], { timeout: 30_000 });
     await p.getByTestId("subaba-dono-ganhos").click();
     await expect(p).toHaveURL(/\/dashboard\/ganhos$/);
     await expect(p.getByTestId("ganhos")).toBeVisible({ timeout: 30_000 });

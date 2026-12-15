@@ -98,7 +98,9 @@ test("K5: Ganhos lê os valores do aceite — o valor mensal do contrato e a tax
   assert.equal(linhaDaTaxa(null), null);
   assert.equal(linhaDaTaxa({ valor: 0, percentual: 0.12 }), null);
   const p = fonte(GANHOS);
-  assert.match(p, /subtitle=\{SUBTITULO_GANHOS\}/);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7: na tela 5 do mockup o subtítulo diz o mês e as casas; o SUBTITULO_GANHOS fica para quando os contratos não foram lidos).
+  assert.match(p, /subtitle=\{doMes \? subtituloDoMes\(doMes\.mes, doMes\.casas\.length\) : SUBTITULO_GANHOS\}/);
+  assert.match(SUBTITULO_GANHOS, /valores do aceite/);
   assert.match(p, /data-testid="ganhos-mes"/);
   assert.match(p, /linhaDaTaxa\(l\.taxa\) && \(\s*<span[^>]*data-testid="ganhos-taxa"/);
   const c = fonte("src/lib/data/carteira.ts");
