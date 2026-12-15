@@ -1396,7 +1396,7 @@
       "specs": [
         "t2471-e1427-telas-do-fim-e-ligacoes",
         "t2473-e1427-menu-unico-uso",
-        "t2497-menu-tela-12-documentos"
+        "t2502-menu-tela-12-documentos"
       ]
     },
     "/dashboard/conta/excluir": {
