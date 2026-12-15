@@ -11,8 +11,10 @@ import { DETALHE_MATRICULA_OBRIGATORIA, ROTULO_MATRICULA_ATUALIZADA } from "../.
   property_ownership_checks (inclusive a que caiu em revisão manual — prontidao-servidor.ts). O já publicado segue sem item.
   A prova (só no job do laboratório com as chaves de build ligadas — @chave-build):
     - A: anúncio pronto pelo laboratório (criarImovelPronto) SEM matrícula → em Meus imóveis o card deixa de estar
-      "Pronto para publicar" e lista a matrícula em "Falta para publicar", com o custo;
-    - B (controle): o mesmo anúncio pronto COM uma conferência de matrícula (em_revisao) → sem a pendência e 100% pronto;
+      "Pronto para publicar": nomeia o passo dos documentos e fica abaixo de 100%;
+    - B (controle): o mesmo anúncio pronto COM uma conferência de matrícula (em_revisao) → 100% e "Pronto para publicar.".
+  Contrato do card (E1331 PR2, 05/12; E1425 tela 7, 13/12): o card nomeia o PASSO que falta e o %, nunca os itens — a lista
+  "Falta para publicar" com cada item saiu do card (a Pista 3, ronda de 15/12: era essa lista que a spec procurava).
     - C: pausado pelo dono SEM matrícula → Reativar é recusado pelo servidor (a mesma porta do Publicar), a lista do que
       falta traz a matrícula e o banco continua "paused".
   390 e 1280 px na tela; a recusa do servidor em 1280 px.
@@ -24,6 +26,8 @@ const ids: Record<string, string> = {};
 const TITULO_A = `Sem matrícula T2152 ${sufixo}`;
 const TITULO_B = `Com matrícula T2152 ${sufixo}`;
 const TITULO_C = `Pausado sem matrícula T2152 ${sufixo}`;
+// E1425: o card diz o passo pelo título exato da etapa 9 do assistente ("Documentos e confiança").
+const FALTA_DOCUMENTOS = "Falta o passo dos documentos e confiança para publicar.";
 
 test.describe("T2152 — E633: com a chave ligada, sem a matrícula atualizada o anúncio não publica @E633 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
@@ -54,7 +58,7 @@ test.describe("T2152 — E633: com a chave ligada, sem a matrícula atualizada o
   });
 
   for (const largura of [390, 1280] as const) {
-    test(`${largura} px — sem matrícula: "Falta para publicar" com a matrícula e o custo; com matrícula (controle): pronto`, async ({ browser }) => {
+    test(`${largura} px — sem matrícula: o card nomeia o passo dos documentos e fica abaixo de 100%; com matrícula (controle): pronto`, async ({ browser }) => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
@@ -64,18 +68,16 @@ test.describe("T2152 — E633: com a chave ligada, sem a matrícula atualizada o
       await expect(cardA.getByTestId("prontidao"), "o card de A mostra a prontidão").toBeVisible({ timeout: 30_000 });
       await expect(cardB.getByTestId("prontidao"), "o card de B mostra a prontidão").toBeVisible({ timeout: 30_000 });
 
-      // A: pronto pelo laboratório, mas a matrícula (obrigatória com a chave) o tira de "pronto".
+      // A: pronto pelo laboratório, mas a matrícula (obrigatória com a chave) o tira de "pronto": falta o passo dos documentos.
+      await expect(cardA.getByTestId("cartao-faltam"), "sem matrícula falta o passo dos documentos").toHaveText(FALTA_DOCUMENTOS);
       await expect(cardA.getByTestId("prontidao"), "sem matrícula não está pronto para publicar").not.toContainText("Pronto para publicar");
-      const pendA = cardA.getByTestId("falta-publicar").getByTestId("pendencia-matricula_atualizada");
-      await expect(pendA, "a matrícula é pendência obrigatória").toHaveCount(1);
-      await expect(pendA).toContainText(ROTULO_MATRICULA_ATUALIZADA);
-      await expect(pendA, "o custo é dito, sem 'opcional'").toContainText(DETALHE_MATRICULA_OBRIGATORIA);
-      await expect(pendA).not.toContainText("opcional");
+      const pctA = Number((await cardA.getByTestId("cartao-pct").innerText()).replace("%", ""));
+      expect(pctA, "sem matrícula, abaixo de 100%").toBeLessThan(100);
       await expect(cardA.getByTestId("melhorar-matricula_atualizada"), "não aparece como melhoria opcional").toHaveCount(0);
 
       // B (controle): a matrícula enviada resolve o item; o anúncio volta a estar pronto.
-      await expect(cardB.getByTestId("pendencia-matricula_atualizada"), "com matrícula, não pende").toHaveCount(0);
-      await expect(cardB.getByTestId("prontidao")).toContainText("Pronto para publicar");
+      await expect(cardB.getByTestId("cartao-faltam"), "com matrícula, pronto").toHaveText("Pronto para publicar.");
+      await expect(cardB.getByTestId("cartao-pct")).toHaveText("100%");
       await p.context().close();
     });
   }
