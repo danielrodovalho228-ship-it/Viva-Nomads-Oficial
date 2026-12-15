@@ -2462,3 +2462,12 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Mutantes:** K1 (a colisão de volta) e K2 (o `describe` com o número velho) morrem.
 - **CI:** o `lab-critico` passa com a t9603 ✓. A E2E da prévia dá ❌ em t40 e t8, que são da `main`.
 - **Fora do escopo:** o #4782 acrescenta uma `t2500`, que colide com a `t2500-0421` da `main`.
+
+### #4816 em `c20a0738e`: PRONTO de conformidade (comentário 7750470077)
+- **DU-1 curado:** o destaque e a borda vêm de funções puras travadas. Os mutantes V1, V1b, V2, V3, V4, V5 e V6 morrem; as travas dão 22/22.
+- **DU-2 curado:** a 1280, com o ponteiro por cima, o destaque mantém `#1C6B3A` (ou red-700 se atrasada). O resto passa de sage-200 a sage no hover.
+- **Ainda não funde nesta cabeça:**
+  - o `verify` está vermelho pela t2520 herdada (o ramo assenta em `e5498c4d3`, antes do #4817). A junção com a `main` dá 27/27;
+  - o `lab-critico` está vermelho por uma t2157 instável (falha e passa na repetição, fora do diff).
+  - Falta trazer a `main` e correr de novo.
+- **Segue:** DU-3 para decisão. A lista corrida no ecrã fica NÃO PROVADA.
