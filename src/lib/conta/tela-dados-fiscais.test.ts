@@ -104,7 +104,8 @@ test("DF-5: o cartão do recibo diz só o que é verdade hoje, em 'você'", () =
 test("DF-6: a página só lê; a edição fica em Meus dados; nenhum código do E1460", () => {
   assert.ok(existsSync(new URL(`../../../${PAGINA}`, import.meta.url)));
   const pag = fonteSemComentarios(ler(PAGINA));
-  assert.match(pag, /<CascaConta ativo="dados" titulo=\{TITULO_DADOS_FISCAIS\}/);
+  // Asserção alterada (cura CD-1 da Pista 4): a cabeça do mockup (cabecaDoMenu), com o subtítulo só para leitor de tela.
+  assert.match(pag, /<CascaConta ativo="dados" cabecaDoMenu titulo=\{TITULO_DADOS_FISCAIS\} subtitulo=\{LEGENDA_DADOS_FISCAIS\}>/);
   assert.match(pag, /export const dynamic = "force-dynamic"/);
   assert.match(pag, /variant="fim"/);
   assert.match(pag, /href=\{HREF_EDITAR_DADOS_FISCAIS\}/);

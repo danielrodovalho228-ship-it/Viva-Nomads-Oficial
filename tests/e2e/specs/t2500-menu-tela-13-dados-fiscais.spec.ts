@@ -54,6 +54,10 @@ test.describe("T2500 — menu tela 13: Dados fiscais", () => {
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/conta/dados-fiscais");
       await expect(p.getByRole("heading", { level: 1, name: "Dados fiscais" }).filter({ visible: true })).toBeVisible({ timeout: 20_000 });
+      // CD-1 (Pista 4): a cabeça do mockup — "← Conta" e o título de 21 px, sem subtítulo à vista.
+      await expect(p.getByTestId("conta-voltar-menu").filter({ visible: true })).toHaveText(/Conta/);
+      await expect(p.getByRole("heading", { level: 1, name: "Dados fiscais" }).filter({ visible: true })).toHaveCSS("font-size", "21px");
+      await expect(p.getByText("Os dados que saem no recibo", { exact: false })).toHaveClass(/\bsr-only\b/);
       await expect(p.getByTestId("dados-fiscais-tipo-valor")).toHaveText("Pessoa física");
       await expect(p.getByTestId("dados-fiscais-documento")).toContainText("CPF");
       await expect(p.getByTestId("dados-fiscais-documento-valor")).toHaveText(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`);
