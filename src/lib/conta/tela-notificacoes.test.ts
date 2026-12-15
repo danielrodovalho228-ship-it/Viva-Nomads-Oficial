@@ -10,8 +10,10 @@ import { CANAIS_AVISO, TIPOS_AVISO, canaisPadrao, categoriasDesligadasDe, normal
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 
 test("os três tipos e os três canais na ordem do desenho", () => {
-  assert.deepEqual(TIPOS_AVISO.map((t) => t.titulo), ["Novas mensagens", "Lembretes da estadia", "Novidades e dicas da Viva", "Sugestões e novidades"]);
-  assert.deepEqual(CANAIS_AVISO.map((c) => c.titulo), ["Avisos por e-mail", "Notificação no celular (push)", "WhatsApp"]);
+  // Asserção alterada (menu, tela 11): a ordem do mockup menu-destinos-celular — as sugestões antes das novidades e os
+  // canais no aplicativo, WhatsApp, e-mail (antes: a do perfil-06). Os nomes não mudam.
+  assert.deepEqual(TIPOS_AVISO.map((t) => t.titulo), ["Novas mensagens", "Lembretes da estadia", "Sugestões e novidades", "Novidades e dicas da Viva"]);
+  assert.deepEqual(CANAIS_AVISO.map((c) => c.titulo), ["Notificação no celular (push)", "WhatsApp", "Avisos por e-mail"]);
 });
 
 test("vocabulário: sem check-in, check-out, reserva nem viagens", () => {
@@ -34,9 +36,10 @@ test("interruptor desligado vira categoria desligada", () => {
   assert.deepEqual(categoriasDesligadasDe({ mensagens: true, lembretes: true, outros: true, sugestoes: false }), ["sugestoes"]);
 });
 
-test("a tela grava as duas preferências num só 'Salvar preferências' e não liga envio", () => {
+test("a tela grava as duas preferências num só 'Guardar' e não liga envio", () => {
   const tela = ler("src/components/account/tela-notificacoes.tsx");
-  assert.match(tela, /Salvar preferências/);
+  // Asserção alterada (menu, tela 11): o botão do mockup chama-se "Guardar" (antes "Salvar preferências").
+  assert.match(tela, /\} Guardar\s*<\/Button>/);
   assert.match(tela, /setCategoriasDesligadas\(categoriasDesligadasDe\(tipos\)\)/);
   assert.match(tela, /setCanais\(canais\)/);
   assert.doesNotMatch(tela, /window\.confirm|alert\(/);
@@ -46,5 +49,6 @@ test("a tela grava as duas preferências num só 'Salvar preferências' e não l
   assert.match(acoes, /updateUser\(\{ data: \{ notif_push: c\.push \} \}\)/);
   // E176 (parte 2): a página única de Notificações (a do sino) mostra o mockup perfil-06 na casca da Conta.
   const pagina = ler("src/app/(dashboard)/dashboard/notificacoes/page.tsx");
-  assert.match(pagina, /<CascaConta ativo="notificacoes">\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
+  // Asserção alterada (cura CD-1 da Pista 4, tela 11): a cabeça do mockup (cabecaDoMenu).
+  assert.match(pagina, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
 });
