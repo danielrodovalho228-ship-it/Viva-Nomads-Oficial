@@ -2455,3 +2455,10 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **DU-2 (menor):** no hover, `hover:border-sage` apaga a borda de destaque, incluindo a vermelha.
 - **DU-3 (decisão):** o destaque é só 1 px de cor numa lista de uma linha.
 - **NÃO PROVADO:** não há mockup (classe C); a faixa e a lista corrida não foram vistas no ecrã.
+
+### #4817 em `05cb7b880`: PRONTO (comentário 7749088906)
+- Só renomeia: a `t2520-menu-tela-10-pix-cadastra` passa a `t9603`, com 3 linhas mudadas. Não tem tela, por isso não há conformidade visual a medir.
+- **Guardas:** vermelhos na `main` `e8ff919e0` (colisão t2520 reproduzida) e 5/5 na cabeça.
+- **Mutantes:** K1 (a colisão de volta) e K2 (o `describe` com o número velho) morrem.
+- **CI:** o `lab-critico` passa com a t9603 ✓. A E2E da prévia dá ❌ em t40 e t8, que são da `main`.
+- **Fora do escopo:** o #4782 acrescenta uma `t2500`, que colide com a `t2500-0421` da `main`.
