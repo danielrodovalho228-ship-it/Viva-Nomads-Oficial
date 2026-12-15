@@ -3,10 +3,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
 /*
   E1427 — o menu único nas specs (a casca real: components/menu-unico/menu-unico-da-casca.tsx e pecas.tsx).
   Com sessão, fora do /admin, TODA tela tem a faixa curta (sino · nome da tela · foto · ≡), no celular e no computador.
-  O ≡ abre o painel pela direita. Desde o E1427 atualizado (mockups de 12/12 sobre os prints do Furnished Finder): o
-  cartão do perfil no topo, a lista plana (Pedidos de moradia, Ferramentas do morador, Ferramentas do proprietário,
-  Editar anúncio, Meus imóveis, Imóveis favoritos, Buscas salvas, Conta, Anuncie o seu imóvel, Fale com a Viva, Avalie o
-  aplicativo, Configurações, Sair) e a versão no fim. A foto leva ao Perfil e NÃO abre o menu. A barra de baixo (celular)
+  O ≡ abre o painel pela direita. Desde o E1487 (v3.1 do coordenador, 14/12): o cartão do perfil no topo (leva ao
+  Perfil, o mesmo destino da foto), o Início único, os grupos dos papéis da conta (Minha moradia, Meus imóveis, Contratos
+  e dinheiro, Mensagens e Ferramentas, Meu trabalho de avaliador), Conta e Ajuda, Sair por fim, e a versão no fim. Sem
+  ?modo= no menu: a troca de modo é o interruptor do Início (E1467). Antes (E1427 de 12/12): a lista plana com Ferramentas
+  do morador e do proprietário, cada uma com a sua "Visão geral" (/dashboard?modo=…). A foto leva ao Perfil e NÃO abre o menu. A barra de baixo (celular)
   fica só com os botões de trabalho, sem aba Conta.
   Antes (até ao E1404): o topo de abas no computador (topo-dono/abas-dono…), o avatar que abria a Conta (conta-dono…) e
   o sino com o prefixo do papel (sino-dono, sino-dono-celular…). Tudo isso saiu: as specs usam estas ajudas.
@@ -37,7 +38,7 @@ export async function abrirMenu(p: Page): Promise<Locator> {
   return painel;
 }
 
-/** Abre um grupo do painel (ferramentas-morador, ferramentas-proprietario, avaliador, conta). Um grupo de cada vez. */
+/** Abre um grupo do painel (moradia, imoveis, dinheiro, mensagens-ferramentas, avaliador, conta, ajuda). Um de cada vez. */
 export async function abrirGrupo(p: Page, grupo: string): Promise<Locator> {
   const painel = painelDoMenu(p);
   const botao = painel.getByTestId(`mu-grupo-${grupo}`);
@@ -86,9 +87,9 @@ export async function enderecosDoMenu(p: Page): Promise<string[]> {
 /** O papel ativo (a barra de baixo leva data-papel; está no DOM em todas as larguras — no computador, escondida). */
 export const barraDoPapel = (p: Page): Locator => p.locator('nav[data-testid="mu-barra"][data-papel]').first();
 
-/** Abre "Configurações" pelo menu: a tela 17 do mapa (E1427 produção), /dashboard/configuracoes. */
+/** Abre "Configurações" pelo menu: a tela 17 do mapa (E1427 produção), /dashboard/configuracoes — E1487: dentro da Conta. */
 export async function abrirConfiguracoes(p: Page): Promise<void> {
-  await irPeloMenu(p, "/dashboard/configuracoes");
+  await irPeloMenu(p, "/dashboard/configuracoes", "conta");
   await expect(p.getByTestId("tela-configuracoes")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -105,22 +106,24 @@ export async function abrirMinhaConta(p: Page): Promise<void> {
   }
 }
 
-/** As Visões gerais do menu (o mapa, telas 3 e 5): trocam o modo e abrem o Início (E1427 produção). */
-export const VISAO_GERAL = {
-  morador: { href: "/dashboard?modo=morador", grupo: "ferramentas-morador" },
-  proprietario: { href: "/dashboard?modo=proprietario", grupo: "ferramentas-proprietario" },
-} as const;
+/** E1487: o Início único do topo do menu (antes, as duas "Visão geral" com ?modo=, uma em cada grupo de ferramentas). */
+export const INICIO = { href: "/dashboard" } as const;
 
 /**
- * Troca o papel ativo. Morador e proprietário: ≡ → Ferramentas do <papel> → "Visão geral" (o modo grava e o Início abre,
- * um toque dentro do grupo). Parceiro: foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este". (O menu não
- * tem "Ver como". Antes da produção do E1427: ≡ → Configurações, que era a página da Conta, e o "Usar este" dela; agora
- * Configurações é a tela 17, sem a troca de papel, e a Visão geral de cada grupo é que troca o modo.)
+ * Troca o papel ativo. Morador e proprietário (E1487): ≡ → Início → o interruptor Morador | Proprietário do Início
+ * (E1467), que grava o modo e reabre o Início. Parceiro: foto da faixa → Perfil → Conta → "Como você usa a Viva" →
+ * "Usar este". (O menu não tem "Ver como" nem ?modo=. Antes do E1487: ≡ → Ferramentas do <papel> → "Visão geral".)
  */
 export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprietario" | "parceiro"): Promise<void> {
   if (papel !== "parceiro") {
-    const { href, grupo } = VISAO_GERAL[papel];
-    await irPeloMenu(p, href, grupo);
+    await irPeloMenu(p, INICIO.href);
+    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+    const botao = p.getByTestId(`inicio-modo-${papel}`);
+    await expect(botao).toBeVisible({ timeout: 30_000 });
+    if ((await botao.getAttribute("aria-pressed")) !== "true") {
+      await botao.click();
+      await expect(p.getByTestId(`inicio-modo-${papel}`)).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+    }
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
     return;
   }

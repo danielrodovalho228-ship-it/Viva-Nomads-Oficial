@@ -50,7 +50,8 @@ export function pessoaValida(v: string): PessoaDoEnsaio | null {
 /** O grupo que a captura do menu aberto mostra aberto (o primeiro grupo de trabalho de cada pessoa). */
 // E1427 atualizado (mockups de 12/12): o proprietário abre as Ferramentas do proprietário (captura 2 do mockup), o morador as
 // do morador (captura 3); o avaliador o seu grupo; a equipe a Conta.
-export const GRUPO_ABERTO: Record<PessoaId, string | null> = { visitante: null, morador: "ferramentas-morador", proprietario: "ferramentas-proprietario", avaliador: "avaliador", equipe: "conta" };
+// E1487 (v3.1, 14/12): os grupos novos — o proprietário abre Meus imóveis, o morador Minha moradia.
+export const GRUPO_ABERTO: Record<PessoaId, string | null> = { visitante: null, morador: "moradia", proprietario: "imoveis", avaliador: "avaliador", equipe: "conta" };
 
 export const PASTA_CAPTURAS = "docs/capturas/e1427-menu-unico";
 export const LARGURAS_CAPTURA = [

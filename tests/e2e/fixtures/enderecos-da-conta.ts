@@ -17,11 +17,18 @@ export interface EnderecoDaConta {
   /** Item marcado no menu lateral (≥ 1024 px); null = nenhum (E493: a Ajuda não está na lista da Conta). */
   menu: SecaoConta | null;
   decisao: string;
+  /**
+   * Sem sessão: o destino guardado para depois do login (t1662), quando não é `destino`. Só o servidor (proxy e
+   * next.config) redireciona antes do login; o que a PÁGINA decide (ou a âncora, que não chega ao servidor) fica fora.
+   */
+  guardado?: string;
 }
 
 export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   { rota: "/dashboard/conta/perfil", destino: "/dashboard/conta/perfil", h1: "Perfil", menu: "perfil", decisao: "A1 (CONTA-A): uma tela por seção" },
-  { rota: "/dashboard/conta/perfil-publico", destino: "/dashboard/conta/perfil-publico", h1: "Seu perfil público", menu: "perfil", decisao: "E898: subtela do Perfil, dentro da casca" },
+  // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, a subtela "Seu perfil público" (E898);
+  // agora o endereço antigo leva (no servidor) ao Perfil com o bloco "Como os outros veem você" aberto.
+  { rota: "/dashboard/conta/perfil-publico", destino: "/dashboard/conta/perfil#como-os-outros-veem", guardado: "/dashboard/conta/perfil", h1: "Perfil", menu: "perfil", decisao: "E1487: leva ao Perfil, bloco 'Como os outros veem você'" },
   { rota: "/dashboard/conta/papeis", destino: "/dashboard/conta/papeis", h1: "Como você usa a Viva", menu: "papeis", decisao: "A1 / NAV-A" },
   { rota: "/dashboard/conta/avaliacoes", destino: "/dashboard/avaliacoes?aba=recebidas", h1: "Avaliações", menu: "avaliacoes", decisao: "E679 (E85) + E798: vai para Avaliações, aba Recebidas, pelo servidor" },
   { rota: "/dashboard/conta/dados", destino: "/dashboard/conta/dados", h1: "Meus dados", menu: "dados", decisao: "A1 (mockup perfil-04)" },

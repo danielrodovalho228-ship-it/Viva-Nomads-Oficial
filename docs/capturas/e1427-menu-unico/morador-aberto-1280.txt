@@ -9,22 +9,19 @@ Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, 
 MC
 Marina Costa
 Ver perfil
-Pedidos de moradia
-Ferramentas do morador
-Visão geral
+Início
+Minha moradia
 Meus pedidos
 1
 A minha estadia
 Chamados
 As minhas verificações
-Ferramentas do proprietário
 Imóveis favoritos
 Buscas salvas
-Conta
+Mensagens e Ferramentas
 Anuncie o seu imóvel
-Fale com a Viva
-Avalie o aplicativo
-Configurações
+Conta
+Ajuda
 Sair
 
 0.1.0
