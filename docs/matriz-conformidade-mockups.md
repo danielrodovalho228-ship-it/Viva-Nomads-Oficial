@@ -2200,3 +2200,62 @@ Sem estouro, CI 4/4 verde.
 - O SHA da ordem (`8596b565f8cb…`) não existe; a cabeça real é `8596b565fef42f…`.
 - **Classe C, fora desta fusão:** o texto de apoio "Tipo" para o morador.
 - **Segue NÃO PROVADO até haver conta de teste:** o conteúdo real da tela 13.
+
+## Varredura fina da sequência do menu (telas 5, 10, 11, 12, 13 e a casca) na `main` `c4971123c`
+
+**Como foi visto:**
+- a 390 e a 1280, contra `menu-destinos-celular.html` (telas 5, 10 a 13) e `menus-laterais-celular.html`/`-desktop.html` (casca e painel);
+- as telas na rota real no demo, com a conta demo local `captura-admin`, mais bancadas só na worktree de rascunho, com os construtores reais e dados de exemplo (já apagadas);
+- sem estouro em nenhuma das 10 vistas (`scrollWidth` 390 e 1280);
+- a pílula laranja "N 1 Insight" em baixo, à esquerda, é o indicador de desenvolvimento do Next.js. Não existe no produto e não conta.
+
+**O conteúdo das cinco telas** está como nos vereditos PRONTO de cada PR, sem regressão depois das fusões:
+- tela 5: 7726623922 e anteriores;
+- tela 10: 7729065941;
+- tela 11: 7726623922;
+- tela 12: 7724189139;
+- tela 13: 7733906833.
+
+Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
+
+**Diferenças nomeadas (números locais SEQ; o Gerente numera):**
+
+| # | Onde | Mockup | Real na `main` | Natureza |
+|---|---|---|---|---|
+| SEQ-1 | Barra do topo, 390 (as 5 telas) | Logótipo à esquerda (marca 27 px `#0B5136` + "Viva Nomads" 16,5/800 `#17323F`), sem título | Sem logótipo; sino à esquerda e o título da página ao centro (16/600 `#222`) | MU-4, aberto desde o #4744 |
+| SEQ-2 | Sino, 390 e 1280 | Círculo de 34 px, borda 1,5 `#D8E2DE`, fundo branco, contador `#C2410C` | Botão de 44 px sem borda nem fundo, traço `#222` | MU-4/MU-5. O contador fica NÃO PROVADO (o demo não tem avisos por ler) |
+| SEQ-3 | Avatar, 390 e 1280 | 34 px, `#0E7C86`, iniciais brancas 12,5/800 | 32 px, fundo `#DCE9E0`, texto `#123B26`. O código diz "verde-claro do mockup", mas o mockup é azul-petróleo com letra branca | Cor e tamanho. A foto e as iniciais ficam NÃO PROVADAS: sem sessão sai a silhueta |
+| SEQ-4 | Botão do menu, 390 e 1280 | Quadrado de 38 px, raio 10, `#0B5136`, ícone branco | "☰" simples, traço `#222`, sem fundo | MU-4/MU-5 |
+| SEQ-5 | Barra do topo, 1280 | O mockup do computador: logótipo e ligações a 13 px `#5D7280`; "a barra do topo fica como está" | Logótipo oficial (marca em gradiente + "VivaNomads") ✓. Ligações "Início · Buscar · Pedidos · Mensagens · Estadia" a 14 px `#222`; mais o campo "Buscar por cidade ou bairro" (320 px), o sino, o avatar e o "☰" | MU-5. As ligações seguem a barra do celular da v3.1. Cor e tamanho diferem |
+| **SEQ-6** | **Barra lateral "CONTA", 1280 (telas 10, 12 e 13)** | Não existe no mockup | Lista os nomes antigos (Perfil, Como você usa a Viva, Avaliações, Dados, Privacidade, Segurança e verificações, Notificações, Pagamentos). Não tem as telas novas. **Marca activo o item errado, que leva a outra página:** em "Taxas e pagamentos" fica activo "Pagamentos" (→ `/dashboard/conta/pagamentos`); em "Documentos e verificação", "Segurança e verificações" (→ `/conta/seguranca`); em "Dados fiscais", "Dados" (→ `/conta/dados`). Na tela 11 o activo está certo | **Defeito de conformidade e de navegação.** O painel do menu já usa os nomes e as rotas novas; a lateral não |
+| SEQ-7 | Painel do menu | 308 px (celular) / 330 px (computador), com sombra `-8px 0 24px` | 325 px / 384 px, sem sombra (`box-shadow` vazio) | Medida e sombra |
+| SEQ-8 | Itens do painel | Itens 16,5/600 `#17323F`; subitens 15,5/500 `#17323F`; setas `#5D7280`; ícones cheios a tinta | Itens 16/600 `#222`; subitens 16/500 `#222`; setas `#3F3F3F`; ícones de traço `#222` | Cor (família do MU-9) e MU-1 (ícones), aberto |
+| SEQ-9 | "×" de fechar | `#0A5C63` | `#1C6B3A` | Cor |
+| SEQ-10 | Cartão do perfil no painel | Fundo `#F2F5F4`, borda `#DCE5E2`, raio 14; avatar de 52 px `#0E7C86`; nome 16,5/800 `#0A5C63` + "Ver perfil" | Fundo `#F2F2F2`, borda `#DDD`, raio 12; avatar de 48 px verde-claro; só "Ver perfil" | Cor e raio. O nome fica NÃO PROVADO (sem sessão) |
+| SEQ-11 | Barra de baixo, 390 | Rótulos 10,5 px `#5D7280`; o activo a `#0B5136`/800 | Os 5 itens do mockup (Início · Buscar · Pedidos · Mensagens · Estadia) ✓; rótulos 12 px `#3F3F3F`; nas telas da Conta nenhum fica activo (o mockup marca Início) | Cor e tamanho; menor |
+
+**Conforme:**
+- o grupo Conta do painel, a 390 e a 1280: "Taxas e pagamentos ↗", "Notificações ↗", "Documentos e verificação", "Dados fiscais" e "Configurações", cada um com a rota própria;
+- o "← Conta" e o "← Voltar" (13,5 `#0A5C63`);
+- os h1 a 21 px `#17323F`;
+- a barra de baixo com os 5 itens do mockup;
+- o logótipo oficial a 1280.
+
+**Por decisão, ou declarado e fora da contagem:**
+- a estrutura dos grupos do menu (v3.1 do coordenador) e a versão 0.1.0 (MU-3);
+- "você" em vez de "tu";
+- "Taxas e pagamentos" em vez de "Assinaturas e pagamentos";
+- o CD-7 (decidido);
+- **à espera de decisão:** a posição da pílula (CD-9, telas 5 e 12), as regras da casa na pílula e no interruptor (MU-7), e a lista de decisões da tela 11.
+
+**Veredito da sequência: NÃO CONFORME.**
+- **Conteúdo:** as cinco telas estão PRONTO.
+- **Bloqueia:**
+  - o **SEQ-6**, a barra lateral da Conta a 1280 com os nomes antigos e o activo errado. É defeito novo e é o único que nasce das telas desta sequência;
+  - os **SEQ-1 a SEQ-5 e SEQ-7 a SEQ-11**: a casca (barra do topo, painel e barra de baixo) continua diferente do mockup. São os MU-1, MU-4 e MU-5, abertos desde o #4744 e nunca entregues a uma pista, mais as cores do painel.
+- **Se a casca ficar fora do âmbito por decisão do Gerente, só o SEQ-6 impede o PRONTO da sequência.**
+
+**Segue NÃO PROVADO até haver conta de teste:**
+- o conteúdo real das telas 5, 10, 11, 12 e 13;
+- a foto, as iniciais e o nome no avatar e no cartão do perfil;
+- o contador do sino.
