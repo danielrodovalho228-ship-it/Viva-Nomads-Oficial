@@ -143,6 +143,11 @@ export interface EstadoChecklist {
   primeiroPagamento: boolean;
   /** E1068: o proprietário já registrou o 1º pagamento (com ou sem a confirmação do morador). */
   primeiroPagamentoRegistrado?: boolean;
+  /**
+   * Defeito 2 da prova ao vivo (15/12): o endereço do Pix do morador (E1458), só com a chave PIX_MORADOR_ATIVO ligada.
+   * Sem ele (chave desligada, o padrão) o item fica como sempre esteve.
+   */
+  pixHref?: string;
   /** "pendente" | "recebida" | "dispensada" — a Caução do 1º bloco (garantia caução); seguro-fiança = "dispensada". */
   caucao: "pendente" | "recebida" | "dispensada";
   /** E1068: a caução já foi registrada pelo proprietário e espera a confirmação do morador. */
@@ -182,6 +187,8 @@ export function checklistAntesDaEntrada(e: EstadoChecklist, papel: PapelEstadia)
       feito: e.primeiroPagamento,
       detalhe: e.primeiroPagamento ? "Registrado e confirmado." : e.primeiroPagamentoRegistrado ? aguardando("o") : "Ainda não registrado e confirmado.",
       ...acaoDeConfirmar(!!e.primeiroPagamentoRegistrado, e.primeiroPagamento),
+      // Defeito 2 (15/12): a porta para o Pix do morador — só ele, só antes de haver pagamento registrado.
+      ...(papel !== "proprietario" && e.pixHref && !e.primeiroPagamento && !e.primeiroPagamentoRegistrado ? { acao: { rotulo: "Pagar com o Pix", href: e.pixHref } } : {}),
     },
     {
       chave: "caucao",
