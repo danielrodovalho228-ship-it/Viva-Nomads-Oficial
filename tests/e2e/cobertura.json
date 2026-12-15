@@ -1583,6 +1583,14 @@
       ],
       "specs": []
     },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": []
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",
@@ -2868,6 +2876,14 @@
       "specs": [
         "t2370-f1-vistoria-guiada-capturas",
         "t2371-f1-vistoria-guiada-fidelidade"
+      ]
+    },
+    "/laboratorio/prototipos/checkin/[tela]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2475-checkin-tela5-contestacao-fidelidade"
       ]
     },
     "/modelodenegocio": {
@@ -5339,6 +5355,20 @@
         "t85-conferencia-entrada-saida",
         "t240-conferencia-provas-admin"
       ]
+    },
+    "src/lib/data/conferencia-actions.ts#responderItemConferencia": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/conferencia-actions.ts#respostasDosItens": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
     },
     "src/lib/data/conferencia-actions.ts#responderConfortoEntrada": {
       "personas": [

@@ -229,12 +229,17 @@ export type ValidacaoItem = { ok: true } | { ok: false; erro: string };
 /** Foto precisa estar na pasta de quem enviou (caminho `<uid>/arquivo`), sem sair dela. */
 const CAMINHO_FOTO = /^[0-9a-zA-Z-]+\/[0-9a-zA-Z._-]+$/;
 
+/** A foto está na pasta de quem a enviou, sem sair dela (a mesma regra do item; check-in, tela 5: a foto da contestação). */
+export function caminhoDeFotoValido(p: string): boolean {
+  return CAMINHO_FOTO.test(p) && !p.includes("..");
+}
+
 export function validarItem(i: { comodo: string; descricao: string; fotoPath: string | null }): ValidacaoItem {
   if (!i.comodo.trim()) return { ok: false, erro: "Informe o cômodo." };
   if (i.comodo.trim().length > 60) return { ok: false, erro: "O nome do cômodo deve ter até 60 caracteres." };
   if (!i.descricao.trim()) return { ok: false, erro: "Descreva o item ou o estado do cômodo." };
   if (i.descricao.trim().length > DESCRICAO_MAX) return { ok: false, erro: `A descrição deve ter até ${DESCRICAO_MAX} caracteres.` };
-  if (i.fotoPath !== null && (!CAMINHO_FOTO.test(i.fotoPath) || i.fotoPath.includes(".."))) return { ok: false, erro: "Foto inválida." };
+  if (i.fotoPath !== null && !caminhoDeFotoValido(i.fotoPath)) return { ok: false, erro: "Foto inválida." };
   return { ok: true };
 }
 
