@@ -167,6 +167,7 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/notificacoes/, "Notificações"],
   [/^\/dashboard\/conta\/ajuda/, "Ajuda e contato"],
   [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
+  [/^\/dashboard\/conta\/taxas-e-pagamentos/, "Taxas e pagamentos"], // menu, tela 10
   [/^\/dashboard\/conta\/documentos-e-verificacao/, "Documentos e verificação"], // menu, tela 12
   [/^\/dashboard\/conta/, "Conta"],
   [/^\/dashboard\/verificacoes/, "As minhas verificações"], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
