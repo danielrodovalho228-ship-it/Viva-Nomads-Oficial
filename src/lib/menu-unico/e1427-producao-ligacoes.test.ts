@@ -15,6 +15,7 @@ import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVis
 import { HREF_TAXAS_E_PAGAMENTOS, TITULO_TAXAS_E_PAGAMENTOS } from "../conta/taxas-e-pagamentos.ts";
 import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { ALIAS_SECAO, itemDaSecao, secaoDaRota } from "../conta/secoes.ts";
+import { HREF_DADOS_FISCAIS, TITULO_DADOS_FISCAIS } from "../conta/tela-dados-fiscais.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -50,7 +51,7 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
     taxasEPagamentos: "/dashboard/conta/taxas-e-pagamentos", // 10
     notificacoes: "/dashboard/notificacoes", // 11
     documentosEVerificacao: "/dashboard/conta/documentos-e-verificacao", // 12
-    dadosFiscais: "/dashboard/conta/dados-fiscais", // 13
+    dadosFiscais: "/dashboard/conta/dados-fiscais", // 13 (a página própria, menu tela 13)
     // ASSERÇÃO ALTERADA (#4691, menu tela 14, mockup menu-destinos-celular.html aprovado pelo Daniel): a entrada do Anuncie.
     anunciar: "/dashboard/anunciar", // 14
     fale: "/dashboard/fale-com-a-viva", // 15
@@ -83,7 +84,7 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
     ["Taxas e pagamentos", d.taxasEPagamentos, true], // asserção alterada (menu, tela 10): a página própria
     ["Notificações", d.notificacoes, true],
     ["Documentos e verificação", d.documentosEVerificacao, false], // asserção alterada (menu, tela 12): a página própria
-    ["Dados", d.dadosFiscais, false],
+    ["Dados fiscais", d.dadosFiscais, false], // asserção alterada (menu, tela 13): a página própria
     ["Configurações", d.configuracoes, false],
   ]);
   // E1487: Fale com a Viva e Avalie o aplicativo (telas 15 e 16) moram na Ajuda.
@@ -146,12 +147,12 @@ test("E1487: nenhuma Visão geral no menu; os endereços antigos com ?modo= aind
 // em lib/conta/taxas-e-pagamentos.test.ts). O apelido fica, para a Conta acender a Pagamentos nela.
 // Asserção alterada (menu, tela 12): a 12 saiu das lacunas — tem a página própria (conta/documentos-e-verificacao,
 // provada em lib/conta/documentos-e-verificacao.test.ts). O apelido fica, para a Conta acender a Segurança nela.
+// Asserção alterada (menu, tela 13): a 13 saiu das lacunas — tem a página própria (conta/dados-fiscais, provada em
+// lib/conta/tela-dados-fiscais.test.ts). O apelido fica, para a Conta acender Meus dados nela.
 test("as lacunas do mapa: rota do mapa, o que a mostra hoje e nenhuma página inventada das outras áreas", () => {
   assert.deepEqual(
     LACUNAS_DO_MAPA.map((l) => [l.tela, l.rota]),
-    [
-      [13, DESTINOS_DO_MAPA.dadosFiscais],
-    ],
+    [],
   );
   for (const l of LACUNAS_DO_MAPA) assert.ok(l.hoje.length > 10 && l.falta.length > 10, `lacuna ${l.tela} sem descrição`);
   // As três da Conta abrem, até a tela chegar, a seção que hoje faz o papel (o mecanismo de apelidos da Conta).
@@ -182,8 +183,8 @@ test("cada folha da Conta tem o nome da página que abre (secoes.ts)", () => {
       const secao = secaoDaRota(f.href!);
       assert.ok(secao, `${f.href}: a rota abre uma seção da Conta`);
       const s = itemDaSecao(secao);
-      // Asserção alterada (menu, telas 10 e 12): a folha que abre uma página PRÓPRIA (não a seção) leva o nome dessa página.
-      const propria = f.href === HREF_TAXAS_E_PAGAMENTOS ? TITULO_TAXAS_E_PAGAMENTOS : f.href === HREF_DOCUMENTOS_E_VERIFICACAO ? TITULO_DOCUMENTOS_E_VERIFICACAO : null;
+      // Asserção alterada (menu, telas 10, 12 e 13): a folha que abre uma página PRÓPRIA (não a seção) leva o nome dessa página.
+      const propria = f.href === HREF_TAXAS_E_PAGAMENTOS ? TITULO_TAXAS_E_PAGAMENTOS : f.href === HREF_DOCUMENTOS_E_VERIFICACAO ? TITULO_DOCUMENTOS_E_VERIFICACAO : f.href === HREF_DADOS_FISCAIS ? TITULO_DADOS_FISCAIS : null;
       assert.equal(f.rotulo, propria ?? s.rotuloMenu ?? s.rotulo, `${f.href}: o nome da página que abre`);
     }
   }

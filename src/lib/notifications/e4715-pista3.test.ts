@@ -15,15 +15,18 @@ import { linhaSocialHtml, RODAPE_OPCIONAL, type RodapeOpcional } from "./modelo-
 const SITE = "https://vivanomads.com.br";
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const INSTA = { nome: "Instagram", url: "https://www.instagram.com/vivanomads/" };
-const YOUTUBE = { nome: "YouTube", url: "https://www.youtube.com/@vivanomads" };
-const cfg = (ativo: boolean, links: { nome: string; url: string }[]): RodapeOpcional => ({ ...RODAPE_OPCIONAL, redes: { ativo, links } });
+// ASSERÇÃO ALTERADA (E1416, 15/12/2026): o YouTube passou a ter símbolo (email-youtube.png), por isso deixou de ser o
+// exemplo de "rede sem símbolo". Antes: const YOUTUBE = { nome: "YouTube", url: "https://www.youtube.com/@vivanomads" };
+// e as asserções abaixo usavam YOUTUBE e /youtube/i. Agora o exemplo é uma rede que não tem símbolo nos e-mails.
+const SEM_SIMBOLO = { nome: "TikTok", url: "https://www.tiktok.com/@exemplo" };
+const cfg = (ativo: boolean, links: { nome: string; url: string | null }[]): RodapeOpcional => ({ ...RODAPE_OPCIONAL, redes: { ativo, links } });
 
 test("linha social: rede sem símbolo não entra (nem ligação de reserva nem imagem sem arquivo)", () => {
-  const h = linhaSocialHtml(SITE, cfg(true, [INSTA, YOUTUBE]));
+  const h = linhaSocialHtml(SITE, cfg(true, [INSTA, SEM_SIMBOLO]));
   assert.match(h, /email-instagram\.png/);
-  assert.doesNotMatch(h, /youtube/i);
+  assert.doesNotMatch(h, /tiktok/i);
   assert.doesNotMatch(h, /undefined/);
-  assert.equal(linhaSocialHtml(SITE, cfg(true, [YOUTUBE])), "", "só rede sem símbolo: linha vazia");
+  assert.equal(linhaSocialHtml(SITE, cfg(true, [SEM_SIMBOLO])), "", "só rede sem símbolo: linha vazia");
 });
 
 test("linha social: redes desligadas não desenham nada, mesmo com links", () => {

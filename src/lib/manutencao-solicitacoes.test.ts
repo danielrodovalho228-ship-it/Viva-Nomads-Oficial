@@ -159,7 +159,8 @@ test("critério 5: notificações ligadas por padrão e /dashboard/notificacoes 
   const pagina = ler("app/(dashboard)/dashboard/notificacoes/page.tsx");
   // E176 (parte 2): a página única — preferências (perfil-06) na casca da Conta e os avisos embaixo.
   // Asserção alterada (cura CD-1 da Pista 4, tela 11): a cabeça do mockup (cabecaDoMenu).
-  assert.match(pagina, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
+  // Asserção alterada (prova ao vivo do Gerente, 15/12, item 3): a tela recebe também o fato único da conta (dono).
+  assert.match(pagina, /<CascaConta ativo="notificacoes" cabecaDoMenu>\s*<TelaNotificacoes inicial=\{inicial\} dono=\{dono\} \/>/);
   assert.match(pagina, /<StatCard/);
   // NAV-A: os avisos moram na barra verde (Mensagens → Notificações), não na Conta.
   assert.match(ler("config/menu-por-papel.ts"), /href: "\/dashboard\/notificacoes"/);
