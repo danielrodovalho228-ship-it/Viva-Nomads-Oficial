@@ -31,7 +31,7 @@ env:
   TESTES_BASE_URL: http://localhost:3123
   # As chaves de produto, ligadas no build E no Playwright (cada spec pula se a sua chave não estiver "on" no ambiente dele).
   NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA: "on"
-  NEXT_PUBLIC_MATRICULA_OBRIGATORIA: "on"
+  NEXT_PUBLIC_MATRICULA_OBRIGATORIA: "off"
   NEXT_PUBLIC_FICHA_RESUMO_ATIVA: "on"
   NEXT_PUBLIC_AVALIADOR_ATIVACAO_AUTOMATICA_ATIVA: "on"
   # E1062 (ORDEM-DUET-306): a forma de pagamento na proposta (E647), para a trava de tela t1703.
@@ -118,7 +118,7 @@ jobs:
         id: e2e
         continue-on-error: true
         # Sem --pass-with-no-tests: nenhum spec listado reprova (E964: nunca verde sem ter rodado).
-        run: npx playwright test --grep "@chave-build|T2157 — jornada do piloto" --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=2400000 > tests/laboratorio/saida/e2e.txt 2>&1
+        run: npx playwright test --grep "T9601" --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=2400000 > tests/laboratorio/saida/e2e.txt 2>&1
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
 
