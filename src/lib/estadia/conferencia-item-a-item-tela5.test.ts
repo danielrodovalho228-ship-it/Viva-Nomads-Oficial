@@ -275,7 +275,9 @@ test("fidelidade: as capturas do mockup refazem-se no laboratório (linhas-de-ba
   assert.match(passo, /npx playwright test t2486-checkin-tela5-capturas/);
   assert.match(passo, /GERAR_CAPTURAS_CHECKIN_TELA5: "1"/);
   assert.match(passo, /mcr\.microsoft\.com\/playwright:/, "na imagem oficial do Playwright, a mesma da prévia");
-  assert.match(wf, /if: \$\{\{ !inputs\.so_capturas_f1 && !inputs\.so_capturas_e1427 && !inputs\.so_capturas_cadastro_passo3 && !inputs\.so_capturas_checkin_tela5 \}\}/);
+  // Asserção alterada (tela 6): o passo por defeito pode ganhar mais saltos `&& !inputs.so_capturas_…` depois do da
+  // tela 5 (a tela 6 junta o seu); o da tela 5 continua obrigatório.
+  assert.match(wf, /if: \$\{\{ !inputs\.so_capturas_f1 && !inputs\.so_capturas_e1427 && !inputs\.so_capturas_cadastro_passo3 && !inputs\.so_capturas_checkin_tela5( && !inputs\.so_capturas_\w+)* \}\}/);
   assert.match(wf, /git ls-files -m -o --exclude-standard [^\n]*docs\/capturas\/checkin-tela5/, "as capturas entram na evidência");
   // A t2486 só escreve a pedido; numa corrida normal salta, e a t2475 compara com as do repositório.
   const t2486 = ler("tests/e2e/specs/t2486-checkin-tela5-capturas.spec.ts");
