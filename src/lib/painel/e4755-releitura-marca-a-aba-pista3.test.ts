@@ -24,3 +24,20 @@ test("a releitura marca a aba (hora de agora) antes de pedir a carga nova, só q
   assert.ok(marca > guarda, "a marca é escrita depois da guarda");
   assert.ok(agenda > marca, "e antes de a releitura ser agendada");
 });
+
+/*
+  Pista 3, segunda mordida do #4755 (@4490053d5a, 15/12/2026). O mutante M14 trocava `estado === "aviso"` por
+  `estado !== "aviso"` no AvisoSemLeituraInicio — a faixa de ERRO a aparecer enquanto a releitura vai a caminho (o
+  defeito que o E1425 cura) e a linha calma quando a falha continua — e nenhum teste caía (o t1745 só confere que as
+  duas linhas faltam no Início são). A trava liga cada estado à sua linha: "aviso" → faixa role=alert, o resto → calma.
+*/
+test("o estado 'aviso' pinta a faixa de erro; qualquer outro, a linha calma", () => {
+  const s = fonte();
+  assert.match(
+    s,
+    /if \(estado === "aviso"\) \{\s*return \(\s*<p role="alert" data-testid="inicio-sem-leitura"[^]*?\}\s*return \(\s*<p role="status" data-testid="inicio-relendo"/,
+    "o ramo 'aviso' devolve a faixa (role=alert) e o fim do componente devolve a linha calma (role=status)",
+  );
+  assert.equal(s.match(/data-testid="inicio-sem-leitura"/g)?.length, 1, "a faixa só tem um sítio");
+  assert.equal(s.match(/data-testid="inicio-relendo"/g)?.length, 1, "a linha calma só tem um sítio");
+});
