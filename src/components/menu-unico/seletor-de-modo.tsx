@@ -1,8 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import type { ModoDoMenu } from "@/config/menu-por-papel";
-import type { SeletorDeModo } from "@/lib/menu-unico/menu-unico";
+import { linhasDoConvite, type SeletorDeModo } from "@/lib/menu-unico/menu-unico";
 import { EST_SELETOR } from "@/lib/menu-unico/seletor-estilo";
 
 /**
@@ -113,8 +114,15 @@ export function SeletorDeModoDoMenu({
             className={`${EST_SELETOR.anunciar} ${EST_SELETOR.outra}`}
             data-testid="mu-seletor-anunciar"
           >
-            {/* Sem ícone: o nome inteiro cabe na metade da pílula a 390 (o mockup não desenha esta opção). */}
-            {seletor.anunciar.rotulo}
+            {/* Sem ícone e em duas linhas ("Anunciar" / "meu imóvel"): numa linha o nome inteiro não deixa 8 px de folga
+                ao polegar e à borda a 360 (Pista 4, SM-3). O mockup não desenha esta opção. */}
+            {/* O espaço entre as linhas (texto só de espaço num flex: não se desenha) mantém o nome inteiro para o leitor de ecrã. */}
+            {linhasDoConvite(seletor.anunciar.rotulo).map((l, i) => (
+              <Fragment key={l}>
+                {i > 0 && " "}
+                <span className="block">{l}</span>
+              </Fragment>
+            ))}
           </Link>
         )}
       </div>

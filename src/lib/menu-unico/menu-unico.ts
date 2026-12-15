@@ -384,6 +384,12 @@ export function modoDoMenu(c: ContaDoMenu): ModoDoMenu {
 /** A porta do cadastro no seletor, para a conta sem imóvel (decisão do Daniel, 15/12). */
 export const ANUNCIAR_DO_SELETOR = { rotulo: "Anunciar meu imóvel", href: "/dashboard/imoveis/novo" } as const;
 
+/** O convite em duas linhas: a primeira palavra e o resto ("Anunciar" / "meu imóvel"). */
+export function linhasDoConvite(rotulo: string): string[] {
+  const i = rotulo.indexOf(" ");
+  return i < 0 ? [rotulo] : [rotulo.slice(0, i), rotulo.slice(i + 1)];
+}
+
 /** As linhas de apoio do seletor (mockup A; a do avaliador segue o mesmo molde). */
 export const DICAS_DO_MODO: Record<ModoDoMenu, string> = {
   morador: "Vendo a Viva como quem procura onde morar.",

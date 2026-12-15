@@ -19,7 +19,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { GRUPOS_DO_MENU, PAPEL_DOS_GRUPOS, grupoNoModo, type ModoDoMenu } from "../../config/menu-por-papel.ts";
-import { ANUNCIAR_DO_SELETOR, DICAS_DO_MODO, INICIO_DO_MODO, menuUnico, modoDaVisaoGeral, seletorDeModo, type ContaDoMenu } from "./menu-unico.ts";
+import { ANUNCIAR_DO_SELETOR, DICAS_DO_MODO, INICIO_DO_MODO, linhasDoConvite, menuUnico, modoDaVisaoGeral, seletorDeModo, type ContaDoMenu } from "./menu-unico.ts";
 import { modoDoItem, rotuloDoPapelDoItem, trocaAoAbrir } from "./modo-do-item.ts";
 import { papelDaBarra } from "../nav-mobile.ts";
 import { modoDaRota } from "../papel/modo-da-rota.ts";
@@ -109,6 +109,20 @@ test("E1487-A 1b. a conta só de morador vê 'Anunciar meu imóvel', que leva ao
   const anunciar = c.slice(c.indexOf("{seletor.anunciar && ("), c.indexOf('data-testid="mu-seletor-anunciar"'));
   assert.match(anunciar, /<Link\s+href=\{seletor\.anunciar\.href\}/);
   assert.doesNotMatch(anunciar, /trocar/, "o convite não muda o modo");
+});
+
+test("E1487-A 1d. o convite cabe na metade livre da pílula: duas linhas, 11,8 px, sem enchimento lateral (Pista 4, SM-3)", () => {
+  // Numa linha, "Anunciar meu imóvel" não deixa 8 px ao polegar e à borda a 360. A folga medida é da t2512 (360 e 390).
+  assert.deepEqual(linhasDoConvite(ANUNCIAR_DO_SELETOR.rotulo), ["Anunciar", "meu imóvel"]);
+  const c = fonte("src/components/menu-unico/seletor-de-modo.tsx");
+  const link = c.slice(c.indexOf('data-testid="mu-seletor-anunciar"'), c.indexOf("</Link>"));
+  assert.match(link, /linhasDoConvite\(seletor\.anunciar\.rotulo\)\.map/, "o convite é desenhado nas duas linhas");
+  const est = fonte("src/lib/menu-unico/seletor-estilo.ts");
+  const classe = /anunciar: "([^"]+)"/.exec(est)?.[1] ?? "";
+  for (const t of ["flex-col", "flex-1", "min-w-0", "justify-center", "text-center", "text-[11.8px]"]) {
+    assert.ok(classe.split(" ").includes(t), `o convite tem ${t}`);
+  }
+  assert.doesNotMatch(classe, /(^| )p[xlr]?-/, "sem enchimento lateral: a célula fica do tamanho da do Morador");
 });
 
 test("E1487-A 1c. o seletor fica logo abaixo do cartão do perfil, com o desenho do mockup A", () => {
