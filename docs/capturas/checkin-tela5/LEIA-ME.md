@@ -16,6 +16,8 @@ Para gerar as capturas outra vez: no GitHub, Actions → "Linhas de base visuais
 t2475 corre logo contra elas. As imagens saem no artefato `linhas-de-base-<run>` e no ramo `linhas-de-base-evidencia`.
 Copiam-se para esta pasta num commit.
 
+As capturas desta pasta saíram da corrida 49593893581 (cabeça e9f2ca4a); na mesma corrida a t2475 passou a 390 e a 1280.
+
 Não se geram na máquina de quem constrói. A primeira versão destas capturas saiu de fora da imagem, e a prévia reprovou a
 t2475: 7,9% a 390 e 18 px de altura a mais a 1280, porque o texto tem outra largura no navegador da imagem.
 
