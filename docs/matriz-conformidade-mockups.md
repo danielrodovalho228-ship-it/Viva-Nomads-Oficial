@@ -2443,3 +2443,15 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - O conflito textual com o #4811 resolve-se ficando com o #4814.
 - **PP-C:** a descrição está corrigida.
 - **Segue aberto:** PP-D, para decisão.
+
+### #4816 em `c163c7ef0e`: DEFEITO DU-1 (comentário 7748479465)
+- E1500, a decisão mais urgente destacada.
+- **Fonte conforme:** a faixa, a lista corrida e o cartão do morador leem a primeira de `ordenarDecisoes`. As travas dão 19/19.
+- **Ecrã conforme**, no cartão do morador a 390 e a 1280:
+  - no prazo, borda `#1C6B3A`;
+  - atrasada, borda `red-700` e no topo;
+  - `data-urgente` numa linha só.
+- **DU-1 (bloqueia):** os mutantes V1 (todas destacadas), V2 (a atrasada sem vermelho), V3 (sem borda) e V4 (a última) sobrevivem às travas e à t2376.
+- **DU-2 (menor):** no hover, `hover:border-sage` apaga a borda de destaque, incluindo a vermelha.
+- **DU-3 (decisão):** o destaque é só 1 px de cor numa lista de uma linha.
+- **NÃO PROVADO:** não há mockup (classe C); a faixa e a lista corrida não foram vistas no ecrã.
