@@ -22,8 +22,10 @@ test("V1: os textos, e o que dizem bate com os passos da casa", () => {
 });
 
 test("V2: o painel dos passos tem o título e o Como funciona fica logo abaixo, nos dois fluxos", () => {
-  assert.match(TELA, /<Panel title=\{TITULO_SUA_VERIFICACAO\}>/);
-  assert.match(TELA, /data-testid="verificacao-como-funciona"/);
+  // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6 @345aba532, F6-4): o título do cartão em .sec do mockup (16,5/800), e
+  // "Como funciona" num cartão próprio; antes <Panel title={TITULO_SUA_VERIFICACAO}> e o Como funciona depois de um traço.
+  assert.match(TELA, /<p className="vn-sec">\{TITULO_SUA_VERIFICACAO\}<\/p>/);
+  assert.match(TELA, /<Panel data-testid="verificacao-como-funciona">/);
   // ASSERÇÃO ALTERADA (veredito DEFEITO da Pista 4 à F6, 7717579466: a tela 18 na forma do mockup, o estado em vez dos 3 passos): o painel é o do estado (EstadoDaVerificacaoPainel).
   const passos = TELA.slice(TELA.indexOf("function EstadoDaVerificacaoPainel"), TELA.indexOf("type StatusCaf"));
   assert.match(passos, /COMO_FUNCIONA_VERIFICACAO/);

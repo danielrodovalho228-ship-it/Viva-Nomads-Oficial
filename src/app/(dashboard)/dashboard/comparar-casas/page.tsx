@@ -80,15 +80,15 @@ export default async function CompararCasasPage() {
                 const b = barras[i];
                 return (
                   <li key={c.id} data-testid="comparar-casa" data-preco-justo={pj?.estado}>
-                    <Link href={`/dashboard/imoveis/${c.id}/editar`} className="text-sm font-semibold text-ink underline-offset-2 hover:underline">
+                    <Link href={`/dashboard/imoveis/${c.id}/editar`} className="vn-no underline-offset-2 hover:underline">
                       {c.title} · {c.city}
                     </Link>
                     {b.largura !== null && (
-                      <div className="mt-1 h-5 overflow-hidden rounded-lg bg-sage-200" data-testid="comparar-casa-barra">
-                        <div className={`h-full rounded-lg ${b.maior ? "bg-forest" : "bg-sage"}`} style={{ width: `${b.largura}%` }} />
+                      <div className="vn-barra-trilho mt-1" data-testid="comparar-casa-barra">
+                        <div className={b.maior ? "vn-barra-maior" : "vn-barra"} style={{ width: `${b.largura}%` }} />
                       </div>
                     )}
-                    <p className="mt-1 text-sm font-semibold tabular-nums text-ink" data-testid="comparar-casa-media">
+                    <p className="vn-valor tabular-nums text-ink" data-testid="comparar-casa-media">
                       {b.valor}
                     </p>
                     {tela.colunaPJ && pj && (
@@ -117,8 +117,12 @@ export default async function CompararCasasPage() {
           )}
           {ganhaMais && (
             <div data-cartao className="mt-4 rounded-xl border border-sage-200 bg-white p-4" data-testid="comparar-onde-ganha-mais">
-              <p className="font-title text-base font-semibold text-ink">Onde ganha mais</p>
-              <p className="mt-1 text-sm text-ink">{ganhaMais}</p>
+              <p className="vn-sec">Onde ganha mais</p>
+              <p className="text-sm text-ink">{ganhaMais}</p>
+              {/* F6-3: o botão do retorno da mobília dentro do cartão, em .cta.o do mockup. */}
+              <Link href="/dashboard/mobilia" className="vn-cta-o">
+                Ver o retorno da mobília
+              </Link>
             </div>
           )}
           {!medias && (
@@ -126,10 +130,12 @@ export default async function CompararCasasPage() {
               Não conseguimos ler os pagamentos dos seus contratos agora, então a média dos 6 meses não aparece. Tente de novo em instantes.
             </p>
           )}
-          <ButtonLink href="/dashboard/mobilia" variant="secondary" className="mt-4 w-full">
-            Ver o retorno da mobília
-          </ButtonLink>
-          <p className="mt-3 text-xs text-muted" data-testid="comparar-nota-fonte">
+          {!ganhaMais && (
+            <Link href="/dashboard/mobilia" className="vn-cta-o">
+              Ver o retorno da mobília
+            </Link>
+          )}
+          <p className="vn-note" data-testid="comparar-nota-fonte">
             {NOTA_FONTE_COMPARAR}
           </p>
         </>

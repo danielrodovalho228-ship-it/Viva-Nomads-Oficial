@@ -30,7 +30,7 @@ import { useViewMode } from "@/lib/roles";
 import { useDashDemo, DemoBadge } from "@/lib/demo/demo-mode";
 import { cn } from "@/lib/utils";
 import { comoEmBreve, type EstadoIdentidade } from "@/lib/identidade/estado";
-import { estadoDaVerificacao, type EstadoDaVerificacao } from "@/lib/identidade/estado-da-verificacao";
+import { estadoDaVerificacao } from "@/lib/identidade/estado-da-verificacao";
 import { NOTA_VERIFICACAO_TESTE, ramoVerificacao } from "@/lib/contas-de-teste";
 import { validadeDoLaudo } from "@/lib/caf/validade";
 import { FalarComAViva } from "@/components/ajuda/falar-com-a-viva";
@@ -118,12 +118,6 @@ export default function VerificationPage() {
 /** Sem estado de identidade na resposta: a conta real sem laudo (o caminho de hoje, "em breve"). */
 const IDENTIDADE_SEM_LAUDO = { estado: "em_breve", validoAte: null, vencidaEm: null, acao: null } as const;
 
-const TOM_DO_ESTADO: Record<EstadoDaVerificacao["tom"], string> = {
-  ok: "text-forest",
-  pendente: "text-amber-900",
-  sem_leitura: "text-ink",
-};
-
 /**
  * Tela 18 na forma do mockup (veredito da Pista 4 à F6): "A sua verificação" é um ESTADO — o título e as linhas
  * rótulo → valor, com uma ação só (antes, os 3 passos numerados com selos). Os valores e a ação vêm dos passos
@@ -132,35 +126,40 @@ const TOM_DO_ESTADO: Record<EstadoDaVerificacao["tom"], string> = {
 function EstadoDaVerificacaoPainel({ id, acaoPropria }: { id: Parameters<typeof estadoDaVerificacao>[0]; acaoPropria?: React.ReactNode }) {
   const e = estadoDaVerificacao(id);
   return (
-    <Panel title={TITULO_SUA_VERIFICACAO}>
-      <div data-testid="verificacao-estado" data-tom={e.tom}>
-        <p className={cn("font-title text-base font-semibold", TOM_DO_ESTADO[e.tom])}>{e.titulo}</p>
-        <dl className="mt-2 divide-y divide-line">
-          {e.linhas.map((l) => (
-            <div key={l.rotulo} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2" data-testid="verificacao-estado-linha">
-              <dt className="text-sm text-muted">{l.rotulo}</dt>
-              <dd className="text-sm font-semibold text-ink">{l.valor}</dd>
-            </div>
-          ))}
-        </dl>
-        {acaoPropria ??
-          (e.acao &&
-            (e.acao.tipo === "tentar" ? (
-              <Button variant="secondary" size="sm" className="mt-2" onClick={() => window.location.reload()} data-testid="verificacao-estado-acao">
-                {e.acao.texto}
-              </Button>
-            ) : (
-              <a href="#verificacao-acao" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid="verificacao-estado-acao">
-                {e.acao.texto}
-              </a>
-            )))}
-      </div>
-      {/* E1471 F6+, tela 18: "Como funciona", só com o que a casa garante. */}
-      <div className="mt-3 border-t border-line pt-3" data-testid="verificacao-como-funciona">
-        <p className="text-sm font-semibold text-ink">Como funciona</p>
-        <p className="mt-1 text-sm text-muted">{COMO_FUNCIONA_VERIFICACAO}</p>
-      </div>
-    </Panel>
+    <>
+      <Panel>
+        <p className="vn-sec">{TITULO_SUA_VERIFICACAO}</p>
+        <div data-testid="verificacao-estado" data-tom={e.tom}>
+          <p>
+            <span className="vn-pill" data-testid="verificacao-estado-titulo">{e.titulo}</span>
+          </p>
+          <dl className="mt-2 divide-y divide-line">
+            {e.linhas.map((l) => (
+              <div key={l.rotulo} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2" data-testid="verificacao-estado-linha">
+                <dt className="text-sm text-muted">{l.rotulo}</dt>
+                <dd className="text-sm font-semibold text-ink">{l.valor}</dd>
+              </div>
+            ))}
+          </dl>
+          {acaoPropria ??
+            (e.acao &&
+              (e.acao.tipo === "tentar" ? (
+                <Button variant="secondary" size="sm" className="mt-2" onClick={() => window.location.reload()} data-testid="verificacao-estado-acao">
+                  {e.acao.texto}
+                </Button>
+              ) : (
+                <a href="#verificacao-acao" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid="verificacao-estado-acao">
+                  {e.acao.texto}
+                </a>
+              )))}
+        </div>
+      </Panel>
+      {/* E1471 F6+, tela 18: "Como funciona", só com o que a casa garante, num cartão próprio (F6-4). */}
+      <Panel data-testid="verificacao-como-funciona">
+        <p className="vn-sec">Como funciona</p>
+        <p className="text-sm text-muted">{COMO_FUNCIONA_VERIFICACAO}</p>
+      </Panel>
+    </>
   );
 }
 
