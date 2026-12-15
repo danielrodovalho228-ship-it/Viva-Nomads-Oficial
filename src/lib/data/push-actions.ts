@@ -87,6 +87,29 @@ export async function removerTodosPushTokens(): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
+/**
+ * Segurança F1 — "Fechar as outras sessões": apaga os tokens de push do próprio usuário, MENOS o deste aparelho, antes
+ * do signOut({ scope: "others" }). Sem token deste aparelho (navegador sem push), saem todos: nenhum fica por engano.
+ */
+export async function removerPushTokensDosOutros(tokenDeste: string | null): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  if (!supabase) return { ok: true };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+
+  let q = supabase.from("push_tokens").delete().eq("user_id", user.id);
+  if (tokenDeste) q = q.neq("token", tokenDeste);
+  const { error } = await q;
+  if (error) {
+    console.error("[push] falha ao remover os tokens dos outros aparelhos:", error.message);
+    return { ok: false };
+  }
+  return { ok: true };
+}
+
 /** /admin: push de teste para os aparelhos do PRÓPRIO admin. Só admin; 5 por hora. */
 export async function enviarPushDeTeste(): Promise<{ ok: boolean; erro?: string; enviados?: number }> {
   const supabase = await createClient();

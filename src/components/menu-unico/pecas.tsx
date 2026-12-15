@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   BadgeCheck,
+  BedDouble,
   Bell,
   BriefcaseBusiness,
   Building2,
@@ -18,8 +19,10 @@ import {
   Heart,
   House,
   HousePlus,
+  LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Phone,
   Search,
   SearchCheck,
@@ -28,10 +31,12 @@ import {
   Star,
   UserRound,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FotoDoAvatar } from "@/components/ui/foto-do-avatar";
+import { Logo } from "@/components/ui/logo";
 import { rostoDoAvatar } from "@/lib/avatar";
 import { ENTRAR_VISITANTE, MENU_VISITANTE, ehExterno, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
 import { cn } from "@/lib/utils";
@@ -66,6 +71,11 @@ export const ICONES_MENU_UNICO: Record<IconeMenuUnico, React.ComponentType<{ cla
   avaliadores: BadgeCheck,
   comoFunciona: Users,
   ajuda: CircleHelp,
+  // E1487 (v3.1): o Início único e os grupos novos.
+  inicio: LayoutDashboard,
+  moradia: BedDouble,
+  dinheiro: Wallet,
+  mensagens: MessageCircle,
 };
 
 export interface Tela {
@@ -141,6 +151,8 @@ export function FaixaMenuUnico({
   onAbrir,
   irPara,
   abrirRef,
+  abas,
+  semBusca,
   className,
 }: {
   pessoa: PessoaDoMenu | null;
@@ -153,9 +165,22 @@ export function FaixaMenuUnico({
   onAbrir: () => void;
   irPara?: (t: Tela) => void;
   abrirRef?: React.Ref<HTMLButtonElement>;
+  /**
+   * E1488 (coordenador, 14/12): no computador (≥ 1024 px), com sessão, as 5 abas de trabalho do papel ativo, logo depois
+   * do logótipo — a MESMA lista da barra de baixo do celular (abas-painel.ts, pelo hook useBarraDoPapel). A faixa não
+   * escreve nenhum nome. Abaixo de 1024 px a faixa fica a v3.1 (sem abas); sem sessão, nenhuma aba.
+   */
+  abas?: readonly AbaDaBarra[];
+  /**
+   * E1489 (emenda do Daniel; precisões do coordenador): a página tem a sua busca (declarada em src/lib/busca-propria.ts).
+   * A faixa fica sem a caixa de busca e sem o ícone; as abas (a aba Buscar incluída) ficam. Abaixo de 1024 px a caixa
+   * e o ícone já não aparecem, por isso no celular nada muda.
+   */
+  semBusca?: boolean;
   className?: string;
 }) {
   const n = rotuloDoSino(avisos);
+  const comAbas = !!(pessoa && abas && abas.length > 0);
   const classeLogo = cn("pl-1 font-title text-base font-semibold text-forest", pessoa ? "hidden lg:inline" : "mr-auto");
   return (
     <header className={cn("sticky top-0 z-30 flex h-11 items-center gap-1 border-b border-line bg-white px-2 lg:h-14 lg:gap-2 lg:px-4 print:hidden", className)} data-testid="mu-faixa">
@@ -163,16 +188,48 @@ export function FaixaMenuUnico({
       {irPara ? (
         <span className={classeLogo}>Viva Nomads</span>
       ) : (
-        <Link href="/" prefetch={false} className={classeLogo} data-testid="mu-logo" data-logo>
-          Viva Nomads
-        </Link>
+        // E1484 (Daniel, 14/12): o logo oficial (símbolo e nome), e não o nome solto em texto verde.
+        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", pessoa ? "hidden lg:inline-flex" : "mr-auto")} />
       )}
-      {irPara ? (
-        <span className={CLASSE_BUSCA}>Buscar por cidade ou bairro</span>
-      ) : (
-        <Link href="/buscar" prefetch={false} className={CLASSE_BUSCA} data-testid="mu-busca">
-          Buscar por cidade ou bairro
-        </Link>
+      {pessoa && abas && abas.length > 0 && (
+        <nav aria-label="Abas de trabalho" className="ml-2 hidden h-full min-w-0 items-stretch gap-1 lg:flex xl:ml-4 xl:gap-2" data-testid="mu-faixa-abas">
+          {abas.map((a) => {
+            const contagem = rotuloDoSino(a.contagem);
+            return (
+              <Destino
+                key={a.href}
+                tela={{ rotulo: a.rotulo, href: a.href }}
+                irPara={irPara}
+                aria-label={a.descricao}
+                aria-current={a.atual ? "page" : undefined}
+                className={cn(
+                  "relative inline-flex items-center gap-1 whitespace-nowrap border-b-2 px-2 text-sm",
+                  a.atual ? "border-forest font-semibold text-forest" : "border-transparent text-ink hover:text-forest",
+                )}
+                data-testid="mu-faixa-aba"
+              >
+                {a.rotulo}
+                {contagem && <span className="grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{contagem}</span>}
+              </Destino>
+            );
+          })}
+        </nav>
+      )}
+      {!semBusca &&
+        (irPara ? (
+          <span className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA}>Buscar por cidade ou bairro</span>
+        ) : (
+          <Link href="/buscar" prefetch={false} className={comAbas ? CLASSE_BUSCA_COM_ABAS : CLASSE_BUSCA} data-testid="mu-busca">
+            Buscar por cidade ou bairro
+          </Link>
+        ))}
+      {/* E1489: sem a busca da faixa, um espaço empurra o sino, a foto e o ≡ para a direita, como a caixa fazia. */}
+      {semBusca && <span aria-hidden className="hidden flex-1 lg:block" />}
+      {comAbas && !semBusca && (
+        // E1488: entre 1024 e 1279 px a caixa de busca passa a ícone, para as 5 abas caberem sem se encavalarem.
+        <Destino tela={{ rotulo: "Buscar por cidade ou bairro", href: "/buscar" }} irPara={irPara} aria-label="Buscar por cidade ou bairro" className="ml-auto hidden size-11 place-items-center rounded-lg text-ink lg:grid xl:hidden" data-testid="mu-busca-icone">
+          <Search className="h-6 w-6" aria-hidden />
+        </Destino>
       )}
       {pessoa ? (
         <>
@@ -217,6 +274,8 @@ export function FaixaMenuUnico({
 }
 
 const CLASSE_BUSCA = "mr-auto hidden h-10 w-full max-w-sm items-center rounded-full border border-line px-4 text-sm text-muted lg:ml-4 lg:flex";
+/** E1488: com as abas na faixa, a caixa encosta à direita (antes do sino) e só aparece a partir de 1280 px (xl). */
+const CLASSE_BUSCA_COM_ABAS = "ml-auto hidden h-10 min-w-0 max-w-xs flex-1 items-center truncate rounded-full border border-line px-4 text-sm text-muted xl:flex";
 
 /** A classe do sino da faixa (a casca dá-a ao sino dos avisos, para ficar igual ao mockup). */
 export const CLASSE_SINO_FAIXA = "relative grid size-11 place-items-center rounded-lg text-ink";
@@ -452,13 +511,16 @@ export function BarraMenuUnico({
             irPara={irPara}
             aria-label={t.descricao}
             aria-current={t.atual ? "page" : undefined}
-            className={cn("relative flex min-h-12 flex-col items-center justify-center gap-1 text-xs", t.atual ? "font-semibold text-forest" : "text-muted")}
+            className={cn("relative flex min-h-12 flex-col items-center justify-start text-xs", t.atual ? "font-semibold text-forest" : "text-muted")}
             data-testid="mu-aba"
           >
             <Icone className="h-6 w-6" aria-hidden />
             {/* 12 px como no mockup (a 390 px); abaixo de 390, 11 px (regra 75: nunca menos) e, abaixo de 360, o espaçamento
-                justo — "Interessados" cabe inteiro na coluna de 64 px a 320 px (H2). */}
-            <span className="block max-w-full whitespace-nowrap max-[389px]:text-[11px] max-[359px]:tracking-tighter" data-rotulo>
+                justo — "Interessados" cabe inteiro na coluna de 64 px a 320 px (H2). E1425 (Pista 3, mordida do #4741): "Meus
+                imóveis" não cabe numa linha a 320, 360 nem 390; parte no espaço em vez de cortar (nome inteiro, t2390/t643).
+                Linha de 12 px e sem intervalo: ícone 24 + duas linhas 24 = os mesmos 48 px, a barra fica nos 61 px de
+                --altura-abas (nada fixo por cima é tapado); a aba encosta em cima para os ícones ficarem alinhados. */}
+            <span className="block max-w-full text-center text-balance leading-3 max-[389px]:text-[11px] max-[359px]:tracking-tighter" data-rotulo>
               {t.rotulo}
             </span>
             {n && <span className="absolute left-1/2 top-0 ml-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{n}</span>}

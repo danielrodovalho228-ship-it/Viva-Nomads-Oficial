@@ -1,6 +1,6 @@
 /**
  * PROP-1 — navegação do DONO no computador (mockup painel-proprietario-desktop): sem barra lateral; abas no topo
- * (Início · Anúncios · Interessados · Contratos · Mensagens), sino e "Conta ▾" à direita, e subabas num componente
+ * (Início · Anúncios · Interessados · Contratos · Mensagens; E1488, 14/12 — entre o E1425 e o E1488, "Meus imóveis"), sino e "Conta ▾" à direita, e subabas num componente
  * único. MENUS-5: as abas moram na fonte única config/abas-painel.ts (as mesmas do celular); aqui ficam os nomes que o
  * resto do código já usa.
  */

@@ -17,11 +17,18 @@ export interface EnderecoDaConta {
   /** Item marcado no menu lateral (≥ 1024 px); null = nenhum (E493: a Ajuda não está na lista da Conta). */
   menu: SecaoConta | null;
   decisao: string;
+  /**
+   * Sem sessão: o destino guardado para depois do login (t1662), quando não é `destino`. Só o servidor (proxy e
+   * next.config) redireciona antes do login; o que a PÁGINA decide (ou a âncora, que não chega ao servidor) fica fora.
+   */
+  guardado?: string;
 }
 
 export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   { rota: "/dashboard/conta/perfil", destino: "/dashboard/conta/perfil", h1: "Perfil", menu: "perfil", decisao: "A1 (CONTA-A): uma tela por seção" },
-  { rota: "/dashboard/conta/perfil-publico", destino: "/dashboard/conta/perfil-publico", h1: "Seu perfil público", menu: "perfil", decisao: "E898: subtela do Perfil, dentro da casca" },
+  // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, a subtela "Seu perfil público" (E898);
+  // agora o endereço antigo leva (no servidor) ao Perfil com o bloco "Como os outros veem você" aberto.
+  { rota: "/dashboard/conta/perfil-publico", destino: "/dashboard/conta/perfil#como-os-outros-veem", guardado: "/dashboard/conta/perfil", h1: "Perfil", menu: "perfil", decisao: "E1487: leva ao Perfil, bloco 'Como os outros veem você'" },
   { rota: "/dashboard/conta/papeis", destino: "/dashboard/conta/papeis", h1: "Como você usa a Viva", menu: "papeis", decisao: "A1 / NAV-A" },
   { rota: "/dashboard/conta/avaliacoes", destino: "/dashboard/avaliacoes?aba=recebidas", h1: "Avaliações", menu: "avaliacoes", decisao: "E679 (E85) + E798: vai para Avaliações, aba Recebidas, pelo servidor" },
   { rota: "/dashboard/conta/dados", destino: "/dashboard/conta/dados", h1: "Meus dados", menu: "dados", decisao: "A1 (mockup perfil-04)" },
@@ -34,8 +41,8 @@ export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   { rota: "/dashboard/conta/plano", destino: "/dashboard/conta/plano", h1: "Pagamentos", menu: "pagamentos", decisao: "E224: Conta › Plano mora em Pagamentos" },
   // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13, que ainda não existem em produção
   // (LACUNAS_DO_MAPA). Até chegarem, abrem a seção que faz o papel.
-  { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Pagamentos", menu: "pagamentos", decisao: "E1427 produção: tela 10 do mapa, por construir; mostra Pagamentos" },
-  { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/seguranca", h1: "Segurança e verificações", menu: "seguranca", decisao: "E1427 produção: tela 12 do mapa, por construir; vai a Segurança e verificações" },
+  { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Taxas e pagamentos", menu: "pagamentos", decisao: "Menu, tela 10: a página própria (a Conta acende a Pagamentos)" },
+  { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/documentos-e-verificacao", h1: "Documentos e verificação", menu: "seguranca", decisao: "Menu, tela 12: a página própria (a Conta acende a Segurança e verificações)" },
   { rota: "/dashboard/conta/dados-fiscais", destino: "/dashboard/conta/dados-fiscais", h1: "Meus dados", menu: "dados", decisao: "E1427 produção: tela 13 do mapa, por construir; mostra Meus dados" },
 ];
 

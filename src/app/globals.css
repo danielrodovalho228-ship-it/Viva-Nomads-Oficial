@@ -30,6 +30,10 @@
   /* Adendo do Prompt 40: secundário #3F3F3F; o #6A6A6A (apoio) é só para miúdo e legenda, nunca corpo. */
   --color-ink: #222222; /* tinta: texto principal */
   --color-muted: #3f3f3f; /* secundário: texto corrido de apoio */
+  /* MU-9 (decisão do Gerente, E1427, 14/12: "o mockup vence"): as duas tintas do mockup das telas do fim do menu. Só essas telas as usam. */
+  --color-ink-fim: #17323f;
+  --color-muted-fim: #5d7280;
+  --color-voltar-fim: #0a5c63;
   --color-apoio: #6a6a6a; /* apoio: só miúdo (≤ 14 px) e legenda */
   --color-line: #dddddd; /* linha de borda 1 px (campos, chips, cartões de lista) */
   --color-divisor: #ebebeb; /* divisor 1 px entre blocos e cinza do esqueleto */
@@ -42,6 +46,8 @@
   --color-forest: #1c6b3a; /* primária (verde-marca, alinhado ao deck) */
   --color-forest-700: #123b26;
   --color-forest-600: #238049;
+  /* MU-7 (decisão do Gerente, E1427 fatia B): o fundo do botão das telas do fim do menu, o .btn do mockup. Só a variante "fim" do Button usa. */
+  --color-forest-800: #0b5136;
   --color-sage: #2e7d5b; /* secundária (verde médio) */
   --color-sage-100: #eef6ef;
   --color-sage-200: #dce9e0;
@@ -89,6 +95,8 @@
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --font-weight-black: 600;
+  /* MU-7 (decisão do Gerente, E1427 fatia B): o peso 800 do .btn do mockup, exceção nomeada à regra 400/600. Só a variante "fim" do Button usa. */
+  --font-weight-botao-fim: 800;
 
   /* Sombra: UMA no app inteiro, a do botão flutuante (shadow-flutuante). O resto sem sombra. */
   --shadow-flutuante: 0 6px 16px rgba(0, 0, 0, 0.12);
@@ -404,7 +412,7 @@ html[data-app] .vn-tabbar-spacer {
   --folga-flutuante: 7rem;
   --folga-flutuante-celular: 6rem;
   --folga-rodape-imovel: 16rem;
-  /* E1427: a barra do menu único — 1 px de borda + 4 px + linha de 48 px (ícone 24 + 4 + rótulo 16) + 8 px = 61 px. */
+  /* E1427: a barra do menu único — 1 px de borda + 4 px + linha de 48 px (ícone 24 + rótulo até 2 linhas de 12, E1425) + 8 px = 61 px. */
   --altura-abas: 3.8125rem;
 }
 /* E60: no celular o "Fale com a Viva" nunca desce até a barra de abas — nem na posição padrão nem depois de arrastado

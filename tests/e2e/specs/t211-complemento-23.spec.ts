@@ -235,8 +235,10 @@ test.describe("T211 — complemento do prompt 23: endereço da visita, horário 
       await semRolagemLateral(d);
       await d.screenshot({ path: `${SAIDA}/t211-conta-identidade-${largura}.png` });
       // E104 (#1319): a identidade mora no cartão "Antes de publicar" da Revisão (o Passo 3 é só endereço).
-      await d.goto("/dashboard/imoveis/novo?etapa=revisao", { waitUntil: "domcontentloaded" });
-      await noPasso(d, "revisao", 25_000);
+      // Asserção alterada (E1436 fatia 1, 12/12): "Verificar a identidade" sai da revisão para a etapa 9, Documentos e
+      // confiança (o mesmo grupo fechado).
+      await d.goto("/dashboard/imoveis/novo?etapa=documentos", { waitUntil: "domcontentloaded" });
+      await noPasso(d, "documentos", 25_000);
       await expect(d.getByTestId("identidade-confirmada")).toHaveText(esperado, { timeout: 25_000 });
       await abrir(d, "/dashboard/verificacao");
       await expect(d.getByTestId("identidade-estado")).toHaveText(esperado, { timeout: 25_000 });

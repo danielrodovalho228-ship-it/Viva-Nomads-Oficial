@@ -18,11 +18,12 @@ const fatos: FatosAnuncio = {
   qualificacaoOk: false, tipoEntradaOk: false, internetOk: false, confortoFaltam: 12, selo: false, video: false,
 };
 
-test("E619: o caso da reprova — 5 itens em 3 passos + 2 no Antes de publicar = 7, e o aceite à parte", () => {
+test("E619: o caso da reprova — 7 itens em 4 passos (E1436: documento e declarações no Passo 9), e o aceite à parte", () => {
   const c = conferenciaAssistente(prontidaoAnuncio(fatos));
   assert.equal(faltamNaConferencia(c), 7);
   const conta = contaDaConferencia({ itens: c.itens, pendentesNaRevisao: c.pendentesNaRevisao, aceitouIa: false });
-  assert.equal(conta, "A conta: 5 itens em 3 passos da lista + 2 no “Antes de publicar” = 7. Também falta o aceite do termo da IA, no fim desta coluna.");
+  // Asserção alterada (E1436 fatia 1, 11/12): o documento e as declarações são itens do Passo 9 (Documentos e confiança), na lista; o total segue 7.
+  assert.equal(conta, "A conta: 7 itens em 4 passos da lista. Também falta o aceite do termo da IA, no fim desta coluna.");
 });
 
 test("E619: só uma das partes, e nada faltando", () => {

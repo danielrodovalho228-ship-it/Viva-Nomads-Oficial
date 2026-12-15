@@ -10,6 +10,8 @@ const rota = (href: string) => `src/app/(dashboard)${href}/page.tsx`;
 test("abas do topo (snapshot): Início · Anúncios · Interessados · Contratos · Mensagens", () => {
   assert.deepEqual(
     ABAS_DONO.map((a) => [a.rotulo, a.href]),
+    // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+    // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
     [["Início", "/dashboard"], ["Anúncios", "/dashboard/imoveis"], ["Interessados", "/dashboard/leads"], ["Contratos", "/dashboard/contratos"], ["Mensagens", "/dashboard/mensagens"]],
   );
   assert.deepEqual(ABAS_DONO.find((a) => a.id === "interessados")!.subabas!.map((s) => s.rotulo), ["Interessados", "Orçamentos", "Fechamento", "Pedidos na cidade", "Visitas"]);

@@ -69,7 +69,9 @@ test("Onda 1: a lista do piloto são as 5 rotas decididas (A6) — e nada além 
 
 test("Onda 1: a casca lê usuário e modo pelos hooks do quadro quando há sessão do servidor", async () => {
   const { readFileSync } = await import("node:fs");
-  for (const f of ["src/lib/roles.ts", "src/lib/demo/demo-mode.tsx", "src/components/layout/mobile-tab-bar.tsx"]) {
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12): a lista e a aba acesa passaram de mobile-tab-bar.tsx para o hook
+  // partilhado com a faixa do computador (use-barra-do-papel.ts); a regra é a mesma, lida nos dois ficheiros.
+  for (const f of ["src/lib/roles.ts", "src/lib/demo/demo-mode.tsx", "src/components/layout/use-barra-do-papel.ts"]) {
     const s = readFileSync(f, "utf8");
     assert.match(s, /const sessao = useSessaoServidor\(\);/, f);
     assert.match(s, /sessao \? usuarioDoQuadro : storeUser/, f);

@@ -39,7 +39,8 @@ test("'Continuar' sem tipo recusa com a frase aprovada; a frase vai para a lista
 });
 
 test("o cabeçalho do desenho (pergunta e ajuda) e o passo inteiro dentro de v2-conteudo", () => {
-  assert.match(PAGINA, /step === ETAPA\.tipo \? \(\s*(\/\/[^\n]*\n\s*)*<CabecalhoPasso pergunta=\{PERGUNTA\[1\]\} ajuda=\{AJUDA\[1\]\} testidPergunta="passo-titulo" \/>/);
+  // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (título e porquê de ETAPAS_E1436); PERGUNTA/AJUDA ficam no protótipo.
+  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
   assert.match(blocoPasso1(), /^\{step === ETAPA\.tipo && \(\s*<div data-testid="v2-conteudo">/);
 });
 

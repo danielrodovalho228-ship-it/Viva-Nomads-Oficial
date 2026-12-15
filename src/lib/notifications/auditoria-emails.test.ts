@@ -137,7 +137,8 @@ test("itens 3 e 5: modelo único, um botão, nenhum endereço cru, links com ró
 });
 
 test("vocabulário: sem 'aluguel', 'comissão', 'intermediação', 'vistoria'; Caução com maiúscula no texto novo", () => {
-  const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|vistoria|temporada|\[TESTE\]|✅/i;
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" sai; "conferência" no sentido da vistoria entra.
+  const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|temporada|\[TESTE\]|✅/i;
   for (const e of todos) {
     assert.doesNotMatch(`${e.assunto} ${visivel(e.html)}`, PROIBIDAS, e.chave);
     assert.doesNotMatch(e.assunto, /\bcaução\b/, `${e.chave}: caução minúscula no assunto`);

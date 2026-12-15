@@ -6,6 +6,7 @@
   (prefers-color-scheme) e color-scheme.
 */
 import { AVISO_ANTIGOLPE, rodapeAntigolpeHtml } from "./aviso-antigolpe.ts";
+import { REGRA_ANTIGOLPE } from "../seguranca/antigolpe.ts";
 import { REDES_OFICIAIS } from "../../config/redes.ts";
 
 /** `href` (E438): a imagem real do assunto (capa do anúncio, foto do parceiro) é clicável para a página dele. */
@@ -160,6 +161,8 @@ export function rodapeTexto(siteUrl: string): string {
     `Gerenciar avisos: ${siteUrl}/dashboard/notificacoes`,
     // E206: a linha antifraude do HTML também no texto puro.
     `${AVISO_ANTIGOLPE} Dicas de segurança: ${siteUrl}/seguranca`,
+    // E1491: a regra pública anti-golpe, a seguir ao aviso (a mesma linha do HTML).
+    REGRA_ANTIGOLPE,
     "Plataforma em fase de testes. Lançamento oficial em 2027.",
   ].join("\n");
 }

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, entrarNaPagina } from "../fixtures/laboratorio";
-import { abrirConfiguracoes, abrirConta, abrirGrupo, barraDeBaixo, destinoDoMenu, faixa, painelDoMenu, sinoDaFaixa, VISAO_GERAL } from "../fixtures/menu-unico";
+import { abrirConfiguracoes, abrirConta, abrirGrupo, barraDeBaixo, destinoDoMenu, faixa, painelDoMenu, sinoDaFaixa, INICIO } from "../fixtures/menu-unico";
 
 /*
   T2389 — E1404 (Daniel, 11/12): no celular a barra do topo sai; a página abre direto no conteúdo. A 6.ª aba da barra de baixo
@@ -78,6 +78,8 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
     // Asserção alterada (E1427, menu único, Daniel 11/12): antes, os nomes curtos ("Interesse", "Chat") com a 6.ª aba Conta.
     // Agora a barra tem os 5 botões de trabalho do papel, com os nomes inteiros.
     const CONTAS = [
+      // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+      // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
       { nome: "DONO17", email: process.env.TESTES_VARREDURA_DONO17_EMAIL, senha: process.env.TESTES_VARREDURA_DONO17_SENHA, abas: ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"] },
       { nome: "INQUILINA", email: process.env.TESTES_VARREDURA_INQUILINA_EMAIL, senha: process.env.TESTES_VARREDURA_INQUILINA_SENHA, abas: ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"] },
     ];
@@ -105,11 +107,12 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
         // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15
         // (/dashboard/fale-com-a-viva); Configurações é a tela 17, sem troca de papel; a troca de modo mora na "Visão geral"
         // de cada grupo de ferramentas — provadas aqui, e a tela 17 provada aberta.
+        // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Fale com a Viva" mora na Ajuda; as Visões gerais com ?modo= saíram —
+        // no topo, o Início único (a troca de modo é o interruptor do Início).
+        await abrirGrupo(page, "ajuda");
         await expect(painelDoMenu(page).locator('[data-href="/dashboard/fale-com-a-viva"]')).toBeVisible();
-        for (const v of Object.values(VISAO_GERAL)) {
-          await abrirGrupo(page, v.grupo);
-          await expect(destinoDoMenu(page, v.href)).toHaveText(/Visão geral/);
-        }
+        await expect(destinoDoMenu(page, INICIO.href)).toHaveText(/Início/);
+        await expect(painelDoMenu(page).locator('[data-href*="modo="]')).toHaveCount(0);
         await page.keyboard.press("Escape");
         await abrirConfiguracoes(page);
         // No /dashboard do site, no computador, a mesma faixa (56 px) — o topo de abas saiu (E1427).

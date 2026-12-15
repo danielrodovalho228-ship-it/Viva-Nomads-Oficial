@@ -3,10 +3,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
 /*
   E1427 — o menu único nas specs (a casca real: components/menu-unico/menu-unico-da-casca.tsx e pecas.tsx).
   Com sessão, fora do /admin, TODA tela tem a faixa curta (sino · nome da tela · foto · ≡), no celular e no computador.
-  O ≡ abre o painel pela direita. Desde o E1427 atualizado (mockups de 12/12 sobre os prints do Furnished Finder): o
-  cartão do perfil no topo, a lista plana (Pedidos de moradia, Ferramentas do morador, Ferramentas do proprietário,
-  Editar anúncio, Meus imóveis, Imóveis favoritos, Buscas salvas, Conta, Anuncie o seu imóvel, Fale com a Viva, Avalie o
-  aplicativo, Configurações, Sair) e a versão no fim. A foto leva ao Perfil e NÃO abre o menu. A barra de baixo (celular)
+  O ≡ abre o painel pela direita. Desde o E1487 (v3.1 do coordenador, 14/12): o cartão do perfil no topo (leva ao
+  Perfil, o mesmo destino da foto), o Início único, os grupos dos papéis da conta (Minha moradia, Meus imóveis, Contratos
+  e dinheiro, Mensagens e Ferramentas, Meu trabalho de avaliador), Conta e Ajuda, Sair por fim, e a versão no fim. Sem
+  ?modo= no menu: a troca de modo é o interruptor do Início (E1467). Antes (E1427 de 12/12): a lista plana com Ferramentas
+  do morador e do proprietário, cada uma com a sua "Visão geral" (/dashboard?modo=…). A foto leva ao Perfil e NÃO abre o menu. A barra de baixo (celular)
   fica só com os botões de trabalho, sem aba Conta.
   Antes (até ao E1404): o topo de abas no computador (topo-dono/abas-dono…), o avatar que abria a Conta (conta-dono…) e
   o sino com o prefixo do papel (sino-dono, sino-dono-celular…). Tudo isso saiu: as specs usam estas ajudas.
@@ -37,7 +38,7 @@ export async function abrirMenu(p: Page): Promise<Locator> {
   return painel;
 }
 
-/** Abre um grupo do painel (ferramentas-morador, ferramentas-proprietario, avaliador, conta). Um grupo de cada vez. */
+/** Abre um grupo do painel (moradia, imoveis, dinheiro, mensagens-ferramentas, avaliador, conta, ajuda). Um de cada vez. */
 export async function abrirGrupo(p: Page, grupo: string): Promise<Locator> {
   const painel = painelDoMenu(p);
   const botao = painel.getByTestId(`mu-grupo-${grupo}`);
@@ -86,9 +87,9 @@ export async function enderecosDoMenu(p: Page): Promise<string[]> {
 /** O papel ativo (a barra de baixo leva data-papel; está no DOM em todas as larguras — no computador, escondida). */
 export const barraDoPapel = (p: Page): Locator => p.locator('nav[data-testid="mu-barra"][data-papel]').first();
 
-/** Abre "Configurações" pelo menu: a tela 17 do mapa (E1427 produção), /dashboard/configuracoes. */
+/** Abre "Configurações" pelo menu: a tela 17 do mapa (E1427 produção), /dashboard/configuracoes — E1487: dentro da Conta. */
 export async function abrirConfiguracoes(p: Page): Promise<void> {
-  await irPeloMenu(p, "/dashboard/configuracoes");
+  await irPeloMenu(p, "/dashboard/configuracoes", "conta");
   await expect(p.getByTestId("tela-configuracoes")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -105,30 +106,35 @@ export async function abrirMinhaConta(p: Page): Promise<void> {
   }
 }
 
-/** As Visões gerais do menu (o mapa, telas 3 e 5): trocam o modo e abrem o Início (E1427 produção). */
-export const VISAO_GERAL = {
-  morador: { href: "/dashboard?modo=morador", grupo: "ferramentas-morador" },
-  proprietario: { href: "/dashboard?modo=proprietario", grupo: "ferramentas-proprietario" },
-} as const;
+/**
+ * E1495 (Gerente, 14/12 — menu único SEM troca de modo): o papel em uso vê-se no Início que abre (o do morador ou o do
+ * dono); as abas de trabalho são as da conta e já não o dizem.
+ */
+export async function esperarInicioDoPapel(p: Page, papel: "morador" | "proprietario"): Promise<void> {
+  await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+  await expect(p.getByTestId(papel === "morador" ? "inicio-so-morador" : "inicio-dono")).toBeVisible({ timeout: 30_000 });
+}
+
+/** E1487: o Início único do topo do menu (antes, as duas "Visão geral" com ?modo=, uma em cada grupo de ferramentas). */
+export const INICIO = { href: "/dashboard" } as const;
 
 /**
- * Troca o papel ativo. Morador e proprietário: ≡ → Ferramentas do <papel> → "Visão geral" (o modo grava e o Início abre,
- * um toque dentro do grupo). Parceiro: foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este". (O menu não
- * tem "Ver como". Antes da produção do E1427: ≡ → Configurações, que era a página da Conta, e o "Usar este" dela; agora
- * Configurações é a tela 17, sem a troca de papel, e a Visão geral de cada grupo é que troca o modo.)
+ * Troca o papel ativo: foto da faixa → Perfil → Conta → "Como você usa a Viva" → "Usar este" (o papel já em uso fica
+ * como está). E1495 (Gerente, 14/12 — menu único SEM troca de modo): o interruptor Morador | Proprietário do Início
+ * (E1467) saiu, e os três papéis trocam-se no mesmo lugar da Conta. O papel decide o Início que abre; as abas de trabalho
+ * são as da conta e não mudam com ele. (O menu não tem "Ver como" nem ?modo=.)
  */
 export async function trocarPapelPeloMenu(p: Page, papel: "morador" | "proprietario" | "parceiro"): Promise<void> {
-  if (papel !== "parceiro") {
-    const { href, grupo } = VISAO_GERAL[papel];
-    await irPeloMenu(p, href, grupo);
-    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-    return;
-  }
   await abrirMinhaConta(p);
   await p.locator('a[href="/dashboard/conta/papeis"]').filter({ visible: true }).first().click({ timeout: 30_000 });
   await expect(p).toHaveURL(/\/dashboard\/conta\/papeis/, { timeout: 30_000 });
-  const usar = p.getByTestId("seus-papeis").filter({ visible: true }).getByTestId(`usar-papel-${papel}`);
-  await expect(usar).toBeVisible({ timeout: 30_000 });
+  const lista = p.getByTestId("seus-papeis").filter({ visible: true });
+  const usar = lista.getByTestId(`usar-papel-${papel}`);
+  await expect(usar.or(lista.getByTestId(`papel-em-uso-${papel}`))).toBeVisible({ timeout: 30_000 });
+  if (!(await usar.count())) {
+    await p.goto(INICIO.href, { waitUntil: "domcontentloaded" });
+    return;
+  }
   await usar.click();
   await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
 }

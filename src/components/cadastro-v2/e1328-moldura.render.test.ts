@@ -190,7 +190,8 @@ test("K8: no assistente real, cada passo da barra recebe a lista da conferência
   assert.deepEqual(passos[7].faltam, ["Preço por mês"]);
   assert.deepEqual(passos[9].faltam, ["Aceite da prévia"]);
   const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"));
-  assert.match(pagina, /passos=\{indicePassos\(conferencia, step, etapaMax\)\.map\(\(p\) => \(\{ n: p\.n, nome: NOMES_ETAPAS\[p\.n - 1\], estado: p\.estado, faltam: p\.faltam \}\)\)\}/);
+  // Asserção alterada (E1436 fatia 1, 11/12): os nomes da barra são os das etapas do mockup e1436.
+  assert.match(pagina, /passos=\{indicePassos\(conferencia, step, etapaMax\)\.map\(\(p\) => \(\{ n: p\.n, nome: ETAPAS_E1436\[p\.n - 1\]\.nome, estado: p\.estado, faltam: p\.faltam \}\)\)\}/);
   // O que a barra desenha com isso: o title diz os itens.
   const html = renderToStaticMarkup(h(TopoPassos, { n: 1, passos: passos.map((p) => ({ n: p.n, nome: NOMES[p.n - 1], estado: p.estado, faltam: p.faltam })), onIr: () => {} }));
   const ps = pedacos(html);

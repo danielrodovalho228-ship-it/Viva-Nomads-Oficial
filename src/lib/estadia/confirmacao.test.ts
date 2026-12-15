@@ -29,7 +29,8 @@ test("confirmação: o próximo passo é a Caução e a conferência de entrada,
   // E1238 (ORDEM-DUET 1207, asserção alterada): o prazo vem pronto do servidor (prazoEntradaEm), não da hora do anúncio.
   assert.deepEqual(proximosPassos({ ...PERIODO, prazoEntradaEm: "2026-11-15T17:00:00.000Z" }, "pendente"), [
     { chave: "caucao", rotulo: "Caução", prazo: "até a entrada, em 13/11/2026" },
-    { chave: "conferencia", rotulo: "Conferência de entrada", prazo: "até 15/11 às 14:00, horário de Brasília" },
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o passo diz Vistoria de entrada.
+    { chave: "conferencia", rotulo: "Vistoria de entrada", prazo: "até 15/11 às 14:00, horário de Brasília" },
   ]);
   assert.deepEqual(proximosPassos(PERIODO, "recebida").map((p) => p.chave), ["conferencia"], "Caução já recebida não é passo");
   assert.deepEqual(proximosPassos(PERIODO, "dispensada").map((p) => p.chave), ["conferencia"], "seguro-fiança: sem Caução");
@@ -67,7 +68,9 @@ test("página da estadia: a hora de entrada das instruções do contrato na linh
   assert.doesNotMatch(estadia, /checkoutBefore/);
   // e.periodo vem do leitor único (periodoComPrazos: horaParaQuemVe sobre a hora da janela) — nunca das colunas do anúncio.
   assert.match(ler("lib/estadia/estadia.ts"), /return \{ \.\.\.p, checkinAfter: horaEntrada \};/);
-  assert.match(estadia, /<LinhaDoTempoEstadia etapas=\{etapas\} semMensagens \/>/);
+  // ASSERÇÃO ALTERADA (Zeus, item 4): a linha do tempo recebe também as ligações das vistorias (hrefPorEtapa); as
+  // etapas continuam as do leitor único, e nenhuma outra hora entra pela página.
+  assert.match(estadia, /<LinhaDoTempoEstadia etapas=\{etapas\} semMensagens hrefPorEtapa=\{hrefsDaVistoriaNaEstadia\([^)]*\)\} \/>/);
 });
 
 test("página da estadia: endereço exato só com o contrato assinado pelas duas partes; antes, região aproximada", () => {

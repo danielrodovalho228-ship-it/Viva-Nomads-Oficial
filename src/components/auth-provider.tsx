@@ -12,6 +12,8 @@ import { modoAnotadoDoServidor, trocaDaPessoaNoMeio } from "@/lib/papel/modo-do-
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
 import { marcarSessaoVencida, relogioDoNavegadorVencido, saidaPorTempo } from "@/lib/auth/sessao-vencida";
 import { usuarioDaSessaoBase, usuarioDoPerfil, type BaseSessao } from "@/lib/auth/usuario-do-perfil";
+import { registrarEntrada } from "@/lib/data/aparelho-novo-actions";
+import { CHAVE_ENTRADA_REGISTADA, entradaPorRegistar, sessaoIdNoNavegador } from "@/lib/seguranca/entrada-uma-vez";
 
 /**
  * E1315 — a saída pelas 24 horas, igual em qualquer aba: a sessão termina SEMPRE; depois a regra única
@@ -211,6 +213,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // criada ser tratada como "vencida" e o site deslogava na hora.
       if (event === "SIGNED_IN" || event === "PASSWORD_RECOVERY") {
         useAuthStore.getState().startSession();
+      }
+      // Segurança F2c: cada login registra o aparelho; num aparelho novo, o servidor alerta (e-mail + Conta › Segurança).
+      // Cura do lab-critico do #4714: o SIGNED_IN também chega quando a sessão guardada é RESTAURADA (cada carga de página,
+      // cada volta à aba); regista uma vez por sessão neste navegador, nunca em cada página (entrada-uma-vez.ts).
+      if (event === "SIGNED_IN") {
+        const sid = sessaoIdNoNavegador(session?.access_token);
+        let ultima: string | null = null;
+        try {
+          ultima = localStorage.getItem(CHAVE_ENTRADA_REGISTADA);
+        } catch {
+          ultima = null;
+        }
+        if (entradaPorRegistar(sid, ultima)) {
+          if (sid) {
+            try {
+              localStorage.setItem(CHAVE_ENTRADA_REGISTADA, sid);
+            } catch {
+              // Sem localStorage (modo privado restrito): segue e regista, como antes.
+            }
+          }
+          void registrarEntrada().catch(() => undefined);
+        }
       }
       // Link de recuperação que caiu fora de /auth/reset (ex.: redirecionamento
       // não autorizado no Supabase → home): leva para a tela de nova senha.

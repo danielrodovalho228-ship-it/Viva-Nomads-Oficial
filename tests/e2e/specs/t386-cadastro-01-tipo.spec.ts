@@ -47,13 +47,15 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
       await p.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "networkidle" });
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Tipo é a Etapa 1.
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 1 de 10 · /);
       // E1328 (etapa C), mudança declarada: a barra do rodapé é o passo (1 de 10), como nas capturas aprovadas.
       await expect(p.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "1");
       await expect(p.locator("h1")).toHaveCount(1);
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o cabeçalho do protótipo aprovado — a pergunta nova e a linha de ajuda.
-      await expect(p.locator("h1")).toHaveText("Que tipo de imóvel você vai anunciar?");
-      await expect(p.getByText("Escolha o que mais se parece com o imóvel.", { exact: true })).toBeVisible();
+      // Asserção alterada (E1436 fatia 1, 12/12): o título e a linha do porquê do mockup e1436.
+      await expect(p.locator("h1")).toHaveText("Que tipo de imóvel é?");
+      await expect(p.getByText("O tipo certo faz o seu anúncio aparecer nas buscas certas.", { exact: true })).toBeVisible();
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): os NOVE tipos à vista, em linhas, nesta ordem (antes, Casa,
       // Apartamento e Quarto à vista e os outros em "Ver mais tipos", E607 — o botão saiu); e nada nasce decidido (W-3):
       // nenhum tipo marcado de início (antes, Apartamento).
@@ -106,7 +108,8 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
     await p.getByTestId("cadastro-continuar").click();
     await expect(p.getByTestId("v2-conteudo").getByTestId("v2-erro")).toHaveText("Escolha um tipo para continuar.");
     await expect(p.getByTestId("passo-erros")).toContainText("Escolha um tipo para continuar.");
-    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);
+    // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Tipo é a Etapa 1.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 1 de 10 · /);
     // E1328 (etapa D, Passo 1): o tipo é a linha v2-tipo-{valor} (label com o rádio nativo; antes, o cartão tipo-{valor}
     // com aria-checked).
     await p.getByTestId("v2-tipo-casa").click();
@@ -122,12 +125,14 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
     await expect(p.getByTestId("previa-chips")).toContainText("Studio / kitnet");
 
     await p.getByTestId("cadastro-continuar").click();
-    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · /);
+    // Asserção alterada (E1436 fatia 1, 11/12): depois do Tipo vem o Endereço (Etapa 2, "Onde fica o imóvel?"), não as Fotos.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · Endereço$/);
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o título é a pergunta do protótipo aprovado.
-    await expect(p.locator("h1")).toHaveText("Fotos do imóvel");
+    await expect(p.locator("h1")).toHaveText("Onde fica o imóvel?");
     await p.screenshot({ path: `${SAIDA}/t386-passo2-1280.png` });
     await p.getByTestId("cadastro-voltar").click();
-    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);
+    // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Tipo é a Etapa 1.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 1 de 10 · /);
     await expect(p.getByTestId("v2-tipo-studio").locator("input")).toBeChecked();
     await p.context().close();
   });

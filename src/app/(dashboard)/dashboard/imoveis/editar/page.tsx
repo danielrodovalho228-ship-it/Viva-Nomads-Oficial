@@ -3,11 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { prontidaoDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { Prontidao } from "@/lib/anuncio/prontidao";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
-import { hrefContinuarRascunho } from "@/lib/anuncio/cartao-rascunho";
+import { hrefContinuarRascunho, oQueFaltaNoRascunho } from "@/lib/anuncio/cartao-rascunho";
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { precoDoImovel } from "@/lib/precos";
 import { linhasDaEscolha, HREF_ANUNCIAR_OUTRA, TEXTO_ESCOLHER_CASA, type CasaDoDono } from "@/lib/menu-unico/escolher-casa";
-import { TelaDoFim, CartaoDoFim, LinhaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM, LinhaDoFim, TelaDoFim } from "@/components/menu-unico/tela-do-fim";
+import { cn } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 
@@ -43,19 +44,20 @@ export default async function EditarAnuncioPage() {
       bedrooms: p.bedrooms,
       mensal: precoDoImovel(p).mensal,
       foto: p.photos[0] ?? null,
-      faltam: pend ? pend.total : null,
+      falta: pend ? oQueFaltaNoRascunho(pend) : null,
       continuar: pend ? hrefContinuarRascunho(pend, p.id) : hrefPassoDoRascunho(p.id),
+      criado: p.createdAt ?? null,
     };
   });
   const linhas = linhasDaEscolha(casas);
   return (
     <TelaDoFim titulo="Editar anúncio" testId="escolher-casa">
       {linhas.length === 0 ? (
-        <p className="text-base text-muted" data-testid="escolher-casa-vazio">
+        <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.intro)} data-testid="escolher-casa-vazio">
           Você ainda não tem casa anunciada.
         </p>
       ) : (
-        <p className="text-base text-muted">{TEXTO_ESCOLHER_CASA}</p>
+        <p className={cn(COR_DO_FIM.apoio, LETRA_DO_FIM.intro)}>{TEXTO_ESCOLHER_CASA}</p>
       )}
       {linhas.map((l) => (
         <CartaoDoFim key={l.id} testId="escolher-casa-cartao">
@@ -63,7 +65,7 @@ export default async function EditarAnuncioPage() {
           <LinhaDoFim href={l.href} rotulo={l.rotulo} apoio={l.apoio} valor={l.valor} testId="escolher-casa-linha" imovel={l.id} />
         </CartaoDoFim>
       ))}
-      <ButtonLink href={HREF_ANUNCIAR_OUTRA} className="w-full" data-testid="escolher-casa-anunciar">
+      <ButtonLink href={HREF_ANUNCIAR_OUTRA} variant="fim" className="w-full" data-testid="escolher-casa-anunciar">
         {linhas.length === 0 ? "Anunciar uma casa" : "Anunciar outra casa"}
       </ButtonLink>
     </TelaDoFim>

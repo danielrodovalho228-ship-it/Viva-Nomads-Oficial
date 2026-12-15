@@ -189,6 +189,8 @@ for (const largura of LARGURAS) {
 // MENUS-5 (#1392): as abas saem de src/config/abas-painel.ts (fonte única; o teste tests/laboratorio/t262-abas-fonte-unica
 // confere estas listas com ela). O Perfil saiu da barra: a Conta abre no avatar do topo (conta-<papel>-celular).
 const NOMES_MORADOR = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]; // E176 (D1): "Estadia" sempre, com ou sem contrato
+// Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
 const NOMES_PROPRIETARIO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 const NOMES_PARCEIRO = ["Início", "Pedidos", "Agenda", "Ganhos", "Mensagens"];
 // Asserção alterada (E1404, 11/12): no site, a barra de baixo ganhou a 6ª aba (Conta, no lugar do avatar do topo, que
@@ -206,9 +208,9 @@ async function contaNoMenu(page: Page) {
   // grupo Conta continua no ≡.
   await abrirConta(page);
   await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toBeVisible();
-  // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Ver perfil" cai na tela 1 do mapa, o perfil
-  // público (/dashboard/conta/perfil-publico); a foto da faixa segue no Perfil da Conta.
-  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toHaveAttribute("href", "/dashboard/conta/perfil-publico");
+  // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, "Ver perfil" ia ao perfil público
+  // (/dashboard/conta/perfil-publico); agora cai no mesmo destino da foto da faixa, o Perfil.
+  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toHaveAttribute("href", "/dashboard/conta/perfil");
   await page.keyboard.press("Escape");
 }
 
@@ -438,6 +440,8 @@ const ROTAS_PRIMARIO: Record<"inquilino" | "proprietario" | "admin", string[]> =
     "/dashboard/assinatura",
     "/dashboard/solicitacoes",
     "/dashboard/imoveis/novo",
+    // Dúvida 10 do #4699 (13/12): o Passo 1 com o grupo "Pedir ajuda para publicar" aberto (de /para-proprietarios).
+    "/dashboard/imoveis/novo?etapa=tipo&ajuda=1",
     "/qualificar",
     "/dashboard/conta",
   ],

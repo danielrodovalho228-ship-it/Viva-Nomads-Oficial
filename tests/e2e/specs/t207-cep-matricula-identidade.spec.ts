@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, cpfAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirNoEndereco, noPasso, abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { abrirNoEndereco, noPasso } from "../fixtures/cadastro";
 
 /*
   T207 — Prompt 25 (reteste do Muse do #838). 390 e 1280 px.
@@ -89,8 +89,9 @@ test.describe("T207 — CEP fantasma, matrícula 400 e validade da identidade (p
         .insert({ tenant_id: id, caf_result: { identity: true, document: true, liveness: true, light: "green", simulado: true }, traffic_light: "green", created_at: criado.toISOString(), valid_until: ate.toISOString() });
       const page = await abrirPasso1(browser, `dono.t207.${largura}.${sufixo}@lab.vivanomads.test`, largura, []);
       // E104: a identidade mora no "Antes de publicar" da Revisão (o Passo 3 é só endereço).
-      await page.goto("/dashboard/imoveis/novo?etapa=revisao", { waitUntil: "domcontentloaded" });
-      await noPasso(page, "revisao");
+      // Asserção alterada (E1436 fatia 1, 11/12): a identidade mora na etapa 9, Documentos e confiança (antes, na Revisão).
+      await page.goto("/dashboard/imoveis/novo?etapa=documentos", { waitUntil: "domcontentloaded" });
+      await noPasso(page, "documentos");
       await expect(page.getByTestId("identidade-confirmada")).toContainText(ate.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }), { timeout: 20_000 });
 
       // Troca do CPF no cadastro → o gatilho 0164 invalida o laudo → a etapa pede para confirmar de novo.
@@ -99,9 +100,12 @@ test.describe("T207 — CEP fantasma, matrícula 400 e validade da identidade (p
       expect(troca.error).toBeNull();
       // Recarrega na Revisão pelo nome (E104: a identidade fica no "Antes de publicar").
       const url = new URL(page.url());
-      url.searchParams.set("etapa", "revisao");
+      // Asserção alterada (E1436 fatia 1, 11/12): recarrega na etapa 9, onde a identidade mora agora.
+      url.searchParams.set("etapa", "documentos");
       await page.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
-      await abrirSecoesPasso10(page, ["identidade"]); // E251: as seções são um acordeão
+      // Asserção alterada (E1436 fatia 1, 11/12): a identidade e o grupo "Verificar a identidade" passaram à etapa 9,
+      // Documentos e confiança (antes, na Revisão).
+      await noPasso(page, "documentos");
       // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): desde ee37763d73 (Passo 10 real com a RevisaoVista e grupos
       // fechados), o "Confirmar de novo" (EtapaIdentidade) mora no grupo fechado v2-grupo-identidade; abre-se o grupo
       // como o dono abre e as mesmas duas asserções valem dentro dele.

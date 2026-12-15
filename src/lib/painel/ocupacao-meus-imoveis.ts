@@ -36,3 +36,10 @@ export function linhaDaOcupacao(
   const partes = [ate ? `Ocupada até ${dataBR(ate)}.` : null, livre ? `${livre}.` : null].filter(Boolean);
   return partes.length ? partes.join(" ") : null;
 }
+
+/** Prova das 18h (13/12): na casa no ar, a disponibilidade do cartão sai só da linha da ocupação (estadias de verdade); o bloco
+ *  do preço não repete a data declarada, que diria "Disponível agora" com a casa ocupada. Rascunho e pausado não têm linha
+ *  da ocupação e seguem com a data declarada. */
+export function disponivelDoPrecoNoCartaoDoDono(status: string, disponivel: string | null): string | null {
+  return status === "active" ? null : disponivel;
+}

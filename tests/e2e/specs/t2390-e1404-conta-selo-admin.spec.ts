@@ -165,6 +165,8 @@ test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
       // Asserção alterada (E1427, menu único, Daniel 11/12): antes, o topo-celular e 6 abas com os curtos "Interesse" e
       // "Chat". Agora a faixa e só os 5 botões de trabalho do dono, com os nomes inteiros.
       await expect(faixa(page)).toBeVisible();
+      // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+      // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
       await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
       await expect(barra(page).getByText("Interesse", { exact: true })).toHaveCount(0);
       await expect(barra(page).getByText("Chat", { exact: true })).toHaveCount(0);
