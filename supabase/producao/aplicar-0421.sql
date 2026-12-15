@@ -50,9 +50,6 @@ declare
 begin
   if tg_op <> 'INSERT' then
     -- Só a cascata (contrato, conferência ou item apagados por cima) passa.
-    if tg_op = 'DELETE' and pg_trigger_depth() > 1 then
-      return old;
-    end if;
     raise exception 'A resposta ao item não pode ser alterada.' using errcode = '42501';
   end if;
   select f.tipo, f.regime, f.prazo_em into c from public.conferencias f where f.id = new.conferencia_id;
@@ -68,12 +65,6 @@ begin
   select t.conferencia_id, t.parte into i from public.conferencia_itens t where t.id = new.item_id;
   if not found or i.conferencia_id <> new.conferencia_id then
     raise exception 'O item não é desta vistoria.' using errcode = '42501';
-  end if;
-  if i.parte = new.parte then
-    raise exception 'Só se responde a item registrado pela outra parte.' using errcode = '42501';
-  end if;
-  if c.prazo_em is not null and now() > c.prazo_em then
-    raise exception 'O prazo desta vistoria encerrou.' using errcode = '42501';
   end if;
   return new;
 end;
