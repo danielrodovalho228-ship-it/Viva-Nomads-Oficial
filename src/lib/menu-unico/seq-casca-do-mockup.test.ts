@@ -139,3 +139,16 @@ test("os valores medidos (t2530) são os do mockup, com as diferenças decididas
   assert.equal(VALORES_DO_MOCKUP.aba.tamanho, 11);
   assert.equal(VALORES_DO_MOCKUP.contagem.tamanho, 11);
 });
+
+// CH-1 (Pista 4, mordida 7773539394 do #4829): com o SEQ-1 a faixa deixou de dizer "Perfil"; a ≥1280 o h1 do topo do
+// Perfil some (topoDireita) e o nome passa à coluna da direita. Esse nome tem de existir em TODOS os ramos da tela —
+// sucesso, leitura falhada e esqueleto —, senão a tela fica sem nome visível e sem h1 nesses estados.
+test("CH-1: o Perfil tem o nome da tela (h1 lateral) também na leitura falhada e no esqueleto, a ≥1280", () => {
+  const perfil = ler("components/account/perfil-tela.tsx");
+  const titulo = /<TituloSecaoLateral ativo="perfil" subtitulo=\{SUBTITULO_PERFIL\} \/>/g;
+  assert.equal((perfil.match(titulo) ?? []).length, 3, "sucesso, leitura falhada e esqueleto");
+  const falha = perfil.slice(perfil.indexOf("if (leituraFalhou)"), perfil.indexOf('data-testid="perfil-leitura-falha"') + 200);
+  assert.match(falha, titulo);
+  const esqueleto = perfil.slice(perfil.indexOf("function EsqueletoPerfil()"));
+  assert.match(esqueleto.slice(0, esqueleto.indexOf("\n}\n")), titulo);
+});

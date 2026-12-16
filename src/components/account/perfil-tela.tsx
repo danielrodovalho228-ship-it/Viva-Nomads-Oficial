@@ -118,20 +118,24 @@ export function PerfilTela({ inicial, previaInicial }: { inicial?: PerfilInicial
 
   if (leituraFalhou)
     return (
-      <div className="rounded-xl border border-line p-4" role="alert" data-testid="perfil-leitura-falha">
-        <p className="text-sm text-ink">Não foi possível abrir o seu perfil agora. Nada foi alterado.</p>
-        <Button
-          type="button"
-          className="mt-3"
-          onClick={() => {
-            setLeituraFalhou(false);
-            setP(undefined);
-            setTentativa((t) => t + 1);
-          }}
-          data-testid="perfil-leitura-tentar"
-        >
-          Tentar de novo
-        </Button>
+      // CH-1 (Pista 4): a ≥1280 o h1 do topo some e a faixa não diz o nome (SEQ-1); o nome da tela fica aqui também.
+      <div className="grid gap-6">
+        <TituloSecaoLateral ativo="perfil" subtitulo={SUBTITULO_PERFIL} />
+        <div className="rounded-xl border border-line p-4" role="alert" data-testid="perfil-leitura-falha">
+          <p className="text-sm text-ink">Não foi possível abrir o seu perfil agora. Nada foi alterado.</p>
+          <Button
+            type="button"
+            className="mt-3"
+            onClick={() => {
+              setLeituraFalhou(false);
+              setP(undefined);
+              setTentativa((t) => t + 1);
+            }}
+            data-testid="perfil-leitura-tentar"
+          >
+            Tentar de novo
+          </Button>
+        </div>
       </div>
     );
   if (p === undefined) return <EsqueletoPerfil />;
@@ -470,11 +474,15 @@ function EsqueletoPerfil() {
         <div className="h-24 w-full rounded-lg bg-surface-2" />
         <div className="h-11 w-40 rounded-lg bg-surface-2" />
       </div>
-      <div className="hidden animate-pulse space-y-3 rounded-xl border border-line bg-white p-4 xl:block" data-testid="perfil-carregando-espelho">
-        <div className="mx-auto h-20 w-20 rounded-full bg-surface-2" />
-        {linha("mx-auto w-32")}
-        {linha("w-full")}
-        {linha("w-3/4")}
+      {/* CH-1 (Pista 4): o nome da tela também enquanto carrega (a ≥1280 o h1 do topo some; a faixa não o diz). */}
+      <div className="hidden min-w-0 gap-6 xl:grid">
+        <TituloSecaoLateral ativo="perfil" subtitulo={SUBTITULO_PERFIL} />
+        <div className="animate-pulse space-y-3 rounded-xl border border-line bg-white p-4" data-testid="perfil-carregando-espelho">
+          <div className="mx-auto h-20 w-20 rounded-full bg-surface-2" />
+          {linha("mx-auto w-32")}
+          {linha("w-full")}
+          {linha("w-3/4")}
+        </div>
       </div>
     </div>
   );
