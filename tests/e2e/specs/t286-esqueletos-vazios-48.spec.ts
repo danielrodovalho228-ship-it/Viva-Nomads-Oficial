@@ -64,7 +64,8 @@ test.describe("T286 — esqueletos e estados vazios (Prompt 48)", () => {
       await expect(vazia).toBeVisible({ timeout: 25_000 });
       await expect(vazia.getByTestId("busca-vazia-limpar")).toBeVisible();
       await expect(vazia.getByRole("button", { name: /Criar alerta desta busca/ })).toBeVisible();
-      await expect(vazia.getByTestId("busca-vazia-pedido")).toHaveAttribute("href", /\/pedidos\/novo/);
+      // Asserção alterada (E1417, 13/12): o pedido do vazio passou a cartão no topo, antes do bloco do vazio (fora dele).
+      await expect(page.getByTestId("busca-vazia-pedido")).toHaveAttribute("href", /\/pedidos\/novo/);
       await expect(vazia.locator("img")).toHaveCount(0);
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t286-busca-vazia-${largura}.png` });

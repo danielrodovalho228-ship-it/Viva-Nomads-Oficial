@@ -83,5 +83,7 @@ test("E1395-3: Ordenar na ordem do mockup — Relevância, Menor preço, Maior p
 test("E1395-4: 'Descreva com suas palavras' não se repete no topo da folha Filtros; fica sob o título da página", () => {
   assert.doesNotMatch(BUSCA, /data-testid="folha-descreva"/);
   assert.doesNotMatch(BUSCA, /topo=\{/);
-  assert.match(BUSCA, /data-testid="abrir-descrever"/);
+  // Asserção alterada (E1417, 13/12): a Sugestão A do Daniel tirou "Descrever o que procuro" de baixo do título (saiu o
+  // bloco inteiro); a folha continua sem se repetir na folha Filtros, e agora nada a abre na tela.
+  assert.doesNotMatch(BUSCA, /data-testid="abrir-descrever"/);
 });

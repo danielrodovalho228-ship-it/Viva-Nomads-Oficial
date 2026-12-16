@@ -32,19 +32,12 @@ for (const largura of [390, 1280]) {
       for (const t of totais) expect(t).toBeLessThanOrEqual(2500);
     });
 
-    test("Limpar filtros zera o campo de descrição e os chips", async ({ page }) => {
-      await page.goto("/buscar", { waitUntil: "networkidle" });
-      await page.getByTestId("abrir-descrever").click();
-      const folha = page.getByTestId("folha-descrever");
-      await folha.getByLabel("Descreva o lugar ideal").fill("2 quartos, aceita gato, até 2.500");
-      await folha.getByTestId("descricao-aplicar").click();
-      // Aplicar fecha a folha; os filtros da frase entram na busca.
-      await expect(folha).toHaveCount(0);
-      await expect(page).toHaveURL(/preco=2500/);
-      // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra; o valor aparece na linha de resumo (barra-resumo).
-      // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    // Asserção alterada (E1417, 13/12): a Sugestão A tirou a porta "Descrever o que procuro" da página, por isso a descrição já não se
+    // preenche pela tela; o "Limpar filtros" continua a limpar o que veio pela URL (aqui, o preço).
+    test("Limpar filtros zera o preço que veio pela URL", async ({ page }) => {
+      await page.goto("/buscar?preco=2500", { waitUntil: "networkidle" });
+      await expect(page.getByTestId("abrir-descrever")).toHaveCount(0);
       await expect(page.getByTestId("barra-resumo")).toHaveText(/· Até R\$ 2\.500$/);
-      // Sem resultado: o "Limpar filtros" do estado vazio; com resultado: "Limpar tudo" da folha de filtros.
       const vazia = page.getByTestId("busca-vazia-limpar");
       if (await vazia.isVisible()) await vazia.click();
       else {
@@ -54,13 +47,7 @@ for (const largura of [390, 1280]) {
         await filtros.getByTestId("aplicar-filtros").click();
       }
       await expect(page).not.toHaveURL(/preco=/);
-      // Asserção alterada (E1390, 10/12): sem preço, a linha de resumo volta a "Adicionar preço".
-      // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
       await expect(page.getByTestId("barra-resumo")).toHaveText(/· Adicionar orçamento$/);
-      // Reaberta, a descrição volta vazia e sem chips.
-      await page.getByTestId("abrir-descrever").click();
-      await expect(folha.getByTestId("descricao-chips")).toHaveCount(0);
-      await expect(folha.getByLabel("Descreva o lugar ideal")).toHaveValue("");
     });
 
     test("E448: visitante toca no coração → porta de login (não abre o anúncio, não guarda sem conta)", async ({ page }) => {

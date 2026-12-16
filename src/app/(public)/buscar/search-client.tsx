@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHAVE_ULTIMA_BUSCA, serializarUltimaBusca } from "@/lib/marcas/regra";
 import { CHAVE_VOLTAR_BUSCA, registroVoltarBusca } from "@/lib/imovel/voltar-busca";
-import { ChevronDown, ArrowRight, List, MapPin, Megaphone } from "lucide-react";
+import { ChevronDown, ArrowRight, List, MapPin } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { PropertyCard } from "@/components/property-card";
 import type { FiltrosDoCartao } from "@/lib/cartao-chips";
@@ -68,7 +68,8 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { contagemDaBusca } from "@/lib/busca/titulo-busca";
 import { isExemplo } from "@/lib/demo-listing";
 import { baseDaVitrine } from "@/lib/busca/contagem-vitrine";
-import { contarNaBase, exemplosForcadosNaUrl, mostrarCartaoPedido, soHaExemplos, TEXTO_CARTAO_PEDIDO, TEXTO_VITRINE_SO_EXEMPLOS } from "@/lib/busca/exemplos-e-pedido";
+import { contarNaBase, exemplosForcadosNaUrl, soHaExemplos, TEXTO_VITRINE_SO_EXEMPLOS } from "@/lib/busca/exemplos-e-pedido";
+import { CartaoPedidoBusca } from "@/components/busca/cartao-pedido-busca";
 import { DescricaoBusca } from "@/components/busca/descricao-busca";
 import type { ChaveChip, FiltrosDescricao } from "@/lib/busca/descricao-filtros";
 import type { DestinoChip } from "@/components/busca/campo-destino";
@@ -664,6 +665,9 @@ export function SearchClient({
     return `/pedidos/novo${s ? `?${s}` : ""}`;
   }, [locationQuery, dataEntrada, maxPeriod, adults, children, maxPrice, internetMin]);
 
+  // NIVEL-BUSCA-A: o `?nivel=` zerou a busca (o aviso diz isso e "Ver todos" tira só o filtro de nível).
+  const vazioPorNivel = results.length === 0 && !!nivelMin && contarComPainel({ ...filtrosPainel, nivelMin: "" }) > 0;
+
   // "Ampliar a busca": afrouxa os filtros secundários, mantém a cidade e a data.
   function ampliarBusca() {
     setMaxPrice(0);
@@ -841,10 +845,11 @@ export function SearchClient({
       </div>
 
       <div className="container-page max-sm:px-4 lg:max-w-none lg:px-0">
-        {/* A linha da contagem (E91): "15 imóveis em Uberlândia · R$ 0 de taxa para você" + Salvar busca + Descrever +
-            Publicar pedido (E106). */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="linha-contagem">
-          <h1 className="text-base font-semibold tabular-nums text-ink" data-testid="titulo-busca">
+        {/* E1417 (Sugestão A do Daniel): do bloco de cima fica só a contagem, discreta, com o lugar em verde. Saíram a taxa
+            (a linha da taxa zero fica no resumo do anúncio), "Descrever o que procuro", "Publicar pedido" (virou o
+            cartão do fim da lista) e a caixa verde dos exemplos (virou uma nota de uma linha). */}
+        <div className="mt-3" data-testid="linha-contagem">
+          <h1 className="text-sm font-semibold tabular-nums text-ink" data-testid="titulo-busca">
             {/* Conformidade fina (01/11, mockup busca-card): o lugar em verde, o resto em tinta (o texto é o mesmo). */}
             {(() => {
               const texto = contagemDaBusca({ n: results.length, local: localDoTitulo || cidadeDaLista });
@@ -857,30 +862,11 @@ export function SearchClient({
               );
             })()}
           </h1>
-          {/* Conformidade (30/10): no celular o complemento quebrava a linha começando pelo "·" solto; lá ele fica na
-              linha de baixo, sem o separador; do sm para cima, na mesma linha, com o "·". */}
-          {results.length > 0 && (
-            <span className="w-full text-sm text-muted sm:w-auto" data-testid="complemento-busca">
-              <span aria-hidden className="hidden sm:inline">· </span>R$ 0 de taxa para você
-            </span>
-          )}
-          {/* As duas ações ficam juntas (no celular, uma linha só abaixo da contagem). */}
-          <div className="flex flex-wrap items-center gap-x-4">
-            {/* E1390: o "Salvar busca" virou o botão redondo da linha de controles (um lugar só). */}
-            <button type="button" onClick={() => setDescreverAberto(true)} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest" data-testid="abrir-descrever">
-              Descrever o que procuro
-            </button>
-            {/* E106: o pedido de moradia na tela principal, como entrada SECUNDÁRIA (texto, nunca um 2º primário); o
-                cartão do fim da lista continua. */}
-            {PEDIDO_MORADIA_ON && (
-              <Link href={pedidoHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest" data-testid="linha-publicar-pedido">
-                Publicar pedido
-              </Link>
-            )}
-          </div>
         </div>
       </div>
 
+      {/* E1417: a folha fica, mas a Sugestão A tirou a sua entrada da tela (ver as Dúvidas do PR); repor a entrada é
+          voltar a abrir a folha por um botão (o estado descreverAberto). */}
       {descreverAberto && (
         <BottomSheet open onClose={() => setDescreverAberto(false)} title="Descrever o que procuro" lateral testId="folha-descrever">
           <DescricaoBusca key={reinicioDescricao}
@@ -943,12 +929,17 @@ export function SearchClient({
           )}
           {/* E723: sem imóvel real publicado, a lista é só de exemplos — e diz isso no topo. */}
           {soHaExemplos(results, (p) => isExemplo(p.id)) && !exemplosForcados && (
-            <p className="mb-4 rounded-lg bg-sage-100 px-4 py-3 text-sm font-medium text-forest" data-testid="busca-so-exemplos">
+            <p className="mb-3 text-sm text-muted" data-testid="busca-so-exemplos">
               {TEXTO_VITRINE_SO_EXEMPLOS}
             </p>
           )}
 
-          {results.length === 0 && nivelMin && contarComPainel({ ...filtrosPainel, nivelMin: "" }) > 0 ? (
+          {/* E1417 (correção do coordenador): na busca vazia, o cartão do pedido vem no topo (o do vazio por nível tem o
+              seu "Ver todos" como passo). */}
+          {PEDIDO_MORADIA_ON && results.length === 0 && !vazioPorNivel && (
+            <CartaoPedidoBusca href={pedidoHref} testId="busca-vazia-cartao-pedido" testIdLink="busca-vazia-pedido" />
+          )}
+          {vazioPorNivel ? (
             // NIVEL-BUSCA-A: o `?nivel=` zerou a busca — o aviso diz isso e "Ver todos" tira só o filtro de nível.
             <div className="flex flex-col items-start rounded-xl border border-line bg-white p-6 sm:p-8" data-testid="busca-vazia-nivel">
               <p className="font-title text-lg font-semibold text-ink">{avisoNivelSemResultado(nivelMin)}</p>
@@ -985,11 +976,6 @@ export function SearchClient({
                   : "Crie um alerta para saber quando entrar um imóvel assim. Novos imóveis entram toda semana."}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                {PEDIDO_MORADIA_ON && (
-                  <Link href={pedidoHref} className={buttonClasses()} data-testid="busca-vazia-pedido">
-                    <Megaphone className="h-4 w-4" aria-hidden /> Publicar um pedido de moradia
-                  </Link>
-                )}
                 {activeCount > 0 ? (
                   <button type="button" onClick={clearFilters} className={buttonClasses({ variant: "secondary" })} data-testid="busca-vazia-limpar">
                     Limpar filtros
@@ -1088,16 +1074,8 @@ export function SearchClient({
             </section>
           )}
 
-          {/* Menos de 3 imóveis REAIS (Prompt 30, item 6): a porta do pedido, já com cidade, datas e valor. */}
-          {PEDIDO_MORADIA_ON && results.length > 0 && mostrarCartaoPedido(results, (p) => isExemplo(p.id)) && (
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-4" data-testid="busca-cartao-pedido">
-              <p className="min-w-0 text-sm font-medium text-ink">{TEXTO_CARTAO_PEDIDO}</p>
-              <Link href={pedidoHref} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-                <Megaphone className="h-4 w-4" aria-hidden /> Publicar pedido
-              </Link>
-            </div>
-          )}
-
+          {/* E1417 (Sugestão A): o pedido de moradia é o cartão do fim da lista, já com cidade, datas e valor. */}
+          {PEDIDO_MORADIA_ON && results.length > 0 && <CartaoPedidoBusca href={pedidoHref} testId="busca-cartao-pedido" testIdLink="busca-cartao-pedido-ir" />}
 
           {/* O botão flutuante "Fale com a Viva" não aparece aqui (cobria "Mais filtros"). */}
           <p className="mt-6 text-center text-sm text-muted" data-testid="buscar-ajuda">

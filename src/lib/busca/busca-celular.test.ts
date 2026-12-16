@@ -66,7 +66,9 @@ test("busca usa UMA regra para a lista e para a contagem do painel", () => {
   assert.match(s, /onBuscar=\{/);
   // Asserção alterada (E1390, 10/12): o "Salvar busca" virou o botão redondo da linha de controles (barra à FF) e saiu
   // da linha da contagem — um lugar só.
-  const linha = s.slice(s.indexOf('data-testid="linha-contagem"'), s.indexOf('data-testid="abrir-descrever"'));
+  // Asserção alterada (E1417, 13/12): a linha da contagem já não tem o "Descrever o que procuro" (Sugestão A); o recorte
+  // vai até ao fecho da linha.
+  const linha = s.slice(s.indexOf('data-testid="linha-contagem"'), s.indexOf("</h1>", s.indexOf('data-testid="linha-contagem"')));
   assert.doesNotMatch(linha, /<SalvarBusca\b/);
   assert.match(s, /versaoBusca=\{versaoBusca\}\s*mostrarSalvar=\{results\.length > 0\}/);
   assert.match(ler("components/busca/barra-pilulas.tsx"), /\{p\.mostrarSalvar && <SalvarBusca redondo versao=\{p\.versaoBusca\} \/>\}/);

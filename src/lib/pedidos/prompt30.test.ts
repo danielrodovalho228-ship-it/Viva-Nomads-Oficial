@@ -142,12 +142,15 @@ test("item 6: exemplos somem com imóvel real; menos de 3 reais → cartão do p
   assert.equal(MIN_REAIS_SEM_CARTAO, 3);
   assert.equal(mostrarCartaoPedido([{ id: "r1" }, { id: "r2" }, { id: "ube-1" }], ehEx), true);
   assert.equal(mostrarCartaoPedido([{ id: "r1" }, { id: "r2" }, { id: "r3" }], ehEx), false);
-  assert.equal(TEXTO_CARTAO_PEDIDO, "Não achou? Publique um pedido e os proprietários vêm até você");
+  // Asserção alterada (E1417, 13/12): o texto do cartão é o do coordenador ("Não achou o que procurava?" + esta frase).
+  assert.equal(TEXTO_CARTAO_PEDIDO, "Publique seu pedido e avisamos os proprietários com imóveis compatíveis.");
   const busca = ler("src/app/(public)/buscar/search-client.tsx");
   // E82-A: o topo da busca é só a linha de controles + a contagem; o pedido fica no vazio e no cartão da lista.
   assert.doesNotMatch(busca, /data-testid="busca-publicar-pedido-topo"/);
-  assert.match(busca, /data-testid="busca-vazia-pedido"/);
-  assert.match(busca, /data-testid="busca-cartao-pedido"/);
+  // Asserção alterada (E1417, 13/12): no vazio, o botão "Publicar um pedido de moradia" virou o cartão do pedido no topo;
+  // na lista, o cartão do fim aparece sempre que há resultados (o "Publicar pedido" da linha da contagem saiu).
+  assert.match(busca, /testId="busca-vazia-cartao-pedido"/);
+  assert.match(busca, /testId="busca-cartao-pedido"/);
   assert.match(ler("src/app/(public)/page.tsx"), /Publicar pedido de moradia/);
   assert.match(ler("src/config/menu-por-papel.ts"), /rotulo: "Publicar pedido de moradia", icone: "pedidos", href: "\/pedidos\/novo"/);
 });

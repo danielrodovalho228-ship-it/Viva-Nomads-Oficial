@@ -5,7 +5,9 @@
    • menos de 3 imóveis REAIS → o cartão "Não achou?" leva ao pedido já preenchido.
 */
 export const MIN_REAIS_SEM_CARTAO = 3;
-export const TEXTO_CARTAO_PEDIDO = "Não achou? Publique um pedido e os proprietários vêm até você";
+// E1417 (Sugestão A, texto do coordenador): o cartão do pedido diz exatamente isto, título e frase.
+export const TITULO_CARTAO_PEDIDO = "Não achou o que procurava?";
+export const TEXTO_CARTAO_PEDIDO = "Publique seu pedido e avisamos os proprietários com imóveis compatíveis.";
 export const TEXTO_PUBLICAR_PEDIDO = "Publicar pedido";
 export const TEXTO_PUBLICAR_PEDIDO_MORADIA = "Publicar pedido de moradia";
 
@@ -43,7 +45,8 @@ export function contarNaBase<T>(baseVisivel: T[], passa: (x: T) => boolean): num
  * E723 (Phoenix/RELATORIO-002, A2): "Ver imóveis reais" no anúncio de exemplo abre a /buscar, e enquanto não há imóvel real
  * ela mostra os MESMOS exemplos. A lista passa a dizer isso no topo (nunca finge que são imóveis reais).
  */
-export const TEXTO_VITRINE_SO_EXEMPLOS = "Ainda não há imóveis reais publicados. Estes são anúncios de exemplo, para você ver como a Viva funciona.";
+// E1417 (Sugestão A): a nota é de uma linha, sem a caixa verde, por cima do primeiro cartão; some com o primeiro real.
+export const TEXTO_VITRINE_SO_EXEMPLOS = "Anúncios de exemplo, para você ver como a Viva funciona.";
 export function soHaExemplos(lista: { id: string }[], ehExemplo: (x: { id: string }) => boolean): boolean {
   return lista.length > 0 && lista.every((x) => ehExemplo(x));
 }
