@@ -28,6 +28,9 @@ import { AnexoNaMensagem, BotaoAnexar, PreviaAnexo, semLocalizacao } from "@/com
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import { useViewMode } from "@/lib/roles";
+import { useAuthStore } from "@/lib/store";
+import { salvarModo } from "@/lib/salvar-modo";
+import { rotuloDoPapelDoItem, trocaAoAbrir } from "@/lib/menu-unico/modo-do-item";
 import { filtrosVisiveis, PRAZOS_ADIAR, adiarAte, contarPorFiltro, filtrarConversas, separarAdiadas, estaAdiada, type Filtro, type PrazoAdiar } from "@/lib/mensagens-filtros";
 import { adiarConversa, retomarConversa } from "@/lib/data/conversa-adiar-actions";
 import { cn } from "@/lib/utils";
@@ -131,7 +134,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   const { ativas, adiadas } = separarAdiadas(conversations);
   const contagem = contarPorFiltro(ativas);
   // E1391 (D12): no modo morador, sem conversa de proprietário, o chip "Como proprietário" não aparece.
-  const { mode: modoDaCaixa } = useViewMode();
+  const { mode: modoDaCaixa, isOwner: contaDona } = useViewMode();
   const visiveis = filtro === "adiadas" ? adiadas : filtrarConversas(ativas, filtro);
   // A conversa aberta acompanha o chip: se ela saiu do filtro, abre a primeira que sobrou. E168: filtro sem conversa =
   // painel da direita vazio (nunca a conversa de outro filtro).
@@ -213,6 +216,14 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
       const url = new URL(window.location.href);
       url.searchParams.set("conversa", id);
       window.history.replaceState(window.history.state, "", url);
+      // E1487, emenda variante A (ponto 6): a conversa abre no modo do papel da pessoa nela (morador ou proprietário) — a
+      // barra, a faixa e o menu trocam junto, sem recarregar; o modo fica gravado no perfil. Suporte e parceiros: nada muda.
+      const alvo = trocaAoAbrir({ papel: conversations.find((c) => c.id === id)?.papel, modoAtual: modoDaCaixa, isOwner: contaDona });
+      if (alvo) {
+        useAuthStore.getState().setActiveMode(alvo);
+        useAuthStore.setState({ papelConhecido: true });
+        void salvarModo(alvo).catch(() => false);
+      }
     }
   }
 
@@ -471,6 +482,12 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                   <span className="truncate text-xs text-muted">{[c.property, c.periodo].filter(Boolean).join(" · ")}</span>
                 )}
                 <span className="line-clamp-1 text-sm text-muted">{c.preview}</span>
+                {/* E1487 variante A (ponto 6): todas as conversas, cada uma com o papel da pessoa nela. */}
+                {rotuloDoPapelDoItem(c.papel) && (
+                  <span className="text-xs font-semibold text-forest" data-testid="mensagens-papel-do-item" data-papel={c.papel}>
+                    {rotuloDoPapelDoItem(c.papel)}
+                  </span>
+                )}
               </span>
             </button>
           ))}

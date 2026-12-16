@@ -9,8 +9,8 @@ import { barraDoPapel } from "../fixtures/menu-unico";
   Conta única que também é PROPRIETÁRIA (um anúncio ativo) e mora num imóvel de outro dono (contrato vigente), com o
   papel MORADOR ativo (profiles.preferred_mode = tenant, papel_ativo = morador):
    1. 1280 e 390: o Início do morador sem blocos de proprietário (sem "Como proprietário", sem o Início do dono);
-   2. sem barra lateral; E1495 (Gerente 14/12, menu único SEM troca de modo): as abas são as da CONTA (com anúncio, as 5
-      do proprietário), em qualquer papel. Antes: as 5 do morador — Início · Buscar · Pedidos · Mensagens · Estadia.
+   2. as abas do morador (topo a 1280, barra de baixo a 390) são exatamente os 5 nomes do desenho — Início · Buscar ·
+      Pedidos · Mensagens · Estadia —, sem nenhum item de dono, e sem barra lateral.
   Reconferência do E167 pedida pelo Muse (31/10): rodada no lab-crítico sobre a main atual.
 */
 const senha = novaSenha();
@@ -18,11 +18,12 @@ const sufixo = novoSufixo();
 const conta = { email: `dupla.t540.${sufixo}@lab.vivanomads.test`, nome: "Duda Dupla", role: "owner" as const };
 const outro = { email: `dono.t540.${sufixo}@lab.vivanomads.test`, nome: "Otto Outro", role: "owner" as const };
 const ids: Record<string, string> = {};
+const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
 // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): no celular a barra de baixo tinha as 5 abas do papel
 // e a "Conta" no fim, com os nomes curtos. Asserção alterada (E1427, menu único, Daniel 11/12): com sessão a barra fica só
 // com os 5 botões de trabalho, nomes inteiros; a Conta mora no ≡ da faixa.
-// E1495: as abas da conta com imóvel (abas-painel.ts, ABAS_PROPRIETARIO), as mesmas nas duas larguras e em qualquer papel.
-const DONO_5 = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
+const MORADOR_BAIXO = MORADOR_5;
+const DE_DONO = ["Anúncios", "Interessados", "Contratos", "Ganhos", "Agenda", "Ferramentas", "Meus imóveis"];
 
 const barraDeBaixo = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
 const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("[data-rotulo]").allInnerTexts()).map((t) => t.trim());
@@ -60,20 +61,19 @@ test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (model
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
       let abas: string[];
-      // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): as abas de trabalho são as da CONTA, que
-      // tem anúncio: as 5 do proprietário, em qualquer papel em uso. O papel morador prova-se pelo Início (abaixo), que
-      // continua sem nada do dono. Antes (E167, ponto 2): as 5 do morador, sem nenhum item de dono (data-papel "morador").
       if (w === 1280) {
+        // As abas do morador provam que o papel ativo é o de morador (senão o teste não diz nada sobre o E167).
         // Asserção alterada (E1427, menu único, 11/12): o topo de abas saiu; lê-se a barra de baixo (no DOM, escondida).
-        await expect(barraDoPapel(page)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
+        await expect(barraDoPapel(page)).toHaveAttribute("data-papel", "morador", { timeout: 30_000 });
         await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
-        await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(DONO_5, { timeout: 30_000 });
+        await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(MORADOR_5, { timeout: 30_000 });
         abas = (await barraDoPapel(page).locator("[data-rotulo]").allTextContents()).map((t) => t.trim());
       } else {
-        await expect.poll(() => rotulosDaBarra(page), { timeout: 30_000 }).toEqual(DONO_5);
+        await expect.poll(() => rotulosDaBarra(page), { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
         abas = await rotulosDaBarra(page);
       }
-      console.log(`t540 ${w}: abas da conta ${JSON.stringify(abas)}`);
+      console.log(`t540 ${w}: abas do morador ${JSON.stringify(abas)}`);
+      expect(abas.filter((a) => DE_DONO.includes(a)), "itens de dono nas abas do morador").toEqual([]);
 
       await expect(page.getByTestId("inicio-morador").or(page.getByTestId("inicio-so-morador")).first()).toBeVisible({ timeout: 30_000 });
       await page.screenshot({ path: `tests/laboratorio/saida/t540-inicio-morador-${w}.png`, fullPage: true });

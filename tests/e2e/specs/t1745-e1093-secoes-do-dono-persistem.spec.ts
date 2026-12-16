@@ -132,7 +132,10 @@ test.describe("T1745 — E1093: as secções do painel do dono continuam lá dep
       // "Meus imóveis" (mu-grupo-imoveis, saiu); agora o item "Meus imóveis", que o menu só mostra a quem tem imóvel.
       // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): de novo o grupo "Meus imóveis" (mu-grupo-imoveis), que o menu só mostra
       // a quem tem imóvel (antes, no E1427 atualizado, o item solto "Meus imóveis").
-      const modoProprietario = painelDoMenu(p).getByTestId("mu-grupo-imoveis");
+      // ASSERÇÃO ALTERADA (E1487, emenda variante A, Daniel 15/12): no modo morador o menu não mostra os grupos do dono; o
+      // sinal de "a conta tem imóvel" passa a ser a opção Proprietário do seletor de modo (sem imóvel, o seletor mostra
+      // "Anunciar meu imóvel"). Antes: o grupo "Meus imóveis".
+      const modoProprietario = painelDoMenu(p).getByTestId("mu-seletor-proprietario");
       const abrirConta = async () => {
         if (!(await painelDoMenu(p).isVisible())) await botao.click();
         await expect(painelDoMenu(p)).toBeVisible();

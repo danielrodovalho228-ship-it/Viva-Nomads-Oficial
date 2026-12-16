@@ -75,6 +75,7 @@ test("D8: com casas guardadas, os favoritos oferecem Voltar à busca (secundári
 
 test("D14d: o menu único (tela 14, \"Anuncie o seu imóvel\") também abre a entrada, não o cadastro", async () => {
   // Depois da junção com a main (#4618, menu único), o item da tela 14 é o do menuUnico, não só o ANUNCIAR.
+  // SM-4 (coordenador 15/12): o item solto está estacionado (ANUNCIE_ESTACIONADO) e /dashboard/anunciar leva ao cadastro.
   const E = await import("../anuncio/entrada-anunciar.ts");
   const { DESTINOS_DO_MAPA } = await import("../menu-unico/menu-unico.ts");
   assert.equal(DESTINOS_DO_MAPA.anunciar, E.HREF_ENTRADA_ANUNCIAR);

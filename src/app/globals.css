@@ -772,3 +772,29 @@ body:has([data-testid="cogumelo"]) {
    verde-marca. Vivia em linha no assistente; agora vale em todas as telas, uma vez. Fora de @layer, como o <style> em
    linha que substitui: CSS sem camada vence os utilitários do Tailwind. */
 .input{width:100%;min-height:3.5rem;border-radius:0.75rem;border:2px solid var(--color-line);background:#fff;padding:0.875rem 1rem;font-size:0.875rem;outline:none;transition:border-color .15s,background-color .15s}.input:hover{border-color:var(--color-sage)}.input:focus{border-color:var(--color-forest)}.input:not(:placeholder-shown):not(:focus){border-color:var(--color-forest);background:var(--color-sage-100)}
+
+/*
+  E1487, emenda variante A (mockup docs/mockups/troca-modo-morador-proprietario.html, tela 3): a troca de modo. A lista do
+  menu do modo novo entra a esmaecer e a deslizar 14 px; o Início e os nomes das abas de baixo entram a esmaecer. A curva
+  é a do mockup (smoothstep) e a duração a do seletor (DURACAO_TROCA_DE_MODO_MS). Só para quem não desligou o movimento
+  (M5: o movimento da folha de estilos vive dentro do @media de movimento permitido).
+*/
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vn-troca-entra {
+    from {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+  }
+  @keyframes vn-troca-esmaece {
+    from {
+      opacity: 0;
+    }
+  }
+  .vn-troca-de-modo {
+    animation: vn-troca-entra 450ms cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+  .vn-troca-de-modo-esmaece {
+    animation: vn-troca-esmaece 450ms cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+}
