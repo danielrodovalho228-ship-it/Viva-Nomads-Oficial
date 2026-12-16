@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
 import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
+import { faixaComLogo } from "@/lib/menu-unico/faixa-com-logo";
 import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, itemAtualDoMenu, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
 import { salvarModo } from "@/lib/salvar-modo";
 import { versaoMostrada } from "@/lib/menu-unico/versao";
@@ -144,6 +145,7 @@ export function MenuUnicoDaCasca({
         abrirRef={abrir}
         abas={abas}
         semBusca={semBusca}
+        comLogo={faixaComLogo(pathname)}
         className={className}
       />
       <PainelMenuUnico pessoa={pessoa} menu={{ ...menu, versao }} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} atual={pathname} />

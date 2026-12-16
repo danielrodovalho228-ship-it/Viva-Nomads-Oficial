@@ -50,7 +50,8 @@ test.describe("T1683 — E1003: seção inexistente da Conta responde 404", () =
       const r = await page.goto("/dashboard/conta/dados", { waitUntil: "domcontentloaded" });
       expect(r?.status()).toBe(200);
       expect(new URL(page.url()).pathname).toBe("/dashboard/conta/dados");
-      await expect(page.locator("h1:visible").first()).toHaveText("Meus dados", { timeout: 20_000 });
+      // Asserção alterada (CC-4b, seguimento da casca da Conta, coordenador 16/12): o título de Dados é "Dados", lido de secoes.ts (antes "Meus dados", escrito na página). Mesma igualdade exata.
+      await expect(page.locator("h1:visible").first()).toHaveText("Dados", { timeout: 20_000 });
     });
   });
 

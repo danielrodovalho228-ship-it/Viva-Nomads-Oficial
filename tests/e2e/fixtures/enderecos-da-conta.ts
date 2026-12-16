@@ -35,7 +35,8 @@ export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   { rota: "/dashboard/conta/perfil-publico", destino: "/dashboard/conta/perfil#como-os-outros-veem", guardado: "/dashboard/conta/perfil", h1: "Perfil", menu: "perfil", decisao: "E1487: leva ao Perfil, bloco 'Como os outros veem você'" },
   { rota: "/dashboard/conta/papeis", destino: "/dashboard/conta/papeis", h1: "Como você usa a Viva", menu: "papeis", decisao: "A1 / NAV-A" },
   { rota: "/dashboard/conta/avaliacoes", destino: "/dashboard/avaliacoes?aba=recebidas", h1: "Avaliações", menu: "avaliacoes", decisao: "E679 (E85) + E798: vai para Avaliações, aba Recebidas, pelo servidor" },
-  { rota: "/dashboard/conta/dados", destino: "/dashboard/conta/dados", h1: "Meus dados", menu: "dados", decisao: "A1 (mockup perfil-04)" },
+  // Asserção alterada (CC-4b, seguimento da casca da Conta, coordenador 16/12): o título de Dados é "Dados", lido de secoes.ts (antes "Meus dados", escrito na página). Mesma igualdade exata.
+  { rota: "/dashboard/conta/dados", destino: "/dashboard/conta/dados", h1: "Dados", menu: "dados", decisao: "A1 (mockup perfil-04)" },
   { rota: "/dashboard/conta/privacidade", destino: "/dashboard/conta/privacidade", h1: "Privacidade", menu: "privacidade", decisao: "A1 (mockup perfil-05)" },
   { rota: "/dashboard/conta/seguranca", destino: "/dashboard/conta/seguranca", h1: "Segurança e verificações", menu: "seguranca", decisao: "E176 (parte 2): item próprio da Conta" },
   { rota: "/dashboard/conta/notificacoes", destino: "/dashboard/notificacoes", h1: "Notificações", menu: "notificacoes", decisao: "E176 (parte 2): Notificações é uma página só" },
@@ -65,10 +66,11 @@ export interface AncoraAntiga {
 export const ANCORAS_ANTIGAS: readonly AncoraAntiga[] = [
   { ancora: "confianca", destino: "/dashboard/conta/seguranca", h1: "Segurança e verificações", menu: "seguranca" },
   { ancora: "seguranca", destino: "/dashboard/conta/seguranca", h1: "Segurança e verificações", menu: "seguranca" },
-  { ancora: "documento", destino: "/dashboard/conta/dados#documento", h1: "Meus dados", menu: "dados" },
-  { ancora: "celular", destino: "/dashboard/conta/dados#celular", h1: "Meus dados", menu: "dados" },
-  { ancora: "dados", destino: "/dashboard/conta/dados", h1: "Meus dados", menu: "dados" },
-  { ancora: "local-trabalho", destino: "/dashboard/conta/dados", h1: "Meus dados", menu: "dados" },
+  // Asserção alterada (CC-4b, seguimento da casca da Conta, coordenador 16/12): o título de Dados é "Dados", lido de secoes.ts (antes "Meus dados", escrito na página). Mesma igualdade exata.
+  { ancora: "documento", destino: "/dashboard/conta/dados#documento", h1: "Dados", menu: "dados" },
+  { ancora: "celular", destino: "/dashboard/conta/dados#celular", h1: "Dados", menu: "dados" },
+  { ancora: "dados", destino: "/dashboard/conta/dados", h1: "Dados", menu: "dados" },
+  { ancora: "local-trabalho", destino: "/dashboard/conta/dados", h1: "Dados", menu: "dados" },
   { ancora: "avaliacoes", destino: "/dashboard/avaliacoes", h1: "Avaliações", menu: "avaliacoes" },
   { ancora: "papeis", destino: "/dashboard/conta/papeis", h1: "Como você usa a Viva", menu: "papeis" },
   { ancora: "notificacoes", destino: "/dashboard/notificacoes", h1: "Notificações", menu: "notificacoes" },

@@ -39,6 +39,7 @@ import { FotoDoAvatar } from "@/components/ui/foto-do-avatar";
 import { Logo } from "@/components/ui/logo";
 import { rostoDoAvatar } from "@/lib/avatar";
 import { ENTRAR_VISITANTE, MENU_VISITANTE, ehExterno, ehPerfilAtual, itemAtualDoMenu, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
+import { ESTILO_CASCA } from "@/lib/menu-unico/casca-estilo";
 import { cn } from "@/lib/utils";
 
 /*
@@ -119,11 +120,14 @@ const Destino = forwardRef<
   },
 );
 
-/** A bolinha da foto (32 px na faixa, 48 px no cartão). Sem foto: as iniciais no verde-claro do mockup (sem nome: a silhueta). */
-function Bolinha({ pessoa, tamanho }: { pessoa: PessoaDoMenu; tamanho: 32 | 48 }) {
+/**
+ * A bolinha da foto: 34 px na faixa, 52 px no cartão (SEQ-3 e SEQ-10, o #0E7C86 do mockup com as iniciais brancas a 800).
+ * Sem foto: as iniciais (sem nome: a silhueta).
+ */
+function Bolinha({ pessoa, tamanho }: { pessoa: PessoaDoMenu; tamanho: "faixa" | "cartao" }) {
   const rosto = rostoDoAvatar(pessoa.nome);
   return (
-    <span className={cn("relative grid shrink-0 place-items-center rounded-full bg-sage-200 font-semibold text-forest-700", tamanho === 32 ? "size-8 text-xs" : "size-12")} data-testid="mu-bolinha" data-rosto={rosto.tipo}>
+    <span className={cn(ESTILO_CASCA.bolinha, tamanho === "faixa" ? ESTILO_CASCA.bolinhaFaixa : ESTILO_CASCA.bolinhaCartao)} data-testid="mu-bolinha" data-rosto={rosto.tipo}>
       {rosto.tipo === "silhueta" ? <UserRound className="h-3/5 w-3/5" strokeWidth={1.75} aria-hidden /> : <span aria-hidden>{rosto.texto}</span>}
       {pessoa.foto && <FotoDoAvatar key={pessoa.foto} src={pessoa.foto} />}
     </span>
@@ -153,6 +157,7 @@ export function FaixaMenuUnico({
   abrirRef,
   abas,
   semBusca,
+  comLogo,
   className,
 }: {
   pessoa: PessoaDoMenu | null;
@@ -177,11 +182,18 @@ export function FaixaMenuUnico({
    * e o ícone já não aparecem, por isso no celular nada muda.
    */
   semBusca?: boolean;
+  /**
+   * SEQ-1 (seguimento da casca, 16/12): a tela tem a sua cabeça (voltar e título) — as telas da Conta e as próprias do
+   * menu (lib/menu-unico/faixa-com-logo.ts). A faixa leva o logótipo à esquerda em todas as larguras e nenhum título.
+   */
+  comLogo?: boolean;
   className?: string;
 }) {
   const n = rotuloDoSino(avisos);
   const comAbas = !!(pessoa && abas && abas.length > 0);
-  const classeLogo = cn("pl-1 font-title text-base font-semibold text-forest", pessoa ? "hidden lg:inline" : "mr-auto");
+  // Sem sessão, ou numa tela com cabeça própria (SEQ-1), o logótipo fica à vista no celular e empurra o resto à direita.
+  const logoNoCelular = !pessoa || comLogo;
+  const classeLogo = cn("pl-1 font-title text-base font-semibold text-forest", logoNoCelular ? cn("mr-auto", pessoa && "lg:mr-0") : "hidden lg:inline");
   return (
     <header className={cn("sticky top-0 z-30 flex h-11 items-center gap-1 border-b border-line bg-white px-2 lg:h-14 lg:gap-2 lg:px-4 print:hidden", className)} data-testid="mu-faixa">
       {/* No protótipo, o logótipo e a busca são só desenho (como nas capturas); na casca, links de verdade. */}
@@ -189,7 +201,7 @@ export function FaixaMenuUnico({
         <span className={classeLogo}>Viva Nomads</span>
       ) : (
         // E1484 (Daniel, 14/12): o logo oficial (símbolo e nome), e não o nome solto em texto verde.
-        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", pessoa ? "hidden lg:inline-flex" : "mr-auto")} />
+        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", logoNoCelular ? cn("mr-auto", pessoa && "lg:mr-0") : "hidden lg:inline-flex")} />
       )}
       {pessoa && abas && abas.length > 0 && (
         <nav aria-label="Abas de trabalho" className="ml-2 hidden h-full min-w-0 items-stretch gap-1 lg:flex xl:ml-4 xl:gap-2" data-testid="mu-faixa-abas">
@@ -203,8 +215,9 @@ export function FaixaMenuUnico({
                 aria-label={a.descricao}
                 aria-current={a.atual ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex items-center gap-1 whitespace-nowrap border-b-2 px-2 text-sm",
-                  a.atual ? "border-forest font-semibold text-forest" : "border-transparent text-ink hover:text-forest",
+                  "relative inline-flex items-center gap-1 whitespace-nowrap border-b-2 px-2",
+                  ESTILO_CASCA.abaDaFaixa,
+                  a.atual ? "border-forest font-semibold text-forest" : ESTILO_CASCA.abaDaFaixaInativa,
                 )}
                 data-testid="mu-faixa-aba"
               >
@@ -238,18 +251,20 @@ export function FaixaMenuUnico({
               tela={{ rotulo: "Notificações", href: "/dashboard/notificacoes" }}
               irPara={irPara}
               aria-label={n ? `Notificações: ${avisos} não lidas` : "Notificações"}
-              className="relative grid size-11 place-items-center rounded-lg text-ink lg:order-1"
+              className="relative grid size-11 place-items-center rounded-lg lg:order-1"
               data-testid="mu-sino"
             >
-              <Bell className="h-6 w-6" aria-hidden />
-              {n && <span className="absolute right-1 top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{n}</span>}
+              <CirculoDoSino contagem={n} />
             </Destino>
           )}
-          <p className="min-w-0 flex-1 truncate text-center font-title text-base font-semibold text-ink lg:hidden" data-testid="mu-titulo">
-            {titulo}
-          </p>
+          {/* SEQ-1: numa tela com cabeça própria a faixa não repete o título (o logótipo está à esquerda). */}
+          {!comLogo && (
+            <p className="min-w-0 flex-1 truncate text-center font-title text-base font-semibold text-ink lg:hidden" data-testid="mu-titulo">
+              {titulo}
+            </p>
+          )}
           <Destino tela={{ rotulo: "Perfil", href: perfil }} irPara={irPara} aria-label="Perfil" className="grid size-11 place-items-center rounded-lg lg:order-2" data-testid="mu-foto">
-            <Bolinha pessoa={pessoa} tamanho={32} />
+            <Bolinha pessoa={pessoa} tamanho="faixa" />
           </Destino>
         </>
       ) : (
@@ -264,10 +279,13 @@ export function FaixaMenuUnico({
         aria-label="Abrir o menu"
         aria-expanded={aberto}
         aria-controls="mu-painel"
-        className="grid size-11 place-items-center rounded-lg text-ink lg:order-3"
+        className="grid size-11 place-items-center rounded-lg lg:order-3"
         data-testid="mu-abrir-menu"
       >
-        <Menu className="h-6 w-6" aria-hidden />
+        {/* SEQ-4: o ≡ do mockup, num quadrado de 38 px #0B5136 (a área de toque é a do botão, 44 px). */}
+        <span className={ESTILO_CASCA.menuQuadrado} data-testid="mu-abrir-menu-quadrado">
+          <Menu className={ESTILO_CASCA.menuIcone} strokeWidth={2.2} aria-hidden />
+        </span>
       </button>
     </header>
   );
@@ -277,9 +295,25 @@ const CLASSE_BUSCA = "mr-auto hidden h-10 w-full max-w-sm items-center rounded-f
 /** E1488: com as abas na faixa, a caixa encosta à direita (antes do sino) e só aparece a partir de 1280 px (xl). */
 const CLASSE_BUSCA_COM_ABAS = "ml-auto hidden h-10 min-w-0 max-w-xs flex-1 items-center truncate rounded-full border border-line px-4 text-sm text-muted xl:flex";
 
-/** A classe do sino da faixa (a casca dá-a ao sino dos avisos, para ficar igual ao mockup). */
-export const CLASSE_SINO_FAIXA = "relative grid size-11 place-items-center rounded-lg text-ink";
-export const CLASSE_CONTAGEM_SINO_FAIXA = "absolute right-1 top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white";
+/** A classe do sino da faixa (a casca dá-a ao sino dos avisos, para ficar igual ao mockup): a área de toque de 44 px. */
+export const CLASSE_SINO_FAIXA = "relative grid size-11 place-items-center rounded-lg";
+
+/**
+ * SEQ-2: o desenho do sino do mockup — um círculo de 34 px com borda, o traço do sino a tinta e o contador #C2410C. O
+ * mesmo no protótipo e no sino dos avisos da casca (components/painel/sino-avisos.tsx).
+ */
+export function CirculoDoSino({ contagem, testIdContagem, prioridade }: { contagem: string | null; testIdContagem?: string; prioridade?: string }) {
+  return (
+    <span className={ESTILO_CASCA.sinoCirculo} data-testid="mu-sino-circulo">
+      <Bell className={ESTILO_CASCA.sinoIcone} strokeWidth={1.9} aria-hidden />
+      {contagem && (
+        <span className={ESTILO_CASCA.sinoContagem} aria-hidden data-testid={testIdContagem} data-prioridade={prioridade}>
+          {contagem}
+        </span>
+      )}
+    </span>
+  );
+}
 
 /**
  * O PAINEL lateral: abre pela direita, por cima da tela esmaecida, o mesmo no celular e no computador. Desenho do E1427
@@ -324,11 +358,11 @@ export function PainelMenuUnico({
         aria-modal="true"
         aria-label="Menu"
         hidden={!aberto}
-        className="fixed inset-y-0 right-0 z-[60] flex w-5/6 max-w-sm flex-col overflow-hidden bg-white shadow-flutuante print:hidden"
+        className={cn("fixed inset-y-0 right-0 z-[60] flex flex-col overflow-hidden bg-white print:hidden", ESTILO_CASCA.painel)}
         data-testid="mu-painel"
       >
         <div className="flex justify-end px-2 pt-2">
-          <button ref={fecharRef} type="button" onClick={fechar} aria-label="Fechar o menu" className="grid size-11 place-items-center rounded-lg text-forest" data-testid="mu-fechar">
+          <button ref={fecharRef} type="button" onClick={fechar} aria-label="Fechar o menu" className={cn("grid size-11 place-items-center rounded-lg", ESTILO_CASCA.fechar)} data-testid="mu-fechar">
             <X className="h-6 w-6" aria-hidden />
           </button>
         </div>
@@ -339,21 +373,21 @@ export function PainelMenuUnico({
               irPara={irPara}
               onNavegar={fechar}
               aria-current={atual && ehPerfilAtual(menu, atual) ? "page" : undefined}
-              className="mx-3 mb-2 flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-line bg-surface-3 px-3 py-3 text-left"
+              className={ESTILO_CASCA.cartao}
               data-testid="mu-cartao-perfil"
             >
-              <Bolinha pessoa={pessoa} tamanho={48} />
+              <Bolinha pessoa={pessoa} tamanho="cartao" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-lg font-semibold text-forest">{pessoa.nome}</span>
-                <span className="block text-sm text-ink">Ver perfil</span>
+                <span className={ESTILO_CASCA.cartaoNome}>{pessoa.nome}</span>
+                <span className={ESTILO_CASCA.cartaoVer}>Ver perfil</span>
               </span>
-              <ChevronRight className="h-5 w-5 text-muted" aria-hidden />
+              <ChevronRight className={ESTILO_CASCA.cartaoSeta} aria-hidden />
             </Destino>
             {/* Como no mockup: o cartão fica preso em cima e a versão em baixo; só a lista rola. */}
             <div className="min-h-0 flex-1 overflow-y-auto" data-testid="mu-rolagem">
               <Lista itens={[...menu.itens, menu.sair]} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} aoTocar={aoTocar} atual={atual} testId="mu-lista" />
             </div>
-            <p className="shrink-0 px-4 pb-4 pt-3 text-center text-sm text-ink" data-testid="mu-versao">
+            <p className={cn("shrink-0 px-4 pb-4 pt-3 text-center text-sm", ESTILO_CASCA.versao)} data-testid="mu-versao">
               {menu.versao}
             </p>
           </>
@@ -378,17 +412,20 @@ export function PainelMenuUnico({
   );
 }
 
-/** Uma linha da lista: ícone escuro de 24 px, texto grande, e à direita a marca de saída ou a seta do grupo. */
-const CLASSE_LINHA = "flex min-h-12 w-full items-center gap-4 px-4 py-3 text-left text-base font-semibold text-ink";
-/** Um filho de grupo: alinhado com o texto das linhas (o lugar do ícone fica vazio), sem ícone. */
-const CLASSE_FILHO = "flex min-h-11 w-full items-center gap-4 px-4 py-2 text-left text-base font-medium text-ink";
+/** Uma linha da lista: ícone escuro de 24 px, texto grande, e à direita a marca de saída ou a seta do grupo (SEQ-8). */
+const CLASSE_LINHA = ESTILO_CASCA.linha;
+/** Um filho de grupo: alinhado com o texto das linhas (o lugar do ícone fica vazio), sem ícone (SEQ-8). */
+const CLASSE_FILHO = ESTILO_CASCA.filho;
+// O peso à parte: a marca do atual troca-o (não se soma a ele).
+const PESO_LINHA = ESTILO_CASCA.pesoLinha;
+const PESO_FILHO = ESTILO_CASCA.pesoFilho;
 
 /**
  * Cura da casca da Conta (SEQ, ponto 3): a marca do item da tela atual no menu aberto, o `.on` do mockup aprovado. A
- * mesma marca que a barra de baixo já dá ao `.on` (a aba atual): a cor da marca e o peso 600 da casa (regras-estilo). O
- * #0B5136 do mockup fica no botão do fim (a trava MU-7 não o deixa espalhar).
+ * mesma marca que a barra de baixo dá à aba atual. Seguimento da casca (16/12): com o MU-7 alargado à casca, é o
+ * #0B5136 a 800 do `.on` (antes, a cor da marca a 600, porque a trava MU-7 não deixava o tom sair do botão).
  */
-export const MARCA_DO_ATUAL = "font-semibold text-forest";
+export const MARCA_DO_ATUAL = ESTILO_CASCA.marcaDoAtual;
 
 function Selo({ n }: { n: number }) {
   return n > 0 ? <span className="rounded-full bg-sage-100 px-2 text-xs font-semibold text-forest">{n}</span> : null;
@@ -429,14 +466,14 @@ function Lista({
         const Seta = estaAberto ? ChevronUp : ChevronDown;
         const conteudo = (
           <>
-            <Icone className="h-6 w-6 shrink-0 text-ink" aria-hidden />
+            <Icone className={ESTILO_CASCA.iconeDaLinha} aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block">{i.rotulo}</span>
-              {i.descricao && <span className="block text-sm font-normal text-muted">{i.descricao}</span>}
+              {i.descricao && <span className={ESTILO_CASCA.descricao}>{i.descricao}</span>}
             </span>
             <Selo n={numero(i.contador)} />
-            {i.saida && <ArrowUpRight className="h-5 w-5 shrink-0 text-muted" aria-label="abre a página" data-testid="mu-saida" />}
-            {temFilhos && <Seta className="h-5 w-5 shrink-0 text-muted" aria-hidden />}
+            {i.saida && <ArrowUpRight className={ESTILO_CASCA.seta} aria-label="abre a página" data-testid="mu-saida" />}
+            {temFilhos && <Seta className={ESTILO_CASCA.seta} aria-hidden />}
           </>
         );
         return (
@@ -446,7 +483,7 @@ function Lista({
                 type="button"
                 onClick={() => (temFilhos ? alternar(estaAberto ? null : i.id) : undefined)}
                 aria-expanded={temFilhos ? estaAberto : undefined}
-                className={CLASSE_LINHA}
+                className={cn(CLASSE_LINHA, PESO_LINHA)}
                 data-testid={temFilhos ? `mu-grupo-${i.id}` : "mu-item"}
               >
                 {conteudo}
@@ -458,7 +495,7 @@ function Lista({
                 irPara={irPara}
                 onNavegar={(e) => tocar(i.href!, e)}
                 aria-current={marcado?.id === i.id && !marcado.grupo ? "page" : undefined}
-                className={cn(CLASSE_LINHA, marcado?.id === i.id && !marcado.grupo && MARCA_DO_ATUAL)}
+                className={cn(CLASSE_LINHA, marcado?.id === i.id && !marcado.grupo ? MARCA_DO_ATUAL : PESO_LINHA)}
                 data-testid={i.id === "sair" ? "mu-sair" : "mu-item"}
                 data-href={i.href}
               >
@@ -474,14 +511,14 @@ function Lista({
                       irPara={irPara}
                       onNavegar={(e) => tocar(f.href, e)}
                       aria-current={marcado?.grupo === i.id && marcado.id === f.id ? "page" : undefined}
-                      className={cn(CLASSE_FILHO, marcado?.grupo === i.id && marcado.id === f.id && MARCA_DO_ATUAL)}
+                      className={cn(CLASSE_FILHO, marcado?.grupo === i.id && marcado.id === f.id ? MARCA_DO_ATUAL : PESO_FILHO)}
                       data-testid="mu-folha"
                       data-href={f.href}
                     >
                       <span className="w-6 shrink-0" aria-hidden />
                       <span className="min-w-0 flex-1">{f.rotulo}</span>
                       <Selo n={numero(f.contador)} />
-                      {f.saida && <ArrowUpRight className="h-5 w-5 shrink-0 text-muted" aria-label="abre a página" data-testid="mu-saida" />}
+                      {f.saida && <ArrowUpRight className={ESTILO_CASCA.seta} aria-label="abre a página" data-testid="mu-saida" />}
                     </Destino>
                   </li>
                 ))}
@@ -541,16 +578,17 @@ export function BarraMenuUnico({
             irPara={irPara}
             aria-label={t.descricao}
             aria-current={t.atual ? "page" : undefined}
-            className={cn("relative flex min-h-12 flex-col items-center justify-start text-xs", t.atual ? "font-semibold text-forest" : "text-muted")}
+            className={cn("relative flex min-h-12 flex-col items-center justify-start", t.atual ? ESTILO_CASCA.abaAtual : ESTILO_CASCA.aba)}
             data-testid="mu-aba"
           >
-            <Icone className="h-6 w-6" aria-hidden />
+            {/* SEQ-11: o ícone de 21 px e o rótulo #5D7280 (a aba atual #0B5136 a 800) do mockup. */}
+            <Icone className={ESTILO_CASCA.abaIcone} aria-hidden />
             {/* 12 px como no mockup (a 390 px); abaixo de 390, 11 px (regra 75: nunca menos) e, abaixo de 360, o espaçamento
                 justo — "Interessados" cabe inteiro na coluna de 64 px a 320 px (H2). E1425 (Pista 3, mordida do #4741): "Meus
                 imóveis" não cabe numa linha a 320, 360 nem 390; parte no espaço em vez de cortar (nome inteiro, t2390/t643).
                 Linha de 12 px e sem intervalo: ícone 24 + duas linhas 24 = os mesmos 48 px, a barra fica nos 61 px de
                 --altura-abas (nada fixo por cima é tapado); a aba encosta em cima para os ícones ficarem alinhados. */}
-            <span className="block max-w-full text-center text-balance leading-3 max-[389px]:text-[11px] max-[359px]:tracking-tighter" data-rotulo>
+            <span className={cn("block max-w-full text-center text-balance leading-3 max-[359px]:tracking-tighter", ESTILO_CASCA.abaRotulo)} data-rotulo>
               {t.rotulo}
             </span>
             {n && <span className="absolute left-1/2 top-0 ml-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{n}</span>}

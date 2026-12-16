@@ -104,7 +104,8 @@ test.describe("T365 — CONTA-A A1: casca da Conta e a tela Perfil (perfil-01)",
     // ficava ativo; o menu lateral saiu: vai-se pelo endereço e a casca diz a secção (sem menu lateral).
     await p.goto("/dashboard/conta/dados", { waitUntil: "domcontentloaded" });
     await expect(p).toHaveURL(/\/dashboard\/conta\/dados$/);
-    await expect(h1Visiveis(p)).toHaveText("Meus dados"); // A4: título do mockup perfil-04
+    // Asserção alterada (CC-4b, seguimento da casca da Conta, coordenador 16/12): o título de Dados é "Dados", lido de secoes.ts (antes "Meus dados", escrito na página). Mesma igualdade exata.
+    await expect(h1Visiveis(p)).toHaveText("Dados");
     await cobrarCascaSemLateral(p, "dados");
 
     const titulos: Record<string, string> = {
