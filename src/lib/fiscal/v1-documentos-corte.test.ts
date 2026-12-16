@@ -74,6 +74,59 @@ test("V1D-3: o pacote de provas emitido antes do corte tem o texto e o hash de a
   assert.deepEqual(depois.corpo.filter((l) => /CONFER|VISTOR/.test(l)), ["VISTORIAS"]);
 });
 
+// V1D-5 (decisão do coordenador, 16/12, ponto 2): a versão pela data de emissão cobre também as provas do e1074 e da
+// t2211 (o pacote de provas com os recibos e a caução). Os três pacotes do e1074, emitidos antes do corte, dão o texto e
+// o hash da main 6e0058568; emitidos depois, só a linha da secção muda.
+// Os três pacotes do e1074 (com recibos e caução; com um registro anulado; sem pagamento).
+const E1074_BASE = {
+  contratoId: "11111111-2222-3333-4444-555555555555", imovel: "Studio dos recibos", situacao: "Em vigência", registradoEm: "2026-11-20T18:00:00Z",
+  resumo: ["Valor mensal: R$ 3.000,00"], prazoEntradaEm: null, assinaturas: [],
+  pagamentos: [
+    { id: "p-aluguel", tipo: "aluguel", valor: "6000.00", forma: "pix", data_pagamento: "2026-11-21", confirmado_pelo_inquilino: true, confirmado_em: "2026-11-21T13:05:00Z", anulado_em: null, anulado_motivo: null, created_at: "2026-11-21T13:00:00Z" },
+    { id: "p-caucao", tipo: "caucao", valor: "1500.00", forma: "pix", data_pagamento: "2026-11-21", confirmado_pelo_inquilino: true, confirmado_em: "2026-11-21T13:06:00Z", anulado_em: null, anulado_motivo: null, created_at: "2026-11-21T13:01:00Z" },
+  ],
+  documentos: [
+    { tipo: "recibo_aluguel", numero: "REC-2026-000001", pagamento_id: "p-aluguel", anulado_em: null },
+    { tipo: "comprovante_caucao", numero: "CAU-2026-000001", pagamento_id: "p-caucao", anulado_em: null },
+  ],
+  conferencias: [], itens: [], respostas: [], laudos: [],
+} as unknown as LinhasProvas;
+const E1074_PACOTES = {
+  "com recibos e caução": E1074_BASE,
+  "com um registro anulado": {
+    ...E1074_BASE,
+    pagamentos: [{ ...E1074_BASE.pagamentos[1], confirmado_pelo_inquilino: false, confirmado_em: null, anulado_em: "2026-11-21T15:00:00Z", anulado_motivo: "registro em duplicidade" }, E1074_BASE.pagamentos[0]],
+  },
+  "sem pagamento": { ...E1074_BASE, pagamentos: [], documentos: [] },
+} as unknown as Record<string, LinhasProvas>;
+const HASH_MAIN: Record<string, string> = {
+  "com recibos e caução": "1849ebb6ef655b613a5399dacd5901c9f98f31d96a957398924fa5227b34e8f9",
+  "com um registro anulado": "ee38e46abb8d81f82f08fb8d260a821536d9ed21d096b4322e9b11dd591cbc17",
+  "sem pagamento": "09ce60640769c2910f7a5eed007690619bb4239eff603c236b89f6d3d8872ad8",
+};
+const secaoAte = (corpo: string[], fim: string) => corpo.slice(corpo.indexOf("PAGAMENTOS") + 1, corpo.indexOf(fim));
+
+test("V1D-5: os pacotes do e1074 emitidos antes do corte têm o texto e o hash da main; depois, só muda a linha da secção", () => {
+  assert.equal(Object.keys(E1074_PACOTES).length, 3);
+  for (const [nome, linhas] of Object.entries(E1074_PACOTES)) {
+    const d = montarDadosProvas(linhas as LinhasProvas);
+    const antes = conteudoPacoteProvas(d, registro(ANTES));
+    assert.equal(sha(JSON.stringify(antes)), HASH_MAIN[nome], `${nome}: hash de antes`);
+    assert.equal(sha(JSON.stringify(conteudoPacoteProvas(d, registro()))), HASH_MAIN[nome], `${nome}: sem data`);
+    const depois = conteudoPacoteProvas(d, registro(DEPOIS));
+    // Depois do corte, o pacote é o mesmo, linha a linha, menos o nome da secção.
+    assert.deepEqual(depois.corpo, antes.corpo.map((l) => (l === "CONFERÊNCIAS" ? "VISTORIAS" : l)), nome);
+    assert.equal(antes.corpo.filter((l) => l === "CONFERÊNCIAS").length, 1, nome);
+    // A secção PAGAMENTOS que o e1074 e a t2211 leem é igual dos dois lados do corte.
+    assert.deepEqual(secaoAte(depois.corpo, "VISTORIAS"), secaoAte(antes.corpo, "CONFERÊNCIAS"), nome);
+  }
+  assert.deepEqual(secaoAte(conteudoPacoteProvas(montarDadosProvas(E1074_BASE), registro(ANTES)).corpo, "CONFERÊNCIAS"), [
+    "Confirmados pelo inquilino: R$ 7.500,00. Aguardando confirmação do inquilino: R$ 0,00.",
+    "Aluguel de R$ 6.000,00 (Pix, em 21/11/2026): confirmado pelo inquilino em 21/11/2026 às 10:05. Recibo REC-2026-000001.",
+    "Caução de R$ 1.500,00 (Pix, em 21/11/2026): confirmada pelo inquilino em 21/11/2026 às 10:06. Comprovante da caução CAU-2026-000001.",
+  ]);
+});
+
 test("V1D-4: o motivo gravado na ativação automática do avaliador segue a mesma regra", () => {
   const criterios = { testeConcluido: true, conferenciaPassou: true, identidadeVerificada: true };
   const velho = registroDoSistema("ativo", criterios, { identidade: "real" }, new Date("2026-12-16T13:00:00Z"));
