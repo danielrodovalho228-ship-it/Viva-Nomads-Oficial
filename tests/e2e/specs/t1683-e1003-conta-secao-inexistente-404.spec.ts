@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 
@@ -13,6 +13,11 @@ const INEXISTENTE = "/dashboard/conta/secao-que-nao-existe";
 const RESTO_DO_PAINEL = "/dashboard/pagina-que-nao-existe";
 const SECOES_QUE_EXISTEM = ["perfil", "papeis", "dados", "privacidade", "seguranca", "pagamentos", "ajuda", "perfil-publico", "excluir", "plano"];
 
+/** A vitrine da 404 deixou de carregar (data-estado "pronto" ou "vazio"): o que ela mostra já não muda. */
+async function vitrineAssentada(page: Page) {
+  await expect(page.getByTestId("nao-encontrada-vitrine")).toHaveAttribute("data-estado", /^(pronto|vazio)$/, { timeout: 30_000 });
+}
+
 test.describe("T1683 — E1003: seção inexistente da Conta responde 404", () => {
   test.describe("com sessão", () => {
     test.skip(!hasAccount("inquilino"), "Sem a conta de teste inquilino.");
@@ -24,16 +29,17 @@ test.describe("T1683 — E1003: seção inexistente da Conta responde 404", () =
         const resto = await page.goto(RESTO_DO_PAINEL, { waitUntil: "domcontentloaded" });
         expect(resto?.status(), "o padrão: endereço que não existe no painel").toBe(404);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página não encontrada");
-        // Os "Imóveis em destaque" da tela de não encontrada chegam depois do HTML: lê-se a tela só com a rede parada, nas
-        // duas leituras (lab-critico de 84db30ed5: uma leitura antes dos cartões e a outra depois davam telas "diferentes").
-        await page.waitForLoadState("networkidle");
+        // Os "Imóveis em destaque" da tela de não encontrada chegam no cliente (destaques-da-404.tsx): lê-se a tela só com a
+        // vitrine assentada (data-estado pronto ou vazio), nas duas leituras (lab-critico de 84db30ed5 e 99b39df5d: uma
+        // leitura com os cartões-fantasma e a outra com os cartões davam telas "diferentes"; a rede parada não bastava).
+        await vitrineAssentada(page);
         const telaDoResto = await page.locator("main").first().innerText();
 
         const resposta = await page.goto(INEXISTENTE, { waitUntil: "domcontentloaded" });
         expect(resposta?.status(), "seção inexistente da Conta").toBe(404);
         expect(new URL(page.url()).pathname, "o endereço fica o que a pessoa abriu").toBe(INEXISTENTE);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página não encontrada");
-        await page.waitForLoadState("networkidle");
+        await vitrineAssentada(page);
         expect(await page.locator("main").first().innerText(), "a mesma tela do resto do painel").toBe(telaDoResto);
       });
     }
