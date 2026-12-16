@@ -28,6 +28,7 @@ import {
   textoEsperaReenvio,
 } from "@/lib/auth/tela-codigo";
 import { ambienteDoNavegador, anunciarEnvio, envioMaisNovo, escutarEnvios, esquecerEnvio } from "@/lib/auth/codigo-entre-abas";
+import { registrarEntrada } from "@/lib/data/aparelho-novo-actions";
 
 /**
  * Entrada única do Viva Nomads (Prompt 49): um campo de e-mail e "Continuar". O código (TAMANHO_CODIGO dígitos) sai por
@@ -250,6 +251,9 @@ export function LoginPorCodigo({
         setErro(mensagemDaRecusa(error?.message || "invalid", { enviadoEm, agora: Date.now(), maisNovoNoutraAba: maisNovo }));
         return;
       }
+      // Segurança F2c (remordida da Pista 3): o registo do aparelho termina antes de navegar (a navegação cancelava o
+      // pedido disparado no SIGNED_IN). No máximo 3 s: a entrada nunca espera mais do que isso.
+      await Promise.race([registrarEntrada().catch(() => undefined), new Promise((fim) => setTimeout(fim, 3_000))]);
       seguirCom(data.user);
     } catch {
       setErro("Não foi possível entrar com o código agora. Tente novamente em instantes.");

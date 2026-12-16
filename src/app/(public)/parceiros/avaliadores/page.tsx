@@ -39,7 +39,8 @@ export const dynamic = "force-dynamic";
 const PEDIR = "/dashboard/parceiro/avaliacao";
 
 const REQUISITOS = [
-  "Identidade verificada na Viva.",
+  // Varredura pública de 12/12/2026: a verificação de identidade (Certta/CAF) ainda não funciona para contas reais.
+  "Identidade verificada na Viva, quando a verificação estiver disponível (está em preparação).",
   "CNPJ válido (a Viva só trabalha com parceiros que têm CNPJ; CPF não é aceito).",
   "Experiência comprovada em avaliação de imóveis (portfólio, referência ou link).",
   "Aceite do código de conduta da avaliação.",

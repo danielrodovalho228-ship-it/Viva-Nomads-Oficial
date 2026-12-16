@@ -4,26 +4,15 @@ import Link from "next/link";
 import { VoltarCelular } from "@/components/ui/voltar-celular";
 import { VoltarLista } from "@/components/ui/voltar-lista";
 import { LINHA_FECHAMENTO_CONTA } from "@/lib/conta/secoes";
-import { Bell, CircleHelp, CreditCard, FileText, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
-import { SECOES_MENU_CONTA, itemDaSecao, type ItemSecao, type SecaoConta } from "@/lib/conta/secoes";
+import { itemDaSecao, type SecaoConta } from "@/lib/conta/secoes";
 import { cn } from "@/lib/utils";
-import { CASCA_SOMBRA_CARTOES, ROTULO_MENU_CONTA, SOMBRA_CARTAO_CONTA, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
-
-const ICONES: Record<ItemSecao["icone"], React.ComponentType<{ className?: string }>> = {
-  UserRound,
-  Star,
-  Users,
-  FileText,
-  Shield,
-  ShieldCheck,
-  Bell,
-  CreditCard,
-  CircleHelp,
-};
+import { COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
+import { CASCA_SOMBRA_CARTOES, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
 
 /**
- * A1 — a casca das telas da Conta (mockups perfil-01..08): fundo clean (E166; antes, areia), menu lateral "Conta" com as oito seções (a
- * ativa numa pílula verde) no computador; no celular, "‹ Conta" volta ao menu e o título fica no topo. Um H1 por tela
+ * A1 — a casca das telas da Conta (mockups perfil-01..08): fundo clean (E166; antes, areia); no celular, "‹ Conta" volta ao
+ * menu e o título fica no topo. Cura da casca (SEQ): sem a barra lateral "Conta" (estacionada em nav-lateral-conta.tsx);
+ * a navegação da Conta é o grupo Conta do menu único, que marca a tela atual. Um H1 por tela
  * (o nome da seção). `lateral` (opcional) é a coluna da direita no computador (ex.: o espelho do Perfil).
  */
 export function CascaConta({
@@ -35,6 +24,7 @@ export function CascaConta({
   trilha,
   subtela,
   provisoria,
+  cabecaDoMenu,
 }: {
   ativo: SecaoConta;
   /** H1 de uma subtela da seção (ex.: "Senha e duas etapas" dentro de Privacidade); sem ele, o nome da seção. */
@@ -53,11 +43,36 @@ export function CascaConta({
    * e o leitor de tela, o clique e as specs só podem achar UMA Conta (no lab, com o piloto, eram duas).
    */
   provisoria?: boolean;
+  /**
+   * Cura TD-1 da Pista 4 (#4768): as telas próprias do menu da Conta (mockup menu-destinos-celular.html, telas 10 a 13)
+   * levam a cabeça do mockup — "← Conta" à esquerda, o título de 21 px alinhado à esquerda (LETRA_DO_FIM, COR_DO_FIM),
+   * sem subtítulo no ecrã (fica para o leitor de tela) e sem a linha de fechamento. As seções antigas da Conta seguem
+   * com a cabeça delas (a família da linha 694 da matriz, relatada ao Gerente).
+   */
+  cabecaDoMenu?: boolean;
 }) {
   const atual = itemDaSecao(ativo);
   const tid = (id: string) => (provisoria ? undefined : id);
   const Titulo = provisoria ? "p" : "h1";
-  const cabecalho = (
+  // Um título de tela só (o do topo; o lateral é o do Perfil): a cabeça do menu muda a letra, não o elemento.
+  const tituloDaTela = (
+    <Titulo className={cabecaDoMenu ? cn("font-title font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.titulo) : cn(TITULO_TELA_CONTA, "px-12 text-center lg:px-0 lg:text-left")} data-testid={tid("conta-h1")}>
+      {titulo ?? atual.rotulo}
+    </Titulo>
+  );
+  const cabecalho = cabecaDoMenu ? (
+    <header className="min-w-0" data-testid={tid("conta-cabecalho")}>
+      <Link
+        href="/dashboard/conta"
+        className="mb-1 inline-flex min-h-11 items-center gap-1 text-[13.5px] font-semibold text-voltar-fim hover:underline"
+        data-testid={tid("conta-voltar-menu")}
+      >
+        ← Conta
+      </Link>
+      {tituloDaTela}
+      {subtitulo && <p className="sr-only">{subtitulo}</p>}
+    </header>
+  ) : (
     <header className={cn("min-w-0", topoDireita && "xl:hidden")} data-testid={tid("conta-cabecalho")}>
       {/* E176 (parte 2): o padrão único de voltar nas filhas da Conta — "← <seção>" no topo, celular e computador. */}
       {subtela && <VoltarLista href={atual.href} rotulo={atual.rotulo} />}
@@ -75,51 +90,22 @@ export function CascaConta({
         {/* E69: volta para onde a pessoa estava; aberta direto, para a Conta (ou a seção, numa subtela). Ter título
             próprio não faz da tela uma subtela ("Meus dados" é a seção Dados). */}
         {!subtela && <VoltarCelular padrao="/dashboard/conta" rotulo="Conta" className="absolute left-0" />}
-        <Titulo className={cn(TITULO_TELA_CONTA, "px-12 text-center lg:px-0 lg:text-left")} data-testid={tid("conta-h1")}>
-          {titulo ?? atual.rotulo}
-        </Titulo>
+        {tituloDaTela}
       </div>
       {subtitulo && <p className="mt-1 text-center text-sm text-muted lg:text-left">{subtitulo}</p>}
     </header>
   );
   return (
-    <div className={cn("grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start", CASCA_SOMBRA_CARTOES)}
+    // Cura da casca da Conta (SEQ-1 a SEQ-11; MU-1, MU-4, MU-5): sem a barra lateral "CONTA", em todas as larguras; a
+    // navegação da Conta vive só no menu único (o grupo Conta). A coluna antiga está estacionada em nav-lateral-conta.tsx.
+    <div className={cn("grid gap-6", CASCA_SOMBRA_CARTOES)}
       {...(provisoria ? { inert: true, "aria-hidden": true, "data-conta-casca-provisoria": true } : { "data-conta-casca": true, "data-secao": ativo })}
     >
-      {/* Conformidade (29/10): no computador quem rola é o <main> do painel, e o sticky já conta a partir do respiro
-          dele (p-8) — então top-0: o menu nasce na linha do título, como nos mockups, e ao rolar para a 32 px do topo.
-          Com top-24 ele nascia 96 px abaixo do título em toda tela longa e "pulava" de altura entre as seções (só
-          Avaliações, curta, ficava no lugar). */}
-      <nav aria-label="Conta" className={cn("hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block", SOMBRA_CARTAO_CONTA)} data-testid={tid("conta-menu-lateral")}>
-        <p className={cn("px-3 pb-2 pt-1", ROTULO_MENU_CONTA)}>Conta</p>
-        <ul className="grid gap-1">
-          {/* E493: a Ajuda não se repete aqui — a porta dela é o "Ajuda" do menu da Conta. */}
-          {SECOES_MENU_CONTA.map((s) => {
-            const Icone = ICONES[s.icone];
-            const on = s.id === ativo;
-            return (
-              <li key={s.id}>
-                <Link
-                  href={s.href}
-                  aria-current={on && !provisoria ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-full px-4 text-sm transition-colors",
-                    on ? "bg-forest font-semibold text-white" : "text-ink hover:bg-surface-2",
-                  )}
-                  data-testid={tid(`conta-menu-${s.id}`)}
-                >
-                  <Icone className="h-5 w-5 shrink-0" aria-hidden /> {s.rotuloMenu ?? s.rotulo}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
       <div className="min-w-0">
         {!topoDireita && <div className="mb-6">{cabecalho}</div>}
         {topoDireita && <div className="mb-6 xl:hidden">{cabecalho}</div>}
         {children}
-        {!provisoria && <FechamentoConta />}
+        {!provisoria && !cabecaDoMenu && <FechamentoConta />}
       </div>
     </div>
   );

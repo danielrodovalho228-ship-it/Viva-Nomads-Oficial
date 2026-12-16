@@ -80,7 +80,7 @@ export function corpoAutomacao(tipo: TipoCorpoAutomacao, d: DadosAutomacao): Cor
       return {
         subject: assuntoComTitulo("Saída de ", titulo, d.data ? ` em ${diaNoAssunto(d.data)}` : " em 3 dias"),
         body: (n) =>
-          `${ola(n)}, a saída${titulo ? ` de ${titulo}` : " do imóvel do seu contrato"} é em ${data || "3 dias"}${h ? ` (até as ${h})` : ""}. Combine a conferência de saída pela plataforma.`,
+          `${ola(n)}, a saída${titulo ? ` de ${titulo}` : " do imóvel do seu contrato"} é em ${data || "3 dias"}${h ? ` (até as ${h})` : ""}. Combine a vistoria de saída pela plataforma.`,
         linhas,
       };
     }

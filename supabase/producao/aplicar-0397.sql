@@ -108,9 +108,9 @@ create or replace function public.properties_exige_revisao_central() returns tri
 language plpgsql set search_path = public
 as $f$
 begin
-  if new.status::text = 'active'
-     and (tg_op = 'INSERT' or old.status::text = 'draft')
-     and current_user not in ('postgres', 'supabase_admin', 'service_role')
+  if current_user not in ('postgres', 'supabase_admin', 'service_role')
+     and ((tg_op = 'INSERT' and new.status::text <> 'draft')
+          or (tg_op = 'UPDATE' and old.status::text = 'draft' and new.status::text = 'active'))
   then
     raise exception 'O anúncio novo vai ao ar com a aprovação da Central da Viva.' using errcode = '42501';
   end if;

@@ -34,7 +34,8 @@ const { MSG_QA_SEM_ENCERRAR } = (await import("../qa/observador-regras.ts")) as 
 // Os textos decididos (ORDEM-DUET 1690), à letra.
 const ROTULO = "Contrato encerrado sem ENC";
 const SEM_ENC = "ENC não emitido";
-const SAIDA_ABERTA = "conferência de saída aberta";
+// ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a linha da Central diz vistoria de saída aberta.
+const SAIDA_ABERTA = "vistoria de saída aberta";
 const MSG_FALHA = "Não foi possível atualizar o pedido agora. Tente de novo em instantes.";
 // D1 (ORDEM-DUET 1691): as duas recusas permanentes do botão (real sem pedido concluído; mais de um) dizem o mesmo.
 const MSG_SEM_PEDIDO_UNICO = "O ENC deste contrato não pode ser emitido por aqui: falta um pedido de encerramento concluído, ou há mais de um. Trate este caso à mão.";

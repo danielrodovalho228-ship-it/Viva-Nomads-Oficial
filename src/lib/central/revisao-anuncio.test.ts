@@ -86,6 +86,9 @@ test("devolver sem motivo não é possível: o motivo segue as regras do registo
   assert.deepEqual(validarDevolucao("   "), { ok: false, erro: "Escreva o motivo: o dono precisa de saber o que corrigir." });
   assert.deepEqual(validarDevolucao("ok"), { ok: false, erro: "O motivo precisa de pelo menos 3 letras." });
   assert.deepEqual(validarDevolucao("x".repeat(501)), { ok: false, erro: "O motivo cabe em 500 caracteres." });
+  // As fronteiras (Pista 3, #4617, U8/U9): 3 letras e 500 caracteres ainda valem.
+  assert.deepEqual(validarDevolucao(" abc "), { ok: true, motivo: "abc" });
+  assert.deepEqual(validarDevolucao("x".repeat(500)), { ok: true, motivo: "x".repeat(500) });
   assert.deepEqual(validarDevolucao("  As fotos da cozinha estão escuras. "), { ok: true, motivo: "As fotos da cozinha estão escuras." });
 });
 

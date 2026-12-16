@@ -24,6 +24,7 @@ import {
 } from "@/lib/data/manutencao-actions";
 import { CONFIRMACAO_MORADOR_H, estadoSolucao, moradorPodeResponder, type OrdemSolucao } from "@/lib/manutencao-solucao";
 import { cn } from "@/lib/utils";
+import { MSG_CONTATO_NO_CHAMADO, numeroDoChamado } from "@/lib/chamados-estadia/regras";
 
 /** Prazo do proprietário (critério 2): "Responder até <data/hora de Brasília>" + situação. */
 export function PrazoOrdem({ o }: { o: ServiceOrder }) {
@@ -226,6 +227,12 @@ export function CartaoOrdem({
             <span className="text-sm font-medium text-ink">{categoryLabel(o.category)}</span>
             <span className="min-w-0 truncate text-sm text-muted">· {o.property}</span>
           </div>
+          {/* E1470 F1: o número do chamado (o mesmo da Central, que a equipa vê). */}
+          {numeroDoChamado(o.numero) && (
+            <p className="mt-1 text-xs font-semibold text-muted" data-testid="ordem-numero">
+              {numeroDoChamado(o.numero)}
+            </p>
+          )}
           <p className="mt-2 break-words text-sm text-ink">{o.description}</p>
           <p className="mt-1 text-xs text-muted">
             {papel === "proprietario" && o.tenantName ? `${o.tenantName} · ` : ""}aberta em {dataHoraBrasilia(new Date(o.openedAt))}
@@ -243,6 +250,19 @@ export function CartaoOrdem({
       {aberto && (
         <div className="mt-3 grid gap-4 border-t border-sage-100 pt-3 lg:grid-cols-2" data-testid="solicitacao-detalhe">
           <section>
+            {/* E1470 F1: as fotos do chamado — só as partes abrem (URL assinada pela rota do servidor). */}
+            {(o.fotoIds?.length ?? 0) > 0 && (
+              <ul className="mb-3 flex flex-wrap gap-2" data-testid="ordem-fotos">
+                {o.fotoIds!.map((id, i) => (
+                  <li key={id}>
+                    <a href={`/api/chamados/foto/${id}`} target="_blank" rel="noopener" className="block">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/chamados/foto/${id}`} alt={`Foto ${i + 1} do chamado`} loading="lazy" className="h-20 w-20 rounded-lg bg-surface-2 object-cover" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <h3 className="mb-2 text-sm font-semibold text-ink">Histórico</h3>
             {historico === null ? (
               <p className="text-sm text-muted">{erro ?? "Carregando…"}</p>
@@ -267,6 +287,9 @@ export function CartaoOrdem({
 
           <section>
             <h3 className="mb-2 text-sm font-semibold text-ink">Mensagens</h3>
+            <p className="mb-2 text-xs text-muted" data-testid="ordem-sem-contatos">
+              {MSG_CONTATO_NO_CHAMADO}
+            </p>
             <ul data-testid="mensagens-ordem" className="space-y-2">
               {mensagens.length === 0 && <li className="text-sm text-muted" data-testid="mensagens-ordem-vazio">{textoMensagensOrdemVazia(papel)}</li>}
               {mensagens.map((m) => (

@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { confirmarPadraoMinimo, continuarAte, naParteComodidades } from "../fixtures/cadastro";
@@ -197,15 +198,18 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       // E260: o que falta mora só na lista de conferência (a linha de Comodidades), sem o "Falta confirmar" repetido.
       // E1328 (etapa D — Passo 10): a lista nova (`v2-revisao-falta`) tem um grupo por passo com pendência, um item por
       // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
-      const linhaConforto = page.getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
-      await expect(linhaConforto).toHaveText("Padrão mínimo da Viva confirmado (faltam 2 itens)", { timeout: 20_000 });
+      // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4 (id "detalhes").
+      const linhaConforto = page.getByTestId("v2-revisao-passo-4").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
+      // Asserção alterada (Etapa 10 aprovada, coordenador 11/12): a linha tem o texto do item e um "Resolver" ao lado.
+      await expect(linhaConforto.locator("span").first()).toHaveText("Padrão mínimo da Viva confirmado (faltam 2 itens)", { timeout: 20_000 });
+      await expect(linhaConforto.getByRole("button", { name: "Resolver", exact: true })).toHaveCount(1);
       await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
       await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
       await semRolagemLateral(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t288-1-revisao-falta-${w}.png`, fullPage: true });
 
       // O "Resolver" da linha volta ao bloco; completo, o padrão mínimo sai da lista.
-      await page.getByTestId("conferencia-resolver-comodidades").click();
+      await page.getByTestId("conferencia-resolver-detalhes").click();
       // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre a parte 2.
       await expect(page.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
       await confirmarPadraoMinimo(page);
@@ -308,7 +312,12 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await page.screenshot({ path: `tests/laboratorio/saida/t288-4-imovel-${w}.png` });
       const oQueE = page.getByTestId("padrao-minimo-o-que-e");
       await expect(oQueE).toBeVisible();
-      await expect(bloco.getByRole("button")).toHaveCount(0);
+      // Asserções alteradas (E1454 fatia 2, 12/12): o mockup aprovado fecha "Os N itens do padrão mínimo" num botão de
+      // abrir e fechar; um toque abre a explicação e os itens ali mesmo, sem janela.
+      const abrir = bloco.getByRole("button", { name: new RegExp(`Os ${ITENS_CONFORTO.length} itens do padrão mínimo`) });
+      await expect(abrir).toHaveAttribute("aria-expanded", "false");
+      await abrirAbreFecha(abrir);
+      await expect(page.getByTestId(`padrao-minimo-item-${ITENS_CONFORTO[0].chave}`)).toBeVisible();
       await expect(oQueE).toContainText(`Os ${ITENS_CONFORTO.length} itens que todo imóvel da Viva tem.`);
       for (const i of ITENS_CONFORTO) await expect(page.getByTestId(`padrao-minimo-item-${i.chave}`)).toContainText(i.criterio);
       await oQueE.scrollIntoViewIfNeeded();

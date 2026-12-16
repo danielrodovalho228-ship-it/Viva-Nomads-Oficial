@@ -142,7 +142,7 @@ test.describe("T1814 — E1261: o parecer do dono e os textos das conferências 
   test("3. R13: com a conferência de saída aberta, o cartão mostra a linha do lote 21, sem \"Dar o parecer\"", async ({ browser }) => {
     const p = await abrir(browser, "dono", `http://localhost:${PORTA}/dashboard/contratos`);
     const c = cartao(p, ids.contrato_encerrado);
-    await expect(c.getByTestId("parecer-linha-abre-em")).toContainText("O parecer abre quando a conferência da saída fechar, no máximo em", { timeout: 30_000 });
+    await expect(c.getByTestId("parecer-linha-abre-em")).toContainText("O parecer abre quando a vistoria da saída fechar, no máximo em", { timeout: 30_000 });
     await expect(c.getByTestId("parecer-dar")).toHaveCount(0);
     await p.context().close();
   });

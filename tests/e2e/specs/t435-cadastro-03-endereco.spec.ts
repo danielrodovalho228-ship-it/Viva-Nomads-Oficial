@@ -11,8 +11,8 @@ import { emDiasBR } from "../fixtures/rascunho-cadastro";
  * linha, o "Mapa do bairro" com o nome do bairro, a caixa do aviso de privacidade (a linha de ajuda da etapa diz o mesmo:
  * o endereço exato só aparece depois do aceite), o "Confira…" e as etiquetas; o cartão branco (E104) também.
  *   1. "3 de 10", um H1 ("Onde fica o imóvel?") e a linha de ajuda. Com o endereço preenchido: a busca mostra "rua,
- *      número", a cidade mostra a UF ("Uberlândia (MG)") e o mapa com o pino arrastável fica na caixa do desenho, com a
- *      linha "Arraste o pino até a entrada do prédio.". Sem "hóspede"/"reserva"; sem rolagem lateral; nada fixo por cima
+ *      número", a cidade só com a cidade e a UF no campo Estado (E1432) e o mapa com o pino arrastável fica na caixa do desenho, com a
+ *      pergunta do pino (E1432). Sem "hóspede"/"reserva"; sem rolagem lateral; nada fixo por cima
  *      do "Continuar".
  *   2. Sem a rua, o mapa sai e a caixa fica, com a linha do pino.
  */
@@ -97,16 +97,18 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: endereço completo, mapa do bairro e etiquetas`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Endereço é a Etapa 2.
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Onde fica o imóvel?");
-      await expect(p.getByTestId("passo-titulo").locator("xpath=following-sibling::p[1]")).toHaveText("O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
+      await expect(p.getByTestId("passo-titulo").locator("xpath=following-sibling::p[1]")).toHaveText("Conferimos a cidade logo no começo, para você não perder tempo se a Viva ainda não chegou lá."); // Asserção alterada (E1436 fatia 1, 12/12): a linha do porquê do mockup e1436.
       await expect(p.getByTestId("cadastro-busca-endereco")).toHaveValue("Rua Santos Dumont, 100");
-      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
-      await expect(p.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
+      // E1432 (mockup aprovado; substitui a decisão do #4433 de mostrar "Uberlândia (MG)"): a cidade só com a cidade, a UF no campo Estado.
+      await expect(p.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
       const mapa = p.getByTestId("v2-mapa");
       await expect(mapa).toBeVisible();
-      await expect(mapa).toContainText("Arraste o pino até a entrada do prédio.");
+      await expect(p.getByTestId("cadastro-estado")).toHaveValue("MG");
+      await expect(mapa).toContainText("O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.");
       // O mapa do real (Leaflet, com o pino arrastável) dentro da caixa do desenho, depois da cidade.
       await expect(mapa.getByTestId("endereco-mapa")).toBeVisible({ timeout: 20_000 });
       await expect(mapa.locator(".leaflet-marker-draggable")).toHaveCount(1, { timeout: 20_000 });
@@ -164,9 +166,10 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       // em acordeão — "Quem opera o imóvel?" e o documento do imóvel ficam sempre à vista na Revisão; verificar a
       // identidade é o grupo fechado "Verificar a identidade" (opcional), que se abre no <summary>.
       const url = new URL(p.url());
-      url.searchParams.set("etapa", "revisao");
+      // Asserção alterada (E1436 fatia 1, 11/12): o que saiu do Passo 3 (quem opera, o documento e verificar a identidade) mora agora na etapa 9, Documentos e confiança, e não na Revisão.
+      url.searchParams.set("etapa", "documentos");
       await p.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
-      const antes = p.getByTestId("etapa-revisar");
+      const antes = p.getByTestId("etapa-documentos");
       await expect(antes).toBeVisible({ timeout: 30_000 });
       await abrirSecoesPasso10(p);
       await expect(antes.getByTestId("v2-revisao-operacao")).toContainText("Quem opera o imóvel?");
@@ -176,7 +179,8 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       await grupoIdentidade.locator(":scope > summary").click();
       await expect(grupoIdentidade).toHaveAttribute("open", "");
       await expect(grupoIdentidade.getByTestId("etapa-identidade")).toBeVisible();
-      await antes.getByTestId("v2-revisao-antes").scrollIntoViewIfNeeded();
+      // Asserção alterada (E1436 fatia 1, 11/12): o bloco da etapa 9 é v2-documentos (o "Antes de publicar" da Revisão ficou só com o aceite).
+      await antes.getByTestId("v2-documentos").scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t435-e104-antes-de-publicar-${w}.png`, fullPage: false });
       await p.context().close();
     });
@@ -187,7 +191,7 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
     await expect(p.getByTestId("endereco-mapa")).toBeVisible({ timeout: 20_000 });
     await p.getByTestId("cadastro-rua").fill("");
     await expect(p.getByTestId("endereco-mapa")).toHaveCount(0);
-    await expect(p.getByTestId("v2-mapa")).toHaveText("Arraste o pino até a entrada do prédio.");
+    await expect(p.getByTestId("v2-mapa")).toHaveText("O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.");
     await p.context().close();
   });
 });

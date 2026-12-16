@@ -7,8 +7,9 @@
 --     servidor executa. enviar_anuncio_para_revisao confere que o anúncio é do dono e é rascunho; decidir_revisao_anuncio
 --     escreve no registo de acções (0396, que confere que o autor é admin e exige o motivo de devolver) e, ao aprovar,
 --     confere o documento vigente aprovado e põe o anúncio no ar — tudo na mesma transação.
---   • A trava: o anúncio NOVO (rascunho) não vai ao ar sem a Central. O gatilho recusa rascunho → active (e inserir já
---     active) a qualquer sessão de pessoa (o dono, e também o admin pela API): só o servidor (chave de serviço) e a função
+--   • A trava: o anúncio NOVO (rascunho) não vai ao ar sem a Central. O gatilho recusa rascunho → active, e inserir um
+--     anúncio que não seja rascunho (já active, ou já paused "pelo dono" para reativar a seguir: Pista 3 do #4617), a
+--     qualquer sessão de pessoa (o dono, e também o admin pela API): só o servidor (chave de serviço) e a função
 --     que decide (dona: postgres) passam. O que já foi publicado (pausado → active) segue como antes. Corre depois do trg_properties_z_min_photos (os "before" correm pela ordem do
 --     nome): a recusa das 8 fotos continua a mesma, e vale também para a aprovação.
 -- Só cria coisas novas; não mexe em dados. Idempotente.
@@ -117,9 +118,9 @@ create or replace function public.properties_exige_revisao_central() returns tri
 language plpgsql set search_path = public
 as $f$
 begin
-  if new.status::text = 'active'
-     and (tg_op = 'INSERT' or old.status::text = 'draft')
-     and current_user not in ('postgres', 'supabase_admin', 'service_role')
+  if current_user not in ('postgres', 'supabase_admin', 'service_role')
+     and ((tg_op = 'INSERT' and new.status::text <> 'draft')
+          or (tg_op = 'UPDATE' and old.status::text = 'draft' and new.status::text = 'active'))
   then
     raise exception 'O anúncio novo vai ao ar com a aprovação da Central da Viva.' using errcode = '42501';
   end if;

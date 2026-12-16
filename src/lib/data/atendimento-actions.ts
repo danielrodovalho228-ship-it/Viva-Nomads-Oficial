@@ -675,7 +675,7 @@ export async function responderComoAdmin(id: string, texto: string, interno: boo
     // Respondido: o prazo passa a ser o de resolução (ou fica "estourado" se a resposta atrasou).
     await ctx.admin.rpc("atendimento_varrer_prazos");
     await ctx.admin.from("chamado_eventos").insert({ chamado_id: id, ator_tipo: "admin", ator_id: ctx.userId, acao: "respondido", de: c.status as string, para: "aguardando_usuario" });
-    await avisarUsuario(c as ChamadoResumo, "chamado_respondido", `${linhaQuemRespondeuHtml("equipe")}<blockquote style="margin:12px 0 0;padding:10px 14px;border-left:3px solid #1c6b3a;color:#334155;">${textoEmail(corpo, 1500)}</blockquote>`);
+    await avisarUsuario(c as ChamadoResumo, "chamado_respondido", `${linhaQuemRespondeuHtml("equipe")}<blockquote style="margin:12px 0 0;padding:10px 14px;border-left:3px solid #0F766E;color:#334155;">${textoEmail(corpo, 1500)}</blockquote>`);
   }
   return { ok: true };
 }
@@ -722,7 +722,7 @@ export async function alterarChamado(
     upd.prazo_resolucao = novos.resolucao.toISOString();
     eventos.push({ acao: "prioridade", de: c.prioridade, para: mud.prioridade });
   }
-  // Central, fatia 2a: resolvido passa pela função do banco (0400), com o registo de acções na mesma transação.
+  // Central, fatia 2a: resolvido passa pela função do banco (0411), com o registo de acções na mesma transação.
   let resolveu = false;
   if (mud.status === "resolvido" && c.status !== "resolvido") {
     const { data: registo, error: eResolver } = await ctx.admin.rpc("resolver_atendimento", { p_autor: ctx.userId, p_chamado: id, p_detalhe: "marcado como resolvido pela equipe" });

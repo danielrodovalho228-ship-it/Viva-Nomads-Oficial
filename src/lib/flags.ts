@@ -7,13 +7,6 @@
 export const PROGRAMA_INDICACAO = process.env.NEXT_PUBLIC_PROGRAMA_INDICACAO === "on";
 
 /**
- * Selo "Emite Nota Fiscal" na UI pública. OFF por padrão: proprietário PF emite
- * recibo, não NF — o selo como está promete errado. O dado continua no banco; a
- * definição correta (recibo / NF só para PJ) sai depois com o jurídico.
- */
-export const SELO_NF_UI = process.env.NEXT_PUBLIC_SELO_NF_UI === "on";
-
-/**
  * NFS-e da Viva (só do que ela vende: assinatura e comissão, para o
  * proprietário). OFF até existir CNPJ e a emissão pelo Asaas (PR F2). Com OFF,
  * as telas dizem "emitida após a abertura do CNPJ" — nunca prometem o que ainda
@@ -136,6 +129,22 @@ export const PRE_ACEITACAO_72H_ATIVA = process.env.NEXT_PUBLIC_PRE_ACEITACAO_72H
 export const COBRANCA_MENSAL_ATIVA = process.env.NEXT_PUBLIC_COBRANCA_MENSAL_ATIVA === "on";
 
 /**
+ * Mapa da transformação do modelo do dinheiro, passo 1 (docs/mapa-transformacao-modelo-do-dinheiro.md): a caução guardada
+ * e devolvida no check-out pelo termo do acerto. DESLIGADA por padrão: o lugar da cláusula "Caução: custódia e devolução" e a
+ * ordem de libertação (só como estado, sem mover dinheiro) existem, nada age. Só liga com o parecer jurídico da forma de
+ * custódia (item 77). Só o valor "on" liga.
+ */
+export const CAUCAO_CUSTODIA_ATIVA = process.env.NEXT_PUBLIC_CAUCAO_CUSTODIA_ATIVA === "on";
+
+/**
+ * Mapa da transformação do modelo do dinheiro, passo 1: o pagamento pela plataforma com a divisão na origem no Asaas.
+ * DESLIGADA por padrão: o lugar da cláusula "Pagamento pela plataforma e divisão na origem" e o plano das parcelas com a
+ * divisão (o cronograma da E641 reaproveitado, sem cobrar) existem, nada age. Nenhuma chamada ao Asaas. Só liga com o CNPJ
+ * (a conta da Viva e as subcontas) e os pareceres. Só o valor "on" liga.
+ */
+export const DIVISAO_NA_ORIGEM_ATIVA = process.env.NEXT_PUBLIC_DIVISAO_NA_ORIGEM_ATIVA === "on";
+
+/**
  * TRAVA FORMA_PAGAMENTO_DONO (E647, Daniel, 06/11/2026): a forma de pagamento (bloco completo, mensal ou ambos, nas faixas de
  * 30–90 e 91–180 dias) é ESCOLHA DO DONO no anúncio; a Viva não impõe. DESLIGADA por padrão e só a parte NEUTRA existe: o campo
  * no editor, o texto ao morador e o cronograma conforme a escolha. Nada de atraso, inadimplência, encargos ou notificação formal
@@ -231,5 +240,15 @@ export function ondaPainelSessaoServidor(valor: string | undefined = process.env
  * pública. Só "on" liga. Nada foi apagado: ligar a variável na Vercel e refazer o deploy traz as páginas de volta.
  */
 export function servicosPublicosLigados(valor: string | undefined = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO): boolean {
+  return valor === "on";
+}
+
+/**
+ * E1458 (mockup 56539943, aprovado pelo Daniel) — o Pix do morador PELA VIVA (escolher a forma, o código, a espera,
+ * o confirmado e o expirado). DESLIGADO por omissão: hoje o morador paga o aluguel direto ao proprietário e a Viva não
+ * toca no dinheiro ("ValorDiretoAoProprietario", E641). A cobrança real é do servidor e depende dessa decisão; até lá,
+ * ligada, a tela só anda no laboratório (Pix simulado, integracoesSimuladas()). Só "on" liga.
+ */
+export function pixMoradorAtivo(valor: string | undefined = process.env.PIX_MORADOR_ATIVO): boolean {
   return valor === "on";
 }

@@ -114,6 +114,7 @@ test.describe("T1731 — E1089: a mesma data de saída na proposta, no e-mail, n
     await pd.getByTestId("proposta-saida").fill(SAIDA);
     await expect(pd.getByTestId("proposta-dias")).toContainText(`${DIAS} dias`);
     await pd.getByTestId("proposta-validade").selectOption("7");
+    await pd.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
     await pd.getByTestId("enviar-proposta").click();
     await pd.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     ids.proposta = pd.url().split("/").pop()!;
@@ -124,6 +125,7 @@ test.describe("T1731 — E1089: a mesma data de saída na proposta, no e-mail, n
     await pi.goto(`/dashboard/propostas/${ids.proposta}`, { waitUntil: "domcontentloaded" });
     await expect(pi.getByTestId("proposta-saida")).toContainText(br(SAIDA), { timeout: 30_000 });
     await pi.getByTestId("proposta-aceitar").click({ timeout: 30_000 });
+    await pi.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect.poll(() => statusDa(ids.proposta!), { timeout: 30_000 }).toBe("aceita");
     await pi.context().close();
   });

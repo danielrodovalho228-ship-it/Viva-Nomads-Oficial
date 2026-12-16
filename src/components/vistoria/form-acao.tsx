@@ -14,6 +14,8 @@ const DESLIGADO_PELO_ENVIO = "data-desligado-pelo-envio";
  * tela enquanto a recusa está lá — a regra é dita uma vez, junto do campo, e não empilhada com a nota.
  */
 const NOTA_DO_CAMPO = "data-nota-do-campo";
+/** E1372 D2: a nota pode dizer a regra por outras palavras e trazer aqui a frase da recusa que a substitui. */
+const NOTA_DA_RECUSA = "data-nota-da-recusa";
 const NOTA_ESCONDIDA = "data-nota-escondida-pela-recusa";
 
 /** Tira as marcas de erro de uma tentativa anterior. */
@@ -90,7 +92,7 @@ export function FormAcao({
       (alvo.closest("label") ?? alvo.parentElement)?.appendChild(msg);
       // E1152: a nota do campo que diz a mesma frase da recusa esconde-se; volta na tentativa seguinte.
       form.querySelectorAll<HTMLElement>(`[${NOTA_DO_CAMPO}]`).forEach((nota) => {
-        if (nota.getAttribute(NOTA_DO_CAMPO) !== c.campo || nota.textContent?.trim() !== c.mensagem) return;
+        if (nota.getAttribute(NOTA_DO_CAMPO) !== c.campo || (nota.getAttribute(NOTA_DA_RECUSA) ?? nota.textContent?.trim()) !== c.mensagem) return;
         nota.setAttribute("hidden", "");
         nota.setAttribute(NOTA_ESCONDIDA, "");
       });

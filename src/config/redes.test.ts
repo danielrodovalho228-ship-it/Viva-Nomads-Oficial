@@ -7,8 +7,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { REDES_OFICIAIS } from "./redes.ts";
-import { RODAPE_OPCIONAL, rodapeOpcionalHtml } from "../lib/notifications/modelo-email.ts";
+import { REDES_OFICIAIS, REDES_EMAIL } from "./redes.ts";
+import { RODAPE_OPCIONAL, linhaSocialHtml } from "../lib/notifications/modelo-email.ts";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
@@ -34,10 +34,15 @@ test("rodapé do site e /ajuda usam o componente que lê REDES_OFICIAIS", () => 
   assert.match(bloco, /<RedesOficiais\b/, "o link fica no bloco \"Fale com a Viva\"");
 });
 
-test("rodapé dos e-mails liga RODAPE_OPCIONAL.redes com a mesma constante", () => {
+test("rodapé dos e-mails liga RODAPE_OPCIONAL.redes com as redes de src/config/redes.ts (Instagram e YouTube)", () => {
   assert.equal(RODAPE_OPCIONAL.redes.ativo, true);
-  assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_OFICIAIS]);
-  assert.match(rodapeOpcionalHtml(), /href="https:\/\/www\.instagram\.com\/vivanomads\/" rel="noopener"/);
+  // ASSERÇÃO ALTERADA (E1416, decisão do Daniel de 15/12/2026: o YouTube ao lado do Instagram no rodapé dos e-mails).
+  // Antes: assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_OFICIAIS]);
+  assert.deepEqual(RODAPE_OPCIONAL.redes.links, [...REDES_EMAIL]);
+  assert.deepEqual(REDES_EMAIL.slice(0, REDES_OFICIAIS.length), [...REDES_OFICIAIS]);
+  // Asserção alterada (E1416, 13/12): o link mora na linha social do rodapé. Antes: rodapeOpcionalHtml() casava
+  // /href="https:\/\/www\.instagram\.com\/vivanomads\/" rel="noopener"/.
+  assert.match(linhaSocialHtml("https://vivanomads.com.br"), /href="https:\/\/www\.instagram\.com\/vivanomads\/" aria-label="Instagram da Viva Nomads" rel="noopener"/);
 });
 
 test("a URL do Instagram oficial não aparece escrita à mão fora da constante", () => {

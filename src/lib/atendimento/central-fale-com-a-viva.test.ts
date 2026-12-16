@@ -3,7 +3,7 @@
   em 12/12/2026). "O atendimento. A conversa é a mesma que a pessoa vê no lado dela." / "Marcar como resolvida" /
   "As conversas de atendimento são a única caixa que a equipe lê aqui. As conversas entre moradores e proprietários são
   deles, protegidas."
-   - quem resolve pela equipe (o botão do chamado e as decisões da Central) passa pela função resolver_atendimento (0400):
+   - quem resolve pela equipe (o botão do chamado e as decisões da Central) passa pela função resolver_atendimento (0411):
      o registo de acções tem a linha "atendimento_resolvido" e o chamado muda na mesma transação;
    - um chamado já resolvido ou encerrado fica como está e não entra no registo;
    - a tela diz as frases do mockup;

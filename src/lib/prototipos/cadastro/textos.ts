@@ -9,7 +9,10 @@
   A moldura (barra do topo, rodapé, "Ver prévia", "Para publicar, falta:") é a mesma do assistente real (E1328, etapa C):
   os textos dela moram em src/lib/cadastro-v2/moldura.ts e chegam aqui por reexportação.
 */
-import { FRASE_ENDERECO_EXATO, PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
+import { PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
+import { ETAPAS_E1436 } from "../../anuncio/cadastro-e1436.ts";
+
+const PORQUE_ENDERECO = ETAPAS_E1436.find((e) => e.id === "endereco")!.porque;
 
 export { PARA_PUBLICAR_FALTA, VER_PREVIA, passoDoTopo };
 
@@ -45,8 +48,9 @@ export const AJUDA = {
   /** Uma linha, no máximo (do coordenador: "uma pergunta por bloco, um rótulo real e no máximo uma linha de ajuda"). */
   1: "Escolha o que mais se parece com o imóvel.",
   2: "A primeira foto é a capa. Arraste para mudar a ordem.",
-  /** Do coordenador (05/12: a frase nova, a mesma do assistente real). */
-  3: FRASE_ENDERECO_EXATO,
+  /** Dúvida 10 do #4587 (Gerente, 14/12, opção (a)): o porquê do E1436, o mesmo cabeçalho do assistente real; a
+   *  privacidade está no aviso que abre a etapa (E1432). */
+  3: PORQUE_ENDERECO,
   4: "Conte só o que o morador vai usar.",
   7: "O título aparece na busca. A descrição, na página do anúncio.",
   8: "O valor que o morador paga por mês, antes de condomínio e contas.",
@@ -92,14 +96,30 @@ export const FOTOS = {
 
 /** Passo 3. */
 export const ENDERECO = {
-  buscar: "Buscar pelo CEP ou pela rua",
-  cep: "CEP",
+  /** E1432 (mockup aprovado): a ordem dos rótulos é a do desenho. */
+  buscar: "CEP ou endereço",
   rua: "Rua",
   numero: "Número",
   complemento: "Complemento",
+  cep: "CEP",
   bairro: "Bairro",
   cidade: "Cidade",
-  pino: "Arraste o pino até a entrada do prédio.",
+  estado: "Estado",
+  /** E1432: o pino do real arrasta-se (o mapa não), por isso "arraste o pino". */
+  pino: "O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.",
+  /**
+   * E1432: o aviso que abre a etapa. A regra é a de hoje (o endereço exato sai com o aceite da candidatura ou com a
+   * visita presencial confirmada); o mockup fala de "reserva confirmada", ver Dúvidas do PR.
+   */
+  aviso: {
+    titulo: "Seu endereço exato fica protegido.",
+    texto: "Ele não aparece no anúncio. Só compartilhamos o endereço com o morador depois que você aceita a candidatura ou confirma uma visita presencial.",
+  },
+  /** E1432 (Tela 3): como o anúncio mostra o lugar. */
+  publica: {
+    titulo: "Como o anúncio aparece",
+    nota: "É assim que todos veem o seu imóvel: o bairro e a região, nunca a rua e o número.",
+  },
 } as const;
 
 /** Passo 4. */
@@ -186,13 +206,16 @@ export const DISPONIBILIDADE = {
 
 /** Passo 10. */
 export const REVISAO = {
-  falta: (n: number) => (n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`),
+  /** Etapa 10 (coordenador, 11/12): uma só lista do que impede publicar, "Para publicar, falta: {n}". */
+  falta: (n: number) => `Para publicar, falta: ${n}`,
   pronto: "Tudo pronto para publicar",
   resolver: "Resolver",
   operacao: "Quem opera o imóvel?",
   declaracoes: "Declarações",
   /** E1328 (decisão de 06/12): o documento e o aceite resolvem-se aqui, depois das declarações (onde o E104 os pôs). */
   antes: "Antes de publicar",
+  /** E1436 (fatia 1): o título do bloco do documento na etapa 9, "Documentos e confiança" (do mockup). */
+  documentoImovel: "Documento do imóvel",
   publicar: "Publicar anúncio",
   publicarMotivo: (n: number) => (n === 1 ? "Resolva o item acima para publicar." : `Resolva os ${n} itens acima para publicar.`),
   /**

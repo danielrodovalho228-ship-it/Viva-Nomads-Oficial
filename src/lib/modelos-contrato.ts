@@ -10,7 +10,8 @@
  * marcados em `CLAUSULAS_PLACEHOLDER` — só o LOCAL, sem o texto.
  */
 
-import { FAIXAS, type FaixaPrazo } from "@/lib/faixas";
+import { FAIXAS, type FaixaPrazo } from "./faixas.ts";
+import { CAUCAO_CUSTODIA_ATIVA, DIVISAO_NA_ORIGEM_ATIVA } from "./flags.ts";
 
 export interface ModeloContratoRef {
   faixa: FaixaPrazo;
@@ -58,3 +59,21 @@ export const CLAUSULAS_PLACEHOLDER: { key: string; titulo: string; nota: string 
   { key: "sublocacao", titulo: "Sublocação", nota: "Proibição de sublocar o imóvel." },
   { key: "lgpd", titulo: "LGPD", nota: "Tratamento de dados pessoais das partes." },
 ];
+
+/**
+ * Mapa da transformação do modelo do dinheiro, passo 1: os dois lugares novos, SÓ o lugar, sem texto (o texto é da
+ * advogada e ninguém o escreve antes dela). Cada um entra na lista prevista só com a sua chave ligada (src/lib/flags.ts).
+ */
+export const CLAUSULAS_MODELO_NOVO: { key: string; titulo: string; nota: string; chave: "CAUCAO_CUSTODIA_ATIVA" | "DIVISAO_NA_ORIGEM_ATIVA" }[] = [
+  { key: "caucao_custodia", titulo: "Caução: custódia e devolução", nota: "Lugar reservado; o texto é redigido pela advogada.", chave: "CAUCAO_CUSTODIA_ATIVA" },
+  { key: "pagamento_divisao", titulo: "Pagamento pela plataforma e divisão na origem", nota: "Lugar reservado; o texto é redigido pela advogada.", chave: "DIVISAO_NA_ORIGEM_ATIVA" },
+];
+
+/** As cláusulas previstas: as de hoje e, no fim, cada lugar novo cuja chave está ligada. Desligadas, é a lista de hoje. */
+export function clausulasPrevistas(
+  ligadas: { custodia: boolean; divisao: boolean } = { custodia: CAUCAO_CUSTODIA_ATIVA, divisao: DIVISAO_NA_ORIGEM_ATIVA },
+): { key: string; titulo: string; nota: string }[] {
+  const novas = CLAUSULAS_MODELO_NOVO.filter((c) => (c.chave === "CAUCAO_CUSTODIA_ATIVA" ? ligadas.custodia : ligadas.divisao));
+  if (!novas.length) return CLAUSULAS_PLACEHOLDER;
+  return [...CLAUSULAS_PLACEHOLDER, ...novas.map(({ key, titulo, nota }) => ({ key, titulo, nota }))];
+}

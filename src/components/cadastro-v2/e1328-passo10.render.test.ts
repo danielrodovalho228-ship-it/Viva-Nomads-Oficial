@@ -14,16 +14,22 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 register("./render-harness/loader.mjs", import.meta.url);
 
-const { AceiteDaRevisao, RevisaoVista } = await import("./etapa-revisao.tsx");
+// Asserção alterada (E1436 fatia 1, 11/12): a RevisaoVista recebe a identidade, quem opera e as declarações em `documentos` (as mesmas peças da etapa 9, DocumentosVista); o protótipo do v2 dá-as. O desenho e a ordem são os de antes.
+const { AceiteDaRevisao, RevisaoVista: Vista, OperacaoBloco, DeclaracoesBloco } = await import("./etapa-revisao.tsx");
 const { REVISAO, ESTADO_IDENTIDADE, TEXTO_IDENTIDADE } = await import("../../lib/prototipos/cadastro/textos.ts");
 const { OPERACOES } = await import("../../lib/anuncio/operacao.ts");
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const RevisaoVista = (p: any) =>
+  Vista({ ...p, documentos: { identidade: p.identidade, operacoes: p.operacoes, operacao: p.operacao, aoOperacao: p.aoOperacao, juntoOperacao: p.juntoOperacao, declaracoes: p.declaracoes, juntoDeclaracoes: p.juntoDeclaracoes } });
 
 const nada = () => {};
 const base = {
   erro: null,
   grupos: [
-    { n: 2, nome: "Fotos", itens: ["Mais 3 fotos (mínimo 8)"], resolver: h("a", { href: "#2" }, "Resolver") },
-    { n: 10, nome: "Revisão", itens: ["Quem opera o imóvel", "3 declarações"], resolver: null },
+    // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): o Resolver passou do grupo para cada item.
+    { n: 2, nome: "Fotos", itens: [{ texto: "Mais 3 fotos (mínimo 8)", resolver: h("a", { href: "#2" }, "Resolver") }] },
+    { n: 10, nome: "Revisão", itens: [{ texto: "Quem opera o imóvel", resolver: null }, { texto: "3 declarações", resolver: null }] },
   ],
   total: 3,
   identidade: { titulo: ESTADO_IDENTIDADE.nao_enviada, texto: TEXTO_IDENTIDADE },
@@ -45,11 +51,12 @@ function achar(no: ReactNode, pred: (e: ReactElement<Record<string, unknown>>) =
   return [...(pred(e) ? [e] : []), ...achar(e.props?.children as ReactNode, pred)];
 }
 
-test("a lista: 'Faltam N itens para publicar', um grupo por passo com os itens e o 'Resolver' de quem chama", () => {
+test("a lista: 'Para publicar, falta: N', um grupo por passo com os itens e um 'Resolver' por item, de quem chama", () => {
   const html = renderToStaticMarkup(h(RevisaoVista, base));
-  assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Faltam 3 itens para publicar<\/h2>/);
-  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li>Mais 3 fotos \(mínimo 8\)<\/li><\/ul><\/div><a href="#2">Resolver<\/a>/);
-  assert.match(html, /10. Revisão<\/p><ul class="mt-1 text-sm text-muted"><li>Quem opera o imóvel<\/li><li>3 declarações<\/li><\/ul><\/div><\/li>/, "sem 'Resolver' no próprio passo");
+  // Asserção alterada (etapa 10, 11/12): o título é "Para publicar, falta: N" e o "Resolver" fica em cada item.
+  assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Para publicar, falta: 3<\/h2>/);
+  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li class="flex min-h-11 items-center justify-between gap-4"><span>Mais 3 fotos \(mínimo 8\)<\/span><a href="#2">Resolver<\/a><\/li><\/ul>/);
+  assert.match(html, /10. Revisão<\/p><ul class="mt-1 text-sm text-muted"><li class="[^"]*"><span>Quem opera o imóvel<\/span><\/li><li class="[^"]*"><span>3 declarações<\/span><\/li><\/ul><\/li>/, "sem 'Resolver' quando quem chama não dá");
 });
 
 test("nada a resolver: o título diz que está pronto e não há lista nem motivo", () => {
@@ -64,7 +71,8 @@ test("E557: nada na lista mas a publicação travada (o aceite, as declarações
   assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Falta: aceite do texto gerado<\/h2>/);
   assert.doesNotMatch(html, /Tudo pronto para publicar/);
   // Com itens na lista, a conta manda (o que fica fora dela vai no motivo).
-  assert.match(renderToStaticMarkup(h(RevisaoVista, { ...base, travado: "x" })), />Faltam 3 itens para publicar<\/h2>/);
+  // Asserção alterada (etapa 10, 11/12): "Para publicar, falta: N".
+  assert.match(renderToStaticMarkup(h(RevisaoVista, { ...base, travado: "x" })), />Para publicar, falta: 3<\/h2>/);
 });
 
 test("W-3: 'Quem opera o imóvel?' sem nada escolhido de início; escolhido, só ele marcado", () => {
@@ -118,11 +126,13 @@ test("o aceite do 'Antes de publicar': nasce por marcar (W-3), o toque chama que
 
 test("os cliques: cada operação e cada declaração chamam o seu handler", () => {
   const chamadas: string[] = [];
-  const arvore = RevisaoVista({
+  // Asserção alterada (E1436 fatia 1, 11/12): os blocos são peças próprias (OperacaoBloco, DeclaracoesBloco), as mesmas da etapa 9.
+  const docs = {
     ...base,
     aoOperacao: (v: string) => chamadas.push(`op:${v}`),
     declaracoes: base.declaracoes.map((d) => ({ ...d, aoMudar: (v: boolean) => chamadas.push(`${d.chave}:${v}`) })),
-  });
+  };
+  const arvore = [OperacaoBloco(docs), DeclaracoesBloco(docs)];
   for (const l of achar(arvore, (e) => typeof e.props?.aoEscolher === "function" && e.props?.nome === "operacao")) (l.props.aoEscolher as () => void)();
   for (const c of achar(arvore, (e) => e.type === "input" && e.props?.type === "checkbox")) (c.props.onChange as (ev: unknown) => void)({ target: { checked: true } });
   assert.deepEqual(chamadas, ["op:own", "op:subleased", "op:managed", "iptu:true", "consumo:true"]);

@@ -130,16 +130,18 @@ function corpoDe(fonte: string, inicio: string): string {
   return resto.slice(0, fim);
 }
 
-for (const [nome, ficheiro, inicio, navegar] of [
-  ["L1 menu da Conta (useSair)", "src/components/account/use-sair.ts", "return async function sair()", 'router.replace("/app/boas-vindas")'],
-  ["L2 casca do painel", "src/components/layout/dashboard-shell.tsx", "async function handleSignOut()", 'router.push("/")'],
+// Asserção alterada (E1427, menu único): o "Sair" da casca saiu da dashboard-shell para lib/sessao/sair-da-casca.ts, a
+// sequência única que o painel e as páginas públicas com sessão (o Sair do menu único) chamam. A ordem é a mesma.
+for (const [nome, ficheiro, inicio, navegar, limpar] of [
+  ["L1 menu da Conta (useSair)", "src/components/account/use-sair.ts", "return async function sair()", 'router.replace("/app/boas-vindas")', "signOut();"],
+  ["L2 casca (painel e páginas públicas)", "src/lib/sessao/sair-da-casca.ts", "export async function sairDaCasca(", 'irPara("/")', "limparStore();"],
 ] as const) {
   test(`${nome}: espera pela saída de facto ANTES da store e da navegação; não chama o signOut direto; não engole o erro`, () => {
     const fonte = ler(ficheiro);
     const f = corpoDe(fonte, inicio);
     const i = f.indexOf("await sairDeFacto(");
     assert.ok(i > 0, "espera pela saída de facto");
-    for (const depois of ["signOut();", navegar]) assert.ok(f.indexOf(depois) > i, `${depois} só depois da saída`);
+    for (const depois of [limpar, navegar]) assert.ok(f.indexOf(depois) > i, `${depois} só depois da saída`);
     assert.doesNotMatch(fonte, /auth\.signOut\(/, "o Sair não chama o signOut do Supabase direto (vai pela saída de facto)");
     assert.doesNotMatch(f, /sairDeFacto\([^)]*\)\s*\.catch/, "o erro da limpeza local não se engole");
     assert.match(fonte, /import \{ sairDeFacto \} from "@\/lib\/sessao\/terminar-sessao";/);
@@ -147,3 +149,12 @@ for (const [nome, ficheiro, inicio, navegar] of [
     assert.ok(f.indexOf('localStorage.removeItem("vn-push-token")') < i, "o push sai antes");
   });
 }
+
+// Asserção alterada (E1427 produção, Gerente 12/12: o Sair do menu leva à confirmação, tela 18 do mapa): o Sair do menu
+// único (painel e páginas públicas) é agora o botão "Sair" da tela /dashboard/sair; a mesma sequência (sairDaCasca)
+// passa a ser exigida lá, e o cabeçalho público deixa de ter um Sair seu. O do painel (selo da equipe) fica.
+test("E1427: o Sair do painel e o da confirmação do menu único (tela 18) passam pela mesma sequência (sairDaCasca)", () => {
+  assert.match(ler("src/components/layout/dashboard-shell.tsx"), /await sairDaCasca\(signOut, \(href\) => router\.push\(href\)\);/);
+  assert.match(ler("src/components/menu-unico/confirmar-saida.tsx"), /sairDaCasca\(signOut, \(href\) => router\.push\(href\)\)/);
+  assert.doesNotMatch(ler("src/components/menu-unico/cabecalho-publico.tsx"), /signOut|sairDaCasca/, "o cabeçalho público não sai por conta própria");
+});

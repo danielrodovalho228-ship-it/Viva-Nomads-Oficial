@@ -64,6 +64,9 @@ test("enviar: só o dono, só rascunho, uma à espera (reenviar não duplica)", 
   assert.match(corpo, /where id = p_property and owner_id = p_owner/);
   assert.match(corpo, /status::text <> 'draft'/);
   assert.match(corpo, /where property_id = p_property and estado = 'aguardando'/);
+  // Reenviar com uma revisão já à espera devolve a mesma, antes de inserir (Pista 3, #4617, M9: sem isto, o reenvio bate
+  // no índice único e falha).
+  assert.match(corpo, /estado = 'aguardando';\s*if found then\s*return v_id;\s*end if;\s*insert into public\.revisoes_anuncio/);
 });
 
 test("decidir: admin no registo, documento aprovado, anúncio no ar e revisão decidida, tudo na mesma transação", () => {
@@ -88,8 +91,10 @@ test("decidir: admin no registo, documento aprovado, anúncio no ar e revisão d
 test("o banco impede o anúncio novo de ir ao ar sem a Central (e corre depois do gatilho das 8 fotos)", () => {
   const sql = semComentarios(ler(MIG));
   const { corpo } = corpoDaFuncao(sql, "properties_exige_revisao_central");
-  assert.match(corpo, /new\.status::text = 'active'/);
-  assert.match(corpo, /tg_op = 'INSERT' or old\.status::text = 'draft'/);
+  // Pista 3 (#4617, defeito 1): inserir já pausado "pelo dono" e reativar depois contornava a Central. A sessão de pessoa
+  // só insere rascunho; e o rascunho só vai a active pela função que decide.
+  assert.match(corpo, /tg_op = 'INSERT' and new\.status::text <> 'draft'/);
+  assert.match(corpo, /tg_op = 'UPDATE' and old\.status::text = 'draft' and new\.status::text = 'active'/);
   assert.match(corpo, /current_user not in \('postgres', 'supabase_admin', 'service_role'\)/);
   assert.match(corpo, /raise exception 'O anúncio novo vai ao ar com a aprovação da Central da Viva\.' using errcode = '42501'/);
   assert.match(sql, /create trigger trg_properties_zz_revisao_central\s+before insert or update of status on public\.properties\s+for each row execute function public\.properties_exige_revisao_central\(\);/);

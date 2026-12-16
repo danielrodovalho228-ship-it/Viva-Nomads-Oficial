@@ -1,0 +1,29 @@
+Viva Nomads
+Buscar por cidade ou bairro
+4
+MC
+Início
+
+Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
+
+MC
+Marina Costa
+Ver perfil
+Início
+Minha moradia
+Meus pedidos
+1
+A minha estadia
+Chamados
+As minhas verificações
+Imóveis favoritos
+Buscas salvas
+Mensagens e Ferramentas
+Anuncie o seu imóvel
+Conta
+Ajuda
+Sair
+
+0.1.0
+
+Fale com a Viva

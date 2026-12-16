@@ -6,7 +6,7 @@
   (CND … v2) com motivo. Sempre registra quem não respondeu.
 */
 
-import { janelaEncerrada, type EntradaDoContrato } from "../conferencia.ts";
+import { janelaEncerrada, ladoQueCaptura, ladoQueConfirma, type EntradaDoContrato } from "../conferencia.ts";
 import { CHAVES_CONFORTO } from "../../config/conforto-minimo.ts";
 import { CHAVE_RUIDO_CONFERENCIA, CHAVES_NIVEL } from "../../config/niveis.ts";
 
@@ -21,9 +21,19 @@ export interface EstadoParaFechar {
   conferenciaId: string;
   contrato: string;
   tipo: "entrada" | "saida";
+  /**
+   * Check-in, tela 5 (0421): só "item_a_item" entra aqui. Ausente = a Opção B (o registo inteiro), como antes.
+   * Decide quem fica "Sem resposta" (semResposta); o texto do hash não o escreve.
+   */
+  regime?: "item_a_item";
   /** precisaReparo (Prompt 38): só entra no texto quando marcado — o conteúdo de quem não marcou não muda. */
-  itens: { parte: ParteFechamento; comodo: string; descricao: string; fotoPath: string | null; criadoEm: string; precisaReparo?: boolean }[];
+  itens: { id?: string; parte: ParteFechamento; comodo: string; descricao: string; fotoPath: string | null; criadoEm: string; precisaReparo?: boolean }[];
   respostas: { parte: ParteFechamento; decisao: string; motivo: string | null; decididoEm: string }[];
+  /**
+   * Check-in, tela 5 (0421): a resposta a cada item, na conferência item a item. Entra logo abaixo do item respondido.
+   * Ausente/vazia = não entra no texto (o conteúdo das conferências da Opção B não muda).
+   */
+  itemRespostas?: { itemId: string; parte: ParteFechamento; decisao: string; motivo: string | null; fotoPath: string | null; decididoEm: string }[];
   laudo: { path: string; parte: ParteFechamento; criadoEm: string } | null;
   /**
    * Prompt 59: seção "Padrão mínimo" do morador (só na entrada). Ausente/vazia = não entra no texto (o conteúdo das
@@ -41,7 +51,15 @@ export const ROTULO_FECHAMENTO: Record<MotivoFechamento, string> = {
 };
 
 /** Quem não respondeu (fica registrado no fechamento). */
-export function semResposta(e: Pick<EstadoParaFechar, "respostas">): ParteFechamento[] {
+export function semResposta(e: Pick<EstadoParaFechar, "respostas"> & Partial<Pick<EstadoParaFechar, "regime" | "tipo" | "itens" | "itemRespostas">>): ParteFechamento[] {
+  // Check-in, tela 5 (Pista 3, mordida do #4812): no item a item só o lado que confere responde, e falta-lhe a resposta
+  // enquanto houver item do lado que captura sem resposta. Quem captura regista, não responde.
+  if (e.regime === "item_a_item" && e.tipo) {
+    const captura = ladoQueCaptura(e.tipo);
+    const respondidos = new Set((e.itemRespostas ?? []).map((r) => r.itemId));
+    const falta = (e.itens ?? []).some((i) => i.parte === captura && !(i.id && respondidos.has(i.id)));
+    return falta ? [ladoQueConfirma(e.tipo)] : [];
+  }
   const responderam = new Set(e.respostas.map((r) => r.parte));
   return (["proprietario", "inquilino"] as const).filter((p) => !responderam.has(p));
 }
@@ -58,10 +76,18 @@ export function prontaParaFechar(respostas: { parte: ParteFechamento }[]): boole
 export function conteudoFechamento(e: EstadoParaFechar, motivo: MotivoFechamento): string {
   const itens = [...e.itens].sort((a, b) => (a.criadoEm < b.criadoEm ? -1 : a.criadoEm > b.criadoEm ? 1 : a.comodo.localeCompare(b.comodo)));
   const respostas = [...e.respostas].sort((a, b) => a.parte.localeCompare(b.parte));
+  const foto = (p: string | null) => (p ? ` · foto sha256 ${e.hashes[p] ?? "indisponível"}` : "");
+  const doItem = new Map((e.itemRespostas ?? []).map((r) => [r.itemId, r]));
   return [
     `Conferência de ${e.tipo} · contrato ${e.contrato} · ${e.conferenciaId}`,
     `Fechada porque ${ROTULO_FECHAMENTO[motivo]}.`,
-    ...itens.map((i) => `Item (${i.parte}) ${i.comodo}: ${i.descricao}${i.precisaReparo ? " · precisa de reparo" : ""}${i.fotoPath ? ` · foto sha256 ${e.hashes[i.fotoPath] ?? "indisponível"}` : ""}`),
+    ...itens.flatMap((i) => {
+      const r = i.id ? doItem.get(i.id) : undefined;
+      return [
+        `Item (${i.parte}) ${i.comodo}: ${i.descricao}${i.precisaReparo ? " · precisa de reparo" : ""}${foto(i.fotoPath)}`,
+        ...(r ? [`Resposta do item (${r.parte}) ${r.decisao} em ${r.decididoEm}${r.motivo ? ` · motivo: ${r.motivo}` : ""}${foto(r.fotoPath)}`] : []),
+      ];
+    }),
     ...[...(e.conforto ?? [])]
       .sort((a, b) => posConforto(a.chave) - posConforto(b.chave) || a.chave.localeCompare(b.chave))
       .map((c) => `Padrão mínimo (inquilino) ${c.chave}: ${c.confere ? "confere" : `não confere · ${c.texto ?? ""}`}${c.fotoPath ? ` · foto sha256 ${e.hashes[c.fotoPath] ?? "indisponível"}` : ""}`),

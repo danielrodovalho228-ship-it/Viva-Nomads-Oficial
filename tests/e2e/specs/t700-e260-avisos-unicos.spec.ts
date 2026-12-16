@@ -76,7 +76,8 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
       // da linha antiga), e as pendências do Passo 10 (documento, quem opera, declarações, aceite) são itens do grupo
       // do Passo 10 — já não há seções com estado. O aceite, agora na lista, entra no número do motivo.
       const lista = p.getByTestId("v2-revisao-falta");
-      const passo5 = lista.getByTestId("v2-revisao-passo-5");
+      // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4 (id "detalhes").
+      const passo5 = lista.getByTestId("v2-revisao-passo-4");
       await expect(passo5).toBeVisible({ timeout: 20_000 });
       await expect(passo5).toContainText(ROTULO_FALTA_CONFORTO);
       // Sem os blocos repetidos.
@@ -92,7 +93,8 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
       const n = Number((await motivo.innerText()).match(/\d+/)?.[0] ?? 1); // "Resolva o item acima…" = 1
       const itensNaLista = await lista.locator('[data-testid^="v2-revisao-passo-"] li').count();
       expect(n, "o número do motivo = itens da lista (Passos 1 a 10)").toBe(itensNaLista);
-      await expect(p.locator("#falta-titulo")).toHaveText(n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`);
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(p.locator("#falta-titulo")).toHaveText(`Para publicar, falta: ${n}`);
       for (const nome of ["padrão mínimo", "Padrão mínimo", "documento", "declarações", "aceite"]) await expect(motivo).not.toContainText(nome);
       await motivo.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await p.screenshot({ path: `${CAPTURAS}/t700-passo10-motivo-${largura}.png` });
@@ -111,8 +113,11 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
       await p.waitForTimeout(600);
       await p.screenshot({ path: `${CAPTURAS}/t700-passo10-lista-${largura}.png` });
       // O "Resolver" da linha leva ao passo (o caminho para resolver continua na lista).
-      await p.getByTestId("conferencia-resolver-comodidades").click();
-      await expect(p.getByTestId("conforto-checklist")).toBeVisible({ timeout: 20_000 });
+      // Asserção alterada (E1436 fatia 1, 12/12): Detalhes e comodidades são um grupo só; o "Resolver" leva ao primeiro
+      // item que falta nele — aqui os banheiros e a área, na parte dos Detalhes.
+      await p.getByTestId("conferencia-resolver-detalhes").click();
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 4 de 10 · /, { timeout: 20_000 });
+      await expect(p.getByTestId("cadastro-area")).toBeVisible({ timeout: 20_000 });
       await p.context().close();
     });
   }

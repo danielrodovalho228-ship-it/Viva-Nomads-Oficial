@@ -1,0 +1,27 @@
+Viva Nomads
+Buscar por cidade ou bairro
+4
+PM
+Início
+
+Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
+
+PM
+Paulo Mendes
+Ver perfil
+Início
+Minha moradia
+Meus imóveis
+Pedidos de moradia
+Anúncios
+Editar anúncio
+Anuncie o seu imóvel
+Contratos e dinheiro
+Mensagens e Ferramentas
+Conta
+Ajuda
+Sair
+
+0.1.0
+
+Fale com a Viva

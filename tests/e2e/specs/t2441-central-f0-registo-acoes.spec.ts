@@ -118,10 +118,31 @@ test.describe("T2441 — Central, fatia 0: o registo de acções @central-f0", (
       await expect(page.getByTestId("registo-nota")).toHaveText("Este registo tem de existir antes de o piloto mexer em dinheiro. É a prova de quem mexeu no quê.");
       // Na tela não há botão de editar nem de apagar.
       await expect(page.getByTestId("central-registo").getByRole("button", { name: /editar|apagar|excluir/i })).toHaveCount(0);
-      // A barra do admin leva ao registo (no celular, a barra abre pelo menu).
-      if (w === 1280) await expect(page.locator('a[href="/admin/registo"]').first()).toBeVisible();
-      else await expect(page.locator('a[href="/admin/registo"]')).not.toHaveCount(0);
+      // ASSERÇÃO ALTERADA (Pista 4 no #4610, decisão do Gerente de 12/12): a Central segue o cabeçalho do mockup, não a
+      // casca do admin. Cabeçalho branco com o logo, a pílula "Central da equipe" e o avatar EQ; "← Voltar" na tela;
+      // sem a barra lateral verde, sem o hambúrguer, sem o "Equipe ▾" e sem o "‹ Voltar ao site".
+      const cab = page.getByTestId("central-cabecalho");
+      await expect(cab).toBeVisible();
+      await expect(cab).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      await expect(cab.locator("[data-logo]")).toBeVisible();
+      await expect(cab.getByTestId("central-pilula")).toHaveText("Central da equipe");
+      await expect(cab.getByTestId("central-avatar")).toHaveText("EQ");
+      await expect(page.getByTestId("central-voltar")).toHaveText("← Voltar");
+      await expect(page.getByTestId("central-voltar")).toHaveAttribute("href", "/admin");
+      await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
+      await expect(page.getByTestId("admin-abrir-menu")).toHaveCount(0);
+      await expect(page.getByTestId("admin-nav-celular")).toHaveCount(0);
+      await expect(page.getByText("Voltar ao site")).toHaveCount(0);
+      await expect(page.getByText(/^Equipe$/)).toHaveCount(0);
       await page.screenshot({ path: `${SAIDA}/t2441-registo-${w}.png`, fullPage: true });
+      // A barra do admin leva ao registo: o "← Voltar" abre o início do admin; lá, o item está no grupo "Equipe" da barra
+      // (que só abre sozinho na tela atual; no celular, a barra abre pelo menu).
+      await page.getByTestId("central-voltar").click();
+      await page.waitForURL(/\/admin$/, { timeout: 30_000 });
+      if (w !== 1280) await page.getByTestId("admin-abrir-menu").click();
+      const barra = page.getByTestId("menu-cascata").filter({ visible: true });
+      await barra.locator('[data-menu-grupo="admin-equipe"] > button').click();
+      await expect(barra.locator('a[href="/admin/registo"]')).toHaveText("Registo de acções", { timeout: 30_000 });
       await page.context().close();
     });
   }

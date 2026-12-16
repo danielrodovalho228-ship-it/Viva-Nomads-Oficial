@@ -83,7 +83,7 @@ export function textoRetidos(n: number): string {
 */
 export const ROTULO_ENCERRADO_SEM_ENC = "Contrato encerrado sem ENC";
 export const DETALHE_ENC_NAO_EMITIDO = "ENC não emitido";
-export const DETALHE_SAIDA_ABERTA = "conferência de saída aberta";
+export const DETALHE_SAIDA_ABERTA = "vistoria de saída aberta";
 /** D1 (ORDEM-DUET 1691, decisão do coordenador): as duas recusas permanentes do botão "Emitir o ENC" — o contrato real
  *  sem pedido concluído e o de mais de um pedido concluído — dizem o mesmo. A falha de leitura e o estado mudado
  *  ficam com a frase de hoje (MSG_ENCERRAMENTO_SEM_LEITURA). */

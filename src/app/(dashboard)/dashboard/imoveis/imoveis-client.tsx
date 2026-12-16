@@ -13,6 +13,7 @@ import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { BrandImage } from "@/components/brand-image";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import type { Property, PropertyStatus } from "@/lib/types";
@@ -20,7 +21,7 @@ import { avisoExcluirRascunho, rotuloExcluirRascunho } from "@/lib/anuncio/exclu
 import { faixaDocumentoAprovado, hrefParaMelhorar, pendenciasComPrazo, type Prontidao } from "@/lib/anuncio/prontidao";
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
-import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoFaltamItens, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
+import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoPassoQueFalta, tituloNaLista } from "@/lib/anuncio/cartao-rascunho";
 import { cn, formatBRL } from "@/lib/utils";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
@@ -28,13 +29,17 @@ import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
 import { estadoDoDono } from "@/lib/central/revisao-anuncio";
+import { linhaDaPausaNoCartao } from "@/lib/anuncio/pausa";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
 
 /** E511: a barra da lista (abas, busca, ordem) aparece a partir desta quantidade de imóveis. */
 const MIN_BARRA = 4;
+import { linhaDoNivel, linhasDoCartao, rotuloDoNivel, type CartaoDoImovel } from "@/lib/painel/imoveis-e-interessados";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { disponivelDoPrecoNoCartaoDoDono } from "@/lib/painel/ocupacao-meus-imoveis";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 /** Rótulo + tom do status do anúncio (rascunho/ativo/pausado/arquivado). */
 const STATUS_META: Record<PropertyStatus, { label: string; tone: string }> = {
@@ -47,7 +52,7 @@ const hasPhoto = (s?: string) =>
   typeof s === "string" && (/^https?:\/\//.test(s) || s.startsWith("/"));
 
 /**
- * Lista "Meus imóveis". Em modo demonstração (admin) a fonte vira o seed em
+ * Lista "Anúncios" (E1488, 14/12; antes "Meus imóveis"). O título da página é o nome da aba (E1421). Em modo demonstração (admin) a fonte vira o seed em
  * memória (8 imóveis fictícios); desligado, volta à lista real do servidor.
  */
 export function MyPropertiesClient({
@@ -55,12 +60,18 @@ export function MyPropertiesClient({
   prontidao = {},
   pausas = {},
   revisoes = {},
+  cartoes = {},
+  ocupacao = {},
 }: {
   properties: Property[];
   prontidao?: Record<string, Prontidao>;
   pausas?: Record<string, string | null>;
   /** Central, fatia 1b: a última revisão de cada anúncio novo (à espera, ou devolvido com o motivo). */
   revisoes?: Record<string, { estado: string; motivo: string | null }>;
+  /** E1467, fatia 2: os números do cartão e a linha do nível, por imóvel publicado (lidos no servidor). */
+  cartoes?: Record<string, CartaoDoImovel>;
+  /** E1425 (tela 7 do mockup menu-destinos): a linha da ocupação de cada casa no ar (lida no servidor). Sem leitura, sem linha. */
+  ocupacao?: Record<string, string>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E1324 (PR 2): a identidade não é condição para publicar — saiu do cartão (o E699 (a) a punha no "Falta para publicar").
@@ -131,7 +142,7 @@ export function MyPropertiesClient({
           <div className="flex items-center gap-2">
             {demoOn && <DemoBadge />}
             <ButtonLink href="/dashboard/imoveis/novo" variant="gold">
-              <Plus className="h-4 w-4" /> Novo anúncio
+              <Plus className="h-4 w-4" /> Anunciar uma casa
             </ButtonLink>
           </div>
         }
@@ -181,6 +192,8 @@ export function MyPropertiesClient({
               </div>
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
                 <label className="block">
+                  {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+                  <BuscaPropria />
                   <span className="sr-only">Buscar por nome, bairro ou cidade</span>
                   <input
                     type="search"
@@ -234,6 +247,8 @@ export function MyPropertiesClient({
             // E510: foto e título levam ao mesmo destino dos botões do cartão (ativo → página; rascunho → onde parou;
             // pausado → editor). Na demonstração, o título segue como texto (não há edição de verdade).
             const destino = destinoDoCartao({ id: p.id, status: p.status, retomar: continuar });
+            // E1425 (tela 7, decisão do Gerente de 13/12/2026): "anúncio parado por você" só quando o dono pausou.
+            const pausaDoDono = linhaDaPausaNoCartao(p.status, pausas[p.id] ?? null);
             const temFoto = hasPhoto(p.photos[0]);
             return (
               <div
@@ -252,15 +267,23 @@ export function MyPropertiesClient({
                     <Link href={destino} tabIndex={-1} aria-hidden className="contents" data-testid="cartao-foto-link">
                       <BrandImage
                         src={p.photos[0]}
-                        alt={tituloDoCartao(p.title)}
+                        alt={tituloNaLista(p)}
                         sizes="200px"
                         className="aspect-[4/3] w-full shrink-0 sm:w-48 sm:self-start"
+                        substituto={<IlustracaoViva nome="anunciar" className="h-24 w-32" />}
                       />
                     </Link>
                     <SelosFoto
                       semCoracao
                       selos={selosDaFoto({ precoJusto: !!p.precoJusto, pets: !!p.petsAllowed, nivel: p.nivel, nivelVistoriado: p.nivelVistoriado, negocia: !!p.negociacao?.aceita })}
                     />
+                  </div>
+                )}
+                {/* E1467 (cura da ronda de produção, 12/12): sem foto guardada, o lugar da foto mostra o substituto desenhado
+                    (a casa da Viva) — nunca o bloco cinzento cru. O convite "Sem fotos ainda · Adicionar fotos" segue no corpo. */}
+                {!temFoto && (
+                  <div className="grid aspect-[4/3] w-full shrink-0 place-items-center rounded-xl border border-sage-200 bg-white sm:w-48 sm:self-start" data-testid="meu-anuncio-sem-foto" aria-hidden>
+                    <IlustracaoViva nome="anunciar" className="h-24 w-32" />
                   </div>
                 )}
                 <div className="flex flex-1 flex-col">
@@ -312,11 +335,16 @@ export function MyPropertiesClient({
                   {/* E510: o título é link em todo estado. Só o anúncio no ar tem página pública (rascunho e pausado davam 404 —
                       t249 D-V7): nos outros ele leva à edição, como "Continuar editando" / "Editar". */}
                   {demoItem ? (
-                    <span className="mt-2 font-title text-lg font-semibold text-ink">{tituloDoCartao(p.title)}</span>
+                    <span className="mt-2 font-title text-lg font-semibold text-ink">{tituloNaLista(p)}</span>
                   ) : (
                     <Link href={destino} className="mt-2 font-title text-lg font-semibold text-ink hover:text-forest" data-testid="cartao-titulo-link">
-                      {tituloDoCartao(p.title)}
+                      {tituloNaLista(p)}
                     </Link>
+                  )}
+                  {pausaDoDono && (
+                    <p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">
+                      {pausaDoDono}
+                    </p>
                   )}
                   {p.status === "draft" && revisoes[p.id]?.estado === "devolvido" && revisoes[p.id]?.motivo && (
                     <p className="mt-1 text-sm text-ink" data-testid="cartao-revisao-motivo">
@@ -356,6 +384,37 @@ export function MyPropertiesClient({
                       )}
                     </p>
                   )}
+                  {/* E1467, fatia 2 (painéis, 12/12): o cartão do anúncio publicado mostra os números que importam —
+                      interessados, estadias e favoritos ("—" quando a leitura falhou, nunca um zero falso) — e a linha do
+                      nível com o próximo passo. As outras ações (Desempenho, Cartão, a página) vivem dentro do anúncio. */}
+                  {!demoItem && imovelPublicado(p) && (
+                    <dl className="mt-3 grid grid-cols-3 gap-2 text-sm" data-testid="meu-anuncio-numeros">
+                      {linhasDoCartao(cartoes[p.id]?.numeros).map((l) => (
+                        <div key={l.id} className="rounded-lg bg-surface-2 px-3 py-2" data-testid={`meu-anuncio-${l.id}`}>
+                          <dt className="text-xs text-muted">{l.rotulo}</dt>
+                          <dd className="font-medium text-ink tabular-nums">{l.valor}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {!demoItem && imovelPublicado(p) && (() => {
+                    const n = cartoes[p.id]?.nivel;
+                    const linha = n ? linhaDoNivel({ nivel: n.atual, proximo: n.proximo, falta: n.falta }) : null;
+                    return linha ? (
+                      <p className="mt-2 text-sm text-ink" data-testid="meu-anuncio-nivel">
+                        <span className="font-medium">Nível {rotuloDoNivel(n!.atual)}. </span>
+                        <Link href={`/dashboard/imoveis/${p.id}/nivel`} className="text-forest underline underline-offset-4">
+                          {linha}
+                        </Link>
+                      </p>
+                    ) : null;
+                  })()}
+                  {/* E1425 (mockup menu-destinos, tela 7): o estado verdadeiro da casa no ar — ocupada até quando, livre a partir de quando. */}
+                  {!demoItem && p.status === "active" && ocupacao[p.id] && (
+                    <p className="mt-2 text-sm text-ink" data-testid="meu-anuncio-ocupacao">
+                      {ocupacao[p.id]}
+                    </p>
+                  )}
                   {/* Prontidão (fonte única: lib/anuncio/prontidao). "Falta" só tem
                       obrigatórios; selo/vídeo aparecem à parte, como melhoria. */}
                   {!demoItem && comp && (() => {
@@ -388,13 +447,13 @@ export function MyPropertiesClient({
                       })}
                     </p>
                   )}
-                  {/* E1331 (PR 2): o cartão do rascunho diz QUANTO falta (contagem e barra da função única), nunca O QUE —
-                      os nomes dos itens moram nas etapas do assistente ("Para publicar, falta:") e no Passo 10. */}
+                  {/* E1331 (PR 2): a barra da função única. E1425 (tela 7, decisão do Gerente de 13/12/2026): o texto nomeia o PASSO
+                      que falta ("Falta o passo das fotos…"), não conta itens; os itens soltos moram nas etapas e no Passo 10. */}
                   {!demoItem && pend && !imovelPublicado(p) && (
                     <div className="mt-3" data-testid="prontidao">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-ink" data-testid="cartao-faltam">
-                          {textoFaltamItens(pend.total)}
+                          {textoPassoQueFalta(pend)}
                         </span>
                         <span className="text-muted" data-testid="cartao-pct">
                           {pend.pct}%
@@ -436,35 +495,16 @@ export function MyPropertiesClient({
                     {/* Itens fictícios não têm página/edição real — sem links. */}
                     {!demoItem && (
                       <div className="flex flex-wrap gap-2">
-                        {/* Rascunho não tem página pública ainda — só "Continuar
-                            editando" (item 2 do QA: rascunho recuperável). */}
-                        {p.status === "active" && (
-                          <ButtonLink href={`/imoveis/${p.id}`} variant="outline" size="sm">
-                            Ver
+                        {/* E1467, fatia 2 (painéis, 12/12): uma ação só no cartão do anúncio publicado — "Ver o anúncio" abre o
+                            anúncio do dono (o editor), onde vivem as outras: a página pública, o Desempenho, o Cartão para
+                            compartilhar e o Nível ("Neste anúncio"). O rascunho segue com "Continuar editando" (E507). */}
+                        {p.status === "draft" ? (
+                          <ButtonLink href={continuar} variant="secondary" size="sm">
+                            Continuar editando
                           </ButtonLink>
-                        )}
-                        <ButtonLink
-                          href={
-                            p.status === "draft"
-                              ? // E507 / E1331 — o mesmo destino de retomada do Início: a 1.ª etapa com pendência (função única).
-                                continuar
-                              : `/dashboard/imoveis/${p.id}/editar`
-                          }
-                          variant={p.status === "draft" ? "secondary" : "ghost"}
-                          size="sm"
-                        >
-                          {p.status === "draft" ? "Continuar editando" : "Editar"}
-                        </ButtonLink>
-                        {/* Cartões compartilháveis (T2): o cartão do anúncio publicado, com QR para o WhatsApp. */}
-                        {p.status === "active" && (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/cartao`} variant="outline" size="sm" data-testid="cartao-anuncio-link">
-                            Cartão para compartilhar
-                          </ButtonLink>
-                        )}
-                        {/* Prompt 54: desempenho do anúncio (visualizações, favoritos, candidaturas, com fórmula). */}
-                        {p.status !== "draft" && (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/desempenho`} variant="outline" size="sm" data-testid="desempenho-link">
-                            Desempenho
+                        ) : (
+                          <ButtonLink href={`/dashboard/imoveis/${p.id}/editar`} variant="secondary" size="sm" data-testid="meu-anuncio-ver">
+                            Ver o anúncio
                           </ButtonLink>
                         )}
                         {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu — no lançamento não há
@@ -530,6 +570,6 @@ export function MyPropertiesClient({
  */
 function rotuloDoCartaoDoDono(p: Property) {
   const r = rotuloPreco({ mensal: precoDoImovel(p).totalPorMes, meses: mesesDoCartao(undefined, p.minPeriodDays), disponivelEm: p.availableFrom });
-  return { ...r, estadia: totalDoCartaoDoDono(p).estadia };
+  return { ...r, disponivel: disponivelDoPrecoNoCartaoDoDono(p.status, r.disponivel), estadia: totalDoCartaoDoDono(p).estadia };
 }
 
