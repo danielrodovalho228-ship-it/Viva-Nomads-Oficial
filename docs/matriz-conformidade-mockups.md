@@ -2687,3 +2687,22 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Nota: no ramo `p === null`, a 1280, o h1 vem depois do h2 "Como os outros veem você".
 - Conflito com o #4813 em `pecas.tsx`.
 - NÃO PROVADO: os ramos de falha e de esqueleto renderizados, e o Perfil com dados.
+
+## #4813 — remordida na cabeça `a4f449f5a` (fusão da main `3c999f734`, com o #4829) — PRONTO
+
+- Veredito no PR: comentário 7779596834, para a Code 4.
+- CI ao vivo verde, sem flaky:
+  - verify: 14033 pass / 0 fail;
+  - lab-crítico: 176 passed;
+  - E2E da prévia: 59 passed, 0 flaky, à primeira.
+- O PR está `clean`.
+- Resolução de `pecas.tsx` conferida com `--remerge-diff`:
+  - faixa: `abasTrocaram` do #4813 mais `logoNoCelular`/`classeLogo` do #4829, iguais à main;
+  - barra: `ESTILO_CASCA.abaRotulo` do #4829 com o `<span key>` esmaecido do #4813;
+  - nada do #4829 se perdeu.
+- Medido na junção, na bancada demo (proprietário e morador): faixa 44/56, links 13 px, rótulos 11 px, barra 61. É igual ao #4829.
+- Mutantes: J3 morto; J1 sobrevive (só o protótipo); J2 e J4 sobrevivem.
+- AN-1: o esmaecer dos nomes das abas não tem trava, e já não tinha antes da fusão.
+- Testes locais: 263/264; a falha é o artefacto da minha bancada.
+- Os ficheiros do DP-1 estão iguais aos de `782e7d905`.
+- NÃO PROVADO: o esmaecer no ecrã, porque a bancada demo não tem o seletor.
