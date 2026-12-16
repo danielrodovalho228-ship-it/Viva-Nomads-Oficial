@@ -24,9 +24,11 @@ const RAIZ = join(import.meta.dirname, "../../..");
 const ler = (p: string) => fonteSemComentarios(readFileSync(join(RAIZ, p), "utf8"));
 const vistoria = (t: string) => achadosNoTexto(t).filter((a) => a.includes("vistoria do imóvel"));
 
-test("V1-1: o verificador reprova a conferência da vistoria (entrada, saída, do imóvel) e deixa a dos documentos", () => {
-  for (const t of ["Conferência de entrada", "a conferência de saída fechou", "Conferência do imóvel", "Conferências do imóvel"]) assert.ok(vistoria(t).length, t);
-  for (const t of ["Vistoria de entrada", "Vistoria de saída", "Vistoria do imóvel", "Conferir a vistoria", "Fila de conferência", "Código de conferência", "Enviado para conferência"]) {
+test("V1-1: o verificador reprova a conferência de entrada e de saída nas telas e deixa o rótulo dos documentos", () => {
+  for (const t of ["Conferência de entrada", "a conferência de saída fechou", "Conferências de saída"]) assert.ok(vistoria(t).length, t);
+  // "Conferência do imóvel" é o rótulo de um documento emitido (CND), que a página pública /conferir/[codigo] mostra tal
+  // como saiu (cerca do #4824; aviso da Pista 3, 16/12): fica fora da varredura das telas.
+  for (const t of ["Conferência do imóvel", "Documento: Conferência do imóvel", "Vistoria de entrada", "Vistoria de saída", "Vistoria do imóvel", "Conferir a vistoria", "Fila de conferência", "Código de conferência", "Enviado para conferência"]) {
     assert.deepEqual(vistoria(t), [], t);
   }
 });
