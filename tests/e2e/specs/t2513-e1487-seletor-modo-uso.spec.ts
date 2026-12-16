@@ -11,6 +11,8 @@ import { abrirMenu, barraDoPapel, faixa, painelDoMenu, reporModoProprietario, se
   4. Nenhum grupo de outro papel aparece em modo nenhum.
   5. O interruptor antigo não aparece em lado nenhum; o endereço antigo (?modo=) leva ao modo pedido.
   6. Uma conversa de outro papel abre no modo desse papel.
+  7. SM-4 (coordenador 15/12): a conta sem imóvel tem UMA entrada de anunciar no painel (o convite do seletor); a conta
+     com imóvel não vê convite nenhum no seletor.
   (A fidelidade do seletor e da transição contra o mockup A: t2512.)
 */
 
@@ -66,6 +68,17 @@ test.describe("t2513 — o seletor de modo na casca real (proprietário) @E1487"
       }
     });
   }
+
+  test("SM-4: a conta com imóvel não vê convite de anunciar no seletor", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
+    await abrirMenu(page);
+    const sel = seletorDeModo(page);
+    await expect(sel.getByTestId("mu-seletor-proprietario")).toHaveCount(1);
+    await expect(sel.getByTestId("mu-seletor-anunciar")).toHaveCount(0);
+    await expect(sel.locator('a[href="/dashboard/anunciar"], a[href^="/dashboard/imoveis/novo"]')).toHaveCount(0);
+  });
 
   test("um link direto para a tela do dono, com o morador guardado, abre no modo proprietário", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -123,6 +136,11 @@ test.describe("t2513 — a conta só de morador (inquilino) @E1487", () => {
     const anunciar = sel.getByTestId("mu-seletor-anunciar");
     await expect(anunciar).toHaveText("Anunciar meu imóvel");
     await expect(anunciar).toHaveAttribute("href", "/dashboard/imoveis/novo");
+    // SM-4 (coordenador 15/12): uma entrada só para anunciar em todo o painel do menu — o convite do seletor. Contadas as
+    // ligações para as duas portas do anúncio (mesmo escondidas num grupo fechado) e as ligações visíveis com "anunci".
+    const painel = painelDoMenu(page);
+    await expect(painel.locator('a[href="/dashboard/anunciar"], a[href^="/dashboard/imoveis/novo"]'), "uma porta de anunciar no painel").toHaveCount(1);
+    await expect(painel.getByRole("link", { name: /anunci/i }), "um link de anunciar no painel").toHaveCount(1);
     expect(await gruposVisiveis(page)).not.toEqual(expect.arrayContaining(["imoveis"]));
     await anunciar.click();
     await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo/, { timeout: 30_000 });

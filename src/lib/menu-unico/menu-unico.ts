@@ -337,11 +337,10 @@ function trabalhoDoAvaliador(): ItemMenuUnico {
 /**
  * O menu da conta com sessão (E1487, v3.1): a mesma lista no celular e no computador. Início único; Minha moradia; os
  * grupos do proprietário (Meus imóveis, Contratos e dinheiro); Mensagens e Ferramentas; o do avaliador; a porta da
- * equipe; "Anuncie" para quem ainda não anunciou; Conta e Ajuda; Sair por fim. Sem "Ver como" e sem ?modo=.
+ * equipe; Conta e Ajuda; Sair por fim. Sem "Ver como" e sem ?modo=. A conta sem imóvel anuncia pelo convite do seletor
+ * ("Anunciar meu imóvel"), a ÚNICA entrada de anunciar do painel (SM-4, coordenador 15/12).
  */
 export function menuUnico(c: ContaDoMenu): MenuUnico {
-  // Tela 14 para quem ainda não anunciou (quem já anunciou tem-na dentro de Meus imóveis).
-  const anunciar: ItemMenuUnico = { id: "anunciar", rotulo: "Anuncie o seu imóvel", icone: "anunciar", href: D.anunciar, saida: true };
   const itens: ItemMenuUnico[] = [
     { id: "inicio", rotulo: G.inicio, icone: "inicio", href: D.inicio },
     minhaMoradia(c),
@@ -349,7 +348,6 @@ export function menuUnico(c: ContaDoMenu): MenuUnico {
     mensagensEFerramentas(c),
     ...(c.avaliador ? [trabalhoDoAvaliador()] : []),
     ...(c.equipe ? [{ id: "equipe", rotulo: "Área da equipe", icone: "equipe" as const, href: "/admin" }] : []),
-    ...(c.proprietario ? [] : [anunciar]),
     conta(),
     ajuda(),
   ];
@@ -363,7 +361,13 @@ export function menuUnico(c: ContaDoMenu): MenuUnico {
   return { perfil: D.verPerfil, itens: doModo, sair, versao: VERSAO_DA_VIVA, seletor: seletorDeModo(c, modo, c.aguardando) };
 }
 
-/** O grupo de cada item do menu (as chaves de GRUPOS_DO_MENU). A porta da equipe e o "Anuncie" são comuns (o Início). */
+/**
+ * ESTACIONADO (SM-4, coordenador 15/12): o item solto "Anuncie o seu imóvel" que a conta sem imóvel via na lista, ao lado
+ * do convite do seletor. Fica guardado, fora da lista: uma entrada só para anunciar. Não apagar.
+ */
+export const ANUNCIE_ESTACIONADO: ItemMenuUnico = { id: "anunciar", rotulo: "Anuncie o seu imóvel", icone: "anunciar", href: D.anunciar, saida: true };
+
+/** O grupo de cada item do menu (as chaves de GRUPOS_DO_MENU). A porta da equipe é comum (o Início). */
 const GRUPO_DO_ITEM: Partial<Record<string, keyof typeof GRUPOS_DO_MENU>> = {
   inicio: "inicio",
   moradia: "moradia",

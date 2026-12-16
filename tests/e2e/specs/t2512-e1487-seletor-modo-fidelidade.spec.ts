@@ -193,3 +193,21 @@ test.describe("t2512 — o convite cabe na metade livre da pílula (360 e 390) @
     });
   }
 });
+
+/*
+  SM-1 e SM-5 (coordenador 15/12): o rótulo "Você está como" tem peso 600 (a trava da casa: só 400 e 600; o 800 do mockup
+  cai em 600) e a dica quebra com text-wrap: pretty. A letra NÃO é a da conta de píxeis (tapada): por isso a trava própria.
+*/
+test.describe("t2512 — o rótulo do seletor pesa 600 e a dica quebra bonita (SM-1, SM-5) @E1487", () => {
+  for (const modo of ["morador", "proprietario"] as const) {
+    test(`modo ${modo}: rótulo 600, dica pretty`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.goto(`/laboratorio/prototipos/seletor-de-modo?modo=${modo}`);
+      const rotulo = page.locator("#mu-seletor-rotulo");
+      await expect(rotulo).toHaveText("Você está como");
+      expect(await rotulo.evaluate((r) => getComputedStyle(r).fontWeight), "o rótulo pesa 600").toBe("600");
+      const dica = page.getByTestId("mu-seletor-dica");
+      expect(await dica.evaluate((d) => getComputedStyle(d).getPropertyValue("text-wrap-style") || getComputedStyle(d).getPropertyValue("text-wrap")), "a dica: text-wrap pretty").toMatch(/pretty/);
+    });
+  }
+});
