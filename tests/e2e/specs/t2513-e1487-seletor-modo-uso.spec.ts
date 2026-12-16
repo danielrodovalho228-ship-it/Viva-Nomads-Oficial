@@ -140,7 +140,7 @@ test.describe("t2513 — a conta só de morador (inquilino) @E1487", () => {
     // ligações para as duas portas do anúncio (mesmo escondidas num grupo fechado) e as ligações visíveis com "anunci".
     const painel = painelDoMenu(page);
     await expect(painel.locator('a[href="/dashboard/anunciar"], a[href^="/dashboard/imoveis/novo"]'), "uma porta de anunciar no painel").toHaveCount(1);
-    await expect(painel.getByRole("link", { name: /anunci/i }), "um link de anunciar no painel").toHaveCount(1);
+    await expect(painel.getByRole("link", { name: /an[uú]nci/i }), "um link de anunciar no painel").toHaveCount(1);
     expect(await gruposVisiveis(page)).not.toEqual(expect.arrayContaining(["imoveis"]));
     await anunciar.click();
     await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo/, { timeout: 30_000 });

@@ -62,6 +62,9 @@ test("SM-1: o rótulo do seletor pesa 600 (font-extrabold = 600 pela trava da ca
   const bloco = antes.slice(antes.lastIndexOf('",') + 2); // o comentário logo acima do rótulo
   assert.match(bloco, /peso 600/, "o comentário do rótulo diz 600");
   assert.doesNotMatch(bloco, /\b800\b/, "o comentário do rótulo já não diz 800");
+  // Nota da Pista 4 (7755668083): o comentário da .seg button (opcao) também desenha a 600 e já não diz 800.
+  const antesDaOpcao = est.slice(0, est.indexOf("  opcao:"));
+  assert.doesNotMatch(antesDaOpcao.slice(antesDaOpcao.lastIndexOf('",') + 2), /\b800\b/, "o comentário da opção já não diz 800");
 });
 
 test("SM-5: a dica do seletor quebra com text-wrap: pretty, e só isso mudou nela", () => {

@@ -15,7 +15,7 @@ export const EST_SELETOR = {
   pilula: "relative flex h-[46px] rounded-full border border-[#dce5e2] bg-[#eef4f2] p-1",
   // .thumb: 36 px, verde-escuro, sombra 0 3px 8px; desliza só com o movimento permitido.
   polegar: "absolute left-1 top-1 h-9 rounded-full bg-[#0b5136] shadow-[0_3px_8px_rgba(11,81,54,0.35)] motion-safe:transition-transform",
-  // .seg button: 13,5 px, 800, intervalo 6 px.
+  // .seg button: 13,5 px, peso 600 (o font-extrabold desenha a 600 pela trava da casa, como o rótulo), intervalo 6 px.
   opcao: "relative z-[2] flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[13.5px] font-extrabold",
   // O convite da conta sem imóvel (o mockup não o desenha): duas linhas de 11,8 px (o tamanho da .hint), centradas na
   // metade livre. Sem enchimento lateral: com ele a célula fica 8 px mais larga que a do "Morador" e o texto descentra.
