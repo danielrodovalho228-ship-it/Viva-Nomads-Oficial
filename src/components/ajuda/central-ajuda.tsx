@@ -21,6 +21,7 @@ import { esperaResposta, podeMarcarResolvido } from "@/lib/atendimento/acolhimen
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, podeEnviar } from "@/lib/seguranca/captcha";
 import { emailMascaradoDaConta } from "@/lib/atendimento/identificacao-chamado";
+import { testIdDoLinkFaq } from "@/lib/ajuda/link-faq";
 import {
   abrirChamado,
   chamadoDeOutraConta,
@@ -34,6 +35,7 @@ import {
   type ChamadoLista,
   type MensagemChamado,
 } from "@/lib/data/atendimento-actions";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 /**
  * ATENDIMENTO — E84: mora na página própria /ajuda/fale-com-a-viva (antes ficava tudo despejado na /ajuda). Aqui:
@@ -311,6 +313,8 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
   }, [q, ids]);
   return (
     <section className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ajuda-perguntas">
+      {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+      <BuscaPropria />
       <h2 className="font-title text-lg font-semibold text-ink">{titulo}</h2>
       <label className="relative mt-3 block">
         <span className="sr-only">Buscar nas perguntas frequentes</span>
@@ -348,8 +352,8 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
               {aberta === p.id && (
                 <div className="pb-3">
                   <p className="text-sm leading-relaxed text-muted"><TextoComRemissoes texto={respostaPara(p, perfil)} nomeados /></p>
-                  {p.links?.map((l) => (
-                    <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={`faq-link-${p.id}`}>
+                  {p.links?.map((l, i) => (
+                    <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={testIdDoLinkFaq(p.id, i)}>
                       {l.rotulo} <ChevronRight className="h-4 w-4" aria-hidden />
                     </Link>
                   ))}

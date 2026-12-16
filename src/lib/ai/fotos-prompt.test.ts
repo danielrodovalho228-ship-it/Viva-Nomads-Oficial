@@ -116,7 +116,8 @@ test("prompt 10: rejeita comodidade fora da lista, título acima de 60, palavra 
   assert.deepEqual(r.sugestao.comodidades, ["ar_condicionado", "mesa_trabalho", "iluminacao_boa"]);
   assert.equal(r.sugestao.titulo, undefined);
   assert.equal(r.sugestao.descricao, undefined);
-  for (const proibida of ["Aluguel mensal", "Vistoria feita", "Para 2 hóspedes"]) {
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" já não é proibida; "conferência" no sentido da vistoria é.
+  for (const proibida of ["Aluguel mensal", "Conferência de entrada feita", "Para 2 hóspedes"]) {
     const x = s({ ...base, comodidades: [], trabalho: { mesa: false, cadeira: false, iluminacao: false }, titulo: proibida, descricao: null });
     assert.ok(x.ok && x.sugestao.titulo === undefined, proibida);
   }

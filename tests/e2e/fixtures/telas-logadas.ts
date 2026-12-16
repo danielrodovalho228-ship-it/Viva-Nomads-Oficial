@@ -10,6 +10,7 @@ import { join, relative, sep } from "node:path";
 export const TELAS_PAINEL = [
   "/dashboard",
   "/dashboard/agenda",
+  "/dashboard/anunciar", // menu tela 14
   "/dashboard/assinatura",
   "/dashboard/avaliacoes",
   "/dashboard/buscas",
@@ -18,7 +19,14 @@ export const TELAS_PAINEL = [
   "/dashboard/comparar",
   "/dashboard/ganhos",
   "/dashboard/conta",
+  "/dashboard/configuracoes", // E1427 produção: tela 17 do menu
+  "/dashboard/fale-com-a-viva", // E1427 produção: tela 15 do menu
+  "/dashboard/avalie-o-aplicativo", // E1427 produção: tela 16 do menu
+  "/dashboard/sair", // E1427 produção: tela 18 do menu (a confirmação; abrir não sai)
   "/dashboard/conta/seguranca",
+  "/dashboard/conta/taxas-e-pagamentos", // menu, tela 10
+  "/dashboard/conta/documentos-e-verificacao", // menu, tela 12
+  "/dashboard/conta/dados-fiscais", // menu, tela 13
   "/dashboard/conta/excluir",
   "/dashboard/conta/apagar", // E1349
   "/dashboard/conta/avaliacoes",
@@ -28,6 +36,7 @@ export const TELAS_PAINEL = [
   "/dashboard/ferramentas",
   "/dashboard/garantias",
   "/dashboard/imoveis",
+  "/dashboard/imoveis/editar", // E1425: a escolha da casa em "Editar anúncio"
   "/dashboard/imoveis/novo",
   "/dashboard/indicacoes",
   "/dashboard/leads",
@@ -52,6 +61,7 @@ export const TELAS_PAINEL = [
   "/dashboard/parceiro/avaliacao",
   "/dashboard/solicitacoes",
   "/dashboard/verificacao",
+  "/dashboard/verificacoes", // menu, tela 5
   "/dashboard/viabilidade",
   "/dashboard/visitas",
   "/qualificar",
@@ -111,12 +121,18 @@ export const ROTAS_COM_PARAMETRO: Record<string, readonly string[]> = {
   "/dashboard/visitas/[id]": [],
   "/dashboard/estadia/[contratoId]": [],
   "/dashboard/estadia/[contratoId]/alteracao": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": [],
+  "/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir": [],
   "/dashboard/estadia/[contratoId]/confirmada": [],
+  "/dashboard/estadia/[contratoId]/pagar": [],
   "/dashboard/estadia/[contratoId]/encerrar": [],
   "/dashboard/estadia/[contratoId]/ocupantes": [],
   "/dashboard/estadia/[contratoId]/mensagens": [],
   "/dashboard/estadia/[contratoId]/convidado": [],
   "/dashboard/estadia/[contratoId]/contrato": [],
+  "/dashboard/estadia/[contratoId]/chamados": [],
+  "/dashboard/estadia/[contratoId]/chamados/novo": [],
   "/dashboard/imoveis/[id]/cartao": [],
   "/dashboard/imoveis/[id]/parceiros": [],
   "/dashboard/imoveis/[id]/conforto": [],

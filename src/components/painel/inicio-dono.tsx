@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, Lock, ReceiptText } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, Lock, ReceiptText, Wallet } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -8,12 +8,18 @@ import { ehUrlDeImagem } from "@/lib/fotos-anuncio";
 import type { Decisao } from "@/lib/painel/decisoes";
 import { ATALHOS_INICIO_DONO, PECA_NA_VIVA, estadosDosPassos, type BlocoPrincipalDono, type EstadoPasso } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
+import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
+import { CartaoDinheiro } from "./cartao-dinheiro";
+import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
+import { ProximosTrintaDias } from "./proximos-30-dias";
+import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
+import { PendenciasDono } from "./pendencias-dono";
 
 /** O estado de cada passo, com o rótulo do mockup painel-proprietario. */
 /** RI1: sem rascunho a retomar, o passo atual é "Não iniciado" (nunca "Em andamento"). */
 export const ROTULO_ESTADO_PASSO = { feito: "Concluído", agora: "Em andamento", nao_iniciado: "Não iniciado", depois: "Pendente" } as const;
 
-const ICONE = { agenda: CalendarDays, simulador: ChartNoAxesColumnIncreasing, recibos: ReceiptText } as const;
+const ICONE = { agenda: CalendarDays, simulador: ChartNoAxesColumnIncreasing, recibos: ReceiptText, ganhos: Wallet } as const;
 
 /**
  * PROP-6 — Início do dono (mockup painel-proprietario): faixa de alerta · bloco principal · três
@@ -23,10 +29,19 @@ export function InicioDono({
   alerta,
   bloco,
   hoje = [],
+  dinheiro = null,
+  proximos = null,
+  pendencias = null,
 }: {
   alerta: Decisao | null;
   bloco: BlocoPrincipalDono;
   hoje?: CartaoHoje[];
+  /** E1425 (fatia 1): o cartão do dinheiro; null para quem não tem imóvel. */
+  dinheiro?: CartaoDoDinheiro | null;
+  /** E1425 (fatia 2): o bloco "Próximos 30 dias"; null para quem não tem imóvel. */
+  proximos?: ProximosDoDono | null;
+  /** E1425 (fatia 3): o bloco "Pendências"; null para quem não tem imóvel. */
+  pendencias?: PendenciasDoDono | null;
 }) {
   // E218-A: o guia de ativação do dono mora nos "Próximos passos" do bloco principal (um guia só na tela).
   // E405 (02/11): só URL de imagem vira foto; o "nome" de uma foto de teste cai no espaço desenhado, nunca numa caixa cinza.
@@ -51,6 +66,16 @@ export function InicioDono({
       )}
 
       {hoje.length > 0 && <HojeNoInicio cartoes={hoje} />}
+
+      {/* E1425 (fatia 1): o cartão do dinheiro — Total contratado, Taxa da Viva, Fica para você. */}
+      {dinheiro && <CartaoDinheiro cartao={dinheiro} />}
+
+      {/* E1425 (fatia 3): documento em análise, mensagens por responder e anúncios pausados, cada linha a abrir o sítio certo.
+          Conformidade (mockup de 11/12): "O que está pendente" vem antes dos próximos 30 dias. */}
+      {pendencias && <PendenciasDono pendencias={pendencias} />}
+
+      {/* E1425 (fatia 2): chegadas, saídas, visitas e contratos a terminar sem renovação, cada linha a abrir o sítio certo. */}
+      {proximos && <ProximosTrintaDias proximos={proximos} />}
 
       <section className="rounded-lg border border-line bg-white p-4 sm:p-6" data-testid="inicio-dono-principal" data-tipo={bloco.tipo} aria-labelledby="inicio-dono-titulo">
         <div className={cn("grid gap-6", (foto || bloco.tipo === "rascunho") && "lg:grid-cols-2 lg:items-center lg:has-[[data-foto-falhou]]:grid-cols-1")}>
@@ -132,7 +157,7 @@ export function InicioDonoFixo() {
         <h2 id="inicio-dono-ferramentas" className="mb-3 font-title text-lg font-semibold text-ink lg:sr-only">
           Ferramentas
         </h2>
-        <ul className="grid gap-3 lg:grid-cols-3 lg:gap-6" data-testid="inicio-dono-atalhos">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6" data-testid="inicio-dono-atalhos">
           {ATALHOS_INICIO_DONO.map((a) => {
             const Icone = ICONE[a.id];
             return (

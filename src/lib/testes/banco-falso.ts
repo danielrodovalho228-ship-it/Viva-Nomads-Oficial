@@ -1,6 +1,6 @@
 /*
   Um banco falso FIEL para as travas que correm ações e rotinas reais (E1248): guarda as linhas em memória, aplica os
-  filtros do supabase-js (eq, neq, in, is, not, gte, lte, lt), devolve só as colunas que o select pede (as relações vêm
+  filtros do supabase-js (eq, neq, in, is, not, gt, gte, lte, lt), devolve só as colunas que o select pede (as relações vêm
   como objetos já guardados na linha; "!inner" ignora-se), aplica as escritas (insert, update, delete, upsert) e tem um
   armazenamento de arquivos (upload, download). Uma falha pode ser forçada por tabela e operação. O maybeSingle com mais
   de uma linha dá erro, como o cliente real (ORDEM-DUET 1403). Só para testes.
@@ -119,6 +119,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       in: (c: string, vs: unknown[]) => (filtros.push((l) => vs.includes(l[c])), q),
       is: (c: string, v: unknown) => (filtros.push((l) => (l[c] ?? null) === v), q),
       not: (c: string, o: string, v: unknown) => (filtros.push((l) => (o === "is" ? (l[c] ?? null) !== v : true)), q),
+      gt: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) > v), q),
       gte: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) >= v), q),
       lte: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) <= v), q),
       lt: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) < v), q),

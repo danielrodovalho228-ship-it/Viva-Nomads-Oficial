@@ -37,8 +37,11 @@ test("formulário: cartão branco sobre areia, sem sombra, raio do padrão", () 
   assert.doesNotMatch(CARTAO_FORMULARIO_PORTA, /shadow/);
 });
 
-test("as telas da porta usam o primário da porta (entrar, código, intenção)", () => {
-  for (const f of ["src/app/auth/page.tsx", "src/components/auth/login-por-codigo.tsx", "src/components/auth/escolha-intencao.tsx"]) {
+test("as telas da porta usam o primário da porta (entrar, código)", () => {
+  // Asserção alterada (E1486 peça 1, 14/12): a tela de intenção saiu da lista. No mockup aprovado do primeiro acesso ela
+  // não tem botão primário: os dois cartões são o toque (sem "Continuar"). A trava e1486-primeiro-acesso garante que não
+  // volta um primário lá. Antes, a lista tinha também src/components/auth/escolha-intencao.tsx.
+  for (const f of ["src/app/auth/page.tsx", "src/components/auth/login-por-codigo.tsx"]) {
     assert.match(ler(f), /PRIMARIO_PORTA/, f);
   }
 });

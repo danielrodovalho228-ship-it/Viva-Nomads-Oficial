@@ -75,6 +75,11 @@ export interface FatosAnuncio {
    */
   tipoEntradaOk?: boolean;
   /**
+   * E1435: o tipo do imóvel escolhido pelo dono (o rascunho NOVO; o publicado já o tem gravado). false = sem tipo, ou o
+   * tipo só sugerido pela análise antiga — o Passo 1 fica pendente. Ausente = não julgado (rascunho antigo sem a chave).
+   */
+  tipoOk?: boolean;
+  /**
    * FILTROS-1 (E39): velocidade da internet informada (Mbps), o dado que o chip "Wi-Fi" da busca lê. Só se aplica a
    * anúncio que ainda vai publicar; ausente = não se aplica (o publicado sem ela segue no ar).
    */
@@ -195,6 +200,9 @@ export function fraseDetalhes(faltam: readonly FaltaDosDetalhes[] | undefined): 
   return b ? "Detalhes: falta o número de banheiros" : "Detalhes: falta a área em m²";
 }
 
+/** E1435: o tipo que falta, na lista do que falta (o título do Passo 1). PROPOSTA DE TEXTO. */
+export const ROTULO_FALTA_TIPO_DO_IMOVEL = "Tipo do imóvel";
+
 /** E1328 (decisão de 06/12): o aceite do termo da IA, item do Passo 10. */
 export const ROTULO_FALTA_ACEITE_IA = "Aceite do termo da IA";
 
@@ -261,7 +269,7 @@ export const ROTULO_PROXIMIDADES_SEM_ENDERECO = "Endereço dos lugares por perto
 export const DOC_DETALHE_EM_ANALISE_ENVIO = "em análise pela equipe — pode enviar; o anúncio vai ao ar quando a Viva aprovar o documento";
 
 function itemDocumento(f: FatosAnuncio): ItemProntidao {
-  const item: ItemProntidao = { key: "documento", label: OBRIGATORIOS_ROTULOS[8], ok: f.documento === "approved", etapa: ETAPA.revisao, detalhe: f.documento === "approved" ? undefined : DOC_DETALHE[f.documento] };
+  const item: ItemProntidao = { key: "documento", label: OBRIGATORIOS_ROTULOS[8], ok: f.documento === "approved", etapa: ETAPA.documentos, detalhe: f.documento === "approved" ? undefined : DOC_DETALHE[f.documento] };
   if (f.documento === "pending" && f.documentoEmAnaliseBasta) return { ...item, ok: true, emAnalise: true, detalhe: DOC_DETALHE_EM_ANALISE_ENVIO };
   return item;
 }
@@ -287,10 +295,13 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     itemDocumento(f),
   ];
   if (f.qualificacaoOk !== undefined) {
-    obrigatorios.push({ key: "qualificacao", label: ROTULO_QUALIFICACAO, ok: f.qualificacaoOk, etapa: ETAPA.revisao, detalhe: f.qualificacaoOk ? undefined : "um toque cada, no “Antes de publicar”" });
+    obrigatorios.push({ key: "qualificacao", label: ROTULO_QUALIFICACAO, ok: f.qualificacaoOk, etapa: ETAPA.documentos, detalhe: f.qualificacaoOk ? undefined : "um toque cada, na etapa Documentos e confiança" });
   }
   if (f.aceiteIaOk !== undefined) {
     obrigatorios.push({ key: "aceite_ia", label: ROTULO_FALTA_ACEITE_IA, ok: f.aceiteIaOk, etapa: ETAPA.revisao });
+  }
+  if (f.tipoOk === false) {
+    obrigatorios.push({ key: "tipo", label: ROTULO_FALTA_TIPO_DO_IMOVEL, ok: false, etapa: ETAPA.tipo });
   }
   if (f.tipoEntradaOk === false) {
     obrigatorios.push({ key: "tipo_entrada", label: ROTULO_FALTA_TIPO_ENTRADA, ok: false, etapa: ETAPA.regras, detalhe: "porteiro, chave, cofre ou fechadura com código" });
@@ -309,7 +320,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   }
   if (!f.sublocacaoOk) {
     const label = f.operacao === "managed" ? ROTULO_FALTA_AUTORIZACAO.managed : ROTULO_FALTA_AUTORIZACAO.subleased;
-    obrigatorios.push({ key: "sublocacao", label, ok: false, etapa: ETAPA.revisao });
+    obrigatorios.push({ key: "sublocacao", label, ok: false, etapa: ETAPA.documentos });
   }
   if (!f.privacidadeOk) {
     obrigatorios.push({ key: "privacidade", label: ROTULO_FALTA_PRIVACIDADE, ok: false, etapa: ETAPA.comodidades });
@@ -324,7 +335,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   // E633: a matrícula atualizada entra como OBRIGATÓRIA só com a chave ligada; senão é um opcional (nunca bloqueia).
   const matriculaObrigatoriaAgora = f.matriculaEnviada !== undefined && f.matriculaObrigatoria === true;
   if (matriculaObrigatoriaAgora) {
-    obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
+    obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.documentos, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
   }
   if (f.disponibilidadeOk === false) {
     obrigatorios.push({ key: "disponibilidade", label: ROTULO_FALTA_DISPONIBILIDADE, ok: false, etapa: ETAPA.disponibilidade, detalhe: DETALHE_FALTA_DISPONIBILIDADE });
@@ -333,7 +344,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     obrigatorios.push({ key: "consumo", label: ROTULO_FALTA_CONSUMO, ok: false, etapa: ETAPA.preco });
   }
   if (f.operacaoRespondida === false) {
-    obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.revisao });
+    obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.documentos });
   }
   if (f.caucaoDevolucaoPendente) {
     obrigatorios.push({ key: "caucao_pendente", label: ROTULO_CAUCAO_PENDENTE, ok: false, etapa: ETAPA.revisao, detalhe: DETALHE_CAUCAO_PENDENTE });
@@ -344,7 +355,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     { key: "video", label: "Vídeo do imóvel", ok: f.video, etapa: ETAPA.fotos },
   ];
   if (f.matriculaEnviada !== undefined && !matriculaObrigatoriaAgora) {
-    opcionais.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_FALTA });
+    opcionais.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada, etapa: ETAPA.documentos, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_FALTA });
   }
   if (f.proximidadesSemEndereco !== undefined && f.proximidadesSemEndereco > 0) {
     const n = f.proximidadesSemEndereco;

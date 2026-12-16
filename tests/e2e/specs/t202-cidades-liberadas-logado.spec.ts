@@ -75,9 +75,18 @@ test.describe("T202 — Cidades liberadas com login", () => {
     // E82 (#1313): a busca limpa tirou o campo de cidade da tela; a cidade vai pela URL (a mesma da pílula Local).
     await page.goto(`/buscar?local=${encodeURIComponent(CIDADE)}`, { waitUntil: "domcontentloaded" });
     const convite = page.getByTestId("convite-cidade");
-    await expect(convite).toContainText(`A Viva ainda não chegou em ${CIDADE}`, { timeout: 20_000 });
+    // Asserção alterada (E1486 peça 2, 14/12): a porta do aviso (mockup 1A) e o aviso confirmado (1B) no lugar da frase
+    // "A Viva ainda não chegou em…" e do "Anotado! Avisamos você…".
+    await expect(convite).toContainText("Não encontrou a sua cidade?", { timeout: 20_000 });
+    await expect(convite.getByTestId("convite-cidade-campo")).toHaveValue(`${CIDADE}, GO`);
     await convite.getByTestId("convite-cidade-botao").click();
-    await expect(convite).toContainText(`Anotado! Avisamos você quando a Viva chegar em ${CIDADE}.`, { timeout: 15_000 });
+    await expect(convite.getByTestId("convite-cidade-confirmado")).toHaveText("Combinado. Fica guardado.", { timeout: 15_000 });
+    await expect(convite).toContainText(`Quando a Viva chegar a ${CIDADE}, GO, você é dos primeiros a saber, pelo e-mail e pelo sino.`);
+    await expect(convite.getByTestId("convite-cidade-ver")).toBeVisible();
+    await page.screenshot({ path: "test-results/e1486-convite-confirmado.png" });
+    // "Mudar a cidade do aviso" devolve à porta, com o campo editável.
+    await convite.getByTestId("convite-cidade-mudar").click();
+    await expect(convite.getByTestId("convite-cidade-campo")).toBeEditable();
     const { data } = await adm().from("interesse_cidade").select("papel").eq("user_id", ids.inquilino!);
     expect(data).toEqual([{ papel: "inquilino" }]);
     expect(await semRolagemLateral(page)).toBe(true);

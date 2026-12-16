@@ -175,15 +175,19 @@ test("migração 0110: tabelas, RLS só leitura para as partes e imutabilidade n
   assert.match(aplicar, /0110_conferencia_entrada_saida/);
 });
 
-test("ações do servidor: só as partes do contrato agem, foto só da própria pasta, sem 'vistoria'", () => {
+test("ações do servidor: só as partes do contrato agem, foto só da própria pasta, sem 'conferência' no texto", () => {
   const src = readFileSync("src/lib/data/conferencia-actions.ts", "utf8");
   assert.match(src, /^"use server";/);
   // ASSERÇÃO ALTERADA (E1419, ORDEM-DUET-2386): 7 → 8, + registrarEntregaDasChaves (também só as partes).
-  assert.equal((src.match(/await parteDoContrato\(/g) ?? []).length, 8); // E669: + retirarLaudoConferencia; E1419: + registrarEntregaDasChaves
+  // Asserção alterada (check-in, tela 5 — ordem do Gerente de 15/12/2026): 8 → 10, + respostasDosItens e
+  // responderItemConferencia (a conferência item a item; também só as partes).
+  assert.equal((src.match(/await parteDoContrato\(/g) ?? []).length, 10); // E669: + retirarLaudoConferencia; E1419: + registrarEntregaDasChaves; tela 5: + 2
   assert.match(src, /tenant_id === user\.id \? "inquilino" : donoId === user\.id \? "proprietario" : null/);
   assert.match(src, /startsWith\(`\$\{ctx\.uid\}\/`\)/);
   assert.match(src, /consumirLimite\(/);
-  assert.doesNotMatch(src + readFileSync("src/lib/conferencia.ts", "utf8"), /vistoria/i);
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026: "vistoria" em todo o lado nas telas de check-in e check-out).
+  // Antes: nunca "vistoria". Agora: nenhum texto entre aspas diz "conferência" (a trava inteira em src/lib/estadia/ck22-ck23-vistoria.test.ts).
+  assert.doesNotMatch(src + readFileSync("src/lib/conferencia.ts", "utf8"), /["`][^"`\n]*onferênc[^"`\n]*["`]/);
 });
 
 // ---- Parte 2: laudo independente e foto por cômodo (ordem d3c60126) ----
@@ -232,14 +236,16 @@ test("migração 0117: laudo em tabela com RLS, imutável, bucket privado; produ
   assert.match(readFileSync("supabase/producao/rollback/0117_rollback.sql", "utf8"), /drop table if exists public\.conferencia_laudos/);
 });
 
-test("ações: arquivos validados no servidor e nunca a palavra 'vistoria' em texto de tela", () => {
+test("ações: arquivos validados no servidor e nunca a palavra 'conferência' em texto de tela", () => {
   const acoes = readFileSync("src/lib/data/conferencia-actions.ts", "utf8");
   assert.match(acoes, /validarLaudo\b/);
   assert.match(acoes, /validarFotoConferencia\b/);
   assert.match(acoes, /export async function anexarLaudoConferencia/);
   assert.match(acoes, /export async function enviarFotoConferencia/);
   const tela = readFileSync("src/components/contrato/conferencia-contrato.tsx", "utf8");
-  assert.doesNotMatch(tela, /vistoria/i);
+  // Asserção alterada (CK-22, decisão do Daniel de 13/12/2026: "vistoria" em todo o lado nas telas de check-in e check-out).
+  // Antes: nunca "vistoria". Agora: nenhum texto entre aspas diz "conferência" (a trava inteira em src/lib/estadia/ck22-ck23-vistoria.test.ts).
+  assert.doesNotMatch(tela, /["`>][^"`<\n]*onferênc[^"`<\n]*["`<]/);
   assert.match(tela, /laudo independente/i);
   assert.match(readFileSync("src/components/contrato/contrato-detalhe.tsx", "utf8"), /ConferenciaContrato/);
 });

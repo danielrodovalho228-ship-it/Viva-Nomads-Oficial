@@ -47,7 +47,8 @@ test("lote 27: os rótulos do formulário — \"Incluir outro desconto\"; \"Conf
   assert.equal(c.match(/>\s*Confirmar\s*</g)?.length, 1, "e só lá");
   assert.match(c, /textoBotaoEnviarParecer\(\{ n: linhas\.length, pleiteado \}\)/, "o botão final");
   assert.doesNotMatch(c, /PROPOSTA DE TEXTO/, "os rótulos aprovados no lote 27");
-  for (const r of ["Item da conferência de saída", "Foto de entrada", "Tipo", "Valor", "Escolha", "Enviar o comprovante (orçamento ou nota)", "Trocar o comprovante", "Não foi possível enviar o arquivo. Confira o tamanho e tente de novo."]) assert.ok(c.includes(r), r);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o rótulo diz Item da vistoria de saída.
+  for (const r of ["Item da vistoria de saída", "Foto de entrada", "Tipo", "Valor", "Escolha", "Enviar o comprovante (orçamento ou nota)", "Trocar o comprovante", "Não foi possível enviar o arquivo. Confira o tamanho e tente de novo."]) assert.ok(c.includes(r), r);
 });
 
 test("a leitura do parecer: no servidor, com a chave dentro; a página passa-a ao cartão do contrato", () => {

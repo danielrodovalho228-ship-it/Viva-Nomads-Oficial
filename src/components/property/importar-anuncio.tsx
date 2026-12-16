@@ -61,7 +61,7 @@ export function ImportarAnuncio({ onAplicar, abertoInicial = false }: { onAplica
         data-testid="importar-texto"
       />
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" variant="gold" onClick={() => setR(organizarAnuncio(texto))} disabled={texto.trim().length < 10} data-testid="importar-organizar">
+        <Button size="sm" variant="secondary" onClick={() => setR(organizarAnuncio(texto))} disabled={texto.trim().length < 10} data-testid="importar-organizar">
           Organizar
         </Button>
         <Button size="sm" variant="outline" onClick={() => { setAberto(false); setR(null); setTexto(""); }}>
@@ -88,6 +88,7 @@ export function ImportarAnuncio({ onAplicar, abertoInicial = false }: { onAplica
           </p>
           <Button
             size="sm"
+            variant="secondary"
             className="mt-3"
             onClick={() => { onAplicar(r); setAplicado(true); }}
             data-testid="importar-aplicar"

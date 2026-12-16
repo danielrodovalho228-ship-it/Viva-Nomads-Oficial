@@ -140,6 +140,12 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       await p.getByTestId("disponivel-ate").fill(isoParaBR(ATE));
       await expect(aviso).toHaveCount(0, { timeout: 10_000 });
       await expect(p.getByTestId("passo-erros")).toHaveCount(0);
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova a Disponibilidade (Passo 7) segue para o Título e descrição e os
+      // Documentos e confiança antes da revisão; o Continuar anda pelos dois (já preenchidos).
+      await p.getByTestId("cadastro-continuar").click();
+      await noPasso(p, "descricao", 30_000);
+      await p.getByTestId("cadastro-continuar").click();
+      await noPasso(p, "documentos", 30_000);
       await p.getByTestId("cadastro-continuar").click();
       await noPasso(p, "revisao", 30_000);
 
@@ -148,11 +154,12 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       // (a data segue provada no banco, abaixo, e na página pública, caso 3); e o aceite do termo da IA é item da lista
       // (Passo 10) enquanto o dono nunca aceitou, então o motivo só conta (sem o "e o aceite do termo da IA" à parte).
       const lista = p.getByTestId("v2-revisao-falta");
-      const passo5 = lista.getByTestId("v2-revisao-passo-5");
+      // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4; a Disponibilidade é o Passo 7.
+      const passo5 = lista.getByTestId("v2-revisao-passo-4");
       await expect(passo5).toBeVisible({ timeout: 20_000 });
       await expect(passo5.locator("li")).toHaveCount(1);
       await expect(passo5).toContainText(ROTULO_FALTA_CONFORTO);
-      await expect(lista.getByTestId("v2-revisao-passo-9")).toHaveCount(0);
+      await expect(lista.getByTestId("v2-revisao-passo-7")).toHaveCount(0);
       await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(comAceite ? 2 : 1);
       if (comAceite) {
         await expect(lista.getByTestId("v2-revisao-passo-10").locator("li")).toHaveCount(1);
@@ -161,7 +168,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
         await expect(lista.getByTestId("v2-revisao-passo-10")).toHaveCount(0);
         await expect(p.getByTestId("aceite-ia-ja-aceito")).toBeVisible({ timeout: 20_000 });
       }
-      await expect(p.locator("#falta-titulo")).toHaveText(comAceite ? "Faltam 2 itens para publicar" : "Falta 1 item para publicar");
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(p.locator("#falta-titulo")).toHaveText(comAceite ? "Para publicar, falta: 2" : "Para publicar, falta: 1");
       // O motivo: no rodapé, ao lado do "Publicar anúncio" (computador); logo acima do rodapé (telemóvel, <640 px).
       const motivo = p.getByTestId(w < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
       // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
@@ -183,11 +191,18 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       await abrirGrupoDisponibilidade(p, "ate");
       await expect(p.getByTestId("disponivel-ate")).toHaveValue(isoParaBR(ATE));
       await expect(p.getByTestId("janela-curta")).toHaveCount(0);
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova a Disponibilidade (Passo 7) segue para o Título e descrição e os
+      // Documentos e confiança antes da revisão; o Continuar anda pelos dois (já preenchidos).
+      await p.getByTestId("cadastro-continuar").click();
+      await noPasso(p, "descricao", 30_000);
+      await p.getByTestId("cadastro-continuar").click();
+      await noPasso(p, "documentos", 30_000);
       await p.getByTestId("cadastro-continuar").click();
       await noPasso(p, "revisao", 30_000);
 
       // "Resolver" da linha pendente leva ao padrão mínimo; "Confirmo todos" grava sozinho.
-      await p.getByTestId("conferencia-resolver-comodidades").click();
+      // Asserção alterada (E1436 fatia 1, 12/12): o grupo é o do Passo 4 (id "detalhes").
+      await p.getByTestId("conferencia-resolver-detalhes").click();
       // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2)
       // e os 12 itens marcam-se um a um (o "Confirmo todos" saiu com o protótipo); cada marca grava sozinha.
       await expect(p.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
@@ -207,7 +222,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       if (comAceite) {
         await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
         await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
-        await expect(p.locator("#falta-titulo")).toHaveText("Falta 1 item para publicar");
+        // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+        await expect(p.locator("#falta-titulo")).toHaveText("Para publicar, falta: 1");
         // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
         await expect(motivo).toHaveText("Resolva o item acima para publicar.", { timeout: 20_000 });
         // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): no computador o motivo é texto no

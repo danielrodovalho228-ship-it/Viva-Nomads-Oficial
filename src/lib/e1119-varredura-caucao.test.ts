@@ -33,8 +33,10 @@ test("E1119: 'aluguel' em qualquer outro texto continua reprovado — também ao
 });
 
 test("E1119: a exceção é só para 'aluguel' — os outros termos proibidos ao lado da frase continuam reprovados", () => {
-  const achados = achadosNoTexto(`${REGRA_CAUCAO}, devolvida após a vistoria de saída.`);
-  assert.ok(achados.some((a) => a.includes('"vistoria"')), achados.join(" | "));
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o termo proibido ao lado da frase é agora "conferência" no sentido da vistoria.
+  const achados = achadosNoTexto(`${REGRA_CAUCAO}, devolvida após a conferência de saída.`);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o nome do termo proibido.
+  assert.ok(achados.some((a) => a.includes('"conferência (a vistoria do imóvel)"')), achados.join(" | "));
   assert.deepEqual(aluguel(achados), []);
 });
 
