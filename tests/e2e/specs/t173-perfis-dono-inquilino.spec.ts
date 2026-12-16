@@ -54,7 +54,9 @@ test.describe("T173 — perfis do proprietário e do inquilino", () => {
       await expect(card).toContainText("Uberlândia (MG)");
       await expect(card).toContainText(/Na Viva desde \w+ de \d{4}/);
       await expect(card).toContainText("1 imóvel na Viva");
-      await expect(card).toContainText("0 estadias concluídas");
+      // Asserção alterada (D-1, definições fechadas do coordenador, ordem do Gerente das 18:08 de 15/12): no arranque a frio
+      // não aparece número nenhum, nem zero — o dono sem estadia concluída não mostra "0 estadias concluídas".
+      await expect(card).not.toContainText(/estadias? concluídas?/);
       await expect(card.getByTestId("proprietario-resposta")).toHaveText("Novo na Viva");
       await expect(card).toContainText("Fala Português, Inglês");
       await expect(card).toContainText("cuido pessoalmente");

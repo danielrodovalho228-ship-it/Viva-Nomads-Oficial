@@ -61,6 +61,10 @@ async function conferirEspelho(page: Page, modo: "morador" | "proprietario") {
       await expect(meses).toContainText(modo === "morador" ? /morados? pela Viva/ : /alugados? pela Viva/);
       await meses.click();
       await expect(espelho.getByTestId("reputacao-meses-detalhe")).toHaveText(/^\d+ dias? em \d+ estadias?$/);
+    } else {
+      // EX-4 (coordenador, 18:14 de 15/12): com menos de 30 dias os meses escondem-se, e o detalhe vai ao toque nas estadias.
+      await espelho.getByTestId("reputacao-estadias").click();
+      await expect(espelho.getByTestId("reputacao-estadias-detalhe")).toHaveText(/^\d+ dias? em \d+ estadias?$/);
     }
   } else {
     // Sem estadias concluídas: nenhum número e nenhuma avaliação aparecem (nem como zero).

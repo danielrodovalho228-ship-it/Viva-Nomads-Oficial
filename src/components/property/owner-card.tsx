@@ -117,7 +117,8 @@ export function OwnerCard({
       if (desdeTxt) fatos.push({ icone: Handshake, texto: desdeTxt });
       if (proprietario) {
         if (proprietario.imoveisAtivos != null) fatos.push({ icone: Building2, texto: textoImoveisNaViva(proprietario.imoveisAtivos) });
-        fatos.push({ icone: UserRound, texto: textoEstadiasConcluidas(proprietario.estadiasConcluidas) });
+        // D-1 (arranque a frio): sem estadia concluída, o número não aparece — nunca "0 estadias concluídas".
+        if (proprietario.estadiasConcluidas > 0) fatos.push({ icone: UserRound, texto: textoEstadiasConcluidas(proprietario.estadiasConcluidas) });
         fatos.push(
           proprietario.resposta
             ? { icone: Clock, texto: `Responde ${proprietario.resposta.taxa}% das conversas, ${proprietario.resposta.tempo}`, testid: "proprietario-resposta" }

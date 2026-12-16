@@ -3,9 +3,9 @@
 /*
   E1487, emenda variante A — o trio, ponto 1: os fatos da reputação da conta, para o espelho "Como os outros veem você"
   mostrar os do papel ATIVO. Só lê as fontes únicas que já existem; nenhuma conta paralela:
-  - estadias concluídas do proprietário: a função perfil_publico_proprietario (getPerfilProprietario), a mesma da página
-    pública e do cartão do anúncio; imóveis ativos: a contagem da lista pública dele (o mesmo leitor);
-  - estadias concluídas do morador: os contratos dele nos estados STATUS_DA_ESTADIA_CONCLUIDA (os mesmos da função acima);
+  - estadias concluídas (morador e proprietário): os contratos no estado STATUS_DA_ESTADIA_CONCLUIDA ('concluido', e só
+    esse — D-1, a definição fechada do coordenador; os "encerrados" que a função 0149 também conta NÃO entram);
+  - imóveis ativos do proprietário: a contagem da lista pública dele (getPerfilProprietario, o leitor da página pública);
   - os dias de cada estadia: datasDaEstadia (a fonte única das datas, contrato-blocos.ts) e diasInclusivos;
   - avaliações recebidas: getReputacao com o papel (só as publicadas, a mesma média);
   - telefone: a função telefones_verificados, e o fornecedor de SMS (smsDisponivel);
@@ -29,7 +29,7 @@ type LinhaContrato = { id: string; contrato_blocos: { inicio: string | null; fim
 /** As estadias concluídas de um papel e a soma dos dias delas. null = a leitura falhou. */
 async function estadiasDoPapel(admin: Admin, uid: string, papel: "morador" | "proprietario"): Promise<{ estadias: number; dias: number } | null> {
   const colunas = papel === "morador" ? "id, contrato_blocos(inicio, fim, status)" : "id, contrato_blocos(inicio, fim, status), properties!inner(owner_id)";
-  let q = admin.from("contratos").select(colunas).in("status", [...STATUS_DA_ESTADIA_CONCLUIDA]);
+  let q = admin.from("contratos").select(colunas).eq("status", STATUS_DA_ESTADIA_CONCLUIDA);
   q = papel === "morador" ? q.eq("tenant_id", uid) : q.eq("properties.owner_id", uid);
   const { data, error } = await q;
   if (error) return null;
@@ -76,12 +76,11 @@ export async function minhaReputacaoPorModo(): Promise<FatosDaReputacao | null> 
   const morador: FatosDoPapel = { estadias: estadiasMorador?.estadias ?? null, dias: estadiasMorador?.dias ?? null, avaliacoes: avalMorador };
   let proprietario: FatosDoPapel | null = null;
   if (dono) {
-    // As estadias do dono: o número da função pública (a fonte da página dele); os dias, do período dos mesmos contratos.
-    const [diasDono, avalDono] = await Promise.all([estadiasDoPapel(admin, uid, "proprietario").catch(() => null), getReputacao(uid, "proprietario").catch(() => null)]);
+    // D-1: as estadias e os dias do dono saem da MESMA leitura (só 'concluido'), por isso "{d} dias em {e} estadias" bate.
+    const [estadiasDono, avalDono] = await Promise.all([estadiasDoPapel(admin, uid, "proprietario").catch(() => null), getReputacao(uid, "proprietario").catch(() => null)]);
     proprietario = {
-      estadias: dono.estadiasConcluidas,
-      // Os dias só valem se contarem as MESMAS estadias (senão "{d} dias em {e} estadias" mentiria): sem acordo, sem meses.
-      dias: diasDono && diasDono.estadias === dono.estadiasConcluidas ? diasDono.dias : null,
+      estadias: estadiasDono?.estadias ?? null,
+      dias: estadiasDono?.dias ?? null,
       avaliacoes: avalDono,
       imoveisAtivos: dono.imoveisAtivos,
     };

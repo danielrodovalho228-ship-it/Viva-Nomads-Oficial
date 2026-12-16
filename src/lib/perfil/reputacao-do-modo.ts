@@ -16,11 +16,19 @@
     documentos revistos pela Viva). Selo sem a fonte que o prova não aparece.
   - A métrica é MESES: os dias das estadias concluídas ÷ 30, arredondado para baixo.
 
+  D-1 (definições fechadas do coordenador, ordem do Gerente das 18:08 de 15/12 — as mesmas do #4815, numeros-de-confianca.ts):
+  - estadia concluída = o contrato no estado 'concluido', e SÓ esse (os "encerrados" não contam);
+  - meses = os dias das estadias concluídas ÷ 30, arredondado para baixo;
+  - no arranque a frio (nenhuma estadia concluída) não aparece número nenhum, nem zero.
+  EX-4 (decisão do coordenador, 18:14 de 15/12): "{n} estadias concluídas" aparece a partir de 1; os meses só aparecem
+  quando floor(dias / 30) >= 1 (nunca "0 meses"); o detalhe ao toque mostra sempre "{d} dias em {e} estadias" — nos meses,
+  ou, com os meses escondidos, nas estadias.
+
   Cada frase é UMA constante, usada em todo o lado (o cartão do dono, a página pública e o espelho leem daqui).
 */
 
-/** Os estados do contrato que contam como estadia concluída (os mesmos da função perfil_publico_proprietario, 0149). */
-export const STATUS_DA_ESTADIA_CONCLUIDA = ["concluido", "encerrado_sem_renovacao", "encerrado_em_acerto"] as const;
+/** D-1: o ÚNICO estado do contrato que conta como estadia concluída (o estado final da E1419). */
+export const STATUS_DA_ESTADIA_CONCLUIDA = "concluido";
 
 /** Os dias de um mês na métrica dos meses (a mesma conta de 30 dias dos blocos do contrato). */
 export const DIAS_DO_MES = 30;
@@ -96,7 +104,7 @@ export interface FatosDaReputacao {
 export interface NumeroDaReputacao {
   id: "estadias" | "meses" | "imoveis";
   texto: string;
-  /** Ao toque (só os meses): "{d} dias em {e} estadias". */
+  /** Ao toque: "{d} dias em {e} estadias" — nos meses, ou nas estadias quando os meses se escondem (EX-4). */
   detalhe?: string;
 }
 
@@ -129,21 +137,21 @@ export function selosDoModo(modo: ModoDaReputacao, f: FatosDaReputacao): string[
 
 /**
  * A reputação do modo ativo. Sem estadias concluídas (ou sem a leitura delas), NENHUM número aparece — nem as avaliações
- * nem os imóveis, e nunca um zero. Os meses só aparecem com 1 mês ou mais (os dias e as estadias lidos).
+ * nem os imóveis, e nunca um zero (o arranque a frio). Os meses (D-1: os dias ÷ 30, para baixo) só aparecem com 1 ou mais
+ * (EX-4); o detalhe "{d} dias em {e} estadias" vai sempre ao toque: nos meses, ou nas estadias quando os meses se escondem.
  * O avaliador não tem números de reputação: só "Membro desde" e os selos verdadeiros.
  */
 export function reputacaoDoModo(modo: ModoDaReputacao, f: FatosDaReputacao): ReputacaoDoModo {
   const base = { modo, etiqueta: ETIQUETA_DO_MODO[modo], selos: selosDoModo(modo, f) };
   const papel = modo === "morador" ? f.morador : modo === "proprietario" ? f.proprietario : null;
   if (!papel || !papel.estadias || papel.estadias < 1) return { ...base, numeros: [], avaliacoes: null };
-  const numeros: NumeroDaReputacao[] = [{ id: "estadias", texto: textoEstadiasConcluidas(papel.estadias) }];
-  const meses = papel.dias != null ? mesesDosDias(papel.dias) : 0;
-  if (papel.dias != null && meses >= 1) {
-    numeros.push({
-      id: "meses",
-      texto: modo === "morador" ? textoMesesMorados(meses) : textoMesesAlugados(meses),
-      detalhe: textoDiasEmEstadias(papel.dias, papel.estadias),
-    });
+  const estadias: NumeroDaReputacao = { id: "estadias", texto: textoEstadiasConcluidas(papel.estadias) };
+  const numeros: NumeroDaReputacao[] = [estadias];
+  if (papel.dias != null) {
+    const detalhe = textoDiasEmEstadias(papel.dias, papel.estadias);
+    const meses = mesesDosDias(papel.dias);
+    if (meses >= 1) numeros.push({ id: "meses", texto: modo === "morador" ? textoMesesMorados(meses) : textoMesesAlugados(meses), detalhe });
+    else estadias.detalhe = detalhe;
   }
   if (modo === "proprietario" && papel.imoveisAtivos != null && papel.imoveisAtivos > 0) numeros.push({ id: "imoveis", texto: textoImoveisNaViva(papel.imoveisAtivos) });
   const avaliacoes = papel.avaliacoes && papel.avaliacoes.n > 0 ? papel.avaliacoes : null;

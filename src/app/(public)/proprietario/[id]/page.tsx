@@ -64,7 +64,8 @@ export default async function ProprietarioPage({ params }: Params) {
     p.cidade && { icone: MapPin, texto: p.cidade },
     desde && { icone: Handshake, texto: desde },
     { icone: Building2, texto: textoImoveisNaViva(imoveis.length) },
-    { icone: UserRound, texto: textoEstadiasConcluidas(p.estadiasConcluidas) },
+    // D-1 (arranque a frio): sem estadia concluída, o número não aparece — nunca "0 estadias concluídas".
+    p.estadiasConcluidas > 0 && { icone: UserRound, texto: textoEstadiasConcluidas(p.estadiasConcluidas) },
     { icone: Clock, texto: p.resposta ? `Responde ${p.resposta.taxa}% das conversas, ${p.resposta.tempo}` : "Novo na Viva" },
     p.idiomas.length > 0 && { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },
   ].filter(Boolean) as { icone: typeof Clock; texto: string }[];

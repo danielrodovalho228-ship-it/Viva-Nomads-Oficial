@@ -90,8 +90,17 @@ test("E1487-T2. a reputação segue o modo ativo; sem estadias concluídas, nenh
   }
   // Leitura que falhou (null): nada aparece.
   assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { estadias: null, dias: null, avaliacoes: null } }).numeros, []);
-  // Menos de 30 dias: os meses não aparecem (seria "0 meses").
-  assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { estadias: 1, dias: 20, avaliacoes: null } }).numeros.map((n) => n.id), ["estadias"]);
+  // EX-4 (coordenador, 18:14 de 15/12): menos de 30 dias → os meses escondem-se (nunca "0 meses"), e o detalhe vai às estadias.
+  const curta = reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { estadias: 1, dias: 20, avaliacoes: null } }).numeros;
+  assert.deepEqual(curta, [{ id: "estadias", texto: "1 estadia concluída", detalhe: "20 dias em 1 estadia" }]);
+  // Com 30 dias: "1 mês", e o detalhe fica nos meses (as estadias sem detalhe).
+  const mes = reputacaoDoModo("proprietario", { ...COM_ESTADIAS, proprietario: { estadias: 1, dias: 30, avaliacoes: null, imoveisAtivos: null } }).numeros;
+  assert.deepEqual(mes, [
+    { id: "estadias", texto: "1 estadia concluída" },
+    { id: "meses", texto: "1 mês alugado pela Viva", detalhe: "30 dias em 1 estadia" },
+  ]);
+  // Estadias lidas sem os dias: só as estadias, sem meses nem detalhe.
+  assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { estadias: 2, dias: null, avaliacoes: null } }).numeros, [{ id: "estadias", texto: "2 estadias concluídas" }]);
   // Sem papel de proprietário: o modo dono não inventa números.
   assert.deepEqual(reputacaoDoModo("proprietario", { ...COM_ESTADIAS, proprietario: null }).numeros, []);
   // O avaliador: só "Membro desde" e os selos.
@@ -121,20 +130,20 @@ test("E1487-T3. selo sem a fonte que o prova não aparece; 'Identidade verificad
   assert.doesNotMatch(srv, /estadoIdentidade|identidadeConfirmada/, "o espelho não lê a identidade");
 });
 
-test("E1487-T4. as fontes únicas: estadias da função 0149, dias de datasDaEstadia, avaliações por papel, documento vigente", () => {
-  // Os estados da estadia concluída são os MESMOS da função perfil_publico_proprietario.
-  const sql = bruto("supabase/migrations/0149_perfil_publico_proprietario.sql");
-  const m = /c\.status in \(([^)]+)\)\) as estadias_concluidas/.exec(sql);
-  assert.ok(m, "a função conta as estadias concluídas por estado");
-  assert.deepEqual(m![1].split(",").map((x) => x.trim().replace(/'/g, "")), [...STATUS_DA_ESTADIA_CONCLUIDA]);
+test("E1487-T4. as fontes únicas: estadias só 'concluido' (D-1), dias de datasDaEstadia, avaliações por papel, documento vigente", () => {
+  // Asserção alterada (D-1, definições fechadas do coordenador; ordem do Gerente das 18:08 de 15/12): a estadia concluída é o
+  // contrato no estado 'concluido', e SÓ esse — antes eram os três estados da função 0149 (os "encerrados" contavam).
+  assert.equal(STATUS_DA_ESTADIA_CONCLUIDA, "concluido");
   const srv = fonte("src/lib/data/reputacao-do-modo-actions.ts");
-  assert.match(srv, /getPerfilProprietario\(uid\)/, "as estadias e os imóveis do dono vêm da fonte da página pública");
-  assert.match(srv, /estadias: dono\.estadiasConcluidas/);
-  assert.match(srv, /imoveisAtivos: dono\.imoveisAtivos/);
-  assert.match(srv, /diasDono\.estadias === dono\.estadiasConcluidas \? diasDono\.dias : null/, "os dias só contam as MESMAS estadias");
+  assert.match(srv, /\.eq\("status", STATUS_DA_ESTADIA_CONCLUIDA\)/, "a leitura filtra só 'concluido'");
+  assert.doesNotMatch(srv, /encerrado_(sem_renovacao|em_acerto)|\.in\("status"/, "nenhum estado encerrado entra na leitura");
+  // As estadias do dono já não vêm da função 0149 (três estados): saem da MESMA leitura dos dias, por isso o detalhe bate.
+  assert.doesNotMatch(srv, /dono\.estadiasConcluidas/);
+  assert.match(srv, /estadias: estadiasDono\?\.estadias \?\? null/);
+  assert.match(srv, /dias: estadiasDono\?\.dias \?\? null/);
+  assert.match(srv, /imoveisAtivos: dono\.imoveisAtivos/, "os imóveis do dono vêm da fonte da página pública");
   assert.match(srv, /datasDaEstadia\(c\.contrato_blocos\)/, "os dias saem da fonte única das datas");
   assert.match(srv, /diasInclusivos\(d\.entrada, d\.fim\)/);
-  assert.match(srv, /\.in\("status", \[\.\.\.STATUS_DA_ESTADIA_CONCLUIDA\]\)/);
   assert.match(srv, /getReputacao\(uid, "morador"\)/);
   assert.match(srv, /getReputacao\(uid, "proprietario"\)/);
   assert.match(srv, /statusPorImovel\(/, "o documento do imóvel: o estado vigente por imóvel");
@@ -238,5 +247,15 @@ test("E1487-T8. cada frase é uma constante única; as formas proibidas não ent
   // As formas que o verificador de português proíbe nunca entram nos textos do trio.
   for (const rel of [casa, "src/components/account/reputacao-do-modo.tsx", "src/lib/data/reputacao-do-modo-actions.ts", "src/components/menu-unico/seletor-de-modo.tsx", "src/lib/menu-unico/menu-unico.ts"]) {
     for (const proibida of ["Confirmámos", "à espera", "O seu perfil"]) assert.ok(!bruto(rel).includes(proibida), `${rel}: ${proibida}`);
+  }
+});
+
+test("E1487-T9. D-1, arranque a frio: o cartão do dono e a página pública nunca mostram '0 estadias concluídas'", () => {
+  for (const [rel, expr] of [
+    ["src/components/property/owner-card.tsx", /if \(proprietario\.estadiasConcluidas > 0\) fatos\.push\(\{ icone: UserRound, texto: textoEstadiasConcluidas\(proprietario\.estadiasConcluidas\) \}\)/],
+    ["src/app/(public)/proprietario/[id]/page.tsx", /p\.estadiasConcluidas > 0 && \{ icone: UserRound, texto: textoEstadiasConcluidas\(p\.estadiasConcluidas\) \}/],
+  ] as const) {
+    const f = fonte(rel);
+    assert.match(f, expr, `${rel}: as estadias só a partir de 1`);
   }
 });
