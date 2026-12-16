@@ -24,12 +24,16 @@ test.describe("T1683 — E1003: seção inexistente da Conta responde 404", () =
         const resto = await page.goto(RESTO_DO_PAINEL, { waitUntil: "domcontentloaded" });
         expect(resto?.status(), "o padrão: endereço que não existe no painel").toBe(404);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página não encontrada");
+        // Os "Imóveis em destaque" da tela de não encontrada chegam depois do HTML: lê-se a tela só com a rede parada, nas
+        // duas leituras (lab-critico de 84db30ed5: uma leitura antes dos cartões e a outra depois davam telas "diferentes").
+        await page.waitForLoadState("networkidle");
         const telaDoResto = await page.locator("main").first().innerText();
 
         const resposta = await page.goto(INEXISTENTE, { waitUntil: "domcontentloaded" });
         expect(resposta?.status(), "seção inexistente da Conta").toBe(404);
         expect(new URL(page.url()).pathname, "o endereço fica o que a pessoa abriu").toBe(INEXISTENTE);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página não encontrada");
+        await page.waitForLoadState("networkidle");
         expect(await page.locator("main").first().innerText(), "a mesma tela do resto do painel").toBe(telaDoResto);
       });
     }
