@@ -139,7 +139,8 @@ export function PerfilTela({ inicial, previaInicial }: { inicial?: PerfilInicial
       </div>
     );
   if (p === undefined) return <EsqueletoPerfil />;
-  if (p === null) return null;
+  // CH-1 (remordida 7775611118): sem perfil (leitura do servidor sem utilizador), a tela não fica sem nome a ≥1280.
+  if (p === null) return <TituloSecaoLateral ativo="perfil" subtitulo={SUBTITULO_PERFIL} />;
 
   const temFoto = !!foto.url;
   const alterado = perfilAlterado(salvo, retrato(nome, bio, cidade, idiomasLigado ? idiomas : []));

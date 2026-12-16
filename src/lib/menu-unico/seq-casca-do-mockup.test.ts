@@ -143,10 +143,14 @@ test("os valores medidos (t2530) são os do mockup, com as diferenças decididas
 // CH-1 (Pista 4, mordida 7773539394 do #4829): com o SEQ-1 a faixa deixou de dizer "Perfil"; a ≥1280 o h1 do topo do
 // Perfil some (topoDireita) e o nome passa à coluna da direita. Esse nome tem de existir em TODOS os ramos da tela —
 // sucesso, leitura falhada e esqueleto —, senão a tela fica sem nome visível e sem h1 nesses estados.
-test("CH-1: o Perfil tem o nome da tela (h1 lateral) também na leitura falhada e no esqueleto, a ≥1280", () => {
+// Remordida 7775611118 (Pista 4): o quarto ramo, `p === null` (sem utilizador na leitura do servidor), devolvia nada e
+// deixava a tela sem nome a ≥1280; leva também o título. A trava conta os quatro ramos.
+test("CH-1: o Perfil tem o nome da tela (h1 lateral) também na leitura falhada, no esqueleto e sem perfil, a ≥1280", () => {
   const perfil = ler("components/account/perfil-tela.tsx");
   const titulo = /<TituloSecaoLateral ativo="perfil" subtitulo=\{SUBTITULO_PERFIL\} \/>/g;
-  assert.equal((perfil.match(titulo) ?? []).length, 3, "sucesso, leitura falhada e esqueleto");
+  assert.equal((perfil.match(titulo) ?? []).length, 4, "sucesso, leitura falhada, esqueleto e sem perfil");
+  assert.doesNotMatch(perfil, /if \(p === null\) return null;/, "o ramo sem perfil não pode ficar sem nome");
+  assert.match(perfil, /if \(p === null\) return <TituloSecaoLateral ativo="perfil" subtitulo=\{SUBTITULO_PERFIL\} \/>;/);
   const falha = perfil.slice(perfil.indexOf("if (leituraFalhou)"), perfil.indexOf('data-testid="perfil-leitura-falha"') + 200);
   assert.match(falha, titulo);
   const esqueleto = perfil.slice(perfil.indexOf("function EsqueletoPerfil()"));
