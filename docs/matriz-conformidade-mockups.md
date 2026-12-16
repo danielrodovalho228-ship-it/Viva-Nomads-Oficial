@@ -2721,3 +2721,17 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - Já era assim na main `8f5cc5bbf`, mas é a garantia que esta parte declara.
   - A trava MODO-1 afirma a premissa errada ("o seletor mostra o papel da barra").
 - NÃO PROVADO: que uma conta real chegue a esse estado; e o Avaliador sem aprovação.
+
+## #4837 — remordida da parte 1 na cabeça `a10b40e63` — PRONTO (MU-1 curado)
+
+- Veredito no PR: comentário 7781823477, para a Code 4.
+- CI ao vivo verde:
+  - verify: 14037 pass / 0 fail;
+  - lab-crítico: 69 passed;
+  - E2E da prévia: 60 passed, 1 flaky (T3).
+- O PR está `clean`.
+- Cura: a casca dá a mesma `contaDoMenu` ao menu e ao Perfil, e `useModoDoPerfil` aplica `modoDoMenu({ ...conta, modo })`.
+- Medido na bancada demo, no modo proprietário sem imóvel, a 390 e a 1280: a etiqueta diz "Perfil · Morador", igual ao seletor.
+- A MODO-4 percorre a tabela de conta × papel contra o seletor. Testes locais: 159/159. Mutantes L1 a L5 mortos.
+- FL-1: a T3 na conta partilhada `proprietario` cruzou-se com a t2514 nova "um modo só", porque a CI corre em paralelo (`fullyParallel`, 2 workers). O mecanismo já existia; o PR acrescenta dois testes que trocam o modo dessa conta. A decisão é do coordenador.
+- NÃO PROVADO: o dono com imóvel no ecrã; o Avaliador sem aprovação.
