@@ -4,6 +4,7 @@ import { AtendimentoClient } from "./atendimento-client";
 import { adminDaPagina } from "@/lib/data/admin-indicadores";
 import { tituloDoAdmin } from "@/config/menu-admin";
 import { soLeituraNaTela } from "@/lib/qa/observador";
+import { TEXTO_FALE_CONTEXTO } from "@/lib/central/fale-com-a-viva";
 
 export const metadata = { title: tituloDoAdmin("/admin/atendimento") };
 
@@ -46,6 +47,10 @@ export default async function AdminAtendimentoPage({
   return (
     <>
       <NumeroDaFonte chave="chamados" />
+      {/* Central, fatia 2a (mockup, tela 4): a caixa do atendimento é a mesma conversa que a pessoa vê no lado dela. */}
+      <p data-testid="fale-central-contexto" className="mb-4 text-sm text-muted sm:text-base">
+        {TEXTO_FALE_CONTEXTO}
+      </p>
       <AtendimentoClient
         aba={aba}
         fila={fila ?? []}
