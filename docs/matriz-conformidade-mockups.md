@@ -2605,3 +2605,20 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **"aceites":** o verificador da tela apanha o particípio e deixa passar o substantivo. No cadeado de fonte, a decisão é do coordenador.
 - **Hash:** a trava `e1067-fusao-fonte-unica` (hashes fixos) dá 46/46 no #4824 e na junção com o #4815. O mutante H1 é apanhado. A saída do resumo é igual na main e no PR.
 - **NÃO PROVADO:** os hashes de contratos reais. Ficam fora das cercas por serem dados de produção.
+
+## #4813 (E1487 variante A, cura FU-1/FU-2) — remordida na cabeça `7a187f55a` — DEFEITO DP-1
+
+- **Veredito:** comentário 7771219892, em resposta ao pedido 7770680872 da Code 4.
+- **CI:** verify 14011/14009/0; lab-crítico 162 com 0 retries; E2E da prévia 59 com 0 retries. Junção limpa sobre a main `6e0058568`, que já tem o #4815.
+- **Curado:**
+  - FU-1: há uma fonte só, `numerosDeConfianca`/`numerosVisiveis`, sem leituras nem contas próprias.
+  - FU-2: os conflitos foram resolvidos pela main.
+  - Unitários 55/55.
+- **DP-1 (bloqueia):** o cartão "Seu perfil público" mostra os números duas vezes, na lista do espelho (`perfil-numeros`, por papel) e na linha "Na Viva" (`reputacao-numeros`, por modo). Provado a 390 e 1280, com o componente real e as leituras fixadas:
+  - morador: repete a mesma informação;
+  - dono no modo Morador: mostra números de dois papéis no mesmo cartão.
+
+  A t2514 não o apanha e o t2506 não corre neste PR.
+- **Decisão do coordenador:** qual das listas fica (o espelho segue o modo ou o papel). Tem de ficar uma só.
+- **Nota menor:** no arranque a frio deixou de aparecer a linha "Avaliações" ("Ainda sem avaliações").
+- **NÃO PROVADO:** a comparação com o mockup; t2512, t2513 e t2514 corridos localmente; o t2506 nesta cabeça.
