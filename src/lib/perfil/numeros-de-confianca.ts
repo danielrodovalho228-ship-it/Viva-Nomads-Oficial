@@ -47,7 +47,7 @@ export const ARRANQUE_A_FRIO_AVALIADOR = "Ainda não há imóveis avaliados na V
 export const ARRANQUE_A_FRIO_DO_PAPEL: Readonly<Record<PapelDaFonte, string>> = {
   morador: ARRANQUE_A_FRIO,
   proprietario: ARRANQUE_A_FRIO,
-  avaliador: ARRANQUE_A_FRIO,
+  avaliador: ARRANQUE_A_FRIO_AVALIADOR,
 };
 
 export function mesesDeEstadia(dias: number): number {

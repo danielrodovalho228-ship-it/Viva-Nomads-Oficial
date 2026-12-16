@@ -32,7 +32,7 @@ export async function minhaReputacaoPorModo(): Promise<FatosDaReputacao | null> 
     getPerfilProprietario(uid),
     numerosDeConfianca(admin, [uid], "morador").catch(() => null),
     getReputacao(uid, "morador").catch(() => null),
-    Promise.resolve(null),
+    numerosDoAvaliador(admin, uid).catch(() => null),
   ]);
   const morador: FatosDoPapel = { numeros: numerosMorador?.get(uid) ?? null, avaliacoes: avalMorador };
   let proprietario: FatosDoPapel | null = null;

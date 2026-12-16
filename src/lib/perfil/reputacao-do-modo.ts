@@ -90,7 +90,7 @@ export interface ReputacaoDoModo {
 export function reputacaoDoModo(modo: ModoDaReputacao, f: FatosDaReputacao): ReputacaoDoModo {
   const base = { modo, etiqueta: ETIQUETA_DO_MODO[modo] };
   let r: NumerosDoPapel;
-  if (modo === "parceiro") return { ...base, numeros: [], arranque: null };
+  if (modo === "parceiro") r = numerosDoPapel({ papel: "avaliador", avaliador: f.avaliador });
   else {
     const papel = modo === "morador" ? f.morador : f.proprietario;
     if (!papel) return { ...base, numeros: [], arranque: null };
