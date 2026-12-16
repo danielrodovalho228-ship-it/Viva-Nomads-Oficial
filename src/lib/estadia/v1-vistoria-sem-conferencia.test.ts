@@ -47,6 +47,9 @@ test("V1-1: o verificador reprova a conferência da vistoria nas telas e deixa s
   // Sai do texto só antes de procurar a "conferência" da vistoria; nenhum outro termo ganha a exceção.
   assert.equal(semRotuloDoDocumentoCND("Documento: Conferência do imóvel — comissão"), "Documento:   — comissão");
   assert.ok(achadosNoTexto("Conferência do imóvel com comissão").some((a) => a.includes("comissão")));
+  const fonte = readFileSync(join(RAIZ, "src/lib/varredura-texto.ts"), "utf8");
+  assert.match(fonte, /const onde = nome === "conferência \(a vistoria do imóvel\)" \? semRotuloDoDocumentoCND\(alvo\) : alvo;/);
+  assert.match(fonte, /\(\?:entrada\|sa\[íi\]da\|im\[óo\]vel\)/);
 });
 
 test("V1-2 (cerca): os rótulos dos documentos emitidos ficam como estão; o rótulo interno do backup diz vistoria", () => {
