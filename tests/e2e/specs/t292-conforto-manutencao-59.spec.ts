@@ -49,6 +49,7 @@ const T = {
 const URGENTE = `Sem água quente no banheiro (${sufixo}).`;
 const BAIXA = `Puxador do armário solto (${sufixo}).`;
 const H = 3_600_000;
+const MOTIVO_DECISAO = "A foto da entrada mostra o chuveiro só com água fria.";
 const ids: { assistente?: string; dono?: string; inquilino?: string; novo?: string; antigo?: string; casa?: string; lead?: string; contrato?: string; urgente?: string; baixa?: string } = {};
 
 async function semRolagemLateral(page: Page) {
@@ -262,11 +263,28 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await a.goto("/admin/conforto", { waitUntil: "domcontentloaded" });
     const linha = a.getByTestId("contestacao-linha").filter({ hasText: T.contrato });
     await expect(linha).toContainText("Chuveiro só sai frio.", { timeout: 20_000 });
+    // Central, fatia 2b (mockup, tela 5): decidir sem o motivo não é possível; com o motivo, fica no registo de acções e
+    // os dois lados leem a decisão.
+    await expect(linha.getByTestId("contestacao-nota")).toHaveText("A decisão escreve-se no registo da vistoria e os dois lados a veem, com o motivo.");
+    await linha.getByTestId("contestacao-procedente").click();
+    await expect(linha.getByTestId("contestacao-erro")).toHaveText("Escreva o motivo: os dois lados leem a decisão.");
+    expect((await adm().from("conforto_pendencias").select("status").eq("contrato_id", ids.contrato!).eq("chave", itemB).single()).data?.status, "sem motivo, nada mudou").toBe("contestada");
+    await linha.getByTestId("contestacao-motivo").fill(MOTIVO_DECISAO);
     await linha.getByTestId("contestacao-procedente").click();
     await expect(a.getByTestId("contestacao-linha").filter({ hasText: T.contrato })).toHaveCount(0, { timeout: 20_000 });
     await a.context().close();
-    const { data: fim } = await adm().from("conforto_pendencias").select("chave, status").eq("contrato_id", ids.contrato!);
+    const { data: fim } = await adm().from("conforto_pendencias").select("id, chave, status, motivo_decisao").eq("contrato_id", ids.contrato!);
     expect(Object.fromEntries((fim ?? []).map((p) => [p.chave, p.status]))).toEqual({ [itemA]: "corrigida", [itemB]: "procedente" });
+    const decidida = (fim ?? []).find((p) => p.chave === itemB)!;
+    expect(decidida.motivo_decisao).toBe(MOTIVO_DECISAO);
+    const { data: reg } = await adm().from("registo_acoes_equipe").select("acao, alvo_tipo, motivo").eq("alvo_id", decidida.id as string);
+    expect(reg).toEqual([{ acao: "contestacao_decidida", alvo_tipo: "contestacao", motivo: MOTIVO_DECISAO }]);
+    for (const conta of [dono, inquilino]) {
+      const lado = await entrar(browser, conta.email, senha);
+      await lado.goto(`/dashboard/contratos/${ids.contrato}`, { waitUntil: "domcontentloaded" });
+      await expect(lado.locator(`[data-testid="pendencia-conforto"][data-chave="${itemB}"]`).getByTestId("pendencia-decisao-motivo"), conta.nome).toHaveText(`Decisão da Viva: ${MOTIVO_DECISAO}`, { timeout: 20_000 });
+      await lado.context().close();
+    }
   });
 
   test("4. urgente: provisória às 20 h e definitiva às 80 h → 'Fora do prazo'", async ({ browser }) => {
