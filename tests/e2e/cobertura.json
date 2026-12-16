@@ -1594,6 +1594,13 @@
       ],
       "specs": []
     },
+    "/dashboard/estadia/[contratoId]/acerto": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",
