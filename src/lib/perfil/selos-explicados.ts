@@ -10,6 +10,7 @@
 */
 import { mesAnoPorExtenso } from "./perfil-publico.ts";
 import { SELO_LINKEDIN } from "../linkedin/textos.ts";
+import { PREFIXO_SELO_VINCULO } from "../vinculo/textos.ts";
 
 export const ROTULO_TELEFONE = "Telefone verificado";
 export const ROTULO_DOCUMENTO_IMOVEL = "Documento do imóvel conferido";
@@ -25,6 +26,19 @@ export const fraseLinkedin = (mesAno: string): string =>
   `${SELO_LINKEDIN}. Esta pessoa ligou a conta do LinkedIn ao perfil em ${mesAno}. A Viva não confere o que está escrito no LinkedIn.`;
 
 export const fraseDocumentosAprovados = (mesAno: string): string => `${ROTULO_DOCUMENTOS_APROVADOS}. A Viva conferiu os documentos enviados em ${mesAno}.`;
+
+/*
+  Prova ao vivo das 06:00 (Gerente, 16/12): o "E-mail confirmado" e o "Vínculo profissional · <domínio>" apareciam sem o
+  toque. As duas frases seguem o padrão das fechadas (o nome do selo, o que foi mesmo conferido e quando, nunca mais que
+  isso); a redação vai ao coordenador na secção "Dúvidas" do PR.
+*/
+export const fraseEmail = (mesAno: string): string => `E-mail confirmado. Confirmamos por um link enviado ao e-mail da conta que ele é desta pessoa, em ${mesAno}.`;
+
+export const fraseVinculo = (dominio: string, mesAno: string): string =>
+  `${PREFIXO_SELO_VINCULO}${dominio}. Confirmamos por um código enviado a um e-mail de ${dominio} que esta pessoa tem vínculo com esse domínio, em ${mesAno}. Só o domínio aparece; o e-mail não é guardado.`;
+
+/** Os selos ilustrativos do anúncio de exemplo também explicam o que são. */
+export const FRASE_SELO_EXEMPLO = "Anúncio de exemplo: este selo é ilustrativo, não há verificação real por trás.";
 
 /** O tipo do documento como a conferência o leu (qualification_checklists.conferencia.tipo), com o artigo. */
 const TIPO_NA_FRASE: Record<string, string> = {
@@ -51,6 +65,10 @@ export function tipoDaConferencia(c: unknown): string | null {
 }
 
 export interface FatosDosSelos {
+  /** auth.users.email_confirmed_at (prova ao vivo de 16/12: o selo do e-mail com a sua frase datada). */
+  emailConfirmadoEm?: string | null;
+  /** vinculo_profissional.confirmado_em (prova ao vivo de 16/12: o selo do vínculo com a sua frase datada). */
+  vinculoConfirmadoEm?: string | null;
   /** telefone_verificacao.verificado_em */
   telefoneVerificadoEm?: string | null;
   /** confianca_linkedin.conectado_em */
