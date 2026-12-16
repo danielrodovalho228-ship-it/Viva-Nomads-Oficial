@@ -7,8 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { menuUnico, modoDoMenu, type ContaDoMenu, type ModoDoMenu } from "../menu-unico/menu-unico.ts";
-import { ETIQUETA_DO_MODO } from "./reputacao-do-modo.ts";
+import { menuUnico, modoDoMenu, type ContaDoMenu } from "../menu-unico/menu-unico.ts";
+import { ETIQUETA_DO_MODO, type ModoDaReputacao } from "./reputacao-do-modo.ts";
 
 const ler = (rel: string) => fonteSemComentarios(readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8"));
 
@@ -43,7 +43,7 @@ test("MODO-4 (MU-1). o modo que o seletor recebe é o modo da etiqueta, em todas
   assert.equal(ETIQUETA_DO_MODO[modoDoMenu({ ...base, modo: "proprietario" })], "Perfil · Morador");
   for (const proprietario of [false, true])
     for (const avaliador of [false, true])
-      for (const papel of ["morador", "proprietario", "parceiro"] as ModoDoMenu[]) {
+      for (const papel of ["morador", "proprietario", "parceiro"] as ModoDaReputacao[]) {
         const conta = { ...base, proprietario, avaliador };
         const doPerfil = modoDoMenu({ ...conta, modo: papel }); // o que useModoDoPerfil devolve dentro da casca
         const doSeletor = menuUnico({ ...conta, modo: papel }).seletor?.opcoes.find((o) => o.ativo)?.papel;
