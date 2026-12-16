@@ -220,6 +220,7 @@ export async function InicioDados() {
       pendenciasMorador: dados.pendenciasMorador,
       // E1391 (D2): a oferta recebida no pedido, à espera de aceite ou recusa.
       ofertasPedido: dados.ofertasPedido,
+      portaDoPedido: dados.portaDoPedido,
     },
     agora,
   );
