@@ -25,12 +25,19 @@ test("A21-1: o texto fechado, com as horas da janela do código", () => {
   );
   // As horas da frase são as da regra: a frase diz N horas e a regra mostra o endereço até N h depois, não mais.
   assert.equal(HORAS_FOLGA_ENDERECO, FOLGA_ENDERECO_MS / 3_600_000);
-  assert.ok(TEXTO_ENDERECO_EXATO.includes(` até ${HORAS_FOLGA_ENDERECO} horas depois do horário marcado.`));
+  assert.ok(TEXTO_ENDERECO_EXATO.includes(` até ${HORAS_FOLGA_ENDERECO} ${HORAS_FOLGA_ENDERECO === 1 ? "hora" : "horas"} depois do horário marcado.`));
   const horario = "2026-12-20T15:00:00.000Z";
   const v = { modalidade: "presencial", status: "confirmado", horarioConfirmado: horario };
   const fim = Date.parse(horario) + HORAS_FOLGA_ENDERECO * 3_600_000;
   assert.equal(mostraEnderecoDaVisita(v, new Date(fim)), true);
   assert.equal(mostraEnderecoDaVisita(v, new Date(fim + 1)), false);
+  // Nunca à mão: as horas vêm de FOLGA_ENDERECO_MS e a frase interpola-as (um "3" escrito na frase ou nas horas passaria
+  // hoje, mas não seguiria a janela se ela mudasse).
+  const fonte = ler("src/lib/visitas/endereco-visita.ts");
+  assert.match(fonte, /export const HORAS_FOLGA_ENDERECO = FOLGA_ENDERECO_MS \/ 3_600_000;/);
+  const frase = fonte.slice(fonte.indexOf("export const TEXTO_ENDERECO_EXATO"), fonte.indexOf("\n", fonte.indexOf("export const TEXTO_ENDERECO_EXATO")));
+  assert.match(frase, /até \$\{HORAS_FOLGA_ENDERECO\} \$\{/);
+  assert.doesNotMatch(frase, /\d+\s*(?:\$\{[^}]*\}\s*)?horas?\b/);
   // O aceite não liberta nada: a frase não fala de candidatura nem de aceite.
   assert.doesNotMatch(TEXTO_ENDERECO_EXATO, /candidatura|aceit/i);
 });

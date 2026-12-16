@@ -7,11 +7,16 @@
 /** Folga depois do horário confirmado (a visita pode atrasar um pouco). */
 export const FOLGA_ENDERECO_MS = 3 * 3600_000;
 
-/** A21: a folga em horas, a mesma da regra. */
-export const HORAS_FOLGA_ENDERECO = 0;
+/** A21: a folga em horas, tirada da regra (se a janela mudar, a frase muda com ela). */
+export const HORAS_FOLGA_ENDERECO = FOLGA_ENDERECO_MS / 3_600_000;
 
-/** A21: a frase única de quando aparece o endereço exato (proprietários, anúncio, Segurança). */
-export const TEXTO_ENDERECO_EXATO = "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.";
+/**
+ * A21 (texto fechado pelo coordenador, 16/12; revisão legal da Dra. Beatriz): a frase única de quando aparece o endereço
+ * exato, igual ao comportamento real — o contrato assinado pelas duas partes, ou a visita presencial confirmada, só ao
+ * morador dessa visita e só até a folga depois do horário. O aceite da candidatura, só, não liberta nada.
+ * Lida por /para-proprietarios, pela página do anúncio e por /seguranca.
+ */
+export const TEXTO_ENDERECO_EXATO = `O endereço exato só aparece depois que o contrato é assinado pelas duas partes. Com uma visita presencial confirmada, o morador dessa visita vê o endereço desde a confirmação até ${HORAS_FOLGA_ENDERECO} ${HORAS_FOLGA_ENDERECO === 1 ? "hora" : "horas"} depois do horário marcado.`;
 
 export function mostraEnderecoDaVisita(
   v: { modalidade: string; status: string; horarioConfirmado: string | null },
