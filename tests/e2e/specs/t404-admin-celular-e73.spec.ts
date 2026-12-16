@@ -64,6 +64,9 @@ test.describe("T404 — E73: o admin no celular", () => {
       const vermelho = Number(await page.getByTestId("admin-saude").getAttribute("data-alertas")) > 0;
       await expect(page.getByTestId("alerta-backup")).toHaveCount(0);
       await expect(page.getByTestId("admin-atencao").locator('[data-chave="backup"]')).toHaveCount(vermelho ? 1 : 0);
+      // Central, fatia 1a (mockup, tela 1): "O dia, de relance" diz o alerta aberto numa linha e leva a Saúde e alertas;
+      // a decisão continua a morar uma vez só em "Precisa da sua atenção".
+      await expect(page.getByTestId("central-alerta")).toHaveCount(vermelho ? 1 : 0);
 
       // (d) os 4 números antes da atenção; cada número é link.
       const numeros = page.getByTestId("admin-numeros");
