@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
-import { LISTAS, PRAZOS } from "@/lib/conta/apagar-conta";
+import { LISTAS, PRAZOS, TEXTO_EXCLUSAO_CONTA } from "@/lib/conta/apagar-conta";
 import { ContaApagadaAviso } from "@/components/account/apagar-conta";
 
 export const metadata: Metadata = {
@@ -31,8 +31,10 @@ export default async function ApagarContaPublicaPage({ searchParams }: { searchP
     <div className="container-page py-12 md:py-16">
       <article className="mx-auto grid max-w-3xl gap-6 text-base text-ink">
         <h1 className="font-title text-[28px] font-semibold text-ink">Como apagar sua conta</h1>
+        {/* A24: a mesma frase da Privacidade §8, com a lista da constante única. */}
+        <p data-testid="apagar-conta-texto-a24">{TEXTO_EXCLUSAO_CONTA}</p>
         <p>
-          Você pode apagar sua conta a qualquer momento, no site ou no app, em <strong>Conta › Privacidade › Apagar minha conta</strong>. Para
+          Para apagar, no site ou no app, vá a <strong>Conta › Privacidade › Apagar minha conta</strong>. Para
           confirmar, escreva APAGAR e o código novo que enviamos para seu e-mail.
         </p>
         <p>

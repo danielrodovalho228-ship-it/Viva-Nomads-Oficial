@@ -379,7 +379,10 @@ test("Textos — português do Brasil: sem \"a sua\", \"Enviámos\", \"Apagámos
     "src/app/(public)/privacidade/apagar-conta/page.tsx",
     "src/app/(dashboard)/dashboard/conta/apagar/page.tsx",
   ].map((f) => [f, ler(f)] as const);
-  for (const [f, s] of fontes) assert.doesNotMatch(s, /\b[Aa] sua\b|Enviámos|Apagámos|precisam de ser|registos?\b|A carregar/, f);
+  // Asserção alterada (A24, 16/12): a frase da exclusão é o texto fechado pelo coordenador, verbatim ("a sua conta", "os
+  // seus dados"), e sai desta varredura; o resto continua sem "a sua". A diferença vai nas Dúvidas do PR do A24.
+  const semTextoFechado = (s: string) => s.replace(/export const TEXTO_EXCLUSAO_CONTA = `[^`]*`;/, "");
+  for (const [f, s] of fontes) assert.doesNotMatch(semTextoFechado(s), /\b[Aa] sua\b|Enviámos|Apagámos|precisam de ser|registos?\b|A carregar/, f);
   const c = ler("src/components/account/apagar-conta.tsx");
   assert.match(c, />Sua conta foi apagada\.</);
   assert.match(c, />Enviamos um último e-mail com o que ficou guardado e por quanto tempo\.</);

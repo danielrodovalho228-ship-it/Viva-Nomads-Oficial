@@ -88,12 +88,14 @@ export const LISTAS = {
 } as const;
 
 /** A24: o que a lei obriga a guardar (fonte única: Privacidade §8, Ajuda, página de exclusão). */
-export const GUARDADO_POR_LEI = [] as readonly string[];
+export const GUARDADO_POR_LEI = ["contratos", "recibos", "documentos fiscais", "registros de pagamento", "o CPF ou CNPJ ligados a eles"] as const;
+/** "a, b, c, d e e" — a lista numa frase. */
 export function listaGuardadoPorLei(): string {
-  return "";
+  const l = [...GUARDADO_POR_LEI];
+  return l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}` : l.join("");
 }
-/** A24: a frase da exclusão (texto fechado pelo coordenador, 16/12). */
-export const TEXTO_EXCLUSAO_CONTA = "";
+/** A24: a frase da exclusão (texto fechado pelo coordenador, 16/12; revisão da Dra. Beatriz, item 80). */
+export const TEXTO_EXCLUSAO_CONTA = `Você pode excluir a sua conta a qualquer momento. Apagamos os seus dados pessoais, exceto os que a lei nos obriga a guardar (${listaGuardadoPorLei()}). Esses ficam guardados pelo prazo legal e só são usados para cumprir essas obrigações.`;
 
 /** O e-mail final (D8): sai ANTES de o e-mail ser removido; diz o que ficou guardado, porquê e por quanto tempo. PROPOSTA DE TEXTO. */
 export function emailFinal(): { assunto: string; texto: string } {
