@@ -2510,3 +2510,19 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - Há um conflito trivial no `cobertura.json` com a main `c22bbdb7e`: entram t2506 e t2505, e a cura é manter os dois.
   - O alinhamento ao D-1 do `reputacao-do-modo.ts` está com o #4813, da Code 4.
 - **NÃO PROVADO:** a comparação com o mockup, porque o mockup não está disponível, e o t2506 localmente, porque precisa das contas de teste.
+
+## #4815 (E1498/E1499 + cura EX-4) — remordida na cabeça `a006a3b40` — DEFEITO EX-4a
+
+- **Veredito:** comentário 7754963382.
+- **A cabeça mudou durante a espera.** A ordem era morder a `5dc91a93b`, que ficou com verify e lab verdes (82 passed). Seguiram-se as guardas EX-4 (`bbdaf6ca9` e `4e9f882a5`, vermelhas de propósito) e a cura `a006a3b40`, que é a cabeça mordida.
+- **CI:**
+  - verify ✅.
+  - lab-crítico ❌: o t2506:219 (anúncio do Rui) espera "2 estadias" e recebe "3".
+  - E2E da prévia: `cancelled`.
+- **EX-4a (é de teste):** o contrato concluído do Caio é gravado no imóvel do Rui e passa a contar como estadia do Rui. O produto está certo segundo o D-1. A cura é esperar 3 ou pôr o contrato do Caio noutro imóvel.
+- **Conformidade:**
+  - testes de unidade 31/31;
+  - mutantes da cura X1, X2, X4 e X5 mortos; X3 (filtro de vazio) sobrevive, mas é equivalente;
+  - visual a 390 e 1280 limpo: com 20 dias não aparece "0 meses" e o toque nas estadias funciona; os toques têm 44 px; não há transbordo.
+- **Main `40d514463`:** fica por juntar, mas sem conflitos.
+- **NÃO PROVADO:** a comparação com o mockup (indisponível), o t2506 localmente e a E2E da prévia (cancelada).
