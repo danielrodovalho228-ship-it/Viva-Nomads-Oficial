@@ -59,6 +59,11 @@ async function logs(id: string, acao: string) {
   const { count } = await adm().from("moderacao_log").select("id", { count: "exact", head: true }).eq("alvo_id", id).eq("acao", acao).eq("alvo_tipo", "perfil");
   return count ?? 0;
 }
+/** Central, fatia 3a: marcar e desmarcar entram no registo de acções (0402), com quem o fez. */
+async function noRegisto(id: string, acao: string) {
+  const { count } = await adm().from("registo_acoes_equipe").select("id", { count: "exact", head: true }).eq("alvo_id", id).eq("acao", acao);
+  return count ?? 0;
+}
 
 async function pendentes(ownerId: string) {
   const { data } = await adm().from("qualification_checklists").select("id, formulario").eq("owner_id", ownerId).eq("document_status", "pending");
@@ -141,6 +146,7 @@ test.describe("T241 — contas de teste pelo admin, titular, selo da fila e chec
         }
       });
       const logsAntes = await logs(ids.parceira!, marcar ? "marcar_teste" : "desmarcar_teste");
+      const registoAntes = await noRegisto(ids.parceira!, marcar ? "conta_marcada_teste" : "conta_desmarcada_teste");
       await a.goto(`/admin/usuarios?q=${encodeURIComponent(parceiraConta.nome)}&teste=sim`, { waitUntil: "domcontentloaded" });
       const linha = a.locator("[data-usuario]:visible", { hasText: parceiraConta.nome });
       await expect(linha).toHaveCount(1, { timeout: 20_000 });
@@ -156,6 +162,7 @@ test.describe("T241 — contas de teste pelo admin, titular, selo da fila e chec
       await expect.poll(() => isTeste(ids.parceira!), { timeout: 20_000 }).toBe(marcar);
       await expect(linha.getByTestId(marcar ? "desmarcar-teste" : "marcar-teste")).toBeVisible({ timeout: 20_000 });
       await expect.poll(() => logs(ids.parceira!, marcar ? "marcar_teste" : "desmarcar_teste"), { timeout: 15_000 }).toBe(logsAntes + 1);
+      expect(await noRegisto(ids.parceira!, marcar ? "conta_marcada_teste" : "conta_desmarcada_teste"), "no registo de acções").toBe(registoAntes + 1);
       await a.screenshot({ path: `${SAIDA}/t241-usuarios-${marcar ? "marcada" : "desmarcada"}-${largura}.png`, fullPage: false });
       await a.context().close();
 
@@ -173,6 +180,7 @@ test.describe("T241 — contas de teste pelo admin, titular, selo da fila e chec
     test.skip(!actionId, "a chamada do admin não foi capturada (o teste de 1280 px não rodou)");
     const antes = await isTeste(ids.parceira!);
     const logsAntes = await logs(ids.parceira!, "marcar_teste");
+    const registoAntes = await noRegisto(ids.parceira!, "conta_marcada_teste");
     const page = await entrar(browser, intrusa.email, senha);
     // Mesmo corpo do admin, pedindo para MARCAR a conta (args da action: [id, true]).
     const corpo = actionCorpo.includes(ids.parceira!) ? JSON.stringify([ids.parceira, true]) : actionCorpo;
@@ -186,6 +194,7 @@ test.describe("T241 — contas de teste pelo admin, titular, selo da fila e chec
     await page.waitForTimeout(1500);
     expect(await isTeste(ids.parceira!)).toBe(antes);
     expect(await logs(ids.parceira!, "marcar_teste")).toBe(logsAntes);
+    expect(await noRegisto(ids.parceira!, "conta_marcada_teste"), "nada no registo").toBe(registoAntes);
     // A tela do admin nem abre para quem não é admin.
     const resp = await page.goto("/admin/usuarios", { waitUntil: "domcontentloaded" });
     expect(resp?.status() === 404 || !/\/admin\/usuarios/.test(page.url())).toBe(true);
