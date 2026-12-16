@@ -12,7 +12,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   itensParaConferir,
@@ -285,4 +285,35 @@ test("fidelidade: as capturas do mockup refazem-se no laboratório (linhas-de-ba
   assert.match(t2486, /docs\/capturas\/checkin-tela5/);
   // Nenhuma outra forma de gerar: o script local saiu.
   assert.throws(() => ler("scripts/capturas-checkin-tela5.cjs"));
+});
+
+// Defeito da prova do Gerente (15/12, VN-CT-72174EE5, digest 810333709): a página /conferir passava a função
+// `hrefContestar` ao componente de cliente ListaParaConferir, e o Next recusa funções nas props que atravessam do
+// servidor para o cliente ("Functions cannot be passed directly to Client Components"). A tela do dono abria só o erro.
+test("conferir: nenhuma função atravessa do servidor para a ListaParaConferir (digest 810333709)", () => {
+  const lista = fonteSemComentarios(ler("src/components/estadia/lista-para-conferir.tsx"));
+  const props = lista.slice(lista.indexOf("export interface ListaParaConferirProps"), lista.indexOf("\n}", lista.indexOf("export interface ListaParaConferirProps")));
+  assert.doesNotMatch(props, /=>/, "as props da lista são só dados serializáveis");
+  assert.match(props, /hrefContestarBase: string;/);
+  assert.match(lista, /href=\{`\$\{p\.hrefContestarBase\}\?item=\$\{encodeURIComponent\(i\.id\)\}`\}/);
+  const pagina = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir/page.tsx"));
+  assert.match(pagina, /hrefContestarBase=\{aqui\}/);
+});
+
+test("nenhuma página ou ficheiro de servidor em src/app passa uma função inline como prop (o erro 810333709 em geral)", () => {
+  const raiz = join(RAIZ, "src/app");
+  const achados: string[] = [];
+  const andar = (dir: string) => {
+    for (const n of readdirSync(dir)) {
+      const p = join(dir, n);
+      if (statSync(p).isDirectory()) andar(p);
+      else if (p.endsWith(".tsx")) {
+        const fonte = readFileSync(p, "utf8");
+        if (/^\s*["']use client["']/.test(fonte)) continue;
+        if (/=\{\s*(async\s*)?\([^)]*\)\s*=>/.test(fonteSemComentarios(fonte))) achados.push(p.slice(raiz.length + 1));
+      }
+    }
+  };
+  andar(raiz);
+  assert.deepEqual(achados, []);
 });
