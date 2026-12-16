@@ -82,7 +82,8 @@ test("R4. no dia 8 (Brasília): recusado; no dia 7, ainda entra", () => {
 test("R3. com a conferência de saída ainda aberta: recusado, com o máximo da hora em que abre (lote 27, recusa 3)", () => {
   const abreEm = new Date("2026-11-03T14:59:00.000Z");
   const r = validar({ conferenciaSaidaFechada: false, abreEm });
-  assert.deepEqual(r, { ok: false, motivo: "O parecer abre quando a conferência da saída fechar, no máximo em 03/11 11:59." });
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz vistoria da saída.
+  assert.deepEqual(r, { ok: false, motivo: "O parecer abre quando a vistoria da saída fechar, no máximo em 03/11 11:59." });
   assert.deepEqual(r, { ok: false, motivo: f<(p: { abreEm: Date | null }) => string>("msgConferenciaAberta")({ abreEm }) });
 });
 
@@ -129,8 +130,9 @@ test("I13. a soma dos itens passa da caução: recusada; igual à caução, entr
 
 test("os textos do coordenador, letra a letra (lotes 20, 21 e 23)", () => {
   const T = m as Record<string, unknown>;
-  assert.equal(T.TEXTO_FOTO_ENTRADA, "Fotografe cada cômodo agora: na saída, só é possível pedir desconto sobre o que estiver registrado nesta conferência.");
-  assert.equal(T.TEXTO_FOTO_SAIDA, "Fotografe aqui tudo o que você pode querer descontar da caução. O desconto só vale com a foto de saída desta conferência, ao lado da de entrada, e ela não pode ser acrescentada depois que a conferência fechar.");
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz nesta vistoria.
+  assert.equal(T.TEXTO_FOTO_ENTRADA, "Fotografe cada cômodo agora: na saída, só é possível pedir desconto sobre o que estiver registrado nesta vistoria.");
+  assert.equal(T.TEXTO_FOTO_SAIDA, "Fotografe aqui tudo o que você pode querer descontar da caução. O desconto só vale com a foto de saída desta vistoria, ao lado da de entrada, e ela não pode ser acrescentada depois que a vistoria fechar.");
   assert.equal(T.TEXTO_ITEM_SEM_FOTO, "Sem foto, este item não poderá virar desconto.");
   assert.equal(T.LINHA_DESGASTE, "Desgaste natural nunca desconta da caução.");
   assert.equal(T.PERGUNTA_PARECER, "O imóvel voltou como estava na entrada?");
@@ -145,7 +147,7 @@ test("os textos do coordenador, letra a letra (lotes 20, 21 e 23)", () => {
   assert.equal(fn<{ parecerAte: string; caucao: number; devolverAte: string }>("textoLiberacaoSilencio")({ parecerAte: ate, caucao: 3200, devolverAte: "2026-12-01" }), "O parecer não foi dado até 08/11/2026: a caução de R$ 3.200,00 está liberada por inteiro e deve ser devolvida até 01/12/2026.");
   // {contestarAte} mostra o dia e a hora (o relógio do E1248: 5 × 24 h do aviso).
   assert.equal(fn<{ n: number; pleiteado: number; contestarAte: Date }>("textoDescontosPedidos")({ n: 2, pleiteado: 450, contestarAte: new Date("2026-11-09T18:30:00.000Z") }), "O proprietário pediu 2 desconto(s) na caução, somando R$ 450,00. Responda a cada um até 09/11 15:30: o item sem resposta vale como aceito.");
-  assert.equal(fn<{ abreEm: Date; parecerAte: string }>("linhaParecerAbreEm")({ abreEm: new Date("2026-11-03T14:59:00.000Z"), parecerAte: ate }), "O parecer abre quando a conferência da saída fechar, no máximo em 03/11 11:59. O prazo para dá-lo vai até 08/11/2026.");
+  assert.equal(fn<{ abreEm: Date; parecerAte: string }>("linhaParecerAbreEm")({ abreEm: new Date("2026-11-03T14:59:00.000Z"), parecerAte: ate }), "O parecer abre quando a vistoria da saída fechar, no máximo em 03/11 11:59. O prazo para dá-lo vai até 08/11/2026.");
   assert.deepEqual(T.ASSUNTOS_DO_PARECER, { avisoSaida: "Dê o parecer da saída", lembreteParecer: "Falta menos de 24 horas para o parecer", liberacao: "Caução liberada por inteiro", descontosPedidos: "Descontos pedidos na Caução" });
   const estado = fn<{ parecerAte: string; caucao: number }>("textoAguardandoParecerDono")({ parecerAte: ate, caucao: 3200 }) as unknown as { titulo: string; corpo: string; botao: string };
   assert.deepEqual(estado, { titulo: "Dê o parecer da saída até 08/11/2026", corpo: "Compare o imóvel com as fotos de entrada. Sem desconto, a caução de R$ 3.200,00 fica liberada por inteiro. Se o parecer não for dado até 08/11/2026, ela é liberada por inteiro do mesmo jeito.", botao: "Dar o parecer" });
@@ -155,9 +157,10 @@ test("as recusas do parecer, letra a letra (lote 27: 1, 5 e 7 aprovadas; 2, 3, 4
   const fn = <A>(n: string) => f<(a: A) => string>(n);
   assert.equal(f<string>("MSG_PARECER_JA_DADO"), "O parecer desta saída já foi dado e não pode ser mudado.");
   assert.equal(fn<{ parecerAte: string }>("msgParecerForaDoPrazo")({ parecerAte: "2026-11-08" }), "O prazo do parecer terminou no dia 08/11/2026: a caução ficou liberada por inteiro.");
-  assert.equal(fn<{ abreEm: Date | null }>("msgConferenciaAberta")({ abreEm: new Date("2026-11-03T14:59:00.000Z") }), "O parecer abre quando a conferência da saída fechar, no máximo em 03/11 11:59.");
-  assert.equal(f<string>("MSG_ITEM_FORA_DA_SAIDA"), "Cada desconto precisa partir de um item que você registrou na conferência de saída.");
-  assert.equal(f<string>("MSG_SEM_FOTO_DE_ENTRADA"), "Escolha uma foto da conferência de entrada deste contrato para comparar com a de saída.");
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz vistoria da saída.
+  assert.equal(fn<{ abreEm: Date | null }>("msgConferenciaAberta")({ abreEm: new Date("2026-11-03T14:59:00.000Z") }), "O parecer abre quando a vistoria da saída fechar, no máximo em 03/11 11:59.");
+  assert.equal(f<string>("MSG_ITEM_FORA_DA_SAIDA"), "Cada desconto precisa partir de um item que você registrou na vistoria de saída.");
+  assert.equal(f<string>("MSG_SEM_FOTO_DE_ENTRADA"), "Escolha uma foto da vistoria de entrada deste contrato para comparar com a de saída.");
   assert.equal(fn<{ soma: number; caucao: number }>("msgSomaAcimaDaCaucao")({ soma: 3500, caucao: 3200 }), "A soma dos descontos (R$ 3.500,00) passa da caução de R$ 3.200,00.");
   assert.equal(f<string>("MSG_PARECER_INCOERENTE"), 'Escolha "Sim, sem desconto" ou inclua pelo menos um desconto.');
   assert.ok(!("MSG_CONFERENCIA_ABERTA" in m), "a recusa 3 passou a levar a hora: a constante sai");

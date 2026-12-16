@@ -25,7 +25,9 @@ test("E112 → E251: o envio do documento mora no 'Antes de publicar' da Revisã
   assert.match(pagina, /documentoImovel=\{\s*<DocumentoDoImovel/);
   // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): o documento é item da lista e resolve-se no "Antes de
   // publicar", depois das declarações, com o aceite (a vista desenha o bloco; quem chama dá as peças).
-  assert.match(revisar, /antes=\{\{ documento: p\.documentoImovel, aceite \}\}/);
+  // Asserção alterada (E1436 fatia 1, 11/12): o documento do imóvel resolve-se na etapa Documentos e confiança (Passo 9); a revisão fica com o aceite.
+  assert.match(revisar, /antes=\{\{ aceite \}\}/);
+  assert.match(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-documentos.tsx", import.meta.url), "utf8"), /<DocumentosVista\s+documento=\{p\.documentoImovel\}/);
   // O aviso solto do documento no topo da Revisão saiu: o estado do documento é a linha da própria seção (sem duplicar).
   assert.doesNotMatch(revisar, /data-testid="revisar-documento"/);
 });

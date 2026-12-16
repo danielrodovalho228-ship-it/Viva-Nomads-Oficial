@@ -7,9 +7,11 @@ import assert from "node:assert/strict";
 import { SECOES_CONTA, destinoDaAncora, itemDaSecao, secaoDaRota } from "./secoes.ts";
 
 test("oito seções na ordem do NAV-A (24/10), cada uma com a sua rota e uma descrição curta", () => {
+  // Asserção alterada (cura da casca da Conta, SEQ-1): entram no fim as três secções do menu único com o nome
+  // do mockup (Taxas e pagamentos, Documentos e verificação, Dados fiscais), com a rota /dashboard/conta/<id>.
   assert.deepEqual(
     SECOES_CONTA.map((s) => s.rotulo),
-    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda"],
+    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda", "Taxas e pagamentos", "Documentos e verificação", "Dados fiscais"],
   );
   for (const s of SECOES_CONTA) {
     // E176 (parte 2): Notificações é a página única do sino.

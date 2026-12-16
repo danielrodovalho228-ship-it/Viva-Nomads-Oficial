@@ -219,7 +219,10 @@ test("E1 o assistente: preço e consumo nascem vazios; a sugestão só se grava 
   assert.equal(DISPONIBILIDADE.livre, OPCAO_JA_LIVRE);
   assert.match(preco, /<DisponibilidadeVista/);
   assert.match(preco, /useState<"livre" \| "data" \| null>\(null\)/);
-  assert.match(pagina, /<CabecalhoPasso pergunta=\{PERGUNTA\[9\]\}/);
+  // Asserção alterada (E1436 fatia 1, 11/12): o cabeçalho de cada etapa é o do mockup e1436.
+  // O título do passo é o do mockup e1436 ("Disponibilidade"); a pergunta vira o porquê, e nada vem escolhido.
+  assert.match(readFileSync(new URL("./cadastro-e1436.ts", import.meta.url), "utf8"), /titulo: "Disponibilidade",\s*porque: "Diga a partir de quando o imóvel recebe/);
+  assert.match(pagina, /pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}/);
 });
 
 test("E2 o Passo 8 não tem botão de caução: a caução é TEXTO_CAUCAO_CADASTRO e as escolhas vêm de escolhasDeGarantiaNoCadastro", () => {
@@ -240,7 +243,9 @@ test("E3 o servidor escreve garantias_aceitas e accepts_insurance pela regra, e 
 
 test("E4 o selo do seguro, a busca e os alertas: o selo pede a flag; a parcelada sai do filtro e dos alertas", () => {
   assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /seloSeguroVisivel\(property\.acceptsInsurance\) && <InsuranceBadge \/>/);
-  assert.match(ler("src/components/property/stay-rules.tsx"), /seloSeguroVisivel\(property\.acceptsInsurance\)/);
+  // Asserção alterada (E1454 fatia 1, 12/12): o "Aceita Seguro-Fiança." mudou-se, com a caução, para o 1º tema do Bom saber
+  // ("Caução e pagamento"); continua a pedir a mesma flag.
+  assert.match(ler("src/lib/anuncio/resumos-imovel.ts"), /seloSeguroVisivel\(p\.acceptsInsurance\)/);
   const busca = ler("src/app/(public)/buscar/search-client.tsx");
   assert.doesNotMatch(busca, /CAUCAO_PARCELADA_UI/);
   assert.doesNotMatch(busca, /GARANTIAS_FAIXA/);

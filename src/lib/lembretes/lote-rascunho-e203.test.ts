@@ -24,7 +24,9 @@ test("caso de 28/10: 3 rascunhos do mesmo dono com o mesmo título viram UM e-ma
   assert.deepEqual(doDaniel.outros.map((o) => o.id), ["c", "a"]);
   assert.equal(linhaOutrosRascunhos(doDaniel.outros.map((o) => o.titulo)), "Você também tem 2 rascunhos parados: Studio com 2 quartos vem morar aqui; Studio com 2 quartos vem morar aqui.");
   assert.equal(linhaOutrosRascunhos([]), "");
-  assert.equal(linhaOutrosRascunhos([""]), "Você também tem 1 rascunho parado: Rascunho de anúncio.");
+  // Asserção alterada (E1425, decisões do Gerente de 14/12/2026: a mesma etiqueta do rascunho sem título em todo o lado): o
+  // vazio diz "Rascunho sem título", como o seletor, Meus imóveis, o Início e Anunciar. Antes: "Rascunho de anúncio".
+  assert.equal(linhaOutrosRascunhos([""]), "Você também tem 1 rascunho parado: Rascunho sem título.");
 });
 
 test("botão: o próximo passo como AÇÃO, nunca o rótulo de item feito ('Endereço preenchido')", () => {

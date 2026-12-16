@@ -58,6 +58,7 @@ import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/
 import { avisoDoRascunho, jaFoiPublicado } from "@/lib/anuncio/nada-nasce-decidido";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, type FatosAnuncio } from "@/lib/anuncio/prontidao";
+import { portasDoServidor } from "@/lib/anuncio/portas-do-servidor";
 import { TERMO_IA_TEXTO, aceiteDoEditor, precisaAceitarTermo, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
 import { carregarLimitesNegociacao, gravarVideoArquivo, salvarLimitesNegociacao, updateProperty, type PropertyInput } from "@/lib/data/actions";
@@ -218,6 +219,9 @@ export function EditarImovelClient({
     () =>
       pendenciasParaPublicar({
         fatos: {
+        // Item da Pista 3 (#4692): as portas que só o servidor conhece (matrícula, foto repetida, caução pendente) entram
+        // antes do clique — sem elas, o editor dizia "100% · Pronto para publicar" e o servidor recusava.
+        ...portasDoServidor(fatos),
         enderecoOk: fatos?.enderecoOk ?? !!(property.neighborhood && property.city),
         detalhesOk: (Number(bathrooms) || 0) >= 1 && (Number(areaM2) || 0) > 0,
         periodoOk: (Number(minPeriod) || 0) > 0,

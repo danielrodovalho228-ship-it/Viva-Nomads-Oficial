@@ -4,6 +4,9 @@
   Decisão do Gerente: a regra da varredura fica; quem muda é o cartão. Forma escolhida: SEM fotos, o cartão não desenha
   área de foto nenhuma (nem a caixa 4:3, nem os selos sobre a foto); no corpo do cartão, uma linha "Sem fotos ainda ·
   Adicionar fotos" leva ao passo Fotos (rascunho) ou à seção Fotos do editor (anúncio fora do cadastro).
+  ALTERADO (E1467, cura da ronda de produção de 12/12, ordem do Gerente): sem foto guardada, o lugar da foto mostra o
+  substituto desenhado (a casa da Viva, IlustracaoViva "anunciar") — uma área com desenho, não vazia (a varredura conta o
+  svg como mídia). A linha "Sem fotos ainda · Adicionar fotos" segue no corpo. Nunca o bloco cinzento cru.
   Roda: node --test src/lib/anuncio/t622-cartao-sem-fotos.test.ts
 */
 import { test } from "node:test";
@@ -23,12 +26,14 @@ test("F1 os textos: 'Sem fotos ainda' e o convite 'Adicionar fotos' (PROPOSTA DE
 });
 
 test("F2 o convite leva às fotos: rascunho → passo Fotos do assistente; fora do cadastro → seção Fotos do editor", () => {
-  assert.equal(hrefFotosDoCartao({ id: "abc", status: "draft" }), "/dashboard/imoveis/novo?draft=abc&etapa=1");
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são a posição 2.
+  assert.equal(hrefFotosDoCartao({ id: "abc", status: "draft" }), "/dashboard/imoveis/novo?draft=abc&etapa=2");
   for (const status of ["active", "paused", "pending_review"]) assert.equal(hrefFotosDoCartao({ id: "abc", status }), "/dashboard/imoveis/abc/editar#secao-fotos");
-  assert.equal(hrefFotosDoCartao({ id: "a b", status: "draft" }), "/dashboard/imoveis/novo?draft=a%20b&etapa=1");
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são a posição 2.
+  assert.equal(hrefFotosDoCartao({ id: "a b", status: "draft" }), "/dashboard/imoveis/novo?draft=a%20b&etapa=2");
 });
 
-test("F3 sem foto, nenhuma área de foto: a moldura da foto (e os selos sobre ela) só existe com foto", () => {
+test("F3 a moldura da foto (e os selos sobre ela) só existe com foto; sem foto, o substituto desenhado (ALTERADO E1467)", () => {
   assert.ok(CARTAO.length > 0, "achei o cartão");
   // A moldura `meu-anuncio-foto` abre logo depois de testar que há foto.
   assert.match(CARTAO, /\{temFoto && \(\s*<div className="relative w-full shrink-0 sm:w-48 sm:self-start" data-testid="meu-anuncio-foto">/);
@@ -36,7 +41,10 @@ test("F3 sem foto, nenhuma área de foto: a moldura da foto (e os selos sobre el
   // Dentro da moldura, só a imagem: nenhum ramo sem foto, nenhuma caixa 4:3 sem imagem.
   const moldura = CARTAO.slice(CARTAO.indexOf('data-testid="meu-anuncio-foto"'), CARTAO.indexOf("<SelosFoto"));
   assert.doesNotMatch(moldura, /cartao-sem-fotos|SEM_FOTOS_AINDA|\? \(|: \(/);
-  assert.equal((CARTAO.match(/aspect-\[4\/3\]/g) ?? []).length, 1, "um só aspect-[4/3] no cartão: o da imagem");
+  // ASSERÇÃO ALTERADA (E1467, cura): dois aspect-[4/3] — o da imagem e o do substituto desenhado (nunca vazio).
+  assert.equal((CARTAO.match(/aspect-\[4\/3\]/g) ?? []).length, 2, "o da imagem e o do substituto desenhado");
+  const sub = CARTAO.slice(CARTAO.indexOf('data-testid="meu-anuncio-sem-foto"'), CARTAO.indexOf("</div>", CARTAO.indexOf('data-testid="meu-anuncio-sem-foto"')));
+  assert.match(sub, /<IlustracaoViva nome="anunciar"/, "a área sem foto tem o desenho");
   assert.match(moldura, /<BrandImage[\s\S]*className="aspect-\[4\/3\] w-full shrink-0 sm:w-48 sm:self-start"/);
 });
 
@@ -53,19 +61,26 @@ test("F4 sem foto, a linha do convite no corpo do cartão (sem caixa, sem propor
 });
 
 /* ── Cura dos fugitivos da mordida da Pista 3 (ORDEM-DUET-2079 §2): K5, K6, K7b, K11. ── */
-/** A moldura da foto: do `{temFoto && (` até ao corpo do cartão. */
+/** A moldura da foto: do `{temFoto && (` até ao substituto desenhado (E1467) — e este, até ao corpo do cartão. */
 const ABRE_MOLDURA = CARTAO.indexOf("{temFoto && (");
 const CORPO = CARTAO.indexOf('<div className="flex flex-1 flex-col">');
-const MOLDURA = CARTAO.slice(ABRE_MOLDURA, CORPO);
+const ABRE_SUBSTITUTO = CARTAO.indexOf("{!temFoto && (");
+const MOLDURA = CARTAO.slice(ABRE_MOLDURA, ABRE_SUBSTITUTO);
+const SUBSTITUTO = CARTAO.slice(ABRE_SUBSTITUTO, CORPO);
 const FORA_DA_MOLDURA = CARTAO.slice(0, ABRE_MOLDURA) + CARTAO.slice(CORPO);
+/** A linha "Sem fotos ainda" no corpo (o segundo `{!temFoto && (`). */
+const LINHA_SEM_FOTOS = CARTAO.indexOf("{!temFoto && (", CORPO);
 
-test("K5 sem foto, nenhuma caixa no lugar dela — com NENHUMA proporção: o único aspect-* do cartão é o da imagem", () => {
-  assert.ok(ABRE_MOLDURA > 0 && CORPO > ABRE_MOLDURA, "achei a moldura e o corpo");
-  assert.equal((CARTAO.match(/\baspect-/g) ?? []).length, 1, "um só aspect-* (qualquer proporção) no cartão");
-  assert.match(MOLDURA, /\baspect-\[4\/3\]/, "o aspect-* único é o da imagem, dentro da moldura");
-  // Fora da moldura, nada que desenhe o lugar da foto: nem proporção, nem altura fixa, nem um ramo "sem foto" além da linha.
+test("K5 sem foto, a caixa no lugar dela é a do substituto desenhado (ALTERADO E1467): nunca uma caixa vazia", () => {
+  assert.ok(ABRE_MOLDURA > 0 && ABRE_SUBSTITUTO > ABRE_MOLDURA && CORPO > ABRE_SUBSTITUTO, "achei a moldura, o substituto e o corpo");
+  // ASSERÇÃO ALTERADA (E1467, cura): dois aspect-* — o da imagem (na moldura) e o do substituto desenhado.
+  assert.equal((CARTAO.match(/\baspect-/g) ?? []).length, 2, "o da imagem e o do substituto");
+  assert.match(MOLDURA, /\baspect-\[4\/3\]/, "o da imagem, dentro da moldura");
+  assert.match(SUBSTITUTO, /\baspect-\[4\/3\][\s\S]*<IlustracaoViva nome="anunciar"/, "o do substituto, sempre com o desenho");
+  assert.doesNotMatch(SUBSTITUTO, /bg-surface-2/, "o substituto não é o bloco cinzento");
+  // Fora da moldura e do substituto, nada que desenhe o lugar da foto.
   assert.doesNotMatch(FORA_DA_MOLDURA, /\baspect-/);
-  assert.equal((CARTAO.match(/!temFoto\b/g) ?? []).length, 1, "um só ramo sem foto: a linha 'Sem fotos ainda'");
+  assert.equal((CARTAO.match(/!temFoto\b/g) ?? []).length, 2, "dois ramos sem foto: o substituto desenhado e a linha 'Sem fotos ainda'");
   assert.doesNotMatch(CARTAO, /temFoto\s*\?/, "sem ternário de foto (o lado sem foto seria uma caixa)");
   // Antes do corpo só há a moldura condicional: nenhum elemento entre a abertura do cartão e o `{temFoto && (`.
   assert.doesNotMatch(CARTAO.slice(CARTAO.indexOf(">") + 1, ABRE_MOLDURA), /<[A-Za-z]/);
@@ -84,7 +99,7 @@ test("K6 os selos só existem sobre a foto: um único <SelosFoto, dentro da mold
 });
 
 test("K7b a linha 'Sem fotos ainda' aparece em todos os tamanhos: nada que a esconda (nela, no convite, nem no corpo)", () => {
-  const i = CARTAO.indexOf("{!temFoto && (");
+  const i = LINHA_SEM_FOTOS;
   const linha = CARTAO.slice(i, CARTAO.indexOf("</p>", i) + 4);
   const ESCONDE = /\b(?:hidden|invisible|sr-only|opacity-0|collapse)\b|(?:max-)?(?:sm|md|lg|xl):(?:hidden|block|inline|flex)|\bdisplay\s*:\s*["']?none|useIsMobile|useMediaQuery|matchMedia|isMobile|telemovel|celular/;
   assert.doesNotMatch(linha, ESCONDE, `a linha esconde-se: ${linha}`);
@@ -95,7 +110,7 @@ test("K7b a linha 'Sem fotos ainda' aparece em todos os tamanhos: nada que a esc
 });
 
 test("K7c (ORDEM-DUET-2093) entre a abertura do corpo e a linha 'Sem fotos ainda', nada que esconda: a linha não vive embrulhada num bloco escondido", () => {
-  const i = CARTAO.indexOf("{!temFoto && (");
+  const i = LINHA_SEM_FOTOS;
   assert.ok(CORPO > 0 && i > CORPO, "a linha mora depois da abertura do corpo");
   const intervalo = CARTAO.slice(CORPO, i);
   const ESCONDE = /\b(?:hidden|invisible|sr-only|opacity-0|collapse)\b|(?:max-)?(?:sm|md|lg|xl|2xl):(?:hidden|block|inline|inline-block|flex|grid|contents)\b|\bdisplay\s*:\s*["']?none|\bvisibility\s*:\s*["']?(?:hidden|collapse)|\bopacity\s*:\s*["']?0(?:\.0+)?\b|useIsMobile|useMediaQuery|matchMedia|isMobile|telemovel|celular/;

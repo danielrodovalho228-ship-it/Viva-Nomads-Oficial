@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 import { REGRA_CAUCAO } from "./caucao-regra.ts";
+import { PASSO_ASSINATURA_HOME } from "./faixas.ts";
 import { REGRAS_CONTRATO } from "../config/planos.ts";
 import * as faixas from "./faixas.ts";
 import * as precosPagina from "./precos-pagina.ts";
@@ -58,7 +59,9 @@ test("P2: a frase pública da regra (CAUCAO_REGRA_PUBLICA) vem de REGRA_CAUCAO, 
   assert.equal(typeof frase, "string", "falta CAUCAO_REGRA_PUBLICA em faixas.ts");
   // ORDEM-DUET-1826 (coordenador, mensagem 137): paga bloco a bloco (E1225), até ao teto (asserção alterada, declarada).
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  assert.equal(frase, `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`);
+  // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a frase diz vistoria de saída.
+  assert.equal(frase, `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da vistoria de saída.`);
   // Só os números da regra: nenhum prazo de devolução em dias (atrás de CAUCAO_PRAZOS_ATIVA) nem percentual à mão.
   assert.deepEqual(String(frase).match(/\d+/g), [String(Math.round(REGRAS_CONTRATO.caucaoFracaoBloco * 100)), String(REGRAS_CONTRATO.caucaoMaxAlugueis)]);
   assert.doesNotMatch(String(frase), /ret[ée]m|reten[çc]|dias|conta (vinculada|banc|separad)|poupan/i);
@@ -69,14 +72,20 @@ test("P2: a frase pública da regra (CAUCAO_REGRA_PUBLICA) vem de REGRA_CAUCAO, 
 test("P2: cada página pública da caução diz a regra pela constante (REGRA_CAUCAO ou CAUCAO_REGRA_PUBLICA), sem '50%' escrito à mão", () => {
   for (const arq of PAGINAS_CAUCAO) {
     const s = ler(arq);
-    assert.match(s, /\$?\{REGRA_CAUCAO\}|\$?\{CAUCAO_REGRA_PUBLICA\}|\bCAUCAO_REGRA_PUBLICA\b/, `${arq}: a regra da caução vem da constante`);
+    // ASSERÇÃO ALTERADA (Gerente, 14/12/2026: a frase do passo 3 da home tem fonte única): antes só REGRA_CAUCAO ou
+    // CAUCAO_REGRA_PUBLICA; agora a home lê PASSO_ASSINATURA_HOME (lib/faixas), que é feita de REGRA_CAUCAO.
+    assert.match(s, /\$?\{REGRA_CAUCAO\}|\$?\{CAUCAO_REGRA_PUBLICA\}|\bCAUCAO_REGRA_PUBLICA\b|\bPASSO_ASSINATURA_HOME\b/, `${arq}: a regra da caução vem da constante`);
     assert.doesNotMatch(s, /50 ?%[^\n]{0,40}(aluguel|estadia)/, `${arq}: sem a regra escrita à mão`);
   }
 });
 
 test("P2: home passo 3, empresas, para-proprietários (passo e benefício), como-funciona e preços — a frase de cada sítio", () => {
   const home = ler("app/(public)/page.tsx");
-  assert.match(home, /title="Assine com segurança" text=\{`Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica\.`\}/);
+  // ASSERÇÃO ALTERADA (Gerente, 14/12/2026: a frase oscilou entre rondas; fica numa fonte única, com a cláusula de
+  // devolução): antes o literal no JSX "…paga direto ao proprietário, e contrato assinado…"; agora a home importa
+  // PASSO_ASSINATURA_HOME, e a frase dela começa pela regra lida de REGRA_CAUCAO. Trava inteira: caucao-passo3-home-guardas.
+  assert.match(home, /title="Assine com segurança" text=\{PASSO_ASSINATURA_HOME\}/);
+  assert.ok(PASSO_ASSINATURA_HOME.startsWith(`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, `));
   assert.match(ler("app/(public)/empresas/page.tsx"), /`Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, e conversa direta pela plataforma\.`/);
   const prop = ler("app/(public)/para-proprietarios/page.tsx");
   assert.match(prop, /d: `Contrato digital de 30 a 180 dias, caução de \$\{REGRA_CAUCAO\} e o valor mensal direto na sua conta\.`/);
@@ -104,7 +113,8 @@ test("P3: o exemplo da Viva em reais pela função das faixas — R$ 1.555,20, c
   assert.equal(ex!.valor, regra.comissaoSobreContrato(compare.COMPARE_ALUGUEL, compare.COMPARE_MESES, faixa.taxa));
   assert.equal(ex!.valor, 1555.2);
   assert.equal(ex!.pct, regra.pctTexto(faixa.taxa));
-  assert.equal(r.MOMENTO_DA_TAXA_PUBLICO, "cobrada uma vez, no fechamento do contrato");
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "cobrada uma vez, no fechamento do contrato".
+  assert.equal(r.MOMENTO_DA_TAXA_PUBLICO, "cobrada uma vez no fechamento do contrato e uma vez em cada renovação");
   // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS).
   assert.equal(ex!.texto, `R$ 1.555,20 de taxa de serviço, ${r.MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis ativos.`);
   // Pista 3 (mordida do 4347): o exemplo SAI da função na fonte — um número escrito à mão igual ao de hoje passaria nas

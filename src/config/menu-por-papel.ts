@@ -13,6 +13,24 @@
 import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../lib/cobranca/regra.ts";
 import { PROGRAMA_INDICACAO } from "../lib/flags.ts";
 
+/**
+ * E1487 (v3.1 do coordenador, 14/12, "Definindo o destino dos itens do menu"): os nomes dos grupos do MENU ÚNICO (o
+ * painel da direita, o mesmo no celular e no computador). É a lista única destes nomes: o menu (lib/menu-unico) lê-os
+ * daqui e nenhum nome de grupo fica escrito na tela. Ordem: Início, os grupos de trabalho dos papéis da conta, Conta,
+ * Ajuda e Sair por fim.
+ */
+export const GRUPOS_DO_MENU = {
+  inicio: "Início",
+  moradia: "Minha moradia",
+  imoveis: "Meus imóveis",
+  dinheiro: "Contratos e dinheiro",
+  mensagensEFerramentas: "Mensagens e Ferramentas",
+  avaliador: "Meu trabalho de avaliador",
+  conta: "Conta",
+  ajuda: "Ajuda",
+  sair: "Sair",
+} as const;
+
 export type IconeMenu =
   | "visao" | "moradia" | "buscar" | "favoritos" | "buscas" | "pedidos" | "candidaturas"
   | "visitas" | "estadias" | "solicitacoes" | "mensagens" | "notificacoes" | "imoveis" | "interessados"
@@ -79,7 +97,7 @@ const ADMIN: ItemDoPapel[] = [{ id: "admin", rotulo: "Painel admin", icone: "adm
 const MORADOR: ItemDoPapel[] = [
   {
     id: "moradia",
-    rotulo: "Minha moradia",
+    rotulo: GRUPOS_DO_MENU.moradia,
     icone: "moradia",
     filhos: [
       { id: "buscar", rotulo: "Buscar imóveis", icone: "buscar", href: "/buscar" },
@@ -120,7 +138,7 @@ const COMUNICACAO: ItemDoPapel[] = [
 const PROPRIETARIO: ItemDoPapel[] = [
   {
     id: "imoveis",
-    rotulo: "Meus imóveis",
+    rotulo: GRUPOS_DO_MENU.imoveis,
     icone: "imoveis",
     filhos: [
       { id: "imoveis-lista", rotulo: "Anúncios", icone: "imoveis", href: "/dashboard/imoveis" },
@@ -135,6 +153,8 @@ const PROPRIETARIO: ItemDoPapel[] = [
     icone: "contratos",
     filhos: [
       { id: "contratos-lista", rotulo: "Contratos & blocos", icone: "contratos", href: "/dashboard/contratos" },
+      // E1467 (cura da ronda de produção, 12/12): Ganhos no menu, o mesmo caminho da subaba e do atalho do Início.
+      { id: "ganhos", rotulo: "Ganhos", icone: "dinheiro", href: "/dashboard/ganhos" },
       { id: "garantias", rotulo: "Caução e garantias", icone: "garantias", href: "/dashboard/garantias" },
       // PROP-1: "Conferência de entrada" saiu do menu (o PROP-5 a leva para dentro de cada contrato).
       // Prompt 39-B1: "Recibos e notas" — subitem da área de Ganhos do dono (no celular, bloco da aba Ganhos).
@@ -195,7 +215,8 @@ export const MENU_POR_PAPEL: SecaoDoPapel[] = [
 /** Botão de entrada para quem nunca anunciou. */
 export const ANUNCIAR: ItemMenu = {
   id: "anunciar",
-  rotulo: "Anunciar meu imóvel",
+  rotulo: "Anuncie o seu imóvel",
   icone: "anunciar",
-  href: "/dashboard/imoveis/novo",
+  // Menu tela 14 (mockup menu-destinos-celular.html): a entrada do Anuncie, que começa o cadastro direto no passo 1.
+  href: "/dashboard/anunciar",
 };

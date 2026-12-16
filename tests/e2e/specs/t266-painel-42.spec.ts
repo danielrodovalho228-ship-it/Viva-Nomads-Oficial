@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page, type Request } from "@playwright/test";
+import { irPeloMenu } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 // Portão de #1483 (E217) e #1484 (E190 parte 2) (Pista C, 29/10): roda no lab-crítico deste PR.
@@ -172,10 +173,11 @@ test.describe("T266 — Painel do Prompt 42", () => {
       // E292-bis: o simulador PF × PJ saiu do hub (a Viva não calcula imposto com regra própria).
       await expect(page.locator('main a[href="/dashboard/simulador"]').first()).toBeVisible({ timeout: 25_000 });
       await expect(page.locator('main a[href="/dashboard/tributacao"]')).toHaveCount(0);
-      // Grades de caixas com número par em cada grupo. Exceção desde o E495 (Recibos e notas saiu de Ferramentas):
-      // Análise & cálculo, o 1º grupo, tem 3.
+      // Grades de caixas com número par em cada grupo. Asserção alterada (E1467, #4640, já na main: o cartão "Ganhos" entrou
+      // em Análise & cálculo e a grade voltou a 2×2; a main não varreu esta spec): a exceção do E495 (o 1º grupo com 3)
+      // acabou, e o 1º grupo passa a ter 4, exato; os outros seguem pares.
       const porGrupo = await page.getByTestId("ferramentas-grupo").evaluateAll((gs) => gs.map((g) => g.querySelectorAll('[data-testid="ferramenta-card"]').length));
-      expect(porGrupo[0]).toBe(3);
+      expect(porGrupo[0]).toBe(4);
       for (const n of porGrupo.slice(1)) expect(n % 2).toBe(0);
       await semRolagemLateral(page);
       await page.context().close();
@@ -208,9 +210,12 @@ test.describe("T266 — Painel do Prompt 42", () => {
       // MENUS-5: o dono não tem mais gaveta nem "Ferramentas" no menu da Conta. Ferramentas se abre pelo link "Todas as
       // ferramentas" do Início; os cartões levam a cada simulador (e o voltar do navegador devolve à lista); Contratos é
       // a aba do topo (computador) ou da barra de baixo (celular). Sempre navegação do cliente, sem recarregar.
-      const topoDono = page.getByTestId("topo-dono");
+      // E1427 (menu único): no computador não há abas no topo — Contratos abre pelo ≡ › Contratos e dinheiro › Contratos.
       const aba = async () => {
-        if (largura !== 390 && (await topoDono.isVisible())) await page.getByTestId("aba-dono-contratos").click();
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): ≡ › Contratos e dinheiro › Contratos → ≡ ›
+        // Ferramentas do proprietário › Contratos e blocos (o mesmo endereço, no grupo novo).
+        // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Contratos e blocos" mora em Contratos e dinheiro (antes, Ferramentas do proprietário).
+        if (largura !== 390) await irPeloMenu(page, "/dashboard/contratos", "dinheiro");
         else await page.locator('nav[aria-label="Navegação principal"] a[href="/dashboard/contratos"]:visible').first().click();
       };
       for (const [id, rota] of rotas) {

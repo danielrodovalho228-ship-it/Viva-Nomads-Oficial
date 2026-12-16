@@ -224,7 +224,7 @@ export function emailDocumentoFiscal(
     { rotulo: "Número", valor: textoEmail(o.numero, 40) },
     { rotulo: "Contrato", valor: textoEmail(o.contratoRef, 40) },
   ]);
-  const conferir = `<p class="vn-p" style="margin:0;font-size:14px;line-height:1.6;color:#374151;">Quer conferir se o documento é verdadeiro? <a href="${o.conferirUrl}" style="color:#0A4FD6;font-weight:600;">Conferir autenticidade</a></p>`;
+  const conferir = `<p class="vn-p" style="margin:0;font-size:14px;line-height:1.6;color:#33505E;">Quer conferir se o documento é verdadeiro? <a href="${o.conferirUrl}" style="color:#0F766E;font-weight:600;">Conferir autenticidade</a></p>`;
   const cta = { label: "Ver na plataforma", url: `${siteUrl}${o.papel === "locador" ? "/dashboard/contratos" : "/dashboard/locacoes"}` };
   return {
     evento: o.tipo,

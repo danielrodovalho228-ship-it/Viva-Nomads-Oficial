@@ -37,12 +37,13 @@ async function semearAvisos() {
 
 const lidoEm = async (id: string) => ((await adm().from("avisos").select("lido_em").eq("id", id).single()).data as { lido_em: string | null }).lido_em;
 
-// No celular o topo do app (AppHeader) também tem uma cópia escondida do sino: tudo pelo topo visível.
-function topo(p: Page, largura: number) {
-  return largura === 768 ? p.getByTestId("topo-celular") : p.getByTestId("topo-morador");
+// Asserção alterada (E1427, menu único, 11/12): o sino vive na faixa do menu único, a mesma em todas as larguras (prefixo
+// "faixa": sino-faixa, sino-faixa-contagem, sino-faixa-painel…).
+function topo(p: Page) {
+  return p.getByTestId("mu-faixa");
 }
-function sino(p: Page, largura: number) {
-  return topo(p, largura).getByTestId(largura === 768 ? "sino-morador-celular" : "sino-morador");
+function sino(p: Page) {
+  return topo(p).getByTestId("sino-faixa");
 }
 
 test.describe("T830 — E444: sino com prioridade e faixa de crítico", () => {
@@ -57,20 +58,20 @@ test.describe("T830 — E444: sino com prioridade e faixa de crítico", () => {
     await apagarContas([ids.morador]);
   });
 
-  // Asserção alterada (E1404, 11/12): o topo do painel (com o sino) saiu do celular; a 390 os avisos são a contagem na aba Conta e a página Notificações. O sino lê-se a 768, onde o topo segue.
-  for (const largura of [768, 1280] as const) {
+  // Asserção alterada (E1427, 11/12): a faixa com o sino volta a todas as larguras (antes, E1404: só de 768 para cima).
+  for (const largura of [390, 1280] as const) {
     test(`${largura} px`, async ({ browser }) => {
       await semearAvisos();
       const p = await entrar(browser, morador.email, senha);
-      await p.setViewportSize({ width: largura, height: largura === 768 ? 844 : 900 });
-      const px = largura === 768 ? "morador-celular" : "morador";
+      await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
+      const px = "faixa";
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
 
       // 3a. Número "9+" na cor da maior prioridade (crítico).
-      const contagem = topo(p, largura).getByTestId(`sino-${px}-contagem`);
+      const contagem = topo(p).getByTestId(`sino-${px}-contagem`);
       await expect(contagem).toHaveText("9+", { timeout: 30_000 });
       await expect(contagem).toHaveAttribute("data-prioridade", "critico");
-      await expect(sino(p, largura)).toHaveAttribute("aria-label", "Notificações: 12 não lidas");
+      await expect(sino(p)).toHaveAttribute("aria-label", "Notificações: 12 não lidas");
 
       // 4. Faixa do crítico, com o botão da ação.
       const faixa = p.getByTestId("faixa-critico");
@@ -80,8 +81,8 @@ test.describe("T830 — E444: sino com prioridade e faixa de crítico", () => {
       await p.screenshot({ path: `${SAIDA}/t830-faixa-${largura}.png` });
 
       // 3b. Painel: os últimos 8 por data/hora decrescente (E586: a prioridade não fura a lista); "Ver todas".
-      await sino(p, largura).click();
-      const painel = topo(p, largura).getByTestId(`sino-${px}-painel`);
+      await sino(p).click();
+      const painel = topo(p).getByTestId(`sino-${px}-painel`);
       await expect(painel).toBeVisible();
       const itens = painel.getByTestId("sino-aviso");
       await expect(itens).toHaveCount(8);

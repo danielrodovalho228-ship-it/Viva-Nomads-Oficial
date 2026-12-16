@@ -111,7 +111,8 @@ test.describe("T476 — Passos 3 e 9 (E136, E137, E138, E147)", () => {
     await expect(p.getByTestId("disponivel-ate")).toHaveValue(br(dia(32)));
     await expect(p.getByTestId("janela-curta")).toHaveCount(0);
     await p.getByTestId("cadastro-continuar").tap();
-    await noPasso(p, "revisao", 20_000);
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova a Disponibilidade segue para o Título e descrição.
+    await noPasso(p, "descricao", 20_000);
     await ctx.close();
   });
 });

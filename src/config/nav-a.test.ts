@@ -44,9 +44,11 @@ test("ADMIN-1: a seção do papel admin em /dashboard é só 'Painel admin' ('Eq
 });
 
 test("a Conta: Perfil, Como você usa a Viva, Avaliações, Dados, Privacidade, Notificações, Pagamentos, Ajuda — e Sair", () => {
+  // Asserção alterada (cura da casca da Conta, SEQ-1): entram as três secções do menu único com o nome do
+  // mockup (telas 10, 12 e 13), no fim; as de antes ficam na mesma ordem e com o mesmo nome.
   assert.deepEqual(
     SECOES_CONTA.map((s) => s.rotuloMenu ?? s.rotulo),
-    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda"],
+    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda", "Taxas e pagamentos", "Documentos e verificação", "Dados fiscais"],
   );
   assert.match(menuConta, /itens: \[\{ onClick: sair, label: "Sair"/);
   for (const fora of ["Seus avisos", "Ferramentas", "Painel Admin", "Equipe e aprovações", "Indicações", "Verificação"]) {

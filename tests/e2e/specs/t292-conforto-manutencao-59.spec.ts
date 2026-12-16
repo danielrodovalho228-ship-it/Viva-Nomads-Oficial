@@ -19,7 +19,6 @@ import {
   publicarPeloEditor,
   statusDoImovel,
   tornarContratoVigente,
-  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 import { CHAVES_CONFORTO, ITENS_CONFORTO } from "../../../src/config/conforto-minimo";
 
@@ -155,10 +154,11 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await continuarAte(page, "comodidades", "revisao");
     // E1328 (etapa D — Passo 10): a lista nova (`v2-revisao-falta`) tem um grupo por passo com pendência, um item por
     // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
-    const linhaConforto = page.getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
-    // Cada item da lista tem o seu "Resolver" (etapa-revisar, Etapa 10): o texto da linha leva o botão.
-    await expect(linhaConforto).toHaveText("Padrão mínimo da Viva confirmado (falta 1 item)Resolver", { timeout: 20_000 });
-    await expect(linhaConforto.getByRole("button", { name: "Resolver" })).toBeVisible();
+    // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4.
+    const linhaConforto = page.getByTestId("v2-revisao-passo-4").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
+    // Asserção alterada (Etapa 10 aprovada, coordenador 11/12): a linha tem o texto do item e um "Resolver" ao lado.
+    await expect(linhaConforto.locator("span").first()).toHaveText("Padrão mínimo da Viva confirmado (falta 1 item)", { timeout: 20_000 });
+    await expect(linhaConforto.getByRole("button", { name: "Resolver", exact: true })).toHaveCount(1);
     // E260: a lista de conferência é a única fonte — sem o "Falta confirmar" repetido embaixo dela.
     await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
     await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
@@ -177,8 +177,6 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await page.getByTestId("conforto-salvar").click();
     await expect(page.getByTestId("conforto-resultado")).toHaveText("Padrão mínimo confirmado.", { timeout: 20_000 });
     await publicarPeloEditor(page, ids.novo!);
-    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
-    await aprovarPelaCentral(ids.novo!);
     await expect.poll(() => statusDoImovel(ids.novo!), { timeout: 30_000 }).toBe("active");
     await page.context().close();
   });

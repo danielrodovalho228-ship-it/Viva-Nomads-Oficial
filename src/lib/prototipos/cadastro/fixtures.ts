@@ -6,13 +6,13 @@
   Quatro estados por etapa, cada um com o seu endereço (?estado=): vazio, meio preenchido, com pendências e com erro.
   Fotos só do acervo da casa (public/images); nenhuma pessoa inventada, nenhuma imagem gerada.
 */
-import { faltasDosDetalhes, MIN_FOTOS, prontidaoAnuncio, type FatosAnuncio } from "../../anuncio/prontidao.ts";
-import { pendenciasParaPublicar } from "../../anuncio/pendencias-para-publicar.ts";
+import { faltasDosDetalhes, fraseDaPendencia, MIN_FOTOS, prontidaoAnuncio, type FatosAnuncio } from "../../anuncio/prontidao.ts";
 import { ITENS_CONFORTO } from "../../../config/conforto-minimo.ts";
 import { DECLARACOES_VAZIAS, TEXTO_HABITAVEL, TEXTO_IPTU, declaracoesDoImovelOk, elegibilidadeDoCadastro, type DeclaracoesPasso10 } from "../../anuncio/requisitos-passo10.ts";
 import { tipoEmCondominio } from "../../amenities.ts";
 import { TIPOS_ASSISTENTE } from "../../anuncio/assistente-telas.ts";
 import type { Operacao } from "../../anuncio/operacao.ts";
+import { etapaDoItemProntidao, type IdEtapaAssistente } from "../../anuncio/assistente-dez-etapas.ts";
 
 export const ETAPAS = [
   { n: 1, nome: "Tipo" },
@@ -28,6 +28,24 @@ export const ETAPAS = [
 ] as const;
 
 export const TOTAL_ETAPAS = ETAPAS.length;
+
+/**
+ * E1436 (fatia 1): as pendências vêm da função única, já na ordem nova (etapas 1..10 do E1436). O protótipo do Cadastro v2
+ * guarda os seus 10 passos; o "Resolver" de cada etapa nova leva ao passo do protótipo onde ela se resolve (os Documentos
+ * e a Revisão, no Passo 10 do protótipo).
+ */
+export const PASSO_DO_PROTOTIPO: Record<IdEtapaAssistente, number> = {
+  tipo: 1,
+  fotos: 2,
+  endereco: 3,
+  detalhes: 4,
+  regras: 6,
+  descricao: 7,
+  preco: 8,
+  disponibilidade: 9,
+  documentos: 10,
+  revisao: 10,
+};
 
 export const ESTADOS = ["vazio", "meio", "pendencias", "erro"] as const;
 export type Estado = (typeof ESTADOS)[number];
@@ -261,10 +279,21 @@ export function fatosDoEnsaio(r: RascunhoEnsaio): FatosAnuncio {
   };
 }
 
+/** No protótipo (10 passos do Cadastro v2), as comodidades seguem no Passo 5; na ordem do E1436 juntaram-se aos detalhes. */
+const PASSO_DO_ITEM_NO_PROTOTIPO: Readonly<Record<string, number>> = { internet: 5, privacidade: 5, conforto: 5, ficha: 5 };
+
+/**
+ * O que falta, pelos passos do PROTÓTIPO: os itens e as frases são os da função única (a prontidão real, na ordem dela);
+ * só o número do passo é o do protótipo (E1436: a ordem do real mudou, a do protótipo v2 não).
+ */
 export function pendenciasDoEnsaio(r: RascunhoEnsaio): Record<number, string[]> {
   const p: Record<number, string[]> = {};
-  for (const e of pendenciasParaPublicar(prontidaoAnuncio(fatosDoEnsaio(r))).etapas) if (e.faltam.length > 0) p[e.n] = e.faltam;
-  return p;
+  for (const item of prontidaoAnuncio(fatosDoEnsaio(r)).obrigatorios) {
+    if (item.ok) continue;
+    const n = PASSO_DO_ITEM_NO_PROTOTIPO[item.key] ?? PASSO_DO_PROTOTIPO[etapaDoItemProntidao(item.key).id];
+    (p[n] ??= []).push(fraseDaPendencia(item));
+  }
+  return Object.fromEntries(Object.entries(p).sort(([a], [b]) => Number(a) - Number(b)));
 }
 
 export function totalDePendencias(p: Record<number, string[]>): number {
