@@ -1,7 +1,7 @@
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
 import Link from "next/link";
 import { emCadastro, hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
-import { loadPropertyForEdit } from "@/lib/data/actions";
+import { getMyDocumentStatus, loadPropertyForEdit } from "@/lib/data/actions";
 import { instrucaoSaidaParaEditar } from "@/lib/data/estadia";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,6 +12,7 @@ import { lerRascunhoDoDonoComRepeticao } from "@/lib/anuncio/rascunho-do-dono";
 import { chavesDeRespostaDoRascunho } from "@/lib/anuncio/nada-nasce-decidido";
 import { estadoDoDono, type EstadoParaDono } from "@/lib/central/revisao-anuncio";
 import { revisoesDoDono } from "@/lib/central/revisao-servidor";
+import { motivoDaRecusaDoDocumento } from "@/lib/central/documento-revisao";
 import { acoesDoAnuncio } from "@/lib/painel/imoveis-e-interessados";
 import { EditarImovelClient } from "./editar-client";
 
@@ -68,6 +69,8 @@ export default async function EditarImovelPage({
   let aceitesPorAssinar = 0;
   // Central, fatia 1b: o anúncio novo à espera da revisão, ou devolvido com o motivo (só no rascunho).
   let revisao: EstadoParaDono | null = null;
+  // Central, fatia 1c: a recusa do documento com o motivo da equipe (só no rascunho).
+  let documentoRecusado: string | null = null;
   const supabase = await createClient();
   if (supabase) {
     const {
@@ -87,6 +90,7 @@ export default async function EditarImovelPage({
         rascunhoIlegivel = !!leitura.erro;
         rascunhoDasRespostas = chavesDeRespostaDoRascunho(leitura.rascunho);
         revisao = estadoDoDono((await revisoesDoDono(supabase, [id]))[id]);
+        documentoRecusado = motivoDaRecusaDoDocumento(await getMyDocumentStatus(id));
       }
       // O imóvel já é do dono (loadPropertyForEdit); a contagem lê pelo servidor (valores_do_aceite é só do servidor).
       const admin = createAdminClient();
@@ -133,7 +137,7 @@ export default async function EditarImovelPage({
       )}
       {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu (página vazia no lançamento). Volta com os
           convites, quando os parceiros de serviços voltarem (com a chave de ligar). */}
-      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} aceitesPorAssinar={aceitesPorAssinar} revisao={revisao} />
+      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} aceitesPorAssinar={aceitesPorAssinar} revisao={revisao} documentoRecusado={documentoRecusado} />
     </>
   );
 }

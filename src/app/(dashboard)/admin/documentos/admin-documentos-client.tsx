@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { avisarFilaDocumentosMudou } from "@/lib/admin/fila-evento";
 import { textoFilaDocumentos, FORMULA_FILA_DOCUMENTOS } from "@/lib/admin/indicadores";
 import { dataBRT, dataHoraBRT } from "@/lib/datas-brasilia";
+import { TEXTO_DOCUMENTOS_DECISAO, TEXTO_DOCUMENTOS_ENVIO } from "@/lib/central/documento-revisao";
 import {
   FileText,
   ExternalLink,
@@ -87,6 +88,12 @@ export function AdminDocumentosClient({
         title={rotuloDoAdmin("/admin/documentos")}
         subtitle="A conferência automática aprova o que bate e devolve ao dono o que está claramente errado. Aqui ficam só os casos em revisão. Conferimos o documento, não atestamos a propriedade."
       />
+
+      {/* Central, fatia 1c (mockup, tela 3): o que o documento em análise faz ao anúncio, e o que cada decisão faz. */}
+      <div className="mb-4 rounded-xl border border-line bg-white p-3 text-sm text-ink">
+        <p data-testid="documentos-central-envio">{TEXTO_DOCUMENTOS_ENVIO}</p>
+        <p className="mt-2 text-muted" data-testid="documentos-central-decisao">{TEXTO_DOCUMENTOS_DECISAO}</p>
+      </div>
 
       {/* Prompt 29, item 9: "Na fila agora" é a soma explicada (documentos + matrículas); os 7 dias são outra métrica. */}
       {filaAgora && (

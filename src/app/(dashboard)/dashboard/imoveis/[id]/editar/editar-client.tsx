@@ -82,6 +82,7 @@ import { salvarInstrucaoSaidaDoImovel } from "@/lib/data/estadia-actions";
 import { INSTRUCAO_SAIDA_MAX } from "@/lib/estadia/instrucao-saida";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 import { estadoDoDono, type EstadoParaDono } from "@/lib/central/revisao-anuncio";
+import { fraseRecusaDocumento } from "@/lib/central/documento-revisao";
 
 const MIN_DESC = 60;
 
@@ -114,6 +115,7 @@ export function EditarImovelClient({
   rascunhoIlegivel = false,
   aceitesPorAssinar = 0,
   revisao = null,
+  documentoRecusado = null,
 }: {
   property: Property;
   demo: boolean;
@@ -131,6 +133,8 @@ export function EditarImovelClient({
   aceitesPorAssinar?: number;
   /** Central, fatia 1b: o anúncio novo à espera da revisão, ou devolvido com o motivo (null = nada a dizer). */
   revisao?: EstadoParaDono | null;
+  /** Central, fatia 1c: o motivo da recusa do documento ("" = sem motivo gravado); null = não está recusado. */
+  documentoRecusado?: string | null;
 }) {
   // ── Estado editável (prefill do imóvel carregado) ──────────────────────────
   const [title, setTitle] = useState(property.title ?? "");
@@ -233,6 +237,8 @@ export function EditarImovelClient({
         // Sem a coluna (property.privacidade indefinida) a declaração não barra.
         privacidadeOk: property.privacidade === undefined ? true : privacidade.semCamerasInterior,
         documento: fatos?.documento ?? "approved",
+        // Central, fatia 1c: o rascunho vai à revisão com o documento em análise (a mesma regra do servidor).
+        documentoEmAnaliseBasta: property.status === "draft" ? fatos?.documentoEmAnaliseBasta : undefined,
         descricao: description,
         selo: fatos?.selo ?? !!property.readyToLiveBadge,
         // 65-B: o que está na seção Vídeo agora (arquivo ou link permitido), não o que estava no banco.
@@ -279,6 +285,8 @@ export function EditarImovelClient({
   const publicado = publicadoAgora || property.status === "active";
   // Central, fatia 1b: o Publicar do anúncio novo envia para a revisão; à espera, não há Publicar (devolvido, há: reenvia).
   const [enviadoAgora, setEnviadoAgora] = useState(false);
+  // Central, fatia 1c: o documento em análise deixa enviar; o dono vê que ainda está a ser conferido.
+  const docEmAnalise = comp.obrigatorios.find((i) => i.key === "documento" && i.emAnalise) ?? null;
   const estadoRevisao = enviadoAgora ? estadoDoDono({ estado: "aguardando", motivo: null }) : revisao;
   const aEspera = !publicado && !!estadoRevisao && !estadoRevisao.motivo;
   // ORDEM-DUET-1907/1915: o aviso da leitura falhada, pela função da regra (só no rascunho).
@@ -479,6 +487,16 @@ export function EditarImovelClient({
                   </p>
                 )}
               </div>
+            )}
+            {!publicado && docEmAnalise && (
+              <p className="mt-1 text-sm text-muted" data-testid="documento-em-analise">
+                Documento do imóvel: {docEmAnalise.detalhe}.
+              </p>
+            )}
+            {!publicado && documentoRecusado !== null && (
+              <p className="mt-1 text-sm text-ink" role="status" data-testid="documento-recusado">
+                {fraseRecusaDocumento(documentoRecusado)}
+              </p>
             )}
             {/* L2-A item 9 (D-V5): só o rascunho tem "Falta para publicar". Publicado, o que estiver em aberto é melhoria. */}
             {!comp.podePublicar && !publicado && (
