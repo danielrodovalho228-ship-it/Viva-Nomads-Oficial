@@ -46,7 +46,7 @@ export async function aprovarAnuncioNaCentral(propertyId: string): Promise<Resul
   const servico = createAdminClient();
   if (!servico) return { ok: false, erro: "Sem conexão com o banco." };
   const revisao = await revisaoAEspera(servico, propertyId);
-  if (!revisao) return { ok: false, erro: "Este anúncio já não está à espera de revisão (outra pessoa pode tê-lo decidido)." };
+  if (!revisao) return { ok: false, erro: "Este anúncio já não está aguardando revisão (outra pessoa pode tê-lo decidido)." };
   const pr = await prontidaoDoImovel(servico, revisao.owner_id, propertyId);
   if (!pr?.podePublicar) {
     const falta = pr?.faltam.length ? ` Falta: ${pr.faltam.join("; ")}.` : "";

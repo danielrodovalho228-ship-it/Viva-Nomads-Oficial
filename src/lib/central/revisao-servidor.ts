@@ -27,7 +27,7 @@ export type ResultadoDecisao = { ok: true; registo: number } | { ok: false; erro
 /** As recusas do banco que a equipe precisa de ler como frase (o resto é "tente de novo"). */
 function erroDaDecisao(e: { code?: string; message?: string }): string {
   const m = e.message ?? "";
-  if (e.code === "P0002") return "Este anúncio já não está à espera de revisão (outra pessoa pode tê-lo decidido).";
+  if (e.code === "P0002") return "Este anúncio já não está aguardando revisão (outra pessoa pode tê-lo decidido).";
   if (/Documentação do imóvel ainda não aprovada/.test(m)) return "O documento do anúncio ainda não está aprovado: reveja-o em Documentos antes de aprovar.";
   if (/8 fotos/.test(m)) return "O anúncio tem menos de 8 fotos: devolva com o motivo.";
   if (/já não é um rascunho/.test(m)) return "O anúncio já não é um rascunho.";
