@@ -70,19 +70,27 @@ test("TRAVA 1. um avaliador sem trabalhos vê a frase do arranque a frio", () =>
 test("TRAVA 2. com 1 trabalho e 1 nota: '1 imóvel avaliado' e '(1 nota de proprietário)'", () => {
   const r = numerosDoPapel({ papel: "avaliador", avaliador: av(1, { media: 4, n: 1 }) });
   assert.equal(r.estado, "numeros");
-  assert.deepEqual(textos({ papel: "avaliador", avaliador: av(1, { media: 4, n: 1 }) }), ["1 imóvel avaliado", "4,0 (1 nota de proprietário)", "Na Viva desde março de 2025"]);
+  // Asserção alterada (DA-1, Pista 4, cura (a) por ordem do Gerente): o cartão leva as peças do avaliador SEM o "desde"
+  // (o cabeçalho do cartão já o diz); a linha pública (linhaResumoAvaliador) mantém-no.
+  assert.deepEqual(textos({ papel: "avaliador", avaliador: av(1, { media: 4, n: 1 }) }), ["1 imóvel avaliado", "4,0 (1 nota de proprietário)"]);
   const m = reputacaoDoModo("parceiro", { morador: { numeros: null, avaliacoes: null }, proprietario: null, avaliador: av(1, { media: 4, n: 1 }) });
-  assert.deepEqual(m.numeros.map((x) => x.texto), ["1 imóvel avaliado", "4,0 (1 nota de proprietário)", "Na Viva desde março de 2025"]);
+  assert.deepEqual(m.numeros.map((x) => x.texto), ["1 imóvel avaliado", "4,0 (1 nota de proprietário)"]);
   assert.equal(m.arranque, null);
 });
 
-test("TRAVA 3. para os três papéis, a função nunca devolve um resultado vazio", () => {
+/** Combinações dos três papéis (estadias, dias, notas, imóveis ativos; trabalhos, notas e data do avaliador). */
+function todasAsEntradas(): EntradaDosNumeros[] {
   const notas = [null, { media: 0, n: 0 }, { media: 4.5, n: 2 }];
   const entradas: EntradaDosNumeros[] = [];
   for (const papel of ["morador", "proprietario"] as const)
     for (const numeros of [{ estadias: 0, dias: 0 }, { estadias: 1, dias: 0 }, { estadias: 1, dias: 1 }, { estadias: 1, dias: 29 }, { estadias: 2, dias: 95 }])
       for (const reputacao of notas) for (const imoveisAtivos of [null, 0, 2]) entradas.push({ papel, numeros, reputacao, imoveisAtivos });
   for (const imoveis of [0, 1, 7]) for (const n of notas) for (const desde of [null, DESDE]) entradas.push({ papel: "avaliador", avaliador: av(imoveis, n, desde) });
+  return entradas;
+}
+
+test("TRAVA 3. para os três papéis, a função nunca devolve um resultado vazio", () => {
+  const entradas = todasAsEntradas();
   const vistos = new Set<string>();
   for (const e of entradas) {
     const r = numerosDoPapel(e);
@@ -150,4 +158,27 @@ test("ligações: a leitura do avaliador e o cartão leem a fonte única; nenhum
     if (rel === join("src", "lib", "perfil", "numeros-de-confianca.ts")) continue;
     assert.doesNotMatch(fonte(rel), /\bnumerosVisiveis\b|\bnumerosDoCartao\b/, rel);
   }
+});
+
+test("DA-1 (Pista 4, cura (a)). 'Na Viva desde' aparece uma vez no cartão, nos três modos: só no cabeçalho", () => {
+  // As peças do cartão (numerosDoPapel → reputacaoDoModo) nunca trazem o "desde", em papel nenhum.
+  for (const e of todasAsEntradas()) {
+    const r = numerosDoPapel(e);
+    const visto = r.estado === "numeros" ? r.numeros.map((x) => x.texto).join(" · ") : r.estado === "arranque" ? r.frase : "";
+    assert.doesNotMatch(visto, /Na Viva desde/, JSON.stringify(e));
+    if (r.estado === "numeros") assert.ok(!r.numeros.some((x) => x.chave === "desde"), JSON.stringify(e));
+  }
+  for (const modo of ["morador", "proprietario", "parceiro"] as const) {
+    const f: FatosDaReputacao = {
+      morador: { numeros: { estadias: 2, dias: 95 }, avaliacoes: { media: 4.8, n: 2 } },
+      proprietario: { numeros: { estadias: 5, dias: 400 }, avaliacoes: { media: 4.6, n: 4 }, imoveisAtivos: 3 },
+      avaliador: av(12, { media: 4.8, n: 5 }),
+    };
+    assert.doesNotMatch(reputacaoDoModo(modo, f).numeros.map((x) => x.texto).join(" · "), /Na Viva desde/, modo);
+  }
+  // O cabeçalho do cartão diz o "desde" uma vez; a lista do modo (NumerosDoModo) não o escreve.
+  assert.equal((fonte("src/components/account/seu-perfil-publico.tsx").match(/Na Viva desde/g) ?? []).length, 1);
+  assert.doesNotMatch(fonte("src/components/account/reputacao-do-modo.tsx"), /Na Viva desde|desdeLabel/);
+  // A linha pública (sem cabeçalho com a data) mantém-no.
+  assert.match(linhaResumoAvaliador(av(12, { media: 4.8, n: 5 })) ?? "", / · Na Viva desde março de 2025$/);
 });

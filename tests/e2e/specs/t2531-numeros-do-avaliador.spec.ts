@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
@@ -11,6 +11,7 @@ import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
    • A Bia tem 1 trabalho e 1 nota: dois pedidos com o laudo emitido do MESMO imóvel (conta uma vez), um pedido só
      "realizada" de outro imóvel (não conta) e a nota de conduta publicada de um proprietário (5/4/5 → 4,7): vê
      "1 imóvel avaliado" e "4,7 (1 nota de proprietário)", no singular.
+   • DA-1 (Pista 4, cura (a)): "Na Viva desde" aparece uma vez no cartão (no cabeçalho), nos três modos.
   A 390 e a 1280 px. Unitários: src/lib/perfil/numeros-do-avaliador.test.ts.
 */
 const senha = novaSenha();
@@ -62,6 +63,12 @@ async function perfilDoAvaliador(p: Page, w: number) {
   const cartao = p.getByTestId("seu-perfil-publico");
   await expect(cartao).toBeVisible({ timeout: 30_000 });
   return cartao;
+}
+
+/** DA-1: "Na Viva desde" uma vez só no cartão (no cabeçalho). */
+async function desdeUmaVez(cartao: Locator) {
+  await expect(cartao.getByTestId("perfil-numeros").or(cartao.getByTestId("perfil-numeros-arranque"))).toHaveCount(1, { timeout: 30_000 });
+  expect(((await cartao.innerText()).match(/Na Viva desde/g) ?? []).length).toBe(1);
 }
 
 async function semEstouro(p: Page) {
@@ -124,6 +131,7 @@ test.describe("T2531 — os números do avaliador na fonte única", () => {
       // Nunca a frase das estadias, nunca um zero.
       await expect(cartao).not.toContainText("Ainda não há estadias concluídas");
       await expect(cartao).not.toContainText(/(^|\s)0 (imóve|nota|estadia)/);
+      await desdeUmaVez(cartao);
       await semEstouro(p);
       await p.context().close();
     });
@@ -135,11 +143,33 @@ test.describe("T2531 — os números do avaliador na fonte única", () => {
       await expect(numeros).toHaveAttribute("data-modo", "parceiro", { timeout: 30_000 });
       await expect(numeros.locator('[data-numero="avaliados"]')).toHaveText("1 imóvel avaliado");
       await expect(numeros.locator('[data-numero="notas"]')).toHaveText("4,7 (1 nota de proprietário)");
-      await expect(numeros.locator('[data-numero="desde"]')).toHaveText(/^Na Viva desde \S+ de \d{4}$/);
-      await expect(numeros.locator("li")).toHaveCount(3);
+      // Asserção alterada (DA-1, Pista 4, cura (a)): o "desde" não entra na lista (o cabeçalho do cartão já o diz).
+      await expect(numeros.locator('[data-numero="desde"]')).toHaveCount(0);
+      await expect(numeros.locator("li")).toHaveCount(2);
+      await desdeUmaVez(cartao);
       await expect(cartao.getByTestId("perfil-numeros-arranque")).toHaveCount(0);
       await semEstouro(p);
       await p.context().close();
+    });
+
+    test(`a ${w} px: DA-1 — 'Na Viva desde' uma vez no cartão nos três modos`, async ({ browser }) => {
+      // Avaliador e morador (a Bia), proprietário (o Davi, dono dos imóveis).
+      const p = await entrar(browser, bia.email, senha);
+      await desdeUmaVez(await perfilDoAvaliador(p, w));
+      await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      await trocarPapelPeloMenu(p, "morador");
+      await p.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
+      await expect(p.getByTestId("perfil-etiqueta-modo")).toHaveText("Perfil · Morador", { timeout: 30_000 });
+      await desdeUmaVez(p.getByTestId("seu-perfil-publico"));
+      await p.context().close();
+      const d = await entrar(browser, dono.email, senha);
+      await d.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
+      await d.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      await trocarPapelPeloMenu(d, "proprietario");
+      await d.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
+      await expect(d.getByTestId("perfil-etiqueta-modo")).toHaveText("Perfil · Proprietário", { timeout: 30_000 });
+      await desdeUmaVez(d.getByTestId("seu-perfil-publico"));
+      await d.context().close();
     });
   }
 });
