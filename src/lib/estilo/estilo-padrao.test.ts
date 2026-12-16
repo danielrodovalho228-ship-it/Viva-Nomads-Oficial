@@ -212,6 +212,9 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // Asserção alterada (check-in, tela 6 — ordem do Gerente de 15/12/2026, depois da fusão da tela 5: a tela 6 fiel ao
       // mesmo mockup, fidelidade de 0,5% a 390 e 1280, t2487). Mesmo regime da tela 5: as exceções ficam neste arquivo.
       if (f === "lib/estadia/tela6-estilo.ts") continue;
+      // Asserção alterada (seguimento da casca da Conta, ordem do coordenador de 16/12; decisão do Gerente na mesma ronda: a casca do menu único fiel aos mockups menus-laterais, fidelidade de 0,5% a 390 e
+      // 1280, t2530). Mesmo regime da Conta e das telas 5 e 6: as exceções da casca ficam todas neste arquivo.
+      if (f === "lib/menu-unico/casca-estilo.ts") continue;
       const t = ler(f);
       for (const v of [...violacoesEstilo(t), ...violacoesAdendo(t, { heroAte40: HEROS.has(f) })]) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
     }
@@ -300,9 +303,10 @@ test("sombra: shadow-flutuante em TUDO o que flutua e em nada mais (adendo)", ()
     "components/layout/seletor-idioma.tsx", // menu suspenso do globo PT/EN do topo público (PUBLICO-A)
     "components/layout/topo-dono.tsx", // menu suspenso "Conta ▾" do topo do dono (PROP-1)
     "components/location-search.tsx", // menu suspenso de sugestões
-    // Asserção alterada (E1427 atualizado, Gerente 12/12): o painel do menu único entra pela direita sobre a página e
-    // ganha a sombra que o mockup (sobre os prints do Furnished Finder) lhe dá; antes saía sem sombra.
-    "components/menu-unico/pecas.tsx", // painel do menu único que entra pela direita (E1427)
+    // Asserção alterada (seguimento da casca da Conta, coordenador 16/12, SEQ-7): o painel do menu único leva a sombra
+    // exata do mockup (-8px 0 24px, rgba(10,40,50,.25) no celular e .18 no computador), não a flutuante da casa — que a
+    // Pista 4 mediu como vazia. A sombra mora em lib/menu-unico/casca-estilo.ts, o arquivo das exceções da casca (fora
+    // desta guarda, como os da Conta e das telas 5 e 6); pecas.tsx sai da lista. Antes (E1427, 12/12): pecas.tsx aqui.
     "components/painel/sino-avisos.tsx", // painel suspenso do sino (E444 item 3)
     "components/property/barra-fixa-celular.tsx", // barra fixa do celular
     "components/property/places-picker.tsx", // menu suspenso de sugestões (Prompt 45)

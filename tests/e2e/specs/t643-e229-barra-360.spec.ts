@@ -7,8 +7,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   H2 (auditoria Hallmark, 05/12; decisão do Gerente): a regra antiga do E229 (10 px abaixo de 375 px) sai. A medição do H2
   (320 a 414 px, nenhum rótulo cortado a 11 px) substitui-a: o rótulo fica a 11 px em TODAS as larguras (regra 75) e
   nenhum rótulo é cortado. Entram 320 e 375 px: a 375 o rótulo "Interessados" era cortado antes do H2.
-  E1427 (menu único): a barra é a das capturas aprovadas — a 390 px o rótulo tem 12 px (o mockup); abaixo de 390, 11 px
-  (nunca menos: regra 75). A barra é o <nav data-testid="mu-barra">, cada aba um [data-testid=mu-aba] com o rótulo em
+  E1427 (menu único): a barra é a das capturas aprovadas. Seguimento da casca (SEQ-11, 16/12): o rótulo a 11 px em todas
+  as larguras (o mockup tem 10,5; regra 75: nunca menos de 11). A barra é o <nav data-testid="mu-barra">, cada aba um [data-testid=mu-aba] com o rótulo em
   [data-rotulo]. No computador a barra não aparece e o que fica em cima é a faixa do menu único.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -73,8 +73,11 @@ test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de
         expect(m.filter((i) => i.foraDaColuna).map((i) => i.rotulo), "rótulos fora da coluna").toEqual([]);
         const larguras = m.map((i) => i.largura);
         expect(Math.max(...larguras) - Math.min(...larguras), "colunas iguais").toBeLessThanOrEqual(1);
-        // H2: nunca abaixo de 11 px (antes, E229: 10 px abaixo de 375). E1427: 12 px a 390 (o mockup), 11 px abaixo.
-        expect(new Set(m.map((i) => i.fonte)), "rótulos a 11 px (12 px a 390)").toEqual(new Set([largura === 390 ? "12px" : "11px"]));
+        // H2: nunca abaixo de 11 px (antes, E229: 10 px abaixo de 375).
+        // Asserção alterada (seguimento da casca, SEQ-11, 16/12; decisão do Gerente: regra 75 mantida): os rótulos a 11 px
+        // em TODAS as larguras (antes, E1427: 12 px a 390). O mockup aprovado tem 10,5 px; 11 é o chão da regra 75. A mesma
+        // força: igualdade exata do tamanho calculado, em todas as larguras medidas.
+        expect(new Set(m.map((i) => i.fonte)), "rótulos a 11 px").toEqual(new Set(["11px"]));
         await barra.screenshot({ path: `${SAIDA}/t643-barra-${quem.papel}-${largura}.png` });
         await page.context().close();
       });
