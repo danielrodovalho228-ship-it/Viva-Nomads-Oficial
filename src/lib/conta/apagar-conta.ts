@@ -87,6 +87,14 @@ export const LISTAS = {
   ],
 } as const;
 
+/** A24: o que a lei obriga a guardar (fonte única: Privacidade §8, Ajuda, página de exclusão). */
+export const GUARDADO_POR_LEI = [] as readonly string[];
+export function listaGuardadoPorLei(): string {
+  return "";
+}
+/** A24: a frase da exclusão (texto fechado pelo coordenador, 16/12). */
+export const TEXTO_EXCLUSAO_CONTA = "";
+
 /** O e-mail final (D8): sai ANTES de o e-mail ser removido; diz o que ficou guardado, porquê e por quanto tempo. PROPOSTA DE TEXTO. */
 export function emailFinal(): { assunto: string; texto: string } {
   const anos = `${PRAZOS.anosDepoisDoContrato} anos`;
