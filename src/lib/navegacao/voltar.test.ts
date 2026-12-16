@@ -29,7 +29,9 @@ test("E69 + E176: o voltar padrão é a Conta; a subtela (Sair da Viva) tem '←
   assert.match(casca, /\{subtela && <VoltarLista href=\{atual\.href\} rotulo=\{atual\.rotulo\} \/>\}/);
   // Segurança e verificações virou item próprio da Conta (E176 parte 2).
   assert.match(ler("app/(dashboard)/dashboard/conta/seguranca/page.tsx"), /<CascaConta ativo="seguranca" /);
-  assert.match(ler("app/(dashboard)/dashboard/conta/excluir/page.tsx"), /<CascaConta ativo="privacidade" subtela /);
+  // Asserção alterada (CC-4c, 16/12): a sub-tela diz QUAL é (subtela="excluir"), para o nome dela vir de secoes.ts; antes
+  // era o booleano `subtela`. A mesma força: a página é sub-tela de Privacidade (e o voltar acima leva à mãe).
+  assert.match(ler("app/(dashboard)/dashboard/conta/excluir/page.tsx"), /<CascaConta ativo="privacidade" subtela="excluir" /);
   // E898 (asserção alterada): as SEÇÕES de /conta/[secao] não são subtelas.
   // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, a única subtela ali era "Seu perfil
   // público" com "← Perfil"; agora o endereço leva ao Perfil (bloco "Como os outros veem você") e não há subtela nenhuma.

@@ -146,8 +146,14 @@ test("SEQ ativo: o painel marca o item atual (aria-current e o estilo do mockup)
   // Destino direto e folha: aria-current="page" e a marca do .on do mockup, a mesma da aba atual da barra de baixo.
   assert.match(pecas, /aria-current=\{marcado\?\.id === i\.id && !marcado\.grupo \? "page" : undefined\}/);
   assert.match(pecas, /aria-current=\{marcado\?\.grupo === i\.id && marcado\.id === f\.id \? "page" : undefined\}/);
-  assert.match(pecas, /export const MARCA_DO_ATUAL = "font-semibold text-forest";/);
-  assert.match(pecas, /t\.atual \? "font-semibold text-forest" : "text-muted"/, "a mesma marca da aba atual da barra");
+  // Asserção alterada (seguimento da casca da Conta, coordenador 16/12; decisão do Gerente: o MU-7 alargado à casca): a
+  // marca é o .on do mockup — #0B5136 a 800 —, lida de lib/menu-unico/casca-estilo.ts, e continua a mesma da aba atual da
+  // barra de baixo. Antes: "font-semibold text-forest" escrito aqui (o tom não podia sair do botão). A mesma força: a marca
+  // é uma constante não vazia, igual nas duas peças.
+  assert.match(pecas, /export const MARCA_DO_ATUAL = ESTILO_CASCA\.marcaDoAtual;/);
+  assert.match(ler("lib/menu-unico/casca-estilo.ts"), /marcaDoAtual: "font-botao-fim text-forest-800",/);
+  assert.match(ler("lib/menu-unico/casca-estilo.ts"), /abaAtual: "font-botao-fim text-forest-800",/, "a mesma marca da aba atual da barra");
+  assert.match(pecas, /t\.atual \? ESTILO_CASCA\.abaAtual : ESTILO_CASCA\.aba/);
   // Os hosts do painel dão o endereço; ao abrir, o grupo do item atual vem aberto.
   const casca = ler("components/menu-unico/menu-unico-da-casca.tsx");
   assert.match(casca, /<PainelMenuUnico [^\n]*atual=\{pathname\} \/>/);

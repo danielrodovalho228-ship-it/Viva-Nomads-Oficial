@@ -27,7 +27,7 @@ export const FILTROS_CENTRAL = [
   // E1288 (ORDEM-DUET 1690): o contrato encerrado em acerto sem ENC válido, ou com a conferência de saída aberta — a linha
   // calculada na leitura; o botão "Emitir o ENC" corre os dois passos (src/lib/estadia/encerramento-servidor.ts).
   { chave: "contrato_encerrado_sem_enc", rotulo: "Contrato encerrado sem ENC", lado: "equipe" },
-  { chave: "conforto_abertas", rotulo: "\"Não confere\" abertos", lado: "proprietario" },
+  { chave: "conforto_abertas", rotulo: "\"Contesta\" abertos", lado: "proprietario" },
   { chave: "adequacoes", rotulo: "Adequações vencendo ou vencidas", lado: "proprietario" },
   { chave: "confirmacoes_48h", rotulo: "Confirmações de 48 h do morador", lado: "morador" },
 ] as const;

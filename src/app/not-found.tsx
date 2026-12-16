@@ -65,7 +65,7 @@ export default function NotFound() {
       {/* E916: o rodapé padrão do site, como nas outras páginas públicas. */}
       <Footer />
       {/* Celular: a mesma barra de abas das páginas públicas (o menu de cima fica no botão do Navbar). */}
-      <MobileTabBar />
+      <MobileTabBar world="tenant" />
     </div>
   );
 }

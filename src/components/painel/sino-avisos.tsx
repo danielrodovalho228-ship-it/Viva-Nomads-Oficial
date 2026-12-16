@@ -5,10 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CLASSE_CONTAGEM_SINO_FAIXA, CLASSE_SINO_FAIXA } from "@/components/menu-unico/pecas";
+import { CLASSE_SINO_FAIXA, CirculoDoSino } from "@/components/menu-unico/pecas";
 import { EVENTOS_CONTADORES, INTERVALO_CONTADORES_MS } from "@/lib/painel/contadores";
 import type { PrioridadeAviso } from "@/lib/notifications/avisos";
+import { useAuthStore } from "@/lib/store";
+import { salvarModo } from "@/lib/salvar-modo";
+import { rotuloDoPapelDoItem, trocaAoAbrir } from "@/lib/menu-unico/modo-do-item";
 import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, criticosDoModo, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
+import { NADA_AGUARDANDO, type AguardandoPorPapel } from "@/lib/perfil/reputacao-do-modo";
 
 /*
   E444 itens 3 e 4 — o sino dos topos (computador e celular) e a faixa de crítico. Uma leitura só para os dois sinos e a
@@ -20,17 +24,25 @@ interface EstadoAvisos {
   maiorPrioridade: PrioridadeAviso | null;
   recentes: AvisoTela[];
   criticos: AvisoTela[];
+  /** E1487-A (o trio, ponto 3): o que aguarda em cada papel — o ponto do seletor do menu lê daqui (a fonte do sino). */
+  aguardando: AguardandoPorPapel;
   falhou: boolean;
   lido: boolean;
 }
 
-const INICIAL: EstadoAvisos = { naoLidas: 0, maiorPrioridade: null, recentes: [], criticos: [], falhou: false, lido: false };
+const INICIAL: EstadoAvisos = { naoLidas: 0, maiorPrioridade: null, recentes: [], criticos: [], aguardando: NADA_AGUARDANDO, falhou: false, lido: false };
 let estado = INICIAL;
 const ouvintes = new Set<() => void>();
 let emCurso: Promise<void> | null = null;
 // E533: muda a cada marcação na tela — uma leitura que começou antes não sobrescreve o que acabou de ser marcado.
 let versao = 0;
 let pararGlobal = () => {};
+
+function normalizarAguardando(a: unknown): AguardandoPorPapel {
+  const o = (a && typeof a === "object" ? a : {}) as Partial<Record<keyof AguardandoPorPapel, unknown>>;
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  return { candidaturas: n(o.candidaturas), mensagensMorador: n(o.mensagensMorador) };
+}
 
 function publicar(novo: EstadoAvisos) {
   estado = novo;
@@ -51,6 +63,7 @@ export function lerAvisos(): Promise<void> {
         maiorPrioridade: j.maiorPrioridade ?? null,
         recentes: Array.isArray(j.recentes) ? j.recentes : [],
         criticos: Array.isArray(j.criticos) ? j.criticos : [],
+        aguardando: normalizarAguardando(j.aguardando),
         falhou: false,
         lido: true,
       });
@@ -95,8 +108,22 @@ export function useAvisos(): EstadoAvisos {
   return useSyncExternalStore(assinar, () => estado, () => INICIAL);
 }
 
+/**
+ * E1487, emenda variante A (ponto 6): o aviso com papel (o de contrato) abre no modo desse papel — a barra, a faixa e o
+ * menu trocam junto, sem recarregar, e o modo fica gravado no perfil. Aviso sem papel: o modo fica.
+ */
+function abrirNoModoDoAviso(a: AvisoTela) {
+  const loja = useAuthStore.getState();
+  const alvo = trocaAoAbrir({ papel: a.papel, modoAtual: loja.activeMode === "owner" ? "owner" : "tenant", isOwner: true });
+  if (!alvo) return;
+  loja.setActiveMode(alvo);
+  useAuthStore.setState({ papelConhecido: true });
+  void salvarModo(alvo).catch(() => false);
+}
+
 /** Marca lido (sem segurar a navegação) e já tira da contagem na tela. */
 export function marcarLidoEIr(a: AvisoTela, irPara: (href: string) => void) {
+  abrirNoModoDoAviso(a);
   if (!a.lido_em) {
     versao++;
     fetch(ROTA_AVISOS, {
@@ -120,7 +147,7 @@ export function marcarTodosLidos(): Promise<boolean> {
   versao++;
   const agora = new Date().toISOString();
   const marca = (x: AvisoTela) => (x.lido_em ? x : { ...x, lido_em: agora });
-  publicar({ ...estado, naoLidas: 0, recentes: estado.recentes.map(marca), criticos: estado.criticos.map(marca) });
+  publicar({ ...estado, naoLidas: 0, aguardando: NADA_AGUARDANDO, recentes: estado.recentes.map(marca), criticos: estado.criticos.map(marca) });
   return fetch(ROTA_AVISOS, {
     method: "POST",
     credentials: "same-origin",
@@ -218,16 +245,24 @@ export function SinoAvisos({ px, naFaixa }: { px: string; naFaixa?: boolean }) {
         className={naFaixa ? CLASSE_SINO_FAIXA : "relative grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"}
         data-testid={`sino-${px}`}
       >
-        <Bell className={naFaixa ? "h-6 w-6" : "h-5 w-5"} aria-hidden />
-        {rotulo && (
-          <span
-            className={naFaixa ? CLASSE_CONTAGEM_SINO_FAIXA : cn("absolute right-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold leading-none", cor)}
-            aria-hidden
-            data-testid={`sino-${px}-contagem`}
-            data-prioridade={s.maiorPrioridade ?? "normal"}
-          >
-            {rotulo}
-          </span>
+        {naFaixa ? (
+          // SEQ-2 (seguimento da casca, 16/12): na faixa do menu único, o sino do mockup (o círculo de 34 px com borda e o
+          // contador #C2410C) — a mesma peça do protótipo. A prioridade fica no data-prioridade e no texto do painel.
+          <CirculoDoSino contagem={rotulo} testIdContagem={`sino-${px}-contagem`} prioridade={s.maiorPrioridade ?? "normal"} />
+        ) : (
+          <>
+            <Bell className="h-5 w-5" aria-hidden />
+            {rotulo && (
+              <span
+                className={cn("absolute right-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold leading-none", cor)}
+                aria-hidden
+                data-testid={`sino-${px}-contagem`}
+                data-prioridade={s.maiorPrioridade ?? "normal"}
+              >
+                {rotulo}
+              </span>
+            )}
+          </>
         )}
       </button>
       {aberto && (
@@ -284,7 +319,15 @@ export function SinoAvisos({ px, naFaixa }: { px: string; naFaixa?: boolean }) {
                           {a.texto}
                         </span>
                       )}
-                      <span className="mt-1 block text-xs text-muted">{quando(a.criado_em)}</span>
+                      <span className="mt-1 block text-xs text-muted">
+                        {quando(a.criado_em)}
+                        {/* E1487 variante A (ponto 6): o sino mostra tudo, cada aviso com o papel da pessoa nele. */}
+                        {rotuloDoPapelDoItem(a.papel) && (
+                          <span className="font-semibold text-forest" data-testid="sino-papel-do-item" data-papel={a.papel}>
+                            {` · ${rotuloDoPapelDoItem(a.papel)}`}
+                          </span>
+                        )}
+                      </span>
                     </span>
                     <SeloPrioridade prioridade={a.prioridade} />
                   </button>

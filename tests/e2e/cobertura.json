@@ -3375,6 +3375,14 @@
       "specs": [
         "t2470-e1458-pix"
       ]
+    },
+    "/laboratorio/prototipos/seletor-de-modo": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2512-e1487-seletor-modo-fidelidade"
+      ]
     }
   },
   "rotas": {
@@ -7136,6 +7144,15 @@
       ],
       "specs": [
         "t362-perfil-avaliacoes-pix"
+      ]
+    },
+    "src/lib/data/reputacao-do-modo-actions.ts#minhaReputacaoPorModo": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2514-e1487-trio"
       ]
     },
     "src/lib/data/reservas-actions.ts#solicitarReserva": {
