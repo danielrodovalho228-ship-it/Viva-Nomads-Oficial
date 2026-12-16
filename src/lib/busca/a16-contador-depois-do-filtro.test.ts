@@ -27,7 +27,8 @@ test("A16-2: a página nasce sem número (urlAplicada começa falsa e só vira d
   assert.match(cliente, /restaurarFiltrosDaURL\(\);\s*setUrlAplicada\(true\);/);
   assert.match(
     cliente,
-    /const contagemOk = contagemPronta\(\{ urlAplicada, aguardandoTempos: !!\(estadoDestino\.destino && estadoDestino\.ate && calculandoTempos\) \}\);/
+    // Asserção alterada (Pista 3, mordida do #4840): a contagem espera também o local de trabalho salvo na conta.
+    /const contagemOk = contagemPronta\(\{ urlAplicada: urlAplicada && localTrabalhoLido, aguardandoTempos: !!\(estadoDestino\.destino && estadoDestino\.ate && calculandoTempos\) \}\);/
   );
 });
 

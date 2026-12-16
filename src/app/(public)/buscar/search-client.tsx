@@ -228,6 +228,9 @@ export function SearchClient({
   // A16: a contagem só aparece depois de os filtros da URL estarem aplicados (o 1.º render, no servidor e no navegador,
   // ainda não os tem). Vira true no mesmo lote dos setState da restauração.
   const [urlAplicada, setUrlAplicada] = useState(false);
+  // A16 (Pista 3): sem destino na URL, o "Meu local de trabalho" salvo na conta (com o seu "até N min") chega por um
+  // pedido depois da montagem e também filtra. A contagem espera esse pedido terminar (com ou sem local salvo).
+  const [localTrabalhoLido, setLocalTrabalhoLido] = useState(false);
 
   // Restaura a busca da URL: endereço/raio + todos os filtros, para links
   // compartilhados e reloads mostrarem exatamente os filtros ativos (M7).
@@ -392,7 +395,11 @@ export function SearchClient({
   // Prompt 37: sem destino na URL, o "Meu local de trabalho" salvo na conta vira o padrão (só para quem está logado;
   // a resposta vem só para a própria pessoa).
   useEffect(() => {
-    if (destinoDaUrl(new URLSearchParams(window.location.search)).destino) return;
+    if (destinoDaUrl(new URLSearchParams(window.location.search)).destino) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocalTrabalhoLido(true);
+      return;
+    }
     let vivo = true;
     fetch("/api/conta/local-trabalho")
       .then((r) => (r.ok ? r.json() : null))
@@ -402,7 +409,10 @@ export function SearchClient({
           setSort((s) => (s === "relevance" ? "trabalho" : s));
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (vivo) setLocalTrabalhoLido(true);
+      });
     return () => {
       vivo = false;
     };
@@ -619,7 +629,7 @@ export function SearchClient({
     return list;
   }, [semTempo, estadoDestino, tempos, tempoEmLinhaReta, sort, alvoDestino]);
   // A16: com "até N min", o filtro só está aplicado quando os tempos até o destino chegam.
-  const contagemOk = contagemPronta({ urlAplicada, aguardandoTempos: !!(estadoDestino.destino && estadoDestino.ate && calculandoTempos) });
+  const contagemOk = contagemPronta({ urlAplicada: urlAplicada && localTrabalhoLido, aguardandoTempos: !!(estadoDestino.destino && estadoDestino.ate && calculandoTempos) });
   const opcoesOrdem = (recentes: string): [string, string][] => [
     ...(estadoDestino.destino ? ([["trabalho", "Mais perto do trabalho"]] as [string, string][]) : []),
     // E1395: a ordem do mockup aprovado (MOCKUP-E1390, passo 4) — Relevância, Menor preço, Maior preço, Mais recentes.
