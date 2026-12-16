@@ -2642,3 +2642,22 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - o nome no cartão;
   - a contagem do sino;
   - os estados que exigem conta de teste.
+
+## #4813 — seletor de modo, cura DP-1 (cabeça `782e7d905`) — PRONTO
+
+- Veredito no PR: comentário 7774380284, em resposta ao pedido 7773975576 da Code 4.
+- DP-1 curado pela opção A: uma lista só no cartão "Seu perfil público", a do modo ativo, e a regra `numerosDoCartao` na fonte. FU-1/FU-2 continuam curados.
+- Medido a 390 e 1280 com dados fictícios locais:
+  - Rui, modo Proprietário: 3 estadias · 7 meses alugados · 4,8 · 1 imóvel;
+  - Rui, modo Morador: 1 estadia · 1 mês morado;
+  - Bia: só a frase do arranque a frio.
+  - Em todos os casos: "estadia(s) concluída(s)" = 1, nenhum "Ainda sem avaliações", e sem estouro horizontal.
+- CI:
+  - verify: 14011 pass / 0 fail;
+  - lab-crítico: 176 passed;
+  - E2E da prévia, tentativa 4: 56 passed, 3 flaky alheios.
+- Local: 157/158; a falha é o artefacto da minha bancada.
+- Mutantes: Q1, Q3, Q4, Q5, Q7 e Q8 mortos. Q6 (`data-modo` fixo) sobrevive na unidade e só a E2E o apanha.
+- NÃO PROVADO:
+  - a causa do vermelho da tentativa 1 (t2514 a 390 falhou duas vezes; o relatório está num anfitrião recusado);
+  - a troca sem recarregar numa sessão real.
