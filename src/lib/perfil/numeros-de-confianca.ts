@@ -232,19 +232,23 @@ export function textoNotasDeProprietarios(r: Reputacao): string {
 
 const temTrabalhos = (a: NumerosDoAvaliador | null | undefined): a is NumerosDoAvaliador => !!a && a.imoveisAvaliados > 0;
 
-/** As peças do avaliador: os trabalhos, a nota (se houver) e o tempo. Sem trabalhos, nenhuma (nem zero). */
-function pecasDoAvaliador(a: NumerosDoAvaliador | null | undefined): NumeroVisivel[] {
+/**
+ * As peças do avaliador: os trabalhos, a nota (se houver) e, com `comDesde`, o tempo. Sem trabalhos, nenhuma (nem zero).
+ * DA-1 (Pista 4, cura (a)): o cartão "Seu perfil público" não leva o tempo (o cabeçalho do cartão já diz "Na Viva
+ * desde"); a linha pública (linhaResumoAvaliador), sem esse cabeçalho, leva-o.
+ */
+function pecasDoAvaliador(a: NumerosDoAvaliador | null | undefined, comDesde: boolean): NumeroVisivel[] {
   if (!temTrabalhos(a)) return [];
   const out: NumeroVisivel[] = [{ chave: "avaliados", texto: textoImoveisAvaliados(a.imoveisAvaliados) }];
   if (temNota(a.notas)) out.push({ chave: "notas", texto: textoNotasDeProprietarios(a.notas) });
-  const desde = desdeLabel(a.desde);
+  const desde = comDesde ? desdeLabel(a.desde) : null;
   if (desde) out.push({ chave: "desde", texto: desde });
   return out;
 }
 
 /** Perfil público do avaliador: "12 imóveis avaliados · 4,8 (5 notas de proprietários) · Na Viva desde março de 2025". */
 export function linhaResumoAvaliador(a: NumerosDoAvaliador | null | undefined): string | null {
-  const pecas = pecasDoAvaliador(a);
+  const pecas = pecasDoAvaliador(a, true);
   return pecas.length ? juntarPecas(pecas.map((x) => x.texto)) : null;
 }
 
@@ -273,7 +277,7 @@ export function numerosDoPapel(e: EntradaDosNumeros): NumerosDoPapel {
   let pecas: NumeroVisivel[];
   let leu: boolean;
   if (e.papel === "avaliador") {
-    pecas = pecasDoAvaliador(e.avaliador);
+    pecas = pecasDoAvaliador(e.avaliador, false);
     leu = !!e.avaliador;
   } else {
     pecas = numerosVisiveis(e);
