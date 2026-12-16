@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useBarraDoPapel, useMundoDaCasca } from "@/components/layout/use-barra-do-papel";
+import { useContaDoMenuDaCasca } from "@/components/menu-unico/conta-do-menu-da-casca";
+import { modoDoMenu } from "@/lib/menu-unico/menu-unico";
 import { minhaReputacaoPorModo } from "@/lib/data/reputacao-do-modo-actions";
 import { ETIQUETA_DO_MODO, reputacaoDoModo, type FatosDaReputacao, type ModoDaReputacao } from "@/lib/perfil/reputacao-do-modo";
 import { ARRANQUE_A_FRIO } from "@/lib/perfil/numeros-de-confianca";
@@ -13,12 +15,15 @@ import { ComExplicacao } from "@/components/confianca/com-explicacao";
 */
 
 /**
- * O modo ativo do Perfil: o papel da barra com o MESMO world da casca (useMundoDaCasca), o valor que o seletor do menu
- * mostra (modoDaBarra = barra.papel ?? "morador"). A etiqueta, os números e a frase do arranque a frio leem só isto
- * (decisão do coordenador, 16/12): nada do papel guardado no perfil nem de outra fonte.
+ * O modo ativo do Perfil: o MESMO valor que o seletor do menu mostra (decisão do coordenador, 16/12). O seletor mostra
+ * modoDoMenu da conta da casca com o papel da barra (o world da casca, useMundoDaCasca): sem imóvel, o modo
+ * "proprietario" mostra-se como morador; sem aprovação de avaliador, o "parceiro" também (MU-1, Pista 4). A etiqueta, os
+ * números e a frase do arranque a frio leem só isto: nada do papel guardado no perfil nem de outra fonte.
  */
 export function useModoDoPerfil(): ModoDaReputacao {
-  return useBarraDoPapel(useMundoDaCasca(), false).papel ?? "morador";
+  const papel = useBarraDoPapel(useMundoDaCasca(), false).papel ?? "morador";
+  const conta = useContaDoMenuDaCasca();
+  return conta ? modoDoMenu({ ...conta, modo: papel }) : papel;
 }
 
 /** A etiqueta informativa do modo ativo, junto ao título do Perfil. Só informa: a troca é no menu. */
