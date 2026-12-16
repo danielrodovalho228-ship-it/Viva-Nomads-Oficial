@@ -132,7 +132,7 @@ jobs:
               $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
-          SPECS=(tests/e2e/specs/t2298-e1328-passo10-fidelidade.spec.ts tests/e2e/specs/t2300-e1328-passo3-fidelidade.spec.ts)
+          SPECS=(tests/e2e/specs/t240-conferencia-provas-admin.spec.ts tests/e2e/specs/t2397-e1421-abas-sem-voltar.spec.ts tests/e2e/specs/t262-detalhe-imovel-41.spec.ts tests/e2e/specs/t264-viva-automatico.spec.ts)
           echo "Specs do portão: ${SPECS[*]}"
           # O retry fica para o relatório mostrar as duas tentativas; passar só no retry também reprova.
           # E744 T3: os specs com a etiqueta @sensivel-carga (tests/laboratorio/sensiveis-a-carga.json) falham em paralelo e
