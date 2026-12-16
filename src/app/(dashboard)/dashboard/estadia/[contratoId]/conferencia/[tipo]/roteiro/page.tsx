@@ -104,6 +104,7 @@ export default async function RoteiroConferenciaPage({
           <section className={CARTAO}>
             {podeRegistrar ? (
               <FormItemComodo
+                key={`${tipo}:${captura.nome}`}
                 contratoId={e.id}
                 tipo={tipo}
                 comodo={captura.nome}

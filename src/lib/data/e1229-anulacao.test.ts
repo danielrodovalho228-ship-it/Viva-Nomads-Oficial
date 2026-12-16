@@ -168,6 +168,15 @@ function consulta(tabela: string, comoSessao: boolean) {
 /** A função do banco (0368): as guardas e as três escritas juntas, como a função faz numa transação só. */
 async function rpc(nome: string, args: Record<string, unknown>) {
   E.rpcs.push({ nome, args });
+  // ASSERÇÃO ALTERADA (Central, fatia 2a): a decisão resolve o chamado pela resolver_atendimento (0411) — o registo de
+  // acções, a mudança do chamado e o evento numa transação só. O gémeo grava as mesmas duas escritas que o código gravava.
+  if (nome === "resolver_atendimento") {
+    const agora = new Date().toISOString();
+    E.updates.push({ tabela: "chamados", valores: { status: "resolvido", resolvido_em: agora, atualizado_em: agora }, filtros: { id: args.p_chamado } });
+    E.inserts.push({ tabela: "chamado_eventos", linha: { chamado_id: args.p_chamado, ator_tipo: "admin", ator_id: args.p_autor, acao: "status", de: "aguardando_usuario", para: "resolvido", detalhe: args.p_detalhe } });
+    E.inserts.push({ tabela: "registo_acoes_equipe", linha: { autor_id: args.p_autor, acao: "atendimento_resolvido", alvo_tipo: "atendimento", alvo_id: args.p_chamado } });
+    return { data: 1, error: null };
+  }
   if (nome !== "anular_pagamento") return { data: null, error: { message: nome } };
   if (E.rpcFalha) return { data: null, error: { message: "falha simulada" } };
   if (E.rpcVazio) return { data: null, error: null };
@@ -698,6 +707,7 @@ test("E1273 — a anulação pela Central resolve o chamado (data e evento); o j
   assert.equal(ev.length, 1);
   assert.equal(ev[0].linha.acao, "status");
   assert.equal(ev[0].linha.ator_id, EQUIPE);
+  assert.deepEqual(E.inserts.filter((i) => i.tabela === "registo_acoes_equipe").map((i) => [i.linha.acao, i.linha.alvo_id]), [["atendimento_resolvido", CHAMADO]], "e entra no registo de acções");
   assert.equal(g.__e1229Respostas.length, 1, "só a resposta da decisão");
   assert.equal((await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO })).ok, false);
   assert.equal(E.updates.filter((u) => u.tabela === "chamados" && u.valores.status === "resolvido").length, 1, "a segunda tentativa não resolve de novo");

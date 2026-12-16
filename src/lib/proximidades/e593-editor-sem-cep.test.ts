@@ -19,8 +19,10 @@ test("(1) publicar guarda o CEP do rascunho em cep_proximidades antes de zerar o
   // ORDEM-DUET-1894: o CEP lê-se pelo leitor único do rascunho (com o cliente do dono); a escrita da publicação passou a
   // várias linhas (leva também as respostas do rascunho), com o CEP na mesma atualização que zera o draft_data.
   assert.match(a, /const cepDoRascunho = await cepDoRascunhoDoImovel\(supabase, id\);/);
-  assert.match(a, /\.update\(\{\n\s*status: "active",\n\s*draft_data: null,\n\s*\.\.\.\(cepDoRascunho \? \{ cep_proximidades: cepDoRascunho \} : \{\}\),/);
-  assert.ok(a.indexOf("const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);") < a.search(/status: "active",\n\s*draft_data: null,/), "lê o CEP antes de zerar");
+  // ASSERÇÃO ALTERADA (Central, fatia 1b): o anúncio novo grava o CEP nesta escrita e vai para a revisão (a aprovação, no
+  // banco, zera o draft_data depois); o já publicado zera o draft_data na mesma escrita do CEP, como antes.
+  assert.match(a, /\.update\(\{\n\s*\.\.\.\(anuncioNovo \? \{\} : \{ status: "active", draft_data: null \}\),\n\s*\.\.\.\(cepDoRascunho \? \{ cep_proximidades: cepDoRascunho \} : \{\}\),/);
+  assert.ok(a.indexOf("const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);") < a.search(/draft_data: null \}\),/), "lê o CEP antes de zerar");
 });
 
 test("(2) a API: anúncio do próprio dono sem CEP usa o ponto gravado (sem 400 e sem cache por CEP)", () => {

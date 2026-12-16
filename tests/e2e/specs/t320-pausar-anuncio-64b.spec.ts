@@ -1,6 +1,6 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, statusDoImovel, aceitarTermoIaSePreciso, publicarPeloEditor } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, statusDoImovel, aceitarTermoIaSePreciso, publicarPeloEditor, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { aceiteParaRascunho } from "../../../src/lib/anuncio/aceite-ia-rascunho";
 
 /**
@@ -69,6 +69,8 @@ test.describe("T320 — pausar e reativar anúncio sem limite de plano e aceite 
     expect(await statusDoImovel(ids.rascunho)).toBe("draft");
     // Respondido o que falta (livre a partir de hoje, consumo fixo), publica: 5 no ar, sem limite de plano.
     await publicarPeloEditor(p, ids.rascunho);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(ids.rascunho);
     await expect.poll(() => statusDoImovel(ids.rascunho), { timeout: 30_000 }).toBe("active");
     await p.context().close();
   });

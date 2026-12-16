@@ -131,6 +131,19 @@ test.describe("T233 — e-mails profissionais", () => {
     await semRolagemLateral(page);
     await page.screenshot({ path: `${SAIDA}/t233-admin-decisoes-390.png`, fullPage: true });
 
+    // Central, fatia 1c: cada decisão ficou no registo de acções (a recusa com o motivo), pela mesma tela.
+    const { data: quals } = await adm().from("qualification_checklists").select("id").in("property_id", [ids.a!, ids.b!]);
+    const { data: registo } = await adm()
+      .from("registo_acoes_equipe")
+      .select("acao, alvo_tipo, motivo")
+      .in("alvo_id", (quals ?? []).map((q) => q.id as string))
+      .order("id");
+    expect(registo).toEqual([
+      { acao: "documento_recusado", alvo_tipo: "documento", motivo: "Documento ilegível ou incompleto" },
+      { acao: "documento_aprovado", alvo_tipo: "documento", motivo: null },
+      { acao: "documento_aprovado", alvo_tipo: "documento", motivo: null },
+    ]);
+
     // As decisões ficaram marcadas como avisadas: a rede do cron não repete nada.
     const { data: pend } = await adm().rpc("decisoes_documento_atrasadas", { p_horas: 1 });
     expect(((pend ?? []) as { owner_id: string }[]).filter((p) => p.owner_id === ids.dono)).toHaveLength(0);
