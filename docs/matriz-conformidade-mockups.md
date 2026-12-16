@@ -2538,3 +2538,25 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Mesclagem:** `mergeable_state=clean`. Com a main `40d514463` não há conflitos.
 - **Unitários locais:** 31/31. Os mutantes da cura e o visual a 390 e 1280 da `a006a3b40` continuam válidos, porque o código do produto é o mesmo.
 - **NÃO PROVADO:** a comparação com o mockup (indisponível) e o t2506 corrido localmente.
+
+## #4813 (E1487 variante A) — remordida na cabeça `484f5e4c3` — DEFEITO FU-1 / FU-2
+
+- **Veredito:** comentário 7755668083, em resposta ao pedido 7755254100 da Code 4.
+- **CI:** verify 13885/13883/0, lab-crítico 162 com 0 retries, E2E da prévia 59 com 0 retries. `mergeable_state=clean` com a main `40d514463`.
+- **Conforme:**
+  - unitários 56/56;
+  - mutantes N1–N6 (SM-4, SM-5, EX-4, D-1) mortos, 6 de 6;
+  - SM-1 com o peso 600 medido na tela;
+  - SM-5 com `text-wrap: pretty`;
+  - SM-4 com uma só entrada de anunciar no painel e o redirecionamento 307 em streaming;
+  - 390 e 1280 sem transbordo.
+- **FU-1 (bloqueia):** há duas fontes para os números da D-1. Os dias vêm de `prazo_total_dias` no #4815 e das datas dos blocos no #4813. Há também constantes e textos duplicados ("1 dias" contra "1 dia"). Um contrato concluído sem blocos dá 0 dias no seletor e N dias no perfil.
+- **FU-2 (bloqueia):** há 3 conflitos com o #4815 `e32091063`:
+  - `proprietario/[id]/page.tsx`
+  - `seu-perfil-publico.tsx`
+  - `owner-card.tsx` (risco de as estadias aparecerem duas vezes no cartão do dono)
+- **Decisão em aberto:** qual é a fonte canónica dos dias.
+- **NÃO PROVADO:**
+  - a comparação com o mockup (indisponível);
+  - t2512, t2513 e t2514 localmente;
+  - o SM-4 no Início, porque o banco demo mistura os modos.
