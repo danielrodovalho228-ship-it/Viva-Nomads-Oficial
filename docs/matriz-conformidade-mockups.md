@@ -2579,3 +2579,19 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Mutantes:** X3, que antes sobrevivia, está agora morto. X3b, X1, X2, X4 e X5 também morrem.
 - **Nota:** o cadeado das formas proibidas fica fora da main até o #4824 entrar.
 - **NÃO PROVADO:** a comparação com o mockup, que não está disponível, e o t2506 corrido localmente.
+
+## #4824 (verificador de português: "Confirmámos", "à espera", "O seu perfil") — mordida na cabeça `51f4b8b46` — PRONTO
+
+- **Veredito:** comentário 7756469625. O PR saiu do #4815 e é da Code 2 continuação.
+- **CI:**
+  - verify 13870/13868/0;
+  - lab-crítico 72, 0 retries (t1777 2/2, t2440 8/8);
+  - E2E da prévia 38, 0 retries;
+  - Vercel verde.
+- **Junção:** limpa com a main `70aebe39d` e com o #4815 `7c41d90a0`. Na junção com o #4815 o cadeado dá 32/32.
+- **Unitários:** 115/115.
+- **Mutantes:** morreram os 6 do cadeado, G1–G6. Cobrem os três termos, a caixa de "O seu perfil", a fonte em `.ts` e `.tsx` e os espaços duplos.
+- **Os 18 textos:** a gramática e a regência estão certas. Nenhum dos componentes que os mostram usa truncate, line-clamp ou nowrap. O "à espera" que resta em `src` e nas migrações está só em comentários.
+- **Âmbito:** é decisão do coordenador. O PR é coerente com o âmbito de todo o site. Se for só o Perfil, ele já passa sem os outros 24 ficheiros.
+- **Nota menor:** "Aguardando a sua resposta" mantém o artigo (Dúvida 2).
+- **NÃO PROVADO:** a captura por tela, que precisa das contas de teste, e a comparação com o mockup, que não está disponível.
