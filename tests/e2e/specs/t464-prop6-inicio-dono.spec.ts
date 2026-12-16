@@ -58,7 +58,9 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       // Asserção alterada (E1391, 11/12): a porta do proprietário é o mural (D6).
       await expect(page.getByTestId("inicio-dono-pedido")).toHaveText("Ver pedidos de moradia");
       await expect(page.getByTestId("inicio-dono-servico")).toHaveText("Pedir um serviço");
-      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(3);
+      // Asserção alterada (E1467, cura da ronda de produção, 12/12): o 4.º atalho, Ganhos.
+      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(4);
+      await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ganhos");
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);
       // E218-A: com rascunho, os passos são os do rascunho; nenhum guia à parte (um guia só na tela).
       await expect(page.locator('[data-testid="checklist-ativacao"]')).toHaveCount(0);

@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { comServicos } from "../fixtures/servicos-publicos";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T904 — E450: a porta do dono no cabeçalho público ("Para proprietários" desde o L-072, 07/12; era "Anunciar") não joga o dono direto no login. De Início, Buscar e Parceiros, o
   visitante que toca nela chega primeiro à página pública do dono (/para-proprietarios) — o mesmo destino do
@@ -8,11 +10,9 @@ import { comServicos } from "../fixtures/servicos-publicos";
 */
 test.use({ storageState: { cookies: [], origins: [] } });
 
-// Asserção alterada (E1404, 11/12): sem a barra do topo no celular (< 768 px), o menu ☰ vive do tablet (768–1023 px) para cima; a 390 px os mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389).
-// Antes: [1280, 390].
-for (const largura of [1280, 768] as const) {
+for (const largura of [1280, 390] as const) {
   test.describe(`T904 — Para proprietários no topo a ${largura} px`, () => {
-    test.use({ viewport: { width: largura, height: largura === 768 ? 844 : 900 } });
+    test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
 
     for (const origem of ["/", "/buscar", ...comServicos("/parceiros")]) {
       test(`de ${origem}: "Para proprietários" abre /para-proprietarios, sem login`, async ({ page }) => {
@@ -22,7 +22,7 @@ for (const largura of [1280, 768] as const) {
         await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
         const topo = page.getByTestId("topo-publico");
         let anunciar;
-        if (largura === 768) {
+        if (largura === 390) {
           // O toque pode se perder se o topo hidratar no meio: repete até a lista abrir.
           const lista = page.getByTestId("nav-menu-lista");
           await expect(async () => {

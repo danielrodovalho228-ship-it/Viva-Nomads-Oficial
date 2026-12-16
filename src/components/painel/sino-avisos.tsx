@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CLASSE_CONTAGEM_SINO_FAIXA, CLASSE_SINO_FAIXA } from "@/components/menu-unico/pecas";
 import { EVENTOS_CONTADORES, INTERVALO_CONTADORES_MS } from "@/lib/painel/contadores";
 import type { PrioridadeAviso } from "@/lib/notifications/avisos";
-import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
+import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, criticosDoModo, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
 
 /*
   E444 itens 3 e 4 — o sino dos topos (computador e celular) e a faixa de crítico. Uma leitura só para os dois sinos e a
@@ -175,7 +176,11 @@ function quando(iso: string): string {
 }
 
 /** Item 3: o sino com o número de não lidas (até "9+") na cor da maior prioridade e o painel com os últimos 8. */
-export function SinoAvisos({ px }: { px: string }) {
+/**
+ * `naFaixa` (E1427): o sino da faixa do menu único — o mesmo painel dos avisos, com o desenho das capturas aprovadas
+ * (ícone de 24 px, número branco no verde, à esquerda da faixa no celular).
+ */
+export function SinoAvisos({ px, naFaixa }: { px: string; naFaixa?: boolean }) {
   const s = useAvisos();
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
@@ -199,7 +204,7 @@ export function SinoAvisos({ px }: { px: string }) {
   const rotulo = rotuloContagem(s.naoLidas);
   const cor = COR_PRIORIDADE[s.maiorPrioridade ?? "normal"];
   return (
-    <div className="relative" ref={caixa}>
+    <div className={naFaixa ? "relative lg:order-1" : "relative"} ref={caixa}>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -210,13 +215,13 @@ export function SinoAvisos({ px }: { px: string }) {
           setAberto((v) => !v);
           if (!aberto) void lerAvisos();
         }}
-        className="relative grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+        className={naFaixa ? CLASSE_SINO_FAIXA : "relative grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"}
         data-testid={`sino-${px}`}
       >
-        <Bell className="h-5 w-5" aria-hidden />
+        <Bell className={naFaixa ? "h-6 w-6" : "h-5 w-5"} aria-hidden />
         {rotulo && (
           <span
-            className={cn("absolute right-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold leading-none", cor)}
+            className={naFaixa ? CLASSE_CONTAGEM_SINO_FAIXA : cn("absolute right-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold leading-none", cor)}
             aria-hidden
             data-testid={`sino-${px}-contagem`}
             data-prioridade={s.maiorPrioridade ?? "normal"}
@@ -230,7 +235,11 @@ export function SinoAvisos({ px }: { px: string }) {
           id={idPainel}
           role="dialog"
           aria-label="Avisos"
-          className="fixed inset-x-4 top-16 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-line bg-white shadow-flutuante sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
+          className={cn(
+            "fixed inset-x-4 top-16 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-line bg-white shadow-flutuante sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-96",
+            // Na faixa do menu único o sino fica à esquerda até ao computador (lá, à direita, ao lado da foto).
+            naFaixa ? "sm:left-0 lg:left-auto lg:right-0" : "sm:right-0"
+          )}
           data-testid={`sino-${px}-painel`}
         >
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
@@ -297,16 +306,20 @@ export function SinoAvisos({ px }: { px: string }) {
   );
 }
 
-/** Item 4: a faixa no topo do painel para crítico não resolvido, com o botão da ação. */
-export function FaixaCritico({ pathname }: { pathname: string }) {
+/**
+ * Item 4: a faixa no topo do painel para crítico não resolvido, com o botão da ação. E1467 (cura da ronda de produção):
+ * só os críticos do modo em uso — o "Assinar contrato" do dono não aparece no modo morador.
+ */
+export function FaixaCritico({ pathname, modo }: { pathname: string; modo: "owner" | "tenant" }) {
   const s = useAvisos();
   const router = useRouter();
-  const c = s.criticos[0];
+  const criticos = criticosDoModo(s.criticos, modo);
+  const c = criticos[0];
   if (!c) return null;
   const destino = destinoDoAviso(c.url);
   // Já na tela da ação: a faixa não repete o que a tela mostra.
   if (destino.split(/[?#]/)[0] === pathname) return null;
-  const mais = s.criticos.length - 1;
+  const mais = criticos.length - 1;
   return (
     <div role="region" aria-label="Aviso crítico" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3" data-testid="faixa-critico">
       <AlertTriangle className="h-5 w-5 shrink-0 text-red-700" aria-hidden />

@@ -1,7 +1,20 @@
 import { criteriosDaAvaliacao, preencherCriterios } from "../fixtures/avaliacao-criterios";
 import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta, criarImovelPronto, entrar, lerSaida, liberarLimiteCodigo, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+
+// Segurança F2a: salvar e remover a chave Pix pedem o código da confirmação extra, que chega ao e-mail (laboratório: a saída).
+async function emailsPara(email: string) {
+  return (await lerSaida()).filter((l) => l.servico === "email" && l.para === email) as { corpo?: string }[];
+}
+async function confirmarComCodigo(bloco: import("@playwright/test").Locator, email: string, antes: number, codigo?: string): Promise<void> {
+  await expect.poll(async () => (await emailsPara(email)).length, { timeout: 20_000 }).toBeGreaterThan(antes);
+  const certo = ((await emailsPara(email)).at(-1)?.corpo ?? "").match(/(\d{6})/)?.[1] ?? "";
+  expect(certo, "o e-mail traz o código").toMatch(/^\d{6}$/);
+  await expect(bloco.getByTestId("conta-pix-confirmacao")).toContainText("Confirme que é você");
+  await bloco.getByTestId("conta-pix-codigo").fill(codigo ?? certo);
+  await bloco.getByTestId("conta-pix-confirmar").click();
+}
 
 /**
  * Rodada da vigia 24/10 (Pista C): confirmação dos merges no lab-crítico do bloco 19 (t354).
@@ -75,7 +88,16 @@ test.describe("T362 — PERFIL-B: chave Pix de recebimento e avaliações recebi
       expect(await linhaPix()).toBeNull();
 
       await bloco.getByTestId("conta-pix-chave").fill("529.982.247-25");
+      await liberarLimiteCodigo();
+      let antes = (await emailsPara(dono.email)).length;
       await bloco.getByTestId("conta-pix-salvar").click();
+      // Código errado: recusado, nada gravado.
+      await confirmarComCodigo(bloco, dono.email, antes, "000000");
+      await expect(bloco.getByTestId("conta-pix-erro")).toContainText("Nada foi mudado", { timeout: 20_000 });
+      expect(await linhaPix()).toBeNull();
+      antes = (await emailsPara(dono.email)).length;
+      await bloco.getByTestId("conta-pix-outro-codigo").click();
+      await confirmarComCodigo(bloco, dono.email, antes);
       await expect(bloco.getByTestId("conta-pix-salva")).toHaveText("CPF: ***.982.247-**", { timeout: 20_000 });
       expect(await linhaPix()).toEqual({ tipo: "cpf", chave: CPF_OK });
       await semRolagemLateral(d);
@@ -87,7 +109,14 @@ test.describe("T362 — PERFIL-B: chave Pix de recebimento e avaliações recebi
       const { data: vista } = await outra.from("recebimento_pix").select("chave").eq("user_id", ids.dono!);
       expect(vista ?? []).toEqual([]);
 
+      // Outra conta também não grava direto (0418: a sessão só lê; gravar é da ação, com o código).
+      const { error: escrita } = await outra.from("recebimento_pix").upsert({ user_id: ids.morador!, tipo: "cpf", chave: "52998224725" });
+      expect(escrita, "a sessão não grava direto").not.toBeNull();
+
+      await liberarLimiteCodigo();
+      antes = (await emailsPara(dono.email)).length;
       await bloco.getByTestId("conta-pix-remover").click();
+      await confirmarComCodigo(bloco, dono.email, antes);
       await expect(bloco.getByTestId("conta-pix-chave")).toBeVisible({ timeout: 20_000 });
       await expect.poll(linhaPix, { timeout: 20_000 }).toBeNull();
       await d.context().close();

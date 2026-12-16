@@ -36,7 +36,8 @@ test("publicar sem a declaração de câmeras = bloqueado, com o item na lista d
   const p = prontidaoAnuncio(fatos({ sem_cameras_interior: false }));
   assert.equal(p.podePublicar, false);
   assert.deepEqual(p.faltam, [ROTULO_FALTA_PRIVACIDADE]);
-  assert.equal(p.obrigatorios.find((i) => i.key === "privacidade")?.etapa, 4, "passo 5, Comodidades (assistente em 10 passos)");
+  // Asserção alterada (E1436 fatia 1, 11/12): as comodidades juntam-se aos detalhes no Passo 4.
+  assert.equal(p.obrigatorios.find((i) => i.key === "privacidade")?.etapa, 3, "passo 4, Detalhes e comodidades (E1436)");
 });
 
 test("com a declaração feita publica; banco sem a coluna (undefined) não barra", () => {

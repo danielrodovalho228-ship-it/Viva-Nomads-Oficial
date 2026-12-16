@@ -6,6 +6,8 @@ import { integracoesSimuladas, registrarSimulado } from "../integracoes.ts";
 import { type EmailParaCaixa } from "./caixa-teste.ts";
 import { comMarca } from "./assuntos.ts";
 import { remetenteDoEnvio } from "./remetente.ts";
+import { comCascaUnica } from "./modelo-email.ts";
+import { SITE_URL } from "../site.ts";
 
 export function isEmailConfigured() {
   return !!process.env.RESEND_API_KEY && !integracoesSimuladas();
@@ -85,7 +87,8 @@ export async function sendEmail(params: {
 }): Promise<EmailResult> {
   // Cliente: remetente único e assunto com a marca (rota rápida "e-mails profissionais", itens 1 e 2).
   const rem = remetenteDoEnvio({ interno: params.interno, from: params.from, replyTo: params.replyTo, resendFrom: process.env.RESEND_FROM });
-  params = { ...params, subject: params.interno ? params.subject : comMarca(params.subject) };
+  // E1416 (15/12): todo e-mail sai na casca única do Modelo 1 — o fragmento solto entra nela; o que já vem nela passa igual.
+  params = { ...params, subject: params.interno ? params.subject : comMarca(params.subject), html: comCascaUnica(params.html, SITE_URL) };
   const outbox = process.env.EMAIL_TEST_OUTBOX;
   if (outbox && process.env.NODE_ENV !== "production") {
     await captureToOutbox(outbox, params);

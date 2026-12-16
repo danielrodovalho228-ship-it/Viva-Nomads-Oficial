@@ -23,7 +23,7 @@ import {
   T2443 — Central da equipe, fatia 1b (mockup central-equipe-sequencia-completa, tela 2 "Revisão de anúncios", aprovado
   pelo Daniel em 12/12/2026) @central-f1b. "Quem enviou para revisão espera aqui. Aprovar põe o anúncio no ar. Devolver
   diz o motivo, e o dono corrige e reenvia."
-   1. O banco: o dono não publica o anúncio novo pela API (a trava da Central); não lê as revisões de outro dono; ninguém
+   1. O banco: o dono não publica o anúncio novo pela API (a trava da Central), nem o insere já pausado ou publicado; não lê as revisões de outro dono; ninguém
       grava a revisão direto.
    2. O dono publica pelo editor: o anúncio fica "Enviado para revisão", rascunho (fora da busca), e Meus imóveis diz o mesmo.
    3. A 390 px, a Central devolve: sem motivo não é possível; com o motivo, a revisão fica devolvida e o registo de acções
@@ -40,6 +40,7 @@ const admin = { email: `equipe.t2443.${sufixo}@lab.vivanomads.test`, nome: "Dani
 const dono = { email: `dono.t2443.${sufixo}@lab.vivanomads.test`, nome: "Paulo Mendes", role: "owner" as const };
 const outro = { email: `outro.t2443.${sufixo}@lab.vivanomads.test`, nome: "Outro Dono", role: "owner" as const };
 const TITULO = `Casa 3 quartos, Tibery ${sufixo}`;
+const TITULO_CONTORNO = `Studio do contorno, Centro ${sufixo}`;
 const TITULO_DOC = `Apartamento 2 quartos, Centro ${sufixo}`;
 const MOTIVO = "As fotos da cozinha estão escuras. Tire de dia, com a luz da janela.";
 const ids: { admin?: string; dono?: string; outro?: string; imovel?: string; comDoc?: string } = {};
@@ -97,6 +98,7 @@ test.describe("T2443 — Central, fatia 1b: a revisão de anúncios @central-f1b
     if (eVer) throw eVer;
   });
   test.afterAll(async () => {
+    await adm().from("properties").delete().eq("title", TITULO_CONTORNO);
     await apagarContas([ids.admin, ids.dono, ids.outro]);
   });
 
@@ -106,6 +108,22 @@ test.describe("T2443 — Central, fatia 1b: a revisão de anúncios @central-f1b
     const { error } = await c.from("properties").update({ status: "active" }).eq("id", ids.imovel!);
     expect(error?.message ?? "").toMatch(/aprovação da Central da Viva/);
     expect(await statusDoImovel(ids.imovel!)).toBe("draft");
+    // Pista 3 (#4617, defeito 1): o dono inseria o anúncio já pausado "por ele" e depois reativava, sem a Central.
+    // A sessão de pessoa só insere rascunho: pausado (com ou sem motivo) e publicado são recusados, e nada fica gravado.
+    const base = {
+      owner_id: ids.dono, title: TITULO_CONTORNO, description: "Imóvel de teste do laboratório: mobiliado, com home office e cozinha completa.",
+      property_type: "Studio", address: "Centro", city: "Uberlândia", state: "MG", bedrooms: 1, bathrooms: 1, area_m2: 40,
+      max_guests: 2, min_period_days: 30, max_period_days: 180, monthly_price: 3200,
+    };
+    for (const extra of [{ status: "paused", pausa_motivo: "dono" }, { status: "paused" }]) {
+      const { error: eNovo } = await c.from("properties").insert({ ...base, ...extra });
+      expect(eNovo?.message ?? "", JSON.stringify(extra)).toMatch(/aprovação da Central da Viva/);
+    }
+    // Já publicado, a porta do documento (0060) recusa antes da trava da Central: vale qualquer das duas.
+    const { error: eAtivo } = await c.from("properties").insert({ ...base, status: "active" });
+    expect(eAtivo?.message ?? "").toMatch(/aprovação da Central da Viva|Documentação do imóvel ainda não aprovada/);
+    const { data: contornos } = await adm().from("properties").select("id, status").eq("title", TITULO_CONTORNO);
+    expect(contornos ?? [], "nenhum anúncio novo fora do rascunho entrou pela sessão do dono").toEqual([]);
     const { error: eIns } = await c.from("revisoes_anuncio").insert({ property_id: ids.imovel, owner_id: ids.dono });
     expect(eIns, "o dono não grava a revisão").not.toBeNull();
     const { error: eRpc } = await c.rpc("enviar_anuncio_para_revisao", { p_property: ids.imovel, p_owner: ids.dono });

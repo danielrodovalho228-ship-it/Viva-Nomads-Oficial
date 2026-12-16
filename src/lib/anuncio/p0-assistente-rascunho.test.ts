@@ -17,13 +17,14 @@ import { etapaDaUrl } from "../etapas-anuncio.ts";
 const ler = (p: string) => readFileSync(p, "utf8");
 const ID = "73a354cd-a5e8-47e8-8aa3-da8ffd8063eb";
 
-test("rascunho: cada pendência abre o PASSO dela dentro do assistente (fotos → Passo 2, tipo de entrada → Regras)", () => {
-  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.fotos), `/dashboard/imoveis/novo?draft=${ID}&etapa=1`);
-  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.regras), `/dashboard/imoveis/novo?draft=${ID}&etapa=5`);
-  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.endereco), `/dashboard/imoveis/novo?draft=${ID}&etapa=2`);
+test("rascunho: cada pendência abre o PASSO dela dentro do assistente (fotos → Passo 3, tipo de entrada → Regras)", () => {
+  // Asserção alterada (E1436 fatia 1, 11/12): as posições da ordem do E1436.
+  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.fotos), `/dashboard/imoveis/novo?draft=${ID}&etapa=2`);
+  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.regras), `/dashboard/imoveis/novo?draft=${ID}&etapa=4`);
+  assert.equal(destinoPendencia({ id: ID, status: "draft" }, ETAPA.endereco), `/dashboard/imoveis/novo?draft=${ID}&etapa=1`);
   // O assistente lê o número do passo da URL.
-  assert.equal(etapaDaUrl("1"), ETAPA.fotos);
-  assert.equal(etapaDaUrl("5"), ETAPA.regras);
+  assert.equal(etapaDaUrl("2"), ETAPA.fotos);
+  assert.equal(etapaDaUrl("4"), ETAPA.regras);
   // Sem passo: o assistente retoma no primeiro passo incompleto.
   assert.equal(hrefPassoDoRascunho(ID), `/dashboard/imoveis/novo?draft=${ID}`);
 });
@@ -59,7 +60,8 @@ test("telas: cartão, aviso do tipo de entrada, reativar e e-mail do documento u
   assert.doesNotMatch(cartao, /data-testid=\{`pendencia-\$\{o\.key\}`\}/);
   // Rascunho: "Continuar editando" segue no assistente (sempre /novo?draft=), na 1.ª etapa com pendência da função única.
   assert.match(cartao, /const continuar = pend \? hrefContinuarRascunho\(pend, p\.id\) : hrefPassoDoRascunho\(p\.id\);/);
-  assert.match(cartao, /p\.status === "draft"\s*\?\s*\/\/[^\n]*\n\s*continuar/);
+  // Asserção alterada (E1467, 12/12): o cartão tem uma ação só — o rascunho, "Continuar editando" pelo mesmo `continuar`.
+  assert.match(cartao, /p\.status === "draft" \? \(\s*<ButtonLink href=\{continuar\}/);
   // E508 (D-S2-04): o link do tipo de entrada (E418, no cartão) saiu — anúncio publicado não carrega pendência na lista.
   const painel = ler("src/app/(dashboard)/dashboard/imoveis/page.tsx");
   assert.doesNotMatch(cartao, /data-testid="card-tipo-entrada"/);
@@ -89,7 +91,8 @@ test("Passo 10: Editar e Resolver ficam DENTRO do assistente (vão ao passo, nun
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado só tem os passos com pendência, cada um
   // com "Resolver" (leva ao primeiro item que falta nele, pelo resolverItem da página); os passos feitos voltam-se pela
   // barra do topo. Nada sai do assistente.
-  assert.match(revisar, /onClick=\{\(\) => p\.onResolver\(pendente\)\}/);
+  // Asserção alterada (etapa 10: um "Resolver" por item, para a etapa certa, 11/12).
+  assert.match(revisar, /onClick=\{\(\) => p\.onResolver\(i\)\}/);
   assert.doesNotMatch(revisar, /\/editar/);
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no Passo 5 o Resolver diz também a parte do item

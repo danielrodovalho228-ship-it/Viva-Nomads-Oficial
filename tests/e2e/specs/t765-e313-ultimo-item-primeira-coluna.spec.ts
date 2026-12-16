@@ -34,7 +34,9 @@ for (const largura of [390, 1280] as const) {
     test.skip(!r || r.status() === 404, "Sem o anúncio de exemplo ube-001 neste ambiente.");
     const secao = page.getByTestId("comodidades");
     await expect(secao).toBeVisible({ timeout: 30_000 });
-    await conferirGrades(secao.locator("ul.grid-cols-2"));
+    // Asserção alterada (E1454 fatia 2, 12/12): a lista completa vive agora DENTRO do bloco, fechada no botão "Ver tudo o
+    // que tem" (sem tamanho até abrir); antes do toque medem-se só as grades à vista.
+    await conferirGrades(secao.locator("ul.grid-cols-2:visible"));
     await expect(async () => {
       await page.getByTestId("comodidades-ver-todas").first().click({ timeout: 3_000 });
       await expect(page.getByTestId("comodidades-lista-completa")).toBeVisible({ timeout: 3_000 });

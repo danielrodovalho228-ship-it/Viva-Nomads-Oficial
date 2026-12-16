@@ -41,7 +41,9 @@ test("E340 — uma aba acesa por vez: a da seção; sem seção medida, a 1ª (E
 test("E340 — o topo do computador e a barra do celular usam a seção visível", () => {
   const topo = readFileSync(new URL("./topo-dono.tsx", import.meta.url), "utf8");
   assert.match(topo, /const ativa = abaAtivaPainel\(p\.abas, p\.pathname, secao\);/);
-  const barra = readFileSync(new URL("./mobile-tab-bar.tsx", import.meta.url), "utf8");
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12): a lista e a aba acesa passaram de mobile-tab-bar.tsx para o hook
+  // partilhado com a faixa do computador (use-barra-do-papel.ts); a regra é a mesma, lida nos dois ficheiros.
+  const barra = readFileSync(new URL("./use-barra-do-papel.ts", import.meta.url), "utf8");
   // E460: a barra usa a mesma regra do topo (ancoraAtiva), sem "pedidos" fixo.
   assert.match(barra, /if \(ancora\) return ancoraAtiva\(tabs, pathname, secao\) === ancora;/);
   assert.match(barra, /const secao = useSecaoAncora\(/);

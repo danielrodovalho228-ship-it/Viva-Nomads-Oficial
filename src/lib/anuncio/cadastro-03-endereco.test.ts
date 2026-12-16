@@ -15,7 +15,9 @@ const etapa = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx");
 test("o resumo e o mapa do bairro saíram; a privacidade é a ajuda da etapa; textos sem vocabulário proibido", () => {
   assert.ok(!existsSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/resumo-endereco.tsx", import.meta.url)), "o resumo do mockup 03 saiu");
   assert.doesNotMatch(etapa, /ResumoEndereco|endereco-privacidade|Mapa do bairro|Confira se o endereço/);
-  assert.match(ler("lib/prototipos/cadastro/textos.ts"), /3: FRASE_ENDERECO_EXATO,/);
+  // E1432: a privacidade é o aviso que abre a etapa (aviso-endereco-protegido) e a vista pública; a ajuda diz o que fazer.
+  // Asserção alterada (Dúvida 10 do #4587, opção (a) do Gerente, 14/12): a ajuda do Passo 3 do protótipo é o porquê do E1436.
+  assert.match(ler("lib/prototipos/cadastro/textos.ts"), /3: PORQUE_ENDERECO,/);
   assert.match(ler("lib/cadastro-v2/moldura.ts"), /FRASE_ENDERECO_EXATO = "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial\.";/);
   for (const t of [etapa, ler("components/cadastro-v2/etapa-endereco.tsx")]) assert.doesNotMatch(t, /h[oó]spede|reserva|temporada|check-in/i);
 });
@@ -42,8 +44,9 @@ test("E104: o Passo 3 é SÓ endereço — sem IA, quem opera, identidade, docum
   assert.match(pagina, /<AtalhoAjuda \/>/);
   const pecas = etapa.slice(etapa.indexOf("export function DocumentoDaOperacao"));
   for (const dentro of [/<EtapaIdentidade\b/, /<DocumentoVinculo/, /data-testid="documento-operacao"/]) assert.match(pecas, dentro);
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /operacoes=\{OPERACOES\}[\s\S]*juntoOperacao=\{p\.documentoOperacao\}/);
-  assert.match(ler("lib/anuncio/prontidao.ts"), /key: "documento"[^\n]*etapa: ETAPA\.revisao/);
+  // Asserção alterada (E1436 fatia 1, 11/12): quem opera e o documento saem da Revisão para a etapa Documentos e confiança (Passo 9); o endereço continua só endereço.
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-documentos.tsx"), /operacoes=\{OPERACOES\}[\s\S]*juntoOperacao=\{p\.documentoOperacao\}/);
+  assert.match(ler("lib/anuncio/prontidao.ts"), /key: "documento"[^\n]*etapa: ETAPA\.documentos/);
 });
 
 test("E1328 (Passo 3): sem o cartão branco do E104; nenhum exemplo dentro dos campos", () => {

@@ -114,7 +114,8 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
     test(`1. a ${w} px: a revisão do desenho`, async ({ browser }) => {
       await retirarAceite();
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^10 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: a Revisão é a Etapa 10.
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 10 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Revise e publique");
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a lista do que falta
@@ -152,7 +153,8 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite é um item da lista, no
       // Passo 10 ("Falta 1 item para publicar"); aceito, "Tudo pronto para publicar" (o caso 2 cobre a trava do botão).
       const titulo = falta.locator("#falta-titulo");
-      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(titulo).toHaveText("Para publicar, falta: 1");
       await expect(falta.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
       await aceitarTermoIaSePreciso(p);
       await expect(titulo).toHaveText("Tudo pronto para publicar");

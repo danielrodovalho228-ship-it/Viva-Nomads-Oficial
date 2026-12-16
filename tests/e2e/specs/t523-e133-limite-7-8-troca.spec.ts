@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso } from "../fixtures/cadastro";
+import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso, preencherEnderecoLab } from "../fixtures/cadastro";
 
 /*
   T523 — E133 (#1373), guarda permanente da Pista C: o limite exato e a TROCA, que a t468 não cobre (ela vai de 2 para 9
@@ -30,6 +30,10 @@ async function abrirPassoFotos(p: Page) {
   await abrirCadastroNovo(p);
   // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
   await p.getByTestId("v2-tipo-apartamento").click();
+  await continuar(p).click();
+  // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+  await noPasso(p, "endereco");
+  await preencherEnderecoLab(p);
   await continuar(p).click();
   await noPasso(p, "fotos");
 }
@@ -62,7 +66,8 @@ test.describe("T523 — E133: 7 trava, 8 libera; print não vira principal e a t
       await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
       await expect(continuar(p)).toBeEnabled();
       await continuar(p).click();
-      await noPasso(p, "endereco");
+      // Asserção alterada (E1436 fatia 1, 12/12): depois das Fotos (Etapa 3) vêm os Detalhes (Etapa 4).
+      await noPasso(p, "detalhes");
       await p.context().close();
     });
 
@@ -92,7 +97,8 @@ test.describe("T523 — E133: 7 trava, 8 libera; print não vira principal e a t
       await expect(sinalizada).toHaveCount(0);
       await expect(continuar(p)).toBeEnabled();
       await continuar(p).click();
-      await noPasso(p, "endereco");
+      // Asserção alterada (E1436 fatia 1, 12/12): depois das Fotos (Etapa 3) vêm os Detalhes (Etapa 4).
+      await noPasso(p, "detalhes");
       await p.context().close();
     });
   }

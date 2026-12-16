@@ -33,12 +33,12 @@ export function msgParecerForaDoPrazo(p: { parecerAte: string }): string {
 // Lote 27, recusa 3 (ajustada): a conferência de saída ainda aberta, com o fim da janela dela. Sem o fim lido (o contrato
 // sem datas), só a primeira oração do texto do coordenador — ver as Dúvidas do PR.
 export function msgConferenciaAberta(p: { abreEm: Date | null }): string {
-  return p.abreEm ? `O parecer abre quando a conferência da saída fechar, no máximo em ${horaAnunciada(p.abreEm)}.` : "O parecer abre quando a conferência da saída fechar.";
+  return p.abreEm ? `O parecer abre quando a vistoria da saída fechar, no máximo em ${horaAnunciada(p.abreEm)}.` : "O parecer abre quando a vistoria da saída fechar.";
 }
 // Lote 27, recusa 4 (ajustada): o item que não vem da conferência de saída.
-export const MSG_ITEM_FORA_DA_SAIDA = "Cada desconto precisa partir de um item que você registrou na conferência de saída.";
+export const MSG_ITEM_FORA_DA_SAIDA = "Cada desconto precisa partir de um item que você registrou na vistoria de saída.";
 // Lote 27, recusa 5 (aprovada): o item sem foto de entrada.
-export const MSG_SEM_FOTO_DE_ENTRADA = "Escolha uma foto da conferência de entrada deste contrato para comparar com a de saída.";
+export const MSG_SEM_FOTO_DE_ENTRADA = "Escolha uma foto da vistoria de entrada deste contrato para comparar com a de saída.";
 // Lote 27, recusa 6 (ajustada): a soma acima da caução.
 export function msgSomaAcimaDaCaucao(p: { soma: number; caucao: number }): string {
   return `A soma dos descontos (${brl(p.soma)}) passa da caução de ${brl(p.caucao)}.`;
@@ -111,9 +111,9 @@ export function validarParecer(f: FatosDoParecer): { ok: true; itens: ItemCompos
 // ——— os textos do coordenador ———
 
 /** Lote 20 (secção 4.1): a conferência de entrada, para as duas partes, no regime dos itens. */
-export const TEXTO_FOTO_ENTRADA = "Fotografe cada cômodo agora: na saída, só é possível pedir desconto sobre o que estiver registrado nesta conferência.";
+export const TEXTO_FOTO_ENTRADA = "Fotografe cada cômodo agora: na saída, só é possível pedir desconto sobre o que estiver registrado nesta vistoria.";
 /** Lote 23 (ORDEM-1379): acima da lista de itens da conferência de saída, só para o proprietário. */
-export const TEXTO_FOTO_SAIDA = "Fotografe aqui tudo o que você pode querer descontar da caução. O desconto só vale com a foto de saída desta conferência, ao lado da de entrada, e ela não pode ser acrescentada depois que a conferência fechar.";
+export const TEXTO_FOTO_SAIDA = "Fotografe aqui tudo o que você pode querer descontar da caução. O desconto só vale com a foto de saída desta vistoria, ao lado da de entrada, e ela não pode ser acrescentada depois que a vistoria fechar.";
 /** Lote 23: no item sem foto da conferência de saída, em linha discreta, só para o proprietário. */
 export const TEXTO_ITEM_SEM_FOTO = "Sem foto, este item não poderá virar desconto.";
 /** Lote 20 (10.3): a linha fixa sob o tipo do item. */
@@ -160,7 +160,7 @@ export function textoDescontosPedidos(p: { n: number; pleiteado: number; contest
 
 /** Lote 21 (ORDEM-1368): no lugar do botão "Dar o parecer", com a conferência de saída aberta. */
 export function linhaParecerAbreEm(p: { abreEm: Date; parecerAte: string }): string {
-  return `O parecer abre quando a conferência da saída fechar, no máximo em ${horaAnunciada(p.abreEm)}. O prazo para dá-lo vai até ${diaBR(p.parecerAte)}.`;
+  return `O parecer abre quando a vistoria da saída fechar, no máximo em ${horaAnunciada(p.abreEm)}. O prazo para dá-lo vai até ${diaBR(p.parecerAte)}.`;
 }
 
 /** O estado "aguardando parecer", por papel (10.2). */

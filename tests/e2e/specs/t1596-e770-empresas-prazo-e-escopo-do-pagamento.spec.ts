@@ -20,7 +20,8 @@ for (const largura of [390, 1280]) {
       const faq = page.getByTestId("empresas-faq");
       await expect(faq).toContainText("Qual é o prazo de resposta e a taxa?");
       await expect(faq).toContainText("A equipe responde em até 7 dias");
-      await expect(faq).toContainText("A taxa da Viva é do proprietário, por contrato fechado");
+      // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "A taxa da Viva é do proprietário, por contrato fechado".
+      await expect(faq).toContainText("A taxa da Viva é do proprietário, cobrada à parte, uma vez por contrato e uma vez por renovação");
       await expect(corpo).toContainText("pagamento da estadia vai direto ao proprietário");
       // ASSERÇÃO ALTERADA (E1368, extensão 9ebc338ad4): /empresas deixou de anunciar os serviços de parceiros (limpeza,
       // mudança); era toContainText("Serviços de parceiros (limpeza, mudança) são contratados à parte").

@@ -31,6 +31,7 @@ test("achado 100: imóveis fixos lançam; o bloco avisa e o resto do painel do p
 
 test("achado 101: estados da conferência de entrada lançam (lista da pessoa e coluna do admin)", () => {
   for (const p of ["src/lib/data/conferencia-lista.ts", "src/lib/data/contrato-admin.ts"]) {
-    assert.match(ler(p), /if \(error\) throw new Error\("Não foi possível ler as conferências de entrada\."\);/, p);
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a mensagem diz vistorias de entrada.
+    assert.match(ler(p), /if \(error\) throw new Error\("Não foi possível ler as vistorias de entrada\."\);/, p);
   }
 });
