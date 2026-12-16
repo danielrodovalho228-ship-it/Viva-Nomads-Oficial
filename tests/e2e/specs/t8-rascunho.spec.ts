@@ -190,6 +190,10 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await novoComEndereco(page);
     const continuar = page.getByTestId("cadastro-continuar");
     const voltar = page.getByTestId("cadastro-voltar");
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço segue para as Fotos (que não seguram a
+    // navegação, E602) e só depois para os Detalhes.
+    await continuar.click(); // → Fotos
+    await noPasso(page, "fotos");
     await continuar.click(); // → Detalhes
     await noPasso(page, "detalhes");
     await page.getByTestId("cadastro-banheiros").fill("1");
@@ -219,8 +223,10 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await expect(page.getByTestId(`v2-extra-${opcionalLivre.chave}`).getByRole("checkbox")).not.toBeChecked();
     await naParteComodidades(page, 1);
     // Volta ao Endereço ("Voltar para o passo anterior", 2×) e deixa salvar: o rascunho fica no Endereço.
-    await voltar.click();
+    // Asserção alterada (E1436 fatia 1, 12/12): a parte 1 do Passo 4 são os Detalhes; antes dele vêm as Fotos.
     await noPasso(page, "detalhes");
+    await voltar.click();
+    await noPasso(page, "fotos");
     await voltar.click();
     await noPasso(page, "endereco");
     await esperarSalvo(page);
@@ -238,6 +244,8 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     const titulo = page.getByTestId("passo-titulo");
     await expect(async () => {
       if ((await titulo.innerText()).includes(TITULO_PASSO.endereco)) await continuar.click({ timeout: 3_000 });
+      // Asserção alterada (E1436 fatia 1, 12/12): entre o Endereço e os Detalhes ficam as Fotos.
+      if ((await titulo.innerText()).includes(TITULO_PASSO.fotos)) await continuar.click({ timeout: 3_000 });
       await noPasso(page, "detalhes", 3_000);
     }).toPass({ timeout: 30_000 });
     await expect(page.getByTestId("cadastro-area")).toHaveValue("30");
@@ -267,7 +275,8 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     // esqueleto, o ciclo saía à 1.ª volta e os rascunhos ficavam por apagar (verde que deixava o terreno sujo).
     await esperarSemEsqueleto(page, "Meus imóveis (limpeza)");
     // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Anúncios").
-    await expect(page.getByRole("heading", { level: 1, name: "Anúncios", exact: true }), "a lista dos imóveis abriu").toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): a lista chama-se "Meus imóveis", como no mockup.
+    await expect(page.getByRole("heading", { level: 1, name: "Anúncios", exact: true }) /* ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu) */, "a lista dos imóveis abriu").toBeVisible({ timeout: 30_000 });
     for (let i = 0; i < 20; i++) {
       // ORDEM-DUET-2007: só um botão ATIVO — o do rascunho que ainda está a ser apagado fica desativado (excluindo === p.id),
       // e pegar o primeiro da lista fazia o clique esperar por ele até o gancho rebentar.

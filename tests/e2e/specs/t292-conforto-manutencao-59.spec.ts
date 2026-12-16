@@ -19,6 +19,7 @@ import {
   publicarPeloEditor,
   statusDoImovel,
   tornarContratoVigente,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 import { CHAVES_CONFORTO, ITENS_CONFORTO } from "../../../src/config/conforto-minimo";
 
@@ -48,6 +49,7 @@ const T = {
 const URGENTE = `Sem água quente no banheiro (${sufixo}).`;
 const BAIXA = `Puxador do armário solto (${sufixo}).`;
 const H = 3_600_000;
+const MOTIVO_DECISAO = "A foto da entrada mostra o chuveiro só com água fria.";
 const ids: { assistente?: string; dono?: string; inquilino?: string; novo?: string; antigo?: string; casa?: string; lead?: string; contrato?: string; urgente?: string; baixa?: string } = {};
 
 async function semRolagemLateral(page: Page) {
@@ -154,8 +156,11 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await continuarAte(page, "comodidades", "revisao");
     // E1328 (etapa D — Passo 10): a lista nova (`v2-revisao-falta`) tem um grupo por passo com pendência, um item por
     // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
-    const linhaConforto = page.getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
-    await expect(linhaConforto).toHaveText("Padrão mínimo da Viva confirmado (falta 1 item)", { timeout: 20_000 });
+    // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4.
+    const linhaConforto = page.getByTestId("v2-revisao-passo-4").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
+    // Asserção alterada (Etapa 10 aprovada, coordenador 11/12): a linha tem o texto do item e um "Resolver" ao lado.
+    await expect(linhaConforto.locator("span").first()).toHaveText("Padrão mínimo da Viva confirmado (falta 1 item)", { timeout: 20_000 });
+    await expect(linhaConforto.getByRole("button", { name: "Resolver", exact: true })).toHaveCount(1);
     // E260: a lista de conferência é a única fonte — sem o "Falta confirmar" repetido embaixo dela.
     await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
     await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
@@ -174,6 +179,8 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await page.getByTestId("conforto-salvar").click();
     await expect(page.getByTestId("conforto-resultado")).toHaveText("Padrão mínimo confirmado.", { timeout: 20_000 });
     await publicarPeloEditor(page, ids.novo!);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(ids.novo!);
     await expect.poll(() => statusDoImovel(ids.novo!), { timeout: 30_000 }).toBe("active");
     await page.context().close();
   });
@@ -256,11 +263,28 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await a.goto("/admin/conforto", { waitUntil: "domcontentloaded" });
     const linha = a.getByTestId("contestacao-linha").filter({ hasText: T.contrato });
     await expect(linha).toContainText("Chuveiro só sai frio.", { timeout: 20_000 });
+    // Central, fatia 2b (mockup, tela 5): decidir sem o motivo não é possível; com o motivo, fica no registo de acções e
+    // os dois lados leem a decisão.
+    await expect(linha.getByTestId("contestacao-nota")).toHaveText("A decisão escreve-se no registo da vistoria e os dois lados a veem, com o motivo.");
+    await linha.getByTestId("contestacao-procedente").click();
+    await expect(linha.getByTestId("contestacao-erro")).toHaveText("Escreva o motivo: os dois lados leem a decisão.");
+    expect((await adm().from("conforto_pendencias").select("status").eq("contrato_id", ids.contrato!).eq("chave", itemB).single()).data?.status, "sem motivo, nada mudou").toBe("contestada");
+    await linha.getByTestId("contestacao-motivo").fill(MOTIVO_DECISAO);
     await linha.getByTestId("contestacao-procedente").click();
     await expect(a.getByTestId("contestacao-linha").filter({ hasText: T.contrato })).toHaveCount(0, { timeout: 20_000 });
     await a.context().close();
-    const { data: fim } = await adm().from("conforto_pendencias").select("chave, status").eq("contrato_id", ids.contrato!);
+    const { data: fim } = await adm().from("conforto_pendencias").select("id, chave, status, motivo_decisao").eq("contrato_id", ids.contrato!);
     expect(Object.fromEntries((fim ?? []).map((p) => [p.chave, p.status]))).toEqual({ [itemA]: "corrigida", [itemB]: "procedente" });
+    const decidida = (fim ?? []).find((p) => p.chave === itemB)!;
+    expect(decidida.motivo_decisao).toBe(MOTIVO_DECISAO);
+    const { data: reg } = await adm().from("registo_acoes_equipe").select("acao, alvo_tipo, motivo").eq("alvo_id", decidida.id as string);
+    expect(reg).toEqual([{ acao: "contestacao_decidida", alvo_tipo: "contestacao", motivo: MOTIVO_DECISAO }]);
+    for (const conta of [dono, inquilino]) {
+      const lado = await entrar(browser, conta.email, senha);
+      await lado.goto(`/dashboard/contratos/${ids.contrato}`, { waitUntil: "domcontentloaded" });
+      await expect(lado.locator(`[data-testid="pendencia-conforto"][data-chave="${itemB}"]`).getByTestId("pendencia-decisao-motivo"), conta.nome).toHaveText(`Decisão da Viva: ${MOTIVO_DECISAO}`, { timeout: 20_000 });
+      await lado.context().close();
+    }
   });
 
   test("4. urgente: provisória às 20 h e definitiva às 80 h → 'Fora do prazo'", async ({ browser }) => {

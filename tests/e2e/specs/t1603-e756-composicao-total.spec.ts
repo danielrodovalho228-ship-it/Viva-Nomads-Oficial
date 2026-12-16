@@ -20,7 +20,8 @@ const REFERENCIA = {
   limpezas: "Limpezas de entrada e saída (uma vez): R$ 700",
   taxa: "Taxa da Viva para você R$ 0",
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  caucao: "Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.",
+  // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733): "conferência de saída" → "vistoria de saída".
+  caucao: "Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da vistoria de saída.",
 };
 const CASOS = [{ meses: 1 }, { meses: 6 }];
 

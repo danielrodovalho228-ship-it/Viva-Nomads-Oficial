@@ -16,6 +16,7 @@ import {
   Sparkles,
   MessageSquareText,
   CalendarClock,
+  Wallet,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
@@ -71,8 +72,16 @@ const GRUPOS: Grupo[] = [
         // cada anúncio (antes só um atalho de texto abaixo da grade), para a grade 2×2 seguir par.
         href: "/dashboard/imoveis",
         titulo: "Desempenho do anúncio",
-        texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.",
+        texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Anúncios.",
         icone: TrendingUp,
+      },
+      {
+        // E1467 (cura da ronda de produção, 12/12): Ganhos sempre alcançável pelo mesmo caminho (/dashboard/ganhos) — o
+        // atalho do Início, o menu (Contratos e garantias) e este cartão. A grade volta a 2×2.
+        href: "/dashboard/ganhos",
+        titulo: "Ganhos",
+        texto: "O valor mensal de cada contrato em vigência ou a começar, somado, contrato a contrato.",
+        icone: Wallet,
       },
       // E495: o cartão "Recibos e notas" saiu — era a segunda porta para a tela de recibos; a que fica é
       // Contratos › Recibos e notas. Com 3 cartões, o último ocupa a linha inteira (grade par, sem buraco).

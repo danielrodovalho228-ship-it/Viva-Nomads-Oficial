@@ -19,6 +19,7 @@ export const BARRA_ADMIN: readonly ItemMenu[] = [
   folha("admin-pendencias", "Pendências", "/admin/pendencias", "solicitacoes"),
   grupo("admin-anuncios-pessoas", "Anúncios e pessoas", "imoveis", [
     folha("admin-imoveis", "Imóveis", "/admin/imoveis", "imoveis"),
+    folha("admin-revisao-anuncios", "Revisão de anúncios", "/admin/revisao-anuncios", "verificacao"),
     folha("admin-ajuda-publicacao", "Publicamos para você", "/admin/ajuda-publicacao", "documentos"),
     folha("admin-pedidos", "Pedidos de moradia", "/admin/pedidos", "pedidos"),
     folha("admin-usuarios", "Usuários", "/admin/usuarios", "conta"),
@@ -50,6 +51,8 @@ export const BARRA_ADMIN: readonly ItemMenu[] = [
   ]),
   grupo("admin-equipe", "Equipe", "agentes", [
     folha("admin-agentes", "Central de Agentes", "/admin/agentes", "agentes"),
+    // Central, fatia 0: quem fez o quê, e quando. Não se edita nem se apaga (0396).
+    folha("admin-registo", "Registo de acções", "/admin/registo", "documentos"),
     folha("admin-socios", "Caixa dos Sócios", "/admin/socios", "socios"),
   ]),
   grupo("admin-sistema", "Sistema", "ferramentas", [

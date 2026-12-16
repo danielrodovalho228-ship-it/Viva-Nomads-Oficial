@@ -13,6 +13,25 @@ Referência visual: mockups aprovados pelo Daniel em 23/10, às 20:48. Estão em
 
 **Migração:** nenhuma. "Outras regras" entra no `regras_casa` (jsonb, da 0233), e a comodidade TV entra no catálogo de comodidades, que fica no código.
 
+## E1436 (11/12): a ordem nova
+
+O conjunto `e1436-cadastro-completo` (celular e desktop), aprovado pelo Daniel em 11/12, substitui o do Cadastro v2. A ordem dos 10 passos passa a ser:
+
+| # | Etapa (`ETAPAS_ASSISTENTE`) | Mockup antigo que continua a valer para os campos |
+|---|---|---|
+| 1 | Tipo do imóvel (`tipo`) | `cadastro-imovel-01-tipo` |
+| 2 | Endereço (`endereco`) | `cadastro-imovel-03-endereco` |
+| 3 | Fotos (`fotos`) | `cadastro-imovel-02-fotos` |
+| 4 | Detalhes e comodidades (`detalhes`, juntou a antiga etapa `comodidades`) | `cadastro-imovel-04-detalhes` e `-05-comodidades` |
+| 5 | Regras da casa (`regras`) | `cadastro-imovel-06-regras` |
+| 6 | Preço e custos (`preco`) | `cadastro-imovel-08-preco` |
+| 7 | Disponibilidade (`disponibilidade`) | `cadastro-imovel-09-disponibilidade` |
+| 8 | Título e descrição (`descricao`) | `cadastro-imovel-07-descricao` |
+| 9 | Documentos e confiança (`documentos`, nova) | `e1436-cadastro-completo` |
+| 10 | Revisão e publicação (`revisao`) | `cadastro-imovel-10-revisao` |
+
+A etapa 9 recebe o que antes ficava no "Antes de publicar" da revisão: o documento do imóvel, a identidade, quem opera (com a autorização de sublocação) e as declarações. Os rascunhos guardados na ordem antiga (`ordemEtapas` 5) abrem na etapa equivalente da ordem nova (`ordemEtapas` 6). A tabela abaixo é a do levantamento de 23/10, com a numeração antiga.
+
 ## Etapa por etapa
 
 | # | Tela | Campo na tela → dado | Situação |

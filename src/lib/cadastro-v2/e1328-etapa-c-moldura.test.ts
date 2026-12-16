@@ -12,7 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { AJUDA_ENDERECO, FRASE_ENDERECO_EXATO, LARGURA_PROGRESSO, NOMES_ETAPAS, passoDoTopo, textoGuardado, tituloPassoTopo } from "./moldura.ts";
+import { FRASE_ENDERECO_EXATO, LARGURA_PROGRESSO, NOMES_ETAPAS, passoDoTopo, textoGuardado, tituloPassoTopo } from "./moldura.ts";
 import { TELAS_ASSISTENTE } from "../anuncio/assistente-telas.ts";
 import { AJUDA } from "../prototipos/cadastro/textos.ts";
 
@@ -42,10 +42,12 @@ test("textos da moldura: a barra do topo e o 'Guardado há' (segundos, minutos, 
 
 test("a frase nova do endereço no Passo 3, no protótipo e no assistente real (sem 'fechar contrato')", () => {
   assert.equal(FRASE_ENDERECO_EXATO, "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
-  // E1432: a ajuda do Passo 3 diz o que fazer; a regra (FRASE_ENDERECO_EXATO) fica na vista pública da etapa.
-  assert.equal(AJUDA_ENDERECO, "Digite o CEP ou o começo do endereço. A Viva preenche o resto para você.");
-  assert.equal(AJUDA[3], AJUDA_ENDERECO);
-  assert.equal(TELAS_ASSISTENTE[2].subtitulo, AJUDA_ENDERECO);
+  // Asserção alterada (Dúvida 10 do #4587, opção (a) do Gerente, 14/12): a ajuda do Passo 3 do protótipo é o porquê do E1436, o mesmo
+  // cabeçalho do assistente real (a AJUDA_ENDERECO do E1432 saiu); a frase provisória saiu do bloco do real, e a regra
+  // (FRASE_ENDERECO_EXATO) fica no aviso da etapa e na vista pública.
+  assert.equal(AJUDA[3], TELAS_ASSISTENTE[1].subtitulo);
+  assert.doesNotMatch(ler(NOVO), /endereco-exato-protegido/);
+  assert.notEqual(TELAS_ASSISTENTE[1].subtitulo, TELAS_ASSISTENTE[2].subtitulo);
   assert.doesNotMatch(AJUDA[3], /fechar contrato/);
 });
 
@@ -70,14 +72,17 @@ test("barra do topo: 'N de 10 · Nome', os 10 passos, âmbar onde falta (W-2), �
   const s = ler(TOPO);
   assert.match(s, /aria-label="Passos do cadastro"/);
   assert.match(s, /data-testid="v2-topo"/);
-  assert.match(s, /\{passoDoTopo\(p\.n, p\.passos\.length, atual\.nome\)\}/);
+  // Asserção alterada (E1436 fatia 1, 11/12): o real passa o texto "Etapa N de 10 · Nome" do mockup; o protótipo segue com passoDoTopo.
+  assert.match(s, /\{p\.texto \?\? passoDoTopo\(p\.n, p\.passos\.length, atual\.nome\)\}/);
   assert.match(s, /data-falta=\{falta \? "1" : undefined\}/);
   assert.match(s, /"aria-current": ehAtual \? \("step" as const\) : undefined/);
   assert.match(s, /border-amber-300 bg-amber-50 text-amber-900/);
   assert.match(s, /border-forest bg-forest text-white/);
   assert.match(s, /<CircleAlert\b/);
   assert.match(s, /<Check\b/);
-  assert.match(s, /mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8/, "a régua das capturas aprovadas");
+  // Asserção alterada (E1436 fatia 1, 12/12): a régua é a mesma; com o texto "Etapa N de 10 · Nome" o texto e as pílulas
+  // ficam em coluna (altura estável, a t646), e sem texto (protótipo) segue a linha que quebra.
+  assert.match(s, /"mx-auto flex max-w-6xl gap-3 px-4 py-3 sm:px-8", p\.texto \? "flex-col items-start gap-2" : "flex-wrap items-center"/, "a régua das capturas aprovadas");
 });
 
 test("rodapé: Voltar e 'Guardado' à esquerda, um só primário à direita, a barra do passo N/10, fixo na largura toda", () => {
@@ -89,7 +94,8 @@ test("rodapé: Voltar e 'Guardado' à esquerda, um só primário à direita, a b
   assert.match(s, /data-testid=\{ids\.guardado\}/);
   assert.equal((s.match(/data-testid=\{ids\.voltar\}/g) ?? []).length, 2, "o Voltar, link ou botão");
   assert.match(s, /mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8/);
-  assert.match(s, /aria-hidden className="h-32"/, "o espaçador reserva o lugar do rodapé");
+  // Asserção alterada (E1436 fatia 1, 11/12): com a faixa "Guardado automaticamente" o rodapé cresce.
+  assert.match(s, /aria-hidden className=\{p\.faixa \? "h-40" : "h-32"\}/, "o espaçador reserva o lugar do rodapé (e da faixa)");
   assert.doesNotMatch(s, /style=\{/);
 });
 
@@ -119,7 +125,9 @@ test("t2123: o assistente mostra o mesmo 'Faltam N itens · N%' do cartão de Me
   assert.match(previa, /data-testid="previa-pct">\s*\{p\.pronto\.pct\}%/);
   assert.match(previa, /import \{ textoFaltamItens \} from "@\/lib\/anuncio\/cartao-rascunho";/);
   assert.match(cartao, /const pend = comp \? pendenciasParaPublicar\(comp\) : null;/);
-  assert.match(cartao, /data-testid="cartao-faltam">\s*\{textoFaltamItens\(pend\.total\)\}/);
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o cartão de Meus imóveis nomeia o passo que falta, da mesma função
+  // (pendenciasParaPublicar); a prévia do assistente segue com a contagem. A percentagem continua a mesma nos dois.
+  assert.match(cartao, /data-testid="cartao-faltam">\s*\{textoPassoQueFalta\(pend\)\}/);
   assert.match(cartao, /data-testid="cartao-pct">\s*\{pend\.pct\}%/);
 });
 

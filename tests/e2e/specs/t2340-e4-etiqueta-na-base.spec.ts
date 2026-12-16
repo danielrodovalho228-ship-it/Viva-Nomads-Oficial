@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel, aprovarPelaCentral } from "../fixtures/laboratorio";
 
 /**
  * T2340 — a família E4 do 4425 (ORDEM-DUET-2076): a trava definitiva, executada na base. As travas E4/E4d/E4f/E4f3/E4f4/
@@ -69,6 +69,8 @@ test.describe("T2340 — E4 na base: a etiqueta de home office é a da qualifica
     await p.setViewportSize({ width: 1280, height: 900 });
     for (const id of [ids.a!, ids.b!]) {
       await publicarPeloEditor(p, id);
+      // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+      await aprovarPelaCentral(id);
       await expect.poll(() => statusDoImovel(id), { timeout: 30_000 }).toBe("active");
     }
     expect(await etiqueta(ids.a!), "A: os itens dizem home office, a qualificação diz não").toBe(false);

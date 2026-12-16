@@ -84,13 +84,19 @@ test("servidor: nada barra o envio novo; os portões de publicar e a prontidão 
   const f = src.slice(i, src.indexOf("\n}\n", i));
   assert.match(f, /return estadoDocumentos\(/);
   assert.doesNotMatch(f, /\.limit\(1\)/);
-  assert.match(src, /if \(!input\.asDraft && qualificacao\.status !== "approved"\)/);
-  assert.match(src, /if \(q\.status !== "approved"\)/);
+  // ASSERÇÃO ALTERADA (Central, fatia 1c): o anúncio novo vai à revisão com o documento aprovado ou em análise
+  // (documentoPermiteEnviar); o já publicado continua a exigir o aprovado; a Central só põe no ar com o aprovado (0397).
+  assert.match(src, /if \(!input\.asDraft && !documentoPermiteEnviar\(qualificacao\.status\)\)/);
+  assert.match(src, /if \(!documentoPermiteEnviar\(q\.status\)\)/);
+  assert.match(src, /if \(docDoImovel !== null && docDoImovel !== "approved" && antes\?\.status !== "draft"\)/);
   assert.match(ler("../anuncio/prontidao-servidor.ts"), /statusPorImovel\(/);
   // A decisão do admin só mexe nas linhas PENDENTES do arquivo decidido: o aprovado anterior nunca é tocado.
+  // ASSERÇÃO ALTERADA (Central, fatia 1c): a decisão passou para a função decidir_documento (0398), com o registo de
+  // acções; a mesma regra: só as linhas pendentes do arquivo decidido.
   const adm = ler("../data/documentos-admin.ts");
-  const d = adm.indexOf(".update(montarDecisaoDocumento(");
-  assert.match(adm.slice(d, d + 400), /\.eq\("document_path", alvo\.document_path as string\)\s*\n\s*\.eq\("document_status", "pending"\)/);
+  assert.match(adm, /\.rpc\("decidir_documento", \{/);
+  const fn = ler("../../../supabase/migrations/0398_decisao_documento_central.sql");
+  assert.match(fn, /and document_path = r\.document_path\s+and document_status = 'pending'/);
 });
 
 test("banco (0285): o portão de publicar e a compatibilidade usam o documento vigente", () => {

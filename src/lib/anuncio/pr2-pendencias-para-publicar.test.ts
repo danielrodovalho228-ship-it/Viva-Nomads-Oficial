@@ -97,14 +97,16 @@ test("A2 dez etapas, na ordem do assistente; cada item na etapa onde se resolve"
     assert.ok(pend.etapas[n - 1].faltam.includes(texto), `${item.key} na etapa ${n}`);
   }
   // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a frase diz quantas faltam e o mínimo.
-  assert.ok(pend.etapas[1].faltam.includes("Mais 8 fotos (mínimo 8)"), "as fotos no Passo 2");
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são o Passo 3.
+  assert.ok(pend.etapas[2].faltam.includes("Mais 8 fotos (mínimo 8)"), "as fotos no Passo 3");
 });
 
 test("A3 a primeira etapa com pendência (1..10), ou null quando nada falta", () => {
   assert.equal(pendenciasParaPublicar(prontidaoAnuncio(completo())).primeiraEtapa, null);
   assert.equal(pendenciasParaPublicar(prontidaoAnuncio(quaseVazio())).primeiraEtapa, 2);
-  assert.equal(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), preco: 0 })).primeiraEtapa, 8);
-  assert.equal(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), documento: "none" })).primeiraEtapa, 10);
+  // Asserção alterada (E1436 fatia 1, 11/12): preço é o Passo 6; o documento mora no Passo 9 (Documentos e confiança).
+  assert.equal(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), preco: 0 })).primeiraEtapa, 6);
+  assert.equal(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), documento: "none" })).primeiraEtapa, 9);
 });
 
 test("A4 uma fonte: a lista do Passo 10 sai de pendenciasParaPublicar", () => {
@@ -154,14 +156,15 @@ test("A7 o índice marca as etapas com pendência (a mesma lista)", () => {
 const PEDIDO_VAZIO = { ownershipType: null, availableFrom: null, utilitiesMode: null, utilitiesEstimate: null };
 const PEDIDO_CHEIO = { ownershipType: "own", availableFrom: "2026-12-05", utilitiesMode: "real", utilitiesEstimate: null };
 
-test("F1 com as respostas, a função julga-as e põe cada falta na sua etapa (consumo 8, disponibilidade 9, operação 10)", () => {
+test("F1 com as respostas, a função julga-as e põe cada falta na sua etapa (consumo 6, disponibilidade 7, operação 9 — E1436)", () => {
   const pend = pendenciasParaPublicar({ fatos: completo(), respostas: { jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null } });
   assert.deepEqual(pend.respostas, ["operacao", "disponibilidade", "consumo"]);
-  assert.ok(pend.etapas[7].faltam.some((t) => t.startsWith(N.ROTULO_FALTA_CONSUMO)), "consumo no Passo 8");
-  assert.ok(pend.etapas[8].faltam.some((t) => t.startsWith(N.ROTULO_FALTA_DISPONIBILIDADE)), "disponibilidade no Passo 9");
-  assert.ok(pend.etapas[9].faltam.some((t) => t.startsWith(N.ROTULO_FALTA_OPERACAO)), "operação no Passo 10");
+  // Asserção alterada (E1436 fatia 1, 11/12): consumo no preço (6), disponibilidade (7), quem opera em Documentos (9).
+  assert.ok(pend.etapas[5].faltam.some((t) => t.startsWith(N.ROTULO_FALTA_CONSUMO)), "consumo no Passo 6");
+  assert.ok(pend.etapas[6].faltam.some((t) => t.startsWith(N.ROTULO_FALTA_DISPONIBILIDADE)), "disponibilidade no Passo 7");
+  assert.ok(pend.etapas[8].faltam.some((t) => t.startsWith(N.ROTULO_FALTA_OPERACAO)), "operação no Passo 9");
   assert.equal(pend.podePublicar, false);
-  assert.equal(pend.primeiraEtapa, 8);
+  assert.equal(pend.primeiraEtapa, 6);
   const cheio = pendenciasParaPublicar({ fatos: completo(), respostas: { jaPublicado: false, pedido: PEDIDO_CHEIO, rascunho: null } });
   assert.deepEqual(cheio.respostas, []);
   assert.equal(cheio.podePublicar, true);
@@ -270,7 +273,10 @@ test("C2 título ou 'Rascunho sem título'; capa ou 'Sem fotos ainda'", () => {
   assert.equal(tituloDoCartao(" Apto "), "Apto");
   assert.equal(SEM_FOTOS_AINDA, "Sem fotos ainda");
   const f = ler(MEUS);
-  assert.match(f, /tituloDoCartao\(p\.title\)/);
+  // Asserção alterada (E1425, decisões do Gerente de 14/12/2026: a mesma etiqueta do rascunho sem título em todo o lado): o
+  // cartão usa tituloNaLista(p) — o rascunho sem título diz "Rascunho sem título, criado em dd/mm/aaaa"; o vazio sem data e o
+  // anúncio fora de rascunho seguem tituloDoCartao (as asserções acima). Antes: tituloDoCartao(p.title).
+  assert.match(f, /tituloNaLista\(p\)/);
   assert.match(f, /data-testid="cartao-sem-fotos"[^>]*>\s*\{SEM_FOTOS_AINDA\}/);
   assert.doesNotMatch(f, /PhotoPlaceholder/, "sem o ícone num quadrado");
 });
@@ -278,7 +284,9 @@ test("C2 título ou 'Rascunho sem título'; capa ou 'Sem fotos ainda'", () => {
 test("C3 contagem e percentagem da mesma função (Meus imóveis)", () => {
   const f = ler(MEUS);
   assert.match(f, /const pend = comp \? pendenciasParaPublicar\(comp\) : null;/);
-  assert.match(f, /textoFaltamItens\(pend\.total\)/);
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o texto do cartão nomeia o passo que falta (textoPassoQueFalta), da
+  // mesma função única; a percentagem e a barra seguem da mesma leitura.
+  assert.match(f, /textoPassoQueFalta\(pend\)/);
   assert.match(f, /escalaDaBarra\(pend\.pct\)/);
   assert.doesNotMatch(f, /comp\.pct|comp\.faltam/, "nada de contar por outro caminho");
 });
@@ -305,7 +313,8 @@ test("C5 sem zeros como dados: preço 0 esconde o bloco; quartos/banheiros 0 esc
 test("C6 'Continuar editando' vai à 1.ª etapa com pendência (mecanismo da etapa na URL)", () => {
   const p = prontidaoAnuncio({ ...completo(), preco: 0 });
   const pend = pendenciasParaPublicar(p);
-  assert.equal(hrefContinuarRascunho(pend, "abc"), "/dashboard/imoveis/novo?draft=abc&etapa=7");
+  // Asserção alterada (E1436 fatia 1, 11/12): o preço é a posição 5 na ordem do E1436.
+  assert.equal(hrefContinuarRascunho(pend, "abc"), "/dashboard/imoveis/novo?draft=abc&etapa=5");
   assert.equal(hrefContinuarRascunho(pendenciasParaPublicar(prontidaoAnuncio(quaseVazio())), "abc"), "/dashboard/imoveis/novo?draft=abc&etapa=1");
   assert.equal(hrefContinuarRascunho(pendenciasParaPublicar(prontidaoAnuncio(completo())), "abc"), "/dashboard/imoveis/novo?draft=abc&etapa=9");
   const f = ler(MEUS);

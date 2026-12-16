@@ -7,7 +7,7 @@
 export const ROTULO_CHAVES = "Data da entrega das chaves";
 export const AJUDA_CHAVES = "Opcional. Aparece no termo de devolução da caução.";
 export const ERRO_DATA_CHAVES = "Escolha uma data válida, até hoje.";
-export const ERRO_SAIDA_NAO_ABERTA = "Registre primeiro um item na conferência de saída; depois, a data das chaves.";
+export const ERRO_SAIDA_NAO_ABERTA = "Registre primeiro um item na vistoria de saída; depois, a data das chaves.";
 
 /** Os estados do contrato em que a data se pode registar: a saída (ativo) e o acerto. */
 export const STATUS_DAS_CHAVES = ["ativo", "encerrado_em_acerto"] as const;

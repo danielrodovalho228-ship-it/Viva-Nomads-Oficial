@@ -5,12 +5,14 @@ import { MapPin, Maximize2, X } from "lucide-react";
 import type { ProximityCategory, Property } from "@/lib/types";
 import type { MapMarker } from "@/components/property-map";
 import { PropertyMap } from "@/components/property-map-lazy";
-import { ROTULO_CATEGORIA, categoriasPresentes, proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
-import { ICONE_CATEGORIA } from "@/components/property/icone-categoria";
+import { ROTULO_CATEGORIA, categoriasPresentes, fraseDoRaio, proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
+import { PertoCategorias } from "@/components/property/perto-categorias";
+import { MotivoDoPerto } from "@/components/property/motivo-do-perto";
+import { useMotivosEstadia } from "@/components/property/use-motivos-estadia";
 import { ServicosPorPerto } from "@/components/property/servicos-por-perto";
 import { TempoAte } from "@/components/property/tempo-ate";
 import { mapaSemBase } from "@/lib/mapa-base";
-import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
+import { MapaZona, LEGENDA_ZONA } from "@/components/property/mapa-zona";
 
 
 /**
@@ -31,6 +33,10 @@ export function LocationNearby({ property }: { property: Property }) {
   const MAX_POIS_PUBLICOS = 4;
   // PERTO-B: FONTE ÚNICA — a lista visível (texto calculado, até 3 por categoria); os chips leem a mesma.
   const todosProximities = proximidadesVisiveis(proximidadesDoImovel(property));
+  // O teto vale para TODOS (cura do D1 da Pista 3, #4666): os 4 públicos saem da lista visível antes de qualquer
+  // motivo. O motivo de quem vê só reordena DENTRO deles (no PertoCategorias): trocar o motivo nunca revela um lugar
+  // que o anúncio esconde até o aceite.
+  const motivo = useMotivosEstadia();
   const proximities = todosProximities.slice(0, MAX_POIS_PUBLICOS);
   const ocultos = todosProximities.length - proximities.length;
   const hasProximities = proximities.length > 0;
@@ -39,7 +45,7 @@ export function LocationNearby({ property }: { property: Property }) {
   // E1434 (Tela 3): o filtro por categoria; null = "Tudo".
   const [filtro, setFiltro] = useState<ProximityCategory | null>(null);
   const categorias = categoriasPresentes(proximities);
-  const mostradas = filtro && categorias.includes(filtro) ? [filtro] : categorias;
+  const filtradas = filtro && categorias.includes(filtro) ? proximities.filter((p) => p.categoria === filtro) : proximities;
   const semBase = mapaSemBase();
   useEffect(() => {
     if (!cheio) return;
@@ -59,25 +65,33 @@ export function LocationNearby({ property }: { property: Property }) {
         Localização
       </h2>
 
-      <div className="relative mt-4">
-        <PropertyMap
-          className="aspect-[16/9] w-full"
-          center={{ lat: property.lat, lng: property.lng }}
-          markers={[marker]}
-          approximate
-        />
-        {/* Varredura 01/11: sem base de mapa o aviso do E419 cobre o quadro — "Ampliar mapa" ficava por baixo, sem uso. */}
-        {!semBase && (
-          <button
-            type="button"
-            onClick={() => setCheio(true)}
-            data-testid="ampliar-mapa"
-            className="absolute right-3 top-3 z-[5] inline-flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-xs font-semibold text-ink hover:bg-white"
-          >
-            <Maximize2 className="h-3.5 w-3.5" /> Ampliar mapa
-          </button>
-        )}
-      </div>
+      {/* E1454 fatia 1: o mapa da ZONA (mockup aprovado). Sem base de mapa, o desenho da zona com o círculo tracejado entra
+          no lugar do aviso de erro; com base, o mapa real com a área aproximada e a mesma legenda por baixo. */}
+      {semBase ? (
+        <MapaZona bairro={property.neighborhood} />
+      ) : (
+        <figure className="mt-4" data-testid="mapa-zona-real">
+          <div className="relative">
+            <PropertyMap
+              className="aspect-[16/9] w-full"
+              center={{ lat: property.lat, lng: property.lng }}
+              markers={[marker]}
+              approximate
+            />
+            <button
+              type="button"
+              onClick={() => setCheio(true)}
+              data-testid="ampliar-mapa"
+              className="absolute right-3 top-3 z-[5] inline-flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-xs font-semibold text-ink hover:bg-white"
+            >
+              <Maximize2 className="h-3.5 w-3.5" /> Ampliar mapa
+            </button>
+          </div>
+          <figcaption className="mt-2 text-xs text-muted" data-testid="mapa-zona-legenda">
+            {LEGENDA_ZONA}
+          </figcaption>
+        </figure>
+      )}
       {cheio && (
         <div
           role="dialog"
@@ -120,12 +134,16 @@ export function LocationNearby({ property }: { property: Property }) {
 
       {hasProximities && (
         <>
-          {/* E1434 (mockup aprovado em 11/12/2026, Tela 3): a nota, os filtros e as categorias do mockup. */}
+          {/* E1434 (mockup aprovado em 11/12/2026, Tela 3): a nota, os filtros e a frase das distâncias. */}
           <div className="mt-6 rounded-xl border border-sage-200 bg-sage-100 px-4 py-3" data-testid="perto-nota">
             <p className="text-sm text-forest">
-              <strong>O que há perto.</strong> Quem fica de 30 a 180 dias vive o bairro. Estas são as referências a até 2 km do imóvel.
+              <strong>O que há perto.</strong> Quem fica de 30 a 180 dias vive o bairro. {fraseDoRaio(proximities)}
             </p>
           </div>
+          {/* E1454 fatia 3: a linha do motivo (tocar para trocar); a troca reordena o bloco na hora. */}
+          {motivo.pronto && (
+            <MotivoDoPerto motivos={motivo.motivos} saudeConsentida={motivo.saudeConsentida} logado={motivo.logado} onGuardar={motivo.guardar} />
+          )}
           {categorias.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoria" data-testid="perto-filtros">
               {[null, ...categorias].map((c) => {
@@ -145,31 +163,9 @@ export function LocationNearby({ property }: { property: Property }) {
               })}
             </div>
           )}
-          <div className="mt-3 grid gap-4 sm:grid-cols-2" data-testid="perto-categorias">
-            {mostradas.map((c) => {
-              const Icon = ICONE_CATEGORIA[c];
-              return (
-                <section key={c} aria-label={ROTULO_CATEGORIA[c]} data-testid={`perto-cat-${c}`}>
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    <Icon className={CLASSE_ICONE_LISTA} strokeWidth={TRACO_ICONE_LISTA} aria-hidden />
-                    {ROTULO_CATEGORIA[c]}
-                  </h4>
-                  <ul className="mt-2 divide-y divide-line rounded-xl border border-sage-200">
-                    {proximities
-                      .filter((p) => p.categoria === c)
-                      .map((p) => (
-                        <li key={`${p.categoria}-${p.nome}`} className="flex items-baseline justify-between gap-3 px-4 py-3">
-                          <span className="min-w-0 text-sm font-medium text-ink">{p.nome}</span>
-                          <span className="shrink-0 text-xs text-muted" data-testid="proximidade-texto">
-                            {p.texto}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+          {/* PERTO-A (agrupado por categoria), E1454 fatia 2 (seis linhas à vista, o resto no botão) e fatia 3 (por motivo),
+              sobre a lista do filtro do E1434. */}
+          <PertoCategorias itens={filtradas} motivos={motivo.motivos} />
           <p className="mt-2 text-xs text-muted" data-testid="perto-distancias">
             Distâncias medidas a partir do endereço do imóvel, conferidas pelo proprietário.
           </p>

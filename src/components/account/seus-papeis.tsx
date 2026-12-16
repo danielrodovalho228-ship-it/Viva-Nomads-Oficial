@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { CheckCircle2, Circle } from "lucide-react";
 import { meusPapeis } from "@/lib/data/papeis-actions";
 import { ROTULO_PAPEL, type PapelDaConta } from "@/lib/onboarding/ativacao";
 import { useAuthStore } from "@/lib/store";
@@ -65,7 +65,8 @@ export function SeusPapeis({ dentroDoBloco = false }: { dentroDoBloco?: boolean 
             data-em-uso={!admin && emUso === p.papel ? "1" : "0"}
           >
             <span className="flex min-w-0 items-start gap-2">
-              {p.ativo ? <Check className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden /> : <span className="mt-1 h-4 w-4 shrink-0" aria-hidden />}
+              {/* E1496: o mesmo par de ícones de estado do conjunto (papel que você tem / ainda não tem). */}
+              {p.ativo ? <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden /> : <Circle className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />}
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-ink">{ROTULO_PAPEL[p.papel]}</span>
                 <span className="block text-sm text-muted">{p.estado}</span>

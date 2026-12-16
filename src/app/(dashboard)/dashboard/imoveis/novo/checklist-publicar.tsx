@@ -30,7 +30,7 @@ export function ChecklistPublicar({
             {c.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-forest" aria-hidden /> : <XCircle className="h-4 w-4 shrink-0 text-red-500" aria-hidden />}
             <span className={cn("min-w-0", c.ok ? "text-ink" : "text-muted")}>
               {c.label}
-              {!c.ok && c.detalhe && <span className="text-xs"> ({c.detalhe})</span>}
+              {(!c.ok || c.emAnalise) && c.detalhe && <span className="text-xs"> ({c.detalhe})</span>}
               <span className="sr-only">{c.ok ? " — feito" : " — falta"}</span>
             </span>
           </span>

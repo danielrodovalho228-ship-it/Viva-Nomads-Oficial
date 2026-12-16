@@ -14,6 +14,7 @@ import type {
   DadosDecisoes,
   OfertaPedidoParaDecisao,
   PedidosCompativeisParaDecisao,
+  PortaDoPedidoParaDecisao,
   VisitaParaDecisao,
 } from "@/lib/painel/decisoes";
 import { itensFaltantes } from "@/lib/conforto/regras";
@@ -21,6 +22,8 @@ import { CHAVE_RUIDO_CONFERENCIA, ehChaveNivel } from "@/config/niveis";
 import { entradaDoNivel } from "@/lib/niveis/servidor";
 import { quedaPorPendencia } from "@/lib/niveis/exibicao";
 import { pedidosNovosCompativeis } from "@/lib/data/pedidos-actions";
+import { situacaoDoInquilino } from "@/lib/data/pedidos-compat";
+import { lerChaveSms } from "@/lib/data/chave-sms";
 
 /**
  * Dados das decisões da Visão geral (Prompt 42, item 1) que a página ainda não lia — numa sessão só, em paralelo, só
@@ -46,12 +49,14 @@ export interface DadosDecisoesDoServidor {
   pedidosCompativeis: PedidosCompativeisParaDecisao;
   /** E1391 (D2): as ofertas recebidas nos pedidos do morador. */
   ofertasPedido: OfertaPedidoParaDecisao[];
+  /** E1501: a porta do pedido de moradia ativo do morador (null: sem pedido no ar ou sem servidor). */
+  portaDoPedido: PortaDoPedidoParaDecisao | null;
 }
 
 export const VAZIO: DadosDecisoesDoServidor = {
   contratosDono: [], contratosMorador: [], visitasDono: [], visitasMorador: [], manutencoes: [], candidaturas: [],
   confortoPrazos: [], pendenciasDono: [], pendenciasMorador: [], fotosNivelRecusadas: [], quedasNivel: [],
-  pedidosCompativeis: { total: 0, recentes: [] }, ofertasPedido: [],
+  pedidosCompativeis: { total: 0, recentes: [] }, ofertasPedido: [], portaDoPedido: null,
 };
 
 type LinhaPendencia = { id: string; contrato_id: string; chave: string; status: string; prazo_ate: string; corrigida_em: string | null; confirmada_em: string | null; properties: Titulo };
@@ -109,7 +114,7 @@ export async function dadosDasDecisoes(opcoes: { exigir?: boolean } = {}): Promi
     const admin = createAdminClient();
     const nada = Promise.resolve({ data: [] as unknown[] });
 
-    const [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas, pedidosCompativeis] = await Promise.all([
+    const [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas, pedidosCompativeis, porta] = await Promise.all([
       // Contratos dos imóveis do dono (a RLS deixa as partes lerem) — só os vigentes podem esperar assinatura.
       supabase
         .from("contratos")
@@ -149,10 +154,12 @@ export async function dadosDasDecisoes(opcoes: { exigir?: boolean } = {}): Promi
         .limit(50),
       // E1391 (D1): a regra do sino do dono (avisado, ativo, sem resposta dele, não ignorado).
       pedidosNovosCompativeis({ exigir: opcoes.exigir }),
+      // E1501: a porta do pedido ativo, pela mesma fonte de avisarCompativeisDoPedido.
+      admin ? portaDoPedidoAtivo(admin, user.id) : Promise.resolve({ porta: null, error: null }),
     ]);
     // Com `exigir`, uma consulta que falhou é erro, não lista vazia.
     if (opcoes.exigir) {
-      const falhou = [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas].some((r) => !!(r as { error?: unknown } | null)?.error);
+      const falhou = [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas, porta].some((r) => !!(r as { error?: unknown } | null)?.error);
       if (falhou) throw new Error("Não foi possível ler as decisões agora.");
     }
     // Declarações dos imóveis com prazo de adequação (consulta à parte: as duas tabelas só se ligam pelo imóvel).
@@ -169,6 +176,7 @@ export async function dadosDasDecisoes(opcoes: { exigir?: boolean } = {}): Promi
     return {
       quedasNivel,
       pedidosCompativeis,
+      portaDoPedido: porta.porta,
       ofertasPedido: ((ofertas.data ?? []) as unknown as { id: string; status: string; properties: Titulo }[]).map((o) => ({
         id: o.id,
         imovel: titulo(o.properties) || null,
@@ -215,6 +223,28 @@ export async function dadosDasDecisoes(opcoes: { exigir?: boolean } = {}): Promi
     if (opcoes.exigir) throw e;
     return VAZIO;
   }
+}
+
+/**
+ * E1501: o pedido de moradia no ar do morador (o mesmo recorte do mural: ativo e não expirado) e os fatos da porta —
+ * situacaoDoInquilino e lerChaveSms, as fontes de avisarCompativeisDoPedido. Sem pedido no ar: porta null.
+ */
+async function portaDoPedidoAtivo(
+  admin: NonNullable<ReturnType<typeof createAdminClient>>,
+  userId: string,
+): Promise<{ porta: PortaDoPedidoParaDecisao | null; error: unknown }> {
+  const { data, error } = await admin
+    .from("pedidos_moradia")
+    .select("id, criado_em")
+    .eq("inquilino_id", userId)
+    .eq("status", "ativo")
+    .gt("expira_em", new Date().toISOString())
+    .order("criado_em", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return { porta: null, error };
+  const [situacao, sms] = await Promise.all([situacaoDoInquilino(admin, userId), lerChaveSms()]);
+  return { porta: { pedidoId: data.id as string, criadoEm: (data.criado_em as string | null) ?? null, situacao, sms }, error: null };
 }
 
 /**

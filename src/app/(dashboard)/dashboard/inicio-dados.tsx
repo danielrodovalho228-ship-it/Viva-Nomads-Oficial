@@ -8,6 +8,7 @@ import { listarPropostas } from "@/lib/data/propostas-actions";
 import { listMinhasCandidaturas } from "@/lib/data/leads-actions";
 import { estadiasDaHome } from "@/lib/data/estadia";
 import { getLatestDraft } from "@/lib/data/actions";
+import { nomeDoRascunho } from "@/lib/anuncio/cartao-rascunho";
 import { dadosDasDecisoes, VAZIO as DECISOES_VAZIAS } from "@/lib/data/painel-decisoes";
 import { decisoesDoMorador, decisoesDoProprietario, type EstadiaParaDecisao } from "@/lib/painel/decisoes";
 import { checklistAnuncio, hrefRetomarRascunho } from "@/lib/anuncio/prontidao";
@@ -37,6 +38,8 @@ import { lerCartaoDoDinheiro } from "@/lib/data/dinheiro-dono";
 import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
 import { lerProximos30Dias } from "@/lib/data/proximos-30-dias";
 import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
+import { lerPendenciasDoDono } from "@/lib/data/pendencias-dono";
+import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 
 /**
  * Datas das candidaturas recebidas nos últimos 60 dias (30 atuais + 30 de
@@ -165,7 +168,7 @@ export async function InicioDados() {
   ]);
   // E503: o que depende só do 1º lote sai num 2º lote, junto — antes eram quatro esperas em série (conta pausada e capa,
   // parceria, fatos da conta, agenda), e o esqueleto do painel ficava na tela a soma delas a cada volta ao Início.
-  const [[pausadaEm, capaRascunho], parceriaLida, fatos, agendaHoje, dinheiro, proximos] = await Promise.all([
+  const [[pausadaEm, capaRascunho], parceriaLida, fatos, agendaHoje, dinheiro, proximos, pendencias] = await Promise.all([
     Promise.all([ou("conta", contaPausadaEm(), null), comLimite(capaDoRascunho(draft?.id ?? null, draft?.data ?? null), LIMITE_LEITURA_INICIO_MS).catch(() => null)]),
     // E576: parceria aprovada e página ainda não ativada → aviso no Início com o caminho para ativar.
     comLimite(minhaParceria(), LIMITE_LEITURA_INICIO_MS).catch(() => null),
@@ -177,6 +180,9 @@ export async function InicioDados() {
     imoveisDono.length ? comLimite(lerCartaoDoDinheiro(agora), LIMITE_LEITURA_INICIO_MS).catch((): CartaoDoDinheiro => ({ estado: "sem_leitura" })) : Promise.resolve(null),
     // E1425 (fatia 2): os próximos 30 dias, só para quem tem imóvel. A falha vira "sem leitura", nunca "nada marcado".
     imoveisDono.length ? comLimite(lerProximos30Dias(agora), LIMITE_LEITURA_INICIO_MS).catch((): ProximosDoDono => ({ estado: "sem_leitura" })) : Promise.resolve(null),
+    // E1425 (fatia 3): as pendências do dono (documento em análise, mensagens por responder, anúncio pausado), com as
+    // conversas ATIVAS já lidas acima. A falha vira "sem leitura", nunca "nada pendente".
+    imoveisDono.length ? comLimite(lerPendenciasDoDono(conversas ? separarAdiadas(conversas).ativas : null), LIMITE_LEITURA_INICIO_MS).catch((): PendenciasDoDono => ({ estado: "sem_leitura" })) : Promise.resolve(null),
   ]);
   const rascunho = rascunhoDoDraft(draft);
   const parceria = situacaoParceiro(parceriaLida);
@@ -201,7 +207,7 @@ export async function InicioDados() {
       quedasNivel: dados.quedasNivel,
       // E1391 (D1): o pedido compatível à espera do dono.
       pedidosCompativeis: dados.pedidosCompativeis,
-      rascunho: draft ? { id: draft.id, titulo: draft.title, prontidao: draft.prontidao } : null,
+      rascunho: draft ? { id: draft.id, titulo: nomeDoRascunho(draft.title, draft.criadoEm), prontidao: draft.prontidao } : null,
     },
     agora,
   );
@@ -214,6 +220,7 @@ export async function InicioDados() {
       pendenciasMorador: dados.pendenciasMorador,
       // E1391 (D2): a oferta recebida no pedido, à espera de aceite ou recusa.
       ofertasPedido: dados.ofertasPedido,
+      portaDoPedido: dados.portaDoPedido,
     },
     agora,
   );
@@ -233,8 +240,9 @@ export async function InicioDados() {
             foto: capaRascunho,
             // E507: o mesmo destino de retomada de Meus imóveis.
             retomar: hrefRetomarRascunho(draft?.prontidao, rascunho.id),
-            // E567: o nome do rascunho junto do "% pronto" — o percentual é DESTE anúncio em andamento.
-            nome: draft?.title ?? null,
+            // E567: o nome do rascunho junto do "% pronto" — o percentual é DESTE anúncio em andamento. E1425: o nome pela
+            // regra única (sem título → "Rascunho sem título, criado em dd/mm/aaaa").
+            nome: draft ? nomeDoRascunho(draft.title, draft.criadoEm) : null,
           }
         : null,
       decisoes: decisoesDono,
@@ -248,6 +256,7 @@ export async function InicioDados() {
     hoje,
     dinheiro,
     proximos,
+    pendencias,
   };
 
   return (

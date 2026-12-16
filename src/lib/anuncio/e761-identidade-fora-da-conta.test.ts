@@ -36,7 +36,8 @@ test("E761: a linha da seção Sua identidade diz 'não impede a publicação' e
 test("E761: a Revisão passa o estado da identidade para a conta", () => {
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): sem a linha da conta, a Revisão diz o mesmo no bloco da identidade —
   // a situação e, sempre, a frase de que é opcional e não impede a publicação; a identidade não entra na lista.
-  const t = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx", "utf8");
+  // Asserção alterada (E1436 fatia 1, 11/12): o bloco da identidade mora na etapa Documentos e confiança (Passo 9).
+  const t = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/etapa-documentos.tsx", "utf8");
   assert.match(t, /texto: IDENTIDADE_OPCIONAL,/);
   assert.match(IDENTIDADE_OPCIONAL, /não impede a publicação/);
   assert.doesNotMatch(readFileSync("src/lib/anuncio/pendencias-para-publicar.ts", "utf8"), /identidade/i);

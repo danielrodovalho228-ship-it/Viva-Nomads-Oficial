@@ -19,7 +19,10 @@ const { CascaConta } = await import("./casca-conta.tsx");
 
 test("E972: a casca real segue com os testids, o landmark e o H1", () => {
   const html = renderToStaticMarkup(h(CascaConta, { ativo: "dados", children: null }));
-  assert.match(html, /data-testid="conta-menu-lateral"/);
+  // Asserção alterada (cura da casca da Conta, SEQ-1): a barra lateral saiu da casca (estacionada em nav-lateral-conta.tsx);
+  // a casca real continua com o landmark (data-conta-casca), o H1 e o cabeçalho com testid, e não traz a lateral.
+  assert.doesNotMatch(html, /data-testid="conta-menu-lateral"|aria-label="Conta"/);
+  assert.match(html, /data-testid="conta-cabecalho"/);
   assert.match(html, /\sdata-conta-casca="/);
   assert.match(html, /<h1[^>]*data-testid="conta-h1"/);
   assert.doesNotMatch(html, /\sinert|aria-hidden="true"[^>]*data-conta/);

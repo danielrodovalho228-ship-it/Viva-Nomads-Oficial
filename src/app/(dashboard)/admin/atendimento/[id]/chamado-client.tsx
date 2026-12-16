@@ -1,5 +1,6 @@
 "use client";
 
+import { ROTULO_RESOLVER_CONVERSA, TEXTO_FALE_NOTA } from "@/lib/central/fale-com-a-viva";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { AnularRegistroCentral } from "./anular-registro-central";
 import { DecidirDevolucaoCentral, type DevolucaoNoChamado } from "./decidir-devolucao-central";
@@ -535,7 +536,7 @@ export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = fal
               )}
               {c.status !== "resolvido" && c.status !== "encerrado" && (
                 <Button size="sm" className="col-span-2" disabled={ocupado} onClick={() => agir(() => alterarChamado(c.id, { status: "resolvido" }))}>
-                  Marcar como resolvido
+                  {ROTULO_RESOLVER_CONVERSA}
                 </Button>
               )}
               {c.status !== "encerrado" && (
@@ -554,6 +555,9 @@ export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = fal
             </div>
             </>
             )}
+            <p data-testid="fale-central-nota" className="mt-4 text-[13px] leading-relaxed text-muted">
+              {TEXTO_FALE_NOTA}
+            </p>
           </Panel>
         </aside>
 

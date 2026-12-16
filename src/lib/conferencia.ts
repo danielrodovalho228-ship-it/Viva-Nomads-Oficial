@@ -1,5 +1,5 @@
 /*
-  Conferência de entrada e de saída (ordem 404cd213, item 1) — regras puras, sem banco.
+  Vistoria de entrada e de saída (ordem 404cd213, item 1) — regras puras, sem banco.
   As duas partes (proprietário e inquilino) registram cômodos, itens e fotos; cada uma
   confirma ou contesta uma vez. Os itens de cada parte congelam quando ela responde; tudo
   congela quando as duas respondem. Confirmar = responder ao registro da OUTRA parte (Prompt 35B, Opção B):
@@ -114,8 +114,8 @@ export function prazoACongelar(tipo: TipoConferencia, datas: EntradaDoContrato |
 export function textoConferenciaVazia(o: { tipo: TipoConferencia; parte: ParteConferencia | null; travada: boolean }): string {
   const qual = o.tipo === "entrada" ? "de entrada" : "de saída";
   // Travada (as duas partes responderam, ou quem lê já respondeu): não há mais o que registrar desta vez.
-  if (o.travada) return `Nenhum cômodo foi registrado nesta conferência ${qual}.`;
-  if (!o.parte) return `Nenhum cômodo registrado ainda na conferência ${qual}.`;
+  if (o.travada) return `Nenhum cômodo foi registrado nesta vistoria ${qual}.`;
+  if (!o.parte) return `Nenhum cômodo registrado ainda na vistoria ${qual}.`;
   return `Ninguém registrou cômodos ainda. Registre abaixo o estado de cada cômodo, com foto, em "Adicionar item": a outra parte confere e confirma ou contesta.`;
 }
 
@@ -212,7 +212,7 @@ export function decidirResposta(p: {
   /** Entrada com a janela de 48 h fechada: dá para responder mesmo que a outra parte não tenha registrado (e sem itens próprios). */
   janelaEncerrada?: boolean;
 }): Decisao {
-  if (p.respostas.some((r) => r.parte === p.parte)) return { ok: false, erro: "Você já respondeu esta conferência e ela não pode mais ser alterada." };
+  if (p.respostas.some((r) => r.parte === p.parte)) return { ok: false, erro: "Você já respondeu esta vistoria e ela não pode mais ser alterada." };
   // Opção B (Prompt 35B, F1): os itens próprios são opcionais; só a outra parte precisa ter registrado (ou o prazo acabou).
   if (!podeResponder(p)) return { ok: false, erro: ERRO_ANTES_DA_OUTRA_PARTE };
   const motivo = p.motivo.trim();
@@ -222,6 +222,69 @@ export function decidirResposta(p: {
     return { ok: true, motivo };
   }
   return { ok: true, motivo: null };
+}
+
+/* ---- Check-in, tela 5: a resposta item a item (decisão do coordenador de 15/12, (A); migração 0421) ---- */
+
+/**
+ * O regime da conferência: 'opcao_b' (Prompt 35B, as de antes: cada parte confirma ou contesta o registro todo, uma vez)
+ * ou 'item_a_item' (tela 5: o lado confirmador responde a cada item). A coluna conferencias.regime manda e não muda; a
+ * linha sem ela (lida antes da 0421) é da Opção B.
+ */
+export type RegimeConferencia = "opcao_b" | "item_a_item";
+export function regimeDaConferencia(c: { regime?: string | null }): RegimeConferencia {
+  return c.regime === "item_a_item" ? "item_a_item" : "opcao_b";
+}
+
+/** Quem registra os itens: na entrada, o morador; na saída, o proprietário. */
+export function ladoQueCaptura(tipo: TipoConferencia): ParteConferencia {
+  return tipo === "entrada" ? "inquilino" : "proprietario";
+}
+
+/** Quem confere os itens: a outra parte (entrada: o proprietário; saída: o morador). */
+export function ladoQueConfirma(tipo: TipoConferencia): ParteConferencia {
+  return outraParte(ladoQueCaptura(tipo));
+}
+
+export type DecisaoItem = "confere" | "contesta";
+
+/** A resposta já dada a um item (conferencia_item_respostas). */
+export interface RespostaItem {
+  itemId: string;
+  parte?: ParteConferencia;
+  decisao?: DecisaoItem;
+}
+
+export type DecisaoDoItem = { ok: true; motivo: string | null; fotoPath: string | null } | { ok: false; erro: string };
+
+/**
+ * A resposta a um item, pelas regras do banco (0421): só na conferência item a item; só o lado confirmador; só a item do
+ * lado que captura; uma vez por item; dentro do prazo vigente (janelaEncerrada, a mesma janela de 48 h de sempre).
+ * "Confere" não leva motivo nem foto; "Contesta" leva motivo (até MOTIVO_MAX) e foto opcional.
+ */
+export function decidirRespostaItem(p: {
+  regime: RegimeConferencia;
+  tipo: TipoConferencia;
+  parte: ParteConferencia;
+  item: { id: string; parte: ParteConferencia };
+  respostasItem: RespostaItem[];
+  decisao: DecisaoItem;
+  motivo: string;
+  fotoPath: string | null;
+  janelaEncerrada: boolean;
+}): DecisaoDoItem {
+  if (p.regime !== "item_a_item") return { ok: false, erro: "Esta vistoria não é respondida item a item." };
+  const confirma = ladoQueConfirma(p.tipo);
+  if (p.parte !== confirma) return { ok: false, erro: `Quem confere os itens desta vistoria é o ${confirma === "proprietario" ? "proprietário" : "inquilino"}.` };
+  if (p.item.parte !== ladoQueCaptura(p.tipo)) return { ok: false, erro: "Só se responde a item registrado pela outra parte." };
+  if (p.respostasItem.some((r) => r.itemId === p.item.id)) return { ok: false, erro: "Você já respondeu este item e ele não pode mais ser alterado." };
+  if (p.janelaEncerrada) return { ok: false, erro: "O prazo desta vistoria encerrou." };
+  if (p.decisao === "confere") return { ok: true, motivo: null, fotoPath: null };
+  const motivo = p.motivo.trim();
+  if (!motivo) return { ok: false, erro: "Conte o motivo da contestação." };
+  if (motivo.length > MOTIVO_MAX) return { ok: false, erro: `O motivo deve ter até ${MOTIVO_MAX} caracteres.` };
+  if (p.fotoPath !== null && (!CAMINHO_FOTO.test(p.fotoPath) || p.fotoPath.includes(".."))) return { ok: false, erro: "Foto inválida." };
+  return { ok: true, motivo, fotoPath: p.fotoPath };
 }
 
 export type ValidacaoItem = { ok: true } | { ok: false; erro: string };
@@ -312,6 +375,8 @@ export type ItemTela = {
   criadoEm: string;
   /** Prompt 38: o dono marca na conferência de SAÍDA; vira o pedido de manutenção quando ela fecha. */
   precisaReparo?: boolean;
+  /** Check-in, tela 3: o estado do item (conferencia_itens.estado, 0414); nulo nos itens antigos. */
+  estado?: string | null;
 };
 
 /**

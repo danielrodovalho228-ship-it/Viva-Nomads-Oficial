@@ -6,7 +6,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenh
     E459: "Início" leva ao topo do painel do PARCEIRO (/dashboard/parceiro#inicio), não ao início do dono (/dashboard).
     E460: a aba acesa é a da área atual — no topo de /dashboard/parceiro, Início (antes: Pedidos); em
           /dashboard/parceiro/avaliacao, Início (a área do painel), nunca Pedidos.
-  390 e 1280, sessão real.
+  390, sessão real.
+  Asserção alterada (E1427, menu único, 11/12): o topo de abas do computador saiu. A barra de baixo (celular) segue o papel
+  ativo e leva o Início do parceiro; no menu único (as duas larguras) o trabalho de avaliador é um grupo próprio, com o
+  "Início" comum (/dashboard) — conferido na t2356. Antes: 390 e 1280 (abas-parceiro).
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -14,8 +17,8 @@ const pessoa = { email: `menu.t900.${sufixo}@lab.vivanomads.test`, nome: "Paola 
 const ids: Record<string, string> = {};
 
 /** Rótulo e href da aba acesa (aria-current=page) no menu visível do parceiro. */
-async function acesa(page: Page, largura: number): Promise<{ rotulo: string; href: string }[]> {
-  const menu = largura === 1280 ? page.getByTestId("abas-parceiro") : page.getByRole("navigation", { name: "Navegação principal" });
+async function acesa(page: Page): Promise<{ rotulo: string; href: string }[]> {
+  const menu = page.getByRole("navigation", { name: "Navegação principal" });
   return menu.locator('a[aria-current="page"]').evaluateAll((as) => as.filter((a) => (a as HTMLElement).offsetParent).map((a) => ({ rotulo: (a.textContent ?? "").trim(), href: a.getAttribute("href") ?? "" })));
 }
 
@@ -38,22 +41,22 @@ test.describe("T900 — menu do parceiro: Início certo e a área atual acesa", 
     await apagarContas([ids.pessoa]);
   });
 
-  for (const w of [1280, 390] as const) {
+  for (const w of [390] as const) {
     test(`a ${w} px`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: 844 }, isMobile: true });
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
       await p.goto("/dashboard/parceiro", { waitUntil: "domcontentloaded" });
       await expect(p.locator("#inicio")).toBeVisible({ timeout: 20_000 });
       // E460: no topo do painel, Início aceso (não Pedidos).
-      await expect.poll(() => acesa(p, w), { timeout: 15_000 }).toEqual([{ rotulo: "Início", href: "/dashboard/parceiro#inicio" }]);
+      await expect.poll(() => acesa(p), { timeout: 15_000 }).toEqual([{ rotulo: "Início", href: "/dashboard/parceiro#inicio" }]);
       await p.screenshot({ path: `tests/laboratorio/saida/t900-painel-${w}.png` });
 
       // E460: na avaliação (subpágina do painel), Início — nunca Pedidos.
       await p.goto("/dashboard/parceiro/avaliacao", { waitUntil: "domcontentloaded" });
-      await expect.poll(() => acesa(p, w), { timeout: 15_000 }).toEqual([{ rotulo: "Início", href: "/dashboard/parceiro#inicio" }]);
+      await expect.poll(() => acesa(p), { timeout: 15_000 }).toEqual([{ rotulo: "Início", href: "/dashboard/parceiro#inicio" }]);
 
       // E459: o Início leva ao topo do painel do parceiro, não ao /dashboard do dono.
-      const menu = w === 1280 ? p.getByTestId("abas-parceiro") : p.getByRole("navigation", { name: "Navegação principal" });
+      const menu = p.getByRole("navigation", { name: "Navegação principal" });
       await menu.locator(`a[href="/dashboard/parceiro#inicio"]`).first().click();
       await expect(p).toHaveURL(/\/dashboard\/parceiro#inicio$/);
       await expect(p.locator("#inicio")).toBeInViewport();
