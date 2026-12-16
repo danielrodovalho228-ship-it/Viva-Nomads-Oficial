@@ -101,3 +101,22 @@ test("FT-6: a folha sobe por cima do passo da candidatura — vai para o documen
   assert.match(f, /import\s*\{[^}]*\bcreatePortal\b[^}]*\}\s*from\s*"react-dom"/);
   assert.match(f, /const folha = aberta[^;]*createPortal\(\s*<FolhaTelefone[^;]*document\.body\s*\)/);
 });
+
+test("FT-7: a folha está montada nas duas telas — sem ela, pedir() fica à espera de uma folha que nunca aparece", () => {
+  // Mordida do dono (16/12): sem `{folhaTelefone.folha}` no JSX, a promessa de pedir() nunca resolve e a publicação
+  // (ou a candidatura) fica pendurada sem nada no ecrã. A E2E t9605 só cobre a candidatura.
+  for (const tela of ["src/app/(public)/imoveis/[id]/property-detail.tsx", "src/app/(dashboard)/dashboard/imoveis/novo/page.tsx"]) {
+    assert.match(ler(tela), /\{folhaTelefone\.folha\}/, tela);
+  }
+});
+
+test("FT-8: fechar a folha (X, fundo ou Esc) é cancelar — só \"Continuar\" e o código certo deixam o fluxo seguir", () => {
+  const f = ler("src/components/telefone/folha-telefone.tsx");
+  const fechos = [...f.matchAll(/onClose=\{([\s\S]*?)\}\s*title=/g)].map((m) => m[1]);
+  assert.equal(fechos.length, 2, "as duas folhas (em breve e código) têm o seu fecho");
+  for (const c of fechos) {
+    assert.match(c, /terminar\(false\)/, c);
+    assert.doesNotMatch(c, /terminar\(true\)/, c);
+  }
+  assert.equal(f.split("terminar(true)").length - 1, 2, "só o Continuar e o código confirmado seguem o fluxo");
+});
