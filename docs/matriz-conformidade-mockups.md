@@ -2595,3 +2595,13 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Âmbito:** é decisão do coordenador. O PR é coerente com o âmbito de todo o site. Se for só o Perfil, ele já passa sem os outros 24 ficheiros.
 - **Nota menor:** "Aguardando a sua resposta" mantém o artigo (Dúvida 2).
 - **NÃO PROVADO:** a captura por tela, que precisa das contas de teste, e a comparação com o mockup, que não está disponível.
+
+## #4824 — conferência da cerca do coordenador (contrato e fiscal) na cabeça `51f4b8b46` — os ficheiros ficam
+
+- **Registo:** comentário 7769143884. O PRONTO 7756469625 mantém-se.
+- **`contrato/telas-contrato.ts`:** os rótulos de estado das assinaturas mudam, mas só na tela. Não entram em `resumoContrato` nem em `hashResumo`.
+- **`fiscal/devolucao.ts`:** muda uma mensagem de erro que volta antes de qualquer insert. Não entra no PDF fiscal, no dossiê nem nas provas.
+- **Prova:** segui as importações a partir dos 36 módulos que fazem hash. Nenhum chega aos dois ficheiros.
+- **"aceites":** o verificador da tela apanha o particípio e deixa passar o substantivo. No cadeado de fonte, a decisão é do coordenador.
+- **Hash:** a trava `e1067-fusao-fonte-unica` (hashes fixos) dá 46/46 no #4824 e na junção com o #4815. O mutante H1 é apanhado. A saída do resumo é igual na main e no PR.
+- **NÃO PROVADO:** os hashes de contratos reais. Ficam fora das cercas por serem dados de produção.
