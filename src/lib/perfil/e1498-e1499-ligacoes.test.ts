@@ -54,7 +54,10 @@ test("E1498: o cartão do anúncio, a candidatura e o espelho usam as funções 
   assert.match(espelho, /numerosVisiveis\(/);
   assert.match(espelho, /\{ARRANQUE_A_FRIO\}/);
   // O arranque a frio só quando a leitura respondeu (numeros não-null): a falha não vira "sem estadias".
-  assert.match(espelho, /p\.numeros && \(/);
+  // Asserção alterada (prova ao vivo de 16/12: no proprietário os números saem dos fatos da página pública; o arranque
+  // a frio ficou numa condição própria, com a mesma regra: leitura que respondeu e zero estadias concluídas).
+  assert.match(espelho, /const semEstadias = !!p\.numeros && p\.numeros\.estadias === 0;/);
+  assert.match(espelho, /\{semEstadias && \(/);
   const acoes = ler("src/lib/data/papeis-actions.ts");
   assert.match(acoes, /numerosDeConfianca\(admin, \[user\.id\], "morador"\)/);
   assert.match(acoes, /avaliacoes: rep \?\? \{ media: 0, n: 0 \}/);

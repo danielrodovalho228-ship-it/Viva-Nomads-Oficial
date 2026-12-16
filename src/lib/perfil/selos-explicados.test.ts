@@ -149,6 +149,9 @@ test("prova ao vivo (trava): nenhuma superfície desenha um selo com frase null 
     "src/components/property/faixa-proprietario.tsx",
     "src/app/(dashboard)/dashboard/leads/leads-client.tsx",
     "src/lib/data/leads.ts",
+    "src/app/(dashboard)/dashboard/leads/[id]/page.tsx",
+    "src/components/account/espelho-papel.tsx",
+    "src/components/account/espelho-perfil.tsx",
   ];
   for (const f of superficies) {
     const s = fonteSemComentarios(readFileSync(f, "utf8"));

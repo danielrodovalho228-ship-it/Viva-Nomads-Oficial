@@ -9,6 +9,7 @@ import { meuPerfilPublico, type MeuPerfilPublico } from "@/lib/data/papeis-actio
 import { ARRANQUE_A_FRIO, numerosVisiveis } from "@/lib/perfil/numeros-de-confianca";
 import { selosExplicados } from "@/lib/perfil/selos-explicados";
 import { ComExplicacao } from "@/components/confianca/com-explicacao";
+import { fatosDoDono } from "@/lib/perfil/fatos-do-dono";
 
 /** O que nunca aparece para os outros (Prompt 43, item 2). */
 export const NUNCA_APARECE = "CPF ou CNPJ, telefone, e-mail, documentos e dados fiscais";
@@ -30,11 +31,17 @@ export function SeuPerfilPublico() {
   }, []);
   if (p === undefined) return null;
   if (p === null) return <p className="text-sm text-muted">Não foi possível ler seu perfil agora. Recarregue a página.</p>;
+  // Prova ao vivo de 16/12: o proprietário vê no espelho os MESMOS fatos da página pública dele (fatosDoDono, a fonte
+  // única: cidade, desde, imóveis, estadias, resposta e idiomas), com o mesmo data-fato e o mesmo texto.
+  const fatos = p.ehDono
+    ? fatosDoDono({ cidade: p.cidade, desde: p.desde, imoveis: p.imoveisAtivos ?? null, numeros: p.numeros, resposta: p.resposta, idiomas: p.idiomas })
+    : [];
   // E1498: os números do papel (a nota já tem a sua linha abaixo). Sem estadia concluída, o arranque a frio; leitura
-  // que falhou (numeros null), nada — nunca um zero.
+  // que falhou (numeros null), nada — nunca um zero. No proprietário, as estadias e os imóveis já estão nos fatos.
   const numeros = numerosVisiveis({ numeros: p.numeros, papel: p.ehDono ? "proprietario" : "morador", reputacao: p.avaliacoes, imoveisAtivos: p.imoveisAtivos }).filter(
-    (n) => n.chave !== "avaliacoes",
+    (n) => n.chave !== "avaliacoes" && !(p.ehDono && (n.chave === "estadias" || n.chave === "imoveis")),
   );
+  const semEstadias = !!p.numeros && p.numeros.estadias === 0;
   // E1499: os selos com a frase datada; sem a data que o prova, o selo não aparece.
   const selos = selosExplicados(p.selos, p.fatosSelos ?? {});
   return (
@@ -43,12 +50,27 @@ export function SeuPerfilPublico() {
         <Avatar name={p.nome} size={64} photoUrl={p.fotoUrl ?? undefined} />
         <div className="min-w-0">
           <p className="font-title text-lg font-semibold text-ink" data-testid="perfil-publico-nome">{p.nome}</p>
-          {p.cidade && <p className="text-sm text-muted">{grafiaDaCidade(p.cidade)}</p>}
-          {p.desde && <p className="text-sm text-muted">Na Viva desde {new Date(p.desde).getFullYear()}</p>}
+          {!p.ehDono && p.cidade && <p className="text-sm text-muted">{grafiaDaCidade(p.cidade)}</p>}
+          {!p.ehDono && p.desde && <p className="text-sm text-muted">Na Viva desde {new Date(p.desde).getFullYear()}</p>}
         </div>
       </div>
       {p.bio && <p className="mt-4 text-sm text-ink">{p.bio}</p>}
-      {numeros.length > 0 ? (
+      {fatos.length > 0 && (
+        <ul className="mt-4 grid gap-1 text-sm text-ink sm:grid-cols-2" data-testid="perfil-fatos">
+          {fatos.map((f) => (
+            <li key={f.chave} data-fato={f.chave}>
+              {f.detalhe ? (
+                <ComExplicacao frase={f.detalhe} testid="fato-explicado">
+                  {f.texto}
+                </ComExplicacao>
+              ) : (
+                f.texto
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {numeros.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-ink" data-testid="perfil-numeros">
           {numeros.map((n) => (
             <li key={n.chave} data-numero={n.chave}>
@@ -58,12 +80,11 @@ export function SeuPerfilPublico() {
             </li>
           ))}
         </ul>
-      ) : (
-        p.numeros && (
-          <p className="mt-4 text-sm text-muted" data-testid="perfil-numeros-arranque">
-            {ARRANQUE_A_FRIO}
-          </p>
-        )
+      )}
+      {semEstadias && (
+        <p className="mt-4 text-sm text-muted" data-testid="perfil-numeros-arranque">
+          {ARRANQUE_A_FRIO}
+        </p>
       )}
       <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
         <div className="flex justify-between gap-4 py-3">
@@ -78,10 +99,12 @@ export function SeuPerfilPublico() {
             )}
           </dd>
         </div>
-        <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">Idiomas que fala</dt>
-          <dd className="text-right font-semibold text-ink">{p.idiomas.length ? p.idiomas.join(", ") : "Não informado"}</dd>
-        </div>
+        {!p.ehDono && (
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-muted">Idiomas que fala</dt>
+            <dd className="text-right font-semibold text-ink">{p.idiomas.length ? p.idiomas.join(", ") : "Não informado"}</dd>
+          </div>
+        )}
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted">Selos</dt>
           <dd className="flex flex-wrap justify-end gap-x-3 text-right font-semibold text-ink" data-testid="perfil-publico-selos">
