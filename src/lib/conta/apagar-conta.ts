@@ -43,6 +43,12 @@ export const MSG_SEM_CONEXAO = "Sem conexão. Não deu para confirmar o estado d
 
 export type TipoPendencia = "contrato" | "caucao" | "pagamento" | "encerramento" | "chamado";
 export type Pendencia = { tipo: TipoPendencia; refId: string };
+/** A22: os tipos de pendência que impedem a exclusão, na ordem da tela. */
+export const TIPOS_PENDENCIA: readonly TipoPendencia[] = [];
+/** A22: o que impede a exclusão, para a página pública (os mesmos textos da lista do painel). */
+export function textosQueImpedem(): string[] {
+  return [];
+}
 export type ItemPendencia = { texto: string; href: string };
 
 /** O item da lista do que falta (§2), com o link para onde se fecha. PROPOSTA DE TEXTO. */
