@@ -5,6 +5,7 @@ import { Star } from "lucide-react";
 import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
 import { minhaReputacaoPorModo } from "@/lib/data/reputacao-do-modo-actions";
 import { ETIQUETA_DO_MODO, reputacaoDoModo, type FatosDaReputacao, type ModoDaReputacao, type NumeroDaReputacao } from "@/lib/perfil/reputacao-do-modo";
+import { textoNota } from "@/lib/perfil/numeros-de-confianca";
 
 /*
   E1487, emenda variante A — o trio, pontos 1 e 2. O modo ativo é o MESMO do menu (o papel da barra, useBarraDoPapel):
@@ -65,8 +66,9 @@ function NumeroComDetalhe({ n }: { n: NumeroDaReputacao }) {
 }
 
 /**
- * As linhas do espelho que seguem o modo ativo: os números (só com estadias concluídas), as avaliações recebidas nesse
- * papel e os selos verdadeiros. Enquanto lê, ou se a leitura falhar, nenhuma destas linhas aparece.
+ * As linhas do Perfil que seguem o modo ativo: os números (só com estadias concluídas) e as avaliações recebidas nesse
+ * papel, com os textos da fonte única (numeros-de-confianca.ts; FU-1/FU-2). Os selos são os do espelho (E1499, com a
+ * frase datada), numa linha só. Enquanto lê, ou se a leitura falhar, nenhuma destas linhas aparece.
  */
 export function LinhasDaReputacao() {
   const modo = useModoDoPerfil();
@@ -89,14 +91,8 @@ export function LinhasDaReputacao() {
         <div className="flex justify-between gap-4 py-3" data-testid="reputacao-avaliacoes">
           <dt className="text-muted">Avaliações recebidas</dt>
           <dd className="flex items-center gap-1 font-semibold text-ink">
-            <Star className="h-4 w-4" aria-hidden /> {r.avaliacoes.media.toLocaleString("pt-BR")} · {r.avaliacoes.n}
+            <Star className="h-4 w-4" aria-hidden /> {textoNota(r.avaliacoes)}
           </dd>
-        </div>
-      )}
-      {r.selos.length > 0 && (
-        <div className="flex justify-between gap-4 py-3" data-testid="reputacao-selos">
-          <dt className="text-muted">Selos</dt>
-          <dd className="text-right font-semibold text-ink">{r.selos.join(" · ")}</dd>
         </div>
       )}
     </>

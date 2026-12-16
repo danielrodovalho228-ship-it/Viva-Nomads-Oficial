@@ -49,7 +49,9 @@ async function conferirEspelho(page: Page, modo: "morador" | "proprietario") {
   await expect(etiqueta).toHaveText(modo === "morador" ? "Perfil · Morador" : "Perfil · Proprietário", { timeout: 30_000 });
   const espelho = page.getByTestId("seu-perfil-publico");
   await expect(espelho).toBeVisible({ timeout: 30_000 });
-  await expect(espelho.getByTestId("reputacao-selos")).toContainText("Membro desde", { timeout: 30_000 });
+  // Asserção alterada (FU-2): os selos ficam numa linha só, a do espelho (E1499); a reputação do modo não os repete.
+  await expect(espelho.getByTestId("perfil-publico-selos")).toHaveCount(1, { timeout: 30_000 });
+  await expect(espelho.getByTestId("reputacao-selos")).toHaveCount(0);
   await expect(page.getByTestId("perfil-como-te-veem")).not.toContainText("Identidade verificada");
   const numeros = espelho.getByTestId("reputacao-numeros");
   if (await numeros.count()) {

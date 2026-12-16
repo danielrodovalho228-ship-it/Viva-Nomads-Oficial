@@ -29,7 +29,9 @@ import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
-import { textoEstadiasConcluidas, textoImoveisNaViva } from "@/lib/perfil/reputacao-do-modo";
+import { linhaResumoAnuncio } from "@/lib/perfil/numeros-de-confianca";
+import { selosExplicados, type FatosDosSelos, type SeloComFrase } from "@/lib/perfil/selos-explicados";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 
 function AvatarDono({ nome, foto }: { nome: string; foto: string | null | undefined }) {
   return foto ? (
@@ -49,7 +51,10 @@ interface Dados {
   nome: string;
   foto: string | null;
   cidade: string | null;
-  selos: string[];
+  /** E1499: os selos verdadeiros, cada um com a sua frase datada (null = sem toque). */
+  selos: SeloComFrase[];
+  /** E1498: a linha de resumo do anúncio; null sem estadia concluída (a cerca: nenhum número, nem zero). */
+  resumo: string | null;
   reputacao: { media: number; n: number; href: string } | null;
   tempoNaViva: string | null;
   fatos: { icone: typeof Clock; texto: string; testid?: string }[];
@@ -68,12 +73,15 @@ export function OwnerCard({
   proprietario,
   onMensagem,
   taxaManutencao = null,
+  documentoImovel = null,
 }: {
   property: Property;
   proprietario?: PerfilProprietario | null;
   onMensagem?: () => void;
   /** Prompt 59-A: taxa de solução de manutenção no prazo (12 meses); só existe com 3 ou mais chamados resolvidos. */
   taxaManutencao?: { taxa: number; resolvidos: number } | null;
+  /** E1499: o documento vigente aprovado DESTE imóvel (tipo lido e data), para o selo "Documento do imóvel conferido". */
+  documentoImovel?: FatosDosSelos["documentoImovel"];
 }) {
   const exemplo = isExemplo(property);
   // E1105/E1106 (ORDEM-478): um selo só de identidade do dono, de uma fonte só (estadoIdentidade): confirmada ou conferida pela equipa.
@@ -94,12 +102,14 @@ export function OwnerCard({
         nome: p.nome,
         foto: null,
         cidade: p.cidade,
-        selos: p.selos,
+        // Exemplo: selos ilustrativos, sem frase (não há verificação real para explicar).
+        selos: p.selos.map((rotulo) => ({ rotulo, frase: null })),
+        resumo: null,
         reputacao: todas.length ? { media, n: todas.length, href: `/proprietario/${p.id}#avaliacoes` } : null,
         tempoNaViva: tempoNaVivaLabel(p.desde, hoje),
         fatos: [
-          { icone: Building2, texto: textoImoveisNaViva(p.imoveis.length) },
-          { icone: UserRound, texto: textoEstadiasConcluidas(p.estadiasConcluidas) },
+          { icone: Building2, texto: `${p.imoveis.length} imóveis na Viva` },
+          { icone: UserRound, texto: `${p.estadiasConcluidas} estadias concluídas` },
           { icone: Clock, texto: respostaExemploLabel(p.respostaHoras), testid: "proprietario-resposta" },
           { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },
         ],
@@ -113,12 +123,12 @@ export function OwnerCard({
     if (nome) {
       const desde = proprietario?.desde ?? owner?.memberSince ?? null;
       const fatos: Dados["fatos"] = [];
+      // E1498: a linha de resumo (estadias · nota · Na Viva desde) só com estadia concluída; sem ela, fica o "Na Viva desde".
+      const resumo = proprietario ? linhaResumoAnuncio({ numeros: proprietario.numeros, reputacao: proprietario.reputacao, desde }) : null;
       const desdeTxt = desdeLabel(desde);
-      if (desdeTxt) fatos.push({ icone: Handshake, texto: desdeTxt });
+      if (desdeTxt && !resumo) fatos.push({ icone: Handshake, texto: desdeTxt });
       if (proprietario) {
-        if (proprietario.imoveisAtivos != null) fatos.push({ icone: Building2, texto: textoImoveisNaViva(proprietario.imoveisAtivos) });
-        // D-1 (arranque a frio): sem estadia concluída, o número não aparece — nunca "0 estadias concluídas".
-        if (proprietario.estadiasConcluidas > 0) fatos.push({ icone: UserRound, texto: textoEstadiasConcluidas(proprietario.estadiasConcluidas) });
+        if (proprietario.imoveisAtivos != null) fatos.push({ icone: Building2, texto: `${proprietario.imoveisAtivos} ${proprietario.imoveisAtivos === 1 ? "imóvel" : "imóveis"} na Viva` });
         fatos.push(
           proprietario.resposta
             ? { icone: Clock, texto: `Responde ${proprietario.resposta.taxa}% das conversas, ${proprietario.resposta.tempo}`, testid: "proprietario-resposta" }
@@ -132,7 +142,8 @@ export function OwnerCard({
         nome,
         foto: proprietario ? proprietario.fotoUrl : (owner?.avatarUrl ?? null),
         cidade: proprietario?.cidade ?? null,
-        selos: proprietario?.selos ?? [],
+        selos: proprietario ? selosExplicados(proprietario.selos, { ...proprietario.fatosSelos, documentoImovel }) : [],
+        resumo,
         reputacao:
           proprietario && proprietario.reputacao.n > 0
             ? { media: proprietario.reputacao.media, n: proprietario.reputacao.n, href: `/proprietario/${proprietario.id}#avaliacoes` }
@@ -193,22 +204,22 @@ export function OwnerCard({
                 <SeloIdentidadeDono texto={selo.texto} />
               </li>
             )}
-            {d.selos.map((s) =>
-              ehSeloLinkedin(s) ? (
-                <li key={s}>
-                  <SeloLinkedin />
-                </li>
-              ) : ehSeloVinculo(s) ? (
-                <li key={s}>
-                  <SeloVinculo dominio={dominioDoSelo(s)} />
-                </li>
-              ) : (
-                <li key={s} className="inline-flex items-center gap-2">
-                  <Check className="h-4 w-4 text-forest" aria-hidden />
-                  {s}
-                </li>
-              ),
-            )}
+            {d.selos.map(({ rotulo: s, frase }) => (
+              <li key={s}>
+                <ComExplicacao frase={frase}>
+                  {ehSeloLinkedin(s) ? (
+                    <SeloLinkedin />
+                  ) : ehSeloVinculo(s) ? (
+                    <SeloVinculo dominio={dominioDoSelo(s)} />
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      <Check className="h-4 w-4 text-forest" aria-hidden />
+                      {s}
+                    </span>
+                  )}
+                </ComExplicacao>
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -221,6 +232,11 @@ export function OwnerCard({
                 {d.tempoNaViva.replace(/^Na Viva há /, "")}
               </p>
             </div>
+          )}
+          {d.resumo && (
+            <p className="mt-3 text-sm font-semibold text-ink" data-testid="proprietario-resumo">
+              {d.resumo}
+            </p>
           )}
           {d.fatos.length > 0 && (
             <ul className="mt-3 grid gap-2 text-sm text-ink">

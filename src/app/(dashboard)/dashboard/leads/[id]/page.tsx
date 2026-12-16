@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { perfilDoCandidato } from "@/lib/data/leads";
@@ -43,10 +44,20 @@ export default async function PerfilCandidatoPage({ params }: { params: Promise<
           </p>
         ) : null}
       </Panel>
+      {/* E1498: a linha de resumo do candidato; sem estadia concluída, nenhuma (nem zero). */}
+      {l.resumo && (
+        <p className="mb-4 text-sm font-semibold text-ink" data-testid="perfil-candidato-resumo">
+          {l.resumo}
+        </p>
+      )}
       {(l.selos?.length || l.reputacao) && (
         <Panel title="Selos e avaliações" className="mb-4">
           <ul className="space-y-1 text-sm text-ink" data-testid="perfil-candidato-selos">
-            {l.selos?.map((s) => <li key={s}>{s}</li>)}
+            {l.selos?.map((s) => (
+              <li key={s}>
+                <ComExplicacao frase={l.frasesSelos?.[s]}>{s}</ComExplicacao>
+              </li>
+            ))}
             {l.reputacao && (
               <li>
                 {l.reputacao.media.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} · {l.reputacao.n} {l.reputacao.n === 1 ? "avaliação de proprietário" : "avaliações de proprietários"}

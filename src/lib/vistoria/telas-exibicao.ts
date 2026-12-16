@@ -127,6 +127,25 @@ export const PENDENCIA_IDENTIDADE = {
   texto: "Você pode mandar o pedido e fazer a avaliação de teste agora; a ativação espera a verificação.",
   acao: "Verificar a identidade",
 } as const;
+/**
+ * E1372 E3 (Gerente, 12/12/2026): o texto do aviso da pendência adaptado ao estado. Antes do pedido (null), o do
+ * mockup; depois, o ramo do credenciado mostra o mesmo aviso, com a frase do momento em que a pessoa está.
+ * As três frases (solicitado, em teste, suspenso) foram aprovadas pelo Daniel, palavra por palavra (13/12/2026).
+ */
+export function textoPendenciaIdentidade(status: StatusCredenciamento | null): string {
+  switch (status) {
+    case null:
+      return PENDENCIA_IDENTIDADE.texto;
+    case "solicitado":
+      return "O seu pedido está com a Viva. A ativação espera a verificação.";
+    case "em_teste":
+      return "Você pode fazer a avaliação de teste agora; a ativação espera a verificação.";
+    case "suspenso":
+      return "A volta à atividade espera a verificação.";
+    default:
+      return "A Viva espera a verificação da sua identidade.";
+  }
+}
 /** "Para pedir, você precisa de:" — a lista com marcas (o forte em negrito, o resto a seguir). */
 export const REQUISITOS_CREDENCIAMENTO: readonly { forte: string; resto?: string }[] = [
   { forte: "Identidade verificada" },

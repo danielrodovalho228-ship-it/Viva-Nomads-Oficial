@@ -5,6 +5,7 @@
   corrige ou contesta, morador confirma ou reabre, o atendimento da Viva decide a contestação). Toda gravação passa pelo
   cliente de serviço DEPOIS de conferir quem age; as regras são as de src/lib/conforto/regras.ts.
 */
+import { fraseDoErroDaContestacao, validarMotivoDaDecisao } from "@/lib/central/contestacao-central";
 import { recusaObservador } from "@/lib/qa/observador";
 import { HREF_CONTRATO_DA_ESTADIA } from "@/lib/estadia/estadia";
 import { revalidatePath } from "next/cache";
@@ -119,14 +120,26 @@ export async function agirNaPendencia(
   if (!campos) return { ok: false, erro: acao === "decidir" ? "Só o atendimento da Viva decide a contestação." : "Essa ação não vale para a pendência agora." };
   const motivo = (extra.motivo ?? "").trim().slice(0, 500);
   if (acao === "contestar" && motivo.length < 5) return { ok: false, erro: "Conte por que o item estava conforme." };
-  const extras: Record<string, string> = {};
-  if (acao === "contestar") extras.motivo_contestacao = motivo;
-  if (acao === "corrigir" && extra.foto && (extra.foto.startsWith(`${p.contrato_id}/`) || (ehChaveNivel(p.chave as string) && extra.foto.startsWith(`${s.uid}/`)))) extras.foto_dono = extra.foto;
-  if (acao === "decidir") extras.decidido_por = s.uid;
-  const { error } = await admin.from("conforto_pendencias").update({ ...campos, ...extras }).eq("id", pendenciaId).eq("status", p.status);
-  if (error) {
-    console.error("[agirNaPendencia]", error.code, error.message);
-    return { ok: false, erro: "Não foi possível salvar agora." };
+  // Central, fatia 2b: decidir exige o motivo (cerca 4), que os dois lados leem.
+  const motivoDecisao = acao === "decidir" ? validarMotivoDaDecisao(extra.motivo) : null;
+  if (motivoDecisao && !motivoDecisao.ok) return { ok: false, erro: motivoDecisao.erro };
+  if (motivoDecisao) {
+    // O banco trava a pendência contestada, escreve "contestacao_decidida" no registo de acções com o motivo e só depois
+    // grava a decisão — na mesma transação (0401). O dono do imóvel nunca decide.
+    const { error: eDecisao } = await admin.rpc("decidir_contestacao", { p_autor: s.uid, p_pendencia: pendenciaId, p_decisao: extra.decisao, p_motivo: motivoDecisao.motivo });
+    if (eDecisao) {
+      console.error("[agirNaPendencia] decidir", eDecisao.code, eDecisao.message);
+      return { ok: false, erro: fraseDoErroDaContestacao(eDecisao) };
+    }
+  } else {
+    const extras: Record<string, string> = {};
+    if (acao === "contestar") extras.motivo_contestacao = motivo;
+    if (acao === "corrigir" && extra.foto && (extra.foto.startsWith(`${p.contrato_id}/`) || (ehChaveNivel(p.chave as string) && extra.foto.startsWith(`${s.uid}/`)))) extras.foto_dono = extra.foto;
+    const { error } = await admin.from("conforto_pendencias").update({ ...campos, ...extras }).eq("id", pendenciaId).eq("status", p.status);
+    if (error) {
+      console.error("[agirNaPendencia]", error.code, error.message);
+      return { ok: false, erro: "Não foi possível salvar agora." };
+    }
   }
   await avisarPendenciaConforto(admin, pendenciaId, acao).catch((e: unknown) => console.error("[agirNaPendencia] aviso", e));
   // Adendo 59.1: item que define o nível. Procedente → a foto deixa de valer até o dono mandar outra. Em todo passo, o

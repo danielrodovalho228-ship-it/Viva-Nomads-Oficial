@@ -7,7 +7,6 @@
 import { guardContactInfo } from "../messages/contact-guard.ts";
 import { CONTATO_AVISO, contemContato } from "../pedidos/pedidos.ts";
 import { seloVinculoPublico } from "../vinculo/textos.ts";
-import { SELO_LINKEDIN_CONECTADO, SELO_TELEFONE_VERIFICADO } from "./reputacao-do-modo.ts";
 
 /**
  * "Maria Souza Lima" → "Maria L."; um nome só → ele mesmo; vazio → null. FONTE ÚNICA do nome abreviado (página pública,
@@ -36,12 +35,18 @@ export function nomeCompleto(nome: string | null | undefined): string | null {
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-/** "Na Viva desde março de 2025". Data inválida → null. */
-export function desdeLabel(iso: string | null | undefined): string | null {
+/** "março de 2025" — o {mês/ano} dos textos (Na Viva desde, frases dos selos E1499). Data inválida → null. */
+export function mesAnoPorExtenso(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return `Na Viva desde ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+  return `${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+}
+
+/** "Na Viva desde março de 2025". Data inválida → null. */
+export function desdeLabel(iso: string | null | undefined): string | null {
+  const m = mesAnoPorExtenso(iso);
+  return m ? `Na Viva desde ${m}` : null;
 }
 
 /** Mínimo de conversas para mostrar taxa e tempo de resposta (abaixo disso: "Novo na Viva"). */
@@ -107,9 +112,9 @@ export function validarCidade(texto: string): Validacao<string | null> {
 export function selosReais(p: { emailConfirmado?: boolean | null; telefoneVerificado?: boolean | null; linkedinConectado?: boolean | null; vinculoDominio?: string | null }): string[] {
   const s: string[] = [];
   if (p.emailConfirmado === true) s.push("E-mail confirmado");
-  if (p.telefoneVerificado === true) s.push(SELO_TELEFONE_VERIFICADO);
+  if (p.telefoneVerificado === true) s.push("Telefone verificado");
   // 63-B: só o selo (texto), nunca link, nome ou foto do LinkedIn. Não soma em ranking nem taxa.
-  if (p.linkedinConectado === true) s.push(SELO_LINKEDIN_CONECTADO);
+  if (p.linkedinConectado === true) s.push("LinkedIn conectado");
   // E174-B: "Vínculo profissional · <domínio>" — só o domínio confirmado, nunca o e-mail.
   const vinculo = seloVinculoPublico(p.vinculoDominio);
   if (vinculo) s.push(vinculo);

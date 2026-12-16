@@ -6,6 +6,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { LinhasDaReputacao } from "@/components/account/reputacao-do-modo";
 import { grafiaDaCidade } from "@/lib/cidades";
 import { meuPerfilPublico, type MeuPerfilPublico } from "@/lib/data/papeis-actions";
+import { ARRANQUE_A_FRIO, numerosVisiveis } from "@/lib/perfil/numeros-de-confianca";
+import { selosExplicados } from "@/lib/perfil/selos-explicados";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 
 /** O que nunca aparece para os outros (Prompt 43, item 2). */
 export const NUNCA_APARECE = "CPF ou CNPJ, telefone, e-mail, documentos e dados fiscais";
@@ -13,8 +16,8 @@ export const NUNCA_APARECE = "CPF ou CNPJ, telefone, e-mail, documentos e dados 
 /**
  * "Seu perfil público" (Prompt 43, item 2): mostra exatamente o que os outros veem — nome curto, foto, cidade, frase,
  * idiomas, avaliações e selos. Documentos, contatos e dados fiscais nunca aparecem.
- * E1487-A (o trio): a reputação (números, avaliações recebidas, selos e "Membro desde") segue o modo ativo
- * (LinhasDaReputacao); o resto é da pessoa, igual nos dois modos.
+ * E1487-A (o trio): os números e as avaliações recebidas do modo ativo (LinhasDaReputacao) leem a mesma fonte única
+ * do espelho (numeros-de-confianca.ts; FU-1/FU-2); os selos ficam numa linha só, a do espelho (E1499).
  */
 export function SeuPerfilPublico() {
   const [p, setP] = useState<MeuPerfilPublico | null | undefined>(undefined);
@@ -29,6 +32,13 @@ export function SeuPerfilPublico() {
   }, []);
   if (p === undefined) return null;
   if (p === null) return <p className="text-sm text-muted">Não foi possível ler seu perfil agora. Recarregue a página.</p>;
+  // E1498: os números do papel (a nota já tem a sua linha abaixo). Sem estadia concluída, o arranque a frio; leitura
+  // que falhou (numeros null), nada — nunca um zero.
+  const numeros = numerosVisiveis({ numeros: p.numeros, papel: p.ehDono ? "proprietario" : "morador", reputacao: p.avaliacoes, imoveisAtivos: p.imoveisAtivos }).filter(
+    (n) => n.chave !== "avaliacoes",
+  );
+  // E1499: os selos com a frase datada; sem a data que o prova, o selo não aparece.
+  const selos = selosExplicados(p.selos, p.fatosSelos ?? {});
   return (
     <section className="rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="seu-perfil-publico">
       <div className="flex items-center gap-4">
@@ -36,15 +46,45 @@ export function SeuPerfilPublico() {
         <div className="min-w-0">
           <p className="font-title text-lg font-semibold text-ink" data-testid="perfil-publico-nome">{p.nome}</p>
           {p.cidade && <p className="text-sm text-muted">{grafiaDaCidade(p.cidade)}</p>}
+          {p.desde && <p className="text-sm text-muted">Na Viva desde {new Date(p.desde).getFullYear()}</p>}
         </div>
       </div>
       {p.bio && <p className="mt-4 text-sm text-ink">{p.bio}</p>}
+      {numeros.length > 0 ? (
+        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-ink" data-testid="perfil-numeros">
+          {numeros.map((n) => (
+            <li key={n.chave} data-numero={n.chave}>
+              <ComExplicacao frase={n.detalhe} testid="numero-explicado">
+                {n.texto}
+              </ComExplicacao>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        p.numeros && (
+          <p className="mt-4 text-sm text-muted" data-testid="perfil-numeros-arranque">
+            {ARRANQUE_A_FRIO}
+          </p>
+        )
+      )}
       <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
-        {/* E1487-A (o trio): os números, as avaliações recebidas e os selos são os do MODO ATIVO (o mesmo do menu). */}
+        {/* E1487-A (o trio): os números e as avaliações recebidas do MODO ATIVO (o mesmo do menu), da fonte única. */}
         <LinhasDaReputacao />
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted">Idiomas que fala</dt>
           <dd className="text-right font-semibold text-ink">{p.idiomas.length ? p.idiomas.join(", ") : "Não informado"}</dd>
+        </div>
+        <div className="flex justify-between gap-4 py-3">
+          <dt className="text-muted">Selos</dt>
+          <dd className="flex flex-wrap justify-end gap-x-3 text-right font-semibold text-ink" data-testid="perfil-publico-selos">
+            {selos.length
+              ? selos.map((s) => (
+                  <ComExplicacao key={s.rotulo} frase={s.frase}>
+                    {s.rotulo}
+                  </ComExplicacao>
+                ))
+              : "Nenhum ainda"}
+          </dd>
         </div>
       </dl>
       <p className="mt-4 text-sm text-muted" data-testid="perfil-publico-nunca">

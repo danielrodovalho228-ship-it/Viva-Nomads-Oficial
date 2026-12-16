@@ -1,59 +1,23 @@
 "use server";
 
 /*
-  E1487, emenda variante A — o trio, ponto 1: os fatos da reputação da conta, para o espelho "Como os outros veem você"
-  mostrar os do papel ATIVO. Só lê as fontes únicas que já existem; nenhuma conta paralela:
-  - estadias concluídas (morador e proprietário): os contratos no estado STATUS_DA_ESTADIA_CONCLUIDA ('concluido', e só
-    esse — D-1, a definição fechada do coordenador; os "encerrados" que a função 0149 também conta NÃO entram);
+  E1487, emenda variante A — o trio, ponto 1: os números da reputação da conta, para o Perfil mostrar os do papel ATIVO.
+  FU-1/FU-2 (decisão do coordenador, 16/12 — "uma fonte só para os números de confiança"): as estadias concluídas e a
+  soma dos dias vêm SÓ de numerosDeConfianca (lib/data/confianca-do-perfil.ts, a leitura de numeros-de-confianca.ts),
+  a mesma do espelho, da candidatura e do anúncio. Nenhuma soma de dias aqui: com a regra que estiver na fonte, o
+  número do modo é o mesmo do espelho.
   - imóveis ativos do proprietário: a contagem da lista pública dele (getPerfilProprietario, o leitor da página pública);
-  - os dias de cada estadia: datasDaEstadia (a fonte única das datas, contrato-blocos.ts) e diasInclusivos;
-  - avaliações recebidas: getReputacao com o papel (só as publicadas, a mesma média);
-  - telefone: a função telefones_verificados, e o fornecedor de SMS (smsDisponivel);
-  - LinkedIn: linkedinConectados e a chave (configLinkedin);
-  - documento do imóvel: qualification_checklists, o estado vigente por imóvel (statusPorImovel, documento/vigente.ts).
-  Cada leitura que falha vira "sem prova": o número ou o selo não aparece (nunca um zero ou um selo sem fonte).
+  - avaliações recebidas: getReputacao com o papel (só as publicadas, a mesma média).
+  Cada leitura que falha vira "sem prova": o número não aparece (nunca um zero).
 */
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { getReputacao } from "@/lib/data/avaliacoes-actions";
-import { configLinkedin, linkedinConectados } from "@/lib/linkedin/servidor";
-import { smsDisponivel } from "@/lib/telefone/disponibilidade";
-import { statusPorImovel } from "@/lib/documento/vigente";
-import { datasDaEstadia, diasInclusivos } from "@/lib/contrato-blocos";
-import { STATUS_DA_ESTADIA_CONCLUIDA, type FatosDaReputacao, type FatosDoPapel } from "@/lib/perfil/reputacao-do-modo";
+import { numerosDeConfianca } from "@/lib/data/confianca-do-perfil";
+import type { FatosDaReputacao, FatosDoPapel } from "@/lib/perfil/reputacao-do-modo";
 
-type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
-type LinhaContrato = { id: string; contrato_blocos: { inicio: string | null; fim: string | null; status: string | null }[] | null };
-
-/** As estadias concluídas de um papel e a soma dos dias delas. null = a leitura falhou. */
-async function estadiasDoPapel(admin: Admin, uid: string, papel: "morador" | "proprietario"): Promise<{ estadias: number; dias: number } | null> {
-  const colunas = papel === "morador" ? "id, contrato_blocos(inicio, fim, status)" : "id, contrato_blocos(inicio, fim, status), properties!inner(owner_id)";
-  let q = admin.from("contratos").select(colunas).eq("status", STATUS_DA_ESTADIA_CONCLUIDA);
-  q = papel === "morador" ? q.eq("tenant_id", uid) : q.eq("properties.owner_id", uid);
-  const { data, error } = await q;
-  if (error) return null;
-  const linhas = (data ?? []) as unknown as LinhaContrato[];
-  let dias = 0;
-  for (const c of linhas) {
-    const d = datasDaEstadia(c.contrato_blocos);
-    if (d) dias += diasInclusivos(d.entrada, d.fim);
-  }
-  return { estadias: linhas.length, dias };
-}
-
-async function documentoDoImovelConferido(admin: Admin, uid: string): Promise<boolean> {
-  const { data, error } = await admin
-    .from("qualification_checklists")
-    .select("property_id, document_status, created_at")
-    .eq("owner_id", uid)
-    .order("created_at", { ascending: false });
-  if (error) return false;
-  const porImovel = statusPorImovel((data ?? []) as { property_id: string | null; document_status: string | null }[]);
-  return [...porImovel.values()].some((s) => s === "approved");
-}
-
-/** Os fatos da reputação da pessoa com sessão. null = sem sessão ou sem a chave de serviço. */
+/** Os números da reputação da pessoa com sessão, por papel. null = sem sessão ou sem a chave de serviço. */
 export async function minhaReputacaoPorModo(): Promise<FatosDaReputacao | null> {
   const supabase = await createClient();
   if (!supabase) return null;
@@ -63,38 +27,16 @@ export async function minhaReputacaoPorModo(): Promise<FatosDaReputacao | null> 
   const admin = createAdminClient();
   if (!user || !admin) return null;
   const uid = user.id;
-  const [perfil, dono, fones, linkedin, sms, docImovel, estadiasMorador, avalMorador] = await Promise.all([
-    supabase.from("profiles").select("created_at").eq("id", uid).maybeSingle(),
+  const [dono, numerosMorador, avalMorador] = await Promise.all([
     getPerfilProprietario(uid),
-    admin.rpc("telefones_verificados", { p_ids: [uid] }),
-    linkedinConectados([uid], admin).catch(() => new Set<string>()),
-    smsDisponivel().catch(() => ({ disponivel: false, simulado: false })),
-    documentoDoImovelConferido(admin, uid).catch(() => false),
-    estadiasDoPapel(admin, uid, "morador").catch(() => null),
+    numerosDeConfianca(admin, [uid], "morador").catch(() => null),
     getReputacao(uid, "morador").catch(() => null),
   ]);
-  const morador: FatosDoPapel = { estadias: estadiasMorador?.estadias ?? null, dias: estadiasMorador?.dias ?? null, avaliacoes: avalMorador };
+  const morador: FatosDoPapel = { numeros: numerosMorador?.get(uid) ?? null, avaliacoes: avalMorador };
   let proprietario: FatosDoPapel | null = null;
   if (dono) {
-    // D-1: as estadias e os dias do dono saem da MESMA leitura (só 'concluido'), por isso "{d} dias em {e} estadias" bate.
-    const [estadiasDono, avalDono] = await Promise.all([estadiasDoPapel(admin, uid, "proprietario").catch(() => null), getReputacao(uid, "proprietario").catch(() => null)]);
-    proprietario = {
-      estadias: estadiasDono?.estadias ?? null,
-      dias: estadiasDono?.dias ?? null,
-      avaliacoes: avalDono,
-      imoveisAtivos: dono.imoveisAtivos,
-    };
+    const [numerosDono, avalDono] = await Promise.all([numerosDeConfianca(admin, [uid], "proprietario").catch(() => null), getReputacao(uid, "proprietario").catch(() => null)]);
+    proprietario = { numeros: numerosDono?.get(uid) ?? null, avaliacoes: avalDono, imoveisAtivos: dono.imoveisAtivos };
   }
-  return {
-    desde: (perfil.data as { created_at?: string | null } | null)?.created_at ?? null,
-    telefoneVerificado: !fones.error && ((fones.data ?? []) as { verificado: boolean }[]).some((f) => f.verificado),
-    smsDisponivel: sms.disponivel,
-    linkedinConectado: linkedin.has(uid),
-    linkedinLigado: configLinkedin() !== null,
-    documentoDoImovelConferido: docImovel,
-    // Não há revisão da Viva dos documentos do morador (vão para o proprietário): sem fonte, sem selo.
-    documentosAprovados: false,
-    morador,
-    proprietario,
-  };
+  return { morador, proprietario };
 }

@@ -392,6 +392,8 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await semRolagemLateral(a);
       await a.screenshot({ path: `tests/laboratorio/saida/t288-6-admin-contestacoes-${w}.png`, fullPage: true });
       if (w === 1280) {
+        // Central, fatia 2b: a decisão vai sempre com o motivo, que os dois lados leem.
+        await linha.getByTestId("contestacao-motivo").fill("As fotos do dono mostram o item conforme na entrega.");
         await linha.getByTestId("contestacao-improcedente").click();
         await expect(a.getByTestId("contestacao-linha").filter({ hasText: T.casa })).toHaveCount(0, { timeout: 20_000 });
       }

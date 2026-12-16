@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { APOIO_PASSO, complementoPassoIdentidade, NOTA_JA_PARCEIRO, NOTA_SO_CNPJ, NOTA_PEDIDO_UNICO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO } from "./telas-exibicao.ts";
+import { APOIO_PASSO, complementoPassoIdentidade, textoPendenciaIdentidade, NOTA_JA_PARCEIRO, NOTA_SO_CNPJ, NOTA_PEDIDO_UNICO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO } from "./telas-exibicao.ts";
 import { EST } from "./credenciamento-estilo.ts";
 import { painelMostraVoltar } from "../navegacao/voltar-painel.ts";
 
@@ -139,7 +139,9 @@ test("E1372 pendência: aviso próprio, fora do formulário, com o botão para a
   // Um primário por tela (o envio): "Verificar a identidade" é o secundário (contorno) — o único desvio ao mockup.
   assert.match(bloco, /<ButtonLink href="\/dashboard\/verificacao" variant="secondary" className=\{EST\.botaoPendencia\}>\s*\{PENDENCIA_IDENTIDADE\.acao\}\s*<\/ButtonLink>/);
   assert.doesNotMatch(bloco, /bg-\[#0f766e\]|variant="primary"|<Button\b/);
-  // O texto antigo, no meio do formulário, sai do pedido (o ramo do credenciado não está no mockup e fica como estava).
+  // O texto antigo, no meio do formulário, sai do pedido.
+  // Comentário alterado (E1372 E3, Gerente 12/12/2026): o ramo do credenciado já não "fica como estava" — segue o mesmo
+  // padrão (o teste "E1372 E3" abaixo).
   assert.doesNotMatch(PEDIDO, /Pendência: verificar a sua identidade/);
 });
 
@@ -209,4 +211,46 @@ test("E1372 D6: o \"← Voltar\" do credenciamento é o do mockup, dentro do con
   for (const s of ["href={DESTINO_VOLTAR_PAINEL}", "{ROTULO_VOLTAR_PAINEL}", "veioDeDentroDoSite(document.referrer, window.location.origin, window.history.length)", "router.back();", 'data-testid="voltar-credenciamento"']) {
     assert.ok(voltar.includes(s), s);
   }
+});
+
+const CREDENCIADO = PAGINA.slice(PAGINA.indexOf("const { data: pedidos"), PAGINA.indexOf("function ListaPassos("));
+
+test("E1372 E3 (Gerente 12/12/2026): o ramo do credenciado no padrão do mockup — cartão dos passos e aviso âmbar", () => {
+  // O cartão dos passos, com o estado do credenciamento; a lista solta num Panel sai.
+  assert.match(CREDENCIADO, /<PassosCredenciamento status=\{cred\.status as StatusCredenciamento\} identidade=\{identidade\} teste=\{teste\} \/>/);
+  assert.doesNotMatch(CREDENCIADO, /<ListaPassos\b/);
+  // O aviso âmbar da pendência, com o texto do estado; a linha de texto antiga sai.
+  const i = CREDENCIADO.indexOf('data-testid="credenciamento-pendencia"');
+  assert.ok(i > 0, "o aviso existe no ramo do credenciado");
+  const bloco = CREDENCIADO.slice(i, CREDENCIADO.indexOf("</ButtonLink>", i));
+  assert.match(CREDENCIADO, /\{pendencias\.length > 0 && \(\s*<div role="status" data-testid="credenciamento-pendencia" className=\{EST\.pendencia\}>/);
+  assert.match(bloco, /<DesenhoAviso \/>/);
+  assert.match(bloco, /<h3 className=\{EST\.pendenciaTitulo\}>\{PENDENCIA_IDENTIDADE\.titulo\}<\/h3>/);
+  assert.match(bloco, /<p className=\{EST\.pendenciaTexto\}>\{textoPendenciaIdentidade\(cred\.status as StatusCredenciamento\)\}<\/p>/);
+  assert.match(bloco, /<ButtonLink href="\/dashboard\/verificacao" variant="secondary" className=\{EST\.botaoPendencia\}>\s*\{PENDENCIA_IDENTIDADE\.acao\}/);
+  assert.doesNotMatch(CREDENCIADO, /Pendência: verificar a sua identidade/);
+  // Ordem do mockup: passos, depois a pendência; os dois depois da situação do credenciamento.
+  const situacao = CREDENCIADO.indexOf('data-testid="credenciamento-situacao"');
+  const passos = CREDENCIADO.indexOf("<PassosCredenciamento");
+  assert.ok(situacao < passos && passos < i, "situação → passos → pendência");
+});
+
+test("E1372 E3: o texto da pendência adapta-se ao estado (antes do pedido, o do mockup)", () => {
+  // As três frases do estado, aprovadas pelo Daniel palavra por palavra (13/12/2026): não se mexem sem nova aprovação.
+  assert.equal(textoPendenciaIdentidade(null), PENDENCIA_IDENTIDADE.texto);
+  assert.equal(textoPendenciaIdentidade("solicitado"), "O seu pedido está com a Viva. A ativação espera a verificação.");
+  assert.equal(textoPendenciaIdentidade("em_teste"), "Você pode fazer a avaliação de teste agora; a ativação espera a verificação.");
+  assert.equal(textoPendenciaIdentidade("suspenso"), "A volta à atividade espera a verificação.");
+  // Ativo e descredenciado não têm pendência (a página não a calcula); o texto não fala de ativação.
+  for (const s of ["ativo", "descredenciado"] as const) assert.doesNotMatch(textoPendenciaIdentidade(s), /ativação/);
+});
+
+test("E1372 T1: o cartão dos passos é USADO nos dois ramos (não só definido)", () => {
+  assert.equal((PEDIDO.match(/<PassosCredenciamento\b/g) ?? []).length, 1, "no pedido");
+  assert.equal((CREDENCIADO.match(/<PassosCredenciamento\b/g) ?? []).length, 1, "no credenciado");
+  // A ListaPassos só se usa dentro do cartão.
+  const usos = PAGINA.match(/<ListaPassos\b/g) ?? [];
+  assert.equal(usos.length, 1);
+  const cartao = PAGINA.slice(PAGINA.indexOf("function PassosCredenciamento("), PAGINA.indexOf("function ItemPedido("));
+  assert.match(cartao, /<ListaPassos status=\{status\} identidade=\{identidade\} teste=\{teste\} \/>/);
 });

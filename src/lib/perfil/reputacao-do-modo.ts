@@ -16,36 +16,14 @@
     documentos revistos pela Viva). Selo sem a fonte que o prova não aparece.
   - A métrica é MESES: os dias das estadias concluídas ÷ 30, arredondado para baixo.
 
-  D-1 (definições fechadas do coordenador, ordem do Gerente das 18:08 de 15/12 — as mesmas do #4815, numeros-de-confianca.ts):
-  - estadia concluída = o contrato no estado 'concluido', e SÓ esse (os "encerrados" não contam);
-  - meses = os dias das estadias concluídas ÷ 30, arredondado para baixo;
-  - no arranque a frio (nenhuma estadia concluída) não aparece número nenhum, nem zero.
-  EX-4 (decisão do coordenador, 18:14 de 15/12): "{n} estadias concluídas" aparece a partir de 1; os meses só aparecem
-  quando floor(dias / 30) >= 1 (nunca "0 meses"); o detalhe ao toque mostra sempre "{d} dias em {e} estadias" — nos meses,
-  ou, com os meses escondidos, nas estadias.
-
-  Cada frase é UMA constante, usada em todo o lado (o cartão do dono, a página pública e o espelho leem daqui).
+  FU-1/FU-2 (decisão do coordenador, 16/12 — "uma fonte só para os números de confiança"): os números (há ou não
+  estadias concluídas, a soma dos dias e dos meses) e TODOS os seus textos, incluindo a regra EX-4 (os meses a zero não
+  aparecem) e o detalhe "{d} dias em {e} estadias" nas duas peças (Dúvida 12), vêm de lib/perfil/numeros-de-confianca.ts
+  (numerosVisiveis, textoNota) e da leitura do servidor lib/data/confianca-do-perfil.ts (numerosDeConfianca). Este
+  ficheiro não tem regra própria dos dias nem texto nenhum dos números: só escolhe o papel do modo ativo.
+  As frases deste ficheiro são só as do modo (a etiqueta e as notas do ponto de atenção).
 */
-
-/** D-1: o ÚNICO estado do contrato que conta como estadia concluída (o estado final da E1419). */
-export const STATUS_DA_ESTADIA_CONCLUIDA = "concluido";
-
-/** Os dias de um mês na métrica dos meses (a mesma conta de 30 dias dos blocos do contrato). */
-export const DIAS_DO_MES = 30;
-
-/** Os meses da métrica: os dias das estadias concluídas ÷ 30, arredondado para baixo. */
-export function mesesDosDias(dias: number): number {
-  return dias > 0 ? Math.floor(dias / DIAS_DO_MES) : 0;
-}
-
-// ── Os textos (fechados pelo coordenador, 15/12) ────────────────────────────────────────────────────────────────
-export const textoEstadiasConcluidas = (n: number): string => (n === 1 ? "1 estadia concluída" : `${n} estadias concluídas`);
-export const textoMesesMorados = (m: number): string => (m === 1 ? "1 mês morado pela Viva" : `${m} meses morados pela Viva`);
-export const textoMesesAlugados = (m: number): string => (m === 1 ? "1 mês alugado pela Viva" : `${m} meses alugados pela Viva`);
-/** Ao toque nos meses. O singular de "dia" e de "estadia" segue a regra das outras frases. */
-export const textoDiasEmEstadias = (d: number, e: number): string => `${d} ${d === 1 ? "dia" : "dias"} em ${e} ${e === 1 ? "estadia" : "estadias"}`;
-/** Os imóveis ativos (o texto do cartão do dono e da página pública). */
-export const textoImoveisNaViva = (n: number): string => `${n} ${n === 1 ? "imóvel" : "imóveis"} na Viva`;
+import { numerosVisiveis, type NumerosDeConfianca } from "./numeros-de-confianca.ts";
 
 export type ModoDaReputacao = "morador" | "proprietario" | "parceiro";
 
@@ -61,41 +39,18 @@ export const notaCandidaturas = (n: number): string =>
   n === 1 ? "1 candidatura aguardando no modo Proprietário" : `${n} candidaturas aguardando no modo Proprietário`;
 export const notaMensagens = (n: number): string => (n === 1 ? "1 mensagem nova no modo Morador" : `${n} mensagens novas no modo Morador`);
 
-// ── Os selos ────────────────────────────────────────────────────────────────────────────────────────────────────
-export const seloMembroDesde = (ano: number): string => `Membro desde ${ano}`;
-export const SELO_TELEFONE_VERIFICADO = "Telefone verificado";
-export const SELO_LINKEDIN_CONECTADO = "LinkedIn conectado";
-export const SELO_DOCUMENTO_DO_IMOVEL = "Documento do imóvel conferido pela Viva";
-export const SELO_DOCUMENTOS_APROVADOS = "Documentos aprovados";
-
-/** Os números de um papel, lidos das fontes únicas. null = a leitura falhou ou não existe: o número não aparece. */
+/** Os números de um papel, lidos da fonte única. null = a leitura falhou: o número não aparece. */
 export interface FatosDoPapel {
-  estadias: number | null;
-  /** A soma dos dias das estadias concluídas (o período dos blocos, datasDaEstadia). */
-  dias: number | null;
+  /** As estadias concluídas e a soma dos dias, de numerosDeConfianca (lib/data/confianca-do-perfil.ts). */
+  numeros: NumerosDeConfianca | null;
   /** As avaliações PUBLICADAS recebidas neste papel. */
   avaliacoes: { media: number; n: number } | null;
   /** Só o proprietário: a contagem da lista pública dos imóveis dele. */
   imoveisAtivos?: number | null;
 }
 
-/** O que prova cada selo e os números de cada papel. Tudo `false`/null quando a fonte não respondeu. */
+/** Os números de cada papel. */
 export interface FatosDaReputacao {
-  /** A data de entrada na Viva (ISO). */
-  desde: string | null;
-  telefoneVerificado: boolean;
-  /** Há fornecedor de SMS (sem ele, nenhum telefone é verificado de verdade). */
-  smsDisponivel: boolean;
-  linkedinConectado: boolean;
-  /** A chave do LinkedIn está ligada. */
-  linkedinLigado: boolean;
-  /** Um documento de imóvel APROVADO pela equipa (qualification_checklists, o vigente — documento/vigente.ts). */
-  documentoDoImovelConferido: boolean;
-  /**
-   * Os documentos do morador revistos e aprovados pela Viva. Hoje NÃO existe revisão da Viva para eles (os documentos do
-   * morador vão para o proprietário, sem estado de revisão): a fonte não existe e o selo não aparece.
-   */
-  documentosAprovados: boolean;
   morador: FatosDoPapel;
   /** null: a conta não tem papel de proprietário. */
   proprietario: FatosDoPapel | null;
@@ -103,8 +58,9 @@ export interface FatosDaReputacao {
 
 export interface NumeroDaReputacao {
   id: "estadias" | "meses" | "imoveis";
+  /** O texto da fonte única (numerosVisiveis). */
   texto: string;
-  /** Ao toque: "{d} dias em {e} estadias" — nos meses, ou nas estadias quando os meses se escondem (EX-4). */
+  /** Ao toque, o da fonte única: "{d} dias em {e} estadias", nas estadias e nos meses (Dúvida 12). */
   detalhe?: string;
 }
 
@@ -114,47 +70,22 @@ export interface ReputacaoDoModo {
   numeros: NumeroDaReputacao[];
   /** As avaliações recebidas neste papel; null = sem estadias concluídas ou sem avaliação (a linha não aparece). */
   avaliacoes: { media: number; n: number } | null;
-  selos: string[];
-}
-
-function anoDe(iso: string | null): number | null {
-  if (!iso) return null;
-  const t = Date.parse(iso);
-  return Number.isNaN(t) ? null : new Date(t).getUTCFullYear();
-}
-
-/** Os selos verdadeiros do modo: só os que a fonte prova. "Identidade verificada" nunca. */
-export function selosDoModo(modo: ModoDaReputacao, f: FatosDaReputacao): string[] {
-  const s: string[] = [];
-  const ano = anoDe(f.desde);
-  if (ano) s.push(seloMembroDesde(ano));
-  if (f.telefoneVerificado && f.smsDisponivel) s.push(SELO_TELEFONE_VERIFICADO);
-  if (f.linkedinConectado && f.linkedinLigado) s.push(SELO_LINKEDIN_CONECTADO);
-  if (modo === "proprietario" && f.documentoDoImovelConferido) s.push(SELO_DOCUMENTO_DO_IMOVEL);
-  if (modo === "morador" && f.documentosAprovados) s.push(SELO_DOCUMENTOS_APROVADOS);
-  return s;
 }
 
 /**
- * A reputação do modo ativo. Sem estadias concluídas (ou sem a leitura delas), NENHUM número aparece — nem as avaliações
- * nem os imóveis, e nunca um zero (o arranque a frio). Os meses (D-1: os dias ÷ 30, para baixo) só aparecem com 1 ou mais
- * (EX-4); o detalhe "{d} dias em {e} estadias" vai sempre ao toque: nos meses, ou nas estadias quando os meses se escondem.
- * O avaliador não tem números de reputação: só "Membro desde" e os selos verdadeiros.
+ * A reputação do modo ativo, da fonte única: os números do papel do modo (numerosVisiveis de numeros-de-confianca.ts,
+ * com os seus textos, o arranque a frio sem número nenhum e a regra EX-4) e as avaliações recebidas nesse papel (só
+ * com estadias concluídas). O avaliador não tem números de reputação.
  */
 export function reputacaoDoModo(modo: ModoDaReputacao, f: FatosDaReputacao): ReputacaoDoModo {
-  const base = { modo, etiqueta: ETIQUETA_DO_MODO[modo], selos: selosDoModo(modo, f) };
+  const base = { modo, etiqueta: ETIQUETA_DO_MODO[modo] };
   const papel = modo === "morador" ? f.morador : modo === "proprietario" ? f.proprietario : null;
-  if (!papel || !papel.estadias || papel.estadias < 1) return { ...base, numeros: [], avaliacoes: null };
-  const estadias: NumeroDaReputacao = { id: "estadias", texto: textoEstadiasConcluidas(papel.estadias) };
-  const numeros: NumeroDaReputacao[] = [estadias];
-  if (papel.dias != null) {
-    const detalhe = textoDiasEmEstadias(papel.dias, papel.estadias);
-    const meses = mesesDosDias(papel.dias);
-    if (meses >= 1) numeros.push({ id: "meses", texto: modo === "morador" ? textoMesesMorados(meses) : textoMesesAlugados(meses), detalhe });
-    else estadias.detalhe = detalhe;
-  }
-  if (modo === "proprietario" && papel.imoveisAtivos != null && papel.imoveisAtivos > 0) numeros.push({ id: "imoveis", texto: textoImoveisNaViva(papel.imoveisAtivos) });
-  const avaliacoes = papel.avaliacoes && papel.avaliacoes.n > 0 ? papel.avaliacoes : null;
+  if (!papel || modo === "parceiro") return { ...base, numeros: [], avaliacoes: null };
+  const visiveis = numerosVisiveis({ numeros: papel.numeros, papel: modo, reputacao: null, imoveisAtivos: modo === "proprietario" ? papel.imoveisAtivos : null });
+  const numeros: NumeroDaReputacao[] = visiveis
+    .filter((n) => n.chave !== "avaliacoes")
+    .map((n) => ({ id: n.chave === "imoveis" ? "imoveis" : n.chave === "meses" ? "meses" : "estadias", texto: n.texto, ...(n.detalhe ? { detalhe: n.detalhe } : {}) }));
+  const avaliacoes = numeros.length > 0 && papel.avaliacoes && papel.avaliacoes.n > 0 ? papel.avaliacoes : null;
   return { ...base, numeros, avaliacoes };
 }
 

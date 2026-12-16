@@ -11,144 +11,129 @@ import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import {
   ETIQUETA_DO_MODO,
   NADA_AGUARDANDO,
-  SELO_DOCUMENTO_DO_IMOVEL,
-  SELO_DOCUMENTOS_APROVADOS,
-  SELO_LINKEDIN_CONECTADO,
-  SELO_TELEFONE_VERIFICADO,
-  STATUS_DA_ESTADIA_CONCLUIDA,
   aguardandoDosAvisos,
-  mesesDosDias,
   notaCandidaturas,
   notaDoPapelInativo,
   notaMensagens,
   reputacaoDoModo,
-  selosDoModo,
-  textoDiasEmEstadias,
-  textoEstadiasConcluidas,
-  textoMesesAlugados,
-  textoMesesMorados,
   type FatosDaReputacao,
 } from "./reputacao-do-modo.ts";
+import { linhaResumoCandidatura, numerosVisiveis, somarEstadias, type NumerosDeConfianca } from "./numeros-de-confianca.ts";
 import { seletorDeModo, menuUnico, type ContaDoMenu } from "../menu-unico/menu-unico.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const bruto = (rel: string) => readFileSync(join(RAIZ, rel), "utf8");
 const fonte = (rel: string) => fonteSemComentarios(bruto(rel));
 
+const n = (estadias: number, dias: number): NumerosDeConfianca => ({ estadias, dias });
 const SEM_NADA: FatosDaReputacao = {
-  desde: "2025-03-10T12:00:00Z",
-  telefoneVerificado: false,
-  smsDisponivel: false,
-  linkedinConectado: false,
-  linkedinLigado: false,
-  documentoDoImovelConferido: false,
-  documentosAprovados: false,
-  morador: { estadias: 0, dias: 0, avaliacoes: { media: 0, n: 0 } },
-  proprietario: { estadias: 0, dias: 0, avaliacoes: { media: 0, n: 0 }, imoveisAtivos: 3 },
+  morador: { numeros: n(0, 0), avaliacoes: { media: 0, n: 0 } },
+  proprietario: { numeros: n(0, 0), avaliacoes: { media: 0, n: 0 }, imoveisAtivos: 3 },
 };
 const COM_ESTADIAS: FatosDaReputacao = {
-  ...SEM_NADA,
-  morador: { estadias: 2, dias: 95, avaliacoes: { media: 4.8, n: 2 } },
-  proprietario: { estadias: 5, dias: 400, avaliacoes: { media: 4.6, n: 4 }, imoveisAtivos: 3 },
+  morador: { numeros: n(2, 95), avaliacoes: { media: 4.8, n: 2 } },
+  proprietario: { numeros: n(5, 400), avaliacoes: { media: 4.6, n: 4 }, imoveisAtivos: 3 },
 };
+/** O espelho (#4815): os números visíveis do papel, sem a nota (que tem a sua linha). */
+const espelho = (numeros: NumerosDeConfianca | null, papel: "morador" | "proprietario", imoveisAtivos?: number | null) =>
+  numerosVisiveis({ numeros, papel, reputacao: null, imoveisAtivos }).filter((x) => x.chave !== "avaliacoes").map((x) => x.texto);
+/** A reputação do modo (o trio, que segue o seletor). */
+const doModo = (f: FatosDaReputacao, modo: "morador" | "proprietario") => reputacaoDoModo(modo, f).numeros.map((x) => x.texto);
 
-test("E1487-T1. os textos fechados do coordenador, com o singular, e os meses = dias ÷ 30 para baixo", () => {
-  assert.equal(textoEstadiasConcluidas(1), "1 estadia concluída");
-  assert.equal(textoEstadiasConcluidas(7), "7 estadias concluídas");
-  assert.equal(textoMesesMorados(1), "1 mês morado pela Viva");
-  assert.equal(textoMesesMorados(3), "3 meses morados pela Viva");
-  assert.equal(textoMesesAlugados(1), "1 mês alugado pela Viva");
-  assert.equal(textoMesesAlugados(13), "13 meses alugados pela Viva");
-  assert.equal(textoDiasEmEstadias(95, 2), "95 dias em 2 estadias");
+test("E1487-T1. as frases do modo (a etiqueta e as notas do ponto de atenção), com o singular", () => {
   assert.deepEqual(ETIQUETA_DO_MODO, { morador: "Perfil · Morador", proprietario: "Perfil · Proprietário", parceiro: "Perfil · Avaliador" });
   assert.equal(notaCandidaturas(1), "1 candidatura aguardando no modo Proprietário");
   assert.equal(notaCandidaturas(4), "4 candidaturas aguardando no modo Proprietário");
   assert.equal(notaMensagens(1), "1 mensagem nova no modo Morador");
   assert.equal(notaMensagens(6), "6 mensagens novas no modo Morador");
-  // A métrica é MESES: dias ÷ 30, arredondado para baixo.
-  assert.deepEqual([0, 29, 30, 59, 60, 95, 400].map(mesesDosDias), [0, 0, 1, 1, 2, 3, 13]);
 });
 
-test("E1487-T2. a reputação segue o modo ativo; sem estadias concluídas, nenhum número (nem zero)", () => {
+test("E1487-T2. a reputação segue o modo ativo, com os números e os textos da fonte única; sem estadias, nenhum número", () => {
+  // Asserção alterada (FU-1/FU-2, decisão do coordenador de 16/12): os números e os textos são os de numeros-de-confianca.ts
+  // (numerosVisiveis) — o detalhe "{d} dias em {e} estadias" nas duas peças (Dúvida 12) e os imóveis no texto da fonte.
   const m = reputacaoDoModo("morador", COM_ESTADIAS);
   assert.equal(m.etiqueta, "Perfil · Morador");
   assert.deepEqual(m.numeros, [
-    { id: "estadias", texto: "2 estadias concluídas" },
+    { id: "estadias", texto: "2 estadias concluídas", detalhe: "95 dias em 2 estadias" },
     { id: "meses", texto: "3 meses morados pela Viva", detalhe: "95 dias em 2 estadias" },
   ]);
   assert.deepEqual(m.avaliacoes, { media: 4.8, n: 2 });
   const p = reputacaoDoModo("proprietario", COM_ESTADIAS);
-  assert.deepEqual(p.numeros.map((n) => n.texto), ["5 estadias concluídas", "13 meses alugados pela Viva", "3 imóveis na Viva"]);
-  assert.equal(p.numeros[1].detalhe, "400 dias em 5 estadias");
+  assert.deepEqual(p.numeros.map((x) => x.id), ["estadias", "meses", "imoveis"]);
+  assert.deepEqual(p.numeros.map((x) => x.texto), espelho(n(5, 400), "proprietario", 3), "os textos do dono são os do espelho");
   assert.deepEqual(p.avaliacoes, { media: 4.6, n: 4 }, "as avaliações recebidas COMO proprietário");
-  // Sem estadias concluídas: nenhum número (nem as avaliações nem os imóveis), nunca um zero.
   for (const modo of ["morador", "proprietario"] as const) {
     const r = reputacaoDoModo(modo, SEM_NADA);
-    assert.deepEqual(r.numeros, [], modo);
+    assert.deepEqual(r.numeros, [], `${modo}: arranque a frio, nenhum número`);
     assert.equal(r.avaliacoes, null, modo);
-    assert.deepEqual(r.selos, ["Membro desde 2025"], `${modo}: só "Membro desde" e os selos verdadeiros`);
   }
   // Leitura que falhou (null): nada aparece.
-  assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { estadias: null, dias: null, avaliacoes: null } }).numeros, []);
-  // EX-4 (coordenador, 18:14 de 15/12): menos de 30 dias → os meses escondem-se (nunca "0 meses"), e o detalhe vai às estadias.
-  const curta = reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { estadias: 1, dias: 20, avaliacoes: null } }).numeros;
-  assert.deepEqual(curta, [{ id: "estadias", texto: "1 estadia concluída", detalhe: "20 dias em 1 estadia" }]);
-  // Com 30 dias: "1 mês", e o detalhe fica nos meses (as estadias sem detalhe).
-  const mes = reputacaoDoModo("proprietario", { ...COM_ESTADIAS, proprietario: { estadias: 1, dias: 30, avaliacoes: null, imoveisAtivos: null } }).numeros;
-  assert.deepEqual(mes, [
-    { id: "estadias", texto: "1 estadia concluída" },
-    { id: "meses", texto: "1 mês alugado pela Viva", detalhe: "30 dias em 1 estadia" },
-  ]);
-  // Estadias lidas sem os dias: só as estadias, sem meses nem detalhe.
-  assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { estadias: 2, dias: null, avaliacoes: null } }).numeros, [{ id: "estadias", texto: "2 estadias concluídas" }]);
-  // Sem papel de proprietário: o modo dono não inventa números.
-  assert.deepEqual(reputacaoDoModo("proprietario", { ...COM_ESTADIAS, proprietario: null }).numeros, []);
-  // O avaliador: só "Membro desde" e os selos.
-  assert.deepEqual(reputacaoDoModo("parceiro", COM_ESTADIAS).numeros, []);
+  assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { numeros: null, avaliacoes: { media: 5, n: 1 } } }), { modo: "morador", etiqueta: "Perfil · Morador", numeros: [], avaliacoes: null });
+  assert.deepEqual(reputacaoDoModo("proprietario", { ...COM_ESTADIAS, proprietario: null }).numeros, [], "sem papel de dono, nada");
+  assert.deepEqual(reputacaoDoModo("parceiro", COM_ESTADIAS).numeros, [], "o avaliador não tem números");
   assert.equal(reputacaoDoModo("parceiro", COM_ESTADIAS).etiqueta, "Perfil · Avaliador");
 });
 
-test("E1487-T3. selo sem a fonte que o prova não aparece; 'Identidade verificada' em lado nenhum", () => {
-  const tudo: FatosDaReputacao = { ...COM_ESTADIAS, telefoneVerificado: true, smsDisponivel: true, linkedinConectado: true, linkedinLigado: true, documentoDoImovelConferido: true, documentosAprovados: true };
-  assert.deepEqual(selosDoModo("proprietario", tudo), ["Membro desde 2025", SELO_TELEFONE_VERIFICADO, SELO_LINKEDIN_CONECTADO, SELO_DOCUMENTO_DO_IMOVEL]);
-  assert.deepEqual(selosDoModo("morador", tudo), ["Membro desde 2025", SELO_TELEFONE_VERIFICADO, SELO_LINKEDIN_CONECTADO, SELO_DOCUMENTOS_APROVADOS]);
-  assert.equal(SELO_DOCUMENTO_DO_IMOVEL, "Documento do imóvel conferido pela Viva");
-  assert.equal(SELO_DOCUMENTOS_APROVADOS, "Documentos aprovados");
-  // Sem fornecedor de SMS, sem chave do LinkedIn: sem esses selos, mesmo com a marca gravada.
-  assert.ok(!selosDoModo("morador", { ...tudo, smsDisponivel: false }).includes(SELO_TELEFONE_VERIFICADO));
-  assert.ok(!selosDoModo("morador", { ...tudo, linkedinLigado: false }).includes(SELO_LINKEDIN_CONECTADO));
-  assert.ok(!selosDoModo("morador", { ...tudo, desde: null }).some((s) => s.startsWith("Membro desde")));
-  // O documento do imóvel é do proprietário; os documentos aprovados, do morador.
-  assert.ok(!selosDoModo("morador", tudo).includes(SELO_DOCUMENTO_DO_IMOVEL));
-  assert.ok(!selosDoModo("proprietario", tudo).includes(SELO_DOCUMENTOS_APROVADOS));
-  for (const modo of ["morador", "proprietario", "parceiro"] as const) assert.ok(!selosDoModo(modo, tudo).some((s) => /identidade/i.test(s)), modo);
-  const lib = fonte("src/lib/perfil/reputacao-do-modo.ts");
-  assert.doesNotMatch(lib, /Identidade verificada/);
-  // No servidor: os documentos do morador não têm revisão da Viva — a fonte não existe, o selo nunca acende.
-  const srv = fonte("src/lib/data/reputacao-do-modo-actions.ts");
-  assert.match(srv, /documentosAprovados: false,/);
-  assert.doesNotMatch(srv, /estadoIdentidade|identidadeConfirmada/, "o espelho não lê a identidade");
+test("FU-1/FU-2 trava 1. contrato concluído SEM blocos, de 45 dias: o espelho e o seletor mostram os dois '1 mês morado pela Viva'", () => {
+  // A soma é a da fonte (somarEstadias, sobre o contrato): não depende de blocos.
+  const numeros = somarEstadias([{ status: "concluido", prazo_total_dias: 45 }]);
+  assert.deepEqual(numeros, { estadias: 1, dias: 45 });
+  const f: FatosDaReputacao = { morador: { numeros, avaliacoes: null }, proprietario: null };
+  assert.ok(espelho(numeros, "morador").includes("1 mês morado pela Viva"), "o espelho");
+  assert.ok(doModo(f, "morador").includes("1 mês morado pela Viva"), "o seletor (a reputação do modo)");
+  assert.deepEqual(doModo(f, "morador"), espelho(numeros, "morador"), "as mesmas peças, com os mesmos textos");
 });
 
-test("E1487-T4. as fontes únicas: estadias só 'concluido' (D-1), dias de datasDaEstadia, avaliações por papel, documento vigente", () => {
-  // Asserção alterada (D-1, definições fechadas do coordenador; ordem do Gerente das 18:08 de 15/12): a estadia concluída é o
-  // contrato no estado 'concluido', e SÓ esse — antes eram os três estados da função 0149 (os "encerrados" contavam).
-  assert.equal(STATUS_DA_ESTADIA_CONCLUIDA, "concluido");
+test("FU-1/FU-2 trava 2. contrato de 20 dias: nenhuma superfície mostra meses, todas mostram '1 estadia concluída'", () => {
+  const numeros = somarEstadias([{ status: "concluido", prazo_total_dias: 20 }]);
+  const f: FatosDaReputacao = { morador: { numeros, avaliacoes: null }, proprietario: { numeros, avaliacoes: null, imoveisAtivos: null } };
+  const superficies: [string, string][] = [
+    ["espelho morador", espelho(numeros, "morador").join(" · ")],
+    ["espelho proprietário", espelho(numeros, "proprietario").join(" · ")],
+    ["seletor morador", doModo(f, "morador").join(" · ")],
+    ["seletor proprietário", doModo(f, "proprietario").join(" · ")],
+    ["candidatura", linhaResumoCandidatura({ numeros, reputacao: null }) ?? ""],
+  ];
+  for (const [nome, t] of superficies) {
+    assert.match(t, /(^| · )1 estadia concluída( · |$)/, `${nome}: "1 estadia concluída"`);
+    assert.doesNotMatch(t, /m[eê]s(es)?/i, `${nome}: nenhum mês`);
+  }
+});
+
+test("FU-1/FU-2 trava 3. o seletor e o espelho dão o MESMO número para qualquer soma: a soma é uma só", () => {
+  // Um mutante na soma de numeros-de-confianca.ts muda as duas superfícies ao mesmo tempo (prova à parte, com mutantes):
+  // aqui, para cada soma, as peças do seletor são exatamente as do espelho.
+  for (const [e, d] of [[1, 0], [1, 29], [1, 30], [1, 45], [2, 95], [3, 215], [5, 400]] as const) {
+    for (const papel of ["morador", "proprietario"] as const) {
+      const f: FatosDaReputacao = { morador: { numeros: n(e, d), avaliacoes: null }, proprietario: { numeros: n(e, d), avaliacoes: null, imoveisAtivos: 2 } };
+      assert.deepEqual(doModo(f, papel), espelho(n(e, d), papel, papel === "proprietario" ? 2 : null), `${papel} ${e}/${d}`);
+      const detalhes = reputacaoDoModo(papel, f).numeros.filter((x) => x.id !== "imoveis").map((x) => x.detalhe);
+      const doEspelho = numerosVisiveis({ numeros: n(e, d), papel, reputacao: null }).filter((x) => x.chave !== "avaliacoes" && x.chave !== "imoveis").map((x) => x.detalhe);
+      assert.deepEqual(detalhes, doEspelho, `${papel} ${e}/${d}: o detalhe ao toque`);
+    }
+  }
+});
+
+test("FU-1/FU-2 trava 4. não existe no #4813 nenhuma soma de dias nem texto dos números fora da fonte", () => {
+  const nossos = ["src/lib/perfil/reputacao-do-modo.ts", "src/lib/data/reputacao-do-modo-actions.ts", "src/components/account/reputacao-do-modo.tsx"];
+  for (const rel of nossos) {
+    const s = fonte(rel);
+    assert.doesNotMatch(s, /prazo_total_dias|contrato_blocos|datasDaEstadia|diasInclusivos|from\("contratos"\)|STATUS_(DA_)?ESTADIA/, `${rel}: nenhuma leitura própria dos contratos`);
+    assert.doesNotMatch(s, /dias\s*\+=|\/\s*30\b|Math\.floor|DIAS_(DO|POR)_MES/, `${rel}: nenhuma soma nem conta de meses`);
+    assert.doesNotMatch(s, /estadias? concluídas?|mes(es)? (morados?|alugados?)|dias? em \$|imóve(l|is) (ativos?|na Viva)/, `${rel}: nenhum texto dos números`);
+  }
   const srv = fonte("src/lib/data/reputacao-do-modo-actions.ts");
-  assert.match(srv, /\.eq\("status", STATUS_DA_ESTADIA_CONCLUIDA\)/, "a leitura filtra só 'concluido'");
-  assert.doesNotMatch(srv, /encerrado_(sem_renovacao|em_acerto)|\.in\("status"/, "nenhum estado encerrado entra na leitura");
-  // As estadias do dono já não vêm da função 0149 (três estados): saem da MESMA leitura dos dias, por isso o detalhe bate.
-  assert.doesNotMatch(srv, /dono\.estadiasConcluidas/);
-  assert.match(srv, /estadias: estadiasDono\?\.estadias \?\? null/);
-  assert.match(srv, /dias: estadiasDono\?\.dias \?\? null/);
-  assert.match(srv, /imoveisAtivos: dono\.imoveisAtivos/, "os imóveis do dono vêm da fonte da página pública");
-  assert.match(srv, /datasDaEstadia\(c\.contrato_blocos\)/, "os dias saem da fonte única das datas");
-  assert.match(srv, /diasInclusivos\(d\.entrada, d\.fim\)/);
+  assert.match(srv, /numerosDeConfianca\(admin, \[uid\], "morador"\)/, "o morador lê a fonte única");
+  assert.match(srv, /numerosDeConfianca\(admin, \[uid\], "proprietario"\)/, "o dono lê a fonte única");
+  assert.match(fonte("src/lib/perfil/reputacao-do-modo.ts"), /numerosVisiveis\(\{ numeros: papel\.numeros, papel: modo,/, "o modo usa as peças e os textos da fonte");
+  assert.match(fonte("src/components/account/reputacao-do-modo.tsx"), /\{textoNota\(r\.avaliacoes\)\}/, "a nota com o texto da fonte");
+});
+
+test("E1487-T4. as outras fontes: avaliações por papel e imóveis da página pública", () => {
+  const srv = fonte("src/lib/data/reputacao-do-modo-actions.ts");
   assert.match(srv, /getReputacao\(uid, "morador"\)/);
   assert.match(srv, /getReputacao\(uid, "proprietario"\)/);
-  assert.match(srv, /statusPorImovel\(/, "o documento do imóvel: o estado vigente por imóvel");
-  assert.match(srv, /smsDisponivel\(\)/);
-  assert.match(srv, /configLinkedin\(\) !== null/);
+  assert.match(srv, /imoveisAtivos: dono\.imoveisAtivos/, "os imóveis do dono vêm da fonte da página pública");
   // getReputacao com o papel: como morador, as dos proprietários; como dono, as dos moradores.
   const aval = fonte("src/lib/data/avaliacoes-actions.ts");
   assert.match(aval, /eq\("papel_autor", papel === "morador" \? "proprietario" : "inquilino"\)/);
@@ -166,7 +151,10 @@ test("E1487-T5. a etiqueta e o espelho leem o MESMO modo do menu; o espelho most
   assert.doesNotMatch(como, /onClick|trocar/, "a etiqueta só informa (a troca é no menu)");
   const seu = fonte("src/components/account/seu-perfil-publico.tsx");
   assert.match(seu, /<LinhasDaReputacao \/>/);
-  assert.doesNotMatch(seu, /p\.selos|p\.avaliacoes|Nenhum ainda|Ainda sem avaliações/, "o espelho não mostra a reputação fora do modo");
+  // Asserção alterada (FU-2): os selos ficam numa linha só, a do espelho (E1499, com a frase); as avaliações, só as do modo.
+  assert.equal((seu.match(/<dt className="text-muted">Selos<\/dt>/g) ?? []).length, 1, "uma linha de selos");
+  assert.doesNotMatch(fonte("src/components/account/reputacao-do-modo.tsx"), /Selos/, "a reputação do modo não repete os selos");
+  assert.doesNotMatch(seu, /p\.avaliacoes\.media|Ainda sem avaliações/, "as avaliações são as do modo");
 });
 
 test("E1487-T6. o ponto de atenção: a mesma leitura do sino, só no papel inativo e sempre com a nota", () => {
@@ -238,7 +226,8 @@ function producao(dir: string): string[] {
 
 test("E1487-T8. cada frase é uma constante única; as formas proibidas não entram", () => {
   const casa = "src/lib/perfil/reputacao-do-modo.ts";
-  const frases = [/estadias? concluídas?/, /mes(es)? morados? pela Viva/, /mes(es)? alugados? pela Viva/, /dias em \$\{e\}/, /Perfil · (Morador|Proprietário|Avaliador)/, /aguardando no modo/, /novas? no modo Morador/, /Membro desde/, /Documento do imóvel conferido pela Viva/, /Documentos aprovados/];
+  // Asserção alterada (FU-1/FU-2): os textos dos números moram na fonte única (numeros-de-confianca.ts); aqui, só os do modo.
+  const frases = [/Perfil · (Morador|Proprietário|Avaliador)/, /aguardando no modo/, /novas? no modo Morador/];
   for (const rel of producao("src")) {
     if (rel === casa) continue;
     const s = fonte(rel);
@@ -250,12 +239,10 @@ test("E1487-T8. cada frase é uma constante única; as formas proibidas não ent
   }
 });
 
-test("E1487-T9. D-1, arranque a frio: o cartão do dono e a página pública nunca mostram '0 estadias concluídas'", () => {
-  for (const [rel, expr] of [
-    ["src/components/property/owner-card.tsx", /if \(proprietario\.estadiasConcluidas > 0\) fatos\.push\(\{ icone: UserRound, texto: textoEstadiasConcluidas\(proprietario\.estadiasConcluidas\) \}\)/],
-    ["src/app/(public)/proprietario/[id]/page.tsx", /p\.estadiasConcluidas > 0 && \{ icone: UserRound, texto: textoEstadiasConcluidas\(p\.estadiasConcluidas\) \}/],
-  ] as const) {
-    const f = fonte(rel);
-    assert.match(f, expr, `${rel}: as estadias só a partir de 1`);
-  }
+test("E1487-T9. arranque a frio: a página pública e o cartão do dono nunca mostram '0 estadias concluídas' (fonte única)", () => {
+  // Asserção alterada (FU-2): a linha das estadias é a da fonte única (#4815), uma só por superfície.
+  assert.match(fonte("src/app/(public)/proprietario/[id]/page.tsx"), /p\.numeros && p\.numeros\.estadias > 0 && \{ icone: UserRound, texto: textoEstadias\(p\.numeros\.estadias\) \}/);
+  const card = fonte("src/components/property/owner-card.tsx");
+  assert.match(card, /linhaResumoAnuncio\(\{ numeros: proprietario\.numeros,/, "o cartão: a linha de resumo da fonte");
+  assert.doesNotMatch(card, /proprietario\.estadiasConcluidas|textoEstadiasConcluidas/, "nenhum segundo número de estadias no cartão");
 });

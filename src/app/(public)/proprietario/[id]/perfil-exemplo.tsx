@@ -14,7 +14,6 @@ import {
 import type { Property } from "@/lib/types";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
-import { textoEstadiasConcluidas, textoImoveisNaViva } from "@/lib/perfil/reputacao-do-modo";
 
 const MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
@@ -26,8 +25,8 @@ export function PerfilExemplo({ p }: { p: ProprietarioExemplo }) {
   const fatos = [
     { icone: MapPin, texto: p.cidade },
     { icone: Clock, texto: tempoNaVivaLabel(p.desde, hojeBR()) },
-    { icone: Building2, texto: textoImoveisNaViva(imoveis.length) },
-    { icone: UserRound, texto: textoEstadiasConcluidas(p.estadiasConcluidas) },
+    { icone: Building2, texto: `${imoveis.length} imóveis na Viva` },
+    { icone: UserRound, texto: `${p.estadiasConcluidas} estadias concluídas` },
     { icone: Clock, texto: respostaExemploLabel(p.respostaHoras) },
     { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },
   ];

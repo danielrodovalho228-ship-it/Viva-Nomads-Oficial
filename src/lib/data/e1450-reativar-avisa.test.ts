@@ -6,7 +6,9 @@
    R1 reactivação que passa → avisa os pedidos compatíveis E as buscas salvas do anúncio;
    R2 reactivação que o banco recusa → nenhum aviso;
    R3 o aviso dos pedidos falha → as buscas salvas são avisadas na mesma e a reactivação não falha (e vice-versa);
-   R4 as três portas (criar publicado, publicar o rascunho/editar e reactivar) chamam a MESMA função de avisos.
+   R4 as três portas chamam a MESMA função de avisos (ASSERÇÃO ALTERADA, Central fatia 1b: o anúncio novo vai ao ar na
+      aprovação da Central; as portas são o editar pausado → ativo, o reactivar e a aprovação);
+   R5 a função única (avisar-publicacao.ts): a falha de um canal não cala o outro.
   Roda: node --test src/lib/data/e1450-reativar-avisa.test.ts
 */
 import { register } from "node:module";
@@ -91,17 +93,35 @@ test("R3b o aviso das buscas falha: os pedidos são avisados e a reactivação n
   assert.ok(g.__e1450Chamadas!.includes(`pedidos:${IMOVEL}`), JSON.stringify(g.__e1450Chamadas));
 });
 
-test("R4 criar publicado, publicar/editar e reactivar chamam a MESMA função de avisos (um caminho só)", () => {
-  const src = readFileSync(new URL("./actions.ts", import.meta.url), "utf8");
-  // Os dois avisos só são chamados dentro da função única…
-  assert.equal((src.match(/avisarPedidosDoImovel\(/g) ?? []).length, 1, "avisarPedidosDoImovel só dentro de avisarPublicacao");
-  assert.equal((src.match(/avisarBuscasDoImovel\(/g) ?? []).length, 1, "avisarBuscasDoImovel só dentro de avisarPublicacao");
-  const corpo = src.slice(src.indexOf("async function avisarPublicacao("));
-  assert.ok(src.includes("async function avisarPublicacao("), "a função única existe");
-  assert.match(corpo.slice(0, 900), /avisarPedidosDoImovel\(/);
-  assert.match(corpo.slice(0, 900), /avisarBuscasDoImovel\(/);
-  // …e as três portas chamam-na.
-  assert.equal((src.match(/await avisarPublicacao\(/g) ?? []).length, 3, "criar publicado, publicar/editar e reactivar");
-  const reativar = src.slice(src.indexOf("export async function reativarAnuncio("));
+test("R4 editar (pausado → ativo), reactivar e a aprovação da Central chamam a MESMA função de avisos (um caminho só)", () => {
+  // ASSERÇÃO ALTERADA (Central, fatia 1b): a função única saiu para o módulo partilhado, porque a aprovação (outro
+  // ficheiro de acções) também a chama; e "criar publicado" deixou de ser porta (o anúncio novo vai para a revisão).
+  const ler = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const modulo = ler("./avisar-publicacao.ts");
+  const acoes = ler("./actions.ts");
+  const central = ler("./revisao-anuncio-actions.ts");
+  assert.match(modulo, /export async function avisarPublicacao\(/);
+  assert.equal((modulo.match(/avisarPedidosDoImovel\(/g) ?? []).length, 1);
+  assert.equal((modulo.match(/avisarBuscasDoImovel\(/g) ?? []).length, 1);
+  for (const [nome, src] of [["actions.ts", acoes], ["revisao-anuncio-actions.ts", central]] as const) {
+    assert.doesNotMatch(src, /avisarPedidosDoImovel\(|avisarBuscasDoImovel\(/, `${nome}: os avisos só pela função única`);
+    assert.match(src, /import \{ avisarPublicacao \} from "@\/lib\/data\/avisar-publicacao";/, `${nome} importa a função única`);
+  }
+  assert.equal((acoes.match(/await avisarPublicacao\(/g) ?? []).length, 2, "editar (pausado → ativo) e reactivar");
+  const reativar = acoes.slice(acoes.indexOf("export async function reativarAnuncio("));
   assert.match(reativar.slice(0, reativar.indexOf("\n}\n")), /await avisarPublicacao\(id\)/);
+  const criar = acoes.slice(acoes.indexOf("export async function createProperty("));
+  assert.doesNotMatch(criar.slice(0, criar.indexOf("\n}\n")), /avisarPublicacao/, "o anúncio novo não avisa ao criar");
+  const aprovar = central.slice(central.indexOf("export async function aprovarAnuncioNaCentral("));
+  assert.match(aprovar.slice(0, aprovar.indexOf("\n}\n")), /await avisarPublicacao\(propertyId\);/);
+});
+
+test("R5 a função única: a falha de um canal não cala o outro, e não lança", async () => {
+  const { avisarPublicacao } = await import("./avisar-publicacao.ts");
+  for (const falha of ["pedidos", "buscas"]) {
+    g.__e1450Chamadas = [];
+    g.__e1450Falhar = falha;
+    await avisarPublicacao(IMOVEL);
+    assert.deepEqual(g.__e1450Chamadas, [`pedidos:${IMOVEL}`, `buscas:${IMOVEL}`], `falhou ${falha}`);
+  }
 });

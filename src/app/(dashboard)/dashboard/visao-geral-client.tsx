@@ -28,7 +28,7 @@ import {
   Video,
   Wrench,
   ChevronRight,
-  Wallet, BedDouble, Megaphone } from "lucide-react";
+  Wallet, BedDouble, Megaphone, UserCheck } from "lucide-react";
 import { primeiroNomeExibicao } from "@/lib/roles";
 import { StatCard, Panel, EmptyState, PageTitle } from "@/components/dashboard/primitives";
 import { ConviteFotoPerfil } from "@/components/account/convite-foto-perfil";
@@ -487,6 +487,8 @@ const ICONE_DECISAO: Record<TipoDecisao, React.ComponentType<{ className?: strin
   // E1391: o pedido compatível (dono) e a oferta recebida (morador) — a marca do pedido de moradia.
   pedido: Megaphone,
   oferta: Home,
+  // E1501: o passo do perfil que trava a porta do pedido (o link leva ao passo no Perfil).
+  perfil: UserCheck,
 };
 
 /**

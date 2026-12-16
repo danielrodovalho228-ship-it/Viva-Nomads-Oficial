@@ -17,10 +17,12 @@ import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
+import { textoEstadias } from "@/lib/perfil/numeros-de-confianca";
+import { selosExplicados } from "@/lib/perfil/selos-explicados";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
-import { textoEstadiasConcluidas, textoImoveisNaViva } from "@/lib/perfil/reputacao-do-modo";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -63,9 +65,9 @@ export default async function ProprietarioPage({ params }: Params) {
   const fatos = [
     p.cidade && { icone: MapPin, texto: p.cidade },
     desde && { icone: Handshake, texto: desde },
-    { icone: Building2, texto: textoImoveisNaViva(imoveis.length) },
-    // D-1 (arranque a frio): sem estadia concluída, o número não aparece — nunca "0 estadias concluídas".
-    p.estadiasConcluidas > 0 && { icone: UserRound, texto: textoEstadiasConcluidas(p.estadiasConcluidas) },
+    { icone: Building2, texto: `${imoveis.length} ${imoveis.length === 1 ? "imóvel" : "imóveis"} na Viva` },
+    // E1498: estadias da fonte única (contratos concluídos); sem nenhuma (ou leitura que falhou), o número não aparece.
+    p.numeros && p.numeros.estadias > 0 && { icone: UserRound, texto: textoEstadias(p.numeros.estadias) },
     { icone: Clock, texto: p.resposta ? `Responde ${p.resposta.taxa}% das conversas, ${p.resposta.tempo}` : "Novo na Viva" },
     p.idiomas.length > 0 && { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },
   ].filter(Boolean) as { icone: typeof Clock; texto: string }[];
@@ -95,17 +97,20 @@ export default async function ProprietarioPage({ params }: Params) {
             <p className="text-sm font-medium text-sage">Proprietário</p>
             <h1 className="font-title text-[28px] font-semibold text-ink" data-nome={nomeAceite ? "completo" : "curto"}>{p.nome}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              {p.selos.map((s) =>
-                ehSeloLinkedin(s) ? (
-                  <SeloLinkedin key={s} formato="pilula" />
-                ) : ehSeloVinculo(s) ? (
-                  <SeloVinculo key={s} dominio={dominioDoSelo(s)} formato="pilula" />
-                ) : (
-                  <span key={s} className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-forest">
-                    <BadgeCheck className="h-4 w-4" aria-hidden /> {s}
-                  </span>
-                ),
-              )}
+              {/* E1499: cada selo, ao toque, abre a sua frase datada; sem a data que o prova, o selo não aparece. */}
+              {selosExplicados(p.selos, p.fatosSelos).map(({ rotulo: s, frase }) => (
+                <ComExplicacao key={s} frase={frase}>
+                  {ehSeloLinkedin(s) ? (
+                    <SeloLinkedin formato="pilula" />
+                  ) : ehSeloVinculo(s) ? (
+                    <SeloVinculo dominio={dominioDoSelo(s)} formato="pilula" />
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-forest">
+                      <BadgeCheck className="h-4 w-4" aria-hidden /> {s}
+                    </span>
+                  )}
+                </ComExplicacao>
+              ))}
               {p.reputacao.n > 0 && (
                 <a href="#avaliacoes" className="alvo-toque inline-flex items-center gap-1 text-sm font-medium text-ink hover:text-forest" data-testid="perfil-link-avaliacoes">
                   <Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden />

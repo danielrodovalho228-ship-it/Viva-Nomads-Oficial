@@ -1,4 +1,5 @@
 "use client";
+import { fraseDaDecisao } from "@/lib/central/contestacao-central";
 import { MSG_FALHA_ENVIO_FOTO, enviarFotoDoAnuncio } from "@/lib/fotos/enviar-foto-cliente";
 
 import { useState, useTransition } from "react";
@@ -99,6 +100,11 @@ function Linha({ papel, p: doServidor }: { papel: PapelPendencia; p: PendenciaPa
         <p className="mt-1 text-xs text-muted">O morador confirma ou reabre até {fmt(ateMorador)}; sem resposta, conta como corrigido.</p>
       )}
       {p.motivo_contestacao && <p className="mt-1 break-words text-xs text-muted">Contestação: {p.motivo_contestacao}</p>}
+      {fraseDaDecisao(p.motivo_decisao) && (
+        <p className="mt-1 break-words text-xs text-ink" data-testid="pendencia-decisao-motivo">
+          {fraseDaDecisao(p.motivo_decisao)}
+        </p>
+      )}
 
       {papel === "proprietario" && p.status === "aberta" && (
         <div className="mt-2 space-y-2">
