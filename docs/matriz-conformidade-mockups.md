@@ -2526,3 +2526,15 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - visual a 390 e 1280 limpo: com 20 dias não aparece "0 meses" e o toque nas estadias funciona; os toques têm 44 px; não há transbordo.
 - **Main `40d514463`:** fica por juntar, mas sem conflitos.
 - **NÃO PROVADO:** a comparação com o mockup (indisponível), o t2506 localmente e a E2E da prévia (cancelada).
+
+## #4815 (E1498/E1499 + cura EX-4) — remordida na cabeça `e32091063` — PRONTO
+
+- **Veredito:** comentário 7755297329. O EX-4a está curado: o t2506 espera agora 3 estadias do Rui (2 da Lia + 1 do Caio), e o produto não mudou.
+- **CI:**
+  - verify 13890/13888/0;
+  - lab-crítico 86 passed com 0 retries (t2506 12/12);
+  - E2E da prévia 38 passed com 0 retries;
+  - Vercel verde.
+- **Mesclagem:** `mergeable_state=clean`. Com a main `40d514463` não há conflitos.
+- **Unitários locais:** 31/31. Os mutantes da cura e o visual a 390 e 1280 da `a006a3b40` continuam válidos, porque o código do produto é o mesmo.
+- **NÃO PROVADO:** a comparação com o mockup (indisponível) e o t2506 corrido localmente.
