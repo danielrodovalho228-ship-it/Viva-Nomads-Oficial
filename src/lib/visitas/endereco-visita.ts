@@ -7,6 +7,12 @@
 /** Folga depois do horário confirmado (a visita pode atrasar um pouco). */
 export const FOLGA_ENDERECO_MS = 3 * 3600_000;
 
+/** A21: a folga em horas, a mesma da regra. */
+export const HORAS_FOLGA_ENDERECO = 0;
+
+/** A21: a frase única de quando aparece o endereço exato (proprietários, anúncio, Segurança). */
+export const TEXTO_ENDERECO_EXATO = "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.";
+
 export function mostraEnderecoDaVisita(
   v: { modalidade: string; status: string; horarioConfirmado: string | null },
   agora: Date,
