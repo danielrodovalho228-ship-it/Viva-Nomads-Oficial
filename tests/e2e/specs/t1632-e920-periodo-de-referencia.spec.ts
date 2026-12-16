@@ -121,6 +121,9 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
       // Ação explícita: entrada e saída no calendário (60 dias).
       const livres = page.locator('#disponibilidade button[data-estado-dia="disponivel"]');
       await expect(livres.first()).toBeVisible({ timeout: 20_000 });
+      // E1454 fatia 2: só dois meses ficam à vista; a saída 60 dias depois pode cair num mês de "Ver mais meses" (fechado).
+      const maisMeses = page.locator("#disponibilidade").getByTestId("calendario-mais-meses");
+      if (await maisMeses.isVisible().catch(() => false)) await maisMeses.click();
       const todos = await livres.evaluateAll((els) => els.map((e) => e.getAttribute("data-dia") ?? ""));
       const livresSet = new Set(todos);
       const entrada = todos.find((d) => livresSet.has(maisDias(d, 60)));
