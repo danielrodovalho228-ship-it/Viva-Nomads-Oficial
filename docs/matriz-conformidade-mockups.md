@@ -2750,3 +2750,18 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - DA-1: no modo Avaliador, o cartão "Seu perfil público" mostra "Na Viva desde" duas vezes ("2025" no cabeçalho e "março de 2025" na lista). Medido a 390 e a 1280; a TRAVA 2 exige a peça `desde` na lista. A cura (a ou b) é decisão do coordenador.
 - DA-2 (nota): a contagem não é a da página pública (imóveis distintos contra `count(*)`; sem o filtro do estado do credenciamento).
 - NÃO PROVADO: o modo Avaliador real com conta aprovada (só com o modo forçado no stub); as leituras contra a base.
+
+## #4839 — remordida na cabeça `9d6a91956` — PRONTO (DA-1 curado)
+
+- Veredito no PR: comentário 7783400782, para a Code 2.
+- Âmbito: os commits próprios `6f66770cc` e `9d6a91956`. O #4828 continua fora.
+- CI ao vivo verde:
+  - verify: 14046 pass / 0 fail;
+  - lab-crítico: 78 passed (t2531 4/4);
+  - E2E da prévia: 38 passed, 0 flaky.
+- Funde limpo com a main e com o #4837.
+- Cura (a): o cartão leva as peças do avaliador sem o `desde`, e a linha pública mantém-no.
+- Medido a 390 e a 1280, com dados fictícios locais e o modo forçado no stub: "Na Viva desde" = 1 no cartão nos três modos. Avaliador: "12 imóveis avaliados · 4,8 (5 notas de proprietários)".
+- Testes locais: 180/180. Mutantes P1 a P5 e N1 mortos.
+- DA-2 continua aberto (decisão do coordenador).
+- NÃO PROVADO: o Avaliador real com conta aprovada; as leituras contra a base.
