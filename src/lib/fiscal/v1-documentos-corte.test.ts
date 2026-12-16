@@ -137,3 +137,11 @@ test("V1D-4: o motivo gravado na ativação automática do avaliador segue a mes
   assert.match(novo, /aprovada na revisão da equipe/);
   assert.doesNotMatch(novo, /confer[êe]ncia/i);
 });
+
+test("V1D-6: o dia do corte está fixado — 00:00 de Brasília do dia seguinte à publicação do #4830 — e não se mexe mais", () => {
+  // Regra do coordenador (16/12): o corte é sempre 00:00 de Brasília do dia SEGUINTE à publicação em produção do #4830.
+  // Corte depois da publicação é seguro; corte antes, nunca (o documento e a página divergiriam). Fusão em 16/12 →
+  // corte em 2026-12-17. Depois da fusão esta constante não se mexe: mudar o valor é uma decisão nova, não um acerto.
+  assert.equal(DIA_CORTE_V1, "2026-12-17");
+  assert.equal(CORTE_V1_DOCUMENTOS, "2026-12-17T03:00:00.000Z", "00:00 de Brasília (UTC−3) de 17/12");
+});
