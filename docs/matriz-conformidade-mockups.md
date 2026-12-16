@@ -2706,3 +2706,18 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Testes locais: 263/264; a falha é o artefacto da minha bancada.
 - Os ficheiros do DP-1 estão iguais aos de `782e7d905`.
 - NÃO PROVADO: o esmaecer no ecrã, porque a bancada demo não tem o seletor.
+
+## #4837 — parte 1 (um modo só), cabeça `92bc3b6f2` — DEFEITO MU-1
+
+- Veredito no PR: comentário 7780938551, para a Code 4 (pedido 7780610679).
+- Âmbito real: `useMundoDaCasca` em `use-barra-do-papel.ts`, `dashboard-shell.tsx`, `useModoDoPerfil`, a trava `e1487-modo-unico` e a t2514. Não há `EspelhoPorPapel.tsx` nem `cabecalho-grupos.tsx`, ao contrário do que dizia a ordem da ronda.
+- CI ao vivo verde:
+  - verify: 14035 pass / 0 fail;
+  - lab-crítico: 69 passed;
+  - E2E da prévia: 61 passed, 0 flaky.
+- Testes locais: 157/157. Mutantes K1 a K5 todos mortos.
+- MU-1: o seletor mostra `modoDoMenu(c)`, que é normalizado (sem imóvel, "morador"), e o Perfil lê `barra.papel` cru.
+  - Medido na bancada demo, no modo proprietário sem imóvel, a 390 e a 1280: a etiqueta diz "Perfil · Proprietário" e o seletor está em "Morador".
+  - Já era assim na main `8f5cc5bbf`, mas é a garantia que esta parte declara.
+  - A trava MODO-1 afirma a premissa errada ("o seletor mostra o papel da barra").
+- NÃO PROVADO: que uma conta real chegue a esse estado; e o Avaliador sem aprovação.
