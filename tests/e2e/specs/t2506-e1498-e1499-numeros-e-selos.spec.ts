@@ -254,8 +254,8 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
         await expect(p).toHaveURL(/\/dashboard\/conta\/perfil/, { timeout: 30_000 });
         const numeros = p.getByTestId("perfil-numeros");
         await expect(numeros).toHaveAttribute("data-modo", modo, { timeout: 20_000 });
-        await expect(numeros.locator('[data-numero="estadias"]')).toHaveText(esperado[0]);
-        await expect(numeros.locator('[data-numero="meses"]')).toHaveText(esperado[1]);
+        await expect(numeros.locator('[data-numero="estadias"]').getByTestId("numero-explicado-botao")).toHaveText(esperado[0]);
+        await expect(numeros.locator('[data-numero="meses"]').getByTestId("numero-explicado-botao")).toHaveText(esperado[1]);
         await expect(p.getByTestId("perfil-etiqueta-modo")).toHaveText(modo === "morador" ? "Perfil · Morador" : "Perfil · Proprietário");
         await umaListaSo(p);
         await semEstouro(p);
