@@ -35,6 +35,12 @@ export function semFraseDaCaucao(texto: string): string {
   return texto.split(REGRA_CAUCAO_BASE).join(" ");
 }
 
+/** Esqueleto (trava V1-1 nasce vermelha): o rótulo do documento CND emitido antes do corte. */
+export const ROTULO_DOCUMENTO_CND_ANTES = "Conferência do imóvel";
+export function semRotuloDoDocumentoCND(texto: string): string {
+  return texto;
+}
+
 const TERMOS_PROIBIDOS: Array<[string, RegExp]> = [
   ["aluguel", /\balugu[eé](?:l|is)\b/i],
   ["comissão", /\bcomiss(?:ão|ões|ao|oes)\b/i],

@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { achadosNoTexto } from "../varredura-texto.ts";
+import { achadosNoTexto, ROTULO_DOCUMENTO_CND_ANTES, semRotuloDoDocumentoCND } from "../varredura-texto.ts";
 import { rotuloDoTipo } from "../fiscal/conferir.ts";
 import { PREFIXOS } from "../fiscal/prefixos.ts";
 import { ROTULO_CONSULTA } from "../backup/consultas-chave.ts";
@@ -24,13 +24,29 @@ const RAIZ = join(import.meta.dirname, "../../..");
 const ler = (p: string) => fonteSemComentarios(readFileSync(join(RAIZ, p), "utf8"));
 const vistoria = (t: string) => achadosNoTexto(t).filter((a) => a.includes("vistoria do imóvel"));
 
-test("V1-1: o verificador reprova a conferência de entrada e de saída nas telas e deixa o rótulo dos documentos", () => {
-  for (const t of ["Conferência de entrada", "a conferência de saída fechou", "Conferências de saída"]) assert.ok(vistoria(t).length, t);
-  // "Conferência do imóvel" é o rótulo de um documento emitido (CND), que a página pública /conferir/[codigo] mostra tal
-  // como saiu (cerca do #4824; aviso da Pista 3, 16/12): fica fora da varredura das telas.
+test("V1-1: o verificador reprova a conferência da vistoria nas telas e deixa só o rótulo do documento", () => {
+  // Decisão do coordenador (16/12): a exceção é estreita — vale só para o rótulo do documento CND emitido, que a página
+  // pública /conferir/[codigo] mostra tal como saiu, e fica MESMO DEPOIS do "V1-documentos" (os documentos antigos
+  // continuam a dizer "Conferência"). Qualquer outra "conferência" da vistoria em texto de tela continua reprovada.
+  for (const t of [
+    "Conferência de entrada",
+    "a conferência de saída fechou",
+    "Conferências de saída",
+    "a conferência do imóvel fechou",
+    "Conferências do imóvel",
+    "Abra a Conferência do imóvel. A conferência do imóvel fecha amanhã.",
+  ]) {
+    assert.ok(vistoria(t).length, t);
+  }
   for (const t of ["Conferência do imóvel", "Documento: Conferência do imóvel", "Vistoria de entrada", "Vistoria de saída", "Vistoria do imóvel", "Conferir a vistoria", "Fila de conferência", "Código de conferência", "Enviado para conferência"]) {
     assert.deepEqual(vistoria(t), [], t);
   }
+  // A exceção lê o rótulo da fonte: é o que o documento CND emitido antes do corte mostra.
+  assert.equal(ROTULO_DOCUMENTO_CND_ANTES, rotuloDoTipo("CND", "conferencia_entrada"));
+  assert.equal(ROTULO_DOCUMENTO_CND_ANTES, "Conferência do imóvel");
+  // Sai do texto só antes de procurar a "conferência" da vistoria; nenhum outro termo ganha a exceção.
+  assert.equal(semRotuloDoDocumentoCND("Documento: Conferência do imóvel — comissão"), "Documento:   — comissão");
+  assert.ok(achadosNoTexto("Conferência do imóvel com comissão").some((a) => a.includes("comissão")));
 });
 
 test("V1-2 (cerca): os rótulos dos documentos emitidos ficam como estão; o rótulo interno do backup diz vistoria", () => {
