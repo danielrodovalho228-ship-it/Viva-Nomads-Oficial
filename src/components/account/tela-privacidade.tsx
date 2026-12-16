@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { getPrivacidade, setPrivacidade } from "@/lib/data/privacidade-actions";
 import { CHAVES_PRIVACIDADE, RODAPE_PRIVACIDADE, type ChavePrivacidade, type Privacidade } from "@/lib/conta/tela-privacidade";
+import { GUARDA_DA_VIVA, TEXTO_FALAR_SOBRE_DADOS, TITULO_GUARDA } from "@/lib/conta/privacidade-guarda";
 
 /**
  * A5 — Conta › Privacidade (mockup perfil-05): o cartão das três chaves (gravam no toque), "Baixar meus dados",
@@ -78,6 +79,22 @@ export function TelaPrivacidade() {
           Pausar ou sair da Viva
         </Link>
       </div>
+      {/* F5 (mockup tela 7): o que a Viva guarda, por quanto tempo e por quê — as mesmas fontes do apagar (E1349). */}
+      <section className="grid gap-3 rounded-xl bg-white px-4 py-4 sm:px-6" data-testid="privacidade-guarda">
+        <h2 className="text-lg font-semibold text-ink">{TITULO_GUARDA}</h2>
+        <ul className="divide-y divide-line">
+          {GUARDA_DA_VIVA.map((g) => (
+            <li key={g.titulo} className="grid gap-1 py-3">
+              <span className="text-base font-semibold text-ink">{g.titulo}</span>
+              <span className="text-sm text-ink">{g.prazo}</span>
+              <span className="text-sm text-muted">{g.porque}</span>
+            </li>
+          ))}
+        </ul>
+        <Link href="/ajuda/fale-com-a-viva" className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4 hover:text-forest" data-testid="privacidade-falar-dados">
+          {TEXTO_FALAR_SOBRE_DADOS}
+        </Link>
+      </section>
       {/* E66: a segurança (senha, duas etapas e verificações) fica na rota própria; daqui, só o caminho até ela. */}
       <Link href="/dashboard/conta/seguranca" className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4 hover:text-forest" data-testid="privacidade-seguranca">
         Segurança e verificações

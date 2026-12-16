@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { apagarMinhaConta, enviarCodigoParaApagar, situacaoParaApagar, type SituacaoApagar } from "@/lib/data/apagar-conta-actions";
-import { LISTAS, MSG_PENDENCIAS, MSG_SEM_CONEXAO, PALAVRA_CONFIRMACAO, type ItemPendencia } from "@/lib/conta/apagar-conta";
+import { LISTAS, MSG_PENDENCIAS, MSG_SEM_CONEXAO, PALAVRA_CONFIRMACAO, TEXTO_ANTES_DE_APAGAR, TEXTO_PODE_VOLTAR, type ItemPendencia } from "@/lib/conta/apagar-conta";
 import { MotivoDaSaida } from "@/components/account/motivo-da-saida";
 import { normalizarCodigo, TEXTO_VALIDADE_CODIGO } from "@/lib/seguranca/codigo-acesso";
 import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
@@ -100,6 +100,10 @@ export function ApagarConta() {
 
       {s.estado === "pode" && !itens && (
         <>
+          {/* F5 (mockup tela 8): as travas ditas antes, não só quando há pendência. */}
+          <p className="text-base text-ink" data-testid="apagar-antes">
+            {TEXTO_ANTES_DE_APAGAR}
+          </p>
           <section className="grid gap-2" data-testid="apagar-lista-apaga">
             <h2 className="text-lg font-semibold text-ink">O que apagamos já</h2>
             <ul className="list-disc space-y-1 pl-4 text-base text-ink">
@@ -191,6 +195,9 @@ export function ContaApagadaAviso() {
       {/* PROPOSTA DE TEXTO (E1349) */}
       <h2 className="text-xl font-semibold text-ink">Sua conta foi apagada.</h2>
       <p className="text-base text-ink">Enviamos um último e-mail com o que ficou guardado e por quanto tempo.</p>
+      <p className="text-base text-ink" data-testid="apagar-pode-voltar">
+        {TEXTO_PODE_VOLTAR}
+      </p>
       <Link href="/" className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
         Ir para o início
       </Link>

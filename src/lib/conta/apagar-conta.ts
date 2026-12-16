@@ -61,6 +61,13 @@ export function itemDaPendencia(p: Pendencia): ItemPendencia {
   }
 }
 
+/** F5 (mockup tela 8): as travas ditas ANTES de apagar — as mesmas pendências (§2) que o servidor confere. PROPOSTA DE TEXTO. */
+export const TEXTO_ANTES_DE_APAGAR =
+  "Antes de apagar: não pode haver nada em andamento — um contrato ativo, uma caução em aberto, um pagamento pendente, um pedido de encerramento ou um chamado aberto. Se houver, a tela mostra o que falta fechar.";
+
+/** F5 (mockup tela 9): a mesma frase no e-mail final e na tela da conta apagada. */
+export const TEXTO_PODE_VOLTAR = "Se quiser voltar, pode criar uma conta nova com este e-mail. Ela começa vazia.";
+
 /** O que a tela mostra antes de confirmar (§1, §3), em linguagem simples. PROPOSTA DE TEXTO. */
 export const LISTAS = {
   apaga: [
@@ -103,7 +110,7 @@ export function emailFinal(): { assunto: string; texto: string } {
       "",
       "As mensagens de conversas ligadas a um contrato e as avaliações ficam para a outra pessoa, com o autor \"Conta apagada\".",
       "",
-      "Se quiser voltar, pode criar uma conta nova com este e-mail. Ela começa vazia.",
+      TEXTO_PODE_VOLTAR,
     ].join("\n"),
   };
 }
