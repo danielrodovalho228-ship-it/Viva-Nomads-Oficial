@@ -3,6 +3,7 @@
   Todo documento gerado pela plataforma passa por registrarDocumento (registro.ts), que usa estas regras.
   "RPS" é a sigla oficial da NFS-e: nunca é prefixo nem aparece em documento da Viva (o antigo recibo do parceiro PF era RSV; DESATIVADO (E648): parceiro é só CNPJ, o prefixo fica reservado e nenhum código o gera).
 */
+import { depoisDoCorteV1 } from "./corte-v1.ts";
 
 /** Marca do documento (D1). */
 export type Marca =
@@ -114,5 +115,6 @@ export const CODIGO_VERIFICACAO_RE = /^[0-9a-f]{32}$/;
 
 /** O rótulo do prefixo para um documento emitido em `emitidoEm` (V1-documentos: o CND segue a data de corte). */
 export function rotuloDoPrefixo(prefixo: string, emitidoEm?: string | null): string | undefined {
+  if (prefixo === "CND" && depoisDoCorteV1(emitidoEm)) return "Vistoria";
   return (PREFIXOS as Record<string, { rotulo: string }>)[prefixo]?.rotulo;
 }

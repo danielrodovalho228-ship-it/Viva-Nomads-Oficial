@@ -4,7 +4,8 @@
   sequência). Resposta: existe, status, tipo, número, versão e data — nunca valor nem nome das partes. O "hash
   confere" é calculado NO NAVEGADOR: o arquivo não sai do aparelho da pessoa.
 */
-import { PREFIXOS, rotuloRegistro, type Prefixo } from "./prefixos.ts";
+import { PREFIXOS, rotuloDoPrefixo, rotuloRegistro, type Prefixo } from "./prefixos.ts";
+import { depoisDoCorteV1 } from "./corte-v1.ts";
 
 export interface LinhaConferida {
   prefixo: string;
@@ -53,8 +54,9 @@ export function normalizarCodigo(codigo: string): string {
 
 export function rotuloDoTipo(prefixo: string, tipo: string, emitidoEm?: string | null): string {
   if (tipo === "aditivo") return "Aditivo do contrato";
-  if (tipo.startsWith("conferencia")) return "Conferência do imóvel";
-  return (PREFIXOS as Record<string, { rotulo: string }>)[prefixo]?.rotulo ?? "Documento";
+  // V1-documentos: o nome segue a data de emissão (antes do corte, o texto de antes).
+  if (tipo.startsWith("conferencia")) return depoisDoCorteV1(emitidoEm) ? "Vistoria do imóvel" : "Conferência do imóvel";
+  return rotuloDoPrefixo(prefixo, emitidoEm) ?? "Documento";
 }
 
 /** Situação em uma frase: válido, anulado com motivo, substituído pela versão N, ou documento de teste. */
@@ -83,7 +85,7 @@ export function situacaoDoDocumento(d: Pick<LinhaConferida, "status" | "anulado_
 export function camposExibidos(d: LinhaConferida, dataHora: (iso: string) => string): [string, string][] {
   const legado = (PREFIXOS as Record<string, { legado?: true }>)[d.prefixo]?.legado;
   return [
-    ["Documento", rotuloDoTipo(d.prefixo, d.tipo)],
+    ["Documento", rotuloDoTipo(d.prefixo, d.tipo, d.emitido_em)],
     ["Número", d.numero],
     // A página promete "o tipo, o número, a versão e a data": a versão tem linha própria (QA do Muse, 22/10).
     ["Versão", String(d.versao)],

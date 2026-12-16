@@ -57,8 +57,11 @@ function textoDoPdf(buf: Buffer): string {
 function secaoPagamentos(texto: string): string {
   const i = texto.indexOf("PAGAMENTOS");
   if (i < 0) return "";
-  const fim = texto.indexOf("CONFERÊNCIAS", i);
-  return texto.slice(i, fim > i ? fim : undefined);
+  // Asserção alterada (V1-documentos, 16/12): a secção seguinte chama-se "CONFERÊNCIAS" no pacote emitido antes da
+  // data de corte e "VISTORIAS" no emitido depois (CORTE_V1_DOCUMENTOS); o laboratório usa o relógio real.
+  const resto = texto.slice(i);
+  const fim = resto.search(/CONFERÊNCIAS|VISTORIAS/);
+  return fim > 0 ? resto.slice(0, fim) : resto;
 }
 
 test.describe("T2211 — E1074: o pacote de provas nomeia os recibos pelo número e dá linha própria à caução @E1074", () => {

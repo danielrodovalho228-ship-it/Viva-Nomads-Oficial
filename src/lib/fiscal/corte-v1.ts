@@ -4,9 +4,12 @@
   "Vistoria". Sem data, ou com data ilegível, fica o texto de antes.
   A data de corte é a data da fusão do PR "V1-documentos", registada aqui e no PR. Não é preciso versionar cada texto.
 */
+import { instanteBRT } from "../datas-brasilia.ts";
 
-/** O instante do corte (00:00 de Brasília do dia da fusão do PR "V1-documentos"). */
-export const CORTE_V1_DOCUMENTOS = "2026-12-18T03:00:00.000Z";
+/** O dia do corte: o dia da fusão do PR "V1-documentos" (acertar aqui no dia da fusão). */
+export const DIA_CORTE_V1 = "2026-12-18";
+/** O instante do corte: 00:00 de Brasília do DIA_CORTE_V1, em ISO. */
+export const CORTE_V1_DOCUMENTOS = (instanteBRT(DIA_CORTE_V1) as Date).toISOString();
 
 /** O documento foi emitido no corte ou depois? Sem data legível: não (fica o texto de antes). */
 export function depoisDoCorteV1(emitidoEm: string | Date | null | undefined): boolean {

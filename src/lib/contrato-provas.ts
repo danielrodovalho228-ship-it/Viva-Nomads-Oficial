@@ -12,6 +12,7 @@ import { compararHashComResumo, dataHoraAssinatura, hashResumo } from "./contrat
 import { MARCA_MINUTA } from "./contrato-etapas.ts";
 import { ROTULO_ESTADO_CONFERENCIA, estadoConferencia, textoPrazoConferencia } from "./conferencia.ts";
 import { ETIQUETA_BRASILIA } from "./datas-brasilia.ts";
+import { depoisDoCorteV1 } from "./fiscal/corte-v1.ts";
 import { ROTULO_CONTAS, ROTULO_LIMPEZA, componentesDoPagamento, parteDaColuna, type Encargo } from "./pagamento-componentes.ts";
 
 type Parte = "proprietario" | "inquilino";
@@ -342,7 +343,7 @@ export function conteudoPacoteProvas(d: DadosProvas, registro?: RegistroPacote):
             ...linhasPagamentos(d.pagamentos),
           ]
         : ["Nenhum pagamento marcado."]),
-      "CONFERÊNCIAS",
+      depoisDoCorteV1(registro?.emitidoEmIso) ? "VISTORIAS" : "CONFERÊNCIAS",
       ...linhasConferencias(d),
       "LINHA DO TEMPO",
       ...eventosDoContrato(d).map(linhaDoEvento),

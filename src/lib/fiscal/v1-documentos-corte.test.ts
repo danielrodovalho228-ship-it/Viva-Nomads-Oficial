@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { CORTE_V1_DOCUMENTOS, depoisDoCorteV1 } from "./corte-v1.ts";
+import { CORTE_V1_DOCUMENTOS, DIA_CORTE_V1, depoisDoCorteV1 } from "./corte-v1.ts";
 import { camposExibidos, rotuloDoTipo } from "./conferir.ts";
 import { PREFIXOS, rotuloDoPrefixo } from "./prefixos.ts";
 import { conteudoPacoteProvas, montarDadosProvas, type LinhasProvas } from "../contrato-provas.ts";
@@ -23,6 +23,8 @@ const DEPOIS = new Date(CORTE + 60_000).toISOString();
 test("V1D-1: a data de corte é um instante válido, e só o que é emitido nela ou depois leva o nome novo", () => {
   assert.ok(Number.isFinite(CORTE), "CORTE_V1_DOCUMENTOS precisa de ser um instante ISO");
   assert.match(CORTE_V1_DOCUMENTOS, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/);
+  // 00:00 de Brasília do dia do corte.
+  assert.equal(new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }).format(new Date(CORTE)), `${DIA_CORTE_V1} 00:00`);
   assert.equal(depoisDoCorteV1(ANTES), false);
   assert.equal(depoisDoCorteV1(CORTE_V1_DOCUMENTOS), true);
   assert.equal(depoisDoCorteV1(DEPOIS), true);
@@ -47,6 +49,9 @@ test("V1D-2: o rótulo do CND e o da página de conferência seguem a data de em
   assert.equal(rotuloDoTipo("CND", "conferencia_saida", DEPOIS), "Vistoria do imóvel");
   assert.equal(rotuloDoPrefixo("CND", DEPOIS), "Vistoria");
   assert.equal(camposExibidos(doc(DEPOIS) as never, () => "x")[0][1], "Vistoria do imóvel");
+  // O CND com outro tipo segue a mesma regra pelo rótulo do prefixo.
+  assert.equal(rotuloDoTipo("CND", "outro", ANTES), "Conferência");
+  assert.equal(rotuloDoTipo("CND", "outro", DEPOIS), "Vistoria");
   // Os outros prefixos não mudam com o corte.
   assert.equal(rotuloDoPrefixo("PRV", DEPOIS), PREFIXOS.PRV.rotulo);
   assert.equal(rotuloDoTipo("PRV", "pacote_provas", DEPOIS), PREFIXOS.PRV.rotulo);
