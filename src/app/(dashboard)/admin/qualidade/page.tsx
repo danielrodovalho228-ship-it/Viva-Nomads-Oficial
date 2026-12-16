@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { LifeBuoy } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
@@ -52,12 +53,12 @@ export default async function AdminQualidadePage({ searchParams }: { searchParam
           <ul className="grid gap-1 text-sm text-ink">
             {semDono.length > 0 && (
               <li>
-                <a href="#correcoes" className="font-semibold underline underline-offset-4">{semDono.length} Correção(ões) sem dono ou prazo</a>
+                <a href="#correcoes" className="font-semibold underline underline-offset-4">{semDono.length} {plural(semDono.length, "Correção", "Correções")} sem dono ou prazo</a>
               </li>
             )}
             {p1Abertas.length > 0 && (
               <li>
-                <a href="#denuncias" className="font-semibold underline underline-offset-4">{p1Abertas.length} denúncia(s) P1 (pagamento ou contato fora) em aberto</a>
+                <a href="#denuncias" className="font-semibold underline underline-offset-4">{p1Abertas.length} {plural(p1Abertas.length, "denúncia", "denúncias")} P1 (pagamento ou contato fora) em aberto</a>
               </li>
             )}
           </ul>

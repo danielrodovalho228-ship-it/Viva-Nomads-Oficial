@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useEffect, useState } from "react";
 import { MapPin, Maximize2, X } from "lucide-react";
 import type { ProximityCategory, Property } from "@/lib/types";
@@ -171,7 +172,7 @@ export function LocationNearby({ property }: { property: Property }) {
           </p>
           {ocultos > 0 && (
             <p className="mt-2 text-xs text-muted">
-              +{ocultos} ponto(s) de interesse revelados após o aceite da candidatura.
+              +{ocultos} {plural(ocultos, "ponto", "pontos")} de interesse {plural(ocultos, "revelado", "revelados")} após o aceite da candidatura.
             </p>
           )}
         </>

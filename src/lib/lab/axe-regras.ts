@@ -1,4 +1,5 @@
 /** Regra da varredura de acessibilidade do laboratório (ordem 21708cca, parte D): zero violações sérias ou críticas. */
+import { plural } from "../plural.ts";
 
 export type ViolacaoAxe = {
   id: string;
@@ -30,7 +31,7 @@ export function descreverViolacoes(violacoes: ViolacaoAxe[]): string {
   return bloqueantes(violacoes)
     .map((v) => {
       const alvos = v.nodes.slice(0, 3).map((n) => n.target.map(String).join(" ")).join(" | ");
-      return `${v.id} (${v.impact}) em ${v.nodes.length} lugar(es): ${v.help} — ${alvos}`;
+      return `${v.id} (${v.impact}) em ${v.nodes.length} ${plural(v.nodes.length, "lugar", "lugares")}: ${v.help} — ${alvos}`;
     })
     .join("\n");
 }

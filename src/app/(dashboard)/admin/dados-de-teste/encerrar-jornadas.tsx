@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
@@ -27,7 +28,7 @@ export function EncerrarJornadasTeste() {
               ? {
                   ok: true,
                   // E1289: os não assinados são cancelados (PROPOSTA DE TEXTO a contagem e a frase dos retidos).
-                  texto: `${r.encerrados} ${r.encerrados === 1 ? "contrato de teste encerrado" : "contratos de teste encerrados"} em ${r.anuncios} ${r.anuncios === 1 ? "anúncio" : "anúncios"} de teste.${r.cancelados ? ` ${r.cancelados} contrato(s) de teste cancelado(s): ainda não tinham as duas assinaturas.` : ""}${r.retidos ? ` ${textoRetidos(r.retidos)}` : ""}`,
+                  texto: `${r.encerrados} ${r.encerrados === 1 ? "contrato de teste encerrado" : "contratos de teste encerrados"} em ${r.anuncios} ${r.anuncios === 1 ? "anúncio" : "anúncios"} de teste.${r.cancelados ? ` ${r.cancelados} ${plural(r.cancelados, "contrato de teste cancelado: ainda não tinha", "contratos de teste cancelados: ainda não tinham")} as duas assinaturas.` : ""}${r.retidos ? ` ${textoRetidos(r.retidos)}` : ""}`,
                 }
               : { ok: false, texto: r.error }
           );
