@@ -2560,3 +2560,22 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - a comparação com o mockup (indisponível);
   - t2512, t2513 e t2514 localmente;
   - o SM-4 no Início, porque o banco demo mistura os modos.
+
+## #4815 (E1498/E1499, ramo recortado) — remordida na cabeça `7c41d90a0` — PRONTO
+
+- **Veredito:** comentário 7756415584, em resposta ao pedido 7756373235 da Code 2 continuação.
+- **Âmbito:** 22 ficheiros, todos do Perfil. Comparados com a `e32091063`, só dois mudam:
+  - o cadeado da junção, no teste `numeros-de-confianca` (+14 linhas);
+  - o `cobertura.json` (+7 linhas, uma entrada que veio da main).
+
+  O resto é idêntico. Os 25 ficheiros fora do âmbito foram para o #4824.
+- **CI:**
+  - verify 13895/13893/0;
+  - lab-crítico 74, com 0 retries (t2506 12/12);
+  - E2E da prévia 38, com 0 retries;
+  - Vercel verde.
+- **Junção:** `mergeable_state=clean`, sem conflitos com a main `70aebe39d`.
+- **Unitários:** 30/30.
+- **Mutantes:** X3, que antes sobrevivia, está agora morto. X3b, X1, X2, X4 e X5 também morrem.
+- **Nota:** o cadeado das formas proibidas fica fora da main até o #4824 entrar.
+- **NÃO PROVADO:** a comparação com o mockup, que não está disponível, e o t2506 corrido localmente.
