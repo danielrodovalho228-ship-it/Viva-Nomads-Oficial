@@ -35,12 +35,18 @@ export function nomeCompleto(nome: string | null | undefined): string | null {
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-/** "Na Viva desde março de 2025". Data inválida → null. */
-export function desdeLabel(iso: string | null | undefined): string | null {
+/** "março de 2025" — o {mês/ano} dos textos (Na Viva desde, frases dos selos E1499). Data inválida → null. */
+export function mesAnoPorExtenso(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return `Na Viva desde ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+  return `${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+}
+
+/** "Na Viva desde março de 2025". Data inválida → null. */
+export function desdeLabel(iso: string | null | undefined): string | null {
+  const m = mesAnoPorExtenso(iso);
+  return m ? `Na Viva desde ${m}` : null;
 }
 
 /** Mínimo de conversas para mostrar taxa e tempo de resposta (abaixo disso: "Novo na Viva"). */

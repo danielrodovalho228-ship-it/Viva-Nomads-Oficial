@@ -5,7 +5,13 @@ import { fatosDaConta } from "@/lib/data/ativacao";
 import { getPerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { signAvatarPath } from "@/lib/data/avatar-url";
 import { papeisDaConta, type PapelDaConta } from "@/lib/onboarding/ativacao";
-import { nomeCurto } from "@/lib/perfil/perfil-publico";
+import { nomeCurto, selosReais } from "@/lib/perfil/perfil-publico";
+import { fatosDosSelos, numerosDeConfianca } from "@/lib/data/confianca-do-perfil";
+import type { NumerosDeConfianca } from "@/lib/perfil/numeros-de-confianca";
+import type { FatosDosSelos } from "@/lib/perfil/selos-explicados";
+import { getReputacao } from "@/lib/data/avaliacoes-actions";
+import { linkedinConectados } from "@/lib/linkedin/servidor";
+import { vinculosConfirmados } from "@/lib/vinculo/servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
 import { degrausPerfil, type Degrau } from "@/lib/onboarding/degraus";
@@ -33,6 +39,12 @@ export interface MeuPerfilPublico {
   ehDono: boolean;
   /** Link da página pública, quando ela existe (quem anuncia). */
   href: string | null;
+  /** E1498: estadias e dias dos contratos concluídos (fonte única); null = a leitura falhou (nenhum número). */
+  numeros?: NumerosDeConfianca | null;
+  /** E1498: imóveis ativos da vitrine pública (só de quem anuncia). */
+  imoveisAtivos?: number | null;
+  /** E1499: as datas que provam os selos (para a frase de cada um). */
+  fatosSelos?: FatosDosSelos;
 }
 
 export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
@@ -63,6 +75,9 @@ export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
       resposta: dono.resposta,
       ehDono: true,
       href: `/proprietario/${user.id}`,
+      numeros: dono.numeros,
+      imoveisAtivos: dono.imoveisAtivos,
+      fatosSelos: dono.fatosSelos,
     };
   }
   // Morador: o que o dono vê no cartão de quem pede (nome curto, foto, cidade, frase e idiomas).
@@ -70,6 +85,19 @@ export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
   // Achado 110: a falha LANÇA — a tela avisa "Não foi possível ler seu perfil" (nunca um perfil "Você" vazio).
   if (error) throw new Error("Não foi possível ler o seu perfil.");
   const p = (data ?? {}) as { full_name?: string | null; avatar_url?: string | null; cidade?: string | null; bio?: string | null; idiomas?: string[] | null; created_at?: string | null };
+  // E1498/E1499: o espelho mostra o que o proprietário vê no cartão da candidatura — os mesmos selos (selosReais, das
+  // mesmas leituras do cartão), as mesmas avaliações (getReputacao) e os números das mesmas fontes.
+  const [numeros, fatos, rep, fones, linkedin, vinculos] = admin
+    ? await Promise.all([
+        numerosDeConfianca(admin, [user.id], "morador").catch(() => null),
+        fatosDosSelos(admin, [user.id]).catch(() => new Map<string, FatosDosSelos>()),
+        getReputacao(user.id).catch(() => null),
+        admin.rpc("telefones_verificados", { p_ids: [user.id] }),
+        linkedinConectados([user.id], admin).catch(() => new Set<string>()),
+        vinculosConfirmados([user.id], admin).catch(() => new Map<string, string>()),
+      ])
+    : [null, new Map<string, FatosDosSelos>(), null, { data: null, error: true }, new Set<string>(), new Map<string, string>()];
+  const telefoneVerificado = !fones.error && ((fones.data ?? []) as { verificado: boolean }[]).some((f) => f.verificado);
   return {
     nome: nomeCurto(p.full_name) ?? "Você",
     fotoUrl: await signAvatarPath(p.avatar_url ?? null, user.id).catch(() => null),
@@ -77,11 +105,14 @@ export async function meuPerfilPublico(): Promise<MeuPerfilPublico | null> {
     bio: p.bio ?? null,
     idiomas: p.idiomas ?? [],
     desde: p.created_at ?? null,
-    selos: user.email_confirmed_at ? ["E-mail confirmado"] : [],
-    avaliacoes: { media: 0, n: 0 },
+    selos: selosReais({ emailConfirmado: !!user.email_confirmed_at, telefoneVerificado, linkedinConectado: linkedin.has(user.id), vinculoDominio: vinculos.get(user.id) ?? null }),
+    avaliacoes: rep ?? { media: 0, n: 0 },
     resposta: null,
     ehDono: false,
     href: null,
+    numeros: numeros?.get(user.id) ?? null,
+    imoveisAtivos: null,
+    fatosSelos: fatos.get(user.id) ?? {},
   };
 }
 

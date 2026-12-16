@@ -17,6 +17,7 @@ import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import { cn } from "@/lib/utils";
 import { LINK_DOCUMENTO, MSG_DOCUMENTO } from "@/lib/documento-pessoa";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
@@ -168,6 +169,9 @@ export function LeadsClient({ leads: realLeads, pendencia = null }: { leads: Lea
             const st = status[l.id] ?? uiInicial(l.status);
             const open = st === "approved";
             const perfilHref = !demoOn && UUID_CANDIDATURA.test(l.id) ? hrefPerfilCandidato(l.id) : null;
+            // EX-1b: numa linha com selos, cada item tem a caixa de 44 px do selo e alinha ao topo (a frase aberta não os
+            // faz descer).
+            const alinharAoTopo = l.selos?.length ? " min-h-11 self-start" : "";
             return (
               // E202 (candidatura): o e-mail ao dono aponta para este cartão (#candidato-<id>).
               <Panel key={l.id} id={`candidato-${l.id}`} className="scroll-mt-24">
@@ -253,32 +257,39 @@ export function LeadsClient({ leads: realLeads, pendencia = null }: { leads: Lea
                         <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> {l.moradorVerificado}
                       </p>
                     )}
+                    {/* E1498: a linha de resumo do candidato; sem estadia concluída, nenhuma (nem zero). */}
+                    {l.resumo && (
+                      <p className="mt-2 text-sm font-semibold text-ink" data-testid="candidato-resumo">
+                        {l.resumo}
+                      </p>
+                    )}
                     {(l.sinais?.length || l.selos?.length || l.reputacao) && (
                       <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink" data-testid="candidato-sinais">
-                        {l.selos?.map((x) =>
-                          ehSeloLinkedin(x) ? (
-                            <li key={x}>
-                              <SeloLinkedin />
-                            </li>
-                          ) : ehSeloVinculo(x) ? (
-                            <li key={x}>
-                              <SeloVinculo dominio={dominioDoSelo(x)} />
-                            </li>
-                          ) : (
-                            <li key={x} className="inline-flex items-center gap-1 font-semibold text-forest">
-                              <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> {x}
-                            </li>
-                          ),
-                        )}
+                        {l.selos?.map((x) => (
+                          <li key={x} className="self-start">
+                            {/* E1499: o selo, ao toque, abre a sua frase datada. */}
+                            <ComExplicacao frase={l.frasesSelos?.[x]}>
+                              {ehSeloLinkedin(x) ? (
+                                <SeloLinkedin />
+                              ) : ehSeloVinculo(x) ? (
+                                <SeloVinculo dominio={dominioDoSelo(x)} />
+                              ) : (
+                                <span className="inline-flex items-center gap-1 font-semibold text-forest">
+                                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> {x}
+                                </span>
+                              )}
+                            </ComExplicacao>
+                          </li>
+                        ))}
                         {l.reputacao && (
-                          <li className="inline-flex items-center gap-1">
+                          <li className={`inline-flex items-center gap-1${alinharAoTopo}`}>
                             <Star className="h-3.5 w-3.5 fill-champagne text-champagne" aria-hidden />
                             {l.reputacao.media.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} · {l.reputacao.n}{" "}
                             {l.reputacao.n === 1 ? "avaliação de proprietário" : "avaliações de proprietários"}
                           </li>
                         )}
                         {l.sinais?.map((x) => (
-                          <li key={x} className="inline-flex items-center gap-1 text-muted">
+                          <li key={x} className={`inline-flex items-center gap-1 text-muted${alinharAoTopo}`}>
                             <Dot className="h-3.5 w-3.5" aria-hidden /> {x}
                           </li>
                         ))}
