@@ -79,6 +79,7 @@ export function juntarPecas(pecas: readonly (string | null | undefined | false)[
   return pecas
     .filter((x): x is string => typeof x === "string")
     .map((x) => x.trim())
+    .filter((x) => x.length > 0)
     .join(" · ");
 }
 
