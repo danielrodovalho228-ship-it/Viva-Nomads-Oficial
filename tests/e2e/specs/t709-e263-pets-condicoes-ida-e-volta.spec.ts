@@ -62,16 +62,21 @@ async function salvar(p: Page, secao: Locator) {
   await expect(secao.getByText("Alterações salvas.")).toBeVisible({ timeout: 20_000 });
 }
 
-/** A linha "Animais" das Regras da estadia e o item de pets do "Bom saber" (aberto, E1351). */
-async function conferirPublica(p: Page, id: string, linha: string, itemBomSaber: string, print: string) {
+/**
+ * A linha de pets das Regras da estadia. Asserções alteradas (E1454 fatia 1, 12/12): o bloco único do mockup aprovado
+ * escreve rótulo curto e valor ("Pets" · "Aceita · cães · porte até médio"; "Não aceita"), e o Bom saber já não repete
+ * o item de pets (as regras vivem só aqui). As condições do dono continuam inteiras, na mesma ordem. Antes: a linha
+ * "Animais" ("Aceita pets · …" / "Não aceita animais") e o item "Sem pets" do Bom saber.
+ */
+async function conferirPublica(p: Page, id: string, linha: string, _itemBomSaber: string, print: string) {
   await p.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
-  const animais = p.locator("#regras-da-estadia li").filter({ hasText: /^Animais/ });
-  await expect(animais).toHaveCount(1, { timeout: 20_000 });
-  await expect(animais).toContainText(linha);
-  await animais.scrollIntoViewIfNeeded();
+  const pets = p.locator("#regras-da-estadia").getByTestId("regra-casa-pets");
+  await expect(pets).toHaveCount(1, { timeout: 20_000 });
+  const esperado = linha.replace(/^Aceita pets/, "Aceita").replace(/^Não aceita animais$/, "Não aceita");
+  await expect(pets.getByTestId("regra-valor")).toHaveText(esperado);
+  await pets.scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${SAIDA}/${print}` });
-  // Asserções alteradas (E1351): o item de pets já está aberto na linha "Regras da casa", sem clique nem janela.
-  await expect(p.getByTestId("bom-saber-regras").getByTestId("regra-casa-pets")).toHaveText(itemBomSaber, { timeout: 10_000 });
+  await expect(p.getByTestId("bom-saber").getByTestId("regra-casa-pets")).toHaveCount(0);
 }
 
 test.describe("T709 — E263-A: condições de pets, ida e volta (editor, página, proposta e candidatura)", () => {

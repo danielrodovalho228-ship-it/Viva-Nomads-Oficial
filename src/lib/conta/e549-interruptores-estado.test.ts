@@ -22,7 +22,8 @@ test("a página lê as preferências no servidor e passa para a tela", () => {
   const pg = ler("app/(dashboard)/dashboard/notificacoes/page.tsx");
   assert.match(pg, /getCategoriasDesligadas\(\)/);
   assert.match(pg, /getCanais\(\)/);
-  assert.match(pg, /<TelaNotificacoes inicial=\{inicial\} \/>/);
+  // Asserção alterada (prova ao vivo do Gerente, 15/12, item 3): a tela recebe também o fato único da conta (dono).
+  assert.match(pg, /<TelaNotificacoes inicial=\{inicial\} dono=\{dono\} \/>/);
 });
 
 test("a tela nasce com o estado da página (sem trilho) e só relê no navegador sem ele ou em 'Tentar de novo'", () => {

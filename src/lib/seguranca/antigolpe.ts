@@ -3,6 +3,13 @@
   O texto é o mesmo nos 3 lugares (anúncio, pedido de moradia, Mensagens) e leva a /seguranca.
   O detector só ALERTA quem recebe; nunca bloqueia nem guarda o texto.
 */
+/**
+ * E1491 (Gerente, com a validação do coordenador, 14/12): a regra pública, com o texto exacto. Fonte única para a
+ * Central de Ajuda, o aviso das Mensagens e o rodapé dos e-mails (modelo do E1416).
+ */
+export const REGRA_ANTIGOLPE =
+  "A Viva nunca pede para instalar programas, nunca pede acesso ao seu computador ou celular e nunca pede senhas ou códigos. Se alguém pedir em nome da Viva, não aceite e fale com a Viva.";
+
 /** Versão de uma linha, sob o botão do pedido de moradia (prompt 12). */
 export const AVISO_ANTIGOLPE_LINHA = "A Viva nunca pede PIX ou pagamento fora do contrato";
 

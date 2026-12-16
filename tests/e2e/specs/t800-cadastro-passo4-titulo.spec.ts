@@ -35,8 +35,9 @@ test.describe("T800 — Passo 4 com título e lembrete", () => {
       // imóvel?" / "Conte só o que o morador vai usar.") e não tem o título "Características do imóvel" nem o lembrete de
       // editar depois (regra W-1: nada fora do bloco aprovado). A trava passa a prender isso.
       await expect(page.getByTestId("v2-detalhes")).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByTestId("passo-titulo")).toHaveText("Como é o imóvel?");
-      await expect(page.getByText("Conte só o que o morador vai usar.", { exact: true })).toBeVisible();
+      // Asserção alterada (E1436 fatia 1, 12/12): a Etapa 4 junta detalhes e comodidades, com o título e o porquê do mockup e1436.
+      await expect(page.getByTestId("passo-titulo")).toHaveText("Detalhes e comodidades");
+      await expect(page.getByText("É o que o morador compara entre anúncios. O que veio das fotos está marcado e só fica com o seu toque.", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Características do imóvel" })).toHaveCount(0);
       await expect(page.getByTestId("espaco-editar-depois")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

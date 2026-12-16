@@ -51,6 +51,12 @@ export interface FatosAnuncio {
   /** "own" | "subleased" | "managed" — só muda o rótulo do item que falta. */
   operacao?: string | null;
   documento: StatusDocumento;
+  /**
+   * Central, fatia 1c: o anúncio NOVO (rascunho) vai à revisão com o documento em análise — fica "Enviado para revisão",
+   * fora da busca, e a Central só o põe no ar com o documento aprovado. Ausente = não se aplica (o já publicado continua
+   * a exigir o documento aprovado).
+   */
+  documentoEmAnaliseBasta?: boolean;
   /** Obrigatória: mínimo de MIN_DESCRICAO caracteres. */
   descricao: string;
   /**
@@ -153,6 +159,8 @@ export interface ItemProntidao {
   detalhe?: string;
   /** E1328: a frase inteira da pendência, quando o rótulo estático não serve ("Mais 3 fotos (mínimo 8)"). */
   texto?: string;
+  /** Central, fatia 1c: o documento conta como cumprido por estar em análise (não aprovado ainda). */
+  emAnalise?: boolean;
 }
 
 /** E1328 (decisão de 06/12): a frase de UMA pendência, a mesma no cartão, nas etapas e na Revisão. */
@@ -257,6 +265,15 @@ export const ROTULO_QUALIFICACAO = "Declarações do imóvel (IPTU, água, luz e
 /** PERTO-B: a pendência dos lugares por perto sem o endereço do lugar. */
 export const ROTULO_PROXIMIDADES_SEM_ENDERECO = "Endereço dos lugares por perto";
 
+/** Central, fatia 1c: o detalhe do documento em análise no rascunho que já pode ir à revisão. */
+export const DOC_DETALHE_EM_ANALISE_ENVIO = "em análise pela equipe — pode enviar; o anúncio vai ao ar quando a Viva aprovar o documento";
+
+function itemDocumento(f: FatosAnuncio): ItemProntidao {
+  const item: ItemProntidao = { key: "documento", label: OBRIGATORIOS_ROTULOS[8], ok: f.documento === "approved", etapa: ETAPA.documentos, detalhe: f.documento === "approved" ? undefined : DOC_DETALHE[f.documento] };
+  if (f.documento === "pending" && f.documentoEmAnaliseBasta) return { ...item, ok: true, emAnalise: true, detalhe: DOC_DETALHE_EM_ANALISE_ENVIO };
+  return item;
+}
+
 export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   const obrigatorios: ItemProntidao[] = [
     { key: "endereco", label: OBRIGATORIOS_ROTULOS[0], ok: f.enderecoOk, etapa: ETAPA.endereco },
@@ -275,10 +292,10 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     { key: "preco", label: OBRIGATORIOS_ROTULOS[6], ok: f.preco > 0, etapa: ETAPA.preco },
     // E1322: a caução é a regra (gravada pelo servidor), não uma escolha — o item fica cumprido sempre.
     { key: "garantia", label: OBRIGATORIOS_ROTULOS[7], ok: true, etapa: ETAPA.preco },
-    { key: "documento", label: OBRIGATORIOS_ROTULOS[8], ok: f.documento === "approved", etapa: ETAPA.revisao, detalhe: f.documento === "approved" ? undefined : DOC_DETALHE[f.documento] },
+    itemDocumento(f),
   ];
   if (f.qualificacaoOk !== undefined) {
-    obrigatorios.push({ key: "qualificacao", label: ROTULO_QUALIFICACAO, ok: f.qualificacaoOk, etapa: ETAPA.revisao, detalhe: f.qualificacaoOk ? undefined : "um toque cada, no “Antes de publicar”" });
+    obrigatorios.push({ key: "qualificacao", label: ROTULO_QUALIFICACAO, ok: f.qualificacaoOk, etapa: ETAPA.documentos, detalhe: f.qualificacaoOk ? undefined : "um toque cada, na etapa Documentos e confiança" });
   }
   if (f.aceiteIaOk !== undefined) {
     obrigatorios.push({ key: "aceite_ia", label: ROTULO_FALTA_ACEITE_IA, ok: f.aceiteIaOk, etapa: ETAPA.revisao });
@@ -303,7 +320,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   }
   if (!f.sublocacaoOk) {
     const label = f.operacao === "managed" ? ROTULO_FALTA_AUTORIZACAO.managed : ROTULO_FALTA_AUTORIZACAO.subleased;
-    obrigatorios.push({ key: "sublocacao", label, ok: false, etapa: ETAPA.revisao });
+    obrigatorios.push({ key: "sublocacao", label, ok: false, etapa: ETAPA.documentos });
   }
   if (!f.privacidadeOk) {
     obrigatorios.push({ key: "privacidade", label: ROTULO_FALTA_PRIVACIDADE, ok: false, etapa: ETAPA.comodidades });
@@ -318,7 +335,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   // E633: a matrícula atualizada entra como OBRIGATÓRIA só com a chave ligada; senão é um opcional (nunca bloqueia).
   const matriculaObrigatoriaAgora = f.matriculaEnviada !== undefined && f.matriculaObrigatoria === true;
   if (matriculaObrigatoriaAgora) {
-    obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
+    obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.documentos, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
   }
   if (f.disponibilidadeOk === false) {
     obrigatorios.push({ key: "disponibilidade", label: ROTULO_FALTA_DISPONIBILIDADE, ok: false, etapa: ETAPA.disponibilidade, detalhe: DETALHE_FALTA_DISPONIBILIDADE });
@@ -327,7 +344,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     obrigatorios.push({ key: "consumo", label: ROTULO_FALTA_CONSUMO, ok: false, etapa: ETAPA.preco });
   }
   if (f.operacaoRespondida === false) {
-    obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.revisao });
+    obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.documentos });
   }
   if (f.caucaoDevolucaoPendente) {
     obrigatorios.push({ key: "caucao_pendente", label: ROTULO_CAUCAO_PENDENTE, ok: false, etapa: ETAPA.revisao, detalhe: DETALHE_CAUCAO_PENDENTE });
@@ -338,7 +355,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     { key: "video", label: "Vídeo do imóvel", ok: f.video, etapa: ETAPA.fotos },
   ];
   if (f.matriculaEnviada !== undefined && !matriculaObrigatoriaAgora) {
-    opcionais.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_FALTA });
+    opcionais.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada, etapa: ETAPA.documentos, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_FALTA });
   }
   if (f.proximidadesSemEndereco !== undefined && f.proximidadesSemEndereco > 0) {
     const n = f.proximidadesSemEndereco;
@@ -509,7 +526,8 @@ export interface FaixaDocumentoAprovado {
 export function faixaDocumentoAprovado(comp: Prontidao, statusImovel: string): FaixaDocumentoAprovado | null {
   if (statusImovel !== "draft") return null;
   const doc = comp.obrigatorios.find((i) => i.key === "documento");
-  if (!doc?.ok) return null;
+  // Fatia 1c: em análise conta para enviar, mas não é "Documento aprovado".
+  if (!doc?.ok || doc.emAnalise) return null;
   const faltam = comp.obrigatorios.filter((i) => !i.ok).map(fraseDaPendencia);
   return {
     titulo: faltam.length === 0 ? "Documento aprovado — é só publicar" : "Documento aprovado — falta publicar",

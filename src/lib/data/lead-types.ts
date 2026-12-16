@@ -18,6 +18,10 @@ export interface Lead {
   sinais?: string[];
   /** Selos REAIS (hoje: e-mail confirmado). */
   selos?: string[];
+  /** E1499: a frase datada de cada selo (pelo rótulo); selo sem frase não tem toque. */
+  frasesSelos?: Record<string, string>;
+  /** E1498: "3 estadias concluídas · 7 meses morados pela Viva · 4,9 (5 avaliações)"; null sem estadia concluída. */
+  resumo?: string | null;
   /** Prompt 52: "Morador verificado · vínculo confirmado (tipo)" — só com a chave da triagem; nunca arquivo ou valores. */
   moradorVerificado?: string | null;
   /** Avaliações de outros proprietários (só com pelo menos 1 publicada). */
@@ -37,6 +41,8 @@ export interface Lead {
   budgetMatch?: boolean; // orçamento compatível com o aluguel
   /** Motivo da estadia (rótulo público; "Saúde" para tratamento médico). Só categoria, nunca texto livre. */
   motivo?: string;
+  /** E1454 fatia 3: o que importa para quem pede (as categorias do motivo enviado), nunca diagnóstico. */
+  oQueImporta?: string[];
   /** E1053: Entrada, Saída e Total da estadia do cartão de decisão — os mesmos da confirmação (total null sem período). */
   decisao?: { entrada: string; saida: string; total: string | null };
   /** Resumo da ficha do pet ("Com 1 pet · Totó (cão, porte médio)") enquanto a candidatura dá acesso; senão null. */

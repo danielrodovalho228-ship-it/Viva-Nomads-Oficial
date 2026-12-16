@@ -23,6 +23,7 @@ import { perfilDonoCompleto, MSG_PERFIL_DONO_INCOMPLETO, MSG_PERFIL_SEM_LEITURA 
 import { atualizarRascunhoDoDono, rascunhoVazioRecente } from "@/lib/data/rascunho-dono";
 import { camposDeConteudoDoRascunho } from "@/lib/data/rascunho-campos";
 import { destinoPendencia } from "@/lib/anuncio/destino-pendencia";
+import { TITULO_AUTOMATICO_DO_RASCUNHO } from "@/lib/anuncio/cartao-rascunho";
 import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/ligar-qualificacao";
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
@@ -32,6 +33,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import { revalidarAnuncio } from "@/lib/anuncio/revalidar";
+import { enviarParaRevisao } from "@/lib/central/revisao-servidor";
+import { documentoPermiteEnviar } from "@/lib/central/documento-revisao";
 import { createClient } from "@/lib/supabase/server";
 import { dentroDoLimite, HORA, DIA as DIA_SEGUNDOS } from "@/lib/limites";
 import { textoEmail, textoPlano } from "@/lib/notifications/texto-seguro";
@@ -72,10 +75,9 @@ import { TERMO_IA_VERSAO, validarAceiteIa } from "@/lib/anuncio/termo-ia";
 import { erroBancoPT } from "@/lib/erros-banco";
 import { salvarDeclaracoesConforto } from "@/lib/conforto/servidor";
 import { confortoParaGravar } from "@/lib/conforto/gravacao";
-import { avisarPedidosDoImovel } from "@/lib/data/pedidos-compat";
-import { avisarBuscasDoImovel } from "@/lib/data/alerta-busca-servidor";
+import { avisarPublicacao } from "@/lib/data/avisar-publicacao";
 import { INTERNET_META } from "@/lib/internet";
-import { validarMotivoEstadia } from "@/lib/conta-validacao";
+import { motivoDoPedido } from "@/lib/anuncio/perto-motivo";
 import { getPropertyForOwner } from "@/lib/data/properties";
 import { colunaAirbnb } from "@/lib/preco-justo";
 import { colunasPrivacidade, type TipoAcesso } from "@/lib/anuncio/privacidade";
@@ -88,6 +90,10 @@ import { REF_COOKIE } from "@/lib/cartoes/compartilhar";
 import type { Prontidao } from "@/lib/anuncio/prontidao";
 import { guardContactInfo, DOCUMENTO_BLOQUEADO } from "@/lib/messages/contact-guard";
 import { isExemplo, EXEMPLO_SEM_CONTATO } from "@/lib/demo-listing";
+import { blocoConfianca, decidirPergunta, type CaminhoPergunta, type MotivoPergunta } from "@/lib/pergunta/regra";
+import { confiancaDoInteressado, identidadeDoProprietario, identidadesDaPergunta, tectosDaPergunta } from "@/lib/pergunta/servidor";
+import { taparContactosDaPergunta } from "@/lib/pergunta/tapar";
+import { urlEntrada as urlEntrar } from "@/lib/auth/entrada";
 import { conversationId as idConversa } from "@/lib/messages/conversation-id";
 import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
 import { SITE_URL } from "@/lib/site";
@@ -143,7 +149,16 @@ import {
 import { estadoDocumentos, linhasParaLigar } from "@/lib/documento/vigente";
 import { urlDaConversa } from "@/lib/notifications/url-conversa";
 
-type ActionResult = { ok: boolean; demo?: boolean; id?: string; error?: string; /** E445: termo ofensivo — a tela pede confirmação. */ ofensa?: boolean };
+type ActionResult = {
+  ok: boolean;
+  demo?: boolean;
+  id?: string;
+  error?: string;
+  /** E445: termo ofensivo — a tela pede confirmação. */
+  ofensa?: boolean;
+  /** Central, fatia 1b: o anúncio novo foi enviado para a revisão (não está no ar). */
+  emRevisao?: boolean;
+};
 
 /** Persiste o checklist de qualificação (Fase 4). */
 /** Nome do titular digitado pelo dono (só texto, até 150 caracteres). */
@@ -873,7 +888,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
   // Qualificação POR IMÓVEL: a que está à espera (sem imóvel) é ligada a este
   // imóvel novo. Publicar exige que ELA tenha o documento aprovado.
   const qualificacao = await qualificacaoDoImovel(supabase, user.id, null);
-  if (!input.asDraft && qualificacao.status !== "approved") {
+  // Central, fatia 1c: o anúncio novo vai à revisão com o documento aprovado ou em análise; a Central só o põe no ar
+  // com o documento aprovado (decidir_revisao_anuncio confere no banco).
+  if (!input.asDraft && !documentoPermiteEnviar(qualificacao.status)) {
     return {
       ok: false,
       error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
@@ -1081,22 +1098,16 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     const semAceite = await exigirAceiteIa(supabase, data.id as string, input.aceiteIa, user.id);
     if (semAceite) return { ok: false, id: data.id, error: `${semAceite} O anúncio ficou salvo como rascunho.` };
   }
-  const { error: stErr } = await supabase
-    .from("properties")
-    .update({ status: input.asDraft ? "draft" : "active" })
-    .eq("id", data.id);
-  if (stErr && !input.asDraft) {
-    return {
-      ok: false,
-      id: data.id,
-      error: "O imóvel foi salvo como rascunho, mas não pôde ser publicado: " + erroBancoPT(stErr),
-    };
+  // Central, fatia 1b: o anúncio novo não vai ao ar pelo Publicar — fica rascunho (fora da busca) e vai para a revisão.
+  // Os avisos de anúncio no ar (pedidos, buscas) correm na aprovação (revisao-anuncio-actions).
+  if (!input.asDraft) {
+    const envio = await enviarParaRevisao(createAdminClient(), data.id as string, user.id);
+    if (!envio.ok) return { ok: false, id: data.id, error: `${envio.erro} O anúncio ficou salvo como rascunho.` };
   }
   revalidarAnuncio(data.id as string, revalidatePath);
-  // Publicado agora: avisa os pedidos ativos que ele atende (dono e inquilino) e as buscas salvas.
-  if (!input.asDraft) await avisarPublicacao(data.id as string);
 
   await gravarNegociacao(supabase, user.id, data.id, input);
+  if (!input.asDraft) return { ok: true, id: data.id, emRevisao: true };
   return { ok: true, id: data.id };
 }
 
@@ -1164,15 +1175,18 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
 
   // A3: (re)publicar exige o documento APROVADO — o mesmo portão do createProperty
   // (antes a edição publicava sem checar). O banco reforça (0056).
+  let docDoImovel: DocumentStatus | null = null;
   if (input.asDraft === false) {
     // Documento DESTE imóvel (não o último do dono).
     const q = await qualificacaoDoImovel(supabase, user.id, id);
-    if (q.status !== "approved") {
+    // Central, fatia 1c: em análise basta para o anúncio novo (vai à revisão); o já publicado é conferido abaixo.
+    if (!documentoPermiteEnviar(q.status)) {
       return {
         ok: false,
         error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
       };
     }
+    docDoImovel = q.status;
   }
 
   // Status ANTES da edição: só a PUBLICAÇÃO (rascunho/pausado → ativo) avisa
@@ -1181,6 +1195,14 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   // Sem o estado anterior, a edição não sabe se é publicação (avisaria os pedidos de novo) nem grava o conforto:
   // para antes de qualquer gravação.
   if (erroAntes) return { ok: false, error: "Não foi possível salvar o anúncio agora. Tente de novo em instantes." };
+  // Central, fatia 1c: o documento em análise só basta para o anúncio NOVO (que vai à revisão); reativar o que já foi
+  // publicado continua a exigir o documento aprovado.
+  if (docDoImovel !== null && docDoImovel !== "approved" && antes?.status !== "draft") {
+    return {
+      ok: false,
+      error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
+    };
+  }
 
   // E133 (d): link de vídeo NOVO (ou trocado) só da plataforma, existente e incorporável; o já gravado não é refeito.
   const linkVideo = input.videoUrl?.trim() || null;
@@ -1417,25 +1439,34 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     // E593: o CEP do rascunho mora no draft_data, que é zerado aqui — ele vai para cep_proximidades (coluna privada da
     // 0238), senão o editor do anúncio publicado chama as proximidades sem CEP.
     const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);
+    // Central, fatia 1b: o anúncio NOVO (rascunho) grava as respostas e vai para a revisão — fica fora da busca até a
+    // Central aprovar (o banco recusa rascunho → active pela sessão do dono). O já publicado (pausado) volta ao ar direto.
+    const anuncioNovo = antes?.status === "draft";
     const { error: pubErr } = await supabase
       .from("properties")
       .update({
-        status: "active",
-        draft_data: null,
+        ...(anuncioNovo ? {} : { status: "active", draft_data: null }),
         ...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}),
         ...colunasDasRespostasDoRascunho({ jaPublicado: jaFoiPublicado(antes), pedido: input, rascunho }),
       })
       .eq("id", id)
       .eq("owner_id", user.id);
     if (pubErr) return { ok: false, id, error: erroBancoPT(pubErr) };
-    // Prompt 50: o 1º anúncio publicado ativa o proprietário (1× por papel).
+    if (anuncioNovo) {
+      const envio = await enviarParaRevisao(createAdminClient(), id, user.id);
+      if (!envio.ok) return { ok: false, id, error: `${envio.erro} Suas alterações foram salvas.` };
+      revalidarAnuncio(id, revalidatePath);
+      return { ok: true, id, emRevisao: true };
+    }
+    // Prompt 50: o 1º anúncio publicado ativa o proprietário (1× por papel). O anúncio novo ativa-o na aprovação.
     await registrarAtivacao(user.id, "proprietario");
   }
 
   // Página pública do anúncio não pode ficar presa em cache (F9).
   revalidarAnuncio(id, revalidatePath);
 
-  if (input.asDraft === false && antes?.status !== "active") {
+  // Voltou ao ar agora (pausado → ativo). O anúncio novo corre estes avisos na aprovação da Central.
+  if (input.asDraft === false && antes?.status === "paused") {
     await avisarPublicacao(id);
     // Cartão do anúncio (cartões compartilháveis, T2): nasce ao publicar e fica em Meus imóveis → Cartão.
     const adm = createAdminClient();
@@ -1770,13 +1801,17 @@ export async function requestLead(
   note?: string,
   // F37: data de entrada que o inquilino quer (opcional). Só a candidatura guarda; o servidor valida.
   inicioDesejado?: string,
-  // Motivo da estadia (chave de MOTIVOS). Vazio na candidatura = usa o do perfil. Inválido é ignorado.
+  // Motivo da estadia (chave de MOTIVOS). E1454 fatia 3: só vai com `enviarMotivo` (a marca do morador, pedido a pedido).
   motivoEstadia?: string,
   // Prompt 8: quantas pessoas vão morar (opcional). O servidor confere com a capacidade do imóvel.
   qtdOcupantes?: number,
   // E202 (candidatura): a saída escolhida (opcional; só com a entrada e depois dela). Vai a leads.fim_desejado (0258).
-  fimDesejado?: string
-): Promise<ActionResult & { needsAuth?: boolean; selfOwned?: boolean; exemplo?: boolean }> {
+  fimDesejado?: string,
+  // E1454 fatia 3 (adenda): a marca "Enviar o meu motivo" deste pedido. Sem ela (ou diferente de true), vai sem motivo.
+  enviarMotivo?: boolean
+): Promise<
+  ActionResult & { needsAuth?: boolean; selfOwned?: boolean; exemplo?: boolean; pergunta?: { motivo: MotivoPergunta; caminho: CaminhoPergunta | null } }
+> {
   // T9: anúncio de EXEMPLO não tem dono — nada de candidatura, contato nem e-mail
   // (antes ia o nome do inquilino para um e-mail pessoal de fallback).
   if (isExemplo(propertyId)) return { ok: false, exemplo: true, error: EXEMPLO_SEM_CONTATO };
@@ -1787,7 +1822,20 @@ export async function requestLead(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, needsAuth: true, error: "Entre para falar com o proprietário." };
+  if (!user) {
+    // E1455: a pergunta devolve também o caminho que a tela mostra (entrar e voltar a este anúncio). Cerca 1: com o
+    // proprietário sem a CAF (ou sem leitura), não há pergunta possível — e entrar não o desbloquearia (sem needsAuth).
+    if (kind === "duvida") {
+      const { data: prop } = await supabase.from("properties").select("owner_id").eq("id", propertyId).maybeSingle();
+      const dono = (prop?.owner_id as string | undefined) ?? null;
+      const adm = dono ? createAdminClient() : null;
+      const proprietario = adm && dono ? await identidadeDoProprietario(adm, dono) : null;
+      const d = decidirPergunta({ logado: false, urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`), proprioAnuncio: false, proprietario });
+      const motivo = d.motivo ?? "identidade_sem_leitura";
+      return { ok: false, ...(motivo === "sem_sessao" ? { needsAuth: true } : {}), error: d.mensagem ?? undefined, pergunta: { motivo, caminho: d.caminho } };
+    }
+    return { ok: false, needsAuth: true, error: "Entre para falar com o proprietário." };
+  }
 
   // Dono do imóvel: owner_id da linha; contato só pela RPC (service role).
   let ownerId: string | null = null;
@@ -1835,6 +1883,30 @@ export async function requestLead(
 
   // O próprio dono abrindo seu anúncio: não gera lead para si mesmo.
   if (ownerId && ownerId === user.id) return { ok: true, selfOwned: true };
+
+  // E1455 (regra do Daniel): a PERGUNTA só com a identidade confirmada pela CAF dos DOIS lados — decidida aqui, antes de
+  // qualquer leitura de contagem e de qualquer escrita. A candidatura e a visita seguem os degraus de sempre (Prompt 49).
+  let confiancaDaPergunta: { html: string; texto: string } | null = null;
+  if (kind === "duvida") {
+    const adm = createAdminClient();
+    const identidades = adm ? await identidadesDaPergunta(adm, ownerId, user.id) : null;
+    const d = decidirPergunta({
+      logado: true,
+      urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`),
+      proprioAnuncio: false,
+      proprietario: identidades?.proprietario ?? null,
+      quemPergunta: identidades?.quemPergunta ?? null,
+    });
+    if (!d.pode || !adm || !identidades) {
+      return { ok: false, error: d.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: d.motivo ?? "identidade_sem_leitura", caminho: d.caminho } };
+    }
+    // Cerca 4: os tectos — só para a pergunta que a regra deixa passar (uma recusa não gasta o tecto); falha fechada.
+    const tecto = await tectosDaPergunta(user.id, propertyId);
+    if (tecto) return { ok: false, error: tecto.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: tecto.motivo!, caminho: tecto.caminho } };
+    // O estado de confiança de quem pergunta vai junto ao proprietário — só sinais, nenhum contacto.
+    const confianca = await confiancaDoInteressado(adm, user, identidades.quemPergunta).catch(() => null);
+    confiancaDaPergunta = confianca ? blocoConfianca(confianca) : null;
+  }
 
   // Identidade do interessado (perfil próprio — permitido pela RLS).
   // Só o nome: o aviso ao dono mostra o PRIMEIRO nome (contato nunca sai).
@@ -1891,17 +1963,9 @@ export async function requestLead(
     novoContato = !existing;
     leadId = (existing?.id as string | undefined) ?? null;
 
-    // Motivo da candidatura: o escolhido (validado no servidor) ou, sem escolha, o do perfil.
-    let motivoLead: string | null = null;
-    if (kind === "candidatura") {
-      const escolhido = validarMotivoEstadia(motivoEstadia ?? "");
-      motivoLead = escolhido.ok ? escolhido.valor : null;
-      if (!motivoLead) {
-        const { data: perfil } = await supabase.from("profiles").select("motivo_estadia").eq("id", user.id).maybeSingle();
-        const doPerfil = validarMotivoEstadia((perfil?.motivo_estadia as string | null) ?? "");
-        motivoLead = doPerfil.ok ? doPerfil.valor : null;
-      }
-    }
+    // E1454 fatia 3 (adenda): o motivo só vai ao proprietário se o morador marcar "Enviar o meu motivo" NESTE pedido
+    // (desmarcado por defeito). Sem a marca, a candidatura vai sem motivo — o servidor já não o tira do perfil.
+    const motivoLead: string | null = kind === "candidatura" ? motivoDoPedido(motivoEstadia, enviarMotivo) : null;
     // E202/E581: entrada, saída (só com a entrada válida e depois dela — a mesma regra do resumo e do check da 0258),
     // motivo e pessoas: os MESMOS campos validados no insert e na atualização da candidatura repetida.
     const campos = camposDaCandidatura({
@@ -1924,8 +1988,11 @@ export async function requestLead(
     // com contato mascarado (regra de ouro — nada de telefone/e-mail no chat
     // antes do aceite); sem texto, cai na mensagem padrão da ação.
     const abrirConversa = async () => {
+      // E1455, cerca 2: na PERGUNTA, também os contactos disfarçados ("arroba", "[at]", rede + nome, número por extenso).
       const corpo = note && note.trim()
-        ? guardContactInfo(note.trim().slice(0, 1000)).text
+        ? kind === "duvida"
+          ? taparContactosDaPergunta(note.trim().slice(0, 1000))
+          : guardContactInfo(note.trim().slice(0, 1000)).text
         : LEAD_KIND_MSG[kind](propertyTitle);
       const { error: msgErr } = await supabase.from("messages").insert({
         conversation_id: conversationId,
@@ -1958,8 +2025,21 @@ export async function requestLead(
       await abrirConversa();
     }
 
+    // E1455, cerca 4: a pergunta seguinte ao mesmo anúncio (conversa já aberta) chega à conversa — antes perdia-se calada
+    // (ok sem escrita nenhuma). Só com texto escrito; o tecto por anúncio já a contou. O e-mail não se repete.
+    if (existing && kind === "duvida" && note && note.trim()) await abrirConversa();
+
     if (!existing) {
-      const { data: novo, error: leadErr } = await supabase
+      // E1455 (#4585, porta dos leads, decisão do Gerente): o lead nasce pelo acesso de serviço — a 0413 tirou a
+      // permissão de o inquilino criar lead pela sessão (com ele, o caso (a) de "enviar mensagem" deixava-o escrever ao
+      // dono fora da regra da pergunta). O servidor faz aqui o que a política fazia: anúncio ATIVO, deste dono, lead
+      // 'new' em nome de quem tem a sessão, sem decisão nem contacto.
+      const adm = createAdminClient();
+      if (!adm) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      const { data: alvo, error: erroAlvo } = await adm.from("properties").select("owner_id, status").eq("id", propertyId).maybeSingle();
+      if (erroAlvo) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      if (alvo?.status !== "active" || alvo?.owner_id !== ownerId) return { ok: false, error: "Imóvel não encontrado ou indisponível." };
+      const { data: novo, error: leadErr } = await adm
         .from("leads")
         .insert({
           property_id: propertyId,
@@ -1977,8 +2057,7 @@ export async function requestLead(
       }
       // Cartões compartilháveis: a visita veio de um QR/link assinado deste imóvel? O lead guarda a atribuição.
       if (!leadErr) {
-        const adm = createAdminClient();
-        if (adm) await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
+        await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
         // Prompt 50: o 1º pedido enviado ativa o morador (1× por papel).
         await registrarAtivacao(user.id, "morador", new Date(), adm);
       }
@@ -2021,8 +2100,10 @@ export async function requestLead(
         ? { tituloAviso: tituloAvisoCandidatura({ candidato: primeiroNome(me?.full_name), imovel: propertyTitle }), refId: leadId, papelAviso: "dono" as const }
         : {}),
       ...(corpo ? { body: corpo.body } : {}),
-      detailsHtml: pessoa ? pessoa.html + (detailsHtml ?? "") : detailsHtml,
-      detailsText: pessoa ? [pessoa.texto, detailsText ?? ""].filter(Boolean).join("\n") : detailsText,
+      detailsHtml: (pessoa ? pessoa.html + (detailsHtml ?? "") : detailsHtml) + (confiancaDaPergunta?.html ?? ""),
+      detailsText: [pessoa ? [pessoa.texto, detailsText ?? ""].filter(Boolean).join("\n") : detailsText, confiancaDaPergunta?.texto]
+        .filter(Boolean)
+        .join("\n\n"),
     });
     // E202 (candidatura): a confirmação de envio ao morador, com os mesmos dados (antes: nenhum e-mail).
     if (adm && leadId) {
@@ -2163,8 +2244,8 @@ export async function sendMessage(input: {
         previaAviso: safeBody,
         detailsHtml:
           `<p><strong>${nomeHtml}</strong> escreveu:</p>` +
-          `<blockquote style="margin:8px 0;padding:8px 12px;border-left:3px solid #1c6b3a;color:#374151">${previewHtml}</blockquote>` +
-          `<p><a href="${link}" style="display:inline-block;background:#1c6b3a;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">Responder no Viva Nomads</a></p>` +
+          `<blockquote style="margin:8px 0;padding:8px 12px;border-left:3px solid #0F766E;color:#374151">${previewHtml}</blockquote>` +
+          `<p><a href="${link}" style="display:inline-block;background:#0F766E;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">Responder no Viva Nomads</a></p>` +
           `<p style="color:#6b7280;font-size:12px">Responda sempre pela plataforma — assim a conversa fica registrada e protegida. Não responda este e-mail.</p>`,
         detailsText: `${textoPlano(senderName, 40)}: ${previewTexto}\n\nResponda pela plataforma (a conversa fica registrada): ${link}`,
       });
@@ -2241,7 +2322,7 @@ export async function saveDraftData(snap: {
   const fields = {
     owner_id: user.id,
     status: "draft" as const,
-    title: (snap.title?.trim() || "Rascunho de anúncio").slice(0, 200),
+    title: (snap.title?.trim() || TITULO_AUTOMATICO_DO_RASCUNHO).slice(0, 200),
     city: snap.city?.trim() || "Uberlândia",
     monthly_price: Number.isFinite(snap.monthlyPrice) ? (snap.monthlyPrice as number) : 0,
     // Colunas que a prontidão lê (Visão geral, Meus imóveis): endereço e detalhes não ficam só no draft_data.
@@ -2408,6 +2489,8 @@ export async function enderecoGravadoDoImovel(id: string): Promise<{ cep: string
 export async function getLatestDraft(): Promise<{
   id: string;
   title: string;
+  /** O dia do cadastro (created_at, ISO): o nome do rascunho sem título (nomeDoRascunho, E1425). */
+  criadoEm: string | null;
   data: unknown;
   /** Prontidão real (fonte única) — o "% completo" e o "falta" de todas as telas. */
   prontidao: Prontidao | null;
@@ -2420,7 +2503,7 @@ export async function getLatestDraft(): Promise<{
   if (!user) return null;
   const { data } = await supabase
     .from("properties")
-    .select("id, title")
+    .select("id, title, created_at")
     .eq("owner_id", user.id)
     .eq("status", "draft")
     .order("created_at", { ascending: false })
@@ -2435,7 +2518,8 @@ export async function getLatestDraft(): Promise<{
   const prontidao = fatos ? prontidaoAnuncio(fatos) : null;
   return {
     id: data.id as string,
-    title: (data.title as string) || "Rascunho de anúncio",
+    title: (data.title as string) || TITULO_AUTOMATICO_DO_RASCUNHO,
+    criadoEm: (data.created_at as string | null) ?? null,
     data: await semFotosApagadas((row as { draft_data?: unknown } | null)?.draft_data ?? null, user.id),
     prontidao,
   };
@@ -2528,17 +2612,6 @@ export async function pausarAnuncio(id: string): Promise<ResultadoPausa> {
   if (error || !data?.length) return { ok: false, erro: MSG_PAUSAR_FALHOU };
   revalidarPausa(id);
   return { ok: true, mensagem: "Anúncio pausado. Ele saiu da busca; o que já estava em andamento continua." };
-}
-
-/**
- * E1450: os avisos de um anúncio que passa a estar na busca — criado publicado, rascunho publicado ou pausado reactivado:
- * os moradores com pedido compatível (e o dono, pelos pedidos que o anúncio atende) e os moradores com busca salva. Um
- * caminho só para as três portas; a guarda dos 30 dias por morador e anúncio está nos dois avisos
- * (src/lib/notifications/aviso-do-anuncio.ts). Best-effort: a falha de um canal não cala o outro nem a acção.
- */
-async function avisarPublicacao(id: string): Promise<void> {
-  await avisarPedidosDoImovel(id).catch((e) => console.error("[avisarPublicacao] pedidos:", e instanceof Error ? e.message : e));
-  await avisarBuscasDoImovel(id).catch((e) => console.error("[avisarPublicacao] buscas:", e instanceof Error ? e.message : e));
 }
 
 /**

@@ -1,0 +1,34 @@
+4
+
+Início
+
+MC
+Início
+
+Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
+
+Início
+Buscar
+Pedidos
+Mensagens
+2
+Estadia
+MC
+Marina Costa
+Ver perfil
+Início
+Minha moradia
+Meus pedidos
+1
+A minha estadia
+Chamados
+As minhas verificações
+Imóveis favoritos
+Buscas salvas
+Mensagens e Ferramentas
+Anuncie o seu imóvel
+Conta
+Ajuda
+Sair
+
+0.1.0

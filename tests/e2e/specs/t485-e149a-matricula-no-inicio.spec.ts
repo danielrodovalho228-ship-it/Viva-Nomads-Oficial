@@ -3,7 +3,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirCadastroNovo, irParaAntesDePublicar, noPasso, subirFotosMinimas } from "../fixtures/cadastro";
+import { abrirCadastroNovo, irParaAntesDePublicar, noPasso, subirFotosMinimas, preencherEnderecoLab } from "../fixtures/cadastro";
 
 /*
   T485 — E149-A: "Tem a matrícula à mão? Comece por ela" no Passo 1 do cadastro novo. Abre o MESMO documento do Passo 10
@@ -92,9 +92,8 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
       await page.getByTestId("v2-tipo-apartamento").click();
 
       await page.getByTestId("cadastro-continuar").click();
-      await noPasso(page, "fotos");
-      await subirFotosMinimas(page);
-      await page.getByTestId("cadastro-continuar").click();
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço é a Etapa 2, logo depois do Tipo — o que a
+      // matrícula preencheu confere-se aí; depois vêm as Fotos (Etapa 3) e os Detalhes (Etapa 4).
       await noPasso(page, "endereco");
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório");
       await expect(page.getByTestId("cadastro-numero")).toHaveValue("102");
@@ -104,6 +103,10 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
       await page.getByTestId("cadastro-numero").fill("104");
       await expect(page.getByTestId("cadastro-numero")).toHaveValue("104");
       await page.screenshot({ path: `${SAIDA}/t485-passo3-${largura}.png` });
+      await preencherEnderecoLab(page);
+      await page.getByTestId("cadastro-continuar").click();
+      await noPasso(page, "fotos");
+      await subirFotosMinimas(page);
       await page.getByTestId("cadastro-continuar").click();
       await noPasso(page, "detalhes");
       // A leitura traz 68,5 m²; o campo de área mostra o número inteiro.
@@ -139,6 +142,10 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
     // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
     await page.getByTestId("v2-tipo-apartamento").click();
     await page.getByTestId("cadastro-continuar").click();
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+    await noPasso(page, "endereco");
+    await preencherEnderecoLab(page);
+    await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, "fotos");
     await expect(page).toHaveURL(/draft=/, { timeout: 30_000 });
     const draft = new URL(page.url()).searchParams.get("draft")!;
@@ -153,10 +160,15 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
     // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
     await page.getByTestId("v2-tipo-apartamento").click();
     await page.getByTestId("cadastro-continuar").click();
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+    await noPasso(page, "endereco");
+    await preencherEnderecoLab(page);
+    await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, "fotos");
     await subirFotosMinimas(page);
     await page.getByTestId("cadastro-continuar").click();
-    await noPasso(page, "endereco");
+    // Asserção alterada (E1436 fatia 1, 12/12): as Fotos seguem para os Detalhes.
+    await noPasso(page, "detalhes");
     const antes = await irParaAntesDePublicar(page);
     await expect(antes.getByTestId("documento-vinculo")).toBeVisible();
     await expect(antes.getByTestId("documento-do-inicio")).toHaveCount(0);

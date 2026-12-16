@@ -21,7 +21,13 @@ test("a faixa não promete 'Perfil verificado' para todos: publicar NÃO exige a
 });
 
 test("o documento do imóvel: verdade para todo anúncio publicado (o servidor exige aprovado) e dito como regra", () => {
-  assert.match(acoes, /if \(!input\.asDraft && qualificacao\.status !== "approved"\)/);
+  // ASSERÇÃO ALTERADA (Central, fatia 1c): o anúncio novo vai à revisão com o documento em análise, mas só vai ao ar
+  // (publicado) com o documento aprovado: a função que aprova confere-o no banco (0397). A frase continua verdadeira.
+  assert.match(acoes, /if \(!input\.asDraft && !documentoPermiteEnviar\(qualificacao\.status\)\)/);
+  assert.match(
+    readFileSync(new URL("../../supabase/migrations/0397_revisao_anuncios.sql", import.meta.url), "utf8"),
+    /if public\.documento_vigente_status\(p_property, r\.owner_id\) <> 'approved' then/
+  );
   const faixa = home.slice(home.indexOf('data-testid="faixa-confianca"'));
   assert.match(faixa, /text=\{SELO_DOCUMENTO_IMOVEL\}/);
   assert.equal(SELO_DOCUMENTO_IMOVEL, "Documento do imóvel conferido antes de publicar");

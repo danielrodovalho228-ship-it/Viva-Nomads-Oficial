@@ -8,13 +8,17 @@
   Puro: sem React, sem banco.
 */
 
+import { decisaoMaisUrgente } from "./decisoes.ts";
+
 export const TITULO_CARTAO_DECISAO = "Pede a sua decisão";
 export const TITULO_JORNADA = "A sua jornada";
 
 /** A decisão que abre o Início e as que ficam recolhidas. null = nada a decidir (o cartão não aparece). */
 export function cartaoDaDecisao<T>(decisoes: readonly T[]): { primeira: T; resto: T[] } | null {
-  if (!decisoes.length) return null;
-  return { primeira: decisoes[0], resto: decisoes.slice(1) };
+  // E1500: a primeira é a mais urgente da fonte (decisaoMaisUrgente), a mesma da faixa do proprietário.
+  const primeira = decisaoMaisUrgente(decisoes);
+  if (primeira === null) return null;
+  return { primeira, resto: decisoes.slice(1) };
 }
 
 /** "Mais 2 a decidir" (o resumo do que fica recolhido). */
@@ -62,8 +66,3 @@ export function estadiasDoModo<T extends { papel: "proprietario" | "inquilino" }
   return estadias.filter((e) => e.papel === papel);
 }
 
-/** O interruptor de modo do Início (os dois modos, sempre à vista). */
-export const MODOS_DO_INICIO = [
-  { modo: "tenant", rotulo: "Morador" },
-  { modo: "owner", rotulo: "Proprietário" },
-] as const;

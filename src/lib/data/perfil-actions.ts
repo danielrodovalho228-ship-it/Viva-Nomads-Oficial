@@ -7,11 +7,16 @@ import { after } from "next/server";
 import { emitirRecibosAEsperaDosDadosFiscais, recibosAEsperaDosDadosFiscais } from "@/lib/fiscal/emitir";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { codigoConfere } from "@/lib/seguranca/confirmacao-dinheiro-servidor";
+import { exigirCodigoDinheiro, MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confirmacao-dinheiro";
+import { MSG_DINHEIRO_PARADO } from "@/lib/seguranca/aparelho-novo";
+import { dinheiroTravado } from "@/lib/seguranca/trava-dinheiro-servidor";
 import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
 import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fiscal/nota-locacao";
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
 import { contemContato } from "@/lib/pedidos/pedidos";
 import { camposDosMeusDados } from "@/lib/conta-validacao";
+import { motivosGuardados, validarMotivosEstadia } from "@/lib/anuncio/perto-motivo";
 import { validarPorQueNaCidade, type PorQueNaCidade } from "@/lib/perfil/por-que-na-cidade";
 import { validarEspacoTrabalho, type EspacoTrabalho } from "@/lib/perfil/espaco-trabalho";
 import { itemTelefoneNoMedidor, pedeProfissao, validarBio, validarCidade, validarIdiomas } from "@/lib/perfil/perfil-publico";
@@ -268,6 +273,59 @@ export async function salvarMeusDados(input: {
   return { ok: true, dados };
 }
 
+/**
+ * E1454 fatia 3: os motivos da estadia que ordenam o "O que tem por perto" (até 3, por ordem de importância). Sem sessão,
+ * `logado: false` (a página guarda a escolha no aparelho). Falha de leitura (ex.: antes da 0412): sem motivo, sem lançar.
+ */
+export async function lerMeusMotivos(): Promise<{ logado: boolean; motivos: string[] | null; saudeConsentida: boolean }> {
+  const supabase = await createClient();
+  if (!supabase) return { logado: false, motivos: null, saudeConsentida: false };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { logado: false, motivos: null, saudeConsentida: false };
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("motivos_estadia, motivo_saude_consentido_em, motivo_estadia")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (error) {
+    console.error("[lerMeusMotivos]", error.code, error.message);
+    return { logado: true, motivos: null, saudeConsentida: false };
+  }
+  return { logado: true, motivos: motivosGuardados(data ?? null), saudeConsentida: !!data?.motivo_saude_consentido_em };
+}
+
+/**
+ * E1454 fatia 3: grava os motivos (a troca no bloco do perto vale no perfil e nos outros anúncios). Regra única
+ * (validarMotivosEstadia): até 3, chaves reais, sem repetir; saúde só com o consentimento expresso, que fica com a data;
+ * sem saúde na lista, o consentimento sai. O motivo principal também vai para motivo_estadia (pré-preenche o pedido).
+ */
+export async function salvarMotivosEstadia(input: { motivos: unknown; consentimentoSaude: unknown }): Promise<Result & { motivos?: string[] }> {
+  const r = validarMotivosEstadia(input);
+  if (!r.ok) return { ok: false, error: r.erro };
+  const v = r.valor;
+  const supabase = await createClient();
+  if (!supabase) return { ok: true, motivos: v.motivos_estadia };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sessão expirada. Entre de novo." };
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      motivos_estadia: v.motivos_estadia,
+      motivo_estadia: v.motivo_estadia,
+      motivo_saude_consentido_em: v.saude ? new Date().toISOString() : null,
+    })
+    .eq("id", user.id);
+  if (error) {
+    console.error("[salvarMotivosEstadia]", error.code, error.message);
+    return { ok: false, error: "Não foi possível salvar agora. Tente de novo." };
+  }
+  return { ok: true, motivos: v.motivos_estadia };
+}
+
 export interface MeuDocumento {
   tipo: TipoPessoa;
   completo: boolean;
@@ -317,7 +375,7 @@ export async function getMeuDocumento(): Promise<MeuDocumento | null> {
  * de um contrato). O tipo (PF/PJ) é o escolhido no cadastro. Grava pelo
  * servidor: o usuário não edita esses campos direto (0090).
  */
-export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & { emiteNotaLocacao?: boolean | null }): Promise<Result & { documento?: MeuDocumento }> {
+export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & { emiteNotaLocacao?: boolean | null }, codigo: string): Promise<Result & { documento?: MeuDocumento }> {
   const supabase = await createClient();
   const admin = createAdminClient();
   if (!supabase || !admin) return { ok: false, error: "Indisponível no momento." };
@@ -334,6 +392,9 @@ export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & {
   // E574: o PJ só conclui o documento respondendo se emite nota fiscal da locação (o PF grava sempre null).
   const nota = emiteNotaLocacaoParaGravar(tipo, input.emiteNotaLocacao);
   if (!nota.ok) return { ok: false, error: nota.erro };
+  // Segurança F2b: dado fiscal só se grava depois do código da confirmação extra (enviado ao e-mail da sessão).
+  if (await dinheiroTravado(user.id)) return { ok: false, error: MSG_DINHEIRO_PARADO };
+  if (!(await exigirCodigoDinheiro({ id: user.id, email: user.email ?? null }, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const update =
     tipo === "pf"
       ? { cpf: v.doc.cpf }
@@ -356,7 +417,7 @@ export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & {
  * pergunta como pendência na Conta, sem bloquear nada. PF não tem a pergunta (nota de locação de PF não existe:
  * a plataforma gera o Recibo de Locação).
  */
-export async function salvarMinhaNotaLocacao(resposta: boolean): Promise<Result & { documento?: MeuDocumento }> {
+export async function salvarMinhaNotaLocacao(resposta: boolean, codigo: string): Promise<Result & { documento?: MeuDocumento }> {
   const supabase = await createClient();
   const admin = createAdminClient();
   if (!supabase || !admin) return { ok: false, error: "Indisponível no momento." };
@@ -369,6 +430,9 @@ export async function salvarMinhaNotaLocacao(resposta: boolean): Promise<Result 
   if (atual.person_type !== "pj") return { ok: false, error: "A pergunta da nota fiscal é só para empresa ou MEI." };
   const nota = emiteNotaLocacaoParaGravar("pj", resposta);
   if (!nota.ok) return { ok: false, error: nota.erro };
+  // Segurança F2b: mudar a resposta da nota fiscal pede o código da confirmação extra.
+  if (await dinheiroTravado(user.id)) return { ok: false, error: MSG_DINHEIRO_PARADO };
+  if (!(await exigirCodigoDinheiro({ id: user.id, email: user.email ?? null }, codigo, codigoConfere))) return { ok: false, error: MSG_CODIGO_DINHEIRO };
   const { error } = await admin.from("profiles").update({ emite_nota_locacao: nota.valor }).eq("id", user.id);
   if (error) {
     console.error("[salvarMinhaNotaLocacao]", error.code, error.message);

@@ -82,7 +82,8 @@ test("o componente: os textos do lote 30 pela fonte única; o regime antigo fica
   assert.ok(c.indexOf('data-testid="devolucao-fronteira"') < c.indexOf("{contestando ? \"Enviar a contestação\""), "a fronteira vem antes dos botões");
   for (const id of ["devolucao-itens-estado", "devolucao-itens-lista", "devolucao-itens-form", "devolucao-itens-valor", "devolucao-itens-conta", "devolucao-itens-registrar", "devolucao-itens-confirmar", "devolucao-itens-voltar", "devolucao-parcial"]) assert.ok(c.includes(`"${id}"`), id);
   assert.match(c, /registrarDevolucaoCaucao\(\{ contratoId, valorDevolvido: view\.falta,/, "manda o devido; o servidor recalcula (D14)");
-  assert.ok(c.includes('Com desconto, explique os motivos ao morador (com fotos da conferência) pela conversa antes de registrar.'), "o formulário de hoje fica, para o regime antigo");
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o texto diz fotos da vistoria.
+  assert.ok(c.includes('Com desconto, explique os motivos ao morador (com fotos da vistoria) pela conversa antes de registrar.'), "o formulário de hoje fica, para o regime antigo");
 });
 
 test("a leitura no servidor, com a chave dentro, para as duas partes; as duas páginas passam-na aos componentes", () => {

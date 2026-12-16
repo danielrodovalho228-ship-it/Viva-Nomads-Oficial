@@ -58,6 +58,7 @@ import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/
 import { avisoDoRascunho, jaFoiPublicado } from "@/lib/anuncio/nada-nasce-decidido";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, type FatosAnuncio } from "@/lib/anuncio/prontidao";
+import { portasDoServidor } from "@/lib/anuncio/portas-do-servidor";
 import { TERMO_IA_TEXTO, aceiteDoEditor, precisaAceitarTermo, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
 import { carregarLimitesNegociacao, gravarVideoArquivo, salvarLimitesNegociacao, updateProperty, type PropertyInput } from "@/lib/data/actions";
@@ -80,6 +81,8 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { salvarInstrucaoSaidaDoImovel } from "@/lib/data/estadia-actions";
 import { INSTRUCAO_SAIDA_MAX } from "@/lib/estadia/instrucao-saida";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
+import { estadoDoDono, type EstadoParaDono } from "@/lib/central/revisao-anuncio";
+import { fraseRecusaDocumento } from "@/lib/central/documento-revisao";
 
 const MIN_DESC = 60;
 
@@ -111,6 +114,8 @@ export function EditarImovelClient({
   rascunhoDasRespostas = null,
   rascunhoIlegivel = false,
   aceitesPorAssinar = 0,
+  revisao = null,
+  documentoRecusado = null,
 }: {
   property: Property;
   demo: boolean;
@@ -126,6 +131,10 @@ export function EditarImovelClient({
   rascunhoIlegivel?: boolean;
   /** ORDEM-2403, adendo: propostas/candidaturas aceites ainda sem assinatura (mudar um valor não as alcança). */
   aceitesPorAssinar?: number;
+  /** Central, fatia 1b: o anúncio novo à espera da revisão, ou devolvido com o motivo (null = nada a dizer). */
+  revisao?: EstadoParaDono | null;
+  /** Central, fatia 1c: o motivo da recusa do documento ("" = sem motivo gravado); null = não está recusado. */
+  documentoRecusado?: string | null;
 }) {
   // ── Estado editável (prefill do imóvel carregado) ──────────────────────────
   const [title, setTitle] = useState(property.title ?? "");
@@ -214,6 +223,9 @@ export function EditarImovelClient({
     () =>
       pendenciasParaPublicar({
         fatos: {
+        // Item da Pista 3 (#4692): as portas que só o servidor conhece (matrícula, foto repetida, caução pendente) entram
+        // antes do clique — sem elas, o editor dizia "100% · Pronto para publicar" e o servidor recusava.
+        ...portasDoServidor(fatos),
         enderecoOk: fatos?.enderecoOk ?? !!(property.neighborhood && property.city),
         detalhesOk: (Number(bathrooms) || 0) >= 1 && (Number(areaM2) || 0) > 0,
         periodoOk: (Number(minPeriod) || 0) > 0,
@@ -225,6 +237,8 @@ export function EditarImovelClient({
         // Sem a coluna (property.privacidade indefinida) a declaração não barra.
         privacidadeOk: property.privacidade === undefined ? true : privacidade.semCamerasInterior,
         documento: fatos?.documento ?? "approved",
+        // Central, fatia 1c: o rascunho vai à revisão com o documento em análise (a mesma regra do servidor).
+        documentoEmAnaliseBasta: property.status === "draft" ? fatos?.documentoEmAnaliseBasta : undefined,
         descricao: description,
         selo: fatos?.selo ?? !!property.readyToLiveBadge,
         // 65-B: o que está na seção Vídeo agora (arquivo ou link permitido), não o que estava no banco.
@@ -269,6 +283,12 @@ export function EditarImovelClient({
   }, []);
   const [publicadoAgora, setPublicadoAgora] = useState(false);
   const publicado = publicadoAgora || property.status === "active";
+  // Central, fatia 1b: o Publicar do anúncio novo envia para a revisão; à espera, não há Publicar (devolvido, há: reenvia).
+  const [enviadoAgora, setEnviadoAgora] = useState(false);
+  // Central, fatia 1c: o documento em análise deixa enviar; o dono vê que ainda está a ser conferido.
+  const docEmAnalise = comp.obrigatorios.find((i) => i.key === "documento" && i.emAnalise) ?? null;
+  const estadoRevisao = enviadoAgora ? estadoDoDono({ estado: "aguardando", motivo: null }) : revisao;
+  const aEspera = !publicado && !!estadoRevisao && !estadoRevisao.motivo;
   // ORDEM-DUET-1907/1915: o aviso da leitura falhada, pela função da regra (só no rascunho).
   const avisoRascunho = avisoDoRascunho({ rascunhoIlegivel, publicado });
 
@@ -349,7 +369,7 @@ export function EditarImovelClient({
     };
   }
 
-  async function saveSection(key: string, asDraft?: boolean): Promise<boolean> {
+  async function saveSection(key: string, asDraft?: boolean): Promise<boolean | "revisao"> {
     setSavingSection(key);
     setErro(null);
     setSavedSection(null);
@@ -387,7 +407,7 @@ export function EditarImovelClient({
     } else {
       setErro(res.error ?? "Não foi possível salvar.");
     }
-    return res.ok;
+    return res.ok && res.emRevisao ? "revisao" : res.ok;
   }
 
   // 65-B: enviar, trocar ou remover o arquivo grava NA HORA (o enviador já apagou o anterior do bucket).
@@ -407,7 +427,9 @@ export function EditarImovelClient({
   async function publish() {
     if (!comp.podePublicar || !aceitouIa) return;
     setPublishing(true);
-    if (await saveSection("publicar", false)) setPublicadoAgora(true);
+    const r = await saveSection("publicar", false);
+    if (r === "revisao") setEnviadoAgora(true);
+    else if (r) setPublicadoAgora(true);
     setPublishing(false);
   }
 
@@ -452,8 +474,30 @@ export function EditarImovelClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-title text-lg font-semibold text-ink" data-testid="prontidao">
-              {publicado ? "Anúncio publicado" : comp.podePublicar ? "100% · Pronto para publicar" : `Anúncio ${comp.pct}% completo`}
+              {publicado ? "Anúncio publicado" : aEspera ? "Enviado para revisão" : comp.podePublicar ? "100% · Pronto para publicar" : `Anúncio ${comp.pct}% completo`}
             </p>
+            {!publicado && estadoRevisao && (
+              <div className="mt-1 text-sm text-ink" role="status" data-testid="revisao-estado">
+                <p>
+                  <span className="font-semibold">{estadoRevisao.rotulo}.</span> {estadoRevisao.texto}
+                </p>
+                {estadoRevisao.motivo && (
+                  <p className="mt-1" data-testid="revisao-motivo">
+                    O que a equipe pediu: {estadoRevisao.motivo}
+                  </p>
+                )}
+              </div>
+            )}
+            {!publicado && docEmAnalise && (
+              <p className="mt-1 text-sm text-muted" data-testid="documento-em-analise">
+                Documento do imóvel: {docEmAnalise.detalhe}.
+              </p>
+            )}
+            {!publicado && documentoRecusado !== null && (
+              <p className="mt-1 text-sm text-ink" role="status" data-testid="documento-recusado">
+                {fraseRecusaDocumento(documentoRecusado)}
+              </p>
+            )}
             {/* L2-A item 9 (D-V5): só o rascunho tem "Falta para publicar". Publicado, o que estiver em aberto é melhoria. */}
             {!comp.podePublicar && !publicado && (
               <p className="mt-1 text-sm text-muted">Falta para publicar: {comp.faltam.join(" · ")}</p>
@@ -509,7 +553,7 @@ export function EditarImovelClient({
                 )}
               </Button>
             )}
-            {!publicado && (
+            {!publicado && !aEspera && (
               <Button variant="gold" size="sm" onClick={publish} disabled={!comp.podePublicar || !aceitouIa || publishing}>
                 {publishing ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
                 Publicar

@@ -128,7 +128,7 @@ const DA_PARTE: Record<Parte, string> = { proprietario: "do proprietário", inqu
 const PELA_PARTE: Record<Parte, string> = { proprietario: "pelo proprietário", inquilino: "pelo inquilino" };
 const FORMA: Record<string, string> = { pix: "Pix", boleto: "boleto", transferencia: "transferência", dinheiro: "dinheiro", outro: "outra forma" };
 
-const nomeConferencia = (tipo: "entrada" | "saida") => `conferência de ${tipo === "entrada" ? "entrada" : "saída"}`;
+const nomeConferencia = (tipo: "entrada" | "saida") => `vistoria de ${tipo === "entrada" ? "entrada" : "saída"}`;
 const maiuscula = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
 const fotos = (n: number) => `${n} ${n === 1 ? "foto" : "fotos"} na plataforma`;
 
@@ -257,7 +257,7 @@ export function eventosDoContrato(d: DadosProvas): EventoProva[] {
 
 /** As linhas da seção CONFERÊNCIAS: estado, prazo, itens por parte (sem foto), respostas com motivo e laudos. */
 export function linhasConferencias(d: Pick<DadosProvas, "conferencias" | "prazoEntradaEm" | "prazoSaidaEm">): string[] {
-  if (!d.conferencias.length) return ["Nenhuma conferência aberta."];
+  if (!d.conferencias.length) return ["Nenhuma vistoria aberta."];
   const out: string[] = [];
   const ordem = [...d.conferencias].sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "entrada" ? -1 : 1));
   for (const c of ordem) {
@@ -346,7 +346,7 @@ export function conteudoPacoteProvas(d: DadosProvas, registro?: RegistroPacote):
       ...eventosDoContrato(d).map(linhaDoEvento),
     ],
     rodape: [
-      "Gerado pela plataforma Viva Nomads a partir dos registros que as duas partes já veem. As fotos ficam na tela da conferência.",
+      "Gerado pela plataforma Viva Nomads a partir dos registros que as duas partes já veem. As fotos ficam na tela da vistoria.",
       "A Viva Nomads não recebe aluguel nem caução: os valores são pagos diretamente entre as partes.",
       "Minuta de teste: sem validade jurídica até o parecer da assessoria.",
     ],

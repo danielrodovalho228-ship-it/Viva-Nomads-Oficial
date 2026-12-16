@@ -73,6 +73,10 @@ export const INVENTARIO: ItemInventario[] = [
   // E1362 (compartilhamento da simulação): o link só de leitura. A folha não tem dado da pessoa; o autor liga o link à
   // conta só para ele deixar de abrir quando a conta é apagada (a página confere profiles.apagada_em).
   i("simulacoes_compartilhadas", "public.simulacoes_compartilhadas", "token do link, a folha da simulação (números do imóvel, sem dado da pessoa) e o autor", "a pessoa compartilhar a simulação com quem quiser", CONTA, "nada na página pública; com a conta apagada, o link deixa de abrir"),
+  // Segurança F2c (0419): os aparelhos que a conta já usou, os alertas de aparelho novo e a trava do dinheiro.
+  i("aparelhos_conhecidos", "public.aparelhos_conhecidos", "o rótulo dos aparelhos que a conta já usou (navegador e sistema)", "avisar de uma entrada num aparelho novo", CONTA),
+  i("alertas_aparelho", "public.alertas_aparelho", "o aparelho e a hora de cada entrada num aparelho novo, e a resposta (Fui eu / Não fui eu)", "a pessoa confirmar se a entrada foi dela", CONTA),
+  i("travas_dinheiro", "public.travas_dinheiro", "desde quando as mudanças de dinheiro estão paradas", "proteger o dinheiro depois de um \"Não fui eu\"", CONTA),
   i("tenant_verifications", "public.tenant_verifications", "veredito da identidade (CAF: semáforo, confere nome/CPF)", "confiança", CONTA, "só o veredito; a Viva não grava imagem de documento nem selfie"),
   i("messages", "public.messages", "mensagens do chat", "conversa entre as partes", DISPUTA),
   // E445 item 5: foto ou PDF enviado no chat (bucket privado; só as partes abrem, por URL assinada de 10 min).
@@ -82,9 +86,9 @@ export const INVENTARIO: ItemInventario[] = [
   i("chamados-fotos", "bucket:chamados-fotos", "foto do problema enviada no chamado da estadia", "o proprietário ver o problema e o acerto da saída", DISPUTA),
   i("service_order_fotos", "public.service_order_fotos", "caminho, tipo e tamanho da foto do chamado e quem a enviou", "ligar a foto ao chamado", DISPUTA),
   i("service_order_messages", "public.service_order_messages", "mensagens de ordem de serviço", "conversa do serviço", DISPUTA),
-  i("conferencia", "bucket:conferencia", "fotos e laudo da conferência de entrada e saída", "prova da conferência", DISPUTA),
-  i("conferencia_itens", "public.conferencia_itens", "descrição e caminho da foto da conferência", "prova da conferência", DISPUTA),
-  i("conferencia_conforto", "public.conferencia_conforto", "resposta do morador ao padrão mínimo (texto e foto)", "prova da conferência de entrada (59)", DISPUTA),
+  i("conferencia", "bucket:conferencia", "fotos e laudo da vistoria de entrada e saída", "prova da vistoria", DISPUTA),
+  i("conferencia_itens", "public.conferencia_itens", "descrição e caminho da foto da vistoria", "prova da vistoria", DISPUTA),
+  i("conferencia_conforto", "public.conferencia_conforto", "resposta do morador ao padrão mínimo (texto e foto)", "prova da vistoria de entrada (59)", DISPUTA),
   // Prompt 62-B1: avaliação do imóvel por avaliador credenciado. Contas is_teste ficam fora das métricas e do rodízio real.
   i("avaliadores_credenciamento", "public.avaliadores_credenciamento", "número de credenciado, cidade, motivo das decisões, relações declaradas (donos e imóveis), link do portfólio, o termo assinado (hash e texto), o critério de descredenciamento e a resposta do avaliador (0313, E648)", "credenciar o avaliador e impedir avaliação com vínculo", CONTA, "o número de credenciado e as avaliações feitas (contagem)"),
   i("avaliadores", "bucket:avaliadores", "portfólio ou referência enviada no credenciamento", "a Viva conferir a experiência do avaliador", CONTA),
@@ -111,9 +115,10 @@ export const INVENTARIO: ItemInventario[] = [
   i("vistoria_devolucoes", "public.vistoria_devolucoes", "valor a devolver ao dono e a confirmação do recebimento", "\"quem perde paga\" na contestação", DISPUTA),
   i("vistoria_bloqueios", "public.vistoria_bloqueios", "anúncio fora da busca ou republicação só com laudo, com o motivo", "segurança grave e escada de strikes", DISPUTA),
   i("conforto_pendencias", "public.conforto_pendencias", "texto do morador e motivo da contestação", "pendência do padrão mínimo (59)", DISPUTA),
-  i("conferencia_laudos", "public.conferencia_laudos", "caminho do laudo", "prova da conferência", DISPUTA),
-  i("conferencia_respostas", "public.conferencia_respostas", "motivo da contestação", "prova da conferência", DISPUTA),
-  i("conferencia_correcoes", "public.conferencia_correcoes", "texto da correção", "prova da conferência", DISPUTA),
+  i("conferencia_laudos", "public.conferencia_laudos", "caminho do laudo", "prova da vistoria", DISPUTA),
+  i("conferencia_respostas", "public.conferencia_respostas", "motivo da contestação", "prova da vistoria", DISPUTA),
+  i("conferencia_item_respostas", "public.conferencia_item_respostas", "motivo da contestação e caminho da foto, por item (check-in, tela 5)", "prova da vistoria", DISPUTA),
+  i("conferencia_correcoes", "public.conferencia_correcoes", "texto da correção", "prova da vistoria", DISPUTA),
   i("vistoria_fotos", "public.vistoria_fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria-fotos", "bucket:vistoria-fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria_itens", "public.vistoria_itens", "observação da vistoria", "prova da vistoria", DISPUTA),
@@ -137,6 +142,9 @@ export const INVENTARIO: ItemInventario[] = [
   i("contrato_encerramento_pedidos", "public.contrato_encerramento_pedidos", "motivo e texto do encerramento", "registro da estadia", ESTADIA),
   i("documentos_fiscais", "public.documentos_fiscais", "nome, documento e endereço das partes; PDF", "obrigação fiscal", FISCAL),
   i("documentos", "bucket:documentos", "PDFs de recibos e documentos fiscais", "obrigação fiscal", FISCAL),
+  // Central, fatia 0 (0396): não se edita nem se apaga (gatilhos). O prazo de guarda é o da lei (item 13); até lá, nada sai.
+  i("revisoes_anuncio", "public.revisoes_anuncio", "o envio do anúncio para a revisão, a decisão da equipe (quem e quando) e o motivo escrito ao devolver", "rever o anúncio novo antes de ir ao ar e dizer ao dono o que corrigir", { prazoDias: null, gatilho: "exclusao_conta", modo: "apagar", base: "pendente", fase: 2 }, "nada (sai em cascata com o anúncio)"),
+  i("registo_acoes_equipe", "public.registo_acoes_equipe", "nome de quem da equipe decidiu, o rótulo do alvo (anúncio, documento, conta) e o motivo escrito", "prova de quem da equipe mexeu no quê (registo de acções)", { prazoDias: null, gatilho: "criacao", modo: "apagar", base: "pendente", fase: 2 }),
   i("documentos_registro", "public.documentos_registro", "caminho do arquivo do documento registrado", "conferência pública do documento (56)", FISCAL),
   i("documents", "public.documents", "nome e contato do inquilino (legado)", "documentos antigos", FISCAL),
   i("leads", "public.leads", "motivo da recusa e dados da candidatura", "decidir a candidatura", ESTADIA, "veredito (aceito/recusado, data, quem decidiu)"),

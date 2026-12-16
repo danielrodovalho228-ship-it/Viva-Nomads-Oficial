@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MapPin, Search, ShieldCheck, Star } from "lucide-react";
 import { PLACEHOLDER_BUSCA_CIDADE, ROTULO_VER_PERFIL, TEXTO_IDENTIDADE_VERIFICADA, TITULO_NOVO_NA_VIVA, TITULO_VITRINE, linhaDaCidade, novoNaViva, textoAvaliacoes, type CartaoAvaliador } from "@/lib/vistoria/vitrine-avaliadores";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 /**
  * E1080 (ORDEM-DUET-385/386): a listagem pública de avaliadores de uma cidade, no desenho dos mockups aprovados
@@ -14,6 +15,8 @@ export function VitrineAvaliadores({ cidade, uf, cartoes }: { cidade: string; uf
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start">
         <h1 className="font-title text-2xl font-semibold text-ink" data-testid="vitrine-titulo">{TITULO_VITRINE(cidade)}</h1>
         <form action="/avaliadores/busca" className="relative" role="search">
+          {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+          <BuscaPropria />
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-forest" aria-hidden />
           <input
             name="cidade"

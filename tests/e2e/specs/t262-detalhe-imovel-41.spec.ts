@@ -2,6 +2,7 @@ import { test, expect, type Page, type Browser } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, liberarLimiteLogin, liberarLimiteLoginIp, novaSenha, novoSufixo, tornarContratoVigente, cnpjAleatorio } from "../fixtures/laboratorio";
+import { abrirConta, painelDoMenu } from "../fixtures/menu-unico";
 import { SERVICOS_ESCONDIDOS, comServicos } from "../fixtures/servicos-publicos";
 
 /*
@@ -88,7 +89,10 @@ for (const largura of LARGURAS) {
         await page.getByTestId("galeria-ver-todas").click();
         await expect(page.getByTestId("galeria-lightbox")).toBeVisible();
         await page.keyboard.press("Escape");
-        const icones = page.getByTestId("titulo-icones");
+        // Asserção alterada (E1454 fatia 1, 12/12): no computador, partilhar e coração ficam POR CIMA da galeria (mockup aprovado),
+        // como no celular; o topo do título já não os repete.
+        await expect(page.getByTestId("titulo-icones")).toHaveCount(0);
+        const icones = m.getByTestId("galeria-acoes-mosaico");
         await expect(icones.getByTestId("coracao")).toBeVisible();
         await expect(icones.getByRole("button", { name: "Compartilhar" })).toBeVisible();
       }
@@ -185,15 +189,30 @@ for (const largura of LARGURAS) {
 // MENUS-5 (#1392): as abas saem de src/config/abas-painel.ts (fonte única; o teste tests/laboratorio/t262-abas-fonte-unica
 // confere estas listas com ela). O Perfil saiu da barra: a Conta abre no avatar do topo (conta-<papel>-celular).
 const NOMES_MORADOR = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]; // E176 (D1): "Estadia" sempre, com ou sem contrato
+// Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
+// ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
 const NOMES_PROPRIETARIO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 const NOMES_PARCEIRO = ["Início", "Pedidos", "Agenda", "Ganhos", "Mensagens"];
 // Asserção alterada (E1404, 11/12): no site, a barra de baixo ganhou a 6ª aba (Conta, no lugar do avatar do topo, que
 // saiu no celular) e, com mais de cinco abas, os nomes curtos ("Chat", "Interesse"). A barra do app segue com as 5 de sempre.
-const CURTO: Record<string, string> = { Mensagens: "Chat", Interessados: "Interesse" };
-const comConta = (nomes: string[]) => [...nomes.map((n) => CURTO[n] ?? n), "Conta"];
-const WEB_MORADOR = comConta(NOMES_MORADOR);
-const WEB_PROPRIETARIO = comConta(NOMES_PROPRIETARIO);
+// Asserção alterada (E1427, menu único, Daniel 11/12): com sessão, a barra de baixo fica SÓ com os 5 botões de trabalho, com
+// os nomes inteiros (sem a 6.ª aba Conta nem os curtos "Chat"/"Interesse"); a Conta mora no ≡ da faixa (grupo "Conta").
+const WEB_MORADOR = NOMES_MORADOR;
+const WEB_PROPRIETARIO = NOMES_PROPRIETARIO;
 const abaConta = (page: Page) => page.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: /Conta$/ });
+/** E1427: sem aba Conta na barra; a Conta (com o Perfil) está no ≡. */
+async function contaNoMenu(page: Page) {
+  await expect(abaConta(page)).toHaveCount(0);
+  // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, o Perfil
+  // era uma folha do grupo Conta; agora é o cartão do perfil no topo do ≡ ("Ver perfil"), com o mesmo endereço, e o
+  // grupo Conta continua no ≡.
+  await abrirConta(page);
+  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toBeVisible();
+  // ASSERÇÃO ALTERADA (E1487, v3.1 do coordenador, 14/12, perfil único): antes, "Ver perfil" ia ao perfil público
+  // (/dashboard/conta/perfil-publico); agora cai no mesmo destino da foto da faixa, o Perfil.
+  await expect(painelDoMenu(page).getByTestId("mu-cartao-perfil")).toHaveAttribute("href", "/dashboard/conta/perfil");
+  await page.keyboard.press("Escape");
+}
 
 async function abas(page: Page): Promise<{ nome: string; href: string | null }[]> {
   const barra = page.locator('nav[aria-label="Navegação principal"]');
@@ -218,15 +237,22 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
           { nome: "Início", href: "/dashboard" },
           { nome: "Buscar", href: "/buscar" },
           { nome: "Pedidos", href: "/dashboard/pedidos" },
-          { nome: "Chat", href: "/dashboard/mensagens" }, // Asserção alterada (E1404, 11/12): nome curto com 6 abas
+          // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) "Chat" e a 6.ª aba Conta; agora 5 abas,
+          // com o nome inteiro "Mensagens", e a Conta no ≡.
+          { nome: "Mensagens", href: "/dashboard/mensagens" },
           { nome: "Estadia", href: "/dashboard/locacoes" },
-          { nome: "Conta", href: "/dashboard/conta" }, // Asserção alterada (E1404, 11/12): a Conta na barra de baixo
         ]);
       }).toPass({ timeout: 20_000 });
-      // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a Conta é a 6ª aba.
-      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
-      const sombra = await page.locator('nav[aria-label="Navegação principal"]').evaluate((el) => getComputedStyle(el).boxShadow);
-      expect(sombraVisivel(sombra)).toBe(SOMBRA_FLUTUANTE);
+      // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) a Conta era a 6.ª aba; agora mora no ≡ da faixa.
+      await contaNoMenu(page);
+      // Asserção alterada (E1427, menu único, Daniel 11/12): a barra tem o desenho do mockup aprovado
+      // (docs/capturas/e1427-menu-unico; o protótipo aprovado: "border-t border-line bg-white", sem sombra). Antes: a sombra
+      // flutuante (adendo ao Prompt 40). Afirma-se o fio de cima de 1 px, o fundo branco e a ausência de sombra.
+      const estilo = await page.locator('nav[aria-label="Navegação principal"]').evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { sombra: c.boxShadow, fio: `${c.borderTopWidth} ${c.borderTopStyle}`, fundo: c.backgroundColor };
+      });
+      expect(estilo).toEqual({ sombra: "none", fio: "1px solid", fundo: "rgb(255, 255, 255)" });
       expect(await semRolagem(page)).toBeLessThanOrEqual(0);
     });
   });
@@ -237,12 +263,12 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
     test("Início · Anúncios · Interessados · Contratos · Mensagens; a Conta no avatar do topo", async ({ page }) => {
       await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
       await expect(async () => {
-        expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_PROPRIETARIO); // Asserção alterada (E1404, 11/12)
+        expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_PROPRIETARIO); // Asserção alterada (E1404, 11/12; E1427: as 5 abas, sem Conta)
       }).toPass({ timeout: 20_000 });
       const contratos = page.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: "Contratos" });
       await expect(contratos).toHaveAttribute("href", "/dashboard/contratos");
-      // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a Conta é a 6ª aba.
-      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
+      // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) a Conta era a 6.ª aba; agora mora no ≡ da faixa.
+      await contaNoMenu(page);
     });
   });
 
@@ -258,9 +284,10 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
       const barra = page.locator('nav[aria-label="Navegação principal"]');
       await expect(barra).toBeVisible({ timeout: 20_000 });
-      // Asserção alterada (E1404, 11/12): 5 abas do modo + a Conta (que substitui o avatar do topo no celular).
-      await expect(barra.getByRole("link")).toHaveCount(6);
-      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
+      // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) 5 abas + a Conta; agora só as 5 do modo, e a
+      // Conta no ≡ da faixa.
+      await expect(barra.getByRole("link")).toHaveCount(5);
+      await contaNoMenu(page);
     });
   });
 
@@ -297,16 +324,16 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
           { nome: "Pedidos", href: "/dashboard/parceiro#pedidos" },
           { nome: "Agenda", href: "/dashboard/parceiro#agenda" },
           { nome: "Ganhos", href: "/dashboard/parceiro#ganhos" },
-          { nome: "Chat", href: "/dashboard/mensagens" }, // Asserção alterada (E1404, 11/12): nome curto com 6 abas
-          { nome: "Conta", href: "/dashboard/conta" }, // Asserção alterada (E1404, 11/12): a Conta na barra de baixo
+          // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) "Chat" e a 6.ª aba Conta; agora 5 abas.
+          { nome: "Mensagens", href: "/dashboard/mensagens" },
         ]);
       }).toPass({ timeout: 25_000 });
       for (const id of ["inicio", "pedidos", "agenda", "ganhos"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
-      // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a Conta é a 6ª aba.
-      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
+      // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) a Conta era a 6.ª aba; agora mora no ≡ da faixa.
+      await contaNoMenu(page);
       // Fora do painel do parceiro (sem a preferência ligada no Perfil), a barra volta ao modo da conta.
       await page.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_MORADOR)).toPass({ timeout: 20_000 }); // Asserção alterada (E1404, 11/12)
+      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_MORADOR)).toPass({ timeout: 20_000 }); // Asserção alterada (E1404, 11/12; E1427: as 5 abas, sem Conta)
       await page.context().close();
     });
 
@@ -315,7 +342,7 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
       await adm().from("parceiro_solicitacoes").insert({ user_id: ids.pedido, email: pedido.email, nome: pedido.nome }).then(() => undefined, () => undefined);
       const page = await entrar(browser, pedido.email, senha);
       await page.goto("/dashboard/parceiro", { waitUntil: "domcontentloaded" });
-      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_MORADOR)).toPass({ timeout: 20_000 }); // Asserção alterada (E1404, 11/12)
+      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_MORADOR)).toPass({ timeout: 20_000 }); // Asserção alterada (E1404, 11/12; E1427: as 5 abas, sem Conta)
       await page.context().close();
     });
 
@@ -413,6 +440,8 @@ const ROTAS_PRIMARIO: Record<"inquilino" | "proprietario" | "admin", string[]> =
     "/dashboard/assinatura",
     "/dashboard/solicitacoes",
     "/dashboard/imoveis/novo",
+    // Dúvida 10 do #4699 (13/12): o Passo 1 com o grupo "Pedir ajuda para publicar" aberto (de /para-proprietarios).
+    "/dashboard/imoveis/novo?etapa=tipo&ajuda=1",
     "/qualificar",
     "/dashboard/conta",
   ],

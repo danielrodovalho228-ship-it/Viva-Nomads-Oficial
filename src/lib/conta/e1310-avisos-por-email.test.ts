@@ -37,6 +37,8 @@ test("E1310: o caminho renderizado — a rota monta TelaNotificacoes, que desenh
   assert.match(rota, /import \{ TelaNotificacoes \} from "@\/components\/account\/tela-notificacoes";/);
   assert.match(rota, /<TelaNotificacoes\b/);
   const tela = ler(TELA);
-  assert.match(tela, /CANAIS_AVISO\.map\(\(c\) => \(\s*<Linha key=\{c\.canal\} titulo=\{c\.titulo\} texto=\{c\.texto\}/);
+  // Asserção alterada (prova ao vivo do Gerente, 15/12, item 3): o texto de cada canal passa por textoParaAConta — o dono
+  // lê a dica aprovada à letra; quem não tem casa, a mesma sem "perguntas de interessados".
+  assert.match(tela, /CANAIS_AVISO\.map\(\(c\) => \(\s*<Linha key=\{c\.canal\} titulo=\{c\.titulo\} texto=\{textoParaAConta\(c\.texto, dono\)\}/);
   assert.match(tela, /label=\{c\.titulo\} testId=\{`notif-canal-\$\{c\.canal\}`\}/);
 });

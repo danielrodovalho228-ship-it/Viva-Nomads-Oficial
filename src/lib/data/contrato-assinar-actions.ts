@@ -293,6 +293,8 @@ function montar(c: LinhaContrato, userId: string, nomes?: { proprietario: string
       fim,
       // E1230 (ORDENS-DUET 1207 e 1300): a hora do leitor único (a mesma da âncora); o morador só depois das duas assinaturas.
       checkinAfter: horaParaQuemVe({ hora: janela?.hora ?? null, papel, assinadoProprietarioEm: c.assinado_proprietario_em ?? null, assinadoInquilinoEm: c.assinado_inquilino_em ?? null }),
+      // E1240, fatia 2: a hora de saída das instruções, pela mesma porta.
+      horaSaida: horaParaQuemVe({ hora: janela?.horaSaida ?? null, papel, assinadoProprietarioEm: c.assinado_proprietario_em ?? null, assinadoInquilinoEm: c.assinado_inquilino_em ?? null }),
       prazoEntradaEm: prazoEntrada,
       prazoSaidaEm: prazoSaida,
     }),

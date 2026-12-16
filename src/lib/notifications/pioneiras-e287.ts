@@ -61,11 +61,11 @@ export function textoPioneira(p: Pioneira): string {
 
 export function htmlPioneira(p: Pioneira, siteUrl: string = SITE): string {
   const t = paragrafos(p);
-  const par = (s: string) => `<p class="vn-p" style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">${s}</p>`;
+  const par = (s: string) => `<p class="vn-p" style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#33505E;">${s}</p>`;
   const inner =
-    `<p class="vn-t" style="margin:0 0 16px;font-size:17px;line-height:1.4;font-weight:700;color:#123b26;">${t.saudacao}</p>` +
+    `<p class="vn-t" style="margin:0 0 16px;font-size:17px;line-height:1.4;font-weight:700;color:#17323F;">${t.saudacao}</p>` +
     t.corpo.map(par).join("") +
-    par(`Um abraço,<br><strong>Equipe Viva Nomads</strong><br><a href="${siteUrl}" style="color:#0A4FD6;">vivanomads.com.br</a>`);
+    par(`Um abraço,<br><strong>Equipe Viva Nomads</strong><br><a href="${siteUrl}" style="color:#0F766E;">vivanomads.com.br</a>`);
   return layoutEmail(inner, { siteUrl, preheader: t.corpo[0].replace(/^Aqui é da equipe Viva Nomads\. /, "") });
 }
 

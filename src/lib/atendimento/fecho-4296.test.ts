@@ -23,7 +23,9 @@ test("F-V: a resolução corre a varredura dos prazos, uma vez, depois de o cham
   const vistas: string[] = [];
   const admin = { ...db.admin, rpc: (nome: string, args?: Record<string, unknown>) => (vistas.push(`${nome}:${db.banco.chamados[0].status}`), db.admin.rpc(nome, args)) };
   await resolverChamadoPelaDecisao(admin, { chamadoId: CH, autorId: EQUIPE, detalhe: "x" });
-  assert.deepEqual(vistas, ["atendimento_varrer_prazos:resolvido"]);
+  // ASSERÇÃO ALTERADA (Central, fatia 2a): a resolução passa pela função resolver_atendimento (0411, o registo de acções
+  // e a mudança na mesma transação); a varredura dos prazos continua uma vez só, depois de o chamado ficar resolvido.
+  assert.deepEqual(vistas, ["resolver_atendimento:aguardando_usuario", "atendimento_varrer_prazos:resolvido"]);
 });
 
 test("F-D: o evento grava de onde o chamado sai (em_andamento → resolvido)", async () => {

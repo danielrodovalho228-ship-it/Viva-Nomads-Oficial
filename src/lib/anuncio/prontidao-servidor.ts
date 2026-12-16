@@ -115,6 +115,8 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
     const f = fatosDaLinha(p, fotosPor.get(p.id) ?? 0, docPor.get(p.id) ?? "none");
     // O padrão mínimo é condição para PASSAR a publicado; o publicado sem ele segue o prazo de adequação (D4).
     if (confortoLido && p.status !== "active") f.confortoFaltam = itensFaltantes(declPor.get(p.id) ?? []).length;
+    // Central, fatia 1c: o anúncio NOVO vai à revisão com o documento em análise (a Central só o põe no ar aprovado).
+    if (p.status === "draft") f.documentoEmAnaliseBasta = true;
     // 61-B: o tipo de entrada só barra o anúncio NOVO (rascunho); o que já foi publicado segue sem bloqueio retroativo.
     if (tipoEntradaPor && p.status === "draft") f.tipoEntradaOk = !tipoEntradaBloqueia({ tipoEntrada: tipoEntradaPor.get(p.id), jaPublicado: false });
     // FILTROS-1 (E39): o anúncio novo só publica com a velocidade da internet (o publicado sem ela segue no ar).
