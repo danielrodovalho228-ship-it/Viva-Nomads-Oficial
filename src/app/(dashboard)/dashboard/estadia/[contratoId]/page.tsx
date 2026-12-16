@@ -133,6 +133,12 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
               Ver a confirmação da estadia
             </Link>
           )}
+          {/* Check-in, tela 6: depois do fim da estadia, o acerto de saída (a conta da caução, a devolução e o termo). */}
+          {e.topo.fase === "encerrada" && (
+            <Link href={`${HREF_ESTADIA(e.id)}/acerto`} className="area-de-toque-44 block text-sm text-forest underline underline-offset-2" data-testid="estadia-ver-acerto">
+              Ver o acerto de saída
+            </Link>
+          )}
           <div className="pt-2">
             {/* O único primário da tela (Prompt 41). */}
             <ButtonLink href={mensagem.href} variant="primary" size="sm" data-testid="estadia-acao-mensagem">

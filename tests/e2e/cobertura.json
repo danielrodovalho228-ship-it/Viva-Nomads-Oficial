@@ -1367,7 +1367,8 @@
         "t1418-varredura-bloco492",
         "t1419-varredura-bloco493",
         "t1442-varredura-bloco509",
-        "t1443-varredura-bloco510"
+        "t1443-varredura-bloco510",
+        "t2505-e1496-icones-de-estado"
       ]
     },
     "/dashboard/conta/avaliacoes": {
@@ -1590,6 +1591,13 @@
         "inquilino",
         "proprietario",
         "admin"
+      ],
+      "specs": []
+    },
+    "/dashboard/estadia/[contratoId]/acerto": {
+      "personas": [
+        "inquilino",
+        "proprietario"
       ],
       "specs": []
     },

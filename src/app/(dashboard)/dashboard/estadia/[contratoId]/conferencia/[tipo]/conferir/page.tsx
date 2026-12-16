@@ -123,7 +123,7 @@ export default async function ConferirPage({
         prazo={prazo}
         podeResponder={v.podeResponder}
         aviso={v.aviso}
-        hrefContestar={(id) => `${aqui}?item=${id}`}
+        hrefContestarBase={aqui}
       />
     </>
   );
