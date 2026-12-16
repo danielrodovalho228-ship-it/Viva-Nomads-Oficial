@@ -86,7 +86,7 @@ export function resumoContrato(d: DadosResumo): string[] {
     `Imóvel: ${d.imovel}`,
     `Valor mensal: ${valor}`,
     ...(inicio ? [`Início da estadia: ${inicio}`] : []),
-    `Prazo total: ${d.prazoDias} dia(s)`,
+    `Prazo total: ${d.prazoDias} dias`,
     `Ocupantes: ${d.ocupantes}`,
     ...(d.petsRegras ? [`Pets — ${linhasRegrasPets(d.petsRegras, { semValorPet: true }).join("; ")}`] : []),
     ...(valorPet ? [valorPet] : []),

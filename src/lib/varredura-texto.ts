@@ -53,6 +53,10 @@ const TERMOS_PROIBIDOS: Array<[string, RegExp]> = [
   // O substantivo "aceite(s)" é do português do Brasil e fica ("dois aceites", "pré-aceites", "Orçamentos, aceites e
   // entregas"): a trava pega o particípio, depois de um verbo ou advérbio ("já", "foram", "são"...) ou de um substantivo
   // que ele qualifica ("propostas aceites").
+  [
+    "aceites",
+    /\b(?:j[áa]|foram|s[ãa]o|sejam|ficam|est[ãa]o|estejam|ser|serem|sido|forem)\s+aceites\b|\b(?:propostas?|candidaturas?|condi[çc][õo]es|valores|termos|pedidos|ofertas?|contrapropostas?)\s+(?:j[áa]\s+)?aceites\b/i,
+  ],
   // Coordenador (15/12, textos fechados do Perfil, ponto 5): formas de Portugal que o site não usa. "Confirmámos" →
   // "Confirmamos"; "à espera" → "aguardando"; "O seu perfil" → "Seu perfil" (só a forma escrita assim; "o seu perfil"
   // no meio da frase fica). A fonte também é travada: src/lib/formas-proibidas.test.ts.
