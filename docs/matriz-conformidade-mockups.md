@@ -2735,3 +2735,18 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - A MODO-4 percorre a tabela de conta × papel contra o seletor. Testes locais: 159/159. Mutantes L1 a L5 mortos.
 - FL-1: a T3 na conta partilhada `proprietario` cruzou-se com a t2514 nova "um modo só", porque a CI corre em paralelo (`fullyParallel`, 2 workers). O mecanismo já existia; o PR acrescenta dois testes que trocam o modo dessa conta. A decisão é do coordenador.
 - NÃO PROVADO: o dono com imóvel no ecrã; o Avaliador sem aprovação.
+
+## #4839 — números do avaliador na fonte única (cabeça `eb1335c1f`) — DEFEITO DA-1
+
+- Veredito no PR: comentário 7782505430, para a Code 2 (pedido 7781832534).
+- Âmbito: os commits próprios `f2a933345` e `eb1335c1f`. O #4828 (`a0c807c21`) entra como antepassado e não foi mordido aqui.
+- CI ao vivo verde:
+  - verify: 14045 pass / 0 fail;
+  - lab-crítico: 76 passed (t2531 4/4);
+  - E2E da prévia: 38 passed, 0 flaky.
+- Funde limpo com a main e com o #4837.
+- Testes locais: 179/179. Mutantes N1 a N7 todos mortos.
+- O arranque a frio do avaliador foi medido a 390 e a 1280: só a frase.
+- DA-1: no modo Avaliador, o cartão "Seu perfil público" mostra "Na Viva desde" duas vezes ("2025" no cabeçalho e "março de 2025" na lista). Medido a 390 e a 1280; a TRAVA 2 exige a peça `desde` na lista. A cura (a ou b) é decisão do coordenador.
+- DA-2 (nota): a contagem não é a da página pública (imóveis distintos contra `count(*)`; sem o filtro do estado do credenciamento).
+- NÃO PROVADO: o modo Avaliador real com conta aprovada (só com o modo forçado no stub); as leituras contra a base.
