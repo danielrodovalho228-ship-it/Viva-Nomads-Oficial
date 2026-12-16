@@ -9,9 +9,12 @@ import { paginaInstitucional } from "./seo/estruturados.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("#38: /excluir-conta não é indexada", () => {
+test("#38: /excluir-conta é indexada (A22: página pública da exclusão de dados)", () => {
   const s = ler("app/(public)/excluir-conta/page.tsx");
-  assert.match(s, /robots:\s*\{\s*index:\s*false/);
+  // Asserção alterada (A22, 16/12): /excluir-conta deixa de redirecionar e passa a ser a página pública que as lojas pedem
+  // para a exclusão de dados; por isso pode ser indexada e tem endereço canónico próprio.
+  assert.doesNotMatch(s, /robots:\s*\{\s*index:\s*false/);
+  assert.match(s, /canonical: "\/excluir-conta"/);
 });
 
 test("#38: /como-funciona e /empresas têm JSON-LD válido e seguro", () => {

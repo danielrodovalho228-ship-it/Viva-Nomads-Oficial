@@ -207,8 +207,10 @@ test("V21 — sem cliente de serviço, a remoção das fotos devolve erro (conta
   assert.deepEqual(await removerFotosDoAnuncio(null, []), { apagadas: 0, erro: null }, "sem fotos, nada a fazer");
 });
 
-test("A — /excluir-conta (e o link antigo de confirmação) leva à página de apagar conta do PAINEL (decisão 2 da ORDEM-DUET-1997)", () => {
-  for (const f of ["src/app/(public)/excluir-conta/page.tsx", "src/app/(public)/excluir-conta/confirmar/page.tsx"]) {
+test("A — o link antigo de confirmação leva à página de apagar conta do PAINEL (decisão 2 da ORDEM-DUET-1997)", () => {
+  // Asserção alterada (A22, 16/12): /excluir-conta deixa de redirecionar (passa a ser a página pública da exclusão, com o
+  // botão "Apagar minha conta" que pede a entrada e volta ao painel); o link antigo de confirmação continua a redirecionar.
+  for (const f of ["src/app/(public)/excluir-conta/confirmar/page.tsx"]) {
     const s = readFileSync(f, "utf8");
     assert.match(s, /redirect\("\/dashboard\/conta\/apagar"\)/, f);
     assert.doesNotMatch(s, /redirect\("\/privacidade\/apagar-conta"\)/, f);
