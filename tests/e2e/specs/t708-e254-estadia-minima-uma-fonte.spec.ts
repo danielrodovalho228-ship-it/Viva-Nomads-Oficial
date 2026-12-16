@@ -76,7 +76,8 @@ const valorDoTotal = (t: string) => reais(t.slice(t.indexOf(": ") + 2));
  */
 async function lerPublica(p: Page, meses: number, largura: number) {
   const lateral = p.locator("#cartao-preco");
-  await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText(`Total por ${meses} meses (estadia mínima):`, { timeout: 20_000 });
+  // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+  await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText(`Valor por ${meses} meses:`, { timeout: 20_000 });
   const total = valorDoTotal(await lateral.getByTestId("cartao-lateral-estadia").innerText());
   // FormulaDoTotal desenha a conta em lista (uma parcela por linha): as quebras de linha viram espaço.
   const conta = (await lateral.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " ");

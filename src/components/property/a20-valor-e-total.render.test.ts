@@ -82,7 +82,7 @@ test("A20-3 (trava): no anúncio, a palavra 'Total' só aparece num valor com to
       assert.ok(achados.length >= 1);
       for (const a of achados) assert.equal(a.numero, vt.total.numero, `${id} ${meses}/${dias}: "${a.rotulo}" sem todos os custos`);
     }
-    const min = valorETotal(p, modelo.totalDaPagina(p, 1).meses)!;
+    const min = valorETotal(p, modelo.totalDoCartao(p).meses)!; // a composição mostra a estadia mínima
     const comp = texto(renderToStaticMarkup(h(ComposicaoCustos as never, { property: p } as never)));
     const cc = composicaoDeCustos(p) as unknown as Record<string, string>;
     assert.equal(SEM_NBSP(cc.rotuloPeriodo), min.valor.rotulo);

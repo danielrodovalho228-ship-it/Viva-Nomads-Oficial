@@ -65,7 +65,8 @@ async function abrirCartaoDaPrevia(p: Page, largura: number) {
 /** A caixa do total (a mesma na prévia e na página): o texto do total, a conta numa linha e a linha das limpezas (ou null). */
 async function lerCaixa(raiz: ReturnType<Page["locator"]>) {
   const total = raiz.getByTestId("cartao-lateral-estadia");
-  await expect(total).toContainText("Total por 3 meses (estadia mínima):", { timeout: 30_000 });
+  // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+  await expect(total).toContainText("Valor por 3 meses:", { timeout: 30_000 });
   const limpezas = raiz.getByTestId("linha-limpezas-unicas");
   return {
     total: (await total.innerText()).replace(/\s+/g, " ").trim(),
