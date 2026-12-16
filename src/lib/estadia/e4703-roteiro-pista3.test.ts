@@ -41,3 +41,12 @@ test("P3-P3/P4: a página do roteiro abre só com a abertura e usa o cômodo ped
   assert.match(f, /if \(!abertura\) notFound\(\);/);
   assert.match(f, /capturaDoComodo\(\{ \.\.\.base, itens \}, typeof comodo === "string" \? comodo : null\)/);
 });
+
+// Defeito da prova do Gerente (15/12, VN-CT-72174EE5; ordem da ronda das 17:05): o "Próximo" do cômodo só muda o
+// ?comodo= e o React mantinha o mesmo FormItemComodo, com o estado do cômodo anterior — o "Item guardado." já estava à
+// vista no cômodo seguinte, ao lado de "Nenhum item registrado neste cômodo ainda.". A chave por cômodo recomeça o
+// formulário em cada cômodo (a t2489 prova-o no laboratório, cômodo a cômodo, a 390 e a 1280).
+test("tela 3: o formulário do cômodo recomeça em cada cômodo (key pelo nome do cômodo e pelo tipo)", () => {
+  const pagina = ler("src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro/page.tsx");
+  assert.match(pagina, /<FormItemComodo\s+key=\{`\$\{tipo\}:\$\{captura\.nome\}`\}/);
+});

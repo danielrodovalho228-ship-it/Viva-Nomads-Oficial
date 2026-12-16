@@ -181,7 +181,8 @@ test("o formulário do cômodo: o estado é obrigatório, vai para a ação de s
   assert.doesNotMatch(f, /setComodo|aria-label="Cômodo"/, "o cômodo não se digita: vem do roteiro");
   const pagina = fonteSemComentarios(ler(ROTA));
   assert.match(pagina, /podeEditarItens\(conf\?\.respostas \?\? \[\], e\.papel\) && !encerrada/, "Asserção alterada (tela 4): as mesmas travas, com o prazo do tipo");
-  assert.match(pagina, /<FormItemComodo\s+contratoId=\{e\.id\}\s+tipo=\{tipo\}\s+comodo=\{captura\.nome\}/);
+  // Asserção alterada (defeito da prova de 15/12, t2489): o formulário ganhou a key por cômodo antes das props de sempre.
+  assert.match(pagina, /<FormItemComodo\s+key=\{`\$\{tipo\}:\$\{captura\.nome\}`\}\s+contratoId=\{e\.id\}\s+tipo=\{tipo\}\s+comodo=\{captura\.nome\}/);
   const sempre = fonteSemComentarios(ler("src/components/contrato/conferencia-contrato.tsx"));
   assert.match(sempre, /rotuloEstadoItem\(i\.estado\) && <span data-testid="item-estado"> · \{rotuloEstadoItem\(i\.estado\)\}<\/span>/);
 });
