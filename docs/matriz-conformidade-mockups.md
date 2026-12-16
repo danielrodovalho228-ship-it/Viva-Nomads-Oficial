@@ -2622,3 +2622,23 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Decisão do coordenador:** qual das listas fica (o espelho segue o modo ou o papel). Tem de ficar uma só.
 - **Nota menor:** no arranque a frio deixou de aparecer a linha "Avaliações" ("Ainda sem avaliações").
 - **NÃO PROVADO:** a comparação com o mockup; t2512, t2513 e t2514 corridos localmente; o t2506 nesta cabeça.
+
+## #4829 — Conta: seguimento da casca (cabeça `9093be647`) — PRONTO
+
+- Veredito no PR: comentário 7773539394, em resposta ao pedido 7772696582 da Code 7.
+- CI:
+  - verify: 13997 pass / 0 fail;
+  - lab-crítico: 105 passed, 0 retries;
+  - E2E da prévia: 64 passed, com 1 flaky alheio ao PR (t8 T-RASC-1).
+- Testes locais: 101/101.
+- Mutantes P1–P6 todos mortos: sino, marca, painel e ≡ (tanto na classe como em `VALORES_DO_MOCKUP`), e a mãe de apagar.
+- A casca foi medida a 390 e 1280 contra `menus-laterais-celular.html` e `menus-laterais-desktop.html` e bate com o mockup: faixa, sino, foto, ≡, abas, painel 308/330, cartão, itens, folhas e marca do atual. Também confirmados CC-4b (h1 "Dados") e CC-4c (sub-telas "Sair da Viva" e "Apagar minha conta" com "← Privacidade").
+- Notas:
+  - CH-1, menor: o Perfil a ≥1280 em estado de erro ou carregamento fica sem nome de tela e sem h1.
+  - AT-1, pergunta: Dados, Privacidade e Perfil não têm folha marcada.
+  - Conflito com o #4813 em `pecas.tsx` (2 blocos, resolve-se combinando).
+- NÃO PROVADO:
+  - o Perfil com dados a 1280;
+  - o nome no cartão;
+  - a contagem do sino;
+  - os estados que exigem conta de teste.
