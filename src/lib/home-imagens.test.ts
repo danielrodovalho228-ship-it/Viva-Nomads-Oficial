@@ -26,7 +26,8 @@ const home = readFileSync(new URL("../app/(public)/page.tsx", import.meta.url), 
 
 test("H3: faixa de confiança tem os 4 selos reais, sem citar lei", () => {
   // E827: os selos de perfil e do documento vêm da fonte única e só afirmam o que vale para todo anúncio.
-  assert.match(home, /text=\{SELO_VERIFICACOES_ANUNCIANTE\}/);
+  // Asserção alterada (A15, 16/12): o primeiro selo da faixa é a frase do documento conferido pela Viva.
+  assert.match(home, /text=\{SELO_DOCUMENTO_CONFERIDO_PELA_VIVA\}/);
   assert.match(home, /text=\{SELO_DOCUMENTO_IMOVEL\}/);
   for (const t of [
     "Caução documentada",
