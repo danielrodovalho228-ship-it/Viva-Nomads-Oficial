@@ -60,6 +60,9 @@ test.describe("T2489 — tela 3: o item guardado aparece na lista do cômodo sem
       await p.evaluate(() => ((window as unknown as { __semRecarga?: boolean }).__semRecarga = true));
       for (let n = 1; n <= 4; n++) {
         await expect(p.getByTestId("comodo-form")).toBeVisible({ timeout: 30_000 });
+        // O defeito da prova: a navegação do "Próximo" só muda o ?comodo= e o formulário ficava com o estado do cômodo
+        // anterior — o "Item guardado." já estava à vista antes de guardar o item deste cômodo.
+        await expect(p.getByText("Item guardado."), `cômodo ${n}: nenhum "Item guardado." antes de guardar aqui`).toHaveCount(0);
         const descricao = `Item ${n} a ${largura} px ${sufixo}`;
         await p.getByTestId("comodo-descricao").fill(descricao);
         await p.getByTestId("comodo-estado-ok").click();
@@ -72,7 +75,13 @@ test.describe("T2489 — tela 3: o item guardado aparece na lista do cômodo sem
         await expect(p.getByTestId("comodo-itens"), `cômodo ${n}: o item está na lista já com "Item guardado." à vista`).toContainText(descricao, { timeout: 1_000 });
         await expect(p.getByTestId("comodo-itens-vazio")).toHaveCount(0);
         expect(await p.evaluate(() => (window as unknown as { __semRecarga?: boolean }).__semRecarga), "sem recarregar a página").toBe(true);
-        if (n < 4) await p.getByTestId("comodo-seguinte").click();
+        if (n < 4) {
+          const seguinte = p.getByTestId("comodo-seguinte");
+          const href = await seguinte.getAttribute("href");
+          await seguinte.click();
+          // Só depois de a navegação chegar ao cômodo seguinte (o formulário antigo fica à vista durante a transição).
+          await p.waitForURL((u) => `${u.pathname}${u.search}` === href, { timeout: 30_000 });
+        }
       }
       await p.screenshot({ path: `tests/laboratorio/saida/t2489-ritmo-${largura}.png`, fullPage: true });
       await ctx.close();
