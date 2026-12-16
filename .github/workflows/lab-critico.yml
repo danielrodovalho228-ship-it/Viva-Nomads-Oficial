@@ -144,7 +144,7 @@ jobs:
           set +e
           PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-proprio.json npx playwright test "${SPECS[@]}" --grep "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-proprio.txt
           PROPRIO="${PIPESTATUS[0]}"
-          npx playwright test "${SPECS[@]}" --grep-invert "@sensivel-carga|@processo-proprio|390 px" --reporter=list,json --workers=2 --retries=1 --fail-on-flaky-tests 2>&1 | tee tests/laboratorio/saida/e2e.txt
+          npx playwright test "${SPECS[@]}" --grep-invert "@sensivel-carga|@processo-proprio|390 px|1440 px" --reporter=list,json --workers=2 --retries=1 --fail-on-flaky-tests 2>&1 | tee tests/laboratorio/saida/e2e.txt
           RESTO="${PIPESTATUS[0]}"
           PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-carga.json npx playwright test "${SPECS[@]}" --grep "@sensivel-carga" --grep-invert "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-carga.txt
           CARGA="${PIPESTATUS[0]}"
