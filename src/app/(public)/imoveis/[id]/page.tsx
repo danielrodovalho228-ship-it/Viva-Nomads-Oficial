@@ -9,7 +9,7 @@ import { PropertyJsonLd } from "@/components/seo/property-json-ld";
 import { PropertyDetail } from "./property-detail";
 import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { RefDaVisita } from "@/components/cartoes/ref-da-visita";
-import { getPerfilProprietario } from "@/lib/data/perfil-proprietario";
+import { documentoDoImovelParaSelo, getPerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { quantosDestaques } from "@/lib/home-imagens";
 import { outrosImoveis } from "@/lib/anuncio/outros-imoveis";
 import { exibicao59DoImovel } from "@/lib/data/exibicao-59";
@@ -71,7 +71,7 @@ export default async function PropertyDetailPage({ params }: Params) {
     notFound();
   }
 
-  const [similares, proprietario, exibicao59, autores, linkAprovado, estrutura, donoTeste] = await Promise.all([
+  const [similares, proprietario, exibicao59, autores, linkAprovado, estrutura, donoTeste, documentoImovel] = await Promise.all([
     listProperties(),
     // Exemplo nunca busca perfil (continua "Proprietário (exemplo)", sem números).
     isExemplo(property) ? Promise.resolve(null) : getPerfilProprietario(property.ownerId),
@@ -86,6 +86,8 @@ export default async function PropertyDetailPage({ params }: Params) {
     isExemplo(property) ? Promise.resolve(null) : estruturaPublicaDoImovel(property.id),
     // E786: anúncio de CONTA DE TESTE (sem a marca no título) também leva a faixa de teste (regra do E131).
     isExemplo(property) ? Promise.resolve(false) : donoEhContaTeste(property.ownerId),
+    // E1499: o documento vigente aprovado deste imóvel (tipo lido e data) para a frase do selo; exemplo nunca.
+    isExemplo(property) ? Promise.resolve(null) : documentoDoImovelParaSelo(property.id),
   ]);
   if (!linkAprovado) property.videoUrl = undefined;
   if (autores.size && property.reviews) property.reviews = property.reviews.map((r) => (r.id && autores.has(r.id) ? { ...r, ...autores.get(r.id) } : r));
@@ -98,7 +100,7 @@ export default async function PropertyDetailPage({ params }: Params) {
   return (
     <>
       <PropertyJsonLd property={property} donoTeste={donoTeste} />
-      <PropertyDetail property={property} similar={similar} tituloOutros={tituloOutros} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
+      <PropertyDetail property={property} similar={similar} tituloOutros={tituloOutros} proprietario={proprietario} documentoImovel={documentoImovel} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
       {/* Cartões compartilháveis: visita por QR/link assinado (ref + UTM) é conferida no servidor. */}
       <RefDaVisita imovelId={property.id} />
     </>

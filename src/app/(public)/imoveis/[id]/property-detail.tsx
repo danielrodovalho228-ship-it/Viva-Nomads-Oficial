@@ -88,6 +88,7 @@ import { AvailabilityCalendar } from "@/components/property/availability-calenda
 import { CaminhoReserva } from "@/components/property/caminho-reserva";
 import { PrivacidadeAcesso } from "@/components/property/privacidade-acesso";
 import { OwnerCard } from "@/components/property/owner-card";
+import type { FatosDosSelos } from "@/lib/perfil/selos-explicados";
 import { DenunciarAnuncio } from "@/components/anuncio/denunciar-anuncio";
 import type { PerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { Reviews } from "@/components/property/reviews";
@@ -117,6 +118,7 @@ export function PropertyDetail({
   similar,
   tituloOutros = "Imóveis parecidos",
   proprietario = null,
+  documentoImovel = null,
   exibicao59 = null,
   estrutura = null,
   donoTeste = false,
@@ -129,6 +131,8 @@ export function PropertyDetail({
   /** E786: o dono é conta de teste (lido no servidor) — o anúncio é de teste mesmo sem a marca no título. */
   donoTeste?: boolean;
   proprietario?: PerfilProprietario | null;
+  /** E1499: o documento vigente aprovado deste imóvel (o selo "Documento do imóvel conferido" do cartão do proprietário). */
+  documentoImovel?: FatosDosSelos["documentoImovel"];
   /** Prompt 59-A: padrão mínimo confirmado e taxa de manutenção no prazo (anúncio de exemplo: null). */
   exibicao59?: Exibicao59 | null;
   /** E225-A: a estrutura informada pelo proprietário (só de anúncio ativo; exemplo: null). */
@@ -1088,6 +1092,7 @@ export function PropertyDetail({
             <OwnerCard
               property={property}
               proprietario={proprietario}
+              documentoImovel={documentoImovel}
               taxaManutencao={exibicao59?.taxaManutencao ?? null}
               onMensagem={
                 exemplo
