@@ -62,7 +62,9 @@ const SELOS_TEO = ["E-mail confirmado", "Telefone verificado", "Vínculo profiss
 
 test.describe("T2507 — prova ao vivo: os selos explicados em todas as superfícies e o espelho igual à página pública", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
-  test.describe.configure({ mode: "serial", timeout: 180_000 });
+  // Sem "serial": uma superfície reprovada não esconde as outras (a prova ao vivo quer ver todas). Depois de uma falha o
+  // laboratório abre um worker novo, que cria contas novas (o sufixo é deste módulo) e as apaga no fim.
+  test.describe.configure({ timeout: 180_000 });
 
   test.beforeAll(async () => {
     ids.teo = await criarConta(teo, senha);
