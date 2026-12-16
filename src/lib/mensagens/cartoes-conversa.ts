@@ -190,10 +190,10 @@ export function montarCartaoProposta(p: PropostaDaConversa, lado: Lado, nomeOutr
   const minhaVez = aberta && atual.autor !== eu;
   let nota: string;
   if (!aberta) nota = DESFECHO[p.status as keyof typeof DESFECHO] ?? "";
-  else if (minhaVez) nota = "À espera da sua resposta.";
+  else if (minhaVez) nota = "Aguardando a sua resposta.";
   else {
     const proximo = atual.versao >= MAX_VERSOES ? " Agora é aceitar ou recusar." : contra ? " Pode aceitar ou fazer outra contraproposta." : "";
-    nota = `À espera da resposta de ${nomeOutro}.${proximo}`;
+    nota = `Aguardando a resposta de ${nomeOutro}.${proximo}`;
   }
   return {
     id: p.id,

@@ -49,7 +49,7 @@ export type ItemPendencia = { texto: string; href: string };
 export function itemDaPendencia(p: Pendencia): ItemPendencia {
   switch (p.tipo) {
     case "contrato":
-      return { texto: "Um contrato ativo, assinado ou à espera de assinatura", href: `/dashboard/contratos/${p.refId}` };
+      return { texto: "Um contrato ativo, assinado ou aguardando assinatura", href: `/dashboard/contratos/${p.refId}` };
     case "caucao":
       return { texto: "Uma caução com devolução, parecer ou disputa em aberto", href: `/dashboard/contratos/${p.refId}` };
     case "pagamento":

@@ -52,7 +52,7 @@ export function assinaturasDoContrato(o: {
     if (assinou) return { quem, nome: o.nomes[quem], estado: "assinou", texto: `Assinou em ${dataHoraBR(assinou)}` };
     if (o.fechada) return { quem, nome: o.nomes[quem], estado: "nao_assinou", texto: "Não assinou" };
     if (quem === o.papel) return { quem, nome: o.nomes[quem], estado: "sua_vez", texto: "A sua vez de assinar" };
-    return { quem, nome: o.nomes[quem], estado: "a_espera", texto: euAssinei ? "Ainda não assinou" : "À espera" };
+    return { quem, nome: o.nomes[quem], estado: "a_espera", texto: euAssinei ? "Ainda não assinou" : "Aguardando" };
   });
 }
 
@@ -61,7 +61,7 @@ export function tituloDasAssinaturas(o: { assinadoProprietarioEm: string | null;
   const n = Number(!!o.assinadoProprietarioEm) + Number(!!o.assinadoInquilinoEm);
   if (n === 2) return "Assinado pelos dois lados";
   if (o.fechada) return "A assinatura fechou";
-  return n === 1 ? "Falta uma assinatura" : "À espera das assinaturas";
+  return n === 1 ? "Falta uma assinatura" : "Aguardando as assinaturas";
 }
 
 /** "Faltam 9 horas para o prazo fechar" (até 48 h em horas, depois em dias; para cima). null = sem prazo ou já passou. */

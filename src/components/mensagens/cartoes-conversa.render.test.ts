@@ -45,7 +45,8 @@ test("CR-2: sem motivo partilhado, a linha do motivo não existe", () => {
 
 test("CR-3 (tela 6): o cartão da proposta: as linhas da proposta, 'Ver a proposta' no mesmo alvo de sempre e a nota de quem é a vez", () => {
   const html = render(createElement(CartaoPropostaConversa, { cartao: cartaoDe(PROPOSTA, "dono", "Marina") }));
-  assert.match(texto(html), /^Proposta · ORC-2026-0087 Período 10\/12 a 09\/04 Total por mês R\$ 4\.100 Limpeza de preparo R\$ 250 · uma vez Caução R\$ 7\.000 Ver a proposta À espera da resposta de Marina\.$/);
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.match(texto(html), /^Proposta · ORC-2026-0087 Período 10\/12 a 09\/04 Total por mês R\$ 4\.100 Limpeza de preparo R\$ 250 · uma vez Caução R\$ 7\.000 Ver a proposta Aguardando a resposta de Marina\.$/);
   assert.match(html, /<a href="\/dashboard\/propostas\/prop-1"[^>]*data-testid="cartao-proposta"[^>]*>Ver a proposta<\/a>/);
   assert.doesNotMatch(html, /data-contraproposta/);
   assert.doesNotMatch(html, /data-minha-vez/);
@@ -54,7 +55,8 @@ test("CR-3 (tela 6): o cartão da proposta: as linhas da proposta, 'Ver a propos
 test("CR-4 (tela 12): a contraproposta DENTRO do cartão: 'a sua oferta', o 'Era' e a vez do outro lado", () => {
   const html = render(createElement(CartaoPropostaConversa, { cartao: cartaoDe({ ...PROPOSTA, status: "contraproposta", versoes: [V1, V2] }, "morador", "Paulo") }));
   assert.match(texto(html), /^Contraproposta · a sua oferta Período 10\/12 a 08\/06 · 6 meses Total por mês R\$ 3\.900 Era R\$ 4\.100 por 4 meses /);
-  assert.match(texto(html), /À espera da resposta de Paulo\. Pode aceitar ou fazer outra contraproposta\.$/);
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.match(texto(html), /Aguardando a resposta de Paulo\. Pode aceitar ou fazer outra contraproposta\.$/);
   assert.match(html, /data-contraproposta="1"/);
   // Um cartão só: a contraproposta não é um segundo cartão.
   assert.equal((html.match(/data-testid="conversa-cartao-proposta"/g) ?? []).length, 1);

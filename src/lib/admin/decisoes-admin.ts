@@ -85,7 +85,7 @@ export const DECISOES_ADMIN: readonly DefinicaoDecisaoAdmin[] = [
   { chave: "avaliacao_laudo_atrasado", fila: "laudos de avaliação", um: "laudo de avaliação atrasado", varios: "laudos de avaliação atrasados", acao: "Cobrar", href: "/admin/avaliadores#contestacoes" },
   { chave: "avaliacao_credenciamento", fila: "credenciamentos de avaliador", um: "credenciamento de avaliador para decidir", varios: "credenciamentos de avaliador para decidir", acao: "Decidir", href: "/admin/avaliadores#credenciamento" },
   // E1175: os dois estados do pedido que espera o morador; o texto da linha vem pronto na contagem (`texto`).
-  { chave: "avaliacao_espera_moradora", fila: "avaliações à espera do morador", um: TEXTO_ESPERA_DO_MORADOR.um, varios: TEXTO_ESPERA_DO_MORADOR.varios, acao: "Ver", href: "/admin/avaliadores#espera-moradora" },
+  { chave: "avaliacao_espera_moradora", fila: "avaliações aguardando o morador", um: TEXTO_ESPERA_DO_MORADOR.um, varios: TEXTO_ESPERA_DO_MORADOR.varios, acao: "Ver", href: "/admin/avaliadores#espera-moradora" },
   { chave: "verificacao_analise_humana", fila: "verificação de identidade", um: "verificação de identidade para analisar", varios: "verificações de identidade para analisar", acao: "Analisar", href: "/admin/documentos#verificacao" },
   // Prompt 51: a Correção do painel de qualidade (motivo de saída > 3 em 30 dias) sem dono ou prazo espera a equipe.
   { chave: "correcoes_sem_dono", fila: "correções de qualidade", um: "Correção de qualidade sem dono ou prazo", varios: "Correções de qualidade sem dono ou prazo", acao: "Definir", href: "/admin/qualidade#correcoes" },
