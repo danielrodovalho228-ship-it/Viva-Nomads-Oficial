@@ -33,7 +33,7 @@ begin
     'credenciamento',
     p_id::text,
     r.rotulo,
-    case when p_para = 'descredenciado' then p_motivo else null end);
+    null);
   update public.avaliadores_credenciamento
      set status = p_para,
          motivo = nullif(btrim(p_motivo), ''),
