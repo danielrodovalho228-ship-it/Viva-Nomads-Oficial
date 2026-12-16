@@ -27,7 +27,14 @@ test("cada item do menu tem ícone, título e descrição curta", () => {
   assert.equal(itens.length, 4, `esperava as seções, os atalhos (ação e link) e o Sair, achei ${itens.length}`);
   for (const it of itens) assert.match(it, /descricao: (?:"|s\.descricao|a\.descricao)/, `item sem descrição: ${it}`);
   for (const d of menu.match(/"[a-z-]+": \{ icon: \w+, descricao: "[^"]+" \}/g) ?? []) assert.match(d, /descricao: "/, d);
-  for (const d of readFileSync(new URL("./conta/secoes.ts", import.meta.url), "utf8").match(/\{ id: "[^}]*\}/g) ?? []) assert.match(d, /descricao: "/, d);
+  // Asserção alterada (CC-4c, 16/12): secoes.ts guarda agora também as duas sub-telas de Privacidade (SUBTELAS_CONTA),
+  // que não são itens do menu e não têm descrição; a regra lê só o bloco das secções (SECOES_CONTA), como antes, e prende
+  // que ele não está vazio (a mesma força: toda secção com descrição).
+  const fonteSecoes = readFileSync(new URL("./conta/secoes.ts", import.meta.url), "utf8");
+  const blocoSecoes = fonteSecoes.slice(fonteSecoes.indexOf("export const SECOES_CONTA"), fonteSecoes.indexOf("export type SubtelaId"));
+  const secoesComId = blocoSecoes.match(/\{ id: "[^}]*\}/g) ?? [];
+  assert.ok(secoesComId.length >= 8, `esperava as secções da Conta, achei ${secoesComId.length}`);
+  for (const d of secoesComId) assert.match(d, /descricao: "/, d);
   assert.match(menu, /\{it\.descricao &&/);
 });
 

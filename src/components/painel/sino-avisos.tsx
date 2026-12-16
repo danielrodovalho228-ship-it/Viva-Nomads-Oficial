@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CLASSE_CONTAGEM_SINO_FAIXA, CLASSE_SINO_FAIXA } from "@/components/menu-unico/pecas";
+import { CLASSE_SINO_FAIXA, CirculoDoSino } from "@/components/menu-unico/pecas";
 import { EVENTOS_CONTADORES, INTERVALO_CONTADORES_MS } from "@/lib/painel/contadores";
 import type { PrioridadeAviso } from "@/lib/notifications/avisos";
 import { useAuthStore } from "@/lib/store";
@@ -245,16 +245,24 @@ export function SinoAvisos({ px, naFaixa }: { px: string; naFaixa?: boolean }) {
         className={naFaixa ? CLASSE_SINO_FAIXA : "relative grid h-11 w-11 place-items-center rounded-lg text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"}
         data-testid={`sino-${px}`}
       >
-        <Bell className={naFaixa ? "h-6 w-6" : "h-5 w-5"} aria-hidden />
-        {rotulo && (
-          <span
-            className={naFaixa ? CLASSE_CONTAGEM_SINO_FAIXA : cn("absolute right-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold leading-none", cor)}
-            aria-hidden
-            data-testid={`sino-${px}-contagem`}
-            data-prioridade={s.maiorPrioridade ?? "normal"}
-          >
-            {rotulo}
-          </span>
+        {naFaixa ? (
+          // SEQ-2 (seguimento da casca, 16/12): na faixa do menu único, o sino do mockup (o círculo de 34 px com borda e o
+          // contador #C2410C) — a mesma peça do protótipo. A prioridade fica no data-prioridade e no texto do painel.
+          <CirculoDoSino contagem={rotulo} testIdContagem={`sino-${px}-contagem`} prioridade={s.maiorPrioridade ?? "normal"} />
+        ) : (
+          <>
+            <Bell className="h-5 w-5" aria-hidden />
+            {rotulo && (
+              <span
+                className={cn("absolute right-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold leading-none", cor)}
+                aria-hidden
+                data-testid={`sino-${px}-contagem`}
+                data-prioridade={s.maiorPrioridade ?? "normal"}
+              >
+                {rotulo}
+              </span>
+            )}
+          </>
         )}
       </button>
       {aberto && (
