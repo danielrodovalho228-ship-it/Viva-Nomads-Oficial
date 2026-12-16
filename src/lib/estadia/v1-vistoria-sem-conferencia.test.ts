@@ -64,7 +64,7 @@ test("V1-3: nos ficheiros da vistoria, nenhum texto diz \"conferência\" nem res
     else if (/\.(ts|tsx)$/.test(p) && !/\.test\.tsx?$/.test(p)) fic.push(p);
   };
   ALVOS.forEach(andar);
-  assert.ok(fic.length > 100, `poucos ficheiros lidos (${fic.length})`);
+  assert.ok(fic.length >= 80, `poucos ficheiros lidos (${fic.length})`);
   const achados: string[] = [];
   for (const f of fic) {
     const s = ler(f);

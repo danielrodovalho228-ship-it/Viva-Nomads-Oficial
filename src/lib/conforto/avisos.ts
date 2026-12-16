@@ -61,7 +61,7 @@ export async function avisarPendenciaConforto(db: Db, pendenciaId: string, acao:
   const prazo = dataHoraBrasilia(new Date(p.prazo_ate as string));
   if (acao === "aberta" || acao === "reabrir") {
     const texto = acao === "aberta"
-      ? `o morador marcou "${item}" como não confere na entrada de ${titulo}. Corrija até ${prazo} (horário de Brasília) ou conteste pela plataforma.`
+      ? `o morador contestou "${item}" na vistoria de entrada de ${titulo}. Corrija até ${prazo} (horário de Brasília) ou conteste pela plataforma.`
       : `o morador reabriu a pendência "${item}" de ${titulo}. O prazo continua: até ${prazo} (horário de Brasília).`;
     await avisar(db, dono, { event: "conforto_pendencia", pushUrl: dono_url, texto, cta: "Ver a pendência", imovelId: p.property_id as string });
   } else if (acao === "corrigir") {

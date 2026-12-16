@@ -36,7 +36,8 @@ const base: LinhasProvas = {
 };
 const secao = (d: DadosProvas) => {
   const corpo = conteudoPacoteProvas(d).corpo;
-  return corpo.slice(corpo.indexOf("PAGAMENTOS") + 1, corpo.indexOf("CONFERÊNCIAS"));
+  // Asserção alterada (V1, 16/12): a secção do pacote de provas passa de "CONFERÊNCIAS" a "VISTORIAS".
+  return corpo.slice(corpo.indexOf("PAGAMENTOS") + 1, corpo.indexOf("VISTORIAS"));
 };
 
 test("cada pagamento tem a sua linha: o recibo e o comprovante pelo número, a caução com linha própria e o valor", () => {

@@ -41,7 +41,7 @@ const TERMOS_PROIBIDOS: Array<[string, RegExp]> = [
   // Decisão do Daniel (13/12): "vistoria em tudo, sem excepções, também nos textos públicos" — revoga a proibição
   // antiga de "vistoria". Proibida passa a ser "conferência" no sentido da inspecção de entrada e saída do imóvel; os
   // outros sentidos de "conferência" (documentos, código de conferência, fiscal, cidade) não entram nesta trava.
-  ["conferência (a vistoria do imóvel)", /\bconfer[êe]ncias?\s+(?:de|da|do)\s+(?:entrada|sa[íi]da)\b/i],
+  ["conferência (a vistoria do imóvel)", /\bconfer[êe]ncias?\s+(?:de|da|do)\s+(?:entrada|sa[íi]da|im[óo]vel)\b/i],
   ["corretagem", /\bcorretagem\b/i],
   ["intermediação", /\bintermedia(?:ção|çao|cao)\b|\bintermedeia\b/i],
   ["temporada", /\btemporada\b/i],
