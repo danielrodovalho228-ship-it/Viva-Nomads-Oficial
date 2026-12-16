@@ -2673,3 +2673,17 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Adiantado:
   - t1683 sem nada contra.
   - CH-1 com cura parcial: o ramo `p === null` (`perfil-tela.tsx:142`) continua sem nome de tela a ≥1280. Medido na bancada demo; raro numa sessão real (NÃO PROVADO em produção).
+
+## #4829 — remordida na cabeça `3a2c1fc9c` — PRONTO
+
+- Veredito no PR: comentário 7778109430, em resposta aos pedidos 7777707429 e 7777051239 da Code 7.
+- CI ao vivo verde:
+  - verify: 13998 pass / 0 fail;
+  - lab-crítico: 105 passed;
+  - E2E da prévia, tentativa 2: 65 passed, 52 skipped, 0 flaky, 0 failed; T-TRAV-B saltou.
+- O PR está `clean` e funde limpo com a main `449081600`.
+- CH-1 curado nos quatro ramos. Medido na bancada demo, que cai no ramo `p === null`: um h1 "Perfil" visível a 1280 (o lateral, 48 px) e a 390 (o do topo, 36 px).
+- Mutantes R1 e R2 mortos pela trava CH-1. Testes locais: 102/102.
+- Nota: no ramo `p === null`, a 1280, o h1 vem depois do h2 "Como os outros veem você".
+- Conflito com o #4813 em `pecas.tsx`.
+- NÃO PROVADO: os ramos de falha e de esqueleto renderizados, e o Perfil com dados.
