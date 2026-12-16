@@ -134,7 +134,8 @@ test("dias morados (16/12): todas as superfícies mudam juntas — uma leitura s
   assert.equal((s.match(/prazo_total_dias, periodo/g) ?? []).length, 2);
   assert.match(s, /from\("conferencias"\)\.select\("contrato_id, chaves_entregues_em"\)/);
   assert.match(s, /\.eq\("tipo", "saida"\)/);
-  assert.equal((s.match(/somarEstadias\(/g) ?? []).length, 2);
+  // Uma soma só, para as duas pontas (a mesma função, com as mesmas chaves).
+  assert.equal((s.match(/somarEstadias\(/g) ?? []).length, 1);
   // E cada superfície pega os números desta leitura (nenhuma conta os dias por conta própria).
   for (const f of ["src/lib/data/perfil-proprietario.ts", "src/lib/data/leads.ts", "src/lib/data/papeis-actions.ts"]) {
     const x = ler(f);

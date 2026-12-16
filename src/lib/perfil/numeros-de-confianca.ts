@@ -3,7 +3,8 @@
   15/12). PURO: a fonte única dos números e dos textos, usada no espelho "Como os outros veem você", na linha de resumo
   da candidatura (o que o proprietário vê) e no cartão do proprietário na página do anúncio.
    • Estadias e meses vêm SÓ dos contratos no estado final da E1419 ("concluido"); os outros estados não contam.
-   • Meses = dias das estadias concluídas ÷ 30, arredondado para baixo.
+   • Meses = dias das estadias concluídas ÷ 30, arredondado para baixo. Os dias são os efetivamente morados (decisão do
+     coordenador, 16/12): o período do contrato cortado na entrega das chaves (diasMorados).
    • EX-4 (decisão do coordenador, 15/12, 18:14): a peça dos meses só aparece com 1 ou mais; com 0 (estadias
      concluídas que somam menos de 30 dias), não aparece em sítio nenhum. As estadias aparecem a partir de 1, e o toque
      nelas dá sempre "{d} dias em {e} estadias". A linha de resumo junta só as peças que existem, com " · ".
@@ -22,7 +23,7 @@ export type PapelDosNumeros = "morador" | "proprietario";
 export interface NumerosDeConfianca {
   /** Contratos concluídos. */
   estadias: number;
-  /** Soma do prazo (dias) desses contratos. */
+  /** Soma dos dias efetivamente morados nesses contratos (diasMorados). */
   dias: number;
 }
 
@@ -45,10 +46,53 @@ export interface LinhaEstadia {
   chaves_entregues_em?: string | null;
 }
 
-/** Os dias de uma estadia (a regra A: o prazo do contrato). */
+const DIA_MS = 86_400_000;
+
+/** "AAAA-MM-DD" → dias desde 1970 (UTC), ou null. */
+function diaDoCalendario(s: string | null | undefined): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s ?? ""));
+  if (!m) return null;
+  const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const d = new Date(t);
+  if (d.getUTCFullYear() !== Number(m[1]) || d.getUTCMonth() !== Number(m[2]) - 1 || d.getUTCDate() !== Number(m[3])) return null;
+  return Math.round(t / DIA_MS);
+}
+
+/**
+ * O período do contrato (contratos.periodo, daterange) como [início, fim exclusivo] em dias. O PostgREST devolve a forma
+ * canónica "[2026-01-01,2026-04-01)"; a fechada "[2026-01-01,2026-03-31]" também vale. Ilegível ou vazio → null.
+ */
+export function periodoEmDias(periodo: string | null | undefined): { inicio: number; fimExclusivo: number } | null {
+  const m = /^([[(])\s*([0-9-]+)\s*,\s*([0-9-]+)\s*([\])])$/.exec(String(periodo ?? "").trim());
+  if (!m) return null;
+  const a = diaDoCalendario(m[2]);
+  const b = diaDoCalendario(m[3]);
+  if (a === null || b === null) return null;
+  const inicio = m[1] === "[" ? a : a + 1;
+  const fimExclusivo = m[4] === "]" ? b + 1 : b;
+  return fimExclusivo > inicio ? { inicio, fimExclusivo } : null;
+}
+
+/**
+ * Decisão do coordenador (16/12): os dias EFETIVAMENTE morados de uma estadia concluída.
+ *  • O período do contrato (contratos.periodo, do 1.º início ao último fim dos blocos), cortado na data de saída efetiva;
+ *    o dia da saída conta (um contrato de 90 dias encerrado ao dia 40 conta 40).
+ *  • A data de saída efetiva que existe é a da entrega das chaves (conferencias.chaves_entregues_em, da vistoria de
+ *    saída, E1419). LIMITE CONHECIDO: o pedido de encerramento concluído (contrato_encerramento_pedidos) não grava data
+ *    de saída (só criado_em, atualizado_em e resolvido_em, que é a hora em que a Central o resolveu); por isso não entra.
+ *  • Sem saída antecipada registada (sem chaves, ou chaves no último dia ou depois), vale o período inteiro; chaves antes
+ *    do início (dado incoerente) também não cortam.
+ *  • Sem período (contrato sem blocos): o prazo do contrato (a regra A); sem início não há como cortar.
+ */
 export function diasMorados(l: LinhaEstadia): number {
-  const d = Number(l.prazo_total_dias);
-  return Number.isFinite(d) && d > 0 ? d : 0;
+  const p = periodoEmDias(l.periodo);
+  if (!p) {
+    const d = Number(l.prazo_total_dias);
+    return Number.isFinite(d) && d > 0 ? d : 0;
+  }
+  const chaves = diaDoCalendario(l.chaves_entregues_em);
+  const fim = chaves !== null && chaves >= p.inicio && chaves + 1 < p.fimExclusivo ? chaves + 1 : p.fimExclusivo;
+  return fim - p.inicio;
 }
 
 /** As linhas de contratos → os números. Só o estado "concluido" entra (o filtro também vai na consulta). */
@@ -70,8 +114,12 @@ export function textoMeses(m: number, papel: PapelDosNumeros): string {
   return m === 1 ? "1 mês alugado pela Viva" : `${m} meses alugados pela Viva`;
 }
 
-/** O toque nas estadias (e nos meses, quando aparecem): "{d} dias em {e} estadias". */
-export const textoDiasEmEstadias = (dias: number, estadias: number): string => `${dias} dias em ${estadias} ${estadias === 1 ? "estadia" : "estadias"}`;
+/**
+ * O toque nas estadias (e nos meses, quando aparecem), com o singular (decisão do coordenador, 16/12): "1 dia em 1
+ * estadia", "{d} dias em 1 estadia", "1 dia em {e} estadias", "{d} dias em {e} estadias".
+ */
+export const textoDiasEmEstadias = (dias: number, estadias: number): string =>
+  `${dias} ${dias === 1 ? "dia" : "dias"} em ${estadias} ${estadias === 1 ? "estadia" : "estadias"}`;
 
 /** "4,9 (5 avaliações)" / "4,9 (1 avaliação)". */
 export function textoNota(r: Reputacao): string {

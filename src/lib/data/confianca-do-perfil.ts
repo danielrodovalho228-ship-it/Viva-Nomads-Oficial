@@ -7,6 +7,7 @@ import { estadoDocumentos } from "@/lib/documento/vigente";
 /*
   E1498/E1499 — as leituras do servidor dos números de confiança e das datas dos selos. FONTES ÚNICAS:
    • estadias e dias: contratos no estado "concluido" (o final da E1419), pelo morador (tenant_id) ou pelo dono do imóvel;
+     os dias efetivamente morados: o período (contratos.periodo) cortado na entrega das chaves (conferencias, saída);
    • telefone: telefone_verificacao.verificado_em (o mesmo fato do selo, 0150);
    • LinkedIn: confianca_linkedin.conectado_em, dentro da validade (o mesmo fato do selo, 63-B);
    • documento do imóvel: o VIGENTE de qualification_checklists (estadoDocumentos), aprovado, com a data da conferência
@@ -15,33 +16,49 @@ import { estadoDocumentos } from "@/lib/documento/vigente";
 */
 type Admin = SupabaseClient;
 
+type LinhaContrato = { id: string; status: string | null; prazo_total_dias: number | string | null; periodo: string | null };
+
+/**
+ * Decisão do coordenador (16/12): a data da entrega das chaves de cada contrato (a vistoria de saída, E1419), para os dias
+ * efetivamente morados (diasMorados). Falha da leitura → null (a soma não se faz: nenhum número inventado).
+ */
+async function chavesDaSaida(admin: Admin, contratos: readonly string[]): Promise<Map<string, string> | null> {
+  const out = new Map<string, string>();
+  if (contratos.length === 0) return out;
+  const { data, error } = await admin.from("conferencias").select("contrato_id, chaves_entregues_em").in("contrato_id", contratos).eq("tipo", "saida");
+  if (error) return null;
+  for (const r of (data ?? []) as { contrato_id: string; chaves_entregues_em: string | null }[]) if (r.chaves_entregues_em) out.set(r.contrato_id, r.chaves_entregues_em);
+  return out;
+}
+
 /** Os números de cada conta (Map por id), ou null se a leitura falhou. Sem contrato concluído → {0, 0}. */
 export async function numerosDeConfianca(admin: Admin, ids: readonly string[], papel: PapelDosNumeros): Promise<Map<string, NumerosDeConfianca> | null> {
   const lista = [...new Set(ids.filter(Boolean))];
   const out = new Map<string, NumerosDeConfianca>(lista.map((id) => [id, { estadias: 0, dias: 0 }]));
   if (lista.length === 0) return out;
   try {
+    // As linhas de cada conta, pelo morador (tenant_id) ou pelo dono do imóvel; as duas pontas somam igual.
+    const por = new Map<string, LinhaContrato[]>();
     if (papel === "morador") {
-      const { data, error } = await admin.from("contratos").select("tenant_id, status, prazo_total_dias").in("tenant_id", lista).eq("status", STATUS_ESTADIA_CONCLUIDA);
+      const { data, error } = await admin.from("contratos").select("id, tenant_id, status, prazo_total_dias, periodo").in("tenant_id", lista).eq("status", STATUS_ESTADIA_CONCLUIDA);
       if (error) return null;
-      const por = new Map<string, { status: string | null; prazo_total_dias: number | string | null }[]>();
-      for (const r of (data ?? []) as { tenant_id: string; status: string | null; prazo_total_dias: number | string | null }[]) por.set(r.tenant_id, [...(por.get(r.tenant_id) ?? []), r]);
-      for (const [id, linhas] of por) out.set(id, somarEstadias(linhas));
-      return out;
+      for (const r of (data ?? []) as (LinhaContrato & { tenant_id: string })[]) por.set(r.tenant_id, [...(por.get(r.tenant_id) ?? []), r]);
+    } else {
+      const { data, error } = await admin
+        .from("contratos")
+        .select("id, status, prazo_total_dias, periodo, properties!inner(owner_id)")
+        .in("properties.owner_id", lista)
+        .eq("status", STATUS_ESTADIA_CONCLUIDA);
+      if (error) return null;
+      for (const r of (data ?? []) as unknown as (LinhaContrato & { properties: { owner_id: string } | { owner_id: string }[] | null })[]) {
+        const p = Array.isArray(r.properties) ? r.properties[0] : r.properties;
+        if (!p?.owner_id) continue;
+        por.set(p.owner_id, [...(por.get(p.owner_id) ?? []), r]);
+      }
     }
-    const { data, error } = await admin
-      .from("contratos")
-      .select("status, prazo_total_dias, properties!inner(owner_id)")
-      .in("properties.owner_id", lista)
-      .eq("status", STATUS_ESTADIA_CONCLUIDA);
-    if (error) return null;
-    const por = new Map<string, { status: string | null; prazo_total_dias: number | string | null }[]>();
-    for (const r of (data ?? []) as unknown as { status: string | null; prazo_total_dias: number | string | null; properties: { owner_id: string } | { owner_id: string }[] | null }[]) {
-      const p = Array.isArray(r.properties) ? r.properties[0] : r.properties;
-      if (!p?.owner_id) continue;
-      por.set(p.owner_id, [...(por.get(p.owner_id) ?? []), r]);
-    }
-    for (const [id, linhas] of por) out.set(id, somarEstadias(linhas));
+    const chaves = await chavesDaSaida(admin, [...por.values()].flat().map((r) => r.id));
+    if (!chaves) return null;
+    for (const [id, linhas] of por) out.set(id, somarEstadias(linhas.map((l) => ({ ...l, chaves_entregues_em: chaves.get(l.id) ?? null }))));
     return out;
   } catch {
     return null;
