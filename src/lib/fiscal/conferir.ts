@@ -51,7 +51,7 @@ export function normalizarCodigo(codigo: string): string {
   return codigo.replace(/\s+/g, "").toLowerCase();
 }
 
-export function rotuloDoTipo(prefixo: string, tipo: string): string {
+export function rotuloDoTipo(prefixo: string, tipo: string, emitidoEm?: string | null): string {
   if (tipo === "aditivo") return "Aditivo do contrato";
   if (tipo.startsWith("conferencia")) return "Conferência do imóvel";
   return (PREFIXOS as Record<string, { rotulo: string }>)[prefixo]?.rotulo ?? "Documento";

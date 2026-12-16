@@ -296,6 +296,8 @@ export function nomeArquivoProvas(contratoId: string): string {
 export interface RegistroPacote {
   cabecalho: Omit<CabecalhoDocumento, "marca" | "emissor">;
   contrato?: string;
+  /** V1-documentos: o instante da emissão (ISO), que escolhe o nome da secção da vistoria. Fora do conteúdo. */
+  emitidoEmIso?: string;
 }
 
 export function conteudoPacoteProvas(d: DadosProvas, registro?: RegistroPacote): ConteudoDocumento {

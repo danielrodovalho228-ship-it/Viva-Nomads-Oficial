@@ -111,3 +111,8 @@ export function temRps(texto: string): boolean {
 }
 
 export const CODIGO_VERIFICACAO_RE = /^[0-9a-f]{32}$/;
+
+/** O rótulo do prefixo para um documento emitido em `emitidoEm` (V1-documentos: o CND segue a data de corte). */
+export function rotuloDoPrefixo(prefixo: string, emitidoEm?: string | null): string | undefined {
+  return (PREFIXOS as Record<string, { rotulo: string }>)[prefixo]?.rotulo;
+}
