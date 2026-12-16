@@ -28,6 +28,7 @@ import {
 } from "@/lib/painel/contadores";
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { useMundoDaCasca } from "@/components/layout/use-barra-do-papel";
 import { MolduraAssistente, ehAssistenteCadastro } from "@/components/layout/moldura-assistente";
 import { CascaCentral } from "@/components/layout/casca-central";
 import { ehTelaDaCentral } from "@/lib/central/casca-central";
@@ -111,6 +112,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { signOut, setActiveMode } = useAuthStore();
   const { mode, isOwner, isTenant } = useViewMode();
+  // A mesma conta do world que o Perfil usa (useMundoDaCasca): o seletor do menu e a etiqueta do Perfil nunca divergem.
+  const mundo = useMundoDaCasca();
 
   // Identidade de EXIBIÇÃO (fronteira demo/real): o AuthGuard garante usuário na
   // casca; a persona demo ("Marcos") só entra quando o modo demo vale. Nunca um
@@ -356,7 +359,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
       titulo={tituloDaTelaApp(pathname, abasTopo)}
       contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
-      world={mode === "owner" ? "owner" : "tenant"}
+      world={mundo}
       comContrato={comContrato}
       badges={{ equipe: badgeDaEquipe(contadores) }}
     />
@@ -500,7 +503,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           telas de fluxo. Verde = inquilino, âmbar = proprietário. */}
       {/* E798: a largura da tela vai num cookie (o proxy decide /dashboard/conta no servidor). */}
       <GravarLarguraDaTela />
-      <MobileTabBar world={mode === "owner" ? "owner" : "tenant"} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
+      <MobileTabBar world={mundo} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
     </div>
   );
 }

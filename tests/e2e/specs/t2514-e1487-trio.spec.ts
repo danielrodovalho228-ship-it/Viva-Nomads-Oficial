@@ -114,6 +114,44 @@ test.describe("t2514 — a reputação e a etiqueta seguem o modo (proprietário
   });
 });
 
+/** A etiqueta e o cartão do Perfil, lidos de uma vez: o modo de cada um e o que o cartão mostra (números ou a frase). */
+async function etiquetaECartao(page: Page) {
+  const etiqueta = page.getByTestId("perfil-etiqueta-modo");
+  const cartao = page.getByTestId("seu-perfil-publico");
+  const lista = cartao.getByTestId("perfil-numeros").or(cartao.getByTestId("perfil-numeros-arranque"));
+  await expect(lista, "em nenhum modo o cartão fica sem números e sem frase").toHaveCount(1, { timeout: 30_000 });
+  return { etiqueta: await etiqueta.getAttribute("data-modo"), cartao: await lista.getAttribute("data-modo") };
+}
+
+for (const largura of [390, 1280] as const) {
+  test.describe(`t2514 — um modo só: a etiqueta e os números trocam juntos, sem recarregar (${largura} px) @E1487`, () => {
+    test.use({ storageState: authFile("proprietario") });
+    test.afterEach(async ({ page }) => {
+      await reporModoProprietario(page);
+    });
+
+    test(`${largura} px — trocar no seletor muda a etiqueta e o cartão para o mesmo modo, na mesma carga da página`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
+      await trocarPapelPeloMenu(page, "proprietario");
+      await page.goto(PERFIL, { waitUntil: "domcontentloaded" });
+      expect(await etiquetaECartao(page)).toEqual({ etiqueta: "proprietario", cartao: "proprietario" });
+      // A partir daqui, nenhuma carga nova: a marca na janela sobrevive a toda a ida e volta.
+      await page.evaluate(() => ((window as unknown as { __semRecarga?: boolean }).__semRecarga = true));
+      for (const modo of ["morador", "proprietario"] as const) {
+        await trocarPapelPeloMenu(page, modo);
+        await abrirMenu(page);
+        await painelDoMenu(page).getByTestId("mu-cartao-perfil").click();
+        await expect(page).toHaveURL(/\/dashboard\/conta\/perfil/, { timeout: 30_000 });
+        await expect(page.getByTestId("perfil-etiqueta-modo")).toHaveAttribute("data-modo", modo, { timeout: 30_000 });
+        expect(await etiquetaECartao(page)).toEqual({ etiqueta: modo, cartao: modo });
+        expect(await page.evaluate(() => (window as unknown as { __semRecarga?: boolean }).__semRecarga), "sem recarregar a página").toBe(true);
+      }
+    });
+  });
+}
+
 test.describe("t2514 — a conta só de morador (inquilino) @E1487", () => {
   test.use({ storageState: authFile("inquilino") });
 

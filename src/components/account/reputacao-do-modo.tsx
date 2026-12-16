@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
+import { useBarraDoPapel, useMundoDaCasca } from "@/components/layout/use-barra-do-papel";
 import { minhaReputacaoPorModo } from "@/lib/data/reputacao-do-modo-actions";
 import { ETIQUETA_DO_MODO, reputacaoDoModo, type FatosDaReputacao, type ModoDaReputacao } from "@/lib/perfil/reputacao-do-modo";
 import { ARRANQUE_A_FRIO } from "@/lib/perfil/numeros-de-confianca";
@@ -12,9 +12,13 @@ import { ComExplicacao } from "@/components/confianca/com-explicacao";
   a etiqueta do Perfil e o espelho nunca dizem um modo e o menu outro.
 */
 
-/** O modo ativo do Perfil: o papel da barra (o mesmo do seletor do menu); sem ele, morador. */
+/**
+ * O modo ativo do Perfil: o papel da barra com o MESMO world da casca (useMundoDaCasca), o valor que o seletor do menu
+ * mostra (modoDaBarra = barra.papel ?? "morador"). A etiqueta, os números e a frase do arranque a frio leem só isto
+ * (decisão do coordenador, 16/12): nada do papel guardado no perfil nem de outra fonte.
+ */
 export function useModoDoPerfil(): ModoDaReputacao {
-  return useBarraDoPapel("tenant", false).papel ?? "morador";
+  return useBarraDoPapel(useMundoDaCasca(), false).papel ?? "morador";
 }
 
 /** A etiqueta informativa do modo ativo, junto ao título do Perfil. Só informa: a troca é no menu. */
