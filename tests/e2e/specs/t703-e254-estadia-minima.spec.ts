@@ -123,7 +123,10 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
       const cartao = p.getByTestId("preco-contexto").filter({ hasText: /Total por 3 meses \(estadia mínima\)/ });
       await expect(cartao).toHaveCount(1, { timeout: 30_000 });
       // O mesmo texto do total da prévia e da página (sem a limpeza); a limpeza numa linha à parte, logo abaixo.
-      expect((await cartao.innerText()).replace(/\s+/g, " ")).toContain(ref!.total.replace(/^· /, ""));
+      // Asserção alterada (A20, 16/12): a página diz "Valor por 3 meses: R$ X" e Meus anúncios segue com "Total por 3 meses
+      // (estadia mínima): R$ X" (fora do A20, Dúvida do PR): o mesmo número, lido depois do rótulo de cada um.
+      const doCartao = (await cartao.innerText()).replace(/\s+/g, " ");
+      expect(valorDoTotal(doCartao.slice(doCartao.indexOf("Total por 3 meses")))).toBe(valorDoTotal(ref!.total));
       await expect(cartao.locator("xpath=following-sibling::p[@data-testid='anuncio-limpezas-unicas'][1]")).toHaveText(ref!.limpezas!);
       await cartao.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t703-meus-anuncios-${largura}.png` });

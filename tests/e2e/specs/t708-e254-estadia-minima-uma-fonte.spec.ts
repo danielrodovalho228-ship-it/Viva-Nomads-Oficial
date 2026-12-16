@@ -86,7 +86,8 @@ async function lerPublica(p: Page, meses: number, largura: number) {
   let barra: { total: number; mes: number } | null = null;
   if (largura === 390) {
     const b = p.getByTestId("barra-fixa-imovel");
-    await expect(b.getByTestId("barra-total-estadia")).toContainText(`Total por ${meses} meses (estadia mínima):`);
+    // Asserção alterada (A20, 16/12): a caixa do anúncio (também no tamanho real da prévia) e a barra do celular dizem "Valor por N meses: R$ X" (o mesmo número, sem a palavra "Total").
+    await expect(b.getByTestId("barra-total-estadia")).toContainText(`Valor por ${meses} meses:`);
     barra = { total: valorDoTotal(await b.getByTestId("barra-total-estadia").innerText()), mes: reais(await b.getByTestId("barra-preco-mes").innerText()) };
   }
   return { lateral, total, conta, limpezas, mes, barra };
@@ -149,7 +150,8 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
       // A prévia do Passo 10 = o "Ver no tamanho real" (E1328) com a caixa da página pública (I3 regra final): o mesmo total
       // do mês, "Total por 4 meses" = 4 × o mês, a conta "4 × R$ 3.400" e a preparação numa linha à parte, fora do total.
       const cartao = await cartaoDoTamanhoReal(p, largura);
-      await expect(cartao.getByTestId("cartao-lateral-estadia")).toContainText("Total por 4 meses (estadia mínima):", { timeout: 30_000 });
+      // Asserção alterada (A20, 16/12): a caixa do anúncio (também no tamanho real da prévia) e a barra do celular dizem "Valor por N meses: R$ X" (o mesmo número, sem a palavra "Total").
+      await expect(cartao.getByTestId("cartao-lateral-estadia")).toContainText("Valor por 4 meses:", { timeout: 30_000 });
       expect(reais(await cartao.getByTestId("total-por-mes").innerText())).toBe(MES_QUATRO);
       expect(reais(await cartao.getByTestId("total-mensal").locator('li[data-taxa="mensal"]').innerText())).toBe(QUATRO.mensal);
       expect(valorDoTotal(await cartao.getByTestId("cartao-lateral-estadia").innerText())).toBe(4 * MES_QUATRO);
@@ -237,7 +239,8 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
       // Asserção alterada (I3 regra final) no caminho do Passo 10 (E1328): o cartão do tamanho real é o da página pública —
       // o mesmo "Total por 4 meses" (4 × o mês), a conta "4 × R$ 3.400" e a limpeza numa linha à parte.
       const cartao = await cartaoDoTamanhoReal(p, largura);
-      await expect(cartao.getByTestId("cartao-lateral-estadia")).toContainText("Total por 4 meses (estadia mínima):", { timeout: 15_000 });
+      // Asserção alterada (A20, 16/12): a caixa do anúncio (também no tamanho real da prévia) e a barra do celular dizem "Valor por N meses: R$ X" (o mesmo número, sem a palavra "Total").
+      await expect(cartao.getByTestId("cartao-lateral-estadia")).toContainText("Valor por 4 meses:", { timeout: 15_000 });
       expect(valorDoTotal(await cartao.getByTestId("cartao-lateral-estadia").innerText())).toBe(4 * MES_QUATRO);
       expect((await cartao.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " ")).toMatch(new RegExp(String.raw`^4 × ${R}3\.400(,00)?$`));
       await expect(cartao.getByTestId("linha-limpezas-unicas")).toHaveText(new RegExp(String.raw`^Limpeza de entrada \(uma vez\): ${R}300(,00)?$`));

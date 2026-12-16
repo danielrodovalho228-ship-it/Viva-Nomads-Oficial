@@ -25,7 +25,8 @@ for (const largura of [1280, 390] as const) {
       await expect(page.getByTestId("composicao-total-estadia")).toHaveText(/^Total da estadia, com as limpezas\s*R\$\s?4\.660 aprox\.$/);
     }
     // A trava, na tela inteira: todo "Total … R$ X" (fora o "Total por mês") é o total com as limpezas.
-    const tudo = sem(await page.locator("main").innerText());
+    // A página inteira (a caixa de preço fica fora do <main>).
+    const tudo = sem(await page.locator("body").innerText());
     const achados = [...tudo.matchAll(TOTAIS)].map((m) => m[1]);
     expect(achados.length).toBeGreaterThan(0);
     for (const v of achados) expect(v, `"Total" num valor sem todos os custos: ${v}`).toBe("4.660");
