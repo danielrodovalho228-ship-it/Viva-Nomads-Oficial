@@ -27,6 +27,7 @@ import {
   type ParCompat,
 } from "@/lib/pedidos/compatibilidade";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
+import { enfileirarAvisoDoAnuncio } from "@/lib/notifications/aviso-do-anuncio-servidor";
 import { contarAvisos, MOTIVO_CONTA_PAUSADA, type LinhaDoAviso } from "@/lib/data/avisos-pedido-estado";
 import { contarAlertasBusca, type LinhaDoAlertaBusca } from "@/lib/data/alertas-busca-estado";
 import { todasAsPaginas } from "@/lib/admin/paginas";
@@ -269,7 +270,7 @@ export async function recalcularPedidosSemCalculo(limite = 50): Promise<{ pedido
 }
 
 /**
- * Imóvel acabou de ser PUBLICADO: avisa o dono (pelos pedidos ativos que ele agora atende) e cada morador com pedido
+ * Imóvel acabou de ser PUBLICADO (ou reactivado, E1450): avisa o dono (pelos pedidos ativos que ele agora atende) e cada morador com pedido
  * compatível (um cartão por pessoa e imóvel, pela fila dos proativos). Best-effort.
  */
 export async function avisarPedidosDoImovel(imovelId: string): Promise<void> {
@@ -291,7 +292,9 @@ export async function avisarPedidosDoImovel(imovelId: string): Promise<void> {
       await avisarDono(admin, pedido, aviso);
       // E264-B: a fila é por (pessoa, imóvel): o morador com dois pedidos que combinam com o mesmo imóvel recebe UM
       // cartão (antes eram dois e-mails iguais no mesmo minuto, 23/10). O envio respeita o teto e a categoria.
-      if (await enfileirarProativo(admin, { usuarioId: pedido.inquilino_id, evento: "pedido_imovel_novo", refId: imovelId, extra: { pedido_id: pedido.id } })) {
+      // E1450: a guarda dos 30 dias (os dois canais): o morador avisado deste anúncio há 30 dias ou menos, pelo pedido
+      // ou pela busca salva, não é avisado de novo; depois disso, é (a reactivação passa por aqui).
+      if (await enfileirarAvisoDoAnuncio(admin, { usuarioId: pedido.inquilino_id, evento: "pedido_imovel_novo", imovelId, extra: { pedido_id: pedido.id } })) {
         await despacharProativos(admin, pedido.inquilino_id);
       }
     } catch (e) {
@@ -362,14 +365,16 @@ export async function metricasPedidos(dias = 30): Promise<MetricasPedidos | null
   const c = contarAvisos(linhas);
   // E1316: os alertas de busca salva cortados pelo interruptor contam no mesmo número dos avisos só no app (rótulo do
   // E1307). A mesma leitura página a página; um erro dá "—" em todos os números, como acima.
-  let alertas: LinhaDoAlertaBusca[];
-  try {
-    alertas = await todasAsPaginas<LinhaDoAlertaBusca>(
-      (de, ate) =>
-        admin.from("alertas_busca_envios").select("enviado_em, cortado_em").gte("criado_em", desde).order("criado_em").order("busca_id").order("imovel_id").range(de, ate),
+  // V3: o par descartado (descartado_em, 0408) fica fora das contas. Antes da 0408 aplicada, a leitura sem a coluna.
+  const lerAlertas = (colunas: string) =>
+    todasAsPaginas<LinhaDoAlertaBusca>(
+      (de, ate) => admin.from("alertas_busca_envios").select(colunas).gte("criado_em", desde).order("criado_em").order("busca_id").order("imovel_id").range(de, ate),
       undefined,
       { exigir: true },
     );
+  let alertas: LinhaDoAlertaBusca[];
+  try {
+    alertas = await lerAlertas("enviado_em, cortado_em, descartado_em").catch(() => lerAlertas("enviado_em, cortado_em"));
   } catch {
     return null;
   }

@@ -22,7 +22,8 @@ test.describe("T-NOVO — Novo anúncio começa pelo passo 1 (Tipo) @criticos", 
   for (const origem of ["/dashboard/imoveis"]) {
     test(`botão Novo anúncio em ${origem} leva ao passo 1 (Tipo)`, async ({ page }) => {
       await page.goto(origem, { waitUntil: "domcontentloaded" });
-      await page.getByRole("link", { name: /Novo anúncio/ }).first().click();
+      // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): em Meus imóveis o botão diz "Anunciar uma casa".
+      await page.getByRole("link", { name: /Anunciar uma casa/ }).first().click();
       await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo/);
       await expect(page).not.toHaveURL(/qualificar/);
       // E132-A: o cadastro novo abre na Qualificação; "Responder depois" leva ao Passo 1.

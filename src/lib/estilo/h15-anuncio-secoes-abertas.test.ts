@@ -40,13 +40,17 @@ for (const [nome, f] of Object.entries(INFORMATIVAS)) {
   });
 }
 
-test("a caixa fica para o aviso: a caução e o pagamento continuam num bloco", () => {
-  assert.match(ler("property/stay-rules.tsx"), /<div className="mt-4 rounded-xl bg-sage-100\/60 p-4">/);
+// Asserção alterada (E1454 fatia 1, 12/12): a caução e o pagamento saíram da caixa das Regras e são o 1º tema do Bom saber
+// (aberto, mockup aprovado); as Regras ficam só com a lista aberta.
+test("a caução e o pagamento: 1º tema do Bom saber; as Regras sem caixa", () => {
+  assert.doesNotMatch(ler("property/stay-rules.tsx"), /rounded-xl bg-sage-100\/60 p-4|Caução e pagamento/);
+  assert.match(readFileSync(new URL("../anuncio/resumos-imovel.ts", import.meta.url), "utf8"), /titulo: "Caução e pagamento"/);
 });
 
 test("as secções abertas seguem o padrão de 'O que está incluído': ícone à esquerda e o texto ao lado", () => {
   assert.match(ler("property/destaques-imovel.tsx"), /<li key=\{d\.chave\} className="flex items-start gap-3"/);
-  assert.match(ler("property/stay-rules.tsx"), /<li key=\{r\.label\} className="flex items-start gap-3 sm:odd:last:col-span-2"/);
+  // Asserção alterada (E1454 fatia 1, 12/12): a chave da linha é a chave da regra (regrasDaEstadia); o desenho é o mesmo.
+  assert.match(ler("property/stay-rules.tsx"), /<li key=\{r\.chave\} className="flex items-start gap-3 sm:odd:last:col-span-2"/);
 });
 
 test("o detector de caixas apanha a caixa e deixa passar o aberto", () => {

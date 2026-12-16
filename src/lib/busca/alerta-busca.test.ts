@@ -66,7 +66,8 @@ test("servidor: alerta_ativo, idempotência por (busca, imóvel), fila dos proat
   const src = ler("src/lib/data/alerta-busca-servidor.ts");
   assert.match(src, /\.eq\("alerta_ativo", true\)/);
   // E264-B: o e-mail (cartão, teto por pessoa, notif_email, conta pausada, categoria) é o da fila dos proativos.
-  assert.match(src, /enfileirarProativo\(admin, \{ usuarioId: busca\.usuario_id, evento: "saved_search_match", refId: imovelId/);
+  // ASSERÇÃO ALTERADA (E1450): a busca salva põe na fila pela guarda dos 30 dias (enfileirarAvisoDoAnuncio).
+  assert.match(src, /enfileirarAvisoDoAnuncio\(admin, \{ usuarioId: busca\.usuario_id, evento: "saved_search_match", imovelId/);
   assert.match(src, /despacharProativos\(admin, u\)/);
   assert.doesNotMatch(src, /consumirLimite|notify\(/);
   assert.match(src, /alertas_busca_envios"\)\.insert\(\{ busca_id: busca\.id, imovel_id: imovelId \}/);
@@ -76,10 +77,13 @@ test("servidor: alerta_ativo, idempotência por (busca, imóvel), fila dos proat
 
 test("publicar dispara o alerta (criar e editar) e o cron diário manda o resumo", () => {
   const acoes = ler("src/lib/data/actions.ts");
-  // ASSERÇÃO ALTERADA (Central, fatia 1b): o anúncio novo vai ao ar na aprovação da Central — o alerta sai daí. Nas acções
-  // do dono ficam o voltar ao ar pelo editor (pausado) e (64-B) o reativar.
-  assert.equal((acoes.match(/avisarBuscasDoImovel\(/g) ?? []).length, 2);
-  assert.match(ler("src/lib/data/revisao-anuncio-actions.ts"), /await avisarBuscasDoImovel\(propertyId\);/);
+  // ASSERÇÃO ALTERADA (E1450 + Central, fatia 1b): as três portas chamam a MESMA função (avisarPublicacao, no módulo
+  // partilhado avisar-publicacao.ts), que chama o aviso das buscas. Com a Central, o anúncio novo vai ao ar na
+  // aprovação: as portas são o editar (pausado → ativo) e o (64-B) reativar, nas acções do dono, e a aprovação.
+  assert.equal((ler("src/lib/data/avisar-publicacao.ts").match(/avisarBuscasDoImovel\(/g) ?? []).length, 1);
+  assert.doesNotMatch(acoes, /avisarBuscasDoImovel\(/);
+  assert.equal((acoes.match(/await avisarPublicacao\(/g) ?? []).length, 2);
+  assert.match(ler("src/lib/data/revisao-anuncio-actions.ts"), /await avisarPublicacao\(propertyId\);/);
   assert.match(ler("src/app/api/cron/resumo-pedidos/route.ts"), /enviarResumosAlertaBusca\(\)/);
 });
 

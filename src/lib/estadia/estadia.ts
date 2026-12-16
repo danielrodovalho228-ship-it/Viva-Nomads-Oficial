@@ -4,7 +4,7 @@
   Datas no calendário de Brasília: o "hoje" sai de diaBRT(agora), nunca do dia em UTC. Entrada e saída usam a
   mesma fonte dos blocos (periodoDosBlocos) e o mesmo horário do imóvel que o prazo da conferência de entrada.
 */
-import { HORARIO_SAIDA_A_COMBINAR } from "./hora-da-entrada.ts";
+import { textoHoraSaida } from "./hora-da-entrada.ts";
 import { diasInclusivos, periodoDosBlocos } from "../contrato-blocos.ts";
 import { prazoConferenciaEntrada, textoPrazoConferencia } from "../conferencia.ts";
 import { diaBRT } from "../datas-brasilia.ts";
@@ -44,10 +44,14 @@ export interface PeriodoEstadia {
   fim: string | null;
   /**
    * E1230 (ORDENS-DUET 1207 e 1300): a hora de ENTRADA que esta pessoa pode ver — a das instruções do contrato (o leitor
-   * único horaDeEntrada), e para o morador só depois das duas assinaturas (horaParaQuemVe). Vazio = "a combinar". A saída
-   * não tem hora (HORARIO_SAIDA_A_COMBINAR).
+   * único horaDeEntrada), e para o morador só depois das duas assinaturas (horaParaQuemVe). Vazio = "a combinar".
    */
   checkinAfter?: string | null;
+  /**
+   * E1240, fatia 2: a hora de SAÍDA que esta pessoa pode ver: a das instruções do contrato (o leitor horaDeSaida), pela
+   * mesma porta da entrada. Vazio = "horário a combinar com o proprietário". Nunca a coluna do anúncio.
+   */
+  horaSaida?: string | null;
   /**
    * E1238 (ORDEM-DUET 1207): o prazo de cada conferência, PRONTO do servidor (o gravado quando ela nasceu, ou a mesma
    * regra com a hora das instruções de entrada — periodoComPrazos, data/estadia.ts).
@@ -72,8 +76,8 @@ export function textoEntrada(p: PeriodoEstadia): string {
 export function textoSaida(p: PeriodoEstadia): string {
   const saida = saidaPeloFim(p.fim);
   if (!saida) return "Saída: a definir";
-  // E1230 (ORDEM-DUET 1207, decisão 2): a saída mostra-se sem hora — o campo de saída do contrato é o E1240.
-  return `Saída em ${ddmmaaaa(saida)}, ${HORARIO_SAIDA_A_COMBINAR}`;
+  // E1240, fatia 2: a hora de saída das instruções do contrato; sem ela, "horário a combinar com o proprietário".
+  return `Saída em ${ddmmaaaa(saida)}, ${textoHoraSaida(p.horaSaida)}`;
 }
 
 /** Status do contrato que encerram a estadia (fora "ativo"). */
@@ -139,6 +143,11 @@ export interface EstadoChecklist {
   primeiroPagamento: boolean;
   /** E1068: o proprietário já registrou o 1º pagamento (com ou sem a confirmação do morador). */
   primeiroPagamentoRegistrado?: boolean;
+  /**
+   * Defeito 2 da prova ao vivo (15/12): o endereço do Pix do morador (E1458), só com a chave PIX_MORADOR_ATIVO ligada.
+   * Sem ele (chave desligada, o padrão) o item fica como sempre esteve.
+   */
+  pixHref?: string;
   /** "pendente" | "recebida" | "dispensada" — a Caução do 1º bloco (garantia caução); seguro-fiança = "dispensada". */
   caucao: "pendente" | "recebida" | "dispensada";
   /** E1068: a caução já foi registrada pelo proprietário e espera a confirmação do morador. */
@@ -178,6 +187,8 @@ export function checklistAntesDaEntrada(e: EstadoChecklist, papel: PapelEstadia)
       feito: e.primeiroPagamento,
       detalhe: e.primeiroPagamento ? "Registrado e confirmado." : e.primeiroPagamentoRegistrado ? aguardando("o") : "Ainda não registrado e confirmado.",
       ...acaoDeConfirmar(!!e.primeiroPagamentoRegistrado, e.primeiroPagamento),
+      // Defeito 2 (15/12): a porta para o Pix do morador — só ele, só antes de haver pagamento registrado.
+      ...(papel !== "proprietario" && e.pixHref && !e.primeiroPagamento && !e.primeiroPagamentoRegistrado ? { acao: { rotulo: "Pagar com o Pix", href: e.pixHref } } : {}),
     },
     {
       chave: "caucao",
@@ -195,7 +206,7 @@ export function checklistAntesDaEntrada(e: EstadoChecklist, papel: PapelEstadia)
     },
     {
       chave: "conferencia",
-      rotulo: "Conferência de entrada",
+      rotulo: "Vistoria de entrada",
       feito: conf.estado === "confirmada",
       detalhe: [conf.estado ? rotConf[conf.estado] : "Ainda não começou", conf.prazo ? textoPrazoConferencia(conf.prazo) : ""].filter(Boolean).join(" · "),
     },

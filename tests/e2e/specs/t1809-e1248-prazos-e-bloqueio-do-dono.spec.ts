@@ -9,9 +9,13 @@ import { ROTULO_CAUCAO_PENDENTE } from "../../../src/lib/caucao/prazos";
   chave dos prazos ligada (chave de build: só corre no job @chave-build) e o dia do corte passado ao 2.º servidor.
    1. a rotina diária, pela rota /api/cron/caucao-prazos: o contrato com caução recebida, que saiu depois do corte, ganha a
       linha e, passado o dia 30, a pendência;
-   2. B1: o rascunho do dono mostra "Regularizar a devolução da caução" em Meus imóveis (a leitura da sessão dele);
+   2. B1: o rascunho do dono, em Meus imóveis, ganha o passo "Revise e publique" a mais (a leitura da sessão dele);
    3. B2: o morador desse contrato, com um rascunho seu, não herda a pendência;
    4. B5 e P11: o acerto confirmado com a linha sem devolução — a rotina repara-a com a hora da confirmação, e o item sai.
+  Contrato do card (E1331 PR2, 05/12; E1425 tela 7, 13/12): o card do rascunho nomeia o PASSO que falta e quantos mais,
+  nunca os itens — o rótulo "Regularizar a devolução da caução" mora no Passo 10, não no card (a Pista 3, ronda de 15/12:
+  o caso 2 procurava o rótulo no card e os casos 3 e 4 esperavam-no ausente, o que passava sempre). O item da caução é da
+  etapa 10; com a chave da matrícula também ligada no mesmo build, o rascunho sem matrícula já tem a etapa 9 por fazer.
   Simulação declarada: o contrato encerrado, a caução recebida e o acerto confirmado do caso 4 são gravados pelo
   laboratório (a escrita pelos quatro caminhos prova-se nas travas unitárias). Laboratório; não é prova ao vivo no site.
 */
@@ -41,6 +45,13 @@ const rodarRotina = async () => {
 };
 const linha = async () =>
   (await adm().from("caucao_prazos").select("saida_em, devolvida_em, pendencia_em").eq("contrato_id", ids.contrato).maybeSingle()).data as { saida_em: string; devolvida_em: string | null; pendencia_em: string | null } | null;
+// O que o card do rascunho diz, com e sem a caução pendente (E1425: o título exato da etapa; a matrícula é da etapa 9).
+const MATRICULA_LIGADA = process.env.NEXT_PUBLIC_MATRICULA_OBRIGATORIA === "on";
+const CARTAO_COM_CAUCAO = MATRICULA_LIGADA
+  ? "Faltam o passo dos documentos e confiança e mais 1 passo para publicar."
+  : "Falta o passo Revise e publique para publicar.";
+const CARTAO_SEM_CAUCAO = MATRICULA_LIGADA ? "Falta o passo dos documentos e confiança para publicar." : "Pronto para publicar.";
+const cartao = (p: Page, id: string) => p.locator(`[data-testid="meu-anuncio"][data-imovel="${id}"]`).getByTestId("cartao-faltam");
 async function meusImoveis(browser: Browser, quem: string): Promise<Page> {
   const p = await entrar(browser, `${quem}.t1809.${sufixo}@lab.vivanomads.test`, senha);
   await p.setViewportSize({ width: 1280, height: 900 });
@@ -107,14 +118,16 @@ test.describe("T1809 — E1248: os prazos da caução e o bloqueio do dono @E124
   test("2. B1: o rascunho do dono mostra o item da caução em Meus imóveis", async ({ browser }) => {
     const p = await meusImoveis(browser, "dono");
     await expect(p.getByText(`Rascunho Y do dono ${sufixo}`).first()).toBeVisible();
-    await expect(p.getByText(ROTULO_CAUCAO_PENDENTE).first()).toBeVisible();
+    await expect(cartao(p, ids.rascunhoDono), "a caução pendente põe o passo Revise e publique a mais").toHaveText(CARTAO_COM_CAUCAO, { timeout: 30_000 });
+    // O rótulo do item mora no Passo 10 (E1425), não no card.
+    await expect(p.getByText(ROTULO_CAUCAO_PENDENTE)).toHaveCount(0);
     await p.context().close();
   });
 
   test("3. B2: o morador desse contrato, com um rascunho seu, não herda a pendência", async ({ browser }) => {
     const p = await meusImoveis(browser, "morador");
     await expect(p.getByText(`Rascunho Z do morador ${sufixo}`).first()).toBeVisible();
-    await expect(p.getByText(ROTULO_CAUCAO_PENDENTE)).toHaveCount(0);
+    await expect(cartao(p, ids.rascunhoMorador), "o morador não herda o passo a mais").toHaveText(CARTAO_SEM_CAUCAO, { timeout: 30_000 });
     await p.context().close();
   });
 
@@ -128,7 +141,7 @@ test.describe("T1809 — E1248: os prazos da caução e o bloqueio do dono @E124
     expect(l?.pendencia_em, "a pendência fica como histórico").toBe(pendencia);
     const p = await meusImoveis(browser, "dono");
     await expect(p.getByText(`Rascunho Y do dono ${sufixo}`).first()).toBeVisible();
-    await expect(p.getByText(ROTULO_CAUCAO_PENDENTE)).toHaveCount(0);
+    await expect(cartao(p, ids.rascunhoDono), "com o acerto confirmado, o passo a mais sai").toHaveText(CARTAO_SEM_CAUCAO, { timeout: 30_000 });
     await p.context().close();
   });
 });

@@ -54,7 +54,8 @@ test("vocabulário das avaliações e bios ilustrativas (sem aluguel, temporada,
   ];
   for (const t of textos) {
     assert.deepEqual(achadosNoTexto(t, { vocabulario: true, termos: true, leis: true }), [], t);
-    assert.doesNotMatch(t, /aluguel|temporada|vistoria|apartamento|garantia|comiss[ãa]o/i, t);
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a guarda passa a barrar "conferência" no sentido da vistoria.
+    assert.doesNotMatch(t, /aluguel|temporada|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|apartamento|garantia|comiss[ãa]o/i, t);
   }
   for (const p of PROPRIETARIOS_EXEMPLO)
     for (const a of avaliacoesDoProprietarioExemplo(p)) {

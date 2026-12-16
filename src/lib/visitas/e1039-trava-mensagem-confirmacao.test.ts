@@ -41,7 +41,8 @@ test("E1039 trava — dono, presencial: horário e com quem (primeiro nome), sem
   const m = mensagem({ modalidade: "presencial", quemConfirmou: "morador" });
   assert.match(m.corpo, /o interessado confirmou a visita presencial com Ana a Apto Santa Mônica .* para 05\/11\/2026 às 10:00/);
   assert.ok(m.html.includes(QUANDO), "o bloco de dados traz o horário");
-  assert.match(m.html, /Morador<\/td><td[^>]*>Ana<\/td>/, "o bloco de dados traz o morador");
+  // Asserção alterada (E1416, 13/12): no resumo do mockup a etiqueta fica por cima do valor. Antes: /Morador<\/td><td[^>]*>Ana<\/td>/
+  assert.match(m.html, /Morador<\/div><div[^>]*>Ana<\/div>/, "o bloco de dados traz o morador");
   assert.doesNotMatch(m.tudo, /Souza/, "só o primeiro nome (E328)");
   assert.doesNotMatch(m.tudo, /Endereço|Abrir no mapa/, "o dono não recebe o endereço");
 });

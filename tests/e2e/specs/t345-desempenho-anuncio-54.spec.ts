@@ -49,8 +49,10 @@ test.describe("T345 — Prompt 54: desempenho do anúncio", () => {
 
   test("números com fórmula, dono e conta de teste fora, sem comparação com grupo pequeno", async ({ browser }) => {
     const page = await entrar(browser, dono.email, senha);
+    // E1467, fatia 2 (12/12): o Desempenho saiu do cartão de Meus imóveis e vive dentro do anúncio ("Neste anúncio").
     await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("desempenho-link").first()).toBeVisible({ timeout: 30_000 });
+    await page.locator(`[data-testid="meu-anuncio"][data-imovel="${ids.imovel}"]`).getByTestId("meu-anuncio-ver").click({ timeout: 30_000 });
+    await expect(page.getByTestId("neste-anuncio").getByTestId("desempenho-link")).toHaveAttribute("href", `/dashboard/imoveis/${ids.imovel}/desempenho`, { timeout: 30_000 });
 
     for (const largura of [390, 1280]) {
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });

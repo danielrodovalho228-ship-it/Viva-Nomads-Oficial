@@ -11,7 +11,9 @@ test("toda tela da Conta (casca) e o menu terminam na linha institucional, sem v
   assert.equal(LINHA_FECHAMENTO_CONTA, "Viva Nomads · Uberlândia, MG");
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2170, CURA-E972-casca-provisoria): a casca provisória do carregamento não desenha a linha de fecho; a real sim
   // (o render em e972-casca-provisoria.render.test.ts prova conta-fechamento na real e a ausência na provisória).
-  assert.match(ler("src/components/account/casca-conta.tsx"), /\{children\}\s*\{!provisoria && <FechamentoConta \/>\}/);
+  // Asserção alterada (cura TD-6 da Pista 4, #4768): as telas próprias do menu da Conta (cabecaDoMenu, mockup
+  // menu-destinos-celular.html) terminam no botão, sem a linha institucional, como no mockup.
+  assert.match(ler("src/components/account/casca-conta.tsx"), /\{children\}\s*\{!provisoria && !cabecaDoMenu && <FechamentoConta \/>\}/);
   assert.match(ler("src/components/account/conta-menu.tsx"), /<FechamentoConta \/>/);
   const css = ler("src/app/globals.css");
   assert.match(css, /\[data-painel-main\]:has\(\[data-conta-casca\]\),\s*html:not\(\[data-app\]\) \[data-painel-main\]:has\(\[data-testid="conta-menu"\]\) \{\s*padding-bottom: 2rem;/);

@@ -57,7 +57,7 @@ export function AjudaPublicar({ abertoInicial = false }: { /** Prompt 20: aberto
   if (enviado) {
     return (
       <div className="rounded-xl border border-sage-200 bg-sage-100 p-4 text-sm text-forest" role="status" data-testid="ajuda-publicar-enviado">
-        Pedido recebido. Acompanhe o andamento em <strong>Meus imóveis</strong>. {AVISO_APROVACAO}
+        Pedido recebido. Acompanhe o andamento em <strong>Anúncios</strong>. {AVISO_APROVACAO}
       </div>
     );
   }
@@ -158,7 +158,7 @@ export function AjudaPublicar({ abertoInicial = false }: { /** Prompt 20: aberto
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" variant="gold" onClick={enviar} disabled={enviando || subindo} data-testid="ajuda-publicar-enviar">
+        <Button size="sm" variant="secondary" onClick={enviar} disabled={enviando || subindo} data-testid="ajuda-publicar-enviar">
           {enviando ? "Enviando…" : "Enviar pedido"}
         </Button>
         <Button size="sm" variant="outline" onClick={() => setAberto(false)}>

@@ -7,15 +7,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ATALHOS_INICIO_DONO, PECA_NA_VIVA, alertaDoTopo, blocoPrincipalDono } from "./inicio-dono.ts";
 import { checklistProprietario, type FatosConta } from "../onboarding/ativacao.ts";
-import type { Decisao } from "./decisoes.ts";
+import { ordenarDecisoes, type Decisao } from "./decisoes.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const dec = (id: string, extra: Partial<Decisao> = {}): Decisao => ({ id, tipo: "proposta", texto: `Decisão ${id}`, href: `/x/${id}`, prazo: null, prazoTexto: null, atrasada: false, ...extra });
 
 test("a faixa mostra UMA pendência: a atrasada antes, depois o prazo mais próximo", () => {
   assert.equal(alertaDoTopo([]), null);
-  assert.equal(alertaDoTopo([dec("a"), dec("b", { prazo: "2026-11-02" }), dec("c", { prazo: "2026-11-01" })])?.id, "c");
-  assert.equal(alertaDoTopo([dec("b", { prazo: "2026-11-01" }), dec("d", { atrasada: true, prazo: "2026-12-01" })])?.id, "d");
+  // Asserção alterada (E1500, 15/12): a faixa recebe a lista JÁ ORDENADA pela fonte (decisoesDoProprietario →
+  // ordenarDecisoes) e mostra a primeira; antes reordenava por regra própria e aceitava lista desordenada.
+  assert.equal(alertaDoTopo(ordenarDecisoes([dec("a"), dec("b", { prazo: "2026-11-02" }), dec("c", { prazo: "2026-11-01" })]))?.id, "c");
+  // Asserção alterada (E1500, 15/12): a atrasada tem o prazo já passado, por isso abre a lista; o caso antigo (atrasada
+  // com prazo DEPOIS de uma no prazo) não existe na fonte (comPrazo/prazoDaOrdem: atrasada = prazo antes de agora).
+  assert.equal(alertaDoTopo(ordenarDecisoes([dec("b", { prazo: "2026-11-01" }), dec("d", { atrasada: true, prazo: "2026-10-01" })]))?.id, "d");
 });
 
 const itens = [
@@ -44,11 +48,12 @@ test("sem rascunho: a decisão vira 'Próximo passo'; sem nada, o caminho real; 
   assert.deepEqual([e.tipo, e.foto], ["em_dia", null]);
 });
 
-test("Peça na Viva (um botão cheio) e os três atalhos do mockup", () => {
+test("Peça na Viva (um botão cheio) e os atalhos do mockup (mais Ganhos, cura E1467)", () => {
   // Asserção alterada (E1391, 11/12): o proprietário recebe a porta do mural, não a ação do morador (D6).
   assert.equal(PECA_NA_VIVA.principal.rotulo, "Ver pedidos de moradia");
   assert.equal(PECA_NA_VIVA.secundario.rotulo, "Pedir um serviço");
-  assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.rotulo), ["Agenda", "Simulador do imóvel", "Recibos e notas"]);
+  // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): o 4.º atalho, Ganhos (sempre alcançável, mesmo caminho).
+  assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.rotulo), ["Agenda", "Simulador do imóvel", "Recibos e notas", "Ganhos"]);
   const c = readFileSync("src/components/painel/inicio-dono.tsx", "utf8");
   assert.match(c, /href=\{PECA_NA_VIVA\.secundario\.href\} variant="outline"/);
   // Sem foto: nada de imagem inventada — a foto só vem de bloco.foto; no rascunho sem foto, o placeholder desenhado (E308).

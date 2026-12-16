@@ -117,6 +117,7 @@ test.describe("T1702 — E1061: a caução da proposta é a do contrato (90 dias
     await linha.screenshot({ path: `${SAIDA}/t1702-1-dono-caucao-390.png` });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByTestId("proposta-validade").selectOption("7");
+    await page.getByTestId("ver-previa").click(); // fatia 1: o envio passa pela prévia
     await page.getByTestId("enviar-proposta").click();
     await page.waitForURL(/\/dashboard\/propostas\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     ids.proposta = page.url().split("/").pop()!;
@@ -139,6 +140,7 @@ test.describe("T1702 — E1061: a caução da proposta é a do contrato (90 dias
     await caucao.screenshot({ path: `${SAIDA}/t1702-2-moradora-caucao-390.png` });
     await pi.setViewportSize({ width: 1280, height: 900 });
     await pi.getByTestId("proposta-aceitar").click();
+    await pi.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect.poll(async () => (await adm().from("propostas").select("status").eq("id", ids.proposta!).single()).data?.status, { timeout: 20_000 }).toBe("aceita");
     await pi.context().close();
   });

@@ -73,15 +73,22 @@ export const INVENTARIO: ItemInventario[] = [
   // E1362 (compartilhamento da simulação): o link só de leitura. A folha não tem dado da pessoa; o autor liga o link à
   // conta só para ele deixar de abrir quando a conta é apagada (a página confere profiles.apagada_em).
   i("simulacoes_compartilhadas", "public.simulacoes_compartilhadas", "token do link, a folha da simulação (números do imóvel, sem dado da pessoa) e o autor", "a pessoa compartilhar a simulação com quem quiser", CONTA, "nada na página pública; com a conta apagada, o link deixa de abrir"),
+  // Segurança F2c (0419): os aparelhos que a conta já usou, os alertas de aparelho novo e a trava do dinheiro.
+  i("aparelhos_conhecidos", "public.aparelhos_conhecidos", "o rótulo dos aparelhos que a conta já usou (navegador e sistema)", "avisar de uma entrada num aparelho novo", CONTA),
+  i("alertas_aparelho", "public.alertas_aparelho", "o aparelho e a hora de cada entrada num aparelho novo, e a resposta (Fui eu / Não fui eu)", "a pessoa confirmar se a entrada foi dela", CONTA),
+  i("travas_dinheiro", "public.travas_dinheiro", "desde quando as mudanças de dinheiro estão paradas", "proteger o dinheiro depois de um \"Não fui eu\"", CONTA),
   i("tenant_verifications", "public.tenant_verifications", "veredito da identidade (CAF: semáforo, confere nome/CPF)", "confiança", CONTA, "só o veredito; a Viva não grava imagem de documento nem selfie"),
   i("messages", "public.messages", "mensagens do chat", "conversa entre as partes", DISPUTA),
   // E445 item 5: foto ou PDF enviado no chat (bucket privado; só as partes abrem, por URL assinada de 10 min).
   i("mensagens-anexos", "bucket:mensagens-anexos", "foto ou PDF enviado no chat", "conversa entre as partes", DISPUTA),
   i("mensagens_anexos", "public.mensagens_anexos", "caminho, tipo, tamanho e hash do anexo do chat", "ligar o arquivo à mensagem", DISPUTA),
+  // E1470 F1 (0406): as fotos do chamado da estadia (bucket privado; só as duas partes abrem, por URL assinada de 10 min).
+  i("chamados-fotos", "bucket:chamados-fotos", "foto do problema enviada no chamado da estadia", "o proprietário ver o problema e o acerto da saída", DISPUTA),
+  i("service_order_fotos", "public.service_order_fotos", "caminho, tipo e tamanho da foto do chamado e quem a enviou", "ligar a foto ao chamado", DISPUTA),
   i("service_order_messages", "public.service_order_messages", "mensagens de ordem de serviço", "conversa do serviço", DISPUTA),
-  i("conferencia", "bucket:conferencia", "fotos e laudo da conferência de entrada e saída", "prova da conferência", DISPUTA),
-  i("conferencia_itens", "public.conferencia_itens", "descrição e caminho da foto da conferência", "prova da conferência", DISPUTA),
-  i("conferencia_conforto", "public.conferencia_conforto", "resposta do morador ao padrão mínimo (texto e foto)", "prova da conferência de entrada (59)", DISPUTA),
+  i("conferencia", "bucket:conferencia", "fotos e laudo da vistoria de entrada e saída", "prova da vistoria", DISPUTA),
+  i("conferencia_itens", "public.conferencia_itens", "descrição e caminho da foto da vistoria", "prova da vistoria", DISPUTA),
+  i("conferencia_conforto", "public.conferencia_conforto", "resposta do morador ao padrão mínimo (texto e foto)", "prova da vistoria de entrada (59)", DISPUTA),
   // Prompt 62-B1: avaliação do imóvel por avaliador credenciado. Contas is_teste ficam fora das métricas e do rodízio real.
   i("avaliadores_credenciamento", "public.avaliadores_credenciamento", "número de credenciado, cidade, motivo das decisões, relações declaradas (donos e imóveis), link do portfólio, o termo assinado (hash e texto), o critério de descredenciamento e a resposta do avaliador (0313, E648)", "credenciar o avaliador e impedir avaliação com vínculo", CONTA, "o número de credenciado e as avaliações feitas (contagem)"),
   i("avaliadores", "bucket:avaliadores", "portfólio ou referência enviada no credenciamento", "a Viva conferir a experiência do avaliador", CONTA),
@@ -108,9 +115,10 @@ export const INVENTARIO: ItemInventario[] = [
   i("vistoria_devolucoes", "public.vistoria_devolucoes", "valor a devolver ao dono e a confirmação do recebimento", "\"quem perde paga\" na contestação", DISPUTA),
   i("vistoria_bloqueios", "public.vistoria_bloqueios", "anúncio fora da busca ou republicação só com laudo, com o motivo", "segurança grave e escada de strikes", DISPUTA),
   i("conforto_pendencias", "public.conforto_pendencias", "texto do morador e motivo da contestação", "pendência do padrão mínimo (59)", DISPUTA),
-  i("conferencia_laudos", "public.conferencia_laudos", "caminho do laudo", "prova da conferência", DISPUTA),
-  i("conferencia_respostas", "public.conferencia_respostas", "motivo da contestação", "prova da conferência", DISPUTA),
-  i("conferencia_correcoes", "public.conferencia_correcoes", "texto da correção", "prova da conferência", DISPUTA),
+  i("conferencia_laudos", "public.conferencia_laudos", "caminho do laudo", "prova da vistoria", DISPUTA),
+  i("conferencia_respostas", "public.conferencia_respostas", "motivo da contestação", "prova da vistoria", DISPUTA),
+  i("conferencia_item_respostas", "public.conferencia_item_respostas", "motivo da contestação e caminho da foto, por item (check-in, tela 5)", "prova da vistoria", DISPUTA),
+  i("conferencia_correcoes", "public.conferencia_correcoes", "texto da correção", "prova da vistoria", DISPUTA),
   i("vistoria_fotos", "public.vistoria_fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria-fotos", "bucket:vistoria-fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria_itens", "public.vistoria_itens", "observação da vistoria", "prova da vistoria", DISPUTA),

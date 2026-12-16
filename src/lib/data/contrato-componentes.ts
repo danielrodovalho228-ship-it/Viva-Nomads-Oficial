@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { componentesDosBlocos, contasDoContrato, fatorDoBloco, type ComponentesBloco } from "@/lib/pagamento-componentes";
+// E1425: as parcelas do mês congeladas no contrato têm uma fonte só (a do cartão do dinheiro).
+import { extrasMesCongelados } from "@/lib/painel/dinheiro-dono";
 import { lerPreparacaoDosAceites } from "@/lib/contrato/valores-do-aceite-servidor";
 
 /*
@@ -19,13 +21,6 @@ export interface BlocoDoContrato {
 }
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
-
-/** As parcelas do mês congeladas no contrato (condomínio + contas fixas + pacote de limpeza pago). */
-function extrasMesCongelados(congeladas: unknown): number {
-  if (!congeladas || typeof congeladas !== "object") return 0;
-  const c = congeladas as { outrosCustosMes?: unknown; limpezaEstadia?: { valorMes?: unknown } | null };
-  return num(c.outrosCustosMes) + num(c.limpezaEstadia?.valorMes);
-}
 
 /** contratoId → (número do bloco → componentes). Falha de leitura LANÇA: quem chama decide se derruba a tela. */
 export async function componentesDosContratos(

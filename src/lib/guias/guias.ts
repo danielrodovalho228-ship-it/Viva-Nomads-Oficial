@@ -1,6 +1,6 @@
 /*
   Central de Guias (ordem 1438f18d, Próximo do FF 6/6): textos escritos pela Viva, só com regras
-  que a plataforma já publica (prazo, Caução, conferência de entrada, taxa por faixa). Nenhum número
+  que a plataforma já publica (prazo, Caução, vistoria de entrada, taxa por faixa). Nenhum número
   de mercado: preço e bairro dependem do imóvel, e o guia diz isso em vez de inventar média.
   Puro e testável: o teste confere título ≤ 46 (+ sufixo da marca ≤ 60) e as palavras proibidas.
 */
@@ -44,7 +44,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Como a taxa da Viva entra na conta",
         paragrafos: [
-          `Anunciar é grátis. A Viva cobra uma taxa sobre o valor total de cada contrato fechado e de cada renovação (valor mensal × meses), e a taxa cai conforme você tem mais imóveis. ${FRASE_ESCADA_TAXAS}`, // E836: sem remissão a /precos (suspensa); a escada vem da fonte única.
+          `Anunciar é grátis. A Viva cobra do proprietário uma taxa sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, e a taxa cai conforme você tem mais imóveis. ${FRASE_ESCADA_TAXAS}`, // E836: sem remissão a /precos (suspensa); a escada vem da fonte única.
           "Faça a conta com a taxa da sua faixa antes de definir o valor, para saber o seu resultado depois da taxa.",
         ],
       },
@@ -69,14 +69,14 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Para o morador",
         paragrafos: [
-          "A Caução é paga direto ao proprietário e volta para você no fim do contrato, depois da conferência de saída, se não houver pendência combinada entre as partes.",
+          "A Caução é paga direto ao proprietário e volta para você no fim do contrato, depois da vistoria de saída, se não houver pendência combinada entre as partes.",
           "A plataforma não recebe nem guarda esse dinheiro. Desconfie de qualquer pedido de pagamento fora do que está no contrato (veja /seguranca).",
         ],
       },
       {
         titulo: "Para o proprietário",
         paragrafos: [
-          "A Caução dá tranquilidade para entregar um imóvel mobiliado. O valor e o que é coberto ficam registrados no contrato, e a conferência de entrada e de saída serve de base para qualquer conversa sobre o estado do imóvel.",
+          "A Caução dá tranquilidade para entregar um imóvel mobiliado. O valor e o que é coberto ficam registrados no contrato, e a vistoria de entrada e de saída serve de base para qualquer conversa sobre o estado do imóvel.",
         ],
       },
     ],
@@ -108,15 +108,15 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Registre tudo na plataforma",
         paragrafos: [
-          "O checklist vira a conferência de entrada: cada parte registra cômodos, itens e fotos, e confirma ou contesta uma vez. Quanto mais completo, menos dúvida no fim do contrato.",
+          "O checklist vira a vistoria de entrada: cada parte registra cômodos, itens e fotos, e confirma ou contesta uma vez. Quanto mais completo, menos dúvida no fim do contrato.",
         ],
       },
     ],
   },
   {
     slug: "como-funciona-a-conferencia-de-entrada",
-    titulo: "Como funciona a conferência de entrada",
-    descricao: "O que é a conferência de entrada, quem faz, em quanto tempo e o que acontece se houver discordância.",
+    titulo: "Como funciona a vistoria de entrada",
+    descricao: "O que é a vistoria de entrada, quem faz, em quanto tempo e o que acontece se houver discordância.",
     publico: "todos",
     secoes: [
       {
@@ -127,7 +127,7 @@ export const GUIAS: Guia[] = [
       },
       {
         titulo: "Prazo",
-        paragrafos: ["A conferência de entrada vale até 48 horas depois do início do contrato."],
+        paragrafos: ["A vistoria de entrada vale até 48 horas depois do início do contrato."],
       },
       {
         titulo: "Confirmar ou contestar",
@@ -138,7 +138,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Por que importa",
         paragrafos: [
-          "No fim do contrato, a conferência de saída é comparada com a de entrada. Ela é a base para a devolução da Caução.",
+          "No fim do contrato, a vistoria de saída é comparada com a de entrada. Ela é a base para a devolução da Caução.",
         ],
       },
     ],
@@ -195,7 +195,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Documento do morador",
         paragrafos: [
-          "Tenha à mão um documento oficial com foto. Ele é enviado dentro da plataforma, e você acompanha a análise no seu painel. Não envie documento por mensagem nem por e-mail comum.",
+          "Tenha à mão um documento oficial com foto. A verificação de identidade dentro da plataforma está em preparação e ainda não funciona para contas reais. Não envie documento por mensagem nem por e-mail comum.",
         ],
       },
       {
@@ -206,7 +206,7 @@ export const GUIAS: Guia[] = [
       },
       {
         titulo: "Se pedirem algo diferente",
-        paragrafos: ["Se alguém pedir documento ou pagamento por fora da plataforma, pare e leia /seguranca."],
+        paragrafos: ["Se alguém pedir documento fora da plataforma, ou pagamento que não está no contrato nem foi combinado na conversa da Viva, pare e leia /seguranca."],
       },
     ],
   },
@@ -220,7 +220,7 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Onde fica",
         paragrafos: [
-          "No anúncio já criado: em Meus imóveis, toque em Editar e abra a seção Vídeo, logo depois das Fotos.",
+          "No anúncio já criado: em Anúncios, toque em Editar e abra a seção Vídeo, logo depois das Fotos.",
           "No cadastro de um anúncio novo: no passo Fotos, no bloco Vídeo do imóvel, logo depois do envio das fotos. O vídeo é opcional e nunca impede publicar.",
         ],
       },

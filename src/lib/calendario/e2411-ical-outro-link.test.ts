@@ -51,10 +51,11 @@ test("rota do .ics: confere o token contra a versão ATUAL do imóvel; leitura f
   const r = ler("src/app/api/calendario/[id]/[token]/route.ts");
   const ver = r.indexOf("const versao = await versaoDoLinkCalendario(admin, id);");
   const valida = r.indexOf("tokenCalendarioValido(id, limpo, segredoCalendario(), versao)");
-  const dados = r.indexOf('.from("contracts")');
+  // ASSERÇÃO ALTERADA (iCal pela ocupação única, Gerente 14/12): antes os dados eram `.from("contracts")` na rota.
+  const dados = r.indexOf("await lerOcupacao([id]");
   assert.ok(ver > 0 && valida > ver && dados > valida, "versão → token → dados");
   assert.match(r, /if \(versao === null\) return new NextResponse\("Serviço indisponível\.", \{ status: 503 \}\);/);
-  assert.doesNotMatch(r.slice(0, valida), /\.from\("(contracts|property_blocks)"\)/, "nenhum dado antes do token");
+  assert.doesNotMatch(r.slice(0, valida), /\.from\("(contracts|contratos|property_blocks)"\)|lerOcupacao\(/, "nenhum dado antes do token");
 });
 
 test("só o dono vê o link e só o dono gera outro: a sessão é conferida antes do serviço", () => {
@@ -106,7 +107,9 @@ test("migração 0392: só o serviço lê e escreve a versão; a função sobe a
 test("ecrã do dono: 'Gerar outro link' avisa que o antigo deixa de funcionar e mostra o novo", () => {
   const c = ler("src/components/property/exportar-calendario.tsx");
   assert.match(c, /data-testid="exportar-calendario-outro"/);
-  assert.match(c, /O link antigo deixa de funcionar/);
+  // ASSERÇÃO ALTERADA (achado da ronda das 22h): o aviso vem agora do módulo outro-link.ts (antes e depois de gerar).
+  assert.match(c, /\{AVISO_ANTES_DE_GERAR\}/);
+  assert.match(ler("src/lib/calendario/outro-link.ts"), /O link antigo deixa de funcionar/);
   assert.match(c, /const r = await gerarOutroLinkCalendario\(propertyId\);/);
   assert.match(c, /if \(r\.ok && r\.url\) setEstado\(\{ url: r\.url, carregando: false \}\);/);
 });
