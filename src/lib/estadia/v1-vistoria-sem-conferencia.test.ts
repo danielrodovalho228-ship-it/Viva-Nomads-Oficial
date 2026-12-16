@@ -2,8 +2,9 @@
   V1 (decisão do coordenador de 16/12): a coisa inteira chama-se "Vistoria de entrada" e "Vistoria de saída"; o passo da
   outra parte chama-se "Conferir a vistoria", e as respostas são "Confere" e "Contesta". "Conferência" deixa de aparecer
   ao utilizador. A cerca é a do #4824: nada que entre num documento já assinado ou emitido muda — o conteúdo canónico do
-  fechamento (o texto de que sai o hash gravado) fica congelado aqui; os textos de tela e os documentos gerados de novo
-  saem com o nome novo.
+  fechamento (o texto de que sai o hash gravado) fica congelado aqui. Decisão do coordenador (16/12, fusão parcial do
+  #4827): os rótulos de documento (CND, conferir.ts, a secção do pacote de provas) ficam com o texto de antes neste PR e
+  mudam no PR "V1-documentos", escolhidos pela data de emissão; aqui só mudam os textos de tela.
   "Conferência" noutro sentido (a conferência de documentos, de matrícula, do código público) não é a vistoria e fica.
   Roda: node --test --experimental-strip-types src/lib/estadia/v1-vistoria-sem-conferencia.test.ts
 */
@@ -30,15 +31,28 @@ test("V1-1: o verificador reprova a conferência da vistoria (entrada, saída, d
   }
 });
 
-test("V1-2: os rótulos de tela da vistoria emitida e do backup dizem vistoria", () => {
-  assert.equal(rotuloDoTipo("CND", "conferencia_entrada"), "Vistoria do imóvel");
-  assert.equal(rotuloDoTipo("CND", "conferencia_saida"), "Vistoria do imóvel");
-  assert.equal(PREFIXOS.CND.rotulo, "Vistoria");
+test("V1-2 (cerca): os rótulos dos documentos emitidos ficam como estão; o rótulo interno do backup diz vistoria", () => {
+  // Mudam só no PR "V1-documentos", pela data de emissão (decisão do coordenador, 16/12).
+  assert.equal(rotuloDoTipo("CND", "conferencia_entrada"), "Conferência do imóvel");
+  assert.equal(rotuloDoTipo("CND", "conferencia_saida"), "Conferência do imóvel");
+  assert.equal(PREFIXOS.CND.rotulo, "Conferência");
+  assert.match(ler("src/lib/contrato-provas.ts"), /"CONFERÊNCIAS",\s*\.\.\.linhasConferencias\(d\)/);
   assert.equal(ROTULO_CONSULTA.conferencia, "uma vistoria com respostas");
 });
 
-// Os ficheiros da vistoria de entrada/saída (telas, avisos, Central, pacote de provas). Fora: lib/fiscal/fechamento.ts
-// (o conteúdo com hash, congelado no V1-4) e lib/vistoria (a auditoria dos laudos dos avaliadores, outro sentido).
+test("V1-5: o aviso ao dono diz que o morador contestou na vistoria de entrada e só pede a correção", () => {
+  const avisos = ler("src/lib/conforto/avisos.ts");
+  assert.ok(
+    avisos.includes('`o morador contestou "${item}" na vistoria de entrada de ${titulo}. Corrija até ${prazo} (horário de Brasília).`'),
+    "frase do aviso de pendência aberta",
+  );
+  // Quem contesta é o morador; o dono corrige.
+  assert.doesNotMatch(avisos, /\bconteste\b/iu);
+});
+
+// Os ficheiros da vistoria de entrada/saída (telas, avisos, Central). Fora: lib/fiscal/fechamento.ts (o conteúdo com
+// hash, congelado no V1-4), lib/contrato-provas.ts (documento emitido, fica para o "V1-documentos") e lib/vistoria
+// (a auditoria dos laudos dos avaliadores, outro sentido).
 const ALVOS = [
   "src/components/estadia",
   "src/components/conforto",
@@ -52,7 +66,6 @@ const ALVOS = [
   "src/lib/data/estadia-actions.ts",
   "src/lib/admin/central-pendencias.ts",
   "src/lib/fiscal/conferencia-fechamento.ts",
-  "src/lib/contrato-provas.ts",
   "src/lib/backup/consultas-chave.ts",
 ];
 

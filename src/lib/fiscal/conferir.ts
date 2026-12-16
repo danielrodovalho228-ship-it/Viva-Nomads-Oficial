@@ -53,7 +53,7 @@ export function normalizarCodigo(codigo: string): string {
 
 export function rotuloDoTipo(prefixo: string, tipo: string): string {
   if (tipo === "aditivo") return "Aditivo do contrato";
-  if (tipo.startsWith("conferencia")) return "Vistoria do imóvel";
+  if (tipo.startsWith("conferencia")) return "Conferência do imóvel";
   return (PREFIXOS as Record<string, { rotulo: string }>)[prefixo]?.rotulo ?? "Documento";
 }
 

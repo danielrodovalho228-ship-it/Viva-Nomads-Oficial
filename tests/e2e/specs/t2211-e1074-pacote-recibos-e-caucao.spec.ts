@@ -57,8 +57,7 @@ function textoDoPdf(buf: Buffer): string {
 function secaoPagamentos(texto: string): string {
   const i = texto.indexOf("PAGAMENTOS");
   if (i < 0) return "";
-  // Asserção alterada (V1, 16/12): a secção do pacote de provas passa de "CONFERÊNCIAS" a "VISTORIAS".
-  const fim = texto.indexOf("VISTORIAS", i);
+  const fim = texto.indexOf("CONFERÊNCIAS", i);
   return texto.slice(i, fim > i ? fim : undefined);
 }
 

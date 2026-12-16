@@ -340,7 +340,7 @@ export function conteudoPacoteProvas(d: DadosProvas, registro?: RegistroPacote):
             ...linhasPagamentos(d.pagamentos),
           ]
         : ["Nenhum pagamento marcado."]),
-      "VISTORIAS",
+      "CONFERÊNCIAS",
       ...linhasConferencias(d),
       "LINHA DO TEMPO",
       ...eventosDoContrato(d).map(linhaDoEvento),

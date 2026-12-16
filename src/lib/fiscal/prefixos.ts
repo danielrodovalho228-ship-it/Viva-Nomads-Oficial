@@ -37,7 +37,7 @@ export const PREFIXOS = {
   CAU: { rotulo: "Comprovante de Caução", marca: "emissor", numeracao: { contador: "comprovante_caucao" } },
   DEV: { rotulo: "Termo de devolução da Caução", marca: "emissor", numeracao: { contador: "termo_devolucao_caucao" } },
   PRV: { rotulo: "Pacote de provas", marca: "plataforma", numeracao: { contador: "PRV" } },
-  CND: { rotulo: "Vistoria", marca: "plataforma", numeracao: { contador: "CND" } },
+  CND: { rotulo: "Conferência", marca: "plataforma", numeracao: { contador: "CND" } },
   PRT: { rotulo: "Lista da portaria", marca: "plataforma", numeracao: { contador: "PRT" } },
   ENC: { rotulo: "Encerramento", marca: "bilateral", numeracao: { contador: "ENC" } },
   INF: { rotulo: "Informe anual", marca: "plataforma", numeracao: { contador: "informe_anual" }, reservado: true },
