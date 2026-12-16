@@ -10,6 +10,8 @@ import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { lerRascunhoDoDonoComRepeticao } from "@/lib/anuncio/rascunho-do-dono";
 import { chavesDeRespostaDoRascunho } from "@/lib/anuncio/nada-nasce-decidido";
+import { estadoDoDono, type EstadoParaDono } from "@/lib/central/revisao-anuncio";
+import { revisoesDoDono } from "@/lib/central/revisao-servidor";
 import { acoesDoAnuncio } from "@/lib/painel/imoveis-e-interessados";
 import { EditarImovelClient } from "./editar-client";
 
@@ -64,6 +66,8 @@ export default async function EditarImovelPage({
   // ORDEM-2403, adendo: as propostas (e candidaturas) aceites ainda por assinar — o editor avisa que mudar um valor vale
   // só para novos pedidos. Sem conseguir contar, avisa (o aviso é verdadeiro de qualquer forma).
   let aceitesPorAssinar = 0;
+  // Central, fatia 1b: o anúncio novo à espera da revisão, ou devolvido com o motivo (só no rascunho).
+  let revisao: EstadoParaDono | null = null;
   const supabase = await createClient();
   if (supabase) {
     const {
@@ -82,6 +86,7 @@ export default async function EditarImovelPage({
         const leitura = await lerRascunhoDoDonoComRepeticao(supabase, id);
         rascunhoIlegivel = !!leitura.erro;
         rascunhoDasRespostas = chavesDeRespostaDoRascunho(leitura.rascunho);
+        revisao = estadoDoDono((await revisoesDoDono(supabase, [id]))[id]);
       }
       // O imóvel já é do dono (loadPropertyForEdit); a contagem lê pelo servidor (valores_do_aceite é só do servidor).
       const admin = createAdminClient();
@@ -128,7 +133,7 @@ export default async function EditarImovelPage({
       )}
       {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu (página vazia no lançamento). Volta com os
           convites, quando os parceiros de serviços voltarem (com a chave de ligar). */}
-      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} aceitesPorAssinar={aceitesPorAssinar} />
+      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} aceitesPorAssinar={aceitesPorAssinar} revisao={revisao} />
     </>
   );
 }

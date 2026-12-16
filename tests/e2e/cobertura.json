@@ -524,6 +524,14 @@
         "t420-varredura-bloco37"
       ]
     },
+    "/admin/revisao-anuncios": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
+      ]
+    },
     "/admin/registo": {
       "personas": [
         "admin"
@@ -8580,6 +8588,22 @@
       ],
       "specs": [
         "t2285-e1349-apagar-conta-jornada"
+      ]
+    },
+    "src/lib/data/revisao-anuncio-actions.ts#aprovarAnuncioNaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
+      ]
+    },
+    "src/lib/data/revisao-anuncio-actions.ts#devolverAnuncioNaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
       ]
     },
     "src/lib/data/chamados-estadia-actions.ts#chamadosDaEstadia": {

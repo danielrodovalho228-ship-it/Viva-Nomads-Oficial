@@ -77,10 +77,13 @@ test("servidor: alerta_ativo, idempotência por (busca, imóvel), fila dos proat
 
 test("publicar dispara o alerta (criar e editar) e o cron diário manda o resumo", () => {
   const acoes = ler("src/lib/data/actions.ts");
-  // Criar, editar e (64-B) reativar o anúncio pausado pelo dono.
-  // ASSERÇÃO ALTERADA (E1450): as três portas chamam a MESMA função (avisarPublicacao), que chama o aviso das buscas.
-  assert.equal((acoes.match(/avisarBuscasDoImovel\(/g) ?? []).length, 1);
-  assert.equal((acoes.match(/await avisarPublicacao\(/g) ?? []).length, 3);
+  // ASSERÇÃO ALTERADA (E1450 + Central, fatia 1b): as três portas chamam a MESMA função (avisarPublicacao, no módulo
+  // partilhado avisar-publicacao.ts), que chama o aviso das buscas. Com a Central, o anúncio novo vai ao ar na
+  // aprovação: as portas são o editar (pausado → ativo) e o (64-B) reativar, nas acções do dono, e a aprovação.
+  assert.equal((ler("src/lib/data/avisar-publicacao.ts").match(/avisarBuscasDoImovel\(/g) ?? []).length, 1);
+  assert.doesNotMatch(acoes, /avisarBuscasDoImovel\(/);
+  assert.equal((acoes.match(/await avisarPublicacao\(/g) ?? []).length, 2);
+  assert.match(ler("src/lib/data/revisao-anuncio-actions.ts"), /await avisarPublicacao\(propertyId\);/);
   assert.match(ler("src/app/api/cron/resumo-pedidos/route.ts"), /enviarResumosAlertaBusca\(\)/);
 });
 

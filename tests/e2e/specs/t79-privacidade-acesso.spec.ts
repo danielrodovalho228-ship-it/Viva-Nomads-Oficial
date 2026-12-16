@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel, tornarContratoVigente } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel, tornarContratoVigente, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { ROTULO_FALTA_PRIVACIDADE } from "../../../src/lib/anuncio/prontidao";
 import { LEMBRETE_SENHA_ENTRADA } from "../../../src/lib/anuncio/privacidade";
 
@@ -52,7 +52,9 @@ test.describe("T79 — Privacidade e acesso ao imóvel", () => {
     expect(error).toBeNull();
     const page = await entrar(browser, dono.email, senha);
     await publicarPeloEditor(page, ids.comSenha!);
-    await expect(page.getByTestId("prontidao")).toHaveText("Anúncio publicado", { timeout: 30_000 });
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await expect(page.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 30_000 });
+    await aprovarPelaCentral(ids.comSenha!);
     await expect.poll(() => statusDoImovel(ids.comSenha!), { timeout: 20_000 }).toBe("active");
     await page.context().close();
 
