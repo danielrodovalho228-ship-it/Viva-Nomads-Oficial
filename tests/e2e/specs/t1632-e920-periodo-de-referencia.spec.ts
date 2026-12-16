@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { SAMPLE_PROPERTIES } from "../../../src/lib/properties";
-import { modeloDoCartao } from "../../../src/lib/cartao-modelo";
+import { modeloDoCartao, valorETotalDoAnuncio } from "../../../src/lib/cartao-modelo";
 import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -47,7 +47,9 @@ test.describe("T1632 — E920: a página abre e fica no período de referência"
         const p = SAMPLE_PROPERTIES.find((i) => i.id === id)!;
         // O período de referência é o do cartão sem filtro de período: a estadia mínima do anúncio.
         // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a página diz o MESMO total do cartão (totalCartao, mensal × N).
-        const referencia = sem(modeloDoCartao(p).totalCartao.texto);
+        // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses: R$ X" — o mesmo
+        // período e o mesmo número do cartão (a estadia mínima), sem a palavra "Total" (o total completo vem logo por baixo).
+        const referencia = sem(valorETotalDoAnuncio(p, modeloDoCartao(p).totalCartao.meses).valor.texto);
         await page.setViewportSize({ width: largura, height: altura(largura) });
         await guardar(page, { inicio: "", meses: 6, pessoas: 0 });
         await page.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
@@ -63,7 +65,8 @@ test.describe("T1632 — E920: a página abre e fica no período de referência"
       test.setTimeout(120_000);
       const p = SAMPLE_PROPERTIES.find((i) => i.id === "ube-001")!;
       // Asserção alterada (I3 regra final): o total da página é o do cartão (totalCartao).
-      const referencia = sem(modeloDoCartao(p).totalCartao.texto);
+      // Asserção alterada (A20, 16/12): "Valor por N meses: R$ X", o mesmo período e o mesmo número do cartão.
+      const referencia = sem(valorETotalDoAnuncio(p, modeloDoCartao(p).totalCartao.meses).valor.texto);
       const finais: Record<string, string> = {};
       for (const [nome, busca] of [
         ["aparelho novo", null],
