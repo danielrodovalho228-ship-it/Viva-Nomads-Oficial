@@ -60,7 +60,12 @@ test.describe("T173 — perfis do proprietário e do inquilino", () => {
       await expect(card.getByTestId("proprietario-resposta")).toHaveText("Novo na Viva");
       await expect(card).toContainText("Fala Português, Inglês");
       await expect(card).toContainText("cuido pessoalmente");
-      await expect(card.getByTestId("proprietario-selos")).toHaveText("E-mail confirmado");
+      // Asserção alterada (#4815, E1499 — selos explicados e fatos dos selos, já na main): o imóvel publicado tem o documento
+      // conferido pela Viva, e o cartão passa a mostrar esse selo ao lado do e-mail (com a frase ao toque).
+      const selosDoDono = card.getByTestId("proprietario-selos").locator(":scope > li");
+      await expect(selosDoDono).toHaveCount(2);
+      await expect(selosDoDono.nth(0)).toContainText("E-mail confirmado");
+      await expect(selosDoDono.nth(1)).toContainText("Documento do imóvel conferido");
       await expect(card).not.toContainText(/Telefone verificado|Identidade verificada/);
       await expect(card).not.toContainText(dono.email);
       await expect(card).not.toContainText("99999");
