@@ -12,6 +12,12 @@
    • Imóveis ativos: o número da vitrine pública (contarImoveisPublicosDoDono), só no proprietário.
    • Cerca: sem estadia concluída, NENHUM número (nem zero) — ficam o "Na Viva desde" e os selos verdadeiros. Sem
      rankings, comparações ou contagens de visualizações.
+   • O avaliador (decisão do coordenador, 16/12): os trabalhos ("{n} imóveis avaliados", os imóveis dos pedidos de
+     avaliação concluídos com o laudo emitido), a nota ("4,8 (5 notas de proprietários)": "notas", e não "avaliações",
+     para não chocar com "imóveis avaliados" na mesma linha) e o tempo ("Na Viva desde {mês/ano}", a data da conta).
+   • A regra para todos os papéis (decisão do coordenador, 16/12): sem nada para contar, numerosDoPapel devolve a frase do
+     arranque a frio desse papel, nunca uma lista vazia. A leitura que falhou não é "nada para contar" (seria afirmar o
+     que não se sabe): é o estado "sem-leitura", e a tela não mostra nada.
 */
 import { desdeLabel } from "./perfil-publico.ts";
 
@@ -19,6 +25,8 @@ export const STATUS_ESTADIA_CONCLUIDA = "concluido";
 export const DIAS_POR_MES = 30;
 
 export type PapelDosNumeros = "morador" | "proprietario";
+/** Os três papéis da fonte única: os dois das estadias e o avaliador. */
+export type PapelDaFonte = PapelDosNumeros | "avaliador";
 
 export interface NumerosDeConfianca {
   /** Contratos concluídos. */
@@ -33,6 +41,14 @@ export interface Reputacao {
 }
 
 export const ARRANQUE_A_FRIO = "Ainda não há estadias concluídas na Viva. Quando você concluir a primeira, seus números aparecem aqui.";
+export const ARRANQUE_A_FRIO_AVALIADOR = "Ainda não há imóveis avaliados na Viva. Quando você concluir a primeira avaliação, seus números aparecem aqui.";
+
+/** A frase do arranque a frio de cada papel (o estado de "nada para contar"). */
+export const ARRANQUE_A_FRIO_DO_PAPEL: Readonly<Record<PapelDaFonte, string>> = {
+  morador: ARRANQUE_A_FRIO,
+  proprietario: ARRANQUE_A_FRIO,
+  avaliador: ARRANQUE_A_FRIO,
+};
 
 export function mesesDeEstadia(dias: number): number {
   return Number.isFinite(dias) && dias > 0 ? Math.floor(dias / DIAS_POR_MES) : 0;
@@ -121,10 +137,11 @@ export function textoMeses(m: number, papel: PapelDosNumeros): string {
 export const textoDiasEmEstadias = (dias: number, estadias: number): string =>
   `${dias} ${dias === 1 ? "dia" : "dias"} em ${estadias} ${estadias === 1 ? "estadia" : "estadias"}`;
 
+const mediaComVirgula = (media: number): string => media.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 /** "4,9 (5 avaliações)" / "4,9 (1 avaliação)". */
 export function textoNota(r: Reputacao): string {
-  const media = r.media.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return `${media} (${r.n} ${r.n === 1 ? "avaliação" : "avaliações"})`;
+  return `${mediaComVirgula(r.media)} (${r.n} ${r.n === 1 ? "avaliação" : "avaliações"})`;
 }
 
 export const textoImoveisAtivos = (n: number): string => (n === 1 ? "1 imóvel ativo" : `${n} imóveis ativos`);
@@ -160,13 +177,16 @@ export function linhaResumoAnuncio(p: { numeros: NumerosDeConfianca | null | und
 }
 
 export interface NumeroVisivel {
-  chave: "estadias" | "meses" | "avaliacoes" | "imoveis";
+  chave: "estadias" | "meses" | "avaliacoes" | "imoveis" | "avaliados" | "notas" | "desde";
   texto: string;
   /** O que abre ao toque (nas estadias, sempre; nos meses, quando aparecem). */
   detalhe?: string;
 }
 
-/** O espelho do Perfil: os números do papel, ou nenhum (a tela mostra o ARRANQUE_A_FRIO a quem é dono do perfil). */
+/**
+ * As peças das estadias (morador e proprietário), ou nenhuma. PEÇA INTERNA da fonte: as superfícies leem numerosDoPapel,
+ * que nunca devolve a lista vazia (a regra dos três papéis, decisão do coordenador de 16/12).
+ */
 export function numerosVisiveis(p: {
   numeros: NumerosDeConfianca | null | undefined;
   papel: PapelDosNumeros;
@@ -183,15 +203,84 @@ export function numerosVisiveis(p: {
   return out;
 }
 
+
+// ── O avaliador (decisão do coordenador, 16/12) ─────────────────────────────────────────────────────────────────────
+
+/** O estado do pedido de avaliação concluído, com o laudo (o registo) emitido (vistoria_pedidos, 0215). */
+export const STATUS_AVALIACAO_CONCLUIDA = "laudo_emitido";
+
+export interface NumerosDoAvaliador {
+  /** Os imóveis (distintos) dos pedidos de avaliação concluídos, com o laudo emitido. */
+  imoveisAvaliados: number;
+  /** A nota que os proprietários deram ao avaliador (só as publicadas), ou null. */
+  notas: Reputacao | null;
+  /** A data da conta ("Na Viva desde"). */
+  desde: string | null;
+}
+
+/** Os pedidos de avaliação → os imóveis avaliados: só os concluídos com o laudo emitido; o mesmo imóvel conta uma vez. */
+export function contarImoveisAvaliados(pedidos: readonly { status: string | null; property_id: string | null }[]): number {
+  return new Set(pedidos.filter((p) => p.status === STATUS_AVALIACAO_CONCLUIDA && p.property_id).map((p) => p.property_id)).size;
+}
+
+export const textoImoveisAvaliados = (n: number): string => (n === 1 ? "1 imóvel avaliado" : `${n} imóveis avaliados`);
+
+/** "4,8 (5 notas de proprietários)" / "4,8 (1 nota de proprietário)". */
+export function textoNotasDeProprietarios(r: Reputacao): string {
+  return `${mediaComVirgula(r.media)} (${r.n} ${r.n === 1 ? "nota de proprietário" : "notas de proprietários"})`;
+}
+
+const temTrabalhos = (a: NumerosDoAvaliador | null | undefined): a is NumerosDoAvaliador => !!a && a.imoveisAvaliados > 0;
+
+/** As peças do avaliador: os trabalhos, a nota (se houver) e o tempo. Sem trabalhos, nenhuma (nem zero). */
+function pecasDoAvaliador(a: NumerosDoAvaliador | null | undefined): NumeroVisivel[] {
+  if (!temTrabalhos(a)) return [];
+  const out: NumeroVisivel[] = [{ chave: "avaliados", texto: textoImoveisAvaliados(a.imoveisAvaliados) }];
+  if (temNota(a.notas)) out.push({ chave: "notas", texto: textoNotasDeProprietarios(a.notas) });
+  const desde = desdeLabel(a.desde);
+  if (desde) out.push({ chave: "desde", texto: desde });
+  return out;
+}
+
+/** Perfil público do avaliador: "12 imóveis avaliados · 4,8 (5 notas de proprietários) · Na Viva desde março de 2025". */
+export function linhaResumoAvaliador(a: NumerosDoAvaliador | null | undefined): string | null {
+  const pecas = pecasDoAvaliador(a);
+  return pecas.length ? juntarPecas(pecas.map((x) => x.texto)) : null;
+}
+
+// ── A regra dos três papéis (decisão do coordenador, 16/12) ─────────────────────────────────────────────────────────
+
+/** O que se sabe de um papel. numeros/avaliador null = a leitura falhou. */
+export type EntradaDosNumeros =
+  | { papel: PapelDosNumeros; numeros: NumerosDeConfianca | null | undefined; reputacao: Reputacao | null | undefined; imoveisAtivos?: number | null }
+  | { papel: "avaliador"; avaliador: NumerosDoAvaliador | null | undefined };
+
 /**
- * O cartão "Seu perfil público" (DP-1, opção A — decisão do coordenador, 16/12): UMA lista, a do papel do modo ativo.
- * Com estadias concluídas, os números visíveis (com a nota, se houver); sem estadias e com avaliações, só a linha das
- * avaliações; sem nada, o arranque a frio (a frase fechada é o estado vazio de todos os números — nunca "Ainda sem
- * avaliações" ao lado). Leitura dos números que falhou (null) e sem nota: nada.
+ * Os números de um papel. Nunca uma lista vazia: há números (pelo menos um), ou a frase do arranque a frio do papel
+ * (nada para contar), ou "sem-leitura" (a leitura falhou: não se afirma que não há nada).
  */
-export function numerosDoCartao(p: Parameters<typeof numerosVisiveis>[0]): { numeros: NumeroVisivel[]; arranque: boolean } {
-  const numeros = numerosVisiveis(p);
-  if (numeros.length > 0) return { numeros, arranque: false };
-  if (temNota(p.reputacao)) return { numeros: [{ chave: "avaliacoes", texto: textoNota(p.reputacao) }], arranque: false };
-  return { numeros: [], arranque: !!p.numeros };
+export type NumerosDoPapel =
+  | { estado: "numeros"; numeros: [NumeroVisivel, ...NumeroVisivel[]] }
+  | { estado: "arranque"; frase: string }
+  | { estado: "sem-leitura" };
+
+/**
+ * A fonte única dos números de qualquer papel (o cartão "Seu perfil público" e o que vier). Morador e proprietário: com
+ * estadias concluídas, as peças das estadias (com a nota, se houver); sem estadias e com avaliações, só a nota (DP-1,
+ * opção A). Avaliador: com imóveis avaliados, as peças dele. Sem nada disso, o arranque a frio do papel.
+ */
+export function numerosDoPapel(e: EntradaDosNumeros): NumerosDoPapel {
+  let pecas: NumeroVisivel[];
+  let leu: boolean;
+  if (e.papel === "avaliador") {
+    pecas = pecasDoAvaliador(e.avaliador);
+    leu = !!e.avaliador;
+  } else {
+    pecas = numerosVisiveis(e);
+    if (pecas.length === 0 && temNota(e.reputacao)) pecas = [{ chave: "avaliacoes", texto: textoNota(e.reputacao) }];
+    leu = !!e.numeros;
+  }
+  const [primeiro, ...resto] = pecas;
+  if (primeiro) return { estado: "numeros", numeros: [primeiro, ...resto] };
+  return leu ? { estado: "arranque", frase: ARRANQUE_A_FRIO_DO_PAPEL[e.papel] } : { estado: "sem-leitura" };
 }
