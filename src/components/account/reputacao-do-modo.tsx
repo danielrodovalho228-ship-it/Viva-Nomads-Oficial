@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Star } from "lucide-react";
 import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
 import { minhaReputacaoPorModo } from "@/lib/data/reputacao-do-modo-actions";
-import { ETIQUETA_DO_MODO, reputacaoDoModo, type FatosDaReputacao, type ModoDaReputacao, type NumeroDaReputacao } from "@/lib/perfil/reputacao-do-modo";
-import { textoNota } from "@/lib/perfil/numeros-de-confianca";
+import { ETIQUETA_DO_MODO, reputacaoDoModo, type FatosDaReputacao, type ModoDaReputacao } from "@/lib/perfil/reputacao-do-modo";
+import { ARRANQUE_A_FRIO } from "@/lib/perfil/numeros-de-confianca";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 
 /*
   E1487, emenda variante A — o trio, pontos 1 e 2. O modo ativo é o MESMO do menu (o papel da barra, useBarraDoPapel):
@@ -42,59 +42,35 @@ function useFatosDaReputacao(): FatosDaReputacao | null | undefined {
   return f;
 }
 
-function NumeroComDetalhe({ n }: { n: NumeroDaReputacao }) {
-  const [aberto, setAberto] = useState(false);
-  if (!n.detalhe) return <span data-testid={`reputacao-${n.id}`}>{n.texto}</span>;
-  return (
-    <span className="inline-flex flex-col items-end">
-      <button
-        type="button"
-        aria-expanded={aberto}
-        onClick={() => setAberto((a) => !a)}
-        className="min-h-11 font-semibold text-ink underline decoration-dotted underline-offset-4 hover:text-forest"
-        data-testid={`reputacao-${n.id}`}
-      >
-        {n.texto}
-      </button>
-      {aberto && (
-        <span className="text-sm font-normal text-muted" data-testid={`reputacao-${n.id}-detalhe`}>
-          {n.detalhe}
-        </span>
-      )}
-    </span>
-  );
-}
-
 /**
- * As linhas do Perfil que seguem o modo ativo: os números (só com estadias concluídas) e as avaliações recebidas nesse
- * papel, com os textos da fonte única (numeros-de-confianca.ts; FU-1/FU-2). Os selos são os do espelho (E1499, com a
- * frase datada), numa linha só. Enquanto lê, ou se a leitura falhar, nenhuma destas linhas aparece.
+ * A lista única de números do cartão "Seu perfil público" (DP-1, opção A — decisão do coordenador, 16/12): a do papel
+ * do MODO ATIVO (o mesmo do seletor do menu). A troca de modo muda estes números na hora, sem recarregar: o modo vem de
+ * useModoDoPerfil (o papel da barra) e os fatos dos dois papéis já estão lidos. Textos, soma e regras: só os da fonte
+ * única (numeros-de-confianca.ts; FU-1/FU-2). Sem estadias e sem avaliações, só a frase fechada do arranque a frio.
+ * Enquanto lê, ou se a leitura falhar, nada aparece (nunca um zero).
  */
-export function LinhasDaReputacao() {
+export function NumerosDoModo() {
   const modo = useModoDoPerfil();
   const fatos = useFatosDaReputacao();
   if (!fatos) return null;
   const r = reputacaoDoModo(modo, fatos);
-  return (
-    <>
-      {r.numeros.length > 0 && (
-        <div className="flex justify-between gap-4 py-3" data-testid="reputacao-numeros" data-modo={modo}>
-          <dt className="text-muted">Na Viva</dt>
-          <dd className="flex flex-col items-end gap-1 text-right font-semibold text-ink">
-            {r.numeros.map((n) => (
-              <NumeroComDetalhe key={n.id} n={n} />
-            ))}
-          </dd>
-        </div>
-      )}
-      {r.avaliacoes && (
-        <div className="flex justify-between gap-4 py-3" data-testid="reputacao-avaliacoes">
-          <dt className="text-muted">Avaliações recebidas</dt>
-          <dd className="flex items-center gap-1 font-semibold text-ink">
-            <Star className="h-4 w-4" aria-hidden /> {textoNota(r.avaliacoes)}
-          </dd>
-        </div>
-      )}
-    </>
-  );
+  if (r.numeros.length > 0)
+    return (
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-ink" data-testid="perfil-numeros" data-modo={modo}>
+        {r.numeros.map((n) => (
+          <li key={n.id} data-numero={n.id}>
+            <ComExplicacao frase={n.detalhe} testid="numero-explicado">
+              {n.texto}
+            </ComExplicacao>
+          </li>
+        ))}
+      </ul>
+    );
+  if (r.arranque)
+    return (
+      <p className="mt-4 text-sm text-muted" data-testid="perfil-numeros-arranque" data-modo={modo}>
+        {ARRANQUE_A_FRIO}
+      </p>
+    );
+  return null;
 }

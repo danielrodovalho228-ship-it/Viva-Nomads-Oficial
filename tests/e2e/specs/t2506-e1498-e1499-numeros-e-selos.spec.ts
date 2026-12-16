@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -18,6 +19,11 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
      1 estadia"; a candidatura dele mostra só "1 estadia concluída", sem separador solto. A Lia também abre o detalhe
      pelo toque nas estadias.
    • Bia (morador sem estadia) vê o arranque a frio e nenhum número (nem zero).
+   • DP-1, opção A (decisão do coordenador, 16/12): o cartão "Seu perfil público" tem UMA lista de números, a do modo
+     ativo; "estadias concluídas" aparece exatamente uma vez em cada cartão, e nunca "Ainda sem avaliações". O Rui é
+     dono (as 3 estadias do imóvel dele) e também morador: 1 estadia concluída de 45 dias, sem blocos, no imóvel do Teo.
+     Trocar de modo no seletor troca os números do cartão: "1 mês morado pela Viva" no modo Morador; "7 meses alugados
+     pela Viva" no modo Proprietário.
    • A página do anúncio do Rui: a linha de resumo do proprietário e o selo "Documento do imóvel conferido", que ao
      toque abre a frase datada com o tipo realmente conferido ("o IPTU").
   A 390 e a 1280 px. Unitários: src/lib/perfil/numeros-de-confianca.test.ts, src/lib/perfil/selos-explicados.test.ts,
@@ -28,18 +34,19 @@ const sufixo = novoSufixo();
 const lia = { email: `lia.t2506.${sufixo}@lab.vivanomads.test`, nome: "Lia Moura", role: "tenant" as const };
 const bia = { email: `bia.t2506.${sufixo}@lab.vivanomads.test`, nome: "Bia Prado", role: "tenant" as const };
 const rui = { email: `rui.t2506.${sufixo}@lab.vivanomads.test`, nome: "Rui Lopes", role: "owner" as const };
+const teo = { email: `teo.t2506.${sufixo}@lab.vivanomads.test`, nome: "Teo Dias", role: "owner" as const };
 const caio = { email: `caio.t2506.${sufixo}@lab.vivanomads.test`, nome: "Caio Reis", role: "tenant" as const };
-const ids: { lia?: string; bia?: string; caio?: string; rui?: string; imovel?: string } = {};
+const ids: { lia?: string; bia?: string; caio?: string; rui?: string; teo?: string; imovel?: string; imovelTeo?: string } = {};
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const mesAno = (d: Date) => `${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
 
-async function contrato(status: string, dias: number, inquilino: string | undefined = ids.lia): Promise<void> {
+async function contrato(status: string, dias: number, inquilino: string | undefined = ids.lia, imovel: string | undefined = ids.imovel): Promise<void> {
   const agora = new Date().toISOString();
   const { error } = await adm()
     .from("contratos")
     .insert({
-      property_id: ids.imovel,
+      property_id: imovel,
       tenant_id: inquilino,
       owner_plan: "essential",
       faixa: "media_estadia",
@@ -98,6 +105,14 @@ async function abrirTelefone(linha: Locator): Promise<void> {
   await expect(selo.getByTestId("selo-explicado-frase")).toBeVisible();
 }
 
+/** DP-1: dentro do cartão "Seu perfil público", "estadias concluídas" aparece exatamente uma vez, e nunca "Ainda sem avaliações". */
+async function umaListaSo(p: Page): Promise<void> {
+  const cartao = p.getByTestId("seu-perfil-publico");
+  await expect(cartao).toBeVisible({ timeout: 20_000 });
+  expect(((await cartao.innerText()).match(/estadias? concluídas?/g) ?? []).length, "uma lista de números só no cartão").toBe(1);
+  await expect(cartao).not.toContainText("Ainda sem avaliações");
+}
+
 async function semEstouro(p: Page) {
   expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 }
@@ -111,6 +126,7 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
     ids.bia = await criarConta(bia, senha);
     ids.caio = await criarConta(caio, senha);
     ids.rui = await criarConta(rui, senha);
+    ids.teo = await criarConta(teo, senha);
     ids.imovel = await criarImovelPronto(ids.rui, `Casa do Jardim ${sufixo}`, { ativo: true, preco: 3000 });
     await contrato("concluido", 90);
     await contrato("concluido", 125);
@@ -119,6 +135,9 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
     // EX-4: o Caio, 1 estadia concluída de 20 dias (0 meses), também candidato do Rui.
     await contrato("concluido", 20, ids.caio);
     await criarLead(ids.rui, ids.caio, ids.imovel);
+    // DP-1: o Rui também morou — 1 estadia concluída de 45 dias, sem blocos, no imóvel do Teo.
+    ids.imovelTeo = await criarImovelPronto(ids.teo, `Casa do Teo ${sufixo}`, { ativo: true, preco: 3000 });
+    await contrato("concluido", 45, ids.rui, ids.imovelTeo);
     // EX-1: um selo com frase (telefone, com data) ao lado de um sem frase (e-mail) na linha "Selos" do espelho.
     await confirmarTelefone(ids.lia!);
     await confirmarTelefone(ids.rui!);
@@ -127,7 +146,7 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
     if (error) throw error;
   });
   test.afterAll(async () => {
-    await apagarContas([ids.lia, ids.bia, ids.caio, ids.rui]);
+    await apagarContas([ids.lia, ids.bia, ids.caio, ids.rui, ids.teo]);
   });
 
   for (const largura of [390, 1280] as const) {
@@ -175,6 +194,7 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
       await expect(frase).toHaveText("215 dias em 2 estadias");
       await expect(meses.getByTestId("numero-explicado-botao")).toHaveAttribute("aria-expanded", "true");
       await expect(p.getByTestId("perfil-numeros-arranque")).toHaveCount(0);
+      await umaListaSo(p);
       // EX-1: na linha "Selos", o texto de cada selo (com ou sem frase) fica no mesmo top dos outros da mesma linha.
       const selos = p.getByTestId("perfil-publico-selos");
       await expect(selos.getByTestId("selo-explicado").filter({ hasText: "Telefone verificado" })).toBeVisible();
@@ -200,6 +220,7 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
       await expect(estadias.getByTestId("numero-explicado-frase")).toHaveText("20 dias em 1 estadia");
       await expect(p.getByTestId("seu-perfil-publico")).not.toContainText(/\b0 m[eê]s/);
       await expect(p.getByTestId("perfil-numeros-arranque")).toHaveCount(0);
+      await umaListaSo(p);
       await semEstouro(p);
     });
 
@@ -213,7 +234,32 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
       );
       await expect(p.getByTestId("perfil-numeros")).toHaveCount(0);
       await expect(p.getByTestId("seu-perfil-publico")).not.toContainText(/0 estadias|0 meses/);
+      await expect(p.getByTestId("perfil-numeros-arranque")).toHaveCount(1);
+      await umaListaSo(p);
       await semEstouro(p);
+    });
+
+    test(`${largura} px — DP-1: o Rui (dono e morador) troca de modo e o cartão mostra os números do papel escolhido`, async ({ browser }) => {
+      const p = await entrar(browser, rui.email, senha);
+      await p.setViewportSize({ width: largura, height: 900 });
+      for (const [modo, esperado] of [
+        ["proprietario", ["3 estadias concluídas", "7 meses alugados pela Viva"]],
+        ["morador", ["1 estadia concluída", "1 mês morado pela Viva"]],
+        ["proprietario", ["3 estadias concluídas", "7 meses alugados pela Viva"]],
+      ] as const) {
+        await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+        await trocarPapelPeloMenu(p, modo);
+        // (A troca "na hora", sem recarregar, é travada na unidade: o cartão lê o modo da barra e já tem os dois papéis.)
+        await p.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
+        await expect(p).toHaveURL(/\/dashboard\/conta\/perfil/, { timeout: 30_000 });
+        const numeros = p.getByTestId("perfil-numeros");
+        await expect(numeros).toHaveAttribute("data-modo", modo, { timeout: 20_000 });
+        await expect(numeros.locator('[data-numero="estadias"]')).toHaveText(esperado[0]);
+        await expect(numeros.locator('[data-numero="meses"]')).toHaveText(esperado[1]);
+        await expect(p.getByTestId("perfil-etiqueta-modo")).toHaveText(modo === "morador" ? "Perfil · Morador" : "Perfil · Proprietário");
+        await umaListaSo(p);
+        await semEstouro(p);
+      }
     });
 
     test(`${largura} px — o anúncio do Rui: a linha de resumo e o selo do documento com a frase datada`, async ({ browser }) => {

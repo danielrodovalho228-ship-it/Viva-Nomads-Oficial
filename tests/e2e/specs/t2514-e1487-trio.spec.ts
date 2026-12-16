@@ -42,7 +42,7 @@ test.describe("t2514 — o ponto de atenção no seletor (laboratório, sem sess
   });
 });
 
-/** O espelho no Perfil: a etiqueta do modo e as linhas da reputação, sem zeros e sem "Identidade verificada". */
+/** O espelho no Perfil: a etiqueta do modo e a lista única de números do modo ativo, sem zeros e sem "Identidade verificada". */
 async function conferirEspelho(page: Page, modo: "morador" | "proprietario") {
   await page.goto(PERFIL, { waitUntil: "domcontentloaded" });
   const etiqueta = page.getByTestId("perfil-etiqueta-modo");
@@ -53,24 +53,33 @@ async function conferirEspelho(page: Page, modo: "morador" | "proprietario") {
   await expect(espelho.getByTestId("perfil-publico-selos")).toHaveCount(1, { timeout: 30_000 });
   await expect(espelho.getByTestId("reputacao-selos")).toHaveCount(0);
   await expect(page.getByTestId("perfil-como-te-veem")).not.toContainText("Identidade verificada");
-  const numeros = espelho.getByTestId("reputacao-numeros");
+  // Asserção alterada (DP-1, opção A — decisão do coordenador, 16/12): uma lista de números só no cartão, a do MODO
+  // ATIVO (perfil-numeros, com data-modo), ou a frase do arranque a frio; "estadias concluídas" exatamente uma vez.
+  const numeros = espelho.getByTestId("perfil-numeros");
+  const arranque = espelho.getByTestId("perfil-numeros-arranque");
+  await expect(numeros.or(arranque)).toHaveCount(1, { timeout: 30_000 });
+  await expect(espelho.getByTestId("reputacao-numeros")).toHaveCount(0);
+  expect(((await espelho.innerText()).match(/estadias? concluídas?/g) ?? []).length).toBe(1);
+  await expect(espelho).not.toContainText("Ainda sem avaliações");
   if (await numeros.count()) {
     await expect(numeros).toHaveAttribute("data-modo", modo);
     await expect(numeros).not.toContainText(/(^|\s)0 (estadias|meses)/);
     await expect(numeros).toContainText(/estadias? concluídas?/);
-    const meses = espelho.getByTestId("reputacao-meses");
+    const meses = numeros.locator('[data-numero="meses"]');
     if (await meses.count()) {
       await expect(meses).toContainText(modo === "morador" ? /morados? pela Viva/ : /alugados? pela Viva/);
-      await meses.click();
-      await expect(espelho.getByTestId("reputacao-meses-detalhe")).toHaveText(/^\d+ dias? em \d+ estadias?$/);
+      await meses.getByTestId("numero-explicado-botao").click();
+      await expect(meses.getByTestId("numero-explicado-frase")).toHaveText(/^\d+ dias? em \d+ estadias?$/);
     } else {
       // EX-4 (coordenador, 18:14 de 15/12): com menos de 30 dias os meses escondem-se, e o detalhe vai ao toque nas estadias.
-      await espelho.getByTestId("reputacao-estadias").click();
-      await expect(espelho.getByTestId("reputacao-estadias-detalhe")).toHaveText(/^\d+ dias? em \d+ estadias?$/);
+      const estadias = numeros.locator('[data-numero="estadias"]');
+      await estadias.getByTestId("numero-explicado-botao").click();
+      await expect(estadias.getByTestId("numero-explicado-frase")).toHaveText(/^\d+ dias? em \d+ estadias?$/);
     }
   } else {
-    // Sem estadias concluídas: nenhum número e nenhuma avaliação aparecem (nem como zero).
-    await expect(espelho.getByTestId("reputacao-avaliacoes")).toHaveCount(0);
+    // Sem estadias concluídas e sem avaliações: só a frase fechada, nenhum número (nem como zero).
+    await expect(arranque).toHaveAttribute("data-modo", modo);
+    await expect(espelho).not.toContainText(/(^|\s)0 (estadias|meses)/);
   }
 }
 

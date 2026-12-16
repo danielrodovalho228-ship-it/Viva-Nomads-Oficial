@@ -23,7 +23,7 @@
   ficheiro não tem regra própria dos dias nem texto nenhum dos números: só escolhe o papel do modo ativo.
   As frases deste ficheiro são só as do modo (a etiqueta e as notas do ponto de atenção).
 */
-import { numerosVisiveis, type NumerosDeConfianca } from "./numeros-de-confianca.ts";
+import { numerosDoCartao, type NumerosDeConfianca } from "./numeros-de-confianca.ts";
 
 export type ModoDaReputacao = "morador" | "proprietario" | "parceiro";
 
@@ -57,8 +57,8 @@ export interface FatosDaReputacao {
 }
 
 export interface NumeroDaReputacao {
-  id: "estadias" | "meses" | "imoveis";
-  /** O texto da fonte única (numerosVisiveis). */
+  id: "estadias" | "meses" | "avaliacoes" | "imoveis";
+  /** O texto da fonte única (numerosDoCartao / numerosVisiveis). */
   texto: string;
   /** Ao toque, o da fonte única: "{d} dias em {e} estadias", nas estadias e nos meses (Dúvida 12). */
   detalhe?: string;
@@ -67,26 +67,24 @@ export interface NumeroDaReputacao {
 export interface ReputacaoDoModo {
   modo: ModoDaReputacao;
   etiqueta: string;
+  /** A lista única do cartão "Seu perfil público" (DP-1, opção A): os números do papel do modo ativo. */
   numeros: NumeroDaReputacao[];
-  /** As avaliações recebidas neste papel; null = sem estadias concluídas ou sem avaliação (a linha não aparece). */
-  avaliacoes: { media: number; n: number } | null;
+  /** Sem estadias concluídas e sem avaliações neste papel: só a frase fechada do arranque a frio (ARRANQUE_A_FRIO). */
+  arranque: boolean;
 }
 
 /**
- * A reputação do modo ativo, da fonte única: os números do papel do modo (numerosVisiveis de numeros-de-confianca.ts,
- * com os seus textos, o arranque a frio sem número nenhum e a regra EX-4) e as avaliações recebidas nesse papel (só
- * com estadias concluídas). O avaliador não tem números de reputação.
+ * A reputação do modo ativo, da fonte única (DP-1, opção A — decisão do coordenador, 16/12): o cartão "Seu perfil
+ * público" mostra UMA lista, a do papel do modo ativo (numerosDoCartao de numeros-de-confianca.ts, com os seus textos,
+ * a regra EX-4, o singular, as avaliações recebidas nesse papel e o arranque a frio). O avaliador não tem números.
  */
 export function reputacaoDoModo(modo: ModoDaReputacao, f: FatosDaReputacao): ReputacaoDoModo {
   const base = { modo, etiqueta: ETIQUETA_DO_MODO[modo] };
   const papel = modo === "morador" ? f.morador : modo === "proprietario" ? f.proprietario : null;
-  if (!papel || modo === "parceiro") return { ...base, numeros: [], avaliacoes: null };
-  const visiveis = numerosVisiveis({ numeros: papel.numeros, papel: modo, reputacao: null, imoveisAtivos: modo === "proprietario" ? papel.imoveisAtivos : null });
-  const numeros: NumeroDaReputacao[] = visiveis
-    .filter((n) => n.chave !== "avaliacoes")
-    .map((n) => ({ id: n.chave === "imoveis" ? "imoveis" : n.chave === "meses" ? "meses" : "estadias", texto: n.texto, ...(n.detalhe ? { detalhe: n.detalhe } : {}) }));
-  const avaliacoes = numeros.length > 0 && papel.avaliacoes && papel.avaliacoes.n > 0 ? papel.avaliacoes : null;
-  return { ...base, numeros, avaliacoes };
+  if (!papel || modo === "parceiro") return { ...base, numeros: [], arranque: false };
+  const cartao = numerosDoCartao({ numeros: papel.numeros, papel: modo, reputacao: papel.avaliacoes, imoveisAtivos: modo === "proprietario" ? papel.imoveisAtivos : null });
+  const numeros: NumeroDaReputacao[] = cartao.numeros.map((n) => ({ id: n.chave, texto: n.texto, ...(n.detalhe ? { detalhe: n.detalhe } : {}) }));
+  return { ...base, numeros, arranque: cartao.arranque };
 }
 
 // ── O ponto de atenção (o seletor do menu) ──────────────────────────────────────────────────────────────────────
