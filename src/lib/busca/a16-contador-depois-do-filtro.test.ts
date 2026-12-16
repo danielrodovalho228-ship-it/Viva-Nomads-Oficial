@@ -37,5 +37,5 @@ test("A16-3: o título mostra o carregamento no lugar do número; a pílula do m
   assert.match(h1, /\{!contagemOk \? \(\s*<span data-testid="contagem-carregando" role="status" aria-live="polite"[^>]*>\s*\{CONTAGEM_CARREGANDO\}\s*<\/span>\s*\) : \(/);
   assert.ok(h1.indexOf("contagemDaBusca(") > h1.indexOf("!contagemOk"), "o número só no ramo pronto");
   assert.match(cliente, /\{contagemOk && results\.length > 0 && \(\s*<span className="w-full text-sm text-muted sm:w-auto" data-testid="complemento-busca">/);
-  assert.match(cliente, /\{contagemOk && <PilulaMapaFlutuante n=\{results\.length\}/);
+  assert.match(cliente, /\{contagemOk && mostraPilulaMapa\(\{ n: results\.length, mapaNoCelular \}\) && \(\s*<PilulaMapaFlutuante n=\{results\.length\}/);
 });

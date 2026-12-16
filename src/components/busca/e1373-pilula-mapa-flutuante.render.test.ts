@@ -75,9 +75,10 @@ test("E1373-5: na busca, aparece pela regra e o toque abre a vista do mapa", () 
   assert.match(busca, /import \{ PilulaMapaFlutuante \} from "@\/components\/busca\/pilula-mapa-flutuante";/);
   // Asserção alterada (E1405, 11/12): do mesmo módulo vem também faixaEstaPresa (a borda da faixa presa).
   assert.match(busca, /import \{ faixaEstaPresa, mostraPilulaMapa \} from "@\/lib\/busca\/pilula-mapa";/);
+  // Asserção alterada (A16, 16/12): a pílula só aparece com o contador pronto (contagemOk), nunca com um número que depois muda.
   assert.match(
     busca,
-    /\{mostraPilulaMapa\(\{ n: results\.length, mapaNoCelular \}\) && \(\s*<PilulaMapaFlutuante n=\{results\.length\} onAbrir=\{\(\) => setMapaNoCelular\(true\)\} \/>\s*\)\}/
+    /\{contagemOk && mostraPilulaMapa\(\{ n: results\.length, mapaNoCelular \}\) && \(\s*<PilulaMapaFlutuante n=\{results\.length\} onAbrir=\{\(\) => setMapaNoCelular\(true\)\} \/>\s*\)\}/
   );
   assert.equal(busca.match(/<PilulaMapaFlutuante/g)?.length, 1);
   assert.match(busca, /\{mapaNoCelular && \(\s*<Button[^]*?data-testid="botao-lista-mapa"/, "o 'Lista' continua na vista do mapa");
