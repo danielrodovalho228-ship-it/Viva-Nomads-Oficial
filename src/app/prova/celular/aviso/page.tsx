@@ -14,7 +14,7 @@ export default async function AvisoLinkCelular({ searchParams }: { searchParams:
         {outra ? ERRO_LINK_OUTRA_CONTA : ERRO_LINK_CELULAR}
       </p>
       <Link href="/dashboard/imoveis" className="mt-6 inline-block text-sm font-semibold text-forest underline underline-offset-2">
-        Ir para Meus imóveis
+        Ir para Anúncios
       </Link>
     </main>
   );

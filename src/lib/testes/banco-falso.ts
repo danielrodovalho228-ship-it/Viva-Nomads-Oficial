@@ -172,6 +172,20 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
     O gancho de "caucao_prazos"/"update" corre antes, como a corrida de outra pessoa.
   */
   const funcoes: Record<string, (a: Record<string, unknown>) => { data: unknown; error: { code: string; message: string } | null }> = {
+    /** Gémeo da resolver_atendimento (0411, Central fatia 2a): o registo antes da mudança; resolvido/encerrado fica como está. */
+    resolver_atendimento: (a) => {
+      const c = (banco.chamados ?? []).find((x) => x.id === a.p_chamado);
+      if (!c) return { data: null, error: { code: "P0002", message: "chamado não encontrado" } };
+      const de = String(c.status ?? "");
+      if (de === "resolvido" || de === "encerrado") return { data: null, error: null };
+      const agora = new Date().toISOString();
+      const registo = (banco.registo_acoes_equipe ??= []);
+      const assunto = String(c.assunto ?? "").trim() || "sem assunto";
+      registo.push({ id: registo.length + 1, autor_id: a.p_autor, acao: "atendimento_resolvido", alvo_tipo: "atendimento", alvo_id: String(a.p_chamado), alvo_rotulo: `Chamado ${String(c.numero_publico ?? "")} · ${assunto}`.slice(0, 160), motivo: null, criado_em: agora });
+      Object.assign(c, { status: "resolvido", resolvido_em: agora, atualizado_em: agora });
+      (banco.chamado_eventos ??= []).push({ chamado_id: a.p_chamado, ator_tipo: "admin", ator_id: a.p_autor, acao: "status", de, para: "resolvido", detalhe: a.p_detalhe ?? null });
+      return { data: registo.length, error: null };
+    },
     gravar_parecer_caucao: (a) => {
       const g = ganchos.findIndex((x) => x.tabela === "caucao_prazos" && x.op === "update");
       if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);

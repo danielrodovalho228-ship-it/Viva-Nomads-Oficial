@@ -117,6 +117,7 @@ export const INVENTARIO: ItemInventario[] = [
   i("conforto_pendencias", "public.conforto_pendencias", "texto do morador e motivo da contestação", "pendência do padrão mínimo (59)", DISPUTA),
   i("conferencia_laudos", "public.conferencia_laudos", "caminho do laudo", "prova da vistoria", DISPUTA),
   i("conferencia_respostas", "public.conferencia_respostas", "motivo da contestação", "prova da vistoria", DISPUTA),
+  i("conferencia_item_respostas", "public.conferencia_item_respostas", "motivo da contestação e caminho da foto, por item (check-in, tela 5)", "prova da vistoria", DISPUTA),
   i("conferencia_correcoes", "public.conferencia_correcoes", "texto da correção", "prova da vistoria", DISPUTA),
   i("vistoria_fotos", "public.vistoria_fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria-fotos", "bucket:vistoria-fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
@@ -142,6 +143,7 @@ export const INVENTARIO: ItemInventario[] = [
   i("documentos_fiscais", "public.documentos_fiscais", "nome, documento e endereço das partes; PDF", "obrigação fiscal", FISCAL),
   i("documentos", "bucket:documentos", "PDFs de recibos e documentos fiscais", "obrigação fiscal", FISCAL),
   // Central, fatia 0 (0396): não se edita nem se apaga (gatilhos). O prazo de guarda é o da lei (item 13); até lá, nada sai.
+  i("revisoes_anuncio", "public.revisoes_anuncio", "o envio do anúncio para a revisão, a decisão da equipe (quem e quando) e o motivo escrito ao devolver", "rever o anúncio novo antes de ir ao ar e dizer ao dono o que corrigir", { prazoDias: null, gatilho: "exclusao_conta", modo: "apagar", base: "pendente", fase: 2 }, "nada (sai em cascata com o anúncio)"),
   i("registo_acoes_equipe", "public.registo_acoes_equipe", "nome de quem da equipe decidiu, o rótulo do alvo (anúncio, documento, conta) e o motivo escrito", "prova de quem da equipe mexeu no quê (registo de acções)", { prazoDias: null, gatilho: "criacao", modo: "apagar", base: "pendente", fase: 2 }),
   i("documentos_registro", "public.documentos_registro", "caminho do arquivo do documento registrado", "conferência pública do documento (56)", FISCAL),
   i("documents", "public.documents", "nome e contato do inquilino (legado)", "documentos antigos", FISCAL),

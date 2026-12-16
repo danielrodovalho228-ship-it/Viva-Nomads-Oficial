@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CHAVE_BUSCA_404, hrefBuscarImoveis, termoDaUrl404, textoParaRepor, urlDa404ComTermo } from "@/lib/navegacao/busca-404";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 function lerGuardado(): string | null {
   try {
@@ -62,6 +63,8 @@ export function BuscaNaoEncontrada() {
           } catch {}
         }}
       >
+        {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+        <BuscaPropria />
         <label htmlFor="nao-encontrada-local" className="sr-only">
           Cidade ou bairro
         </label>

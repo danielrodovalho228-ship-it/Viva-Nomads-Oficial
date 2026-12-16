@@ -24,7 +24,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <Footer />
       </div>
       {/* Barra inferior (mundo inquilino) no app/mobile; esconde-se no desktop. */}
-      <MobileTabBar world="tenant" />
+      <MobileTabBar />
     </>
   );
 }

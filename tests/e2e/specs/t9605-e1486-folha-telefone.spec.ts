@@ -3,7 +3,7 @@ import { preencherPeriodoDaProposta } from "../fixtures/periodo-proposta";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2500 — E1486 peça 7 (mockup mockups-perfil-degraus-telefone.html, ecrãs 2 e 3): a folha do telefone dentro do Pedir para
+  T9605 — E1486 peça 7 (mockup mockups-perfil-degraus-telefone.html, ecrãs 2 e 3): a folha do telefone dentro do Pedir para
   morar, sem ir à Conta. No laboratório (SMS simulado) a folha só sobe quando o ensaio a pede (chave
   viva:lab-folha-telefone): o simulado não é o fornecedor ligado, e "até lá, nada disto bloqueia ninguém".
     1. código: a folha com o número da conta, o código simulado, "Confirmar e continuar" → a candidatura segue;
@@ -13,10 +13,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const dono = { email: `dono.t2500.${sufixo}@lab.vivanomads.test`, nome: "Dora Folha", role: "owner" as const };
-const morCodigo = { email: `morc.t2500.${sufixo}@lab.vivanomads.test`, nome: "Caio Codigo", role: "tenant" as const };
-const morBreve = { email: `morb.t2500.${sufixo}@lab.vivanomads.test`, nome: "Bia Embreve", role: "tenant" as const };
-const morSem = { email: `mors.t2500.${sufixo}@lab.vivanomads.test`, nome: "Sol Semfolha", role: "tenant" as const };
+const dono = { email: `dono.t9605.${sufixo}@lab.vivanomads.test`, nome: "Dora Folha", role: "owner" as const };
+const morCodigo = { email: `morc.t9605.${sufixo}@lab.vivanomads.test`, nome: "Caio Codigo", role: "tenant" as const };
+const morBreve = { email: `morb.t9605.${sufixo}@lab.vivanomads.test`, nome: "Bia Embreve", role: "tenant" as const };
+const morSem = { email: `mors.t9605.${sufixo}@lab.vivanomads.test`, nome: "Sol Semfolha", role: "tenant" as const };
 const ids: Record<string, string | undefined> = {};
 // Um número só desta conta: o TELEFONE_LAB comum pode estar confirmado noutra conta e o envio recusaria.
 const numero = () => `(34) 99${String(Math.floor(Math.random() * 900) + 100)}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
@@ -38,7 +38,7 @@ async function leads(tenantId: string): Promise<number> {
   return count ?? 0;
 }
 
-test.describe("T2500 — E1486 peça 7: a folha do telefone dentro do Pedir para morar", () => {
+test.describe("T9605 — E1486 peça 7: a folha do telefone dentro do Pedir para morar", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (SMS simulado).");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 
@@ -71,7 +71,7 @@ test.describe("T2500 — E1486 peça 7: a folha do telefone dentro do Pedir para
     await expect(folha.getByTestId("folha-telefone-reenviar")).toContainText(/Não chegou\? Reenviar em \d:\d\d/);
     await expect(folha).toContainText("Trocar o número");
     expect(await leads(ids.codigo!), "nada enviado antes do código").toBe(0);
-    await p.screenshot({ path: `${SAIDA}/t2500-folha-codigo-390.png`, animations: "disabled" });
+    await p.screenshot({ path: `${SAIDA}/t9605-folha-codigo-390.png`, animations: "disabled" });
     await folha.getByTestId("folha-telefone-campo").fill("123456");
     await folha.getByTestId("folha-telefone-confirmar").click();
     await expect(p.getByText("Candidatura enviada").first()).toBeVisible({ timeout: 20_000 });
@@ -90,7 +90,7 @@ test.describe("T2500 — E1486 peça 7: a folha do telefone dentro do Pedir para
     await expect(p.getByTestId("folha-telefone")).toContainText("Verificação de telefone em breve");
     await expect(folha).toContainText(`Por agora, o seu número ${fones.breve} fica guardado e a candidatura continua normalmente.`);
     await expect(folha).toContainText("Nunca no cadastro inicial.");
-    await p.screenshot({ path: `${SAIDA}/t2500-folha-em-breve-390.png`, animations: "disabled" });
+    await p.screenshot({ path: `${SAIDA}/t9605-folha-em-breve-390.png`, animations: "disabled" });
     await folha.getByTestId("folha-telefone-continuar").click();
     await expect(p.getByText("Candidatura enviada").first()).toBeVisible({ timeout: 20_000 });
     expect(await leads(ids.breve!)).toBe(1);

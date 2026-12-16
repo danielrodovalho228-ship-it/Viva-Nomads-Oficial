@@ -30,6 +30,15 @@ const ARQUIVOS_DAS_TELAS = [
   "src/lib/conferencia.ts",
   "src/lib/data/conferencia-actions.ts",
   "src/components/contrato/conferencia-contrato.tsx",
+  // Check-in, tela 5 (conferir item a item e a contestação).
+  "src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir/page.tsx",
+  "src/components/estadia/lista-para-conferir.tsx",
+  "src/components/estadia/contestacao-item.tsx",
+  "src/lib/estadia/conferencia-item-a-item.ts",
+  // Check-in, tela 6 (acerto de saída).
+  "src/lib/estadia/acerto-de-saida.ts",
+  "src/components/estadia/acerto-saida.tsx",
+  "src/app/(dashboard)/dashboard/estadia/[contratoId]/acerto/page.tsx",
 ];
 
 test("CK-22: nenhum texto visível das telas de check-in e check-out diz 'conferência'", () => {

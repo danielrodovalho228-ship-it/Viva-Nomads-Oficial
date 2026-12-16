@@ -524,6 +524,14 @@
         "t420-varredura-bloco37"
       ]
     },
+    "/admin/revisao-anuncios": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
+      ]
+    },
     "/admin/registo": {
       "personas": [
         "admin"
@@ -853,6 +861,7 @@
       "specs": [
         "t277-preco-grade-47",
         "t2373-e1390-busca-folhas",
+        "t9485-e1485-topo-buscar-computador",
         "t732-conformidade-busca",
         "t234-ideal-para",
         "t10-buscar-url",
@@ -1366,7 +1375,8 @@
         "t1418-varredura-bloco492",
         "t1419-varredura-bloco493",
         "t1442-varredura-bloco509",
-        "t1443-varredura-bloco510"
+        "t1443-varredura-bloco510",
+        "t2505-e1496-icones-de-estado"
       ]
     },
     "/dashboard/conta/avaliacoes": {
@@ -1384,6 +1394,44 @@
         "t1411-varredura-bloco489",
         "t1439-varredura-bloco506",
         "t1461-varredura-bloco523"
+      ]
+    },
+    "/dashboard/conta/dados-fiscais": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2503-menu-tela-13-dados-fiscais"
+      ]
+    },
+    "/dashboard/conta/documentos-e-verificacao": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2502-menu-tela-12-documentos",
+        "t2504-conta-do-morador-prova-ao-vivo"
+      ]
+    },
+    "/dashboard/conta/taxas-e-pagamentos": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2471-e1427-telas-do-fim-e-ligacoes",
+        "t2473-e1427-menu-unico-uso",
+        "t2498-menu-tela-10-taxas",
+        "t2504-conta-do-morador-prova-ao-vivo"
       ]
     },
     "/dashboard/conta/excluir": {
@@ -1540,6 +1588,21 @@
       "specs": []
     },
     "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": []
+    },
+    "/dashboard/estadia/[contratoId]/acerto": {
       "personas": [
         "inquilino",
         "proprietario"
@@ -2212,7 +2275,9 @@
         "t1425-varredura-bloco499",
         "t1438-e703-whatsapp-sem-celular",
         "t1448-varredura-bloco514",
-        "t1450-varredura-bloco516"
+        "t1450-varredura-bloco516",
+        "t2501-menu-tela-11-notificacoes",
+        "t2504-conta-do-morador-prova-ao-vivo"
       ]
     },
     "/dashboard/orcamentos": {
@@ -2554,6 +2619,16 @@
         "t675-varredura-bloco68"
       ]
     },
+    "/dashboard/verificacoes": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2499-menu-tela-5-verificacoes",
+        "t2504-conta-do-morador-prova-ao-vivo"
+      ]
+    },
     "/dashboard/verificacao": {
       "personas": [
         "inquilino",
@@ -2821,6 +2896,14 @@
       "specs": [
         "t2370-f1-vistoria-guiada-capturas",
         "t2371-f1-vistoria-guiada-fidelidade"
+      ]
+    },
+    "/laboratorio/prototipos/checkin/[tela]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2475-checkin-tela5-contestacao-fidelidade"
       ]
     },
     "/modelodenegocio": {
@@ -3277,6 +3360,14 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/dashboard/estadia/[contratoId]/pagar": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   },
@@ -4186,6 +4277,14 @@
       ],
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/api/lab/pix": {
+      "personas": [
+        "sistema"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   },
@@ -5277,6 +5376,20 @@
         "t240-conferencia-provas-admin"
       ]
     },
+    "src/lib/data/conferencia-actions.ts#responderItemConferencia": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/conferencia-actions.ts#respostasDosItens": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/conferencia-actions.ts#responderConfortoEntrada": {
       "personas": [
         "inquilino",
@@ -6364,6 +6477,15 @@
         "t318-papel-ativo-fonte-unica"
       ]
     },
+    "src/lib/data/passos-do-perfil-actions.ts#meusPassosDoPerfil": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t9602-passos-do-perfil"
+      ]
+    },
     "src/lib/data/pedido-contador-actions.ts#contarImoveisQueCombinam": {
       "personas": [
         "publico"
@@ -7138,7 +7260,7 @@
         "proprietario"
       ],
       "specs": [
-        "t2500-e1486-folha-telefone"
+        "t9605-e1486-folha-telefone"
       ]
     },
     "src/lib/data/telefone-actions.ts#getTelefoneEstado": {
@@ -8477,6 +8599,22 @@
         "t2285-e1349-apagar-conta-jornada"
       ]
     },
+    "src/lib/data/revisao-anuncio-actions.ts#aprovarAnuncioNaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
+      ]
+    },
+    "src/lib/data/revisao-anuncio-actions.ts#devolverAnuncioNaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
+      ]
+    },
     "src/lib/data/chamados-estadia-actions.ts#chamadosDaEstadia": {
       "personas": [
         "inquilino",
@@ -8500,6 +8638,38 @@
       ],
       "specs": [
         "t2494-revisao-porta-perfil"
+      ]
+    },
+    "src/lib/data/portas-rascunho-actions.ts#portasDoMeuRascunho": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2511-e633-passo10-portas-do-servidor"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#estadoDoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#gerarCodigoPix": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/data/pix-morador-actions.ts#marcarPixCopiado": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2470-e1458-pix"
       ]
     }
   }

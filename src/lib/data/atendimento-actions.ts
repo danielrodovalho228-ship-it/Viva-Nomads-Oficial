@@ -675,7 +675,7 @@ export async function responderComoAdmin(id: string, texto: string, interno: boo
     // Respondido: o prazo passa a ser o de resolução (ou fica "estourado" se a resposta atrasou).
     await ctx.admin.rpc("atendimento_varrer_prazos");
     await ctx.admin.from("chamado_eventos").insert({ chamado_id: id, ator_tipo: "admin", ator_id: ctx.userId, acao: "respondido", de: c.status as string, para: "aguardando_usuario" });
-    await avisarUsuario(c as ChamadoResumo, "chamado_respondido", `${linhaQuemRespondeuHtml("equipe")}<blockquote style="margin:12px 0 0;padding:10px 14px;border-left:3px solid #1c6b3a;color:#334155;">${textoEmail(corpo, 1500)}</blockquote>`);
+    await avisarUsuario(c as ChamadoResumo, "chamado_respondido", `${linhaQuemRespondeuHtml("equipe")}<blockquote style="margin:12px 0 0;padding:10px 14px;border-left:3px solid #0F766E;color:#334155;">${textoEmail(corpo, 1500)}</blockquote>`);
   }
   return { ok: true };
 }
@@ -722,10 +722,16 @@ export async function alterarChamado(
     upd.prazo_resolucao = novos.resolucao.toISOString();
     eventos.push({ acao: "prioridade", de: c.prioridade, para: mud.prioridade });
   }
-  const STATUS = ["aberto", "aguardando_usuario", "aguardando_aprovacao", "em_andamento", "resolvido", "encerrado"];
+  // Central, fatia 2a: resolvido passa pela função do banco (0411), com o registo de acções na mesma transação.
+  let resolveu = false;
+  if (mud.status === "resolvido" && c.status !== "resolvido") {
+    const { data: registo, error: eResolver } = await ctx.admin.rpc("resolver_atendimento", { p_autor: ctx.userId, p_chamado: id, p_detalhe: "marcado como resolvido pela equipe" });
+    if (eResolver) return { ok: false, error: "Não foi possível marcar como resolvida." };
+    resolveu = registo != null;
+  }
+  const STATUS = ["aberto", "aguardando_usuario", "aguardando_aprovacao", "em_andamento", "encerrado"];
   if (mud.status && STATUS.includes(mud.status) && mud.status !== c.status) {
     upd.status = mud.status;
-    if (mud.status === "resolvido") upd.resolvido_em = new Date().toISOString();
     if (mud.status === "encerrado") upd.encerrado_em = new Date().toISOString();
     eventos.push({ acao: "status", de: c.status, para: mud.status });
   }
@@ -734,13 +740,19 @@ export async function alterarChamado(
     upd.responsavel_tipo = "humano";
     eventos.push({ acao: "atribuido", para: "admin" });
   }
-  if (eventos.length === 0) return { ok: true };
+  if (eventos.length === 0) {
+    if (resolveu) {
+      await ctx.admin.rpc("atendimento_varrer_prazos");
+      await avisarUsuario(c as ChamadoResumo, "chamado_resolvido");
+    }
+    return { ok: true };
+  }
   const { error } = await ctx.admin.from("chamados").update(upd).eq("id", id);
   if (error) return { ok: false, error: "Não foi possível salvar." };
   await ctx.admin.from("chamado_eventos").insert(eventos.map((e) => ({ ...e, chamado_id: id, ator_tipo: "admin", ator_id: ctx.userId })));
   // Prioridade (prazos novos) ou status mudou: o estado do prazo é recalculado pela regra do banco.
-  if (upd.prioridade || upd.status) await ctx.admin.rpc("atendimento_varrer_prazos");
-  if (mud.status === "resolvido") await avisarUsuario(c as ChamadoResumo, "chamado_resolvido");
+  if (upd.prioridade || upd.status || resolveu) await ctx.admin.rpc("atendimento_varrer_prazos");
+  if (resolveu) await avisarUsuario(c as ChamadoResumo, "chamado_resolvido");
   return { ok: true };
 }
 

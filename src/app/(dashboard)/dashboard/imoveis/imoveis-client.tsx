@@ -28,6 +28,7 @@ import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
 import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
+import { estadoDoDono } from "@/lib/central/revisao-anuncio";
 import { linhaDaPausaNoCartao } from "@/lib/anuncio/pausa";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
@@ -38,6 +39,7 @@ import { linhaDoNivel, linhasDoCartao, rotuloDoNivel, type CartaoDoImovel } from
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { disponivelDoPrecoNoCartaoDoDono } from "@/lib/painel/ocupacao-meus-imoveis";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
+import { BuscaPropria } from "@/lib/busca-propria";
 
 /** Rótulo + tom do status do anúncio (rascunho/ativo/pausado/arquivado). */
 const STATUS_META: Record<PropertyStatus, { label: string; tone: string }> = {
@@ -50,19 +52,22 @@ const hasPhoto = (s?: string) =>
   typeof s === "string" && (/^https?:\/\//.test(s) || s.startsWith("/"));
 
 /**
- * Lista "Meus imóveis". Em modo demonstração (admin) a fonte vira o seed em
+ * Lista "Anúncios" (E1488, 14/12; antes "Meus imóveis"). O título da página é o nome da aba (E1421). Em modo demonstração (admin) a fonte vira o seed em
  * memória (8 imóveis fictícios); desligado, volta à lista real do servidor.
  */
 export function MyPropertiesClient({
   properties: real,
   prontidao = {},
   pausas = {},
+  revisoes = {},
   cartoes = {},
   ocupacao = {},
 }: {
   properties: Property[];
   prontidao?: Record<string, Prontidao>;
   pausas?: Record<string, string | null>;
+  /** Central, fatia 1b: a última revisão de cada anúncio novo (à espera, ou devolvido com o motivo). */
+  revisoes?: Record<string, { estado: string; motivo: string | null }>;
   /** E1467, fatia 2: os números do cartão e a linha do nível, por imóvel publicado (lidos no servidor). */
   cartoes?: Record<string, CartaoDoImovel>;
   /** E1425 (tela 7 do mockup menu-destinos): a linha da ocupação de cada casa no ar (lida no servidor). Sem leitura, sem linha. */
@@ -131,7 +136,7 @@ export function MyPropertiesClient({
   return (
     <>
       <PageTitle
-        title="Meus imóveis"
+        title="Anúncios"
         subtitle="Gerencie seus anúncios e o status de publicação."
         action={
           <div className="flex items-center gap-2">
@@ -187,6 +192,8 @@ export function MyPropertiesClient({
               </div>
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
                 <label className="block">
+                  {/* E1489: a página tem busca própria — a faixa do topo fica sem a sua. */}
+                  <BuscaPropria />
                   <span className="sr-only">Buscar por nome, bairro ou cidade</span>
                   <input
                     type="search"
@@ -287,6 +294,11 @@ export function MyPropertiesClient({
                     ) : (
                       <EstadoDoAnuncio id={p.id} status={p.status} motivo={pausas[p.id] ?? null} />
                     )}
+                    {p.status === "draft" && estadoDoDono(revisoes[p.id]) && (
+                      <span className="rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-forest" data-testid="cartao-revisao">
+                        {estadoDoDono(revisoes[p.id])!.rotulo}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1 rounded-full border border-sage-200 px-3 py-1 text-xs font-medium text-ink">
                       {p.ownershipType !== "own" ? (
                         <>
@@ -332,6 +344,11 @@ export function MyPropertiesClient({
                   {pausaDoDono && (
                     <p className="mt-1 text-sm text-muted" data-testid="cartao-pausado-por-voce">
                       {pausaDoDono}
+                    </p>
+                  )}
+                  {p.status === "draft" && revisoes[p.id]?.estado === "devolvido" && revisoes[p.id]?.motivo && (
+                    <p className="mt-1 text-sm text-ink" data-testid="cartao-revisao-motivo">
+                      O que a equipe pediu: {revisoes[p.id]!.motivo}
                     </p>
                   )}
                   <div className="mt-1 flex gap-4 text-sm text-muted">

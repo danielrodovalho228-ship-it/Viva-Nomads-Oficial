@@ -55,6 +55,7 @@ export default async function RoteiroConferenciaPage({
     ficha: fonte?.ficha ?? null,
     banheiros: fonte?.banheiros ?? null,
     conferencia: conf ? { respostas: conf.respostas, itens: conf.itens } : null,
+    regime: conf ? conf.regime : "item_a_item",
     prazoEm: saida ? dados.prazoSaidaEm : dados.prazoEntradaEm,
     janelaEncerrada: encerrada,
   });
@@ -103,6 +104,7 @@ export default async function RoteiroConferenciaPage({
           <section className={CARTAO}>
             {podeRegistrar ? (
               <FormItemComodo
+                key={`${tipo}:${captura.nome}`}
                 contratoId={e.id}
                 tipo={tipo}
                 comodo={captura.nome}

@@ -31,6 +31,8 @@ import { HREF_CONTRATO_DA_ESTADIA } from "../estadia/estadia.ts";
 import type { DecisaoEstadia } from "../estadia/estadia.ts";
 import type { Prontidao } from "../anuncio/prontidao.ts";
 import { ofertaAguardaMorador } from "../pedidos/pedidos.ts";
+import { chegaAosDonos, faltaConfirmar, PRAZO_CONFIRMAR_TELEFONE_DIAS, tituloFaltaConfirmar, type ChaveSms, type SituacaoContato } from "../pedidos/confirmacao.ts";
+import { passoQueTravaOPedido } from "../perfil/passos-do-perfil.ts";
 
 /** E176 (papel persiste): as visitas do dono abrem o lado do dono; a aba "Visitas" do morador mostra só as dele. */
 export const HREF_VISITAS_DONO = "/dashboard/visitas?de=dono";
@@ -45,7 +47,8 @@ export type TipoDecisao =
   | "candidatura"
   | "conforto"
   | "pedido"
-  | "oferta";
+  | "oferta"
+  | "perfil";
 
 /** Prioridade do tipo no empate (menor = antes). */
 export const PRIORIDADE_TIPO: Record<TipoDecisao, number> = {
@@ -59,6 +62,8 @@ export const PRIORIDADE_TIPO: Record<TipoDecisao, number> = {
   conforto: 3,
   pedido: 6,
   oferta: 6,
+  // E1501: o passo do perfil que trava a porta do pedido — antes das ofertas, depois de contrato e proposta.
+  perfil: 1,
 };
 
 export interface Decisao {
@@ -183,6 +188,16 @@ export interface DadosDecisoes {
   pedidosCompativeis?: PedidosCompativeisParaDecisao | null;
   /** E1391 (D2): ofertas recebidas nos pedidos do morador. */
   ofertasPedido?: OfertaPedidoParaDecisao[];
+  /** E1501: a porta do pedido de moradia ativo do morador (a mesma fonte de avisarCompativeisDoPedido). */
+  portaDoPedido?: PortaDoPedidoParaDecisao | null;
+}
+
+/** E1501: o pedido ativo e os fatos da porta (situacaoDoInquilino + lerChaveSms). */
+export interface PortaDoPedidoParaDecisao {
+  pedidoId: string;
+  criadoEm: string | null;
+  situacao: SituacaoContato;
+  sms: ChaveSms;
 }
 
 const rotuloConforto = (chave: string) => rotuloItem(chave);
@@ -418,6 +433,26 @@ export function decisoesDoMorador(d: DadosDecisoes, agora: Date = new Date()): D
       atrasada: false,
     });
   }
+  // E1501 (decisão de 15/12): o passo do perfil que trava a porta do pedido é uma decisão do Início, com o link do passo no
+  // Perfil. A regra é a da porta (faltaConfirmar / chegaAosDonos); na graça dos 7 dias, o prazo é o fim da graça.
+  const porta = d.portaDoPedido;
+  if (porta) {
+    const falta = faltaConfirmar(porta.situacao, porta.sms);
+    const acao = passoQueTravaOPedido(falta);
+    if (acao) {
+      const naGraca = chegaAosDonos(porta.situacao, porta.sms, porta.criadoEm, agora) && !!porta.sms.ligadaEm;
+      const ate = naGraca ? new Date(Date.parse(porta.sms.ligadaEm!) + PRAZO_CONFIRMAR_TELEFONE_DIAS * 86_400_000) : null;
+      out.push({
+        id: `perfil-pedido-${porta.pedidoId}`,
+        tipo: "perfil",
+        texto: tituloFaltaConfirmar(falta),
+        href: acao.href,
+        prazo: ate ? ate.toISOString() : null,
+        prazoTexto: ate ? `Até ${dataHoraBrasilia(ate)}` : null,
+        atrasada: false,
+      });
+    }
+  }
   // Prompt 59: o dono marcou um item do padrão mínimo como corrigido — confirme ou reabra em 48 h.
   for (const p of d.pendenciasMorador ?? []) {
     if (p.status !== "corrigida" || p.confirmadaEm || !p.corrigidaEm) continue;
@@ -452,6 +487,33 @@ export function decisoesDoMorador(d: DadosDecisoes, agora: Date = new Date()): D
 export function ordenarDecisoes(itens: Decisao[]): Decisao[] {
   const t = (d: Decisao) => (d.prazo ? new Date(d.prazo).getTime() : Number.POSITIVE_INFINITY);
   return [...itens].sort((a, b) => t(a) - t(b) || PRIORIDADE_TIPO[a.tipo] - PRIORIDADE_TIPO[b.tipo] || a.texto.localeCompare(b.texto, "pt-BR"));
+}
+
+/**
+ * E1500: a decisão mais urgente é a PRIMEIRA da lista que já sai ordenada por ordenarDecisoes (prazo mais próximo pelo
+ * instante, vencidas no topo). Sem regra nova e sem reordenar: a faixa do proprietário e o cartão do morador leem aqui.
+ */
+export function decisaoMaisUrgente<T>(decisoes: readonly T[]): T | null {
+  return decisoes.length ? decisoes[0] : null;
+}
+
+/**
+ * E1500, cura DU-1 da Pista 4 (15/12): que linhas da lista vêm destacadas. Com `destacarPrimeira`, só a mais urgente
+ * (a primeira da fonte); sem ele (o resto recolhido), nenhuma. Nunca todas, nunca a última.
+ */
+export function destaquesDaLista<T>(decisoes: readonly T[], destacarPrimeira: boolean): boolean[] {
+  const maisUrgente = destacarPrimeira ? decisaoMaisUrgente(decisoes) : null;
+  return decisoes.map((d, i) => maisUrgente !== null && i === 0 && d === maisUrgente);
+}
+
+/**
+ * E1500, cura DU-1/DU-2 da Pista 4 (15/12): a borda de cada linha de decisão — o único sinal visível do destaque (sem
+ * texto novo). Destacada: forest no prazo, red-700 atrasada, e SEM hover que a troque (o hover:border-sage vencia o
+ * destaque). As outras: sage-200, com o hover de sempre.
+ */
+export function bordaDaLinhaDecisao(urgente: boolean, atrasada: boolean): string {
+  if (urgente) return atrasada ? "border-red-700" : "border-forest";
+  return "border-sage-200 hover:border-sage";
 }
 
 /** Decisão com o rótulo do papel em que ela é tomada (Prompt 43: o Início junta os papéis ativos). */

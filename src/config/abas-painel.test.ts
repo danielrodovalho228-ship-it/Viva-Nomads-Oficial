@@ -22,7 +22,8 @@ test("no máximo 5 destinos por papel, com e sem contrato", () => {
   // E176 (D1): a Estadia aparece sempre, mesmo sem estadia ativa (a tela mostra o estado vazio).
   assert.deepEqual(abasDoPapelPainel("morador", { comContrato: false }).map((a) => a.rotulo), ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]);
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-  assert.deepEqual(abasDoPapelPainel("proprietario").map((a) => a.rotulo), ["Início", "Meus imóveis", "Interessados", "Contratos", "Mensagens"]);
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  assert.deepEqual(abasDoPapelPainel("proprietario").map((a) => a.rotulo), ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
 });
 
 test("fonte única: rótulos e hrefs do topo (computador) e da barra de baixo (celular) são idênticos", () => {
@@ -59,7 +60,8 @@ test("a aba certa acende nas subrotas", () => {
   assert.equal(abaAtivaPainel(d, "/dashboard/recibos")?.rotulo, "Contratos");
   assert.equal(abaAtivaPainel(d, "/dashboard/fechamento")?.rotulo, "Interessados");
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026).
-  assert.equal(abaAtivaPainel(d, "/dashboard/imoveis/xyz/editar")?.rotulo, "Meus imóveis");
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu)
+  assert.equal(abaAtivaPainel(d, "/dashboard/imoveis/xyz/editar")?.rotulo, "Anúncios");
   assert.equal(abaAtivaPainel(d, "/dashboard/conta"), null);
 });
 
@@ -111,7 +113,11 @@ test("E185 (resíduo 31/10) revisto pelo E464: o sino fica também nas telas da 
   assert.doesNotMatch(topo, /secaoDaRota\(p\.pathname\) === null && <Sino/);
   assert.match(topo, /<header className="web-only hidden border-b border-line bg-white lg:block/, "o topo só existe do lg para cima");
   const casca = readFileSync(new URL("../components/account/casca-conta.tsx", import.meta.url), "utf8");
-  assert.match(casca, /hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block/, "o menu lateral aparece na mesma largura");
+  // Asserção alterada (cura da casca da Conta, SEQ-1): a casca da Conta já não tem o menu lateral
+  // (a navegação da Conta é o grupo Conta do menu único); a coluna antiga fica estacionada, com a mesma largura de antes.
+  assert.doesNotMatch(casca, /conta-menu-lateral|hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block/, "sem o menu lateral");
+  const estacionada = readFileSync(new URL("../components/account/nav-lateral-conta.tsx", import.meta.url), "utf8");
+  assert.match(estacionada, /hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block/, "a coluna estacionada guarda a largura");
   const { secaoDaRota, SECOES_CONTA } = await import("../lib/conta/secoes.ts");
   assert.equal(secaoDaRota("/dashboard/conta/ajuda"), "ajuda");
   assert.equal(secaoDaRota("/dashboard/notificacoes"), "notificacoes");

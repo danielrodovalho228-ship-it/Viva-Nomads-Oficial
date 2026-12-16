@@ -49,7 +49,8 @@ test.describe("T691 — E259: polimento dos Passos 1, 4, 5 e 10", () => {
       await p1.context().close();
 
       // (6)
-      const p3 = await abrirPasso(browser, conta, ids[`r${w}`], "endereco", w);
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova os Detalhes vêm depois das Fotos (Passo 3), não do Endereço.
+      const p3 = await abrirPasso(browser, conta, ids[`r${w}`], "fotos", w);
       await p3.getByTestId("cadastro-continuar").click();
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 4, regra W-3: nada nasce decidido): chegar ao Passo 4 já não põe a
       // sugestão no "Pessoas". O vazio mostra o "0" do desenho aprovado (nunca em branco, o que o E259 (6) corrigia) e o
@@ -73,7 +74,9 @@ test.describe("T691 — E259: polimento dos Passos 1, 4, 5 e 10", () => {
       await p5.context().close();
 
       // (8)
-      const p10 = await abrirPasso(browser, conta, ids[`r${w}`], "revisao", w);
+      // Asserção alterada (E1436 fatia 1, 12/12): o bloco das declarações sai da revisão para a etapa 9, Documentos e
+      // confiança; a revisão continua sem a linha do Passo 1.
+      const p10 = await abrirPasso(browser, conta, ids[`r${w}`], "documentos", w);
       // E271: as declarações ficam só no bloco delas; a lista não tem a linha do Passo 1.
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o bloco é o fieldset
       // "Declarações" da Revisão (v2-revisao-declaracoes, sempre à vista), com as duas caixas; sem seção em acordeão.
@@ -82,9 +85,11 @@ test.describe("T691 — E259: polimento dos Passos 1, 4, 5 e 10", () => {
       await expect(linha.locator(":scope > legend")).toHaveText("Declarações");
       await expect(linha.getByTestId("v2-declaracao-iptu")).toBeVisible();
       await expect(linha.getByTestId("v2-declaracao-habitavel")).toBeVisible();
-      await expect(p10.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
       await linha.scrollIntoViewIfNeeded();
       await p10.screenshot({ path: `${SAIDA}/t691-conferencia-${w}.png` });
+      await p10.goto(`/dashboard/imoveis/novo?draft=${ids[`r${w}`]}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+      await expect(p10.getByTestId("v2-revisao-falta")).toBeVisible({ timeout: 30_000 });
+      await expect(p10.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
       await p10.context().close();
     });
   }

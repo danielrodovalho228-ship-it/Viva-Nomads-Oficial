@@ -198,9 +198,9 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       // E260: o que falta mora só na lista de conferência (a linha de Comodidades), sem o "Falta confirmar" repetido.
       // E1328 (etapa D — Passo 10): a lista nova (`v2-revisao-falta`) tem um grupo por passo com pendência, um item por
       // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
-      const linhaConforto = page.getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
-      // Asserção alterada (Etapa 10 aprovada, coordenador 11/12): cada item tem o texto e, ao lado, o "Resolver" que leva
-      // à etapa dele (etapa-revisar.tsx); o texto e o botão, cada um conferido.
+      // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4 (id "detalhes").
+      const linhaConforto = page.getByTestId("v2-revisao-passo-4").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
+      // Asserção alterada (Etapa 10 aprovada, coordenador 11/12): a linha tem o texto do item e um "Resolver" ao lado.
       await expect(linhaConforto.locator("span").first()).toHaveText("Padrão mínimo da Viva confirmado (faltam 2 itens)", { timeout: 20_000 });
       await expect(linhaConforto.getByRole("button", { name: "Resolver", exact: true })).toHaveCount(1);
       await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
@@ -209,7 +209,7 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await page.screenshot({ path: `tests/laboratorio/saida/t288-1-revisao-falta-${w}.png`, fullPage: true });
 
       // O "Resolver" da linha volta ao bloco; completo, o padrão mínimo sai da lista.
-      await page.getByTestId("conferencia-resolver-comodidades").click();
+      await page.getByTestId("conferencia-resolver-detalhes").click();
       // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre a parte 2.
       await expect(page.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
       await confirmarPadraoMinimo(page);
@@ -392,6 +392,8 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await semRolagemLateral(a);
       await a.screenshot({ path: `tests/laboratorio/saida/t288-6-admin-contestacoes-${w}.png`, fullPage: true });
       if (w === 1280) {
+        // Central, fatia 2b: a decisão vai sempre com o motivo, que os dois lados leem.
+        await linha.getByTestId("contestacao-motivo").fill("As fotos do dono mostram o item conforme na entrega.");
         await linha.getByTestId("contestacao-improcedente").click();
         await expect(a.getByTestId("contestacao-linha").filter({ hasText: T.casa })).toHaveCount(0, { timeout: 20_000 });
       }

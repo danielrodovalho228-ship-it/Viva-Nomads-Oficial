@@ -4,11 +4,14 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
 import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
-import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
+import { VERSAO_DA_VIVA, FAIXA, menuUnico, linhaDosPapeis, itemAtualDoMenu, modoDaVisaoGeral, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
 import { salvarModo } from "@/lib/salvar-modo";
 import { versaoMostrada } from "@/lib/menu-unico/versao";
 import { ABAS_PARCEIRO, ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
+import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
+import { useHaBuscaPropria } from "@/lib/busca-propria";
+import type { MobileTab } from "@/lib/nav-mobile";
 
 const ANCORAS_PARCEIRO = ancorasDasAbas(ABAS_PARCEIRO);
 /** O User-Agent não muda durante a visita: nada a assinar. */
@@ -28,6 +31,9 @@ export function MenuUnicoDaCasca({
   conta,
   titulo,
   contagens,
+  proprietario,
+  comContrato,
+  badges,
   className,
 }: {
   nome: string;
@@ -37,9 +43,22 @@ export function MenuUnicoDaCasca({
   titulo: string;
   /** Os números que a casca já lê (mensagens, propostas, contratos…). Os avisos vêm do sino. */
   contagens: Partial<Record<ContadorMenu, number>>;
+  /**
+   * E1495: a conta é de proprietário para as abas de trabalho (a casca dá o que já leu; sem ele, a faixa lê sozinha). As
+   * abas são as da conta, nunca as do modo nem as da página.
+   */
+  proprietario?: boolean;
+  /** E1488: o mesmo `comContrato` e os mesmos números que a casca dá à barra de baixo (as abas são as mesmas). */
+  comContrato?: boolean;
+  badges?: Partial<Record<NonNullable<MobileTab["badge"]>, number>>;
   className?: string;
 }) {
   const pathname = usePathname();
+  // E1488 (coordenador, 14/12): as 5 abas de trabalho do papel ativo na faixa do computador — a MESMA lista da barra de
+  // baixo do celular (um hook só, que lê abas-painel.ts). Nenhum nome é escrito aqui.
+  // E1495: o conjunto é o da conta (tem imóvel → proprietário), o mesmo dado do grupo «Meus imóveis» deste menu.
+  const barra = useBarraDoPapel(proprietario, comContrato);
+  const abas = barra.user && barra.papel ? barra.paraAsPecas(barra.tabs, badges) : undefined;
   // A seção visível do painel do parceiro (a mesma régua da barra de baixo): dá o nome da tela à faixa.
   const secao = useSecaoAncora(ANCORAS_PARCEIRO?.rota ?? "", ANCORAS_PARCEIRO?.ids ?? [], pathname);
   const [aberto, setAberto] = useState(false);
@@ -47,6 +66,8 @@ export function MenuUnicoDaCasca({
   const abrir = useRef<HTMLButtonElement>(null);
   const fechar = useRef<HTMLButtonElement>(null);
   const avisos = useAvisos().naoLidas;
+  // E1489: a página declarou a sua busca (src/lib/busca-propria.ts) — a faixa fica sem a dela. Nada de endereços aqui.
+  const semBusca = useHaBuscaPropria();
 
   // Trocou de tela (folha tocada, voltar do aparelho): o menu fecha.
   const [rota, setRota] = useState(pathname);
@@ -116,11 +137,16 @@ export function MenuUnicoDaCasca({
         sino={<SinoAvisos px="faixa" naFaixa />}
         perfil={FAIXA.foto}
         aberto={aberto}
-        onAbrir={() => setAberto(true)}
+        onAbrir={() => {
+          setGrupo(itemAtualDoMenu(menu, pathname)?.grupo ?? grupo);
+          setAberto(true);
+        }}
         abrirRef={abrir}
+        abas={abas}
+        semBusca={semBusca}
         className={className}
       />
-      <PainelMenuUnico pessoa={pessoa} menu={{ ...menu, versao }} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} />
+      <PainelMenuUnico pessoa={pessoa} menu={{ ...menu, versao }} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} aoTocar={aoTocar} atual={pathname} />
     </>
   );
 }

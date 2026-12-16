@@ -205,6 +205,13 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // Asserção alterada (E1372 — ordem do Gerente, 09/12/2026: a tela do credenciamento do avaliador IDÊNTICA ao mockup
       // aprovado pelo Daniel). Mesmo regime da Conta: as exceções desta tela ficam todas neste arquivo.
       if (f === "lib/vistoria/credenciamento-estilo.ts") continue;
+      // Asserção alterada (check-in, tela 5 — ordem do Gerente de 15/12/2026, decisão (A) do coordenador: a tela 5 fiel ao
+      // mockup checkin-checkout-completo aprovado, fidelidade de 0,5% a 390 e 1280, t2475). Mesmo regime da Conta e do
+      // credenciamento: as exceções desta tela ficam todas neste arquivo.
+      if (f === "lib/estadia/tela5-estilo.ts") continue;
+      // Asserção alterada (check-in, tela 6 — ordem do Gerente de 15/12/2026, depois da fusão da tela 5: a tela 6 fiel ao
+      // mesmo mockup, fidelidade de 0,5% a 390 e 1280, t2487). Mesmo regime da tela 5: as exceções ficam neste arquivo.
+      if (f === "lib/estadia/tela6-estilo.ts") continue;
       const t = ler(f);
       for (const v of [...violacoesEstilo(t), ...violacoesAdendo(t, { heroAte40: HEROS.has(f) })]) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
     }

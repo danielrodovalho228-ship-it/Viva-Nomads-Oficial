@@ -67,11 +67,12 @@ const CONTRACAO: Record<IdEtapaAssistente, string | null> = {
   fotos: "das",
   endereco: "do",
   detalhes: "dos",
-  comodidades: "das",
   regras: "das",
   descricao: "do",
   preco: "do",
   disponibilidade: "da",
+  // Junção da main na pilha E1436 (14/12): as 10 etapas do E1436 (as comodidades juntam-se aos detalhes; entra "Documentos e confiança").
+  documentos: "dos",
   revisao: null,
 };
 

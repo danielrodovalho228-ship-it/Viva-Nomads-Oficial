@@ -19,28 +19,38 @@ export async function fecharConferencia(admin: SupabaseClient, conferenciaId: st
   try {
     const { data: c, error: erroConferencia } = await admin
       .from("conferencias")
-      .select("id, tipo, contrato_id, fechada_em, contratos(tenant_id, properties(owner_id))")
+      .select("id, tipo, regime, contrato_id, fechada_em, contratos(tenant_id, properties(owner_id))")
       .eq("id", conferenciaId)
       .maybeSingle();
     if (erroConferencia) throw new Error(`conferência não lida (${erroConferencia.message})`);
     if (!c || c.fechada_em) return { fechou: false };
-    const [{ data: itens, error: erroItens }, { data: respostas, error: erroRespostas }, { data: laudo, error: erroLaudo }, { data: conforto, error: erroConforto }] = await Promise.all([
-      admin.from("conferencia_itens").select("parte, comodo, descricao, foto_path, criado_em, precisa_reparo").eq("conferencia_id", conferenciaId),
+    const [{ data: itens, error: erroItens }, { data: respostas, error: erroRespostas }, { data: laudo, error: erroLaudo }, { data: conforto, error: erroConforto }, { data: itemRespostas, error: erroItemRespostas }] = await Promise.all([
+      admin.from("conferencia_itens").select("id, parte, comodo, descricao, foto_path, criado_em, precisa_reparo").eq("conferencia_id", conferenciaId),
       admin.from("conferencia_respostas").select("parte, decisao, motivo, decidido_em").eq("conferencia_id", conferenciaId),
       admin.from("conferencia_laudos").select("path, parte, criado_em").eq("conferencia_id", conferenciaId).maybeSingle(),
       // Prompt 59: seção "Padrão mínimo" do morador (sem a 0210, erro → seção vazia).
       admin.from("conferencia_conforto").select("chave, confere, texto, foto_path").eq("conferencia_id", conferenciaId),
+      // Check-in, tela 5 (0421): as respostas por item entram no fecho (sem a 0421, erro → nenhuma).
+      admin.from("conferencia_item_respostas").select("item_id, parte, decisao, motivo, foto_path, decidido_em").eq("conferencia_id", conferenciaId),
     ]);
     // O fechamento é gravado UMA vez e não muda: leitura falha nunca vira retrato vazio (itens, respostas ou laudo
     // sumidos do CND). Fica aberta; o cron das automações tenta de novo. Só a tabela do conforto ausente (sem a 0210)
     // segue como seção vazia.
-    const falha = erroItens ?? erroRespostas ?? erroLaudo ?? (erroConforto && erroConforto.code !== TABELA_AUSENTE ? erroConforto : null);
+    const falha =
+      erroItens ??
+      erroRespostas ??
+      erroLaudo ??
+      (erroConforto && erroConforto.code !== TABELA_AUSENTE ? erroConforto : null) ??
+      (erroItemRespostas && erroItemRespostas.code !== TABELA_AUSENTE ? erroItemRespostas : null);
     if (falha) throw new Error(`leitura do fechamento falhou (${falha.message})`);
     const estado: EstadoParaFechar = {
       conferenciaId,
       contrato: numeroPublicoContrato(c.contrato_id as string),
       tipo: c.tipo as "entrada" | "saida",
-      itens: ((itens ?? []) as { parte: "proprietario" | "inquilino"; comodo: string; descricao: string; foto_path: string | null; criado_em: string; precisa_reparo: boolean | null }[]).map((i) => ({
+      // Check-in, tela 5 (Pista 3, mordida do #4812): o regime decide quem fica "Sem resposta"; a Opção B fica sem a chave.
+      ...(c.regime === "item_a_item" ? { regime: "item_a_item" as const } : {}),
+      itens: ((itens ?? []) as { id: string; parte: "proprietario" | "inquilino"; comodo: string; descricao: string; foto_path: string | null; criado_em: string; precisa_reparo: boolean | null }[]).map((i) => ({
+        id: i.id,
         parte: i.parte,
         comodo: i.comodo,
         descricao: i.descricao,
@@ -54,6 +64,9 @@ export async function fecharConferencia(admin: SupabaseClient, conferenciaId: st
         motivo: r.motivo,
         decididoEm: r.decidido_em,
       })),
+      itemRespostas: (
+        (itemRespostas ?? []) as { item_id: string; parte: "proprietario" | "inquilino"; decisao: string; motivo: string | null; foto_path: string | null; decidido_em: string }[]
+      ).map((r) => ({ itemId: r.item_id, parte: r.parte, decisao: r.decisao, motivo: r.motivo, fotoPath: r.foto_path, decididoEm: r.decidido_em })),
       laudo: laudo ? { path: laudo.path as string, parte: laudo.parte as "proprietario" | "inquilino", criadoEm: laudo.criado_em as string } : null,
       conforto: ((conforto ?? []) as { chave: string; confere: boolean; texto: string | null; foto_path: string | null }[]).map((r) => ({
         chave: r.chave,
@@ -64,7 +77,12 @@ export async function fecharConferencia(admin: SupabaseClient, conferenciaId: st
       hashes: {},
     };
     // O hash de cada ARQUIVO (foto e laudo): trocar a foto depois muda o hash de fechamento.
-    const caminhos = [...estado.itens.map((i) => i.fotoPath), ...(estado.conforto ?? []).map((c) => c.fotoPath), estado.laudo?.path].filter((p): p is string => !!p);
+    const caminhos = [
+      ...estado.itens.map((i) => i.fotoPath),
+      ...(estado.itemRespostas ?? []).map((r) => r.fotoPath),
+      ...(estado.conforto ?? []).map((c) => c.fotoPath),
+      estado.laudo?.path,
+    ].filter((p): p is string => !!p);
     for (const p of caminhos) {
       const { data: arq } = await admin.storage.from(BUCKET_CONFERENCIA).download(p);
       if (arq) estado.hashes[p] = sha256(new Uint8Array(await arq.arrayBuffer()));

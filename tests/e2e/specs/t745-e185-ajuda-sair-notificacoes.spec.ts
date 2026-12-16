@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirMenu, abrirMinhaConta, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirGrupo, abrirMenu, abrirMinhaConta, destinoDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
   T745 — E185 (vigia, 31/10), pacote de menus aprovado (docs/e176-menus-spec.md), morador a 1280 e 390:
@@ -41,14 +41,17 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       // (/ajuda/fale-com-a-viva), uma vez, e a Ajuda da Conta não é uma segunda porta no menu (contagem 0).
       // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): "Fale com a Viva" cai na tela 15
       // (/dashboard/fale-com-a-viva), uma vez — a mesma contagem.
+      // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Fale com a Viva" mora no grupo Ajuda (um grupo aberto de cada vez):
+      // primeiro a Conta (Notificações), depois a Ajuda, onde "Fale com a Viva" aparece uma vez.
       let painel = await abrirMenu(p);
       const ajuda = painel.locator('[data-href="/dashboard/fale-com-a-viva"]');
-      await expect(ajuda).toHaveCount(1);
-      await expect(painel.getByText(/^Fale com a Viva$/)).toHaveCount(1);
-      await expect(painel.locator('[data-href="/dashboard/conta/ajuda"]')).toHaveCount(0);
       // 3. Notificações: um destino só no menu (a folha da Conta), a página única.
       await painel.getByTestId("mu-grupo-conta").click();
       await expect(destinoDoMenu(p, "/dashboard/notificacoes")).toHaveCount(1);
+      await painel.getByTestId("mu-grupo-ajuda").click();
+      await expect(ajuda).toHaveCount(1);
+      await expect(painel.getByText(/^Fale com a Viva$/)).toHaveCount(1);
+      await expect(painel.locator('[data-href="/dashboard/conta/ajuda"]')).toHaveCount(0);
       await ajuda.click();
       // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, a tela
       // /dashboard/conta/ajuda (tela-ajuda, sem ajuda-sair); agora a página Fale com a Viva — também sem "Sair" próprio,
@@ -82,9 +85,19 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       // Configurações" não esperava a chegada e a contagem 0 lia ainda a tela de antes). A lista tem a sua linha para a
       // página única das Notificações, como o menu lateral do computador: a mesma prova nas duas larguras — um link só,
       // o da Conta.
-      await expect(notif).toHaveCount(1);
-      if (largura === 1280) await expect(notif).toHaveAttribute("data-testid", "conta-menu-notificacoes");
-      else await expect(p.getByTestId("conta-menu").locator('a[href="/dashboard/notificacoes"]').filter({ visible: true })).toHaveCount(1);
+      // Asserção alterada (cura da casca da Conta, SEQ-1): antes, a 1280, o link único era o item do menu lateral. O menu
+      // lateral saiu: no Perfil (onde a foto leva no computador) não fica link nenhum para a página fora do menu; o
+      // link único das Notificações no computador é a folha do grupo Conta do menu único.
+      if (largura === 1280) {
+        await expect(notif).toHaveCount(0);
+        await expect(p.getByTestId("conta-menu-lateral")).toHaveCount(0);
+        await abrirMenu(p);
+        await expect((await abrirGrupo(p, "conta")).locator('a[href="/dashboard/notificacoes"]')).toHaveCount(1);
+        await p.keyboard.press("Escape");
+      } else {
+        await expect(notif).toHaveCount(1);
+        await expect(p.getByTestId("conta-menu").locator('a[href="/dashboard/notificacoes"]').filter({ visible: true })).toHaveCount(1);
+      }
       await p.context().close();
     });
   }

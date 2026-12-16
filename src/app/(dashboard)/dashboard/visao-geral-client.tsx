@@ -28,7 +28,7 @@ import {
   Video,
   Wrench,
   ChevronRight,
-  Wallet, BedDouble, Megaphone } from "lucide-react";
+  Wallet, BedDouble, Megaphone, UserCheck } from "lucide-react";
 import { primeiroNomeExibicao } from "@/lib/roles";
 import { StatCard, Panel, EmptyState, PageTitle } from "@/components/dashboard/primitives";
 import { ConviteFotoPerfil } from "@/components/account/convite-foto-perfil";
@@ -48,7 +48,7 @@ import { useDashDemo, DemoBadge, useDisplayUser } from "@/lib/demo/demo-mode";
 import { useExemplos, type Exemplos } from "@/lib/demo/usar-exemplos";
 import { coverPhoto } from "@/lib/media";
 import { cn } from "@/lib/utils";
-import { juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
+import { bordaDaLinhaDecisao, destaquesDaLista, juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { ServicosPainel } from "@/components/parceiros/servicos-painel";
 import type { EstadiaNaHome } from "@/lib/data/estadia";
@@ -63,7 +63,6 @@ import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
-import { InterruptorModo } from "@/components/painel/interruptor-modo";
 import { TITULO_CARTAO_DECISAO, TITULO_JORNADA, cartaoDaDecisao, estadiasDoModo, jornadaDoMorador, rotuloDoResto } from "@/lib/painel/inicio-morador";
 
 /** Card de pendência "Anúncio em andamento" — o rascunho mais recente, lido no servidor (page.tsx). */
@@ -194,7 +193,7 @@ export function VisaoGeral({
       />
       {/* Sem decisão, o checklist de ativação vem primeiro; havendo decisão, ela vem antes (adendo de onboarding). */}
       {decisoes.length === 0 && blocos.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
-      <ListaDecisoes decisoes={decisoes} />
+      <ListaDecisoes decisoes={decisoes} destacarPrimeira />
       {decisoes.length > 0 && blocos.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
       {!demo && <ConviteFotoPerfil className="mb-6" />}
       <CartaoEstadias estadias={estadias} />
@@ -383,7 +382,7 @@ function PainelDoDono({
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Meus imóveis">
+        <Panel title="Anúncios">
           {myProperties.length === 0 ? (
             <p className="py-3 text-sm text-muted">
               Você ainda não publicou imóveis.{" "}
@@ -487,18 +486,26 @@ const ICONE_DECISAO: Record<TipoDecisao, React.ComponentType<{ className?: strin
   // E1391: o pedido compatível (dono) e a oferta recebida (morador) — a marca do pedido de moradia.
   pedido: Megaphone,
   oferta: Home,
+  // E1501: o passo do perfil que trava a porta do pedido (o link leva ao passo no Perfil).
+  perfil: UserCheck,
 };
 
 /**
  * "Hoje você tem N decisões" (Prompt 42, item 1): uma linha por decisão — ícone, a coisa concreta, o prazo quando há —
  * e a linha inteira é o link para a tela onde se decide. Nada é decidido aqui.
  */
-function ListaDecisoes({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] }) {
+/**
+ * E1500: com `destacarPrimeira`, a primeira linha (a mais urgente da fonte, já ordenada) vem destacada, com o prazo
+ * quando houver. A ordem é a da lista recebida: aqui nada se reordena.
+ */
+function ListaDecisoes({ decisoes, destacarPrimeira = false }: { decisoes: (Decisao | DecisaoDoPapel)[]; destacarPrimeira?: boolean }) {
   if (!decisoes.length) return null;
+  const destaques = destaquesDaLista(decisoes, destacarPrimeira);
   return (
     <ul className="mb-6 space-y-2" data-testid="lista-decisoes">
-      {decisoes.map((d) => {
+      {decisoes.map((d, i) => {
         const Icone = ICONE_DECISAO[d.tipo];
+        const urgente = destaques[i];
         return (
           <li key={d.id}>
             <Link
@@ -507,7 +514,11 @@ function ListaDecisoes({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
               data-tipo={d.tipo}
               data-decisao={d.id}
               data-papel={"papel" in d ? d.papel : undefined}
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-sage-200 bg-white p-4 transition-colors hover:border-sage"
+              data-urgente={urgente ? "1" : undefined}
+              className={cn(
+                "flex min-h-14 items-center gap-3 rounded-xl border bg-white p-4 transition-colors",
+                bordaDaLinhaDecisao(urgente, d.atrasada),
+              )}
             >
               <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full", d.atrasada ? "bg-red-50 text-red-700" : "bg-sage-100 text-forest")}>
                 <Icone className="h-5 w-5" aria-hidden />
@@ -546,7 +557,7 @@ function CartaoDecisao({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
       <h2 id="cartao-decisao-titulo" className="mb-3 font-title text-base font-semibold text-ink">
         {TITULO_CARTAO_DECISAO}
       </h2>
-      <ListaDecisoes decisoes={[c.primeira]} />
+      <ListaDecisoes decisoes={[c.primeira]} destacarPrimeira />
       {c.resto.length > 0 && (
         <details className="-mt-3" data-testid="inicio-decisoes-resto">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-forest">{rotuloDoResto(c.resto.length)}</summary>
@@ -863,13 +874,10 @@ function Activity({ text, time }: { text: string; time: string }) {
 /** O topo do Início: a saudação com o primeiro nome (sem nome, neutra). */
 export function InicioTopo() {
   const nome = primeiroNomeExibicao(useDisplayUser());
-  const { mode } = useViewMode();
-  const demo = useDashDemo();
   return (
     <div className="mb-4" data-testid="inicio-topo">
       <p className="font-title text-lg font-semibold text-ink">{textoDoTopo(nome)}</p>
-      {/* E1467: o interruptor Morador | Proprietário à vista no Início dos dois modos. */}
-      {!demo && <InterruptorModo modo={mode === "owner" ? "owner" : "tenant"} />}
+      {/* E1495 (Gerente, 14/12): menu único SEM troca de modo — o interruptor Morador | Proprietário do E1467 saiu daqui. */}
     </div>
   );
 }
