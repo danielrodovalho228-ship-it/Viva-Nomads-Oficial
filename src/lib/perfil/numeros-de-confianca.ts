@@ -37,15 +37,28 @@ export function mesesDeEstadia(dias: number): number {
   return Number.isFinite(dias) && dias > 0 ? Math.floor(dias / DIAS_POR_MES) : 0;
 }
 
+/** Uma linha de contrato para os números: o estado, o prazo, o período (contratos.periodo) e a data das chaves da saída. */
+export interface LinhaEstadia {
+  status: string | null;
+  prazo_total_dias: number | string | null;
+  periodo?: string | null;
+  chaves_entregues_em?: string | null;
+}
+
+/** Os dias de uma estadia (a regra A: o prazo do contrato). */
+export function diasMorados(l: LinhaEstadia): number {
+  const d = Number(l.prazo_total_dias);
+  return Number.isFinite(d) && d > 0 ? d : 0;
+}
+
 /** As linhas de contratos → os números. Só o estado "concluido" entra (o filtro também vai na consulta). */
-export function somarEstadias(linhas: readonly { status: string | null; prazo_total_dias: number | string | null }[]): NumerosDeConfianca {
+export function somarEstadias(linhas: readonly LinhaEstadia[]): NumerosDeConfianca {
   let estadias = 0;
   let dias = 0;
   for (const l of linhas) {
     if (l.status !== STATUS_ESTADIA_CONCLUIDA) continue;
     estadias += 1;
-    const d = Number(l.prazo_total_dias);
-    if (Number.isFinite(d) && d > 0) dias += d;
+    dias += diasMorados(l);
   }
   return { estadias, dias };
 }

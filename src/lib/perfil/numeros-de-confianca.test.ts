@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import {
   ARRANQUE_A_FRIO,
   DIAS_POR_MES,
+  diasMorados,
   STATUS_ESTADIA_CONCLUIDA,
   juntarPecas,
   linhaResumoAnuncio,
@@ -199,4 +200,66 @@ test("EX-4 (cadeado da junção): juntarPecas tira as peças vazias, só de espa
   assert.equal(juntarPecas([" 2 estadias concluídas "]), "2 estadias concluídas");
   assert.equal(juntarPecas([]), "");
   assert.equal(juntarPecas(["", null]), "");
+});
+
+/*
+  Decisão do coordenador (16/12): os dias efetivamente morados e o singular. Os dias de cada estadia concluída são o
+  período do contrato (contratos.periodo, mantido pelos blocos), cortado na data de saída efetiva; sem blocos, o prazo do
+  contrato (a regra A). A data de saída que existe é a da entrega das chaves (conferencias.chaves_entregues_em, da
+  vistoria de saída, E1419); o pedido de encerramento não grava data de saída (o limite está escrito no código).
+*/
+test("dias morados: um contrato de 90 dias encerrado ao dia 40 conta 40 dias e '1 mês morado'", () => {
+  // 01/01 a 31/03/2026 = 90 dias; as chaves entregues a 09/02 = o 40.º dia (o dia da entrega conta).
+  const linha = { status: "concluido", prazo_total_dias: 90, periodo: "[2026-01-01,2026-04-01)", chaves_entregues_em: "2026-02-09" };
+  assert.equal(diasMorados(linha), 40);
+  const n = somarEstadias([linha]);
+  assert.deepEqual(n, { estadias: 1, dias: 40 });
+  const vis = numerosVisiveis({ numeros: n, papel: "morador", reputacao: null });
+  assert.deepEqual(vis, [
+    { chave: "estadias", texto: "1 estadia concluída", detalhe: "40 dias em 1 estadia" },
+    { chave: "meses", texto: "1 mês morado pela Viva", detalhe: "40 dias em 1 estadia" },
+  ]);
+  assert.equal(linhaResumoCandidatura({ numeros: n, reputacao: null }), "1 estadia concluída · 1 mês morado pela Viva");
+});
+
+test("dias morados: sem saída antecipada registada, vale o período inteiro", () => {
+  const base = { status: "concluido", prazo_total_dias: 90, periodo: "[2026-01-01,2026-04-01)" };
+  assert.equal(diasMorados(base), 90);
+  assert.equal(diasMorados({ ...base, chaves_entregues_em: null }), 90);
+  // Chaves no último dia ou depois do fim: o período inteiro, nunca mais.
+  assert.equal(diasMorados({ ...base, chaves_entregues_em: "2026-03-31" }), 90);
+  assert.equal(diasMorados({ ...base, chaves_entregues_em: "2026-04-20" }), 90);
+  // Chaves antes do início (dado incoerente) ou ilegíveis: o período inteiro, nunca zero nem negativo.
+  assert.equal(diasMorados({ ...base, chaves_entregues_em: "2025-12-20" }), 90);
+  assert.equal(diasMorados({ ...base, chaves_entregues_em: "lixo" }), 90);
+  // No primeiro dia: 1 dia.
+  assert.equal(diasMorados({ ...base, chaves_entregues_em: "2026-01-01" }), 1);
+  // O período vem como o PostgREST o devolve ([) e também fechado ([]).
+  assert.equal(diasMorados({ ...base, periodo: "[2026-01-01,2026-03-31]" }), 90);
+});
+
+test("dias morados: um contrato sem blocos (sem período) conta o período dele, o prazo do contrato", () => {
+  assert.equal(diasMorados({ status: "concluido", prazo_total_dias: 90, periodo: null }), 90);
+  assert.equal(diasMorados({ status: "concluido", prazo_total_dias: "120", periodo: undefined }), 120);
+  // Sem período não há início para cortar: a data das chaves não muda nada (o limite conhecido).
+  assert.equal(diasMorados({ status: "concluido", prazo_total_dias: 90, periodo: null, chaves_entregues_em: "2026-02-09" }), 90);
+  assert.equal(diasMorados({ status: "concluido", prazo_total_dias: null, periodo: "lixo" }), 0);
+  assert.deepEqual(
+    somarEstadias([
+      { status: "concluido", prazo_total_dias: 90, periodo: null },
+      { status: "concluido", prazo_total_dias: 90, periodo: "[2026-01-01,2026-04-01)", chaves_entregues_em: "2026-02-09" },
+      { status: "encerrado_em_acerto", prazo_total_dias: 60, periodo: "[2026-05-01,2026-06-30)" },
+    ]),
+    { estadias: 2, dias: 130 },
+  );
+});
+
+test("o singular em textoDiasEmEstadias: '1 dia em 1 estadia', '{d} dias em 1 estadia', '1 dia em {e} estadias', '{d} dias em {e} estadias'", () => {
+  assert.equal(textoDiasEmEstadias(1, 1), "1 dia em 1 estadia");
+  assert.equal(textoDiasEmEstadias(40, 1), "40 dias em 1 estadia");
+  assert.equal(textoDiasEmEstadias(1, 2), "1 dia em 2 estadias");
+  assert.equal(textoDiasEmEstadias(215, 3), "215 dias em 3 estadias");
+  // O toque nas estadias, numa estadia de um dia só.
+  const um = numerosVisiveis({ numeros: { estadias: 1, dias: 1 }, papel: "morador", reputacao: null });
+  assert.deepEqual(um, [{ chave: "estadias", texto: "1 estadia concluída", detalhe: "1 dia em 1 estadia" }]);
 });
