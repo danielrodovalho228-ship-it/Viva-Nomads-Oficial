@@ -2661,3 +2661,15 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - NÃO PROVADO:
   - a causa do vermelho da tentativa 1 (t2514 a 390 falhou duas vezes; o relatório está num anfitrião recusado);
   - a troca sem recarregar numa sessão real.
+
+## #4829 — reconferência na cabeça `bef249850` — sem veredito (CI não verde)
+
+- Registo no PR: comentário 7775611118, em resposta ao pedido 7775271907 da Code 7.
+- CI ao vivo:
+  - verify, lab-crítico (105 passed, 0 flaky, t1683 5/5) e Vercel estão verdes;
+  - **E2E da prévia** (corrida 49824499409): a tentativa 1 falhou só no t11 T-TRAV-B ("Expected to fail, but passed", E975); a tentativa 2 foi cancelada, sem registo.
+  - O "all checks passed" do painel vem do status combinado, que só tem o Vercel. O PR está `unstable`.
+- Falta: uma E2E verde nesta cabeça, ou a decisão do coordenador ou do Gerente sobre o T-TRAV-B.
+- Adiantado:
+  - t1683 sem nada contra.
+  - CH-1 com cura parcial: o ramo `p === null` (`perfil-tela.tsx:142`) continua sem nome de tela a ≥1280. Medido na bancada demo; raro numa sessão real (NÃO PROVADO em produção).
