@@ -21,29 +21,13 @@ async function semRolagemLateral(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 }
 
-// Asserção alterada (E1418 conformidade, mockup pedido-moradia telas 2 e 3, 17/12): os campos de cidade, datas e
-// orçamento são cartões com o rótulo dentro; mede-se o cartão (pelo menos 48 px), e os outros campos continuam com 48.
 async function alturasDosCampos(page: Page): Promise<number[]> {
   return page
     .locator("form input:not([type=hidden]), form select, form button[aria-pressed], form [data-testid=pedido-pessoas]")
-    .evaluateAll((els) =>
-      els
-        .filter((e) => (e as HTMLElement).offsetParent !== null && !e.closest("[data-cartao-campo]"))
-        .map((e) => Math.round(e.getBoundingClientRect().height)),
-    );
-}
-
-async function cartoesComPeloMenos48(page: Page) {
-  const alturas = await page
-    .locator("form [data-cartao-campo]")
     .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().height)));
-  expect(alturas.length).toBeGreaterThan(0);
-  for (const a of alturas) expect(a, `cartões ${alturas.join(",")}`).toBeGreaterThanOrEqual(48);
 }
 
-// Asserções alteradas (E1418 conformidade, mockup pedido-moradia telas 1 a 5, 17/12): sem herói — a faixa e a imagem
-// lateral saem; o formulário fica numa coluna só, centrada, a começar perto do header.
-test("1280px — sem herói, formulário no topo numa coluna, sem cartão centralizado", async ({ page }) => {
+test("1280px — imagem à esquerda, formulário no topo à direita, sem cartão centralizado", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
   const titulo = page.getByRole("heading", { name: "Pedir uma moradia" });
@@ -54,11 +38,12 @@ test("1280px — sem herói, formulário no topo numa coluna, sem cartão centra
   const t = (await titulo.boundingBox())!;
   expect(t.y - (header.y + header.height), "formulário longe do header").toBeLessThanOrEqual(120);
 
-  await expect(page.getByTestId("pedido-lateral")).toHaveCount(0);
-  const f = (await page.getByTestId("pedido-formulario").boundingBox())!;
-  expect(f.width).toBeLessThanOrEqual(600);
-  expect(Math.abs(f.x + f.width / 2 - 640), "coluna centrada").toBeLessThanOrEqual(24);
-  await expect(page.getByTestId("pedido-passos-comeco").getByRole("listitem")).toHaveCount(3);
+  const lateral = (await page.getByTestId("pedido-lateral").boundingBox())!;
+  expect(lateral.x).toBeLessThanOrEqual(1);
+  expect(lateral.width / 1280).toBeGreaterThan(0.42);
+  expect(lateral.width / 1280).toBeLessThan(0.48);
+  expect(t.x).toBeGreaterThan(lateral.x + lateral.width);
+  await expect(page.getByTestId("pedido-passos").getByRole("listitem")).toHaveCount(3);
 
   // Sem cartão flutuante: nada de sombra/borda em volta do formulário.
   const caixa = await page.getByTestId("pedido-formulario").evaluate((el) => {
@@ -71,7 +56,8 @@ test("1280px — sem herói, formulário no topo numa coluna, sem cartão centra
   // Os grupos de cada passo, nessa ordem; todos os campos com 48 px.
   await irAoPassoDoPedido(page, 1);
   expect((await page.locator("form legend").allInnerTexts()).map((g) => g.trim().toUpperCase())).toEqual(["ONDE E QUANDO"]);
-  await cartoesComPeloMenos48(page);
+  const alturas1 = await alturasDosCampos(page);
+  expect(new Set(alturas1), `alturas ${alturas1.join(",")}`).toEqual(new Set([48]));
   await page.getByTestId("pedido-cidade").fill("uberl");
   await page.getByRole("listbox", { name: "Cidades" }).getByRole("option", { name: "Uberlândia – MG" }).click();
   await page.getByTestId("pedido-data").fill("2027-03-01");
@@ -92,23 +78,25 @@ test("1280px — sem herói, formulário no topo numa coluna, sem cartão centra
   await page.screenshot({ path: `${SAIDA}/t188-pedido-novo-1280.png`, fullPage: false });
 });
 
-test("1920px — print da tela larga: sem herói, formulário no topo, sem vão", async ({ page }) => {
+test("1920px — print da tela larga: imagem 45% e formulário no topo, sem vão", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
   const header = (await page.locator("header:visible").first().boundingBox())!;
   const t = (await page.getByRole("heading", { name: "Pedir uma moradia" }).boundingBox())!;
   expect(t.y - (header.y + header.height)).toBeLessThanOrEqual(120);
-  await expect(page.getByTestId("pedido-lateral")).toHaveCount(0);
+  const lateral = (await page.getByTestId("pedido-lateral").boundingBox())!;
+  expect(lateral.width / 1920).toBeGreaterThan(0.42);
+  expect(lateral.width / 1920).toBeLessThan(0.48);
   await semRolagemLateral(page);
   await page.screenshot({ path: `${SAIDA}/t188-pedido-novo-1920.png`, fullPage: false });
 });
 
-test("390px — sem faixa, autocomplete de cidade, pessoas, R$, contador e login por código", async ({ page }) => {
+test("390px — faixa de 200 px, autocomplete de cidade, pessoas, R$, contador e login por código", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
-  await expect(page.getByTestId("pedido-lateral")).toHaveCount(0);
-  await expect(page.getByTestId("pedido-voltar-comeco")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Pedir uma moradia" })).toBeInViewport();
+  const lateral = (await page.getByTestId("pedido-lateral").boundingBox())!;
+  expect(Math.round(lateral.height)).toBe(200);
+  await expect(page.getByTestId("pedido-lateral").getByRole("heading", { name: "Deixe os imóveis virem até você" })).toBeVisible();
   await semRolagemLateral(page);
   await page.screenshot({ path: `${SAIDA}/t188-pedido-novo-390.png`, fullPage: true });
   await irAoPassoDoPedido(page, 1);
@@ -127,7 +115,8 @@ test("390px — sem faixa, autocomplete de cidade, pessoas, R$, contador e login
   await expect(page.getByTestId("pedido-data")).toHaveAttribute("placeholder", "dd/mm/aaaa");
   await page.getByTestId("pedido-data").fill("2027-03-01");
   await expect(page.getByTestId("pedido-data")).toHaveValue("01/03/2027");
-  await cartoesComPeloMenos48(page);
+  const alturas1 = await alturasDosCampos(page);
+  expect(new Set(alturas1), `alturas ${alturas1.join(",")}`).toEqual(new Set([48]));
   await irAoPassoDoPedido(page, 2);
 
   // Pessoas: −/+ (mínimo 1).

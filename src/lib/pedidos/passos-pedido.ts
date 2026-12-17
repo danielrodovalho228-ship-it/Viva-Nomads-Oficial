@@ -32,13 +32,6 @@ export function dataPorExtenso(iso: string): string {
   return p ? `${p[2]} de ${MESES[p[1] - 1]} de ${p[0]}` : "";
 }
 
-/** E1418 conformidade (mockup, tela 2): a Saída diz a data por extenso e os meses; sem a entrada, só os meses. */
-export function rotuloSaida(inicioISO: string, meses: number): string {
-  const n = `${meses} ${meses === 1 ? "mês" : "meses"}`;
-  const saida = saidaDoPedido(inicioISO, meses);
-  return saida ? `${dataPorExtenso(saida)} · ${n}` : n;
-}
-
 function ddmm(iso: string): string {
   const p = partes(iso);
   return p ? `${String(p[2]).padStart(2, "0")}/${String(p[1]).padStart(2, "0")}` : "";

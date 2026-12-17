@@ -276,11 +276,16 @@ export default async function CityLandingPage({ params }: Params) {
 function CidadeSemOperacao({ nome, ufs }: { nome: string; ufs: string[] }) {
   return (
     <section className="container-page section-y" data-testid="cidade-sem-operacao">
-      {/* E1418 conformidade (mockup pedido-moradia, tela 8, 12/12): abre no «← Voltar» em vez do caminho. O desenho da
-          família (E1374 fornada 3) fica: é regra da casa para os vazios públicos (Dúvida no PR). */}
-      <Link href="/cidades" className="alvo-toque text-sm font-semibold text-forest underline-offset-4 hover:underline" data-testid="cidade-sem-operacao-voltar">
-        ← Voltar
-      </Link>
+      <nav className="text-sm text-muted">
+        <Link href="/" className="alvo-toque underline-offset-4 hover:underline">
+          Início
+        </Link>{" "}
+        /{" "}
+        <Link href="/cidades" className="alvo-toque underline-offset-4 hover:underline">
+          Cidades
+        </Link>{" "}
+        / <span className="text-ink">{nome}</span>
+      </nav>
       {/* E1374 fornada 3: o desenho da família na cidade onde a Viva ainda não opera. */}
       <IlustracaoViva nome="cidade" className="mt-6 h-24 w-32" />
       <h1 className="mt-4 font-title text-2xl font-semibold text-ink md:text-[28px]">Ainda não operamos em {nome}</h1>
@@ -297,10 +302,12 @@ function CidadeSemOperacao({ nome, ufs }: { nome: string; ufs: string[] }) {
       <div className="mt-6 max-w-xl" data-testid="cidade-sem-operacao-enquanto">
         <h2 className="font-title text-lg font-semibold text-ink">Enquanto isso</h2>
         <p className="mt-1 text-sm text-muted">{TEXTO_LISTA_ENQUANTO}</p>
-        {/* E1418 conformidade (tela 8): um botão só, de largura total, em contorno (o primário é «Entrar na lista»). */}
-        <div className="mt-3">
-          <ButtonLink href={`/pedidos/novo?cidade=${encodeURIComponent(nome)}`} variant="secondary" className="w-full" data-testid="cidade-sem-operacao-pedido">
+        <div className="mt-3 flex flex-wrap gap-3">
+          <ButtonLink href={`/pedidos/novo?cidade=${encodeURIComponent(nome)}`} variant="secondary" data-testid="cidade-sem-operacao-pedido">
             Publicar o pedido mesmo assim
+          </ButtonLink>
+          <ButtonLink href="/cidades" variant="ghost" data-testid="cidade-sem-operacao-cidades">
+            Ver cidades onde já operamos
           </ButtonLink>
         </div>
       </div>

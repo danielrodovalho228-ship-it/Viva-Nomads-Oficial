@@ -5,7 +5,7 @@ import { rolarParaVer } from "@/lib/rolar-para-ver";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, Info, Loader2, Minus, Plus, Check, PawPrint, Baby, X } from "lucide-react";
+import { Megaphone, ShieldCheck, Info, Loader2, Minus, Plus, Check, PawPrint, Baby, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AvisoAntigolpe } from "@/components/seguranca/aviso-antigolpe";
 import { CampoData } from "@/components/ui/campo-data";
@@ -13,7 +13,7 @@ import { CampoReais } from "@/components/ui/campo-reais";
 import { MOTIVOS, isMotivo, contemContato, CONTATO_AVISO, MAX_PEDIDOS_ATIVOS, PRAZO_MAX_MESES } from "@/lib/pedidos/pedidos";
 import { ESCOLHA_VAZIA, MOTIVOS_POR_PEDIDO, MOTIVO_SAUDE, PREFIRO_NAO_DIZER, alternarMotivo, escolhaCheia, pedeAutorizacaoDeSaude, textoMotivosNaRevisao, type EscolhaMotivos } from "@/lib/pedidos/motivos-pedido";
 import { TEXTO_AVISOS_PUBLICADO, TEXTO_O_QUE_ACONTECE, resumoDoPedido } from "@/lib/pedidos/vida-pedido";
-import { PASSO_COMECO, PASSO_REVER, TOTAL_PASSOS, ativasPrimeiro, avisoSemTravar, cidadeComEstado, erroDoPasso, periodoCurto, quemVaiTexto, rotuloSaida } from "@/lib/pedidos/passos-pedido";
+import { PASSO_COMECO, PASSO_REVER, TOTAL_PASSOS, ativasPrimeiro, avisoSemTravar, cidadeComEstado, dataPorExtenso, erroDoPasso, periodoCurto, quemVaiTexto, saidaDoPedido } from "@/lib/pedidos/passos-pedido";
 import { listarCidadesAtivas } from "@/lib/cidades-liberadas/actions";
 import { BAIRROS_MAX, NECESSIDADES, PORTES_PET_PEDIDO, QUALQUER_BAIRRO, QUARTOS_OPCOES, dataPedidoBR, expiraEmPedido, limparBairro, TEXTO_TOLERANCIA_TETO } from "@/lib/pedidos/campos";
 import { CHAVE_ULTIMA_BUSCA, CHAVE_ULTIMO_MOTIVO, ultimaBuscaParaPedido } from "@/lib/marcas/regra";
@@ -51,20 +51,17 @@ const avisoPreLancamento = avisoPedidoPreLancamento(PRE_LANCAMENTO);
 const CAMPO =
   "h-12 w-full rounded-xl border border-line bg-white px-4 text-sm text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/15";
 
-/** E1418 conformidade (mockup, .field): o campo é um cartão com o rótulo dentro, em maiúsculas pequenas. Pela regra da
- * casa (Prompt 45) o 700/800 do mockup fica 600 e a caixa alta não leva espaçamento. */
-const CARTAO_CAMPO =
-  "relative block rounded-xl border border-line bg-white px-3 py-3 transition focus-within:border-forest focus-within:ring-2 focus-within:ring-forest/15";
-const ROTULO_NO_CARTAO = "block text-[11.5px] font-semibold uppercase text-muted";
-/** O controlo dentro do cartão: sem borda própria, o valor em destaque (.fv). */
-const VALOR_NO_CARTAO =
-  "mt-1 block h-7 w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-[15.5px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted";
-
 /** E1418 F1, o começo (mockup pedido-moradia, tela 1). */
 const COMECO: [string, string][] = [
   ["Diga", "Cidade, datas e até quanto pode pagar."],
   ["Publique", "O pedido entra no mural dos proprietários."],
   ["Receba", "As respostas chegam em Pedidos e Mensagens."],
+];
+
+const PASSOS = [
+  "Publique o que precisa",
+  "Receba respostas com imóveis reais",
+  "Converse e feche pela plataforma",
 ];
 
 /**
@@ -75,7 +72,7 @@ const COMECO: [string, string][] = [
  */
 export default function NovoPedidoPage() {
   return (
-    <Suspense fallback={<CascaPedido />}>
+    <Suspense fallback={<CascaPedido editando={false} />}>
       <CascaComBusca />
     </Suspense>
   );
@@ -88,18 +85,50 @@ function periodoNoAr(dataInicio: string, prazoMeses: number): string {
 
 /** E1391 D11: a edição (?editar=) não repete o herói de marketing — a casca lê a query. */
 function CascaComBusca() {
-  return <CascaPedido />;
+  const sp = useSearchParams();
+  return <CascaPedido editando={Boolean(sp.get("editar"))} />;
 }
 
-/**
- * E1418 conformidade (mockup pedido-moradia, telas 1 a 5, 12/12/2026): sem herói. A faixa verde com foto e os 3 passos
- * ao lado saem; a página abre no «← Voltar» e no título do passo, numa coluna só.
- */
-function CascaPedido() {
+function CascaPedido({ editando }: { editando: boolean }) {
   return (
-    <div className="bg-white">
-      <div className="min-w-0 px-4 pb-12 pt-4 sm:px-8 lg:pb-16 lg:pt-8">
-        <div className="mx-auto w-full max-w-[600px]">
+    <div className={cn("bg-white", !editando && "lg:grid lg:grid-cols-[45%_55%]")}>
+      {!editando && (
+        <aside
+          className="relative flex h-[200px] items-end overflow-hidden bg-forest text-white lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-4.5rem)] lg:items-center"
+          data-testid="pedido-lateral"
+        >
+          <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/media/pedido-lateral.webp)" }} />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-forest/80"
+          />
+          <div className="relative z-10 p-4 sm:p-8 lg:max-w-md lg:p-8">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20">
+              <Megaphone className="h-3.5 w-3.5" aria-hidden /> Pedido de moradia
+            </span>
+            <h1 className="mt-3 font-title text-2xl font-semibold leading-tight lg:mt-4 lg:text-[28px]">Deixe os imóveis virem até você</h1>
+            <div className="hidden lg:block">
+              <p className="mt-3 text-lg text-white/85">
+                Em vez de procurar um a um, diga o que você precisa. Os proprietários da cidade veem seu pedido e respondem
+                com os imóveis que combinam — de graça, pela plataforma.
+              </p>
+              <ol className="mt-8 space-y-3 border-t border-white/15 pt-6" data-testid="pedido-passos">
+                {PASSOS.map((p, i) => (
+                  <li key={p} className="flex items-center gap-3 text-sm text-white/90">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-champagne text-xs font-semibold text-night">
+                      {i + 1}
+                    </span>
+                    {p}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      <div className="min-w-0 px-4 pb-12 pt-6 sm:px-8 lg:pb-16 lg:pl-16 lg:pr-12 lg:pt-12">
+        <div className="w-full max-w-[600px]">
           <Suspense fallback={<div className="min-h-[40rem]" aria-busy="true" />}>
             <PedidoForm />
           </Suspense>
@@ -135,17 +164,6 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
       <legend className="mb-3 text-xs font-semibold text-muted">{titulo}</legend>
       {children}
     </fieldset>
-  );
-}
-
-function CartaoCampo({ rotulo, htmlFor, children }: { rotulo: string; htmlFor: string; children: React.ReactNode }) {
-  return (
-    <div className={CARTAO_CAMPO} data-cartao-campo>
-      <label htmlFor={htmlFor} className={ROTULO_NO_CARTAO}>
-        {rotulo}
-      </label>
-      {children}
-    </div>
   );
 }
 
@@ -627,6 +645,7 @@ function PedidoForm() {
 
   const camposObrigatorios = { cidadeEscolhida: Boolean(cidade && uf), dataInicio, orcamento: orcamentoNum };
   const primeiroPasso = fonteId ? 1 : PASSO_COMECO;
+  const saida = saidaDoPedido(dataInicio, prazoMeses);
   const aviso = avisoSemTravar(contagemAtual ? contagemAtual.combinam : null, cidade);
   const pedeSaude = pedeAutorizacaoDeSaude(escolha.motivos, partilhar);
   const temSaude = escolha.motivos.includes(MOTIVO_SAUDE);
@@ -651,17 +670,6 @@ function PedidoForm() {
           onClick={() => irPara(passo - 1)}
           className="area-de-toque-44 mb-3 text-sm font-medium text-forest underline-offset-2 hover:underline"
           data-testid="pedido-voltar"
-        >
-          ← Voltar
-        </button>
-      )}
-      {/* E1418 conformidade (mockup, tela 1): o começo também abre no «← Voltar» (volta para onde a pessoa estava). */}
-      {passo === PASSO_COMECO && (
-        <button
-          type="button"
-          onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-          className="area-de-toque-44 mb-3 text-sm font-medium text-forest underline-offset-2 hover:underline"
-          data-testid="pedido-voltar-comeco"
         >
           ← Voltar
         </button>
@@ -730,29 +738,36 @@ function PedidoForm() {
               Se houver duas cidades com o mesmo nome, a Viva mostra a lista para escolher. Nunca adivinha o estado.
             </p>
             <ConviteCidade texto={textoCidade} />
-            <CartaoCampo rotulo="Entrada" htmlFor="pedido-data">
-              {/* Um seletor só, o calendário nativo, com o conserto do iPhone (Q3/Q8). */}
-              <CampoData
-                id="pedido-data"
-                required
-                value={dataInicio}
-                min={hojeBR()}
-                onChange={(e) => setDataInicio(e.target.value)}
-                className={VALOR_NO_CARTAO}
-                data-testid="pedido-data"
-              />
-            </CartaoCampo>
-            {/* E1418 conformidade (mockup, tela 2): a duração escolhe-se na Saída, «10 de abril de 2027 · 4 meses». O pedido
-                continua a guardar os meses (prazo_meses); a data é a conta da entrada. */}
-            <CartaoCampo rotulo="Saída" htmlFor="pedido-prazo">
-              <select id="pedido-prazo" value={prazoMeses} onChange={(e) => setPrazoMeses(Number(e.target.value))} className={VALOR_NO_CARTAO} data-testid="pedido-prazo">
-                {Array.from({ length: PRAZO_MAX_MESES }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>
-                    {rotuloSaida(dataInicio, m)}
-                  </option>
-                ))}
-              </select>
-            </CartaoCampo>
+            <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+              <div>
+                <Rotulo htmlFor="pedido-data">Entrada</Rotulo>
+                {/* Um seletor só, o calendário nativo, com o conserto do iPhone (Q3/Q8). */}
+                <CampoData
+                  id="pedido-data"
+                  required
+                  value={dataInicio}
+                  min={hojeBR()}
+                  onChange={(e) => setDataInicio(e.target.value)}
+                  className={CAMPO}
+                  data-testid="pedido-data"
+                />
+              </div>
+              <div>
+                <Rotulo htmlFor="pedido-prazo">Por quanto tempo</Rotulo>
+                <select id="pedido-prazo" value={prazoMeses} onChange={(e) => setPrazoMeses(Number(e.target.value))} className={CAMPO} data-testid="pedido-prazo">
+                  {Array.from({ length: PRAZO_MAX_MESES }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>
+                      {m} {m === 1 ? "mês" : "meses"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {saida && (
+              <p className="text-sm text-ink" data-testid="pedido-saida">
+                Saída: <strong>{dataPorExtenso(saida)}</strong> · {prazoMeses} {prazoMeses === 1 ? "mês" : "meses"}
+              </p>
+            )}
             {/* E370: a regra de validade aparece desde o início; com a data de entrada, ganha o cálculo (a data em que expira). */}
             <p className="text-[13px] text-muted" data-testid="pedido-validade" data-calculada={dataInicio ? "1" : "0"}>
               {dataInicio ? (
@@ -767,6 +782,43 @@ function PedidoForm() {
                 </>
               )}
             </p>
+            <div>
+              <Rotulo htmlFor="pedido-bairro">Bairros preferidos (até {BAIRROS_MAX}, opcional)</Rotulo>
+              <div className="flex gap-2">
+                <input
+                  id="pedido-bairro"
+                  value={textoBairro}
+                  onChange={(e) => setTextoBairro(e.target.value.slice(0, 60))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      adicionarBairro();
+                    }
+                  }}
+                  placeholder={bairros.length >= BAIRROS_MAX ? "Limite de 3 bairros" : "Ex.: Santa Mônica"}
+                  disabled={bairros.length >= BAIRROS_MAX}
+                  className={cn(CAMPO, "min-w-0 flex-1")}
+                  data-testid="pedido-bairro"
+                />
+                <Button type="button" variant="ghost" className="h-12 shrink-0" onClick={adicionarBairro} disabled={!textoBairro.trim() || bairros.length >= BAIRROS_MAX} data-testid="pedido-bairro-adicionar">
+                  Adicionar
+                </Button>
+              </div>
+              <ul className="mt-2 flex flex-wrap gap-2" data-testid="pedido-bairros">
+                {bairros.length === 0 ? (
+                  <li className="rounded-full bg-surface-2 px-3 py-1 text-xs text-muted">{QUALQUER_BAIRRO}</li>
+                ) : (
+                  bairros.map((b) => (
+                    <li key={b} className="inline-flex items-center gap-1 rounded-full bg-sage-100 px-3 py-1 text-xs font-medium text-forest">
+                      {b}
+                      <button type="button" aria-label={`Tirar ${b}`} onClick={() => setBairros((a) => a.filter((x) => x !== b))} className="rounded-full p-1 hover:bg-white">
+                        <X className="h-3 w-3" aria-hidden />
+                      </button>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
           </Grupo>
         )}
 
@@ -774,24 +826,21 @@ function PedidoForm() {
           <>
             <Grupo titulo="Quanto">
               <div>
-                <CartaoCampo rotulo="Até quanto por mês, tudo incluído" htmlFor="pedido-orcamento">
-                  <span className="mt-1 flex items-center gap-1">
-                    <span className="text-[15.5px] font-semibold text-ink" aria-hidden>
-                      R$
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <CampoReais
-                        semPrefixo
-                        id="pedido-orcamento"
-                        value={orcamento === "" ? null : Number(orcamento)}
-                        onChange={(v) => setOrcamento(v == null ? "" : String(Math.round(v)))}
-                        placeholder="3.500"
-                        className={cn(VALOR_NO_CARTAO, "mt-0")}
-                        testid="pedido-orcamento"
-                      />
-                    </span>
+                <Rotulo htmlFor="pedido-orcamento">Até quanto por mês, tudo incluído</Rotulo>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted" aria-hidden>
+                    R$
                   </span>
-                </CartaoCampo>
+                  <CampoReais
+                    semPrefixo
+                    id="pedido-orcamento"
+                    value={orcamento === "" ? null : Number(orcamento)}
+                    onChange={(v) => setOrcamento(v == null ? "" : String(Math.round(v)))}
+                    placeholder="3.500"
+                    className={cn(CAMPO, "pl-12")}
+                    testid="pedido-orcamento"
+                  />
+                </div>
                 <span className="mt-1 block text-[13px] text-muted">É o total do mês: aluguel, condomínio e contas fixas. Os proprietários só veem o total.</span>
                 {/* E317: a tolerância do casamento, dita a quem publica. */}
                 <span className="mt-1 block text-[13px] text-muted" data-testid="pedido-tolerancia-teto">
@@ -879,44 +928,6 @@ function PedidoForm() {
                 Mais detalhes (opcional)
               </summary>
               <div className="mt-4 space-y-6">
-                {/* E1418 conformidade: os bairros saem do passo 1 (o mockup não os mostra) e ficam aqui, opcionais. */}
-              <div>
-                <Rotulo htmlFor="pedido-bairro">Bairros preferidos (até {BAIRROS_MAX})</Rotulo>
-                <div className="flex gap-2">
-                  <input
-                    id="pedido-bairro"
-                    value={textoBairro}
-                    onChange={(e) => setTextoBairro(e.target.value.slice(0, 60))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        adicionarBairro();
-                      }
-                    }}
-                    placeholder={bairros.length >= BAIRROS_MAX ? "Limite de 3 bairros" : "Ex.: Santa Mônica"}
-                    disabled={bairros.length >= BAIRROS_MAX}
-                    className={cn(CAMPO, "min-w-0 flex-1")}
-                    data-testid="pedido-bairro"
-                  />
-                  <Button type="button" variant="ghost" className="h-12 shrink-0" onClick={adicionarBairro} disabled={!textoBairro.trim() || bairros.length >= BAIRROS_MAX} data-testid="pedido-bairro-adicionar">
-                    Adicionar
-                  </Button>
-                </div>
-                <ul className="mt-2 flex flex-wrap gap-2" data-testid="pedido-bairros">
-                  {bairros.length === 0 ? (
-                    <li className="rounded-full bg-surface-2 px-3 py-1 text-xs text-muted">{QUALQUER_BAIRRO}</li>
-                  ) : (
-                    bairros.map((b) => (
-                      <li key={b} className="inline-flex items-center gap-1 rounded-full bg-sage-100 px-3 py-1 text-xs font-medium text-forest">
-                        {b}
-                        <button type="button" aria-label={`Tirar ${b}`} onClick={() => setBairros((a) => a.filter((x) => x !== b))} className="rounded-full p-1 hover:bg-white">
-                          <X className="h-3 w-3" aria-hidden />
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
                 <div>
                   <Rotulo htmlFor="pedido-orcamento-min">Valor mensal mínimo (opcional)</Rotulo>
                   <div className="relative">
@@ -1114,17 +1125,21 @@ function PedidoForm() {
         {passo === PASSO_REVER && (
           <dl className="divide-y divide-line rounded-xl border border-line" data-testid="pedido-revisao">
             {[
-              ["Cidade", cidadeComEstado(cidade, uf)],
-              ["Período", periodoCurto(dataInicio, prazoMeses)],
-              ["Até quanto", orcamentoNum > 0 ? `${formatBRL(orcamentoNum)} por mês` : ""],
-              ["Quem vai", quemVaiTexto({ ocupantes, criancas, pets, portePet })],
-              ["Quartos", quartosRotulo],
-              ["Motivos", textoMotivosNaRevisao({ motivos: escolha.motivos, partilhar, prefiroNaoDizer: escolha.prefiroNaoDizer })],
-            ].map(([rotulo, valor]) => (
-              // E1418 conformidade (mockup, tela 5): a revisão é só a leitura; volta-se aos passos pelo «← Voltar».
+              ["Cidade", cidadeComEstado(cidade, uf), 1],
+              ["Período", periodoCurto(dataInicio, prazoMeses), 1],
+              ["Até quanto", orcamentoNum > 0 ? `${formatBRL(orcamentoNum)} por mês` : "", 2],
+              ["Quem vai", quemVaiTexto({ ocupantes, criancas, pets, portePet }), 2],
+              ["Quartos", quartosRotulo, 2],
+              ["Motivos", textoMotivosNaRevisao({ motivos: escolha.motivos, partilhar, prefiroNaoDizer: escolha.prefiroNaoDizer }), 3],
+            ].map(([rotulo, valor, alvo]) => (
               <div key={String(rotulo)} className="flex items-baseline justify-between gap-3 px-4 py-3 text-sm">
                 <dt className="shrink-0 text-muted">{rotulo}</dt>
-                <dd className="min-w-0 text-right font-semibold text-ink">{valor || "—"}</dd>
+                <dd className="min-w-0 text-right font-medium text-ink">
+                  {valor || "—"}{" "}
+                  <button type="button" onClick={() => irPara(Number(alvo))} className="ml-2 text-[13px] font-normal text-forest underline underline-offset-2" aria-label={`Alterar ${String(rotulo).toLowerCase()}`}>
+                    Alterar
+                  </button>
+                </dd>
               </div>
             ))}
           </dl>
@@ -1272,7 +1287,7 @@ function CampoCidade({
 
   return (
     <div className="relative">
-      <CartaoCampo rotulo="Cidade" htmlFor={`${id}-campo`}>
+      <Rotulo htmlFor={`${id}-campo`}>Cidade</Rotulo>
       <input
         id={`${id}-campo`}
         role="combobox"
@@ -1306,12 +1321,11 @@ function CampoCidade({
             setAberto(false);
           }
         }}
-        className={cn(VALOR_NO_CARTAO, escolhida && "pr-8")}
+        className={cn(CAMPO, escolhida && "pr-12")}
         data-testid="pedido-cidade"
         data-cidade-escolhida={escolhida ? "1" : undefined}
       />
       {escolhida && <Check className="pointer-events-none absolute bottom-4 right-3.5 h-4 w-4 text-forest" aria-hidden />}
-      </CartaoCampo>
       {mostrar && (
         <ul
           id={listaId}

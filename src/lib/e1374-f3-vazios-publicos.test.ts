@@ -87,9 +87,7 @@ test("F3-5: o desenho é o 1.º filho do bloco vazio, sem ícone de linha ao lad
     const s = ler(f);
     const tag = `<IlustracaoViva nome="${nome}" className="${cls}" />`;
     const esc = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // Asserção alterada (E1418 conformidade, mockup pedido-moradia tela 8, 17/12): na cidade sem operação o caminho deu
-    // lugar ao «← Voltar»; o desenho continua logo depois dele e antes do h1.
-    const abre = frase === "Ainda não operamos em {nome}" ? `← Voltar\\s*<\\/Link>\\s*${esc}\\s*<h1\\b` : `(\\? \\(|\\) : \\()\\s*<div\\b[^>]*>\\s*${esc}`;
+    const abre = frase === "Ainda não operamos em {nome}" ? `<\\/nav>\\s*${esc}\\s*<h1\\b` : `(\\? \\(|\\) : \\()\\s*<div\\b[^>]*>\\s*${esc}`;
     assert.match(s, new RegExp(abre), `${f}: o desenho abre o bloco do vazio, logo a seguir ao ramo`);
     const lucide = [...s.matchAll(/import\s*\{([^}]*)\}\s*from\s*"lucide-react"/g)].flatMap((m) =>
       m[1].split(",").map((x) => x.trim().split(/\s+as\s+/).pop()!).filter(Boolean),
