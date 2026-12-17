@@ -3,7 +3,7 @@ import { abrirMaisDetalhes, irAoPassoDoPedido } from "../fixtures/pedido";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2447 — E1418 F1 (mockup pedido-moradia-sequencia-completa, celular e computador, aprovado pelo Daniel a 12/12/2026):
+  T2547 — E1418 F1 (mockup pedido-moradia-sequencia-completa, celular e computador, aprovado pelo Daniel a 12/12/2026):
   o formulário do pedido de moradia em passos.
   1. O começo: "Pedir uma moradia", os 3 passos, quem vê o pedido, "Começar o pedido".
   2. Onde e quando (passo 1 de 3): cidade e entrada obrigatórias; a cidade sempre com o estado, nunca adivinhada entre
@@ -36,7 +36,7 @@ async function pedidoDe(inquilino: string) {
   return data as { id: string; motivo: string | null; motivos: string[]; motivos_partilhados: boolean; saude_autorizada_em: string | null; orcamento_mensal: number; cidade: string; uf: string };
 }
 
-test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
+test.describe("T2547 — E1418 F1: o pedido de moradia em passos", () => {
   test.describe.configure({ mode: "default", timeout: 240_000 });
 
   test("visitante: o começo, a cidade nunca adivinhada, a entrada e o orçamento obrigatórios, os motivos até 3", async ({ browser }) => {
@@ -50,7 +50,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await expect(p.getByTestId("pedido-passos-comeco").getByRole("listitem")).toHaveCount(3);
       await expect(p.getByTestId("pedido-quem-ve")).toContainText("Não veem o seu telefone nem o seu e-mail.");
       await semRolagemLateral(p);
-      await p.screenshot({ path: `${SAIDA}/t2447-1-comeco-${largura}.png`, fullPage: true });
+      await p.screenshot({ path: `${SAIDA}/t2547-1-comeco-${largura}.png`, fullPage: true });
 
       // Passo 1: sem cidade escolhida na lista, não avança; homónimas pedem a lista.
       await p.getByTestId("pedido-comecar").click();
@@ -74,7 +74,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await p.getByTestId("pedido-data").fill("2027-12-10");
       await p.getByTestId("pedido-prazo").selectOption("4");
       await expect(p.getByTestId("pedido-saida")).toHaveText("Saída: 10 de abril de 2028 · 4 meses");
-      await p.screenshot({ path: `${SAIDA}/t2447-2-onde-e-quando-${largura}.png`, fullPage: true });
+      await p.screenshot({ path: `${SAIDA}/t2547-2-onde-e-quando-${largura}.png`, fullPage: true });
       await p.getByTestId("pedido-continuar").click();
 
       // Passo 2: sem orçamento, não avança.
@@ -85,7 +85,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await expect(p.getByTestId("pedido-mais-detalhes")).not.toHaveAttribute("open", "");
       await abrirMaisDetalhes(p);
       await expect(p.getByTestId("pedido-apresentacao-contador")).toHaveText("0/500");
-      await p.screenshot({ path: `${SAIDA}/t2447-3-quanto-${largura}.png`, fullPage: true });
+      await p.screenshot({ path: `${SAIDA}/t2547-3-quanto-${largura}.png`, fullPage: true });
       await p.getByTestId("pedido-continuar").click();
 
       // Passo 3: até 3, pela ordem; o quarto fica travado; tirar um reabre; "Prefiro não dizer" limpa os outros.
@@ -109,7 +109,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await expect(p.getByTestId("pedido-autorizo-saude")).toHaveCount(0);
       await p.getByTestId("pedido-partilhar").click();
       await expect(p.getByTestId("pedido-autorizo-saude")).not.toBeChecked();
-      await p.screenshot({ path: `${SAIDA}/t2447-4-motivos-${largura}.png`, fullPage: true });
+      await p.screenshot({ path: `${SAIDA}/t2547-4-motivos-${largura}.png`, fullPage: true });
       await p.getByTestId("pedido-rever").click();
 
       // Rever: o resumo, com a cidade e o estado.
@@ -122,7 +122,7 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
       await expect(p.getByTestId("pedido-publicar")).toHaveText("Publicar o pedido");
       await expect(p.getByTestId("pedido-ao-publicar")).toContainText("Pode ter até 2 pedidos ativos.");
       await semRolagemLateral(p);
-      await p.screenshot({ path: `${SAIDA}/t2447-5-rever-${largura}.png`, fullPage: true });
+      await p.screenshot({ path: `${SAIDA}/t2547-5-rever-${largura}.png`, fullPage: true });
       // "Alterar" volta ao passo da linha; "Voltar" volta um.
       await rev.getByRole("button", { name: "Alterar motivos" }).click();
       await expect(form).toHaveAttribute("data-passo", "3");
@@ -141,8 +141,8 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
     });
 
     test("partilha desligada: os motivos ficam só com a pessoa; o mural não lê nenhum", async ({ browser }) => {
-      ids.m1 = await criarConta({ email: `m1.t2447.${sufixo}@lab.vivanomads.test`, nome: "Morador Um", role: "tenant" }, senha);
-      const p = await entrar(browser, `m1.t2447.${sufixo}@lab.vivanomads.test`, senha);
+      ids.m1 = await criarConta({ email: `m1.t2547.${sufixo}@lab.vivanomads.test`, nome: "Morador Um", role: "tenant" }, senha);
+      const p = await entrar(browser, `m1.t2547.${sufixo}@lab.vivanomads.test`, senha);
       await p.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${dia(20)}&meses=3&orcamento=3500`, { waitUntil: "domcontentloaded" });
       await irAoPassoDoPedido(p, 3);
       for (const m of ["relocacao_corporativa", "trabalho_remoto"]) await p.getByTestId(`pedido-motivo-${m}`).click();
@@ -156,8 +156,8 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
     });
 
     test("partilha ligada com saúde: sem autorização, saúde fica de fora; com ela, o mural lê 'Saúde'", async ({ browser }) => {
-      ids.m2 = await criarConta({ email: `m2.t2447.${sufixo}@lab.vivanomads.test`, nome: "Morador Dois", role: "tenant" }, senha);
-      const p = await entrar(browser, `m2.t2447.${sufixo}@lab.vivanomads.test`, senha);
+      ids.m2 = await criarConta({ email: `m2.t2547.${sufixo}@lab.vivanomads.test`, nome: "Morador Dois", role: "tenant" }, senha);
+      const p = await entrar(browser, `m2.t2547.${sufixo}@lab.vivanomads.test`, senha);
       await p.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${dia(20)}&meses=3&orcamento=3500`, { waitUntil: "domcontentloaded" });
       await irAoPassoDoPedido(p, 3);
       for (const m of ["tratamento_medico", "viagem_longa"]) await p.getByTestId(`pedido-motivo-${m}`).click();
@@ -184,8 +184,8 @@ test.describe("T2447 — E1418 F1: o pedido de moradia em passos", () => {
     });
 
     test("saltar os motivos publica sem motivo; o aviso da revisão avisa sem travar", async ({ browser }) => {
-      ids.m3 = await criarConta({ email: `m3.t2447.${sufixo}@lab.vivanomads.test`, nome: "Morador Tres", role: "tenant" }, senha);
-      const p = await entrar(browser, `m3.t2447.${sufixo}@lab.vivanomads.test`, senha);
+      ids.m3 = await criarConta({ email: `m3.t2547.${sufixo}@lab.vivanomads.test`, nome: "Morador Tres", role: "tenant" }, senha);
+      const p = await entrar(browser, `m3.t2547.${sufixo}@lab.vivanomads.test`, senha);
       // Orçamento baixíssimo: nenhuma casa combina hoje.
       await p.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${dia(20)}&meses=3&orcamento=300`, { waitUntil: "domcontentloaded" });
       await irAoPassoDoPedido(p, 3);
