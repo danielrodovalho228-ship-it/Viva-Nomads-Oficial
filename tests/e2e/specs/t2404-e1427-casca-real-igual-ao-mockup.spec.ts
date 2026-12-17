@@ -92,7 +92,10 @@ async function entrar(browser: Browser, email: string, largura: number): Promise
 async function mockup(browser: Browser, papel: string, largura: number): Promise<Page> {
   const p = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
   await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
-  await p.goto(`/laboratorio/prototipos/menu-unico/${papel}`, { waitUntil: "domcontentloaded" });
+  // Asserção alterada (E1487 variante A, decisão do Daniel de 15/12: com o modo dado, o menu mostra os grupos desse modo
+  // mais os comuns, e traz o seletor): a casca real tem sempre um modo (o da conta), por isso o protótipo é aberto no
+  // MESMO modo (?modo=, acrescentado ao protótipo antes de o teste apontar para ele). A comparação continua item a item.
+  await p.goto(`/laboratorio/prototipos/menu-unico/${papel}?modo=${papel}`, { waitUntil: "domcontentloaded" });
   return p;
 }
 

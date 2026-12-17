@@ -59,7 +59,8 @@ test("E1499: selosExplicados dá a frase datada a cada selo com fonte; trava: se
   const selos = ["E-mail confirmado", "Telefone verificado", SELO_LINKEDIN];
   // Asserção alterada (prova ao vivo de 16/12: todo selo mostrado tem a sua frase; o e-mail tem data, email_confirmed_at).
   assert.deepEqual(selosExplicados(selos, { emailConfirmadoEm: "2026-01-15T10:00:00Z", telefoneVerificadoEm: "2026-12-03T10:00:00Z", linkedinConectadoEm: "2026-05-20T10:00:00Z" }), [
-    { rotulo: "E-mail confirmado", frase: "E-mail confirmado. Confirmamos por um link enviado ao e-mail da conta que ele é desta pessoa, em janeiro de 2026." },
+    // Asserção alterada (decisão do coordenador, 17/12): a frase aprovada do e-mail.
+    { rotulo: "E-mail confirmado", frase: "E-mail confirmado. Confirmamos, por um link enviado ao e-mail da conta, que esta pessoa tem acesso a ele, em janeiro de 2026." },
     { rotulo: "Telefone verificado", frase: "Telefone verificado. Confirmamos por código SMS que este número é seu, em dezembro de 2026." },
     { rotulo: SELO_LINKEDIN, frase: "LinkedIn conectado. Esta pessoa ligou a conta do LinkedIn ao perfil em maio de 2026. A Viva não confere o que está escrito no LinkedIn." },
   ]);
@@ -113,10 +114,12 @@ test("E1499: o tipo sai da trilha da conferência (conferencia.tipo na matrícul
   Trava: nenhum selo sai desta lista sem a sua frase; sem a data que o prova, o selo não aparece.
 */
 test("prova ao vivo: as frases do e-mail e do vínculo, no padrão das fechadas (o nome do selo, o que foi conferido e quando)", () => {
-  assert.equal(fraseEmail("janeiro de 2026"), "E-mail confirmado. Confirmamos por um link enviado ao e-mail da conta que ele é desta pessoa, em janeiro de 2026.");
+  // Asserção alterada (decisão do coordenador, 17/12): as frases aprovadas do e-mail ("tem acesso a ele") e do vínculo
+  // ("tem acesso a um endereço desse domínio"; "A Viva não confere o cargo nem o vínculo de trabalho").
+  assert.equal(fraseEmail("janeiro de 2026"), "E-mail confirmado. Confirmamos, por um link enviado ao e-mail da conta, que esta pessoa tem acesso a ele, em janeiro de 2026.");
   assert.equal(
     fraseVinculo("ufg.br", "abril de 2026"),
-    "Vínculo profissional · ufg.br. Confirmamos por um código enviado a um e-mail de ufg.br que esta pessoa tem vínculo com esse domínio, em abril de 2026. Só o domínio aparece; o e-mail não é guardado.",
+    "Vínculo profissional · ufg.br. Confirmamos, por um código enviado a um e-mail de ufg.br, que esta pessoa tem acesso a um endereço desse domínio, em abril de 2026. A Viva não confere o cargo nem o vínculo de trabalho. Só o domínio aparece; o e-mail não é guardado.",
   );
   assert.ok(fraseEmail("x").startsWith(`${selosReais({ emailConfirmado: true })[0]}.`));
   assert.ok(fraseVinculo("ufg.br", "x").startsWith(`${selosReais({ vinculoDominio: "ufg.br" })[0]}.`));

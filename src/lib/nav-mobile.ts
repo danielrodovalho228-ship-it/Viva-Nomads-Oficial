@@ -1,5 +1,5 @@
 import { papelAtivo } from "./papel/papel-ativo.ts";
-import { SECOES_CONTA, itemDaSecao, secaoDaRota } from "./conta/secoes.ts";
+import { SECOES_CONTA, itemDaSecao, secaoDaRota, subtelaDaRota } from "./conta/secoes.ts";
 import { TITULO_CONFIGURACOES } from "./menu-unico/configuracoes.ts";
 import {
   Search,
@@ -167,8 +167,7 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/pedidos-cidade/, "Pedidos na cidade"],
   [/^\/dashboard\/pedidos/, "Pedidos de moradia"],
   // CC-4 (cura da casca da Conta): as secções da Conta (e os apelidos delas) dizem o rótulo de secoes.ts, lido em
-  // tituloDaSecaoDaConta abaixo, antes desta lista. Aqui ficam só as subtelas e o resto da Conta.
-  [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
+  // tituloDaSecaoDaConta abaixo, antes desta lista; as sub-telas também (CC-4c, SUBTELAS_CONTA). Aqui fica o resto.
   [/^\/dashboard\/conta/, "Conta"],
   [/^\/dashboard\/verificacoes/, TITULO_MINHAS_VERIFICACOES], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
   [/^\/dashboard\/verificacao/, "Verificação"],
@@ -221,15 +220,16 @@ export function tituloDaTelaApp(pathname: string, abas?: readonly AbaPainel[]): 
 /**
  * CC-4 (Pista 4, cura da casca da Conta): um nome por destino. A faixa de uma secção da Conta (o seu endereço, ou um
  * apelido dele) diz o rótulo de secoes.ts, o mesmo do título da tela e do item do menu único; as Configurações dizem o
- * nome da sua folha. CC-4b: "Dados" ou "Meus dados" não está decidido (Gerente) — a tela de Meus dados fica com o
- * título de antes ("Conta") até à decisão.
+ * nome da sua folha. CC-4b (coordenador, 16/12): Dados diz "Dados", como as outras. CC-4c: uma sub-tela diz o nome
+ * dela (SUBTELAS_CONTA), não o da secção mãe.
  */
-const PENDENTES_CC4B: readonly string[] = ["dados"];
 function tituloDaSecaoDaConta(p: string): string | null {
   if (p === "/dashboard/configuracoes") return TITULO_CONFIGURACOES;
+  const subtela = subtelaDaRota(p);
+  if (subtela) return subtela.rotulo;
   if (p === "/dashboard/conta") return null; // a lista da Conta (celular) ou o Perfil (computador): "Conta", como antes
   const secao = SECOES_CONTA.find((s) => s.href === p)?.id ?? secaoDaRota(p);
-  if (!secao || PENDENTES_CC4B.includes(secao)) return null;
+  if (!secao) return null;
   return itemDaSecao(secao).rotulo;
 }
 

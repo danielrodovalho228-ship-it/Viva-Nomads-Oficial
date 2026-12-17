@@ -1,8 +1,8 @@
 /*
   Prova ao vivo das 06:00 (Gerente, 16/12, sobre o #4815 fundido): o espelho logado do proprietário ("Como os outros veem
   você") mostrava o estado zero honesto mas omitia a resposta e os imóveis que a página pública da mesma pessoa mostra.
-  A cura: uma fonte só dos fatos do proprietário (fatosDoDono), que a página pública e o espelho desenham iguais, item a
-  item, com o mesmo `data-fato` e o mesmo texto. A prova ao vivo das duas superfícies a coincidirem é o t2507.
+  A cura: uma fonte só dos fatos do proprietário (fatosDoDono), desenhada pela página pública. Decisão do coordenador
+  (17/12, DP-1 opção A): o espelho mostra UMA lista, a do modo ativo (NumerosDoModo); a lista dos fatos fica na página.
   Roda: node --test src/lib/perfil/fatos-do-dono.test.ts
 */
 import { test } from "node:test";
@@ -46,14 +46,16 @@ test("leituras que falharam: sem cidade, sem data, contagem de imóveis null e n
   );
 });
 
-test("as duas superfícies desenham a MESMA fonte, com data-fato e o toque do detalhe", () => {
+test("a página pública desenha a fonte, com data-fato e o toque do detalhe; o espelho segue o modo ativo (opção A)", () => {
   const pagina = ler("src/app/(public)/proprietario/[id]/page.tsx");
   const espelho = ler("src/components/account/seu-perfil-publico.tsx");
-  for (const [nome, fonte] of [["página pública", pagina], ["espelho", espelho]] as const) {
-    assert.match(fonte, /fatosDoDono\(/, `${nome}: os fatos vêm de fatosDoDono`);
-    assert.match(fonte, /data-fato=\{f\.chave\}/, `${nome}: cada fato leva data-fato`);
-    assert.match(fonte, /<ComExplicacao frase=\{f\.detalhe\}/, `${nome}: o detalhe do fato abre ao toque`);
-  }
+  assert.match(pagina, /fatosDoDono\(/, "página pública: os fatos vêm de fatosDoDono");
+  assert.match(pagina, /data-fato=\{f\.chave\}/, "página pública: cada fato leva data-fato");
+  assert.match(pagina, /<ComExplicacao frase=\{f\.detalhe\}/, "página pública: o detalhe do fato abre ao toque");
+  // Asserção alterada (decisão do coordenador, 17/12 — DP-1, opção A): o espelho não desenha a lista dos fatos; tem
+  // UMA lista, a do modo ativo.
+  assert.doesNotMatch(espelho, /fatosDoDono\(|data-fato/, "espelho: nenhuma segunda lista");
+  assert.match(espelho, /<NumerosDoModo \/>/, "espelho: a lista do modo ativo");
   // A página pública não monta mais os seus fatos à mão (a lista antiga com "imóveis na Viva" e "Responde").
   assert.doesNotMatch(pagina, /imóveis na Viva|Responde \$\{/);
   assert.doesNotMatch(espelho, /imóveis na Viva|Responde \$\{/);

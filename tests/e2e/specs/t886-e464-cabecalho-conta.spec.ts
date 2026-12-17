@@ -66,7 +66,12 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
         // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, as linhas
         // das listas "trabalho" e "pessoa"; agora as da lista única (as mesmas linhas, mais o Sair), igual em todas as telas.
         const painel = await abrirMenu(p);
-        menus.push(await painel.locator('[data-testid="mu-lista"] > li').allInnerTexts());
+        // Asserção alterada (E1427, mockup do painel: o grupo da tela aberta abre por dentro com a folha marcada): na tela de
+        // uma folha da Conta (Pagamentos, Notificações) o grupo Conta já vem aberto e o texto do <li> inteiro levaria as
+        // folhas. Lê-se o rótulo de cada linha (o 1.º filho do <li>, como na t2404): os mesmos itens, na mesma ordem.
+        menus.push(
+          (await painel.locator('[data-testid="mu-lista"] > li > :first-child').allInnerTexts()).map((t) => t.trim()),
+        );
         await p.keyboard.press("Escape");
         await expect(painel).toBeHidden();
         await p.screenshot({ path: `tests/laboratorio/saida/t886${rota.replace(/\//g, "-")}-${w}.png` });

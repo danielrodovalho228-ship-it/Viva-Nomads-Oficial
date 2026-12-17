@@ -79,6 +79,15 @@ function AvisoEnderecoProtegido() {
   );
 }
 
+/** Pista 3 (#4843): o loading do mapa do passo 3 (next/dynamic): o mesmo pino da caixa, ao centro, até o mapa montar. */
+export function MapaCarregando() {
+  return (
+    <div className="flex h-full w-full items-center justify-center">
+      <MapPin className="h-8 w-8 text-forest" aria-hidden />
+    </div>
+  );
+}
+
 export function EnderecoVista(v: EnderecoVistaProps) {
   return (
     <div data-testid="v2-endereco">
@@ -93,6 +102,12 @@ export function EnderecoVista(v: EnderecoVistaProps) {
           camadas do Leaflet (z 400 a 1000) e a linha do pino ficam dentro da caixa, nunca acima do cabeçalho fixo. */}
       <div className="relative isolate mt-6 flex aspect-[16/9] items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-3" data-mascara="mapa" data-testid="v2-mapa">
         {v.mapa ? <div className="absolute inset-0 z-0">{v.mapa}</div> : v.comPino ? <MapPin className="h-8 w-8 text-forest" aria-hidden /> : null}
+        {/* Grupo C (t614/t621): sem mapa, a caixa declara o estado ao leitor de ecrã (ORDEM-DUET-2136), sem mudar o desenho. */}
+        {!v.mapa && (
+          <p role="status" className="sr-only">
+            {ENDERECO.mapaVazio}
+          </p>
+        )}
         <p className="absolute inset-x-0 bottom-0 z-[500] bg-white px-3 py-2 text-sm text-muted">{ENDERECO.pino}</p>
       </div>
     </div>
@@ -108,9 +123,9 @@ export function VistaPublicaEndereco(p: { bairro: string; cidade: string; uf: st
   const regiao = [p.cidade.trim(), p.uf.trim()].filter(Boolean).join(", ");
   return (
     <section className="mt-6" aria-labelledby="vista-publica-endereco-titulo" data-testid="vista-publica-endereco">
-      <h3 id="vista-publica-endereco-titulo" className="text-sm font-semibold text-ink">
+      <h2 id="vista-publica-endereco-titulo" className="text-sm font-semibold text-ink">
         {ENDERECO.publica.titulo}
-      </h3>
+      </h2>
       {regiao && <p className="mt-1 text-sm text-muted">{regiao}</p>}
       <div className="mt-2 overflow-hidden rounded-lg border border-line">
         <div className="relative flex h-40 items-center justify-center bg-surface-3" aria-hidden>

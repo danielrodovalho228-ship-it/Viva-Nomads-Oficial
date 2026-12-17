@@ -91,7 +91,7 @@ export const SAMPLE_PROPERTIES: Property[] = [
     ],
     amenityGroups: [
       { category: "trabalho", items: ["Internet fibra", "Mesa de trabalho", "Cadeira ergonômica", "Monitor extra"] },
-      { category: "cozinha", items: ["Fogão", "Geladeira", "Microondas", "Utensílios completos", "Cafeteira"] },
+      { category: "cozinha", items: ["Fogão", "Geladeira", "Micro-ondas", "Utensílios completos", "Cafeteira"] },
       { category: "conforto", items: ["Ar-condicionado", "Roupa de cama e banho", "Máquina de lavar", "Smart TV"] },
       { category: "edificio", items: ["Elevador", "Portaria 24h", "Academia", "Vaga de garagem"] },
       { category: "seguranca", items: ["Câmeras nas áreas comuns", "Interfone"] },
@@ -165,7 +165,7 @@ export const SAMPLE_PROPERTIES: Property[] = [
     garantiasAceitas: ["caucao_avista", "titulo", "seguro_fianca"],
     amenityGroups: [
       { category: "trabalho", items: ["Internet fibra", "Mesa de trabalho"] },
-      { category: "cozinha", items: ["Cooktop", "Geladeira", "Microondas", "Utensílios básicos"] },
+      { category: "cozinha", items: ["Cooktop", "Geladeira", "Micro-ondas", "Utensílios básicos"] },
       { category: "conforto", items: ["Ar-condicionado", "Roupa de cama e banho", "Smart TV"] },
       { category: "edificio", items: ["Elevador", "Portaria 24h"] },
       { category: "seguranca", items: ["Câmeras nas áreas comuns"] },

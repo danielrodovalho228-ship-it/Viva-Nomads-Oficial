@@ -6,7 +6,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { jornadaDoMorador } from "./inicio-morador.ts";
 
@@ -33,8 +33,10 @@ test("P3-C1 o cartão da decisão: uma à vista, o resto recolhido, contado cert
   assert.ok(t.includes("<ListaDecisoes decisoes={c.resto} />"));
 });
 
-test("P3-M1 o interruptor saiu do Início (E1495)", () => {
-  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o componente do interruptor foi retirado.
-  // Antes: o modo atual não trocava nada, a troca levava ao Início e não se tocava duas vezes.
-  assert.ok(!existsSync(new URL("../../components/painel/interruptor-modo.tsx", import.meta.url)));
+test("P3-M1 o interruptor: o modo atual não troca nada; a troca leva ao Início; não se toca duas vezes", () => {
+  const i = fonte("src/components/painel/interruptor-modo.tsx");
+  assert.ok(i.includes("if (alvo === modo || trocando) return;"));
+  assert.ok(i.includes('window.location.assign("/dashboard");'));
+  assert.ok(i.includes("disabled={trocando}"));
+  assert.ok(i.indexOf("setTrocando(true);") < i.indexOf("await salvarModo(alvo)"), "trava antes de gravar");
 });

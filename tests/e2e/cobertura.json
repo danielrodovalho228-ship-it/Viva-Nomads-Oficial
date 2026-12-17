@@ -1378,7 +1378,9 @@
         "t1443-varredura-bloco510",
         "t2505-e1496-icones-de-estado",
         "t2506-e1498-e1499-numeros-e-selos",
-        "t2507-e1499-selos-explicados-e-espelho"
+        "t2507-e1499-selos-explicados-e-espelho",
+        "t2508-e1498-dias-morados-e-singular",
+        "t2531-numeros-do-avaliador"
       ]
     },
     "/dashboard/conta/avaliacoes": {
@@ -2160,7 +2162,8 @@
         "t1448-varredura-bloco514",
         "t1450-varredura-bloco516",
         "t2506-e1498-e1499-numeros-e-selos",
-        "t2507-e1499-selos-explicados-e-espelho"
+        "t2507-e1499-selos-explicados-e-espelho",
+        "t2508-e1498-dias-morados-e-singular"
       ]
     },
     "/dashboard/leads/[id]": {
@@ -3377,6 +3380,14 @@
       "specs": [
         "t2470-e1458-pix"
       ]
+    },
+    "/laboratorio/prototipos/seletor-de-modo": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2512-e1487-seletor-modo-fidelidade"
+      ]
     }
   },
   "rotas": {
@@ -3810,6 +3821,13 @@
         "inquilino",
         "proprietario",
         "admin"
+      ],
+      "specs": []
+    },
+    "/api/documentos/[id]/contador": {
+      "personas": [
+        "inquilino",
+        "proprietario"
       ],
       "specs": []
     },
@@ -4733,6 +4751,12 @@
       "specs": [
         "t191-ajuda-publicacao"
       ]
+    },
+    "src/lib/data/anexo-contador-actions.ts#anexarDocumentoDoContadorAction": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
     },
     "src/lib/data/anulacao-actions.ts#anularRegistro": {
       "personas": [
@@ -7138,6 +7162,15 @@
       ],
       "specs": [
         "t362-perfil-avaliacoes-pix"
+      ]
+    },
+    "src/lib/data/reputacao-do-modo-actions.ts#minhaReputacaoPorModo": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2514-e1487-trio"
       ]
     },
     "src/lib/data/reservas-actions.ts#solicitarReserva": {

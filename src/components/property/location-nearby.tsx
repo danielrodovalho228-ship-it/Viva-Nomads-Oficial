@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useEffect, useState } from "react";
 import { MapPin, Maximize2, X } from "lucide-react";
 import type { ProximityCategory, Property } from "@/lib/types";
@@ -12,11 +13,12 @@ import { useMotivosEstadia } from "@/components/property/use-motivos-estadia";
 import { ServicosPorPerto } from "@/components/property/servicos-por-perto";
 import { TempoAte } from "@/components/property/tempo-ate";
 import { mapaSemBase } from "@/lib/mapa-base";
+import { TEXTO_ENDERECO_EXATO } from "@/lib/visitas/endereco-visita";
 import { MapaZona, LEGENDA_ZONA } from "@/components/property/mapa-zona";
 
 
 /**
- * Localização: mapa da REGIÃO aproximada (endereço exato só após o aceite — regra
+ * Localização: mapa da REGIÃO aproximada (endereço exato pela regra do A21, TEXTO_ENDERECO_EXATO — regra
  * de privacidade preservada) + lista de proximidades úteis. Se não houver
  * proximidades cadastradas, mostra só o mapa e o aviso de privacidade.
  */
@@ -119,7 +121,7 @@ export function LocationNearby({ property }: { property: Property }) {
             {/* E531: no topo — no rodapé a legenda cobria a atribuição do mapa (canto inferior direito, obrigatória). E658: a legenda
                 começa DEPOIS do zoom (topo esquerdo, 34 px + margem): com left-3 ela cobria o botão (+) e só o (−) aparecia. */}
             <p data-testid="mapa-tela-cheia-legenda" className="absolute left-14 right-16 top-3 z-[5] rounded-xl bg-white/95 px-3 py-2 text-xs text-muted">
-              Área aproximada de {property.neighborhood}. O endereço exato é liberado após o aceite da candidatura.
+              Área aproximada de {property.neighborhood}. {TEXTO_ENDERECO_EXATO}
             </p>
           </div>
         </div>
@@ -127,8 +129,8 @@ export function LocationNearby({ property }: { property: Property }) {
       <p className="mt-3 flex items-start gap-2 text-sm text-muted">
         <MapPin className="mt-1 h-4 w-4 shrink-0" />
         <span>
-          Mostramos a <strong className="text-ink">região aproximada</strong> ({property.neighborhood}). O endereço
-          exato é liberado após o aceite da candidatura.
+          Mostramos a <strong className="text-ink">região aproximada</strong> ({property.neighborhood}).{" "}
+          {TEXTO_ENDERECO_EXATO}
         </span>
       </p>
 
@@ -171,7 +173,7 @@ export function LocationNearby({ property }: { property: Property }) {
           </p>
           {ocultos > 0 && (
             <p className="mt-2 text-xs text-muted">
-              +{ocultos} ponto(s) de interesse revelados após o aceite da candidatura.
+              +{ocultos} {plural(ocultos, "ponto", "pontos")} de interesse {plural(ocultos, "revelado", "revelados")} após o aceite da candidatura.
             </p>
           )}
         </>

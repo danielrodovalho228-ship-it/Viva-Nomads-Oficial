@@ -1,5 +1,6 @@
 "use server";
 
+import { plural } from "../plural.ts";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -126,7 +127,7 @@ export async function encerrarJornadasDeTeste(): Promise<{ ok: true; encerrados:
     ACOES_DADOS_TESTE.jornadasEncerradas,
     "profile",
     user.id,
-    `${encerrados} contrato(s) de teste encerrado(s), ${cancelados} cancelado(s) e ${retidos} retido(s) em ${anuncios.length} anúncio(s) [TESTE]`,
+    `${encerrados} ${plural(encerrados, "contrato de teste encerrado", "contratos de teste encerrados")}, ${cancelados} ${plural(cancelados, "cancelado", "cancelados")} e ${retidos} ${plural(retidos, "retido", "retidos")} em ${anuncios.length} ${plural(anuncios.length, "anúncio", "anúncios")} [TESTE]`,
   );
   revalidatePath("/admin/dados-de-teste");
   return { ok: true, encerrados, cancelados, retidos, anuncios: anuncios.length };
@@ -205,7 +206,7 @@ function linhaDosAnteriores(r: { contratosEncerrados?: number; contratosCancelad
   const c = r.contratosCancelados ?? 0;
   const t = r.contratosRetidos ?? 0;
   if (!e && !c && !t) return "";
-  return ` · ${e} contrato(s) de teste anterior(es) encerrado(s), ${c} cancelado(s) e ${t} retido(s)`;
+  return ` · ${e} ${plural(e, "contrato de teste anterior encerrado", "contratos de teste anteriores encerrados")}, ${c} ${plural(c, "cancelado", "cancelados")} e ${t} ${plural(t, "retido", "retidos")}`;
 }
 
 /**

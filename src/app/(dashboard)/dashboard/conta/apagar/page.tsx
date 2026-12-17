@@ -1,7 +1,9 @@
 import { CascaConta } from "@/components/account/casca-conta";
+import { subtelaDaConta } from "@/lib/conta/secoes";
 import { ApagarConta } from "@/components/account/apagar-conta";
 
-export const metadata = { title: "Apagar minha conta", robots: { index: false } };
+// CC-4c: o nome da sub-tela vem de secoes.ts (SUBTELAS_CONTA), o mesmo no título, na faixa e no documento.
+export const metadata = { title: subtelaDaConta("apagar").rotulo, robots: { index: false } };
 
 /**
  * E1349 (ORDEM-DUET-1986) — Conta › Privacidade › Apagar minha conta. A mesma página no site e no app (D12): o app abre
@@ -9,7 +11,7 @@ export const metadata = { title: "Apagar minha conta", robots: { index: false } 
  */
 export default function ApagarContaPage() {
   return (
-    <CascaConta ativo="privacidade" subtela titulo="Apagar minha conta" subtitulo="O que apagamos, o que fica e como confirmar.">
+    <CascaConta ativo="privacidade" subtela="apagar" subtitulo="O que apagamos, o que fica e como confirmar.">
       <ApagarConta />
     </CascaConta>
   );

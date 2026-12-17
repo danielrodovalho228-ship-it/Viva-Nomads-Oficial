@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   T2507 — DEFEITO da prova ao vivo das 06:00 (Gerente, 16/12) sobre o #4815 fundido (E1498/E1499).
@@ -7,9 +8,11 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
       profissional · <domínio>" saíam sem o toque. A especificação fechada: "só verificações que existem, cada uma com o
       que quer dizer". Trava: em cada superfície (espelho, página pública, os dois cartões do anúncio e a candidatura),
       nenhum selo sem o toque e cada toque abre a frase que começa pelo nome do selo.
-   2. O espelho logado mostrava o estado zero honesto mas omitia a resposta e os imóveis que a página pública da mesma
-      pessoa mostra. Trava: o espelho e a página pública do Teo (proprietário sem estadia concluída, o caso da prova) têm
-      os mesmos fatos (data-fato), com o mesmo texto, e os mesmos selos.
+   2. O espelho logado e a página pública. Decisão do coordenador (17/12): o DP-1 já decidido, opção A — o espelho mostra
+      UMA lista, a do MODO ATIVO, e a etiqueta, os números e a frase de quem ainda não tem estadias seguem esse modo. Por
+      isso a lista dos fatos da página pública (data-fato) não entra no espelho. Trava: o espelho do Teo, no modo
+      Proprietário, tem a etiqueta do modo, uma lista só (a frase do arranque a frio do modo, sem nenhum data-fato) e os
+      MESMOS selos da página pública, cada um com a frase.
   O Teo: e-mail confirmado, telefone verificado e vínculo com ufg.br, um anúncio ativo e nenhuma estadia concluída.
   A Ana (moradora, e-mail e telefone) candidata-se ao anúncio do Teo. A 390 e a 1280 px.
   Unitários: src/lib/perfil/selos-explicados.test.ts e src/lib/perfil/fatos-do-dono.test.ts.
@@ -60,7 +63,7 @@ async function semEstouro(p: Page) {
 
 const SELOS_TEO = ["E-mail confirmado", "Telefone verificado", "Vínculo profissional · ufg.br"];
 
-test.describe("T2507 — prova ao vivo: os selos explicados em todas as superfícies e o espelho igual à página pública", () => {
+test.describe("T2507 — prova ao vivo: os selos explicados em todas as superfícies; o espelho segue o modo ativo", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   // Sem "serial": uma superfície reprovada não esconde as outras (a prova ao vivo quer ver todas). Depois de uma falha o
   // laboratório abre um worker novo, que cria contas novas (o sufixo é deste módulo) e as apaga no fim.
@@ -84,24 +87,29 @@ test.describe("T2507 — prova ao vivo: os selos explicados em todas as superfí
   });
 
   for (const largura of [390, 1280] as const) {
-    test(`${largura} px — o espelho do Teo e a página pública dele: os mesmos fatos (com a resposta e os imóveis) e os mesmos selos`, async ({ browser }) => {
+    test(`${largura} px — o espelho do Teo segue o modo ativo (opção A) e tem os mesmos selos da página pública`, async ({ browser }) => {
       const pub = await browser.newPage();
       await pub.setViewportSize({ width: largura, height: 900 });
       await pub.goto(`/proprietario/${ids.teo}`);
+      // A página pública continua com os fatos do dono (fatosDoDono), com a resposta e os imóveis.
       const naPagina = await fatos(pub, pub.getByTestId("pagina-proprietario"));
+      expect(naPagina.map(([c]) => c)).toEqual(expect.arrayContaining(["imoveis", "resposta"]));
       const p = await entrar(browser, teo.email, senha);
       await p.setViewportSize({ width: largura, height: 900 });
+      await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      await trocarPapelPeloMenu(p, "proprietario");
       await p.goto("/dashboard/conta/perfil");
+      // Asserção alterada (decisão do coordenador, 17/12 — DP-1, opção A): o espelho não repete a lista dos fatos da
+      // página; mostra UMA lista, a do modo ativo. O Teo, sem estadia concluída nem nota, vê a frase do arranque a frio
+      // do modo Proprietário, e nenhum data-fato.
+      await expect(p.getByTestId("perfil-etiqueta-modo")).toHaveText("Perfil · Proprietário", { timeout: 30_000 });
       const espelho = p.getByTestId("seu-perfil-publico");
-      const noEspelho = await fatos(p, espelho);
-      // A prova ao vivo: o espelho omitia a resposta e os imóveis. Agora tem exatamente os fatos da página.
-      expect(naPagina.map(([c]) => c)).toEqual(expect.arrayContaining(["imoveis", "resposta"]));
-      expect(noEspelho).toEqual(naPagina);
-      expect(noEspelho.find(([c]) => c === "imoveis")?.[1]).toBe("1 imóvel na Viva");
-      expect(noEspelho.find(([c]) => c === "resposta")?.[1]).toBe("Novo na Viva");
-      // Sem estadia concluída: o estado zero honesto, nenhum número.
-      await expect(espelho.locator('[data-fato="estadias"]')).toHaveCount(0);
-      await expect(p.getByTestId("perfil-numeros-arranque")).toBeVisible();
+      const arranque = espelho.getByTestId("perfil-numeros-arranque");
+      await expect(arranque).toBeVisible({ timeout: 30_000 });
+      await expect(arranque).toHaveAttribute("data-modo", "proprietario");
+      await expect(espelho.getByTestId("perfil-numeros")).toHaveCount(0);
+      await expect(espelho.locator("[data-fato]")).toHaveCount(0);
+      await expect(espelho.getByTestId("perfil-fatos")).toHaveCount(0);
       // Os mesmos selos, cada um com a sua frase.
       await exigirSelosExplicados(espelho.getByTestId("perfil-publico-selos"), SELOS_TEO);
       await exigirSelosExplicados(pub.getByTestId("proprietario-pagina-selos"), SELOS_TEO);

@@ -23,9 +23,9 @@ export const ROTULO_ENVIAR_QUE_FALTA = "Enviar o documento que falta";
  * E1492 (decisão do Gerente, 14/12): a frase de volta para a tela 5, espelho da NOTA_DOCUMENTOS de lá. Aqui ficam os
  * documentos da conta e das casas; o estado das verificações da pessoa (o telefone e o e-mail incluídos) é da tela 5.
  */
-// E1492, revisto com o E1487 (a v3.1 do menu): a folha "As minhas verificações" mora na Minha moradia; o nome do grupo
+// E1492, revisto com o E1487 (a v3.1 do menu): a folha "Minhas verificações" mora na Minha moradia; o nome do grupo
 // vem da lista única.
-export const NOTA_VERIFICACOES = `O telefone, o e-mail e o estado de todas as suas verificações ficam em ${GRUPOS_DO_MENU.moradia} › As minhas verificações.`;
+export const NOTA_VERIFICACOES = `O telefone, o e-mail e o estado de todas as suas verificações ficam em ${GRUPOS_DO_MENU.moradia} › Minhas verificações.`;
 export const MSG_CASAS_FALHA = "Não foi possível ler os documentos das suas casas agora. Recarregue a página para tentar de novo.";
 
 export type TomLinha = "ok" | "atencao" | "neutro";
