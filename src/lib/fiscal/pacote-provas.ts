@@ -39,6 +39,7 @@ export async function gerarPacoteProvasRegistrado(d: DadosProvas, emitidoPor: st
         conteudoPacoteProvas(dados, {
           cabecalho: { numero: numeroExibido(numero, versao), emitidoEm: emitidoEmBrasilia(emitidoEm), conferir: linhaConferir(SITE_URL, codigo) },
           contrato,
+          emitidoEmIso: emitidoEm,
         }),
       ),
   });

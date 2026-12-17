@@ -65,7 +65,7 @@ import { FAIXA_TESTE, FAIXA_TESTE_VISITANTE, modoAnuncioTeste } from "@/lib/data
 const ID_FAIXA_TESTE = "faixa-anuncio-teste";
 import { barraFixaImovel } from "@/lib/barra-fixa-imovel";
 import { calcularTotalMensal, estadiaDoImovelEmDias } from "@/lib/precos";
-import { linhasDoTotalDaProposta, totalDaPagina } from "@/lib/cartao-modelo";
+import { linhasDoTotalDaProposta, valorETotalDoAnuncio } from "@/lib/cartao-modelo";
 import { abaixoDaEstadiaMinima, estadiaMinimaDias } from "@/lib/availability";
 import { quartosTexto, banheirosTexto } from "@/lib/anuncio/plural";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -908,7 +908,7 @@ export function PropertyDetail({
         key={property.id}
         haReal={haReal}
         // Superfície 4 (H16, decisão do Gerente de 07/12): a barra fica só com o preço e o botão — a data mora no cartão do preço.
-        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: totalDaPagina(property, meses, estadiaSelecao?.dias ?? null).texto, exemplo, candidatouSe })}
+        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: valorETotalDoAnuncio(property, meses, estadiaSelecao?.dias ?? null).valor.texto, exemplo, candidatouSe })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
         bloqueioMotivoId={ID_FAIXA_TESTE}

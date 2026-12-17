@@ -47,7 +47,7 @@ export function SecaoConfortoEntrada({
         <ul className="mt-2 space-y-1 text-sm">
           {lista.map((x) => (
             <li key={x.chave} data-testid={`conforto-entrada-${x.chave}`} data-confere={x.confere ? "1" : "0"} className="flex items-start gap-2">
-              <span className={x.confere ? "text-forest" : "text-red-700"}>{x.confere ? "Confere" : "Não confere"}</span>
+              <span className={x.confere ? "text-forest" : "text-red-700"}>{x.confere ? "Confere" : "Contesta"}</span>
               <span className="min-w-0 text-ink">
                 {rotuloItem(x.chave)}
                 {!x.confere && x.texto ? <span className="block break-words text-xs text-muted">{x.texto}</span> : null}
@@ -99,7 +99,7 @@ export function SecaoConfortoEntrada({
   return (
     <div className="mt-3 rounded-lg border border-line p-3" data-testid="conforto-entrada-form">
       <p className="text-sm font-semibold text-ink">Padrão mínimo</p>
-      <p className="mt-1 text-xs text-muted">Confira cada item. O que não confere vira pendência do proprietário, com prazo de 72 horas.</p>
+      <p className="mt-1 text-xs text-muted">Confira cada item. O que você contestar vira pendência do proprietário, com prazo de 72 horas.</p>
       <ul className="mt-3 space-y-3">
         {itens.map((i) => {
           const x = r[i.chave] ?? { confere: null, texto: "", foto: null };
@@ -114,7 +114,7 @@ export function SecaoConfortoEntrada({
                 </label>
                 <label className="flex min-h-11 items-center gap-2">
                   <input type="radio" name={`conforto-${i.chave}`} checked={x.confere === false} onChange={() => muda(i.chave, { confere: false })} data-testid={`conforto-nao-confere-${i.chave}`} />
-                  Não confere
+                  Contesta
                 </label>
               </div>
               {x.confere === false && (
@@ -124,8 +124,8 @@ export function SecaoConfortoEntrada({
                     onChange={(e) => muda(i.chave, { texto: e.target.value })}
                     maxLength={TEXTO_NAO_CONFERE_MAX}
                     rows={2}
-                    placeholder="O que não confere"
-                    aria-label={`O que não confere em ${i.rotulo}`}
+                    placeholder="Por que contesta"
+                    aria-label={`Por que contesta ${i.rotulo}`}
                     className="rounded-lg border border-line p-3 text-sm"
                     data-testid={`conforto-texto-${i.chave}`}
                   />

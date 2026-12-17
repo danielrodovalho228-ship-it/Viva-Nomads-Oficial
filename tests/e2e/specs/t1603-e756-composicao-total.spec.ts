@@ -15,7 +15,8 @@ const sem = (s: string) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 // mensal × N, sem as limpezas únicas); a conta fica N × o mês e as limpezas únicas vão numa linha à parte, fora do total.
 // Antes: "R$ 4.660 em 1 mês" = "1 × R$ 3.960 + limpeza de preparação R$ 450 + limpeza de saída R$ 250".
 const REFERENCIA = {
-  total: "Total por 1 mês (estadia mínima): R$ 3.960 aprox.",
+  // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+  total: "Valor por 1 mês: R$ 3.960 aprox.",
   conta: "1 × R$ 3.960",
   limpezas: "Limpezas de entrada e saída (uma vez): R$ 700",
   taxa: "Taxa da Viva para você R$ 0",
@@ -59,9 +60,10 @@ for (const c of CASOS) {
 // E899 (Daniel, 13/11): o cartão da busca ficou enxuto e NÃO abre mais as composições (antes: cartao-mes-composicao e
 // cartao-total-composicao no cartão). Elas são conferidas na PÁGINA do imóvel, pelas mesmas funções; a igualdade de números
 // cartão = página continua (aqui e no t1625).
-/** I3: "Total por 3 meses (estadia mínima): R$ 11.880 aprox." → { meses, valor }. */
+/** I3 (A20): "Valor por 3 meses: R$ 11.880 aprox." → { meses, valor }. */
 const totalI3 = (t: string) => {
-  const m = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(t);
+  // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+  const m = /^Valor por (\d+) (?:mês|meses): R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(t);
   if (!m) throw new Error(`total do cartão fora do formato: ${t}`);
   return { meses: Number(m[1]), valor: Number(m[2].replace(/\./g, "").replace(",", ".")) };
 };
@@ -93,7 +95,8 @@ for (const m of MES) {
     const precoMes = sem(await lateral.getByTestId("cartao-lateral-mes").innerText());
     const total = sem(await lateral.getByTestId("cartao-lateral-estadia").innerText());
     // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): a página diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
-    expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
+    // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+    expect(total).toMatch(/^Valor por \d+ (mês|meses): R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
     const { meses, valor } = totalI3(total);
     expect(valor, "total da página = total por mês × duração").toBe(reais(precoMes) * meses);
     // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a conta fica N × o mês; as limpezas únicas, à parte e fora do total.

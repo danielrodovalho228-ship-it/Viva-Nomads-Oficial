@@ -1,21 +1,24 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirGrupo, abrirMenu, itemAtualNoMenu } from "../fixtures/menu-unico";
-import { SECOES_CONTA } from "../../../src/lib/conta/secoes";
+import { SECOES_CONTA, SUBTELAS_CONTA, itemDaSecao, type SecaoConta } from "../../../src/lib/conta/secoes";
+import { TITULO_CONFIGURACOES } from "../../../src/lib/menu-unico/configuracoes";
+import { VALORES_DO_MOCKUP } from "../../../src/lib/menu-unico/casca-estilo";
 
 /*
   T2520 — cura da casca da Conta no computador (SEQ-1 a SEQ-11; MU-1, MU-4, MU-5; ordem do Gerente, 15/12).
   1. A 1280 e a 1024 px (e a 390), nenhuma tela da Conta tem o menu lateral "Conta"; a casca segue (o título é o H1).
   2. Um nome por destino: o título da tela 10, 11, 12 e 13 é o mesmo texto da folha do grupo Conta do menu único
      (ambos lidos de src/lib/conta/secoes.ts: Taxas e pagamentos, Notificações, Documentos e verificação, Dados fiscais).
-  3. O "ativo" é do menu: aberto, o menu único marca (aria-current="page", peso 600) o item da tela atual — as folhas
+  3. O "ativo" é do menu: aberto, o menu único marca (aria-current="page", #0B5136 a 800 — MU-7 alargado à casca, 16/12) o item da tela atual — as folhas
      da Conta, as Configurações e o cartão do Perfil; uma tela da Conta fora do menu não marca nada.
   4. Os endereços antigos (apelidos) continuam a abrir a tela certa.
   5. CC-2 e CC-2b (Pista 4): por forma, na página inteira (fora a faixa, o painel do menu e a barra de baixo) — nenhuma
      ligação para secções da Conta fora da casca, nem à esquerda da coluna da tela ou acima do título dentro dela.
   6. O menu aberto sem interativos aninhados.
-  7. CC-4: a 390 e 1280, a faixa de cima, o h1 e a folha do menu dizem o mesmo nome (CC-4b, Meus dados, pendente).
-  A fidelidade de 0,5% contra os mockups a 390 e 1280 é da matriz da Pista 4. Unitários: src/lib/conta/conta-sem-lateral.test.ts.
+  7. CC-4, CC-4b, CC-4c e SEQ-1 (seguimento, 16/12): a 390 e 1280, a faixa das telas da Conta leva o logótipo e nenhum
+     título; o h1, o voltar (sub-telas: a Privacidade) e a folha do menu dizem o nome de secoes.ts (Dados incluída).
+  A fidelidade de 0,5% contra os mockups a 390 e 1280: t2530 (seguimento da casca). Unitários: src/lib/conta/conta-sem-lateral.test.ts.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -154,10 +157,14 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
           await expect(folha).toHaveCount(1);
           // Um nome por destino: o texto da folha (sem o contador) é o título da tela.
           expect((await folha.innerText()).split("\n")[0].trim(), `tela ${f.tela}: menu × título`).toBe(f.nome);
-          // O atual: aria-current="page" só nesta folha, e a marca do mockup (peso 600).
+          // O atual: aria-current="page" só nesta folha, e a marca do mockup.
+          // Asserção alterada (seguimento da casca, MU-7 alargado à casca por decisão do Gerente, 16/12): a marca é o .on
+          // do mockup, #0B5136 a 800 (antes, peso 600 e o verde da casa). A mesma força: o peso calculado, exato, e agora
+          // também a cor, ambos de VALORES_DO_MOCKUP.
           await expect(folha).toHaveAttribute("aria-current", "page");
           await expect(p.getByTestId("mu-painel").locator('[aria-current="page"]')).toHaveCount(1);
-          await expect(folha).toHaveCSS("font-weight", "600");
+          await expect(folha).toHaveCSS("font-weight", VALORES_DO_MOCKUP.marcaDoAtual.peso);
+          await expect(folha).toHaveCSS("color", VALORES_DO_MOCKUP.marcaDoAtual.cor);
           await expect(grupo.locator(':scope [data-href]:not([aria-current="page"])').first()).toHaveCSS("font-weight", "500");
           await p.keyboard.press("Escape");
         });
@@ -218,25 +225,38 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
     }
     await p.context().close();
   });
-  // CC-4 (Pista 4, remordida 7740019278; ordem do Gerente): um nome por destino também na faixa de cima. A 390 (visível)
-  // e a 1280 (o mesmo texto, a faixa só o esconde), o título da faixa é o h1 da tela e, onde a tela tem folha no menu
-  // único, o texto dessa folha. CC-4b ("Dados" ou "Meus dados") pendente de decisão: /dashboard/conta/dados fica fora.
-  const TELAS_CC4: readonly { rota: string; nome: string; noMenu: boolean }[] = [
-    { rota: "/dashboard/conta/perfil", nome: "Perfil", noMenu: false },
-    { rota: "/dashboard/conta/papeis", nome: "Como você usa a Viva", noMenu: false },
-    { rota: "/dashboard/avaliacoes", nome: "Avaliações", noMenu: false },
-    { rota: "/dashboard/conta/privacidade", nome: "Privacidade", noMenu: false },
-    { rota: "/dashboard/conta/seguranca", nome: "Segurança e verificações", noMenu: false },
-    { rota: "/dashboard/notificacoes", nome: "Notificações", noMenu: true },
-    { rota: "/dashboard/conta/pagamentos", nome: "Pagamentos", noMenu: false },
-    { rota: "/dashboard/conta/ajuda", nome: "Ajuda", noMenu: false },
-    { rota: "/dashboard/conta/taxas-e-pagamentos", nome: "Taxas e pagamentos", noMenu: true },
-    { rota: "/dashboard/conta/documentos-e-verificacao", nome: "Documentos e verificação", noMenu: true },
-    { rota: "/dashboard/conta/dados-fiscais", nome: "Dados fiscais", noMenu: true },
-    { rota: "/dashboard/configuracoes", nome: "Configurações", noMenu: true },
+  // CC-4 (Pista 4, remordida 7740019278), CC-4b, CC-4c e SEQ-1 (seguimento da casca, coordenador 16/12; decisões do
+  // Gerente na mesma ronda). Asserção alterada: antes, a 390 o título da faixa (mu-titulo) era o nome da tela, e Dados
+  // ficava de fora (CC-4b pendente). Agora, como no mockup aprovado, a faixa das telas da Conta (e das próprias do menu)
+  // leva o logótipo e NENHUM título, a 390 e a 1280; o nome mora na cabeça da tela (o voltar e o h1), lido da mesma fonte
+  // (secoes.ts: secções e sub-telas), e é o texto da folha do menu onde há folha. A mesma força: igualdade exata do nome,
+  // agora contra a fonte importada, em mais telas (Dados e as duas sub-telas de Privacidade, com o voltar a Privacidade).
+  const nome = (id: SecaoConta) => itemDaSecao(id).rotulo;
+  const TELAS_CC4: readonly { rota: string; nome: string; noMenu: boolean; voltar?: { rotulo: string; href: string } }[] = [
+    { rota: "/dashboard/conta/perfil", nome: nome("perfil"), noMenu: false },
+    { rota: "/dashboard/conta/papeis", nome: nome("papeis"), noMenu: false },
+    { rota: "/dashboard/avaliacoes", nome: nome("avaliacoes"), noMenu: false },
+    { rota: "/dashboard/conta/dados", nome: nome("dados"), noMenu: false },
+    { rota: "/dashboard/conta/privacidade", nome: nome("privacidade"), noMenu: false },
+    { rota: "/dashboard/conta/seguranca", nome: nome("seguranca"), noMenu: false },
+    { rota: "/dashboard/notificacoes", nome: nome("notificacoes"), noMenu: true },
+    { rota: "/dashboard/conta/pagamentos", nome: nome("pagamentos"), noMenu: false },
+    { rota: "/dashboard/conta/ajuda", nome: nome("ajuda"), noMenu: false },
+    { rota: "/dashboard/conta/taxas-e-pagamentos", nome: nome("taxas-e-pagamentos"), noMenu: true },
+    { rota: "/dashboard/conta/documentos-e-verificacao", nome: nome("documentos-e-verificacao"), noMenu: true },
+    { rota: "/dashboard/conta/dados-fiscais", nome: nome("dados-fiscais"), noMenu: true },
+    { rota: "/dashboard/configuracoes", nome: TITULO_CONFIGURACOES, noMenu: true },
+    ...SUBTELAS_CONTA.map((s) => ({ rota: s.href, nome: s.rotulo, noMenu: false, voltar: { rotulo: nome(s.mae), href: itemDaSecao(s.mae).href } })),
   ];
+  test("os nomes medidos são os decididos (CC-4b \"Dados\"; CC-4c \"Sair da Viva\" e \"Apagar minha conta\", mãe Privacidade)", () => {
+    expect(nome("dados")).toBe("Dados");
+    expect(SUBTELAS_CONTA.map((s) => [s.href, s.rotulo, s.mae])).toEqual([
+      ["/dashboard/conta/excluir", "Sair da Viva", "privacidade"],
+      ["/dashboard/conta/apagar", "Apagar minha conta", "privacidade"],
+    ]);
+  });
   for (const largura of [390, 1280] as const) {
-    test(`${largura} px: CC-4 — a faixa, o título da tela e a folha do menu dizem o mesmo nome`, async ({ browser }) => {
+    test(`${largura} px: CC-4, CC-4b, CC-4c e SEQ-1 — a faixa com o logótipo e sem título; o h1, o voltar e a folha do menu dizem o nome da fonte`, async ({ browser }) => {
       const p = await entrar(browser, dono.email, senha);
       await naLargura(p, largura);
       for (const t of TELAS_CC4) {
@@ -244,9 +264,14 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
           await p.goto(t.rota, { waitUntil: "domcontentloaded" });
           const h1 = p.locator("h1:visible");
           await expect(h1, `${t.rota}: o h1`).toHaveText([t.nome], { timeout: 30_000 });
-          const faixa = p.getByTestId("mu-titulo");
-          if (largura === 390) await expect(faixa, `${t.rota}: a faixa à vista`).toBeVisible();
-          await expect(faixa, `${t.rota}: a faixa`).toHaveText(t.nome);
+          await expect(p.getByTestId("mu-titulo"), `${t.rota}: a faixa sem título`).toHaveCount(0);
+          await expect(p.getByTestId("mu-faixa").getByTestId("mu-logo"), `${t.rota}: o logótipo na faixa`).toBeVisible();
+          await expect(p.getByTestId("conta-menu-lateral"), `${t.rota}: sem a barra lateral`).toHaveCount(0);
+          if (t.voltar) {
+            const voltar = p.getByTestId("voltar-lista");
+            await expect(voltar, `${t.rota}: o voltar à secção mãe`).toHaveText(`← ${t.voltar.rotulo}`);
+            await expect(voltar).toHaveAttribute("href", t.voltar.href);
+          }
           if (t.noMenu) {
             await abrirMenu(p);
             const grupo = await abrirGrupo(p, "conta");
@@ -260,4 +285,19 @@ test.describe("T2520 — Conta sem menu lateral; o nome de secoes.ts; o atual ma
       await p.context().close();
     });
   }
+  // As duas sub-telas de Privacidade voltam a Privacidade, pelo voltar delas (o clique leva lá).
+  test("390 px: CC-4c — o voltar das duas sub-telas de Privacidade leva a Privacidade", async ({ browser }) => {
+    const p = await entrar(browser, dono.email, senha);
+    await naLargura(p, 390);
+    for (const s of SUBTELAS_CONTA) {
+      await test.step(s.href, async () => {
+        await p.goto(s.href, { waitUntil: "domcontentloaded" });
+        await expect(p.locator("h1:visible")).toHaveText([s.rotulo], { timeout: 30_000 });
+        await p.getByTestId("voltar-lista").click();
+        await expect.poll(() => new URL(p.url()).pathname, { timeout: 30_000 }).toBe(itemDaSecao(s.mae).href);
+        await expect(p.locator("h1:visible")).toHaveText([nome(s.mae)], { timeout: 30_000 });
+      });
+    }
+    await p.context().close();
+  });
 });

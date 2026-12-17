@@ -12,6 +12,16 @@ import { useEffect, useState } from "react";
 /** A faixa de cima da tela (px) que conta como "lendo agora": abaixo do cabeçalho fixo e do scroll-mt das seções. */
 const LIMITE_TOPO = 120;
 
+/**
+ * t776 (lab de 16/12, grupo C): a seção do #âncora. O roteador do Next guarda o #âncora com que a página abriu e empilha
+ * o da aba tocada (/dashboard/parceiro#ganhos e um toque em Agenda dá "#ganhos#agenda"): vale a ÚLTIMA âncora. Fora da
+ * lista: null.
+ */
+export function secaoDoHash(hash: string, ids: readonly string[]): string | null {
+  const ultima = hash.split("#").filter(Boolean).pop() ?? "";
+  return ids.includes(ultima) ? ultima : null;
+}
+
 export function secaoVisivel(
   ids: readonly string[],
   hash: string,
@@ -19,16 +29,16 @@ export function secaoVisivel(
   win: Pick<Window, "innerHeight" | "scrollY"> & { docAltura: number } = { innerHeight: window.innerHeight, scrollY: window.scrollY, docAltura: document.documentElement.scrollHeight },
   preferida: string | null = null,
 ): string | null {
-  const daUrl = hash.replace(/^#/, "");
+  const daUrl = secaoDoHash(hash, ids);
   const els = ids.map((id) => doc.getElementById(id)).filter((e): e is HTMLElement => !!e);
-  if (!els.length) return ids.includes(daUrl) ? daUrl : (ids[0] ?? null);
+  if (!els.length) return daUrl ?? ids[0] ?? null;
   if (preferida) {
     const el = els.find((e) => e.id === preferida);
     const r = el?.getBoundingClientRect();
     if (r && r.top < win.innerHeight && r.bottom > 0) return preferida;
   }
   // Página que não rola (tudo cabe na tela): vale o #âncora clicado; sem ele, a 1ª seção.
-  if (win.docAltura <= win.innerHeight + 2) return ids.includes(daUrl) ? daUrl : els[0].id;
+  if (win.docAltura <= win.innerHeight + 2) return daUrl ?? els[0].id;
   // A 1ª seção que ainda ocupa a faixa de cima da tela (abaixo do cabeçalho fixo). Seções curtas (lista vazia) não
   // "empurram" a vizinha de baixo para a aba acesa (t776 no lab: rolar até Pedidos acendia Agenda).
   const naFaixa = els.find((el) => el.getBoundingClientRect().bottom > LIMITE_TOPO);
@@ -76,10 +86,7 @@ export function useSecaoAncora(rota: string, ids: readonly string[], pathname: s
   useEffect(() => {
     if (pathname !== rota || !chave) return;
     const lista = chave.split(",");
-    const daUrl = () => {
-      const h = window.location.hash.replace(/^#/, "");
-      return lista.includes(h) ? h : null;
-    };
+    const daUrl = () => secaoDoHash(window.location.hash, lista);
     // A seção pedida (#âncora ao abrir, hashchange ou aba clicada) vale até a pessoa rolar por conta própria.
     // O conteúdo chega depois da rolagem do navegador até o #âncora e empurra a seção para baixo: quando ela aparece,
     // rola até ela uma vez. E1018: o pedido é da rota, não desta instância (ver abrirPedido).
@@ -123,7 +130,8 @@ export function useSecaoAncora(rota: string, ids: readonly string[], pathname: s
     medir();
     const obs = new MutationObserver(medir);
     obs.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("scroll", medir, { passive: true });
+    // t776 (grupo C): a 1280 quem rola é o <main> do painel, não a janela; na captura, a rolagem de qualquer caixa conta.
+    document.addEventListener("scroll", medir, { capture: true, passive: true });
     window.addEventListener("resize", medir);
     window.addEventListener("hashchange", aoMudarHash);
     document.addEventListener("click", aoClicar, true);
@@ -132,7 +140,7 @@ export function useSecaoAncora(rota: string, ids: readonly string[], pathname: s
     return () => {
       cancelAnimationFrame(quadro);
       obs.disconnect();
-      window.removeEventListener("scroll", medir);
+      document.removeEventListener("scroll", medir, { capture: true });
       window.removeEventListener("resize", medir);
       window.removeEventListener("hashchange", aoMudarHash);
       document.removeEventListener("click", aoClicar, true);

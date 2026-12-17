@@ -13,7 +13,8 @@ import { itemDaSecao } from "./secoes.ts";
 export const HREF_DADOS_FISCAIS = itemDaSecao("dados-fiscais").href;
 export const TITULO_DADOS_FISCAIS = itemDaSecao("dados-fiscais").rotulo;
 export const HREF_EDITAR_DADOS_FISCAIS = LINK_DOCUMENTO;
-export const ROTULO_EDITAR_DADOS_FISCAIS = "Editar em Meus dados";
+/** CC-4b: a referência ao destino diz o nome dele em secoes.ts ("Dados"), o mesmo do título da tela. */
+export const ROTULO_EDITAR_DADOS_FISCAIS = `Editar em ${itemDaSecao("dados").rotulo}`;
 export const LEGENDA_DADOS_FISCAIS = "Os dados que saem no recibo de locação de cada pagamento.";
 export const MSG_DADOS_FISCAIS_FALHA = "Não foi possível ler os seus dados agora. Recarregue a página para tentar de novo.";
 

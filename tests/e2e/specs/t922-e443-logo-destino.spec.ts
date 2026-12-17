@@ -16,6 +16,8 @@ const contas = {
 };
 const ids: string[] = [];
 const PAGINAS = ["/dashboard", "/dashboard/mensagens", "/dashboard/conta", "/dashboard/notificacoes"];
+// SEQ-1 (lib/menu-unico/faixa-com-logo.ts): a Conta e a tela 11 (Notificações) têm cabeça própria e logo na faixa a 390.
+const COM_LOGO_NO_CELULAR = new Set(["/dashboard/conta", "/dashboard/notificacoes"]);
 
 test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -43,7 +45,11 @@ test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
           await p.goto(rota, { waitUntil: "domcontentloaded" });
           await expect(faixa(p), `${rota}: a faixa`).toBeVisible({ timeout: 30_000 });
           const logo = faixa(p).locator("a[data-logo]");
-          if (w === 390) {
+          // Asserção alterada (SEQ-1, seguimento da casca, decisão de 16/12 — mockups menu-destinos-celular.html e
+          // menus-laterais-celular.html): a 390, a faixa das telas da Conta e das telas do menu com cabeça própria leva o
+          // logo (que sai para a página inicial); nas outras continua sem logo. A mesma força: logo ausente onde o mockup
+          // não o desenha, e presente e a apontar para "/" onde o desenha.
+          if (w === 390 && !COM_LOGO_NO_CELULAR.has(rota)) {
             await expect(logo, `${rota}: sem logo na faixa do celular`).toBeHidden();
             continue;
           }

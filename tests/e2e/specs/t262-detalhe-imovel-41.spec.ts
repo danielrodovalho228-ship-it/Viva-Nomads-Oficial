@@ -135,7 +135,8 @@ for (const largura of LARGURAS) {
       const num = (t: string) => Number(t.replace(/[^\d,]/g, "").replace(",", "."));
       // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página e da barra é o "Total por N meses" do cartão
       // (mensal × N, sem as limpezas únicas, que vão numa linha à parte). Antes: "R$ Y em 1 mês" com os pagamentos únicos somados.
-      const TOTAL_1_MES = /Total por 1 mês \(estadia mínima\): R\$\s?[\d.]+(,\d{2})?/;
+      // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+      const TOTAL_1_MES = /Valor por 1 mês: R\$\s?[\d.]+(,\d{2})?/;
       const valorDoTotal = (t: string) => num(t.slice(t.indexOf(": ") + 2));
       if (largura === 390) {
         const barra = page.getByTestId("barra-fixa-imovel");

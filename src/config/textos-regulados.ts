@@ -36,8 +36,19 @@ export const SELO_PERFIL_VERIFICADO = "Perfil verificado";
  * todos é que o cartão do proprietário mostra as verificações REAIS dele (selosReais + Dono verificado).
  * E o documento do imóvel: o servidor só publica com a qualificação aprovada.
  */
-export const SELO_VERIFICACOES_ANUNCIANTE = "Verificações do anunciante à vista em cada anúncio";
+/**
+ * A15 (auditoria pública 03, 16/12; texto fechado pelo coordenador): a frase "Verificações do anunciante à vista em cada
+ * anúncio" sai da página principal. Fica a regra que vale para todo anúncio publicado: o servidor só põe no ar com o
+ * documento do imóvel aprovado (0397).
+ */
+export const SELO_DOCUMENTO_CONFERIDO_PELA_VIVA = "O documento de cada imóvel é conferido pela Viva antes de o anúncio ir ao ar.";
 export const SELO_DOCUMENTO_IMOVEL = "Documento do imóvel conferido antes de publicar";
+/**
+ * A23 (auditoria pública 03, 16/12; texto fechado pelo coordenador): a verdade de hoje sobre a garantia, na seção 5 dos
+ * Termos. Não muda nenhuma obrigação; revisão jurídica pedida (pauta da Dra. Beatriz, item 80).
+ */
+export const GARANTIA_DISPONIVEL_HOJE =
+  "Por enquanto, a garantia disponível na Viva é a caução. O seguro-fiança passa a estar disponível quando a cotação com parceiros estiver ativa.";
 /** E785: a frase da negociação na plataforma. */
 export const FRASE_NEGOCIACAO_NA_PLATAFORMA = `Negociação na plataforma, pelo chat da Viva; ${CONTATO_NUNCA_TROCADO}.`;
 
