@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { barraDoPapel, esperarInicioDoPapel, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { barraDoPapel, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 // Regressão dos merges #1472–#1479 (Pista C, 29/10): a suíte completa estoura o tempo antes de chegar aqui; roda no portão do PR.
 /*
@@ -27,15 +27,10 @@ const NO_DOM: Record<Papel, string> = { morador: "morador", dono: "proprietario"
  * o da barra de baixo (data-papel, no DOM em todas as larguras); a troca é pelo menu (≡ → Conta → Como você usa a Viva).
  */
 async function esperarPapel(p: Page, papel: Papel) {
-  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o papel em uso vê-se no Início que abre; as
-  // abas de trabalho são as da CONTA e ficam as do proprietário nos dois formatos (as duas contas têm imóvel: anúncio ou
-  // rascunho). Antes: a barra de baixo levava o papel em uso (data-papel "morador" ou "proprietario").
-  await esperarInicioDoPapel(p, NO_DOM[papel] as "morador" | "proprietario");
-  await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
+  await expect(barraDoPapel(p)).toHaveAttribute("data-papel", NO_DOM[papel], { timeout: 30_000 });
   // Continua no papel novo (a leitura do perfil e a guarda chegam depois do recarregamento).
   await p.waitForTimeout(2_500);
-  await esperarInicioDoPapel(p, NO_DOM[papel] as "morador" | "proprietario");
-  await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario");
+  await expect(barraDoPapel(p)).toHaveAttribute("data-papel", NO_DOM[papel]);
 }
 
 /** UM clique no "Usar este" da Conta (aberta pelo menu). */

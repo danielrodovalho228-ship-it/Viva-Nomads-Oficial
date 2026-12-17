@@ -108,7 +108,7 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
         // (/dashboard/fale-com-a-viva); Configurações é a tela 17, sem troca de papel; a troca de modo mora na "Visão geral"
         // de cada grupo de ferramentas — provadas aqui, e a tela 17 provada aberta.
         // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): "Fale com a Viva" mora na Ajuda; as Visões gerais com ?modo= saíram —
-        // no topo, o Início único (a troca de modo é o interruptor do Início).
+        // no topo, o Início único (a troca de modo é o seletor do menu, E1487 variante A).
         await abrirGrupo(page, "ajuda");
         await expect(painelDoMenu(page).locator('[data-href="/dashboard/fale-com-a-viva"]')).toBeVisible();
         await expect(destinoDoMenu(page, INICIO.href)).toHaveText(/Início/);

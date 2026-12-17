@@ -54,9 +54,12 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     const grupos = await painel.getByTestId("mu-lista").locator('[data-testid^="mu-grupo-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
     // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): os grupos da v3.1 na ordem da lista única — Minha moradia, Meus imóveis,
     // Contratos e dinheiro —; o que é de morador continua dentro de Minha moradia, FECHADO ao abrir o menu.
-    expect(grupos.slice(0, 3)).toEqual(["mu-grupo-moradia", "mu-grupo-imoveis", "mu-grupo-dinheiro"]);
-    await expect(painel.getByTestId("mu-grupo-moradia")).toHaveAttribute("aria-expanded", "false");
-    await expect(painel.getByTestId("mu-filhos-moradia")).toHaveCount(0);
+    // ASSERÇÃO ALTERADA (E1487, emenda variante A, Daniel 15/12): no modo do dono, o menu mostra os grupos dele e os
+    // comuns — Minha moradia nem aparece (é do modo morador, a um toque no seletor). Antes: Minha moradia, Meus imóveis e
+    // Contratos e dinheiro, com Minha moradia fechada.
+    expect(grupos.slice(0, 3)).toEqual(["mu-grupo-imoveis", "mu-grupo-dinheiro", "mu-grupo-mensagens-ferramentas"]);
+    await expect(painel.getByTestId("mu-grupo-moradia")).toHaveCount(0);
+    await expect(painel.getByTestId("mu-seletor-proprietario")).toHaveAttribute("aria-checked", "true");
     await page.screenshot({ path: `${SAIDA}/t459-menu-1280.png` });
     await page.keyboard.press("Escape");
     await expect(painel).toBeHidden();

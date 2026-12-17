@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { inflateSync } from "node:zlib";
+import { depoisDoCorteV1 } from "../../../src/lib/fiscal/corte-v1";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -54,10 +55,13 @@ function textoDoPdf(buf: Buffer): string {
 }
 
 /** A secção PAGAMENTOS do pacote (entre "PAGAMENTOS" e a secção seguinte). */
-function secaoPagamentos(texto: string): string {
+// Asserção alterada (V1-documentos, 16/12): a secção seguinte à PAGAMENTOS chama-se "CONFERÊNCIAS" no pacote emitido
+// antes da data de corte e "VISTORIAS" no emitido depois (CORTE_V1_DOCUMENTOS). A rota emite o pacote no momento do
+// pedido, por isso o nome esperado sai do relógio à volta do pedido; o outro nome não pode aparecer.
+function secaoPagamentos(texto: string, fimEsperado: string): string {
   const i = texto.indexOf("PAGAMENTOS");
   if (i < 0) return "";
-  const fim = texto.indexOf("CONFERÊNCIAS", i);
+  const fim = texto.indexOf(fimEsperado, i);
   return texto.slice(i, fim > i ? fim : undefined);
 }
 
@@ -137,9 +141,17 @@ test.describe("T2211 — E1074: o pacote de provas nomeia os recibos pelo númer
     const comprovante = docs!.find((x) => x.tipo === "comprovante_caucao")!.numero as string;
     for (const quem of [dono, mor]) {
       const p = await abrir(browser, quem.email);
+      const pedidoEm = new Date();
       const r = await p.request.get(`/api/contrato/${ids.contrato}/provas`);
+      const respostaEm = new Date();
       expect(r.status(), `${quem.nome}: a rota devolve o pacote`).toBe(200);
-      const secao = secaoPagamentos(textoDoPdf(await r.body()));
+      const texto = textoDoPdf(await r.body());
+      if (depoisDoCorteV1(pedidoEm) === depoisDoCorteV1(respostaEm)) {
+        const [certo, errado] = depoisDoCorteV1(pedidoEm) ? ["VISTORIAS", "CONFERÊNCIAS"] : ["CONFERÊNCIAS", "VISTORIAS"];
+        expect(texto, `${quem.nome}: V1-documentos — emitido ${certo === "VISTORIAS" ? "depois" : "antes"} do corte, a secção diz ${certo}`).toContain(certo);
+        expect(texto, `${quem.nome}: V1-documentos — e nunca ${errado}`).not.toContain(errado);
+      }
+      const secao = secaoPagamentos(texto, depoisDoCorteV1(respostaEm) ? "VISTORIAS" : "CONFERÊNCIAS");
       expect(secao, `${quem.nome}: o pacote tem a secção PAGAMENTOS`).toContain("PAGAMENTOS");
       expect.soft(secao, `${quem.nome}: E1074 — o recibo do aluguel aparece pelo número (${recibo})`).toContain(recibo);
       expect.soft(secao, `${quem.nome}: E1074 — o comprovante da caução aparece pelo número (${comprovante})`).toContain(comprovante);

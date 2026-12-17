@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Viva Nomads — Troca de modo: Morador e Proprietário (mockup)</title><style>
+:root{--teal:#0e7c86;--deep:#0a5c63;--dark:#0b5136;--ink:#17323f;--mut:#5d7280;--line:#dce5e2;--soft:#eef4f2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:#e9efed;color:var(--ink);padding:26px 14px 60px}
+h1.page{font-size:24px;color:var(--deep);max-width:1180px;margin:0 auto 4px}
+p.sub{max-width:1180px;margin:0 auto 8px;color:var(--mut);font-size:13.5px;line-height:1.55}
+.cols{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;max-width:1180px;margin:14px auto 0}
+.col{width:390px;flex:none}
+.cap{font-size:13px;color:var(--deep);font-weight:700;margin:0 2px 8px}
+.cap span{display:block;color:var(--mut);font-weight:400;margin-top:2px;line-height:1.45}
+.phone{width:390px;height:844px;background:#f7f9f8;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(10,40,50,.18);border:1px solid #cfe0da;position:relative}
+.sb{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;padding:12px 18px 2px;color:var(--ink)}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 16px 8px}
+.logo{display:flex;align-items:center;gap:7px}
+.mark{width:27px;height:27px;border-radius:8px;background:var(--dark);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.wm{font-weight:800;font-size:16.5px;color:var(--ink)}
+.hd .sp{flex:1}
+.bell{position:relative;width:34px;height:34px;border:1.5px solid #d8e2de;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff}
+.bell i{position:absolute;top:-4px;right:-5px;background:#c2410c;color:#fff;font-size:9.5px;font-weight:800;border-radius:999px;padding:1px 5px;font-style:normal}
+.av{width:34px;height:34px;border-radius:50%;background:#0e7c86;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px}
+.ham{width:38px;height:38px;border-radius:10px;background:var(--dark);display:flex;align-items:center;justify-content:center}
+.bd{flex:1;overflow:hidden;padding:6px 16px 12px;position:relative}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px}
+.card h3{font-size:14.5px;margin-bottom:4px}
+.card p{font-size:12.8px;color:var(--mut);line-height:1.5}
+.btn{display:block;text-align:center;background:var(--dark);color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:13px}
+.tabs{display:flex;background:#fff;border-top:1px solid var(--line);position:relative;z-index:5}
+.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:10.5px;color:var(--mut);text-decoration:none;position:relative}
+.tabs a svg{width:21px;height:21px}
+.tabs a.on{color:var(--dark);font-weight:700}
+.tabstack{position:relative;height:14px;width:100%;text-align:center}
+.tabstack span{position:absolute;left:0;right:0;top:0}
+/* ---------- painel do menu ---------- */
+.scrim{position:absolute;inset:0;background:rgba(15,35,42,.42);z-index:8}
+.panel{position:absolute;top:0;right:0;bottom:0;width:322px;background:#fff;z-index:9;box-shadow:-12px 0 32px rgba(10,40,50,.22);display:flex;flex-direction:column;padding:16px 16px 12px;overflow:hidden}
+.phead{display:flex;align-items:center;gap:11px;padding:2px 2px 12px;border-bottom:1px solid #edf2f0}
+.phead .av{width:44px;height:44px;font-size:15px}
+.phead b{font-size:15.5px;display:block}
+.phead span{font-size:12.3px;color:var(--mut)}
+.phead .x{margin-left:auto;color:var(--mut);font-size:19px;line-height:1;padding:4px}
+/* ---------- a troca de modo ---------- */
+.modo{margin:14px 0 4px;border:1.5px dashed #7ba7ad;border-radius:16px;padding:10px 10px 11px;position:relative;background:#fbfdfc}
+.modo .tag{position:absolute;top:-9px;right:12px;background:var(--deep);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.6px;border-radius:999px;padding:2px 8px}
+.modo .lbl{font-size:11px;font-weight:800;letter-spacing:.8px;color:var(--mut);margin:0 2px 8px}
+.seg{position:relative;display:flex;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px;height:46px}
+.seg .thumb{position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:36px;background:var(--dark);border-radius:999px;box-shadow:0 3px 8px rgba(11,81,54,.35)}
+.seg button{flex:1;border:none;background:none;position:relative;z-index:2;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.seg button svg{width:16px;height:16px}
+.modo .hint{font-size:11.8px;color:var(--mut);line-height:1.45;margin:8px 2px 0}
+/* ---------- grupos do menu ---------- */
+.mwrap{position:relative;flex:1;margin-top:6px}
+.mlist{position:absolute;inset:0;overflow:hidden}
+.grp{padding:10px 2px 2px}
+.grp .gt{font-size:11px;font-weight:800;letter-spacing:.8px;color:var(--mut);margin-bottom:2px}
+.mi{display:flex;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px solid #f0f4f2;font-size:14px;font-weight:600}
+.mi:last-child{border-bottom:none}
+.mi svg{width:19px;height:19px;flex:none}
+.mi .bdg{margin-left:auto;background:#c2410c;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 6px}
+.mi .val{margin-left:auto;font-size:12.5px;color:var(--deep);font-weight:800}
+.mfoot{border-top:1px solid #edf2f0;padding-top:10px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
+body.still{padding:0;background:#fff}
+body.still h1.page,body.still p.sub,body.still .cap{display:none}
+body.still .cols{margin:0;max-width:none}
+body.still .phone{border-radius:0;box-shadow:none;border:none}
+</style></head><body>
+<h1 class="page">Troca de modo — Morador e Proprietário</h1>
+<p class="sub">Proposta para avaliação do Daniel, 15/12/2026. Um seletor no topo do menu, logo abaixo do perfil: a pessoa toca em Morador ou Proprietário e a Viva inteira troca junto — abas de baixo, grupos do menu e a tela inicial. É o padrão do Airbnb ("mudar para anfitrião"), desenhado na identidade da Viva. O seletor está marcado com o contorno tracejado e a etiqueta NOVO, como combinámos nos mockups. Nomes e valores são dados de exemplo. A terceira tela é a animação: toca no seletor e a troca acontece; é dela que sai o vídeo.</p>
+<div class="cols" id="cols"></div>
+<script>
+const I = {
+  casa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+  chave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5 20 3"/><path d="M16.5 6.5 19 9"/></svg>',
+  busca:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
+  pedido:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>',
+  msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  estadia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>',
+  anuncio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"/><path d="M15 9h4a1 1 0 0 1 1 1v11"/><path d="M2 21h20"/><path d="M8 8h3M8 12h3M8 16h3"/></svg>',
+  pessoas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6"/><path d="M17.5 15.4c1.7.7 2.7 2.2 3 4.6"/></svg>',
+  contrato:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="m9.5 17.5 2 2 3.5-4"/></svg>',
+  recibo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-2-1.5L14 22l-2-1.5L10 22l-2-1.5L6 22z"/><path d="M9 8h6M9 12h6"/></svg>',
+  sino:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#17323f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  ham:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  coracao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 3.7-3.5 6.9-8.5 10.9z"/></svg>',
+  ajuda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 0 1 12 7.5c1.4 0 2.5 1 2.5 2.3 0 1.7-2.4 2-2.4 3.7"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg>',
+  engr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg>'
+};
+const ic = (n,c)=>`<span style="display:inline-flex;color:${c||'#0a5c63'}">${I[n]}</span>`;
+function headerHTML(){
+  return `<div class="sb"><span>9:41</span><span>5G&nbsp;&nbsp;▰▰▰</span></div>
+  <div class="hd"><span class="logo"><span class="mark">N</span><span class="wm">VivaNomads</span></span><span class="sp"></span>
+  <span class="bell">${I.sino}<i>3</i></span><span class="av">PM</span><span class="ham">${I.ham}</span></div>`;
+}
+function homeMorador(){
+  return `<div style="padding:4px 2px">
+    <div style="font-size:19px;font-weight:800;line-height:1.25;margin:6px 0 4px">Onde você quer morar?</div>
+    <p style="font-size:12.8px;color:var(--mut);margin-bottom:12px">Imóveis mobiliados de 1 a 6 meses, prontos para entrar.</p>
+    <div class="card" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><span style="color:var(--deep);display:inline-flex">${I.busca}</span><span style="font-size:13.5px;color:var(--mut)">Buscar por cidade ou bairro</span></div>
+    <div class="card"><h3>Sua estadia atual</h3><p>Residencial Aurora, Uberlândia · até 28 de fevereiro</p></div>
+    <div class="card"><h3>Pedidos em andamento</h3><p>2 pedidos esperando resposta dos proprietários.</p></div>
+  </div>`;
+}
+function homeProp(){
+  return `<div style="padding:4px 2px">
+    <div style="font-size:19px;font-weight:800;line-height:1.25;margin:6px 0 4px">Seus imóveis hoje</div>
+    <p style="font-size:12.8px;color:var(--mut);margin-bottom:12px">4 imóveis ativos · 2 interessados novos</p>
+    <div class="card" style="background:var(--dark);border-color:var(--dark)"><p style="color:#bfe3cd;font-size:12px;font-weight:700">A RECEBER NESTE MÊS</p><div style="color:#fff;font-size:24px;font-weight:800;margin:2px 0">R$ 8.450</div><p style="color:#d7ecdd">Próximo repasse em 5 dias úteis.</p></div>
+    <div class="card"><h3>Interessados novos</h3><p>2 pessoas pediram seus imóveis nesta semana.</p></div>
+    <div class="card"><h3>Calendário</h3><p>Uma saída no dia 20 e uma entrada no dia 22.</p></div>
+  </div>`;
+}
+function menuMorador(){
+  return `<div class="grp"><div class="gt">MINHA MORADIA</div>
+    <div class="mi">${ic('estadia')}Minha estadia</div>
+    <div class="mi">${ic('pedido')}Meus pedidos<span class="bdg">2</span></div>
+    <div class="mi">${ic('recibo')}Recibos e pagamentos</div>
+    <div class="mi">${ic('coracao')}Favoritos e buscas salvas</div></div>
+  <div class="grp"><div class="gt">CONTA</div>
+    <div class="mi">${ic('engr')}Perfil e dados</div>
+    <div class="mi">${ic('msg')}Mensagens<span class="bdg">3</span></div>
+    <div class="mi">${ic('ajuda')}Ajuda e suporte</div></div>`;
+}
+function menuProp(){
+  return `<div class="grp"><div class="gt">MEUS IMÓVEIS</div>
+    <div class="mi">${ic('anuncio')}Meus anúncios<span class="val">4 ativos</span></div>
+    <div class="mi">${ic('pessoas')}Interessados<span class="bdg">2</span></div>
+    <div class="mi">${ic('cal')}Calendário</div>
+    <div class="mi">${ic('chave')}Vistorias</div></div>
+  <div class="grp"><div class="gt">CONTRATOS E DINHEIRO</div>
+    <div class="mi">${ic('contrato')}Contratos</div>
+    <div class="mi">${ic('recibo')}Recebimentos e taxas</div>
+    <div class="mi">${ic('msg')}Mensagens<span class="bdg">3</span></div>
+    <div class="mi">${ic('ajuda')}Ajuda e suporte</div></div>`;
+}
+function panelHTML(id){
+  return `<div class="scrim"></div><div class="panel">
+    <div class="phead"><span class="av">PM</span><span><b>Paulo Mendes</b><span>Ver perfil</span></span><span class="x">✕</span></div>
+    <div class="modo"><span class="tag">NOVO</span><div class="lbl">VOCÊ ESTÁ COMO</div>
+      <div class="seg"><div class="thumb" id="${id}-thumb"></div>
+      <button id="${id}-bM">${I.casa}Morador</button><button id="${id}-bP">${I.chave}Proprietário</button></div>
+      <p class="hint" id="${id}-hint"></p></div>
+    <div class="mwrap"><div class="mlist" id="${id}-listM">${menuMorador()}</div><div class="mlist" id="${id}-listP">${menuProp()}</div></div>
+    <div class="mfoot"><span>Conta</span><span>Sair</span></div>
+  </div>`;
+}
+function tabsHTML(id){
+  const pair=(a,b,icon,on)=>`<a class="${on?'on':''}">${icon}<span class="tabstack"><span id="${id}-t${a}">${a}</span><span id="${id}-t${b}">${b}</span></span></a>`;
+  return `<div class="tabs">
+    <a class="on">${I.casa}<span class="tabstack"><span>Início</span></span></a>
+    ${pair('Buscar','Anúncios',I.busca,false)}
+    ${pair('Pedidos','Interessados',I.pedido,false)}
+    <a>${I.msg}<span class="tabstack"><span>Mensagens</span></span></a>
+    ${pair('Estadia','Contratos',I.estadia,false)}
+  </div>`;
+}
+function phoneHTML(id){
+  return `<div class="phone" id="${id}">${headerHTML()}
+    <div class="bd"><div id="${id}-homeM">${homeMorador()}</div><div id="${id}-homeP">${homeProp()}</div></div>
+    ${panelHTML(id)}${tabsHTML(id)}</div>`;
+}
+function setState(id,m){
+  const th=document.getElementById(id+'-thumb');
+  th.style.transform=`translateX(${m*100}%)`;
+  const bM=document.getElementById(id+'-bM'), bP=document.getElementById(id+'-bP');
+  bM.style.color = m<.5 ? '#fff' : 'var(--mut)';
+  bP.style.color = m>=.5 ? '#fff' : 'var(--mut)';
+  const lM=document.getElementById(id+'-listM'), lP=document.getElementById(id+'-listP');
+  lM.style.opacity=1-m; lM.style.transform=`translateX(${-14*m}px)`;
+  lP.style.opacity=m; lP.style.transform=`translateX(${14*(1-m)}px)`;
+  const hM=document.getElementById(id+'-homeM'), hP=document.getElementById(id+'-homeP');
+  hM.style.opacity=1-m; hP.style.opacity=m;
+  hM.style.position='absolute'; hM.style.inset='6px 16px auto'; hP.style.position='absolute'; hP.style.inset='6px 16px auto';
+  document.getElementById(id+'-hint').textContent = m<.5 ? 'Vendo a Viva como quem procura onde morar.' : 'Vendo a Viva como quem anuncia e recebe.';
+  for(const [a,b] of [['Buscar','Anúncios'],['Pedidos','Interessados'],['Estadia','Contratos']]){
+    document.getElementById(id+'-t'+a).style.opacity=1-m;
+    document.getElementById(id+'-t'+b).style.opacity=m;
+  }
+}
+const cols=document.getElementById('cols');
+const qs=new URLSearchParams(location.search);
+if(qs.get('still')){
+  document.body.classList.add('still');
+  const mode=qs.get('still')==='prop'?1:0;
+  cols.innerHTML=`<div class="col">${phoneHTML('s1')}</div>`;
+  setState('s1',mode);
+}else{
+  cols.innerHTML=`
+  <div class="col"><p class="cap">1 · Modo Morador <span>O seletor está em Morador: abas de quem procura casa e grupos da moradia.</span></p>${phoneHTML('p1')}</div>
+  <div class="col"><p class="cap">2 · Modo Proprietário <span>Um toque no seletor e tudo troca: abas, grupos do menu e a tela inicial.</span></p>${phoneHTML('p2')}</div>
+  <div class="col"><p class="cap">3 · A troca, animada <span>Toque em Proprietário ou Morador e veja a troca. É esta animação que vira o vídeo.</span></p>${phoneHTML('p3')}</div>`;
+  setState('p1',0); setState('p2',1);
+  const F=parseInt(qs.get('F')||'88'), f=qs.get('f');
+  function mixAt(t){
+    const seg=(a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+    const ease=x=>x*x*(3-2*x);
+    if(t<.14) return 0;
+    if(t<.42) return ease(seg(.14,.42));
+    if(t<.58) return 1;
+    if(t<.86) return 1-ease(seg(.58,.86));
+    return 0;
+  }
+  if(f!==null){ setState('p3', mixAt(parseInt(f)/F)); }
+  else{
+    let start=null;
+    function loop(ts){ if(!start)start=ts; const t=((ts-start)/5200)%1; setState('p3',mixAt(t)); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+    let target=null;
+    document.getElementById('p3-bP').onclick=()=>{target=1};
+    document.getElementById('p3-bM').onclick=()=>{target=0};
+    setInterval(()=>{ if(target!==null){ start=null; } },50);
+  }
+}
+</script></body></html>

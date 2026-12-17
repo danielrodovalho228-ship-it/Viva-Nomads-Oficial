@@ -10,7 +10,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
-const ENTRADA = fonteSemComentarios(readFileSync("src/app/(dashboard)/dashboard/anunciar/page.tsx", "utf8"));
+// Asserção alterada (SM-4, coordenador 15/12): a entrada da tela 14 está estacionada inteira neste componente;
+// /dashboard/anunciar leva ao cadastro.
+const ENTRADA = fonteSemComentarios(readFileSync("src/components/anuncio/entrada-anunciar-estacionada.tsx", "utf8"));
 const CADASTRO = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx", "utf8");
 
 test("P3-A1/A2: a entrada lê o rascunho do servidor e mostra a prontidão pela regra única", () => {

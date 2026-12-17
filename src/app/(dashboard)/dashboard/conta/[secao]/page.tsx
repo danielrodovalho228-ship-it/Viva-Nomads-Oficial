@@ -65,8 +65,9 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
       );
     case "dados":
       return (
-        <CascaConta ativo="dados" titulo="Meus dados">
-          {/* Mockup perfil-04: o cartão "Meus dados". Embaixo, os blocos já aprovados que o desenho não mostra. */}
+        <CascaConta ativo="dados">
+          {/* CC-4b (coordenador, 16/12): o título é "Dados", o nome de secoes.ts (antes, "Meus dados" escrito aqui). Mockup
+              perfil-04: o cartão dos dados. Embaixo, os blocos já aprovados que o desenho não mostra. */}
           <DadosPessoais />
           <RedesPrivadas />
           <TelefoneVerificacao />
