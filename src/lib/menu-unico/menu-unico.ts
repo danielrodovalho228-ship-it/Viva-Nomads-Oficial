@@ -231,7 +231,7 @@ function minhaMoradia(c: ContaDoMenu): ItemMenuUnico {
       { id: "meus-pedidos", rotulo: "Meus pedidos", href: D.meusPedidos, contador: "pedidos" },
       { id: "minha-estadia", rotulo: "A minha estadia", href: D.minhaEstadia },
       ...(c.estadiaAtiva ? [{ id: "chamados", rotulo: "Chamados", href: D.chamados }] : []),
-      { id: "verificacoes", rotulo: "As minhas verificações", href: D.verificacoes },
+      { id: "verificacoes", rotulo: "Minhas verificações", href: D.verificacoes },
       { id: "favoritos", rotulo: "Imóveis favoritos", href: D.favoritos },
       { id: "buscas", rotulo: "Buscas salvas", href: D.buscas },
     ],

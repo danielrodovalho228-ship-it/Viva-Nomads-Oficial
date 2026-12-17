@@ -24,7 +24,7 @@ test("MU-10: a cor do Voltar do mockup é token do tema (#0A5C63)", () => {
 });
 
 // Asserção alterada (menu, tela 5): entra As minhas verificações, do mesmo mockup (antes, as cinco).
-test("MU-10: as telas do Voltar do mockup são as seis (15 a 18, a escolha da casa e As minhas verificações)", () => {
+test("MU-10: as telas do Voltar do mockup são as seis (15 a 18, a escolha da casa e Minhas verificações)", () => {
   assert.deepEqual([...TELAS_DO_FIM_COM_VOLTAR].sort(), [
     "/dashboard/avalie-o-aplicativo",
     "/dashboard/configuracoes",
