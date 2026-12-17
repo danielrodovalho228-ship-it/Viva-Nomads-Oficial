@@ -2,25 +2,23 @@
   CC-4 (Pista 4, remordida de 15/12 no #4806, comentário 7740019278; ordem do Gerente): a 390, o título da faixa de cima
   (mu-titulo, tituloDaTelaApp) das telas da Conta é o nome do destino — o rótulo de src/lib/conta/secoes.ts, o mesmo do
   título da tela e do item do menu único — e não um nome escrito à mão em nav-mobile.ts. Configurações lê o nome da sua
-  folha do menu. CC-4b ("Dados" ou "Meus dados") NÃO está decidido: a tela /dashboard/conta/dados fica fora desta trava
-  e com o título de antes, até à decisão do Gerente.
+  folha do menu. CC-4b decidido (coordenador, 16/12): Dados diz "Dados", como as outras secções. CC-4c: uma sub-tela
+  (SUBTELAS_CONTA) diz o nome dela, não o da secção mãe.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tituloDaTelaApp } from "../nav-mobile.ts";
-import { ALIAS_SECAO, SECOES_CONTA, itemDaSecao } from "./secoes.ts";
+import { ALIAS_SECAO, SECOES_CONTA, itemDaSecao, subtelaDaRota } from "./secoes.ts";
 import { menuUnico, type ContaDoMenu } from "../menu-unico/menu-unico.ts";
 import { TITULO_CONFIGURACOES } from "../menu-unico/configuracoes.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { ABAS_MORADOR, ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
 
-/** CC-4b: pendente de decisão do Gerente (o mockup perfil-04 diz "Meus dados"; secoes.ts diz "Dados"). */
-const PENDENTES_CC4B = ["dados"] as const;
-
 test("CC-4: a faixa de cada secção da Conta diz o rótulo de secoes.ts (com e sem as abas do papel)", () => {
+  // Asserção alterada (CC-4b, seguimento da casca, coordenador 16/12): antes a secção Dados ficava de fora (pendente);
+  // agora entra como todas — a trava cobre mais, com a mesma igualdade exata.
   for (const s of SECOES_CONTA) {
-    if ((PENDENTES_CC4B as readonly string[]).includes(s.id)) continue;
     for (const abas of [undefined, ABAS_MORADOR, ABAS_PROPRIETARIO]) {
       assert.equal(tituloDaTelaApp(s.href, abas), s.rotulo, `${s.href}`);
       assert.equal(tituloDaTelaApp(`${s.href}/`, abas), s.rotulo, `${s.href}/`);
@@ -35,10 +33,14 @@ test("CC-4: a faixa de cada secção da Conta diz o rótulo de secoes.ts (com e 
 });
 
 test("CC-4: os endereços antigos (apelidos) dão o nome da tela que abrem", () => {
+  // Asserção alterada (CC-4c, seguimento da casca, coordenador 16/12): antes, todo apelido dava o nome da secção dele,
+  // e /conta/excluir dizia "Privacidade". O excluir é uma sub-tela (abre "Sair da Viva"): diz o nome dela, lido de
+  // SUBTELAS_CONTA. Os outros apelidos (plano) seguem com o nome da secção que abrem. A mesma igualdade exata.
   for (const [apelido, secao] of Object.entries(ALIAS_SECAO)) {
-    if ((PENDENTES_CC4B as readonly string[]).includes(secao)) continue;
-    assert.equal(tituloDaTelaApp(`/dashboard/conta/${apelido}`), itemDaSecao(secao).rotulo, apelido);
+    const subtela = subtelaDaRota(`/dashboard/conta/${apelido}`);
+    assert.equal(tituloDaTelaApp(`/dashboard/conta/${apelido}`), subtela ? subtela.rotulo : itemDaSecao(secao).rotulo, apelido);
   }
+  assert.equal(tituloDaTelaApp("/dashboard/conta/excluir"), "Sair da Viva");
 });
 
 test("CC-4: cada folha do grupo Conta do menu único dá o seu nome na faixa (Configurações incluída)", () => {
@@ -62,7 +64,10 @@ test("CC-4: os nomes vêm das fontes (sem cópias à mão em nav-mobile.ts, no m
   assert.match(tela, /metadata = \{ title: TITULO_CONFIGURACOES,/);
 });
 
-test("CC-4b: pendente de decisão — a tela de Meus dados fica fora da trava, sem nome novo inventado", () => {
-  assert.deepEqual([...PENDENTES_CC4B], ["dados"]);
-  assert.equal(tituloDaTelaApp("/dashboard/conta/dados"), "Conta", "o título de antes, até à decisão do Gerente");
+test("CC-4b: decidido — a faixa de Dados diz \"Dados\", o nome de secoes.ts", () => {
+  // Asserção alterada (CC-4b, coordenador 16/12): antes, pendente de decisão, a faixa ficava "Conta". Agora o nome da
+  // fonte, com a mesma igualdade exata, e mais nenhuma secção pendente.
+  assert.equal(tituloDaTelaApp("/dashboard/conta/dados"), itemDaSecao("dados").rotulo);
+  assert.equal(itemDaSecao("dados").rotulo, "Dados");
+  assert.doesNotMatch(fonteSemComentarios(readFileSync("src/lib/nav-mobile.ts", "utf8")), /PENDENTES_CC4B/);
 });

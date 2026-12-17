@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Star } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { NumerosDoModo } from "@/components/account/reputacao-do-modo";
 import { grafiaDaCidade } from "@/lib/cidades";
 import { meuPerfilPublico, type MeuPerfilPublico } from "@/lib/data/papeis-actions";
+import { selosExplicados } from "@/lib/perfil/selos-explicados";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 
 /** O que nunca aparece para os outros (Prompt 43, item 2). */
 export const NUNCA_APARECE = "CPF ou CNPJ, telefone, e-mail, documentos e dados fiscais";
@@ -13,6 +15,9 @@ export const NUNCA_APARECE = "CPF ou CNPJ, telefone, e-mail, documentos e dados 
 /**
  * "Seu perfil público" (Prompt 43, item 2): mostra exatamente o que os outros veem — nome curto, foto, cidade, frase,
  * idiomas, avaliações e selos. Documentos, contatos e dados fiscais nunca aparecem.
+ * DP-1, opção A (decisão do coordenador, 16/12): UMA lista de números, a do papel do MODO ATIVO (NumerosDoModo, o mesmo
+ * modo do seletor do menu), com a soma e os textos da fonte única (numeros-de-confianca.ts; FU-1/FU-2). Os selos ficam
+ * numa linha só (E1499).
  */
 export function SeuPerfilPublico() {
   const [p, setP] = useState<MeuPerfilPublico | null | undefined>(undefined);
@@ -27,6 +32,8 @@ export function SeuPerfilPublico() {
   }, []);
   if (p === undefined) return null;
   if (p === null) return <p className="text-sm text-muted">Não foi possível ler seu perfil agora. Recarregue a página.</p>;
+  // E1499: os selos com a frase datada; sem a data que o prova, o selo não aparece.
+  const selos = selosExplicados(p.selos, p.fatosSelos ?? {});
   return (
     <section className="rounded-xl border border-line bg-white p-4 sm:p-6" data-testid="seu-perfil-publico">
       <div className="flex items-center gap-4">
@@ -38,26 +45,24 @@ export function SeuPerfilPublico() {
         </div>
       </div>
       {p.bio && <p className="mt-4 text-sm text-ink">{p.bio}</p>}
+      {/* DP-1, opção A: os números do modo ativo (uma lista só no cartão); sem nada, a frase do arranque a frio. */}
+      <NumerosDoModo />
       <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
-        <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">Avaliações</dt>
-          <dd className="flex items-center gap-1 font-semibold text-ink">
-            {p.avaliacoes.n ? (
-              <>
-                <Star className="h-4 w-4" aria-hidden /> {p.avaliacoes.media.toLocaleString("pt-BR")} · {p.avaliacoes.n}
-              </>
-            ) : (
-              "Ainda sem avaliações"
-            )}
-          </dd>
-        </div>
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted">Idiomas que fala</dt>
           <dd className="text-right font-semibold text-ink">{p.idiomas.length ? p.idiomas.join(", ") : "Não informado"}</dd>
         </div>
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted">Selos</dt>
-          <dd className="text-right font-semibold text-ink">{p.selos.length ? p.selos.join(" · ") : "Nenhum ainda"}</dd>
+          <dd className="flex flex-wrap justify-end gap-x-3 text-right font-semibold text-ink" data-testid="perfil-publico-selos">
+            {selos.length
+              ? selos.map((s) => (
+                  <ComExplicacao key={s.rotulo} frase={s.frase}>
+                    {s.rotulo}
+                  </ComExplicacao>
+                ))
+              : "Nenhum ainda"}
+          </dd>
         </div>
       </dl>
       <p className="mt-4 text-sm text-muted" data-testid="perfil-publico-nunca">

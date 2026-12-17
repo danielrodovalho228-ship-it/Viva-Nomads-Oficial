@@ -200,7 +200,7 @@ test.describe("T1741 — E1098: o detalhe do chamado da Central pelo mockup @E10
         await expect(page.getByRole("term").filter({ hasText: new RegExp(`^${rotulo}$`) })).toBeVisible();
       }
       const acoes = page.getByTestId("chamado-acoes");
-      for (const nome of ["Atribuir a mim", "Aprovação interna", "Marcar como resolvido", "Encerrar chamado"]) {
+      for (const nome of ["Atribuir a mim", "Aprovação interna", "Marcar como resolvida", "Encerrar chamado"]) {
         const b = acoes.getByRole("button", { name: nome, exact: true });
         await expect(b).toBeVisible();
         const caixa = (await b.boundingBox())!;
@@ -208,7 +208,7 @@ test.describe("T1741 — E1098: o detalhe do chamado da Central pelo mockup @E10
         expect(caixa.height, `${nome}: altura normal`).toBeLessThanOrEqual(48);
       }
       // Os dois primeiros lado a lado; resolver e encerrar na largura inteira, como no mockup.
-      const [a, b, r] = await Promise.all(["Atribuir a mim", "Aprovação interna", "Marcar como resolvido"].map(async (n) => (await acoes.getByRole("button", { name: n, exact: true }).boundingBox())!));
+      const [a, b, r] = await Promise.all(["Atribuir a mim", "Aprovação interna", "Marcar como resolvida"].map(async (n) => (await acoes.getByRole("button", { name: n, exact: true }).boundingBox())!));
       expect(Math.abs(a.y - b.y)).toBeLessThan(2);
       expect(b.x).toBeGreaterThan(a.x + a.width - 1);
       expect(r.width).toBeGreaterThan(a.width * 1.8);

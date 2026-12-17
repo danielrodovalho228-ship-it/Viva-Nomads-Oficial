@@ -65,12 +65,14 @@ export interface PendenciaParaTela extends PendenciaConforto {
   foto_morador: string | null;
   foto_dono: string | null;
   motivo_contestacao: string | null;
+  /** Central, fatia 2b (0401): o motivo da decisão da Viva, que os dois lados leem. */
+  motivo_decisao: string | null;
   fechada: boolean;
   vencida: boolean;
 }
 
 const COLUNAS_PENDENCIA =
-  "id, property_id, contrato_id, chave, status, aberta_em, prazo_ate, texto_morador, foto_morador, corrigida_em, foto_dono, confirmada_em, reaberta_em, contestada_em, motivo_contestacao, decidido_em";
+  "id, property_id, contrato_id, chave, status, aberta_em, prazo_ate, texto_morador, foto_morador, corrigida_em, foto_dono, confirmada_em, reaberta_em, contestada_em, motivo_contestacao, decidido_em, motivo_decisao";
 
 /**
  * pendenciasConforto(contrato) — com "fechada" e "vencida" já decididas pela regra pura. Leitura falha → null (nunca

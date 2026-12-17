@@ -12,7 +12,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   itensParaConferir,
@@ -275,7 +275,9 @@ test("fidelidade: as capturas do mockup refazem-se no laboratório (linhas-de-ba
   assert.match(passo, /npx playwright test t2486-checkin-tela5-capturas/);
   assert.match(passo, /GERAR_CAPTURAS_CHECKIN_TELA5: "1"/);
   assert.match(passo, /mcr\.microsoft\.com\/playwright:/, "na imagem oficial do Playwright, a mesma da prévia");
-  assert.match(wf, /if: \$\{\{ !inputs\.so_capturas_f1 && !inputs\.so_capturas_e1427 && !inputs\.so_capturas_cadastro_passo3 && !inputs\.so_capturas_checkin_tela5 \}\}/);
+  // Asserção alterada (tela 6): o passo por defeito pode ganhar mais saltos `&& !inputs.so_capturas_…` depois do da
+  // tela 5 (a tela 6 junta o seu); o da tela 5 continua obrigatório.
+  assert.match(wf, /if: \$\{\{ !inputs\.so_capturas_f1 && !inputs\.so_capturas_e1427 && !inputs\.so_capturas_cadastro_passo3 && !inputs\.so_capturas_checkin_tela5( && !inputs\.so_capturas_\w+)* \}\}/);
   assert.match(wf, /git ls-files -m -o --exclude-standard [^\n]*docs\/capturas\/checkin-tela5/, "as capturas entram na evidência");
   // A t2486 só escreve a pedido; numa corrida normal salta, e a t2475 compara com as do repositório.
   const t2486 = ler("tests/e2e/specs/t2486-checkin-tela5-capturas.spec.ts");
@@ -283,4 +285,35 @@ test("fidelidade: as capturas do mockup refazem-se no laboratório (linhas-de-ba
   assert.match(t2486, /docs\/capturas\/checkin-tela5/);
   // Nenhuma outra forma de gerar: o script local saiu.
   assert.throws(() => ler("scripts/capturas-checkin-tela5.cjs"));
+});
+
+// Defeito da prova do Gerente (15/12, VN-CT-72174EE5, digest 810333709): a página /conferir passava a função
+// `hrefContestar` ao componente de cliente ListaParaConferir, e o Next recusa funções nas props que atravessam do
+// servidor para o cliente ("Functions cannot be passed directly to Client Components"). A tela do dono abria só o erro.
+test("conferir: nenhuma função atravessa do servidor para a ListaParaConferir (digest 810333709)", () => {
+  const lista = fonteSemComentarios(ler("src/components/estadia/lista-para-conferir.tsx"));
+  const props = lista.slice(lista.indexOf("export interface ListaParaConferirProps"), lista.indexOf("\n}", lista.indexOf("export interface ListaParaConferirProps")));
+  assert.doesNotMatch(props, /=>/, "as props da lista são só dados serializáveis");
+  assert.match(props, /hrefContestarBase: string;/);
+  assert.match(lista, /href=\{`\$\{p\.hrefContestarBase\}\?item=\$\{encodeURIComponent\(i\.id\)\}`\}/);
+  const pagina = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir/page.tsx"));
+  assert.match(pagina, /hrefContestarBase=\{aqui\}/);
+});
+
+test("nenhuma página ou ficheiro de servidor em src/app passa uma função inline como prop (o erro 810333709 em geral)", () => {
+  const raiz = join(RAIZ, "src/app");
+  const achados: string[] = [];
+  const andar = (dir: string) => {
+    for (const n of readdirSync(dir)) {
+      const p = join(dir, n);
+      if (statSync(p).isDirectory()) andar(p);
+      else if (p.endsWith(".tsx")) {
+        const fonte = readFileSync(p, "utf8");
+        if (/^\s*["']use client["']/.test(fonte)) continue;
+        if (/=\{\s*(async\s*)?\([^)]*\)\s*=>/.test(fonteSemComentarios(fonte))) achados.push(p.slice(raiz.length + 1));
+      }
+    }
+  };
+  andar(raiz);
+  assert.deepEqual(achados, []);
 });

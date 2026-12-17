@@ -34,8 +34,10 @@ test("E744/E756: o cartão lateral da página do imóvel diz o total de 1 mês p
   // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o topo da caixa saiu para o componente único CaixaDoTotal (página e prévia);
   // o total escrito é o de totalDaPagina (igual ao cartão da busca), também com 1 mês e com datas.
   const src = readFileSync(new URL("../components/property/caixa-do-total.tsx", import.meta.url), "utf8");
-  assert.match(src, /totalDaPagina\(property, meses, dias\)/);
+  // Asserção alterada (A20, 16/12): a caixa lê valorETotalDoAnuncio (que usa totalDaPagina por dentro) para o "Valor por …" e o "Total da estadia, com as limpezas".
+  assert.match(src, /valorETotalDoAnuncio\(property, meses, dias\)/);
   // Asserção alterada (4420 delta 3, t1603): o "·" saiu do texto do total (fica num span aria-hidden à parte). Antes: /· \{total\.texto\}/.
-  assert.match(src, /<span data-testid="cartao-lateral-estadia">\{total\.texto\}<\/span>/);
+  // Asserção alterada (A20, 16/12): o span leva o "Valor por …" (total.valor.texto); o total da estadia vem por baixo.
+  assert.match(src, /<span data-testid="cartao-lateral-estadia">\{total\.valor\.texto\}<\/span>/);
   assert.doesNotMatch(src, /resumoEmMeses\(preco\.total, 1\)/);
 });

@@ -7,6 +7,7 @@
      dele) e leva uma foto da conferência de ENTRADA do mesmo contrato, o valor, a categoria e o comprovante.
    - Sem desconto: nenhum item. Com desconto: pelo menos um. A soma nunca passa da caução.
 */
+import { plural } from "../plural.ts";
 import { brl, horaAnunciada } from "./devolucao-maquina.ts";
 import { contratoTemCaucao, descontoValido, prazosDaSaida } from "./prazos.ts";
 
@@ -125,7 +126,7 @@ export function textoConfirmarSemDesconto(p: { caucao: number }): string {
   return `Confirmar o parecer sem desconto? A caução de ${brl(p.caucao)} fica liberada por inteiro, e isso não se desfaz.`;
 }
 export function textoBotaoEnviarParecer(p: { n: number; pleiteado: number }): string {
-  return `Enviar o parecer (${p.n} desconto(s), ${brl(p.pleiteado)})`;
+  return `Enviar o parecer (${p.n} ${plural(p.n, "desconto", "descontos")}, ${brl(p.pleiteado)})`;
 }
 
 /** Os assuntos dos avisos 1 a 5 (lote 20, 10.4): os avisos 3 e 4 têm o mesmo. */
@@ -155,7 +156,7 @@ export function textoLiberacaoSilencio(p: { parecerAte: string; caucao: number; 
 }
 /** Aviso 5: o parecer com desconto, ao morador; {contestarAte} com o dia e a hora (o relógio do E1248). */
 export function textoDescontosPedidos(p: { n: number; pleiteado: number; contestarAte: Date }): string {
-  return `O proprietário pediu ${p.n} desconto(s) na caução, somando ${brl(p.pleiteado)}. Responda a cada um até ${horaAnunciada(p.contestarAte)}: o item sem resposta vale como aceito.`;
+  return `O proprietário pediu ${p.n} ${plural(p.n, "desconto", "descontos")} na caução, somando ${brl(p.pleiteado)}. Responda a cada um até ${horaAnunciada(p.contestarAte)}: o item sem resposta vale como aceito.`;
 }
 
 /** Lote 21 (ORDEM-1368): no lugar do botão "Dar o parecer", com a conferência de saída aberta. */

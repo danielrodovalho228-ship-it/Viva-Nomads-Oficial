@@ -218,7 +218,9 @@ test("D12 — Conta › Privacidade › Apagar minha conta: uma página só, a m
   assert.equal(destinoDaRota("/privacidade/apagar-conta"), "app");
   const publica = ler("src/app/(public)/privacidade/apagar-conta/page.tsx");
   assert.ok(publica, "falta a página pública /privacidade/apagar-conta");
-  assert.match(publica, /\/dashboard\/conta\/apagar/);
+  // Asserção alterada (A22, 16/12): a explicação e o botão que leva ao painel passaram para <ExplicacaoApagarConta>.
+  assert.match(publica, /<ExplicacaoApagarConta\b/);
+  assert.match(ler("src/components/account/explicacao-apagar-conta.tsx"), /\/dashboard\/conta\/apagar/);
 });
 
 test("D12 — a porta antiga sai da tela: nenhum rpc delete_user_account no src", () => {
@@ -344,18 +346,22 @@ test("P3 — o tamanho do código vem de TAMANHO_CODIGO (família N1/E1287): sem
   assert.deepEqual(vistos, [certo], "só o código do tamanho certo vai ao Auth");
 });
 
-test("P4 — /excluir-conta (e o link antigo de confirmação) leva à página do painel; o fluxo antigo sai de cena", () => {
+test("P4 — o link antigo de confirmação leva à página do painel; /excluir-conta só explica; o fluxo antigo sai de cena", () => {
   // Asserção alterada (ORDEM-DUET-1997, decisão 2): o destino passa da página pública à página do painel (Conta › Privacidade).
+  // Asserção alterada (A22, 16/12): /excluir-conta volta a ser página pública (só explica e pede a entrada); o link antigo
+  // de confirmação continua a redirecionar ao painel. O fluxo antigo (formulário, e-mail com link) segue fora de cena.
   for (const f of ["src/app/(public)/excluir-conta/page.tsx", "src/app/(public)/excluir-conta/confirmar/page.tsx"]) {
     const s = ler(f);
-    assert.match(s, /redirect\("\/dashboard\/conta\/apagar"\)/, f);
+    if (f.endsWith("confirmar/page.tsx")) assert.match(s, /redirect\("\/dashboard\/conta\/apagar"\)/, f);
     assert.doesNotMatch(s, /ExcluirContaForm|confirmarExclusaoConta|solicitarExclusaoConta/, f);
   }
 });
 
 test("P5 — conferência do CPF: a emissão fiscal lê o CPF/CNPJ do perfil na hora; por isso ficam e a página e o e-mail dizem", () => {
   // O resultado da conferência, preso: se a emissão deixar de ler o perfil, esta trava pede para rever a decisão.
-  assert.match(ler("src/lib/fiscal/emitir.ts"), /from\("profiles"\)\.select\("id, full_name, cpf, cnpj, email"\)/);
+  // ASSERÇÃO ALTERADA (E1460 fatia 2): a mesma leitura do perfil na hora, agora com o tipo, a razão social e o CPF do
+  // representante (a regra dos dados fiscais completos do proprietário).
+  assert.match(ler("src/lib/fiscal/emitir.ts"), /from\("profiles"\)\.select\("id, full_name, cpf, cnpj, email, person_type, company_name, cpf_representante"\)/);
   assert.ok(LISTAS.guardado.some((l) => /CPF/.test(l) && /CNPJ/.test(l)), "CPF/CNPJ na lista do que guardamos pelo prazo da lei");
   assert.ok(LISTAS.apaga.some((l) => /LinkedIn/.test(l) && /empresa/i.test(l) && /frase/i.test(l)), "LinkedIn, frase da cidade e empresa apagam-se");
   assert.ok(!LISTAS.apaga.some((l) => /CPF|CNPJ/.test(l)));
@@ -379,7 +385,10 @@ test("Textos — português do Brasil: sem \"a sua\", \"Enviámos\", \"Apagámos
     "src/app/(public)/privacidade/apagar-conta/page.tsx",
     "src/app/(dashboard)/dashboard/conta/apagar/page.tsx",
   ].map((f) => [f, ler(f)] as const);
-  for (const [f, s] of fontes) assert.doesNotMatch(s, /\b[Aa] sua\b|Enviámos|Apagámos|precisam de ser|registos?\b|A carregar/, f);
+  // Asserção alterada (A24, 16/12): a frase da exclusão é o texto fechado pelo coordenador, verbatim ("a sua conta", "os
+  // seus dados"), e sai desta varredura; o resto continua sem "a sua". A diferença vai nas Dúvidas do PR do A24.
+  const semTextoFechado = (s: string) => s.replace(/export const TEXTO_EXCLUSAO_CONTA = `[^`]*`;/, "");
+  for (const [f, s] of fontes) assert.doesNotMatch(semTextoFechado(s), /\b[Aa] sua\b|Enviámos|Apagámos|precisam de ser|registos?\b|A carregar/, f);
   const c = ler("src/components/account/apagar-conta.tsx");
   assert.match(c, />Sua conta foi apagada\.</);
   assert.match(c, />Enviamos um último e-mail com o que ficou guardado e por quanto tempo\.</);

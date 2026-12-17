@@ -2,7 +2,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { prontidaoDoImovel } from "../../../src/lib/anuncio/prontidao-servidor";
 import { noPasso, naParteComodidades } from "../fixtures/cadastro";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
@@ -223,6 +223,8 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await expect(page.getByTestId("v2-revisao-falta").locator("#falta-titulo")).toHaveText("Tudo pronto para publicar");
     await publicar.click();
     await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
+    // Central, fatia 1b: o anúncio novo foi para a revisão; a Central aprova e ele vai ao ar.
+    await aprovarPelaCentral(ids.imovel!);
     await expect
       .poll(async () => {
         const r = await lerRascunho();

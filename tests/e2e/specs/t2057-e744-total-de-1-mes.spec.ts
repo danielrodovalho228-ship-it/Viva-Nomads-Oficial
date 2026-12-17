@@ -34,7 +34,8 @@ test.describe("T2057 — E744: o total do cartão lateral = o do cartão da busc
       await expect(page.getByTestId("cartao-lateral-mes").first()).toBeVisible({ timeout: 30_000 });
       const mes = num(limpo(await page.getByTestId("cartao-lateral-mes").first().innerText()).replace(/\/mês$/, ""));
       const estadia = limpo(await page.getByTestId("cartao-lateral-estadia").first().innerText());
-      const i3 = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(estadia);
+      // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+      const i3 = /^Valor por (\d+) (?:mês|meses): R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(estadia);
       expect(i3, `${a.href}: total da página ${estadia}`).not.toBeNull();
       expect(Number(i3![1]), `${a.href}: duração cartão = página`).toBe(a.meses);
       expect(num(i3![2]), `${a.href}: total da página = /mês × N`).toBe(mes * a.meses);

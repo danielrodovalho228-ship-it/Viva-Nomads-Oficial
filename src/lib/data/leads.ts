@@ -10,6 +10,9 @@ import { decisaoDaCandidatura, periodoDaCandidatura } from "@/lib/notifications/
 import { envioDaCandidatura } from "@/lib/candidaturas-envio";
 import { SAMPLE_LEADS, type Lead, type Light } from "./lead-types";
 import { cartaoCandidato } from "@/lib/perfil/perfil-publico";
+import { fatosDosSelos, numerosDeConfianca } from "@/lib/data/confianca-do-perfil";
+import { linhaResumoCandidatura, type NumerosDeConfianca } from "@/lib/perfil/numeros-de-confianca";
+import { selosExplicados, type FatosDosSelos } from "@/lib/perfil/selos-explicados";
 import { sinaisPorQueParaDono, type PorQueNaCidade } from "@/lib/perfil/por-que-na-cidade";
 import { linkedinConectados } from "@/lib/linkedin/servidor";
 import { vinculosConfirmados } from "@/lib/vinculo/servidor";
@@ -113,7 +116,11 @@ export async function listLeads(opcoes: { exigir?: boolean } = {}): Promise<Lead
   let linkedin = new Set<string>();
   // E174-B: "Vínculo profissional · <domínio>" (só o domínio confirmado).
   let vinculos = new Map<string, string>();
+  // E1498/E1499: os números de confiança (contratos concluídos) e as datas que provam os selos, das fontes únicas.
+  let numeros: Map<string, NumerosDeConfianca> | null = null;
+  let fatosSelos = new Map<string, FatosDosSelos>();
   if (admin && tenantIds.length > 0) {
+    [numeros, fatosSelos] = await Promise.all([numerosDeConfianca(admin, tenantIds, "morador").catch(() => null), fatosDosSelos(admin, tenantIds).catch(() => new Map<string, FatosDosSelos>())]);
     linkedin = await linkedinConectados(tenantIds, admin);
     vinculos = await vinculosConfirmados(tenantIds, admin);
     // Selo "Telefone verificado" (0150): só o sim/não, nunca o número.
@@ -267,6 +274,8 @@ export async function listLeads(opcoes: { exigir?: boolean } = {}): Promise<Lead
       },
       r.status === "accepted",
     );
+    // E1499: sem a data que o prova, o selo sai; os que ficam levam a frase.
+    const explicados = selosExplicados(cartao.selos, fatosSelos.get(r.tenant_id) ?? {});
     return {
       id: r.id,
       // E541: a conversa DESTA candidatura (as duas pessoas + o imóvel) — "Responder pela plataforma" abre exatamente ela.
@@ -279,7 +288,9 @@ export async function listLeads(opcoes: { exigir?: boolean } = {}): Promise<Lead
         ...cartao.sinais,
         ...sinaisPorQueParaDono(porQue.get(r.tenant_id), r.status === "accepted"),
       ],
-      selos: cartao.selos,
+      selos: explicados.map((x) => x.rotulo),
+      frasesSelos: Object.fromEntries(explicados.filter((x) => x.frase).map((x) => [x.rotulo, x.frase as string])),
+      resumo: linhaResumoCandidatura({ numeros: numeros?.get(r.tenant_id), reputacao: cartao.reputacao }),
       reputacao: cartao.reputacao,
       property: r.property?.title ?? "Imóvel",
       category: categoriaLabelParaDono(t?.professional_category) || "—",

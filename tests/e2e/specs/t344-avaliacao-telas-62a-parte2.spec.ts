@@ -159,7 +159,7 @@ test.describe("T344 — telas da avaliação (62-A, Parte 2)", () => {
       // E1156 (asserção alterada, ORDENS-DUET 712 e 713): o prazo do laudo é o combinado, em dias úteis depois da visita.
       await expect(p.getByTestId("laudo-prazo")).toContainText("horário de Brasília (2 dias úteis depois da visita)");
       await expect(rev.getByTestId("laudo-revisao-grupo")).toHaveCount(9);
-      await expect(p.getByTestId("laudo-revisao-nc")).toContainText("1 foto(s)");
+      await expect(p.getByTestId("laudo-revisao-nc")).toContainText(/· 1 foto(?![s(])/); // ASSERÇÃO ALTERADA (decisão: auditoria pública 03 do Astra, 16/12 — plural a sério, sem marcador "(s)", #4831): antes "1 foto(s)"
       await expect(p.getByTestId("laudo-delimitacao")).toContainText("Retrato do estado do imóvel na data da avaliação");
       await semRolagemLateral(p);
       await p.screenshot({ path: `${SAIDA}/t344-revisao-laudo-${w}.png`, fullPage: true });

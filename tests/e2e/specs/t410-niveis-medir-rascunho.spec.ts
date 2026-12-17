@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, publicarPeloEditor } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, publicarPeloEditor, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { celularComCamera } from "../fixtures/camera";
 import { noPasso } from "../fixtures/cadastro";
 import { CHAVES_NIVEL_FOTO } from "../../../src/config/niveis";
@@ -200,6 +200,8 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await publicarPeloEditor(page, ids.p!);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(ids.p!);
     await expect.poll(() => statusDo(ids.p!), { timeout: 60_000 }).toBe("active");
     expect(await nivelGravado(ids.p!)).toBe("premium");
     // ORDEM-DUET-1894 (defeito 2): a publicação escreve nas colunas as respostas que aceitou do rascunho — a linha
@@ -238,6 +240,8 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     }
     // Sem medir: publica como Essencial e o nível diz o que falta.
     await publicarPeloEditor(page, ids.s!);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(ids.s!);
     await expect.poll(() => statusDo(ids.s!), { timeout: 60_000 }).toBe("active");
     await page.goto(`/dashboard/imoveis/${ids.s}/nivel`, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("nivel-atual")).toHaveAttribute("data-nivel", "essencial", { timeout: 20_000 });
@@ -298,6 +302,8 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
         await route.continue();
       });
       await publicarPeloEditor(page, id);
+      // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+      await aprovarPelaCentral(id);
       await expect.poll(() => statusDo(id), { timeout: 60_000 }).toBe("active");
       expect(forjados.length, "a forja aconteceu: o pedido da publicação saiu sem a operação").toBeGreaterThan(0);
       const { data: col, error } = await adm().from("properties").select("ownership_type, sublease_authorized").eq("id", id).single();

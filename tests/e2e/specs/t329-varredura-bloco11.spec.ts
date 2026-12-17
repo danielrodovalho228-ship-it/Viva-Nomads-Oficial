@@ -5,6 +5,7 @@ import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { caminhoEsperado } from "../fixtures/destino-da-conta";
 
 /*
   T329 — VARREDURA DA PÁGINA INTEIRA, BLOCO 11 (Pista C, 23/10). O mesmo protocolo da t306 (seis classes, página toda
@@ -76,7 +77,10 @@ test.describe("T329 — varredura da página inteira, bloco 11 (telas sem varred
         try {
           const respostas = escutarImagens(page);
           await page.goto(rota, { waitUntil: "domcontentloaded", timeout: 40_000 });
-          expect(new URL(page.url()).pathname, `${t.papel} — ${t.nome} @${tam.nome}: caiu fora da tela (login ou redirecionamento)`).toBe(rota.split("?")[0]);
+          // Grupo C (17/12): o destino registrado, pela função do proxy (E1487: /dashboard/conta/perfil-publico abre o Perfil).
+          await expect
+            .poll(() => new URL(page.url()).pathname, { message: `${t.papel} — ${t.nome} @${tam.nome}: caiu fora da tela (login ou redirecionamento)`, timeout: 15_000 })
+            .toBe(caminhoEsperado(rota, tam.width, { logado: t.conta !== "VISITANTE" }));
           await page.locator("main").first().waitFor({ timeout: 20_000 }).catch(() => {});
           const achados = await varrerPagina(page, respostas);
           relatorio[tam.nome] = achados;

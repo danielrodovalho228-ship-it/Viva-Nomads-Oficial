@@ -199,7 +199,8 @@ test("E1487 (v3.1): a lista na ordem, com a marca de saída onde o mockup a tem,
   const marca = (i: { rotulo: string; saida?: boolean }) => `${i.rotulo}${i.saida ? " ↗" : ""}`;
   assert.deepEqual(paulo.itens.map(marca), ["Início", "Minha moradia", "Meus imóveis", "Contratos e dinheiro", "Mensagens e Ferramentas", "Conta", "Ajuda"]);
   const grupo = (id: string) => paulo.itens.find((i) => i.id === id)!.filhos!.map(marca);
-  assert.deepEqual(grupo("moradia"), ["Meus pedidos", "A minha estadia", "Chamados", "As minhas verificações", "Imóveis favoritos", "Buscas salvas"]);
+  // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
+  assert.deepEqual(grupo("moradia"), ["Meus pedidos", "A minha estadia", "Chamados", "Minhas verificações", "Imóveis favoritos", "Buscas salvas"]);
   // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu): o sub-item lê "Anúncios"; o grupo segue "Meus imóveis".
   assert.deepEqual(grupo("imoveis"), ["Pedidos de moradia ↗", "Anúncios", "Editar anúncio", "Anuncie o seu imóvel ↗"]);
   assert.deepEqual(grupo("dinheiro"), ["Contratos e blocos ↗", "Ganhos", "Recibos e documentos ↗"]);
@@ -218,8 +219,9 @@ test("E1487 (v3.1): a lista na ordem, com a marca de saída onde o mockup a tem,
   assert.equal(paulo.itens.find((i) => i.id === "imoveis")!.filhos!.find((f) => f.id === "editar-anuncio")!.href, "/dashboard/imoveis/editar");
   const morador = menuUnico({ morador: true, proprietario: false, avaliador: false, equipe: false, estadiaAtiva: false, imoveisAtivos: 0, indicacoes: false });
   assert.ok(!morador.itens.some((i) => i.id === "imoveis" || i.id === "dinheiro"));
-  // Quem ainda não anunciou: "Anuncie o seu imóvel" solto, antes da Conta.
-  assert.deepEqual(morador.itens.map(marca), ["Início", "Minha moradia", "Mensagens e Ferramentas", "Anuncie o seu imóvel ↗", "Conta", "Ajuda"]);
+  // Asserção alterada (SM-4, coordenador 15/12): quem ainda não anunciou já não tem "Anuncie o seu imóvel" solto na lista;
+  // anuncia pelo convite do seletor ("Anunciar meu imóvel"), a única entrada. O item fica estacionado (ANUNCIE_ESTACIONADO).
+  assert.deepEqual(morador.itens.map(marca), ["Início", "Minha moradia", "Mensagens e Ferramentas", "Conta", "Ajuda"]);
   // Sem estadia, sem Chamados (como antes, com as Solicitações).
   assert.ok(!morador.itens.find((i) => i.id === "moradia")!.filhos!.some((f) => f.id === "chamados"));
   // Sem item Novidades em nenhuma conta (não está no desenho aprovado).

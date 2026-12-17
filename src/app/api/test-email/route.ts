@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       ok: false,
       demo: true,
       message:
-        "RESEND_API_KEY não configurado. Defina a variável na Vercel e acesse esta rota no site publicado para enviar o(s) e-mail(s) de teste.",
+        "RESEND_API_KEY não configurado. Defina a variável na Vercel e acesse esta rota no site publicado para enviar os e-mails de teste.",
       to,
     });
   }

@@ -19,7 +19,7 @@ test("sem denominador é '—' (E128: 'chamados por 100 contratos' com 0 contrat
   assert.equal(razaoOuTraco(1, 4, (x) => `${x * 100}%`), "25%");
   assert.equal(baseDoFunil("percentual", { de: 8, total: 0 }), "Base: —.");
   assert.equal(baseDoFunil("percentual", { de: 3, total: 10 }), "3 de 10.");
-  assert.equal(baseDoFunil("horas", { de: 0, total: 4 }), "4 tempo(s).");
+  assert.equal(baseDoFunil("horas", { de: 0, total: 4 }), "4 tempos."); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
 });
 
 test("'Precisa da sua atenção': os 5 primeiros, sem duplicata", () => {
@@ -63,7 +63,8 @@ test("a inicial: rodapé, saúde e no máximo ~6 leituras em paralelo", () => {
   // E176 (D3): a saúde não repete o alerta do backup (ele mora em "Precisa da sua atenção").
   assert.match(pagina, /Há alertas em “Precisa da sua atenção”\./);
   const bloco = pagina.slice(pagina.indexOf("await Promise.all(["), pagina.indexOf("]);", pagina.indexOf("await Promise.all([")));
-  assert.equal(bloco.split("\n").filter((l) => /^\s+\S.*,$/.test(l)).length, 4, "4 leituras na inicial (a 4ª é a contagem de espaço de trabalho, ordem 286312f8)");
+  // ASSERÇÃO ALTERADA (Central, fatia 1a): a 5ª leitura é "O dia, de relance" (as filas da Central, sem teste nem equipe).
+  assert.equal(bloco.split("\n").filter((l) => /^\s+\S.*,$/.test(l)).length, 5, "5 leituras na inicial (a 4ª é a contagem de espaço de trabalho, ordem 286312f8; a 5ª, o dia da Central)");
   assert.match(pagina, /l\.chave === "backup"/, "a saúde usa a mesma leitura das filas");
   assert.match(pagina, /numerosDaInicial\(admin, teste\)/, "as contas de teste são lidas uma vez só");
 });

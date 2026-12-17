@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, escolherPartida, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2, fotosNoContador } from "../fixtures/cadastro";
 import { emDiasBR, reais } from "../fixtures/rascunho-cadastro";
 
@@ -230,6 +230,8 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
         { timeout: 45_000, intervals: [1_000] },
       )
       .toBe("publicou");
+    // Central, fatia 1b: o anúncio novo foi para a revisão; a Central aprova e ele vai ao ar.
+    await aprovarPelaCentral(ids.imovel!);
     const { data: pub } = await adm().from("properties").select("status, title, monthly_price").eq("id", ids.imovel!).single();
     expect(pub).toMatchObject({ status: "active", title: titulo });
     expect(Number(pub!.monthly_price)).toBe(3200);

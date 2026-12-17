@@ -107,6 +107,8 @@ export const ENDERECO = {
   estado: "Estado",
   /** E1432: o pino do real arrasta-se (o mapa não), por isso "arraste o pino". */
   pino: "O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.",
+  /** Grupo C (t614/t621): o estado da caixa sem mapa, declarado só ao leitor de ecrã (o desenho aprovado não muda). */
+  mapaVazio: "O mapa aparece quando a rua e a cidade estiverem preenchidas.",
   /**
    * E1432: o aviso que abre a etapa. A regra é a de hoje (o endereço exato sai com o aceite da candidatura ou com a
    * visita presencial confirmada); o mockup fala de "reserva confirmada", ver Dúvidas do PR.

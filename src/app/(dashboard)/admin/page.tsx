@@ -13,6 +13,8 @@ import { idadeHoras } from "@/lib/admin/central-pendencias";
 import { ButtonLink } from "@/components/ui/button";
 import { ResumoBackup } from "@/components/admin/resumo-backup";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
+import { ENTRADAS_CENTRAL, RESUMO_DO_DIA, TEXTO_DIA, diaDeHoje, esperaDaFila, notaForaDoNumero, rotuloDoResumo, textoDoAlerta } from "@/lib/central/inicio-central";
+import { contagensDoDia, contasForaDoNumero, type ContagensDoDia } from "@/lib/central/inicio-servidor";
 
 export const metadata = { title: tituloDoAdmin("/admin"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -35,11 +37,14 @@ export default async function AdminPage() {
   const agora = new Date();
   // Achado 93: sem a lista das contas de teste, os números e a atividade ficam fora (nunca contando teste como real).
   const teste = admin ? await idsContasTeste(admin).catch(() => null) : null;
-  const [numeros, decisoes, atividade, espaco] = await Promise.all([
+  // Central, fatia 1a: as contas de teste e as da equipe nunca entram no número do dia (cerca 3).
+  const fora = admin && teste ? await contasForaDoNumero(admin, teste).catch(() => null) : null;
+  const [numeros, decisoes, atividade, espaco, dia] = await Promise.all([
     admin && teste ? numerosDaInicial(admin, teste).catch(() => null) : null,
     admin ? decisoesDoAdmin(agora).catch(() => null) : null,
     admin && teste ? atividadeRecente(admin, teste).catch(() => []) : [],
     admin ? interesseEspacoTrabalho(admin).catch(() => null) : null,
+    admin && fora ? contagensDoDia(admin, fora).catch((): ContagensDoDia => ({})) : ({} as ContagensDoDia),
   ]);
   // As filas de Pendências (a mesma leitura do topo de /admin/pendencias), as 5 primeiras; duas filas que levam ao mesmo
   // lugar contam uma vez só.
@@ -51,6 +56,57 @@ export default async function AdminPage() {
     <div data-testid="admin-inicial">
       <AvisoAtendimentoAdmin />
       <PageTitle title={rotuloDoAdmin("/admin")} subtitle="O que está no ar agora e o que precisa de você." />
+
+      {/* Central da equipe, fatia 1a (mockup, tela 1 "Início da Central"): o dia, de relance. */}
+      <section className="mb-8" data-testid="central-dia" aria-labelledby="central-dia-titulo">
+        <h2 id="central-dia-titulo" className="font-title text-xl font-semibold text-ink">
+          O dia, de relance
+        </h2>
+        <p className="text-sm text-muted" data-testid="central-dia-linha">
+          {diaDeHoje(agora)}. {TEXTO_DIA}
+        </p>
+        <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {RESUMO_DO_DIA.map((k) => {
+            const c = dia[k] ?? null;
+            const entrada = ENTRADAS_CENTRAL.find((e) => e.chave === k)!;
+            return (
+              <li key={k}>
+                <Link href={entrada.href} className="block h-full min-h-11 rounded-lg border border-line bg-white p-4 hover:border-ink" data-testid={`central-resumo-${k}`} data-reais={c?.reais ?? ""} data-fora={c?.fora ?? ""}>
+                  <span className="block font-title text-2xl font-semibold text-ink tabular-nums" data-testid="central-resumo-numero">{c ? c.reais : "—"}</span>
+                  <span className="block text-sm text-muted" data-testid="central-resumo-rotulo">{rotuloDoResumo(k, c?.reais ?? 0)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {textoDoAlerta(alertas) && (
+          <p className="mt-3 rounded-lg border border-line bg-white p-3 text-sm text-ink" role="status" data-testid="central-alerta">
+            <span className="font-semibold">Alerta aberto:</span> {textoDoAlerta(alertas)}{" "}
+            <Link href="/admin/sistema#backup" className="font-semibold text-forest underline">
+              Ver em Saúde e alertas
+            </Link>
+          </p>
+        )}
+        <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
+          {ENTRADAS_CENTRAL.map((e) => {
+            const c = dia[e.chave] ?? null;
+            const sub = e.sub ?? (c ? esperaDaFila(c.maisAntigoEm, agora) : "Sem leitura agora");
+            const nota = c ? notaForaDoNumero(c.fora) : null;
+            return (
+              <li key={e.chave}>
+                <Link href={e.href} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2" data-testid={`central-entrada-${e.chave}`}>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-ink">{e.rotulo}</span>
+                    <span className="block text-xs text-muted">{sub}</span>
+                    {nota && <span className="block text-xs text-muted">{nota}</span>}
+                  </span>
+                  {c && c.reais > 0 && <span className="shrink-0 font-semibold text-ink tabular-nums">{c.reais}</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       <ul className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="admin-numeros">
         {(Object.keys(ROTULOS_NUMEROS) as (keyof typeof ROTULOS_NUMEROS)[]).map((k) => {

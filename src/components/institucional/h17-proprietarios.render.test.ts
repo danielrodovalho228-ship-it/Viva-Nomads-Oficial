@@ -16,6 +16,7 @@ import { test } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
+import { TEXTO_ENDERECO_EXATO } from "../../lib/visitas/endereco-visita.ts";
 
 register("./h17-render-harness/loader.mjs", import.meta.url);
 
@@ -36,7 +37,8 @@ const ESPERADOS = [
   // de cada pagamento ao proprietário é o recibo de aluguel). O cartão nomeia o recibo de aluguel; guarda: anunciar-aluguel-guardas.
   ["Contrato digital e recibo de aluguel", "Assine tudo digitalmente; cada pagamento confirmado gera o recibo de aluguel"],
   ["Você recebe direto, sem a Viva segurar o pagamento", "Transferência direto para sua conta, de forma segura"],
-  ["Endereço protegido", "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial."],
+  // Asserção alterada (A21, 16/12): a frase fechada pelo coordenador, lida da constante única (o aceite, só, não liberta nada).
+  ["Endereço protegido", TEXTO_ENDERECO_EXATO],
 ] as const;
 
 test("H4: o título e o texto de cada cartão são renderizados e mostrados (nada os esconde)", () => {

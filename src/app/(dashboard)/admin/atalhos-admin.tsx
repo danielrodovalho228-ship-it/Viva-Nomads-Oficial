@@ -27,6 +27,7 @@ const OUTRAS_AREAS = [
   { href: "/admin/destinos", label: "Destinos (tempo até o trabalho)", icon: MapPinned },
   { href: "/admin/avaliadores", label: "Avaliadores credenciados", icon: ShieldCheck },
   { href: "/admin/ajuda-publicacao", label: "Publicamos para você", icon: HandHelping },
+  { href: "/admin/revisao-anuncios", label: "Revisão de anúncios", icon: ShieldCheck },
   { href: "/admin/documentos", label: "Documentos", icon: FileSignature },
   { href: "/admin/atendimento", label: "Atendimento", icon: LifeBuoy },
   { href: "/admin/servicos", label: "Serviços do morador", icon: Wrench },

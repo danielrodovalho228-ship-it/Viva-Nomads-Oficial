@@ -87,7 +87,10 @@ test("MU-7: a exceção não se espalha — o tom e o peso só no Button; a vari
   const variantes: string[] = [];
   for (const f of [...todos("app"), ...todos("components"), ...todos("lib")]) {
     const s = fonteSemComentarios(ler(f));
-    if (f !== "components/ui/button.tsx" && /\b(forest-800|font-botao-fim)\b/.test(s)) tons.push(f);
+    // Asserção alterada (seguimento da casca da Conta, ordem do coordenador de 16/12; decisão do Gerente na mesma ronda: "alargar o MU-7 à casca"): o #0B5136 e o peso 800 do mockup também no ≡, na aba atual
+    // e na marca do item atual do menu — só na casca, e todos num arquivo (lib/menu-unico/casca-estilo.ts). Fora dele e do
+    // Button, a exceção continua proibida (a mesma procura em app, components e lib).
+    if (f !== "components/ui/button.tsx" && f !== "lib/menu-unico/casca-estilo.ts" && /\b(forest-800|font-botao-fim)\b/.test(s)) tons.push(f);
     if (/variant(=|: )"fim"/.test(s) && !PERMITIDAS.has(f)) variantes.push(f);
   }
   assert.deepEqual(tons, []);
