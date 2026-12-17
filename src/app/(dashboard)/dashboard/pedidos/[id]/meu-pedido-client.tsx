@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
@@ -99,8 +100,13 @@ export function MeuPedidoClient({
       className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8"
     >
       <div className="contents lg:block">
-      {/* E1418 conformidade, peça 3 (telas 7, 11 e 12): um só «← Voltar», o da moldura do painel. */}
       <div className="order-1">
+      <Link
+        href="/dashboard/pedidos"
+        className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Os meus pedidos
+      </Link>
       <h1
         className="font-title text-2xl font-semibold text-ink sm:text-[28px]"
         data-titulo-pagina
@@ -149,7 +155,8 @@ export function MeuPedidoClient({
             <ButtonLink
               href={`/dashboard/pedidos#pedido-${id}`}
               variant="secondary"
-              className="mt-3 w-full"
+              size="sm"
+              className="mt-3"
             >
               Ver as respostas
             </ButtonLink>
@@ -166,10 +173,10 @@ export function MeuPedidoClient({
 
       {fase === "expirado" && (
         <div className="order-4 mt-4 space-y-3" data-testid="meu-pedido-de-novo">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
             <ButtonLink
               href={`/dashboard/pedidos/novo?de=${id}&rever=1`}
-              className="w-full"
+              size="sm"
               data-testid="meu-pedido-pedir-de-novo"
             >
               Pedir de novo com os mesmos dados
@@ -177,7 +184,7 @@ export function MeuPedidoClient({
             <ButtonLink
               href={`/dashboard/pedidos/novo?de=${id}`}
               variant="secondary"
-              className="w-full"
+              size="sm"
               data-testid="meu-pedido-ajustar-datas"
             >
               Ajustar as datas primeiro
@@ -190,24 +197,29 @@ export function MeuPedidoClient({
 
       <div className="contents lg:block" data-testid="meu-pedido-lateral">
       <Panel className="order-2 mt-4 lg:mt-0" data-testid="meu-pedido-resumo-cartao">
-        {/* E1418 conformidade, peça 3: o resumo em linhas rótulo · valor (.vals .row do mockup). */}
-        <dl className="divide-y divide-line text-sm" data-testid="meu-pedido-resumo">
-          {(
-            [
-              ["Cidade", r.cidade],
-              ["Período", r.periodo],
-              ["Até quanto", r.ate],
-              ["Quem vai", r.quemVai],
-            ] as const
-          ).map(([rotulo, valor]) => (
-            <div key={rotulo} className="flex items-baseline justify-between gap-3 py-2">
-              <dt className="shrink-0 text-muted">{rotulo}</dt>
-              <dd className="min-w-0 text-right font-semibold text-ink">{valor}</dd>
-            </div>
-          ))}
-          <div className="hidden items-baseline justify-between gap-3 py-2 lg:flex">
-            <dt className="shrink-0 text-muted">Publicado</dt>
-            <dd className="min-w-0 text-right font-semibold text-ink">
+        <dl
+          className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-1"
+          data-testid="meu-pedido-resumo"
+        >
+          <div>
+            <dt className="text-xs text-muted">Cidade</dt>
+            <dd className="font-semibold text-ink">{r.cidade}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Período</dt>
+            <dd className="font-semibold text-ink">{r.periodo}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Até quanto</dt>
+            <dd className="font-semibold text-ink">{r.ate}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Quem vai</dt>
+            <dd className="font-semibold text-ink">{r.quemVai}</dd>
+          </div>
+          <div className="hidden lg:block">
+            <dt className="text-xs text-muted">Publicado</dt>
+            <dd className="font-semibold text-ink">
               {publicadoCurto(String(p.criado_em), hojeISO)}
             </dd>
           </div>
@@ -226,13 +238,11 @@ export function MeuPedidoClient({
 
       {aberto && (
         <div className="order-4 mt-4 space-y-3" data-testid="meu-pedido-acoes">
-          {/* E1418 conformidade, peça 3: os botões a toda a largura, um por linha; na tela 11 «Editar» é o primário.
-              O «Encerrar» fica como texto vermelho: é a regra do sistema de botões (o destrutivo nunca é caixa). */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
             <ButtonLink
               href={`/dashboard/pedidos/novo?editar=${id}`}
-              variant={fase === "sem_resposta" ? "primary" : "secondary"}
-              className="w-full"
+              variant="secondary"
+              size="sm"
               data-testid="meu-pedido-editar"
             >
               Editar o pedido
@@ -240,34 +250,35 @@ export function MeuPedidoClient({
             {fase === "sem_resposta" && (
               <ButtonLink
                 href={`/buscar?${new URLSearchParams({ local: String(p.cidade) }).toString()}`}
-                variant="secondary"
-                className="w-full"
+                variant="outline"
+                size="sm"
               >
                 Ver as casas que existem
               </ButtonLink>
             )}
             {fase === "pausado" ? (
               <Button
-                variant="secondary"
+                size="sm"
+                variant="outline"
                 disabled={ocupado}
                 onClick={() => void rodar(() => pausarPedido(id, false))}
-                className="w-full"
                 data-testid="meu-pedido-reativar"
               >
                 Reativar o pedido
               </Button>
             ) : (
               <Button
-                variant="secondary"
+                size="sm"
+                variant="outline"
                 disabled={ocupado}
                 onClick={() => void rodar(() => pausarPedido(id, true))}
-                className="w-full"
                 data-testid="meu-pedido-pausar"
               >
                 Pausar o pedido
               </Button>
             )}
             <Button
+              size="sm"
               variant="destructive"
               disabled={ocupado}
               onClick={() => setConfirmarEncerrar(true)}

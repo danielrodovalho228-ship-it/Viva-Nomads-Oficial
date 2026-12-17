@@ -151,11 +151,7 @@ export function PedidosClient({
       />
 
       {visiveis.length > 0 && (
-        // E1418 conformidade, peça 3 (tela 10): o limite cheio é o aviso âmbar do mockup (.guard).
-        <p
-          className={temVaga ? "mb-4 text-sm text-muted" : "mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"}
-          data-testid="pedidos-limite"
-        >
+        <p className="mb-4 text-sm text-muted" data-testid="pedidos-limite">
           {temVaga ? TEXTO_LIMITE : TEXTO_LIMITE_CHEIO}
         </p>
       )}

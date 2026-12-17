@@ -6,7 +6,7 @@ import { Suspense, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ShieldCheck, Info, Loader2, Minus, Plus, Check, PawPrint, Baby, X } from "lucide-react";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { AvisoAntigolpe } from "@/components/seguranca/aviso-antigolpe";
 import { CampoData } from "@/components/ui/campo-data";
 import { CampoReais } from "@/components/ui/campo-reais";
@@ -589,23 +589,17 @@ function PedidoForm() {
           <p className="text-sm font-semibold text-ink">O que acontece agora</p>
           <p className="mt-1 text-sm text-ink">{TEXTO_O_QUE_ACONTECE}</p>
         </div>
-        {/* E1418 conformidade, peça 3 (tela 6): o primário a toda a largura, depois o de contorno. */}
-        <div className="mt-4 flex flex-col gap-3">
-          <Button
-            onClick={() => router.push(resultado.id ? `/dashboard/pedidos/${resultado.id}` : "/dashboard/pedidos")}
-            className="w-full"
-            data-testid="pedido-ver-o-meu"
-          >
-            Ver o meu pedido
-          </Button>
-          <ButtonLink
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+          <Link
             href={`/buscar?${new URLSearchParams({ local: cidade }).toString()}`}
-            variant="secondary"
-            className="w-full"
+            className="text-sm font-medium text-forest underline"
             data-testid="pedido-ver-mapa"
           >
             Procurar casas enquanto espera
-          </ButtonLink>
+          </Link>
+          <Button onClick={() => router.push(resultado.id ? `/dashboard/pedidos/${resultado.id}` : "/dashboard/pedidos")} data-testid="pedido-ver-o-meu">
+            Ver o meu pedido
+          </Button>
         </div>
       </div>
     );
