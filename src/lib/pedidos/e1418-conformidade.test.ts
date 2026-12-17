@@ -106,7 +106,8 @@ test("C10: d2 — «O meu pedido» no computador: o pedido à direita (com «Pub
   assert.ok(lat > 0 && d.indexOf('data-testid="meu-pedido-resumo"') > lat, "o resumo fica na coluna da direita");
   assert.ok(d.indexOf('data-testid="meu-pedido-acoes"') > lat, "as ações também");
   assert.ok(d.indexOf('data-testid="meu-pedido-respostas"') < lat, "as respostas ficam à esquerda");
-  assert.match(d, /<dt className="text-xs text-muted">Publicado<\/dt>/);
+  // Asserção alterada (E1418 conformidade, peça 3, 17/12): o resumo passou a linhas rótulo · valor; o «Publicado» segue.
+  assert.match(d, /<dt className="shrink-0 text-muted">Publicado<\/dt>/);
   assert.match(d, /publicadoCurto\(String\(p\.criado_em\), hojeISO\)/);
   assert.match(d, /data-testid="meu-pedido-gerir"/);
   assert.match(d, /\{TEXTO_GERIR_PEDIDO\}/);
@@ -114,4 +115,52 @@ test("C10: d2 — «O meu pedido» no computador: o pedido à direita (com «Pub
   for (const [id, o] of [["meu-pedido-resumo-cartao", 2], ["meu-pedido-respostas", 3], ["meu-pedido-acoes", 4]] as const) {
     assert.match(d, new RegExp(`order-${o}[^"]*"[^>]*data-testid="${id}"|data-testid="${id}"[^>]*order-${o}`), id);
   }
+});
+
+// Peça 3 (telas 6, 7, 10, 11 e 12; regra do coordenador de 17/12: um PR de conformidade só mexe no visual — posição,
+// espaçamento, tipografia, cor; quando o mockup choca com regra decidida, ganha a regra e anota-se o mockup).
+const MEU = "src/app/(dashboard)/dashboard/pedidos/[id]/meu-pedido-client.tsx";
+
+test("C11: telas 7, 11 e 12 — um só «← Voltar» (o da moldura), o resumo em linhas, botões a toda a largura", () => {
+  const d = ler(MEU);
+  assert.doesNotMatch(d, /Os meus pedidos\s*<\/Link>/, "sem o segundo regresso «← Os meus pedidos»");
+  const resumo = d.slice(d.indexOf('data-testid="meu-pedido-resumo"'), d.indexOf("</dl>", d.indexOf('data-testid="meu-pedido-resumo"')));
+  assert.match(d, /className="divide-y divide-line text-sm"\s+data-testid="meu-pedido-resumo"/);
+  assert.match(resumo, /className="flex items-baseline justify-between gap-3 py-2"/, "linhas rótulo · valor");
+  const rotulos = [...resumo.matchAll(/\["([^"]+)", r\.\w+\]/g)].map((m) => m[1]);
+  assert.deepEqual(rotulos, ["Cidade", "Período", "Até quanto", "Quem vai"]);
+  assert.match(resumo, /className="hidden items-baseline justify-between gap-3 py-2 lg:flex"/, "«Publicado» só no computador");
+  const acoes = d.slice(d.indexOf('data-testid="meu-pedido-acoes"'), d.indexOf('data-testid="meu-pedido-encerrar"'));
+  assert.match(acoes, /className="flex flex-col gap-3"/);
+  for (const id of ["meu-pedido-editar", "meu-pedido-pausar", "meu-pedido-reativar"]) {
+    assert.match(d, new RegExp(`className="w-full"[^>]*data-testid="${id}"`), id);
+  }
+  // Tela 11: «Editar o pedido» é o primário; na 7 é de contorno.
+  assert.match(d, /variant=\{fase === "sem_resposta" \? "primary" : "secondary"\}/);
+  // Regra decidida (sistema de botões da casa): o destrutivo é texto vermelho, nunca caixa. O mockup é anotado.
+  assert.match(d, /variant="destructive"[^>]*\n?[^>]*data-testid="meu-pedido-encerrar"|variant="destructive"\s+disabled=\{ocupado\}\s+onClick=\{\(\) => setConfirmarEncerrar\(true\)\}\s+data-testid="meu-pedido-encerrar"/);
+  // Tela 12: os dois botões a toda a largura.
+  for (const id of ["meu-pedido-pedir-de-novo", "meu-pedido-ajustar-datas"]) {
+    assert.match(d, new RegExp(`className="w-full"[^>]*data-testid="${id}"`), id);
+  }
+  assert.match(d, /className="mt-3 w-full"[^>]*>\s*Ver as respostas/);
+});
+
+test("C12: tela 10 — o limite cheio é o aviso âmbar (.guard); com vaga fica a linha discreta", () => {
+  const d = ler("src/app/(dashboard)/dashboard/pedidos/pedidos-client.tsx");
+  assert.match(
+    d,
+    /temVaga\s*\?\s*"mb-4 text-sm text-muted"\s*:\s*"mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"/,
+  );
+});
+
+test("C13: tela 6 — «Ver o meu pedido» primário a toda a largura, depois «Procurar casas enquanto espera» de contorno", () => {
+  const d = ler(PAGINA);
+  const ar = d.slice(d.indexOf('data-testid="pedido-no-ar-depois"'));
+  const verMeu = ar.indexOf('data-testid="pedido-ver-o-meu"');
+  const verMapa = ar.indexOf('data-testid="pedido-ver-mapa"');
+  assert.ok(verMeu > 0 && verMapa > verMeu, "o primário vem primeiro");
+  assert.match(ar, /className="w-full"[^>]*data-testid="pedido-ver-o-meu"/);
+  assert.match(ar, /variant="secondary"[^>]*className="w-full"[^>]*data-testid="pedido-ver-mapa"/);
+  assert.match(ar, /className="mt-4 flex flex-col gap-3"/);
 });
