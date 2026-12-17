@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Página do anúncio no computador (UBE-003) — Viva Nomads</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#e8edef;color:#173a3d;padding:26px 18px 60px}
+h1{font-size:21px;text-align:center}
+.sub{max-width:900px;margin:8px auto 20px;text-align:center;color:#40565e;font-size:14px;line-height:1.55}
+.page{max-width:1120px;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 10px 34px rgba(10,50,60,.16);overflow:hidden}
+.hd{display:flex;align-items:center;gap:14px;padding:14px 26px;border-bottom:1px solid #e0e9ec}
+.logo{font-size:19px;font-weight:800;color:#0a5c63}.logo b{color:#0e7c86}
+.hd .sp{flex:1}
+.entrar{background:#0e7c86;color:#fff;font-weight:800;font-size:14px;border-radius:999px;padding:10px 20px}
+.wrap{padding:22px 26px 30px}
+.banner{background:#fdf3e0;border:1px solid #ecd9a8;color:#7a5b12;font-size:13px;border-radius:10px;padding:9px 14px;margin-bottom:16px}
+.ttl{font-size:25px;font-weight:800;line-height:1.25}
+.meta{margin-top:6px;font-size:14.5px;color:#33545a}
+.meta b{color:#b8860b}
+.pills{margin-top:10px;display:flex;gap:8px}
+.pill{font-size:12.5px;font-weight:800;border-radius:999px;padding:6px 12px}
+.p1{background:#e3f2f0;color:#0a5c63}.p2{background:#eef4f2;color:#33545a;border:1px solid #cfe0e4}
+.gal{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:190px 190px;gap:8px;margin-top:16px;border-radius:14px;overflow:hidden;position:relative}
+.gal div{background-size:cover;background-position:center}
+.g1{grid-row:1/3}
+.share{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.share span{width:38px;height:38px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.cols{display:grid;grid-template-columns:1fr 360px;gap:34px;margin-top:24px}
+.card{border:1px solid #e0e9ec;border-radius:14px;padding:18px;margin-bottom:16px}
+.sec{font-size:16.5px;font-weight:800;margin-bottom:8px}
+.txt{font-size:14.5px;line-height:1.55;color:#33545a}
+.no{font-size:12.5px;color:#5d7280;line-height:1.5;margin-top:6px}
+.tag{display:inline-block;background:#fdf3e0;color:#8a6410;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+.mark{outline:2px dashed #e3b93c;outline-offset:3px;border-radius:6px}
+.inc{display:flex;gap:11px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eef3f5;font-size:14.5px}
+.inc:last-of-type{border-bottom:none}
+.inc small{display:block;color:#5d7280;font-size:12.5px;margin-top:2px;line-height:1.45}
+.sub2{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#0e7c86;margin:12px 0 2px}
+.sub2:first-of-type{margin-top:2px}
+.rule{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #eef3f5;font-size:14.5px}
+.rule:last-of-type{border-bottom:none}
+.rule b{font-weight:700}
+.rule span{color:#33545a;text-align:right}
+.acc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #eef3f5;font-size:14.5px;font-weight:700}
+.acc:last-of-type{border-bottom:none}
+.acc small{display:block;font-weight:400;color:#5d7280;font-size:12.5px;margin-top:2px}
+.chev{color:#0e7c86;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.chip{font-size:12.5px;background:#eef4f2;border:1px solid #d7e4e7;border-radius:999px;padding:5px 11px;color:#33545a}
+.sticky{position:sticky;top:18px}
+.price{border:1.5px solid #0e7c86;border-radius:14px;padding:20px;box-shadow:0 8px 24px rgba(10,50,60,.10)}
+.prow{display:flex;justify-content:space-between;font-size:14.5px;padding:5px 0;color:#33545a}
+.ptot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #e0e9ec;margin-top:10px;padding-top:12px}
+.ptot b{font-size:23px;color:#0a5c63}
+.cta{display:block;text-align:center;background:#0e7c86;color:#fff;font-weight:800;font-size:16px;border-radius:12px;padding:15px;margin-top:16px}
+.resp{text-align:center;font-size:13px;color:#33545a;margin-top:10px}
+.own{display:flex;gap:13px;align-items:flex-start}
+.av{width:52px;height:52px;border-radius:50%;background:#0e7c86;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.qbtn{display:block;text-align:center;border:1.5px solid #0e7c86;color:#0a5c63;font-weight:800;font-size:14.5px;border-radius:12px;padding:12px;margin-top:14px}
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.simc{border:1px solid #e0e9ec;border-radius:12px;overflow:hidden}
+.simc .im{height:110px;background-size:cover;background-position:center}
+.simc .bd{padding:11px 13px;font-size:14px}
+.simc .bd b{display:block;font-size:14.5px}
+.simc .bd span{color:#5d7280;font-size:12.5px}
+.simc .bd .pr{margin-top:5px;font-weight:800;color:#0a5c63}
+.rev{padding:11px 0;border-bottom:1px solid #eef3f5}
+.rev:last-of-type{border-bottom:none}
+.rev b{font-size:14.5px}.rev .dt{color:#5d7280;font-size:12.5px}
+.stars{color:#b8860b;font-size:14px}
+.cap{max-width:1120px;margin:14px auto 0;text-align:center;color:#40565e;font-size:13.5px}
+</style>
+</head>
+<body>
+<h1>A página do anúncio no computador, com as mesmas melhorias</h1>
+<p class="sub">O mesmo conteúdo da página do telemóvel, na largura do computador: a galeria em grelha, o texto em coluna e o preço com o pedido sempre à vista na coluna da direita. As melhorias vão marcadas como no telemóvel.</p>
+
+<div class="page">
+<div class="hd"><span class="logo">Viva <b>Nomads</b></span><span class="sp"></span><span class="entrar">Entrar</span></div>
+<div class="wrap">
+<div class="banner">Anúncio de exemplo: aqui não dá para pedir, escrever nem agendar. Veja como funciona e escolha um imóvel real.</div>
+<div class="ttl">Casa 3 quartos para famílias em transição</div>
+<p class="meta"><b>★ 4,5</b> · 2 avaliações · Tibery, Uberlândia<span class="tag">melhoria</span></p>
+<p class="meta">Casa · 3 quartos · 2 banheiros · até 6 pessoas<span class="tag">melhoria</span></p>
+<div class="pills"><span class="pill p1">Pronto para Morar</span><span class="pill p2">Nível Essencial</span></div>
+
+<div class="gal">
+<div class="g1" style="background-image:url('https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1000&q=70&auto=format&fit=crop')"></div>
+<div style="background-image:url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=70&auto=format&fit=crop')"></div>
+<div style="background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600&q=70&auto=format&fit=crop')"></div>
+<div style="background-image:url('https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=600&q=70&auto=format&fit=crop')"></div>
+<div style="background-image:url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=600&q=70&auto=format&fit=crop')"></div>
+<div class="share"><span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#173a3d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 7l4-3.5L16 7"/><path d="M5 13v7h14v-7"/></svg></span><span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#173a3d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg></span></div>
+</div>
+
+<div class="cols">
+<div>
+<div class="card"><div class="sec">Sobre o imóvel</div>
+<p class="txt">Casa espaçosa e mobiliada, garagem e quintal. Ideal para famílias em mudança, reforma ou espera pelo imóvel próprio.</p></div>
+
+<div class="card"><div class="sec">Destaques<span class="tag">melhoria</span></div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-6"/><path d="M12 15c-3.5 0-6-2.4-6-5.6C6 6 8.6 3.5 12 3c3.4.5 6 3 6 6.4 0 3.2-2.5 5.6-6 5.6z"/></svg>Quintal amplo</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.7-4.2A2 2 0 0 1 8.6 5.5h6.8a2 2 0 0 1 1.9 1.3L19 11"/><path d="M4 11h16a1 1 0 0 1 1 1v5h-2.2"/><path d="M3 12v5h2.2"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/><path d="M9.3 17.5h5.4"/></svg>Vaga de garagem</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Ar-condicionado</div></div>
+
+<div class="card"><div class="sec">Localização</div>
+<p class="txt">Tibery, Uberlândia (MG)</p>
+<svg viewBox="0 0 640 150" style="width:100%;margin-top:8px;background:#eef4f2;border-radius:10px"><g stroke="#c9d8d4" stroke-width="6"><path d="M0 38 H640 M0 82 H640 M0 126 H640 M70 0 V150 M190 0 V150 M320 0 V150 M450 0 V150 M570 0 V150"/></g><circle cx="320" cy="75" r="42" fill="rgba(14,124,134,.18)" stroke="#0e7c86" stroke-width="2" stroke-dasharray="6 5"/></svg>
+<p class="no">O círculo é a zona aproximada. O ponto exato nunca aparece.</p>
+<p class="no">O endereço exato só aparece depois que o contrato é assinado pelas duas partes. Com uma visita presencial confirmada, o morador dessa visita vê o endereço desde a confirmação até 3 horas depois do horário marcado.</p></div>
+
+<div class="card"><div class="sec">O que tem por perto</div>
+<div class="sub2">Trabalho</div>
+<p class="txt">Coworking Tibery a 1,8 km</p>
+<p class="no">Neste imóvel é só isto. A lista completa, com as distâncias, está na página. Nada é inventado: sem distância medida, a categoria não aparece.</p></div>
+
+<div class="card"><div class="sec">Ver o caminho para morar</div>
+<p class="txt"><b>1.</b> Envie o pedido. Não custa nada e não é contrato.</p>
+<p class="txt" style="margin-top:6px"><b>2.</b> A Lúcia confirma e vocês combinam os detalhes.</p>
+<p class="txt" style="margin-top:6px"><b>3.</b> Assinem o contrato pela plataforma.</p>
+<p class="txt" style="margin-top:6px"><b>4.</b> Receba as chaves e confira o imóvel na entrada.</p></div>
+<div class="card"><div class="sec">Disponibilidade</div>
+<p class="txt">Disponível a partir de <b>11 de dezembro</b>.<span class="tag">melhoria</span></p>
+<p class="txt" style="margin-top:8px"><b>11 de dezembro a 10 de fevereiro: 62 dias.</b> Dentro da trava da Viva, de 30 a 180 dias, e do mínimo deste imóvel, 60 dias. Fora disso, o calendário não deixa escolher e diz o porquê. Este é um anúncio de exemplo. Num anúncio real, você escolhe o período aqui e envia o pedido ao proprietário.</p>
+<div class="acc"><div>Ver mais meses<small>O calendário abre a época toda. Dois meses ficam à vista.</small></div><span class="chev">⌄</span></div></div>
+
+<div class="card"><div class="sec">O imóvel e o que está incluso</div>
+<div class="sub2">Tem</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3 13.5A2.5 2.5 0 0 1 7.5 12h9a2.5 2.5 0 0 1 4.5 1.5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M5 19v1.5M19 19v1.5"/></svg>Mobiliada e equipada</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8 6h.01M11 6h4"/></svg>Máquina de lavar e secar</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3"/><path d="M7 10v11"/><path d="M17 3c-1.8 1.2-2.6 3.4-2.6 5.6 0 2 .9 3.4 2.6 3.4v9"/></svg>Cozinha equipada</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M12 3l-2 2.5M12 3l2 2.5M12 21l-2-2.5M12 21l2-2.5M4.2 7.5l15.6 9M4.2 7.5L7 7.6M4.2 7.5l.6 2.7M19.8 16.5L17 16.4M19.8 16.5l-.6-2.7M19.8 7.5l-15.6 9M19.8 7.5L17 7.6M19.8 7.5l-.6 2.7M4.2 16.5l2.8-.1M4.2 16.5l.6-2.7"/></svg>Ar-condicionado</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a7 7 0 0 1-14 0z"/><path d="M8.5 12.5L6 20M15.5 12.5L18 20M12 12.8V20"/><path d="M17 3.5a2.2 2.2 0 1 1 3-2"/></svg>Churrasqueira e quintal</div>
+<div class="acc"><div>Ver tudo o que tem<small>A lista completa abre aqui. Num imóvel completo ela é longa.</small></div><span class="chev">⌄</span></div>
+<div class="sub2">Não tem</div>
+<p class="txt">Lava-louças · TV</p>
+<p class="no">Precisa de algo da lista? Pergunte ao proprietário antes de pedir.</p></div>
+
+<div class="card"><div class="sec">Espaço de trabalho<span class="tag">melhoria 3S</span></div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9a15 15 0 0 1 19 0"/><path d="M5.5 12.5a10.5 10.5 0 0 1 13 0"/><path d="M8.6 15.8a6 6 0 0 1 6.8 0"/><circle cx="12" cy="19" r="1.1" fill="#0e7c86"/></svg><div>Internet de 100 Mbps<small>Informada pelo proprietário, não medida. Dá para videochamada e trabalho remoto.</small></div></div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="2.6" rx="1"/><path d="M6 10.6V21M18 10.6V21M6 15.5h12"/></svg><div>Mesa de trabalho dedicada<small>Num canto calmo da casa, com tomada ao lado.</small></div></div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8h10V5a2 2 0 0 0-2-2z"/><path d="M7 11a4 4 0 0 0-4 4v1h18v-1a4 4 0 0 0-4-4"/><path d="M5 20v-4M19 20v-4"/></svg><div>Cadeira confortável<small>Para trabalhar o dia todo.</small></div></div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4.5v-13L7 10z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/></svg><div>Silêncio para trabalhar<small>Rua calma. O ruído entra no nível do imóvel e você confere na entrada.</small></div></div>
+<p class="no">Mesa, cadeira e silêncio são exemplo neste anúncio.</p></div>
+
+<div class="card"><div class="sec">Regras da estadia<span class="tag">melhoria: bloco único e completo</span></div>
+<div class="rule"><b>Duração</b><span>De 60 a 180 dias</span></div>
+<div class="rule"><b>Pets</b><span>Aceita</span></div>
+<div class="rule"><b>Crianças</b><span>Aceita</span></div>
+<div class="rule"><b>Silêncio</b><span>Das 22h às 7h</span></div>
+<p class="no">Acaba a contradição com o "Sem regras informadas ainda" do Bom saber: as regras vivem aqui, uma vez só.</p></div>
+
+<div class="card"><div class="sec">Bom saber<span class="tag">melhoria: botão de abrir e fechar</span></div>
+<div class="acc"><div>Caução e pagamento<small>A caução fica guardada na Viva e volta no check-out</small></div><span class="chev">⌄</span></div>
+<div class="acc"><div>Cancelamento<small>Nada é cobrado antes da assinatura</small></div><span class="chev">⌄</span></div>
+<div class="acc"><div>Segurança<small>Conversa registrada, pelo chat da Viva</small></div><span class="chev">⌄</span></div>
+<div class="acc"><div>Manutenção<small>Urgente: resposta em até 4 h</small></div><span class="chev">⌄</span></div></div>
+
+<div class="card"><div class="sec">Nível Essencial<span class="tag">melhoria: botão de abrir e fechar</span></div>
+<p class="txt">Os 12 itens do padrão mínimo da Viva, confirmados pelo proprietário. Você confere cada um na entrada.</p>
+<div class="acc"><div>Como funcionam os níveis<small>Essencial, Conforto e Premium em três frases</small></div><span class="chev">⌄</span></div>
+<div class="acc"><div>Os 12 itens do padrão mínimo<small>Os nomes de cada item, sem o texto corrido</small></div><span class="chev">⌄</span></div></div>
+
+<div class="card"><div class="sec">Privacidade<span class="tag">melhoria: ícones novos</span></div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5z"/><path d="M3 3l18 18"/></svg>Sem câmeras no interior (declarado pelo anunciante)</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5z"/><circle cx="12" cy="12" r="3.2"/></svg>Câmeras externas: portaria do condomínio</div>
+<div class="inc"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="14.5" r="4.5"/><path d="M11.8 11.2L20 3"/><path d="M16.5 6.5l3 3"/></svg>Acesso: chave</div></div>
+
+<div class="card"><div class="sec">Avaliações</div>
+<p class="txt"><span class="stars">★★★★★</span> <b>4,5 · 2</b></p>
+<div class="rev"><b>Renata G.</b> <span class="dt">· mar. 2026 · Estadia de 5 meses</span>
+<p class="txt" style="margin-top:4px">Mudamos de cidade com dois filhos e a casa já estava pronta para o primeiro dia. Quintal ótimo para as crianças.</p>
+<p class="txt" style="margin-top:6px"><b>Resposta do proprietário:</b> Que bom que a mudança foi tranquila, Renata. Abraço para a família!</p></div>
+<div class="rev"><b>Jorge A.</b> <span class="dt">· out. 2025 · Estadia de 6 meses</span>
+<p class="txt" style="margin-top:4px">Casa espaçosa e bem equipada. A garagem é um pouco apertada para carro grande, de resto tudo certo.</p></div>
+<div class="acc"><div>Ver todas as avaliações<small>As duas mais recentes ficam à vista. As outras abrem aqui.</small></div><span class="chev">⌄</span></div>
+<p class="no">Avaliações de estadias verificadas.</p></div>
+</div>
+
+<div><div class="sticky">
+<div class="price">
+<div class="prow"><span>Valor por 1 mês</span><span>R$ 4.100</span></div>
+<div class="prow"><span>Aluguel</span><span>R$ 3.600</span></div>
+<div class="prow"><span>Condomínio</span><span>R$ 300</span></div>
+<div class="prow"><span>Contas (valor fixo por mês)</span><span>R$ 200</span></div>
+<div class="ptot"><span><b>R$ 4.100</b>/mês, o total</span></div>
+<div class="prow"><span>Limpeza de preparo (uma vez só, fora do mês)</span><span>R$ 250</span></div>
+<div class="prow" style="margin-top:8px"><span>Total da estadia, com as limpezas</span><b>R$ 8.450</b></div>
+<div class="prow"><span>Caução (devolvida na saída)</span><span>R$ 4.100</span></div>
+<div class="prow"><span>Taxa da Viva</span><span>Paga pelo proprietário</span></div>
+<p class="no">Todos os custos à vista na hora de contratar. O que não está aqui não pode ser cobrado depois. A divisão é exemplo neste anúncio, os valores reais vêm do cadastro.</p>
+<span class="cta">Pedir para morar</span>
+<p class="resp">Enviar o pedido não custa nada e não é contrato.<br><b>Lúcia costuma responder em até 12 horas.</b><span class="tag">melhoria</span></p>
+</div>
+
+<div class="card" style="margin-top:16px"><div class="sec">Sobre o proprietário</div>
+<div class="own"><span class="av">L</span><div>
+<p class="txt"><b>Lúcia B.</b> (exemplo) · Uberlândia (MG)</p>
+<p class="txt" style="margin-top:3px"><b>★ 4,7 · 12 avaliações</b> · 5 imóveis na Viva · 21 estadias concluídas</p>
+<p class="txt" style="margin-top:3px">E-mail confirmado · Telefone verificado · Conferida pela equipe da Viva</p>
+<p class="txt" style="margin-top:3px">Tempo na Viva: 2 anos e 1 mês. Fala Português.</p></div></div>
+<p class="txt" style="margin-top:10px">"Tenho casas e imóveis maiores para famílias em mudança de cidade. Gosto de deixar tudo pronto para o primeiro dia, com a cozinha equipada."</p>
+<p class="txt" style="margin-top:8px;color:#0a5c63;font-weight:700">Ver perfil completo ›</p><span class="qbtn">Fazer uma pergunta</span><p class="no" style="text-align:center">Só com sessão iniciada e identidade confirmada pela CAF, dos dois lados.</p></div>
+</div></div>
+</div>
+
+<div class="card" style="margin-top:6px"><div class="sec">Outros imóveis em Uberlândia<span class="tag">melhoria</span></div>
+<div class="sim">
+<div class="simc"><div class="im" style="background-image:url('https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&q=70&auto=format&fit=crop')"></div><div class="bd"><b>Apartamento 2 quartos</b><span>Santa Mônica</span><p class="pr">R$ 2.900/mês</p></div></div>
+<div class="simc"><div class="im" style="background-image:url('https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=600&q=70&auto=format&fit=crop')"></div><div class="bd"><b>Casa 2 quartos</b><span>Tibery</span><p class="pr">R$ 3.400/mês</p></div></div>
+</div>
+<p class="no">Cartões de exemplo. Se este imóvel não serve, a busca continua aqui.</p></div>
+
+</div>
+</div>
+<p class="cap">A página do anúncio no computador: o mesmo conteúdo aprovado no telemóvel, sem as últimas sugestões.</p>
+</body>
+</html>
