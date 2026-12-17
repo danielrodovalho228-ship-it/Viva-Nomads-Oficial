@@ -98,7 +98,8 @@ test.describe("T88 — Página do imóvel completa", () => {
       await page.getByTestId("ampliar-mapa").click();
       const mapa = page.getByTestId("mapa-tela-cheia");
       await expect(mapa).toBeVisible();
-      await expect(mapa).toContainText("endereço exato é liberado após o aceite");
+      // Asserção alterada (A21, 16/12): a frase fechada pelo coordenador (contrato assinado; visita presencial confirmada).
+      await expect(mapa).toContainText("O endereço exato só aparece depois que o contrato é assinado pelas duas partes.");
       await page.screenshot({ path: "tests/laboratorio/saida/t88-mapa-1440.png" });
       await page.keyboard.press("Escape");
       await expect(mapa).toHaveCount(0);

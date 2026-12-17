@@ -11,6 +11,7 @@ import { notaDataCalculada } from "@/lib/cartao-preco";
 import { dataDisponivelPublica } from "@/lib/imovel-pagina";
 import { FRASE_NAO_SEGURA_DINHEIRO } from "@/config/dinheiro";
 import { PainelPrecoFixo } from "@/components/property/painel-preco-fixo";
+import { TEXTO_ENDERECO_EXATO } from "@/lib/visitas/endereco-visita";
 
 /** Formata uma data ISO (YYYY-MM-DD) para DD/MM/AAAA. */
 function formatDate(iso?: string): string | null {
@@ -151,8 +152,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
 
       <p className="mt-4 flex items-start gap-2 text-xs text-muted">
         <MapPinned className="mt-1 h-3.5 w-3.5 shrink-0" />
-        Endereço exato liberado após o aceite da candidatura. Antes, mostramos a região
-        aproximada ({property.neighborhood}).
+        {TEXTO_ENDERECO_EXATO} Antes, mostramos a região aproximada ({property.neighborhood}).
       </p>
     </PainelPrecoFixo>
   );
