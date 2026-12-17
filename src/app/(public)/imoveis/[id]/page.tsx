@@ -7,6 +7,8 @@ import { donoEhContaTeste } from "@/lib/data/dono-conta-teste";
 import { descricaoAbaImovel, descricaoPartilhaImovel, marcadoComoExemplo, tituloComMarca } from "@/lib/anuncio/metadados-imovel";
 import { PropertyJsonLd } from "@/components/seo/property-json-ld";
 import { PropertyDetail } from "./property-detail";
+import { AnuncioNovo } from "@/components/anuncio-novo/anuncio-novo";
+import { paginaNovaLigada } from "@/lib/anuncio/pagina-nova";
 import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { RefDaVisita } from "@/components/cartoes/ref-da-visita";
 import { documentoDoImovelParaSelo, getPerfilProprietario } from "@/lib/data/perfil-proprietario";
@@ -100,7 +102,12 @@ export default async function PropertyDetailPage({ params }: Params) {
   return (
     <>
       <PropertyJsonLd property={property} donoTeste={donoTeste} />
-      <PropertyDetail property={property} similar={similar} tituloOutros={tituloOutros} proprietario={proprietario} documentoImovel={documentoImovel} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
+      {/* Página nova do anúncio (17/12): só com ANUNCIO_NOVO_ATIVO=on; sem a variável, a página de hoje. */}
+      {paginaNovaLigada(process.env.ANUNCIO_NOVO_ATIVO) ? (
+        <AnuncioNovo property={property} />
+      ) : (
+        <PropertyDetail property={property} similar={similar} tituloOutros={tituloOutros} proprietario={proprietario} documentoImovel={documentoImovel} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
+      )}
       {/* Cartões compartilháveis: visita por QR/link assinado (ref + UTM) é conferida no servidor. */}
       <RefDaVisita imovelId={property.id} />
     </>
