@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rotuloSaida } from "./passos-pedido.ts";
+import { NOTA_O_QUE_VEEM, rotuloSaida } from "./passos-pedido.ts";
+import { TEXTO_GERIR_PEDIDO, publicadoCurto } from "./vida-pedido.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 const PAGINA = "src/app/(public)/pedidos/novo/page.tsx";
@@ -65,4 +66,52 @@ test("C7: tela 8 — «← Voltar» em vez do caminho; botões de largura total;
   assert.match(tela8, /className="w-full"[^>]*data-testid="cidade-sem-operacao-pedido"|data-testid="cidade-sem-operacao-pedido"[^>]*className="w-full"/);
   const lista = ler("src/components/pedidos/lista-de-interessados.tsx");
   assert.match(lista, /className="mt-3 w-full"\s+disabled=\{enviando\}\s+data-testid="interessados-entrar"/);
+});
+
+// Peça 2 (computador, d1 e d2 do mockup …-desktop.html).
+test("C8: d1 — os textos do cartão lateral e do «Gerir o pedido», e o «Publicado» curto", () => {
+  assert.equal(NOTA_O_QUE_VEEM, "Sem telefone, sem e-mail. Quem combina é avisado no sino e no e-mail das 9h.");
+  assert.equal(
+    TEXTO_GERIR_PEDIDO,
+    "Editar avisa outra vez só quem combina com a edição. Pausar tira o pedido do mural sem o apagar. Encerrar fecha o pedido e as conversas ficam guardadas.",
+  );
+  assert.equal(publicadoCurto("2026-12-17T10:00:00Z", "2026-12-17T20:00:00Z"), "Hoje");
+  assert.equal(publicadoCurto("2026-12-16T10:00:00Z", "2026-12-17T08:00:00Z"), "Ontem");
+  assert.equal(publicadoCurto("2026-12-10T10:00:00Z", "2026-12-17T08:00:00Z"), "Há 7 dias");
+});
+
+test("C9: d1 — no computador, ao lado do formulário, «É isto que os proprietários veem» com as 5 linhas e a nota", () => {
+  const d = ler(PAGINA);
+  const i = d.indexOf('data-testid="pedido-o-que-veem"');
+  assert.ok(i > 0, "o cartão lateral existe");
+  const aside = d.slice(d.lastIndexOf("<aside", i), d.indexOf("</aside>", i));
+  assert.match(aside, /hidden[^"]*lg:block/, "só no computador (o celular tem a revisão no passo próprio)");
+  assert.match(aside, /<h2[^>]*>É isto que os proprietários veem<\/h2>/);
+  assert.match(aside, /\{NOTA_O_QUE_VEEM\}/);
+  assert.match(aside, /linhasQueVeem\.map/);
+  const linhas = d.slice(d.indexOf("const linhasQueVeem"), d.indexOf("];", d.indexOf("const linhasQueVeem")));
+  const rotulos = [...linhas.matchAll(/\["([^"]+)",/g)].map((m) => m[1]);
+  assert.deepEqual(rotulos, ["Cidade", "Período", "Até quanto", "Quem vai", "Motivos"]);
+  // Formulário e cartão lado a lado; a coluna larga só no computador.
+  assert.match(d, /lg:grid-cols-\[minmax\(0,1fr\)_400px\]/);
+  assert.match(d, /max-w-\[600px\] lg:max-w-\[1048px\]/);
+});
+
+test("C10: d2 — «O meu pedido» no computador: o pedido à direita (com «Publicado»), «Gerir o pedido» à esquerda", () => {
+  const d = ler("src/app/(dashboard)/dashboard/pedidos/[id]/meu-pedido-client.tsx");
+  assert.match(d, /lg:grid-cols-\[minmax\(0,1fr\)_400px\]/);
+  // As colunas só existem no computador; no celular a ordem é a da tela 7 (resumo, respostas, ações).
+  assert.equal((d.match(/className="contents lg:block/g) ?? []).length, 2);
+  const lat = d.indexOf('data-testid="meu-pedido-lateral"');
+  assert.ok(lat > 0 && d.indexOf('data-testid="meu-pedido-resumo"') > lat, "o resumo fica na coluna da direita");
+  assert.ok(d.indexOf('data-testid="meu-pedido-acoes"') > lat, "as ações também");
+  assert.ok(d.indexOf('data-testid="meu-pedido-respostas"') < lat, "as respostas ficam à esquerda");
+  assert.match(d, /<dt className="text-xs text-muted">Publicado<\/dt>/);
+  assert.match(d, /publicadoCurto\(String\(p\.criado_em\), hojeISO\)/);
+  assert.match(d, /data-testid="meu-pedido-gerir"/);
+  assert.match(d, /\{TEXTO_GERIR_PEDIDO\}/);
+  // A ordem do celular (tela 7) segura-se pelas classes order-*.
+  for (const [id, o] of [["meu-pedido-resumo-cartao", 2], ["meu-pedido-respostas", 3], ["meu-pedido-acoes", 4]] as const) {
+    assert.match(d, new RegExp(`order-${o}[^"]*"[^>]*data-testid="${id}"|data-testid="${id}"[^>]*order-${o}`), id);
+  }
 });

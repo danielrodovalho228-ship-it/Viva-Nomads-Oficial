@@ -13,7 +13,7 @@ import { CampoReais } from "@/components/ui/campo-reais";
 import { MOTIVOS, isMotivo, contemContato, CONTATO_AVISO, MAX_PEDIDOS_ATIVOS, PRAZO_MAX_MESES } from "@/lib/pedidos/pedidos";
 import { ESCOLHA_VAZIA, MOTIVOS_POR_PEDIDO, MOTIVO_SAUDE, PREFIRO_NAO_DIZER, alternarMotivo, escolhaCheia, pedeAutorizacaoDeSaude, textoMotivosNaRevisao, type EscolhaMotivos } from "@/lib/pedidos/motivos-pedido";
 import { TEXTO_AVISOS_PUBLICADO, TEXTO_O_QUE_ACONTECE, resumoDoPedido } from "@/lib/pedidos/vida-pedido";
-import { PASSO_COMECO, PASSO_REVER, TOTAL_PASSOS, ativasPrimeiro, avisoSemTravar, cidadeComEstado, erroDoPasso, periodoCurto, quemVaiTexto, rotuloSaida } from "@/lib/pedidos/passos-pedido";
+import { PASSO_COMECO, PASSO_REVER, TOTAL_PASSOS, ativasPrimeiro, avisoSemTravar, cidadeComEstado, erroDoPasso, periodoCurto, quemVaiTexto, rotuloSaida, NOTA_O_QUE_VEEM } from "@/lib/pedidos/passos-pedido";
 import { listarCidadesAtivas } from "@/lib/cidades-liberadas/actions";
 import { BAIRROS_MAX, NECESSIDADES, PORTES_PET_PEDIDO, QUALQUER_BAIRRO, QUARTOS_OPCOES, dataPedidoBR, expiraEmPedido, limparBairro, TEXTO_TOLERANCIA_TETO } from "@/lib/pedidos/campos";
 import { CHAVE_ULTIMA_BUSCA, CHAVE_ULTIMO_MOTIVO, ultimaBuscaParaPedido } from "@/lib/marcas/regra";
@@ -99,7 +99,7 @@ function CascaPedido() {
   return (
     <div className="bg-white">
       <div className="min-w-0 px-4 pb-12 pt-4 sm:px-8 lg:pb-16 lg:pt-8">
-        <div className="mx-auto w-full max-w-[600px]">
+        <div className="mx-auto w-full max-w-[600px] lg:max-w-[1048px]">
           <Suspense fallback={<div className="min-h-[40rem]" aria-busy="true" />}>
             <PedidoForm />
           </Suspense>
@@ -642,9 +642,18 @@ function PedidoForm() {
     [PASSO_REVER]: { titulo: "Rever o pedido", sub: "É isto que os proprietários vão ver." },
   };
   const t = titulos[passo];
+  // E1418 conformidade (mockup …-desktop.html, d1): as linhas que o proprietário lê, as mesmas da revisão.
+  const linhasQueVeem: [string, string][] = [
+    ["Cidade", cidadeComEstado(cidade, uf)],
+    ["Período", periodoCurto(dataInicio, prazoMeses)],
+    ["Até quanto", orcamentoNum > 0 ? `${formatBRL(orcamentoNum)} por mês` : ""],
+    ["Quem vai", quemVaiTexto({ ocupantes, criancas, pets, portePet })],
+    ["Motivos", textoMotivosNaRevisao({ motivos: escolha.motivos, partilhar, prefiroNaoDizer: escolha.prefiroNaoDizer })],
+  ];
 
   return (
-    <div data-testid="pedido-formulario" data-passo={passo}>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-12">
+    <div className="min-w-0" data-testid="pedido-formulario" data-passo={passo}>
       {passo > primeiroPasso && (
         <button
           type="button"
@@ -1113,14 +1122,7 @@ function PedidoForm() {
 
         {passo === PASSO_REVER && (
           <dl className="divide-y divide-line rounded-xl border border-line" data-testid="pedido-revisao">
-            {[
-              ["Cidade", cidadeComEstado(cidade, uf)],
-              ["Período", periodoCurto(dataInicio, prazoMeses)],
-              ["Até quanto", orcamentoNum > 0 ? `${formatBRL(orcamentoNum)} por mês` : ""],
-              ["Quem vai", quemVaiTexto({ ocupantes, criancas, pets, portePet })],
-              ["Quartos", quartosRotulo],
-              ["Motivos", textoMotivosNaRevisao({ motivos: escolha.motivos, partilhar, prefiroNaoDizer: escolha.prefiroNaoDizer })],
-            ].map(([rotulo, valor]) => (
+            {[...linhasQueVeem.slice(0, 4), ["Quartos", quartosRotulo], linhasQueVeem[4]].map(([rotulo, valor]) => (
               // E1418 conformidade (mockup, tela 5): a revisão é só a leitura; volta-se aos passos pelo «← Voltar».
               <div key={String(rotulo)} className="flex items-baseline justify-between gap-3 px-4 py-3 text-sm">
                 <dt className="shrink-0 text-muted">{rotulo}</dt>
@@ -1200,6 +1202,22 @@ function PedidoForm() {
           </div>
         )}
       </form>
+    </div>
+    {/* E1418 conformidade (mockup …-desktop.html, d1): no computador, a revisão vive ao lado do formulário. */}
+    <aside className="hidden lg:block" aria-label="É isto que os proprietários veem">
+      <div className="rounded-xl border border-line bg-white p-4" data-testid="pedido-o-que-veem">
+        <h2 className="text-[15px] font-semibold text-ink">É isto que os proprietários veem</h2>
+        <dl className="mt-2 divide-y divide-line">
+          {linhasQueVeem.map(([rotulo, valor]) => (
+            <div key={rotulo} className="flex items-baseline justify-between gap-3 py-2 text-sm">
+              <dt className="shrink-0 text-muted">{rotulo}</dt>
+              <dd className="min-w-0 text-right font-semibold text-ink">{valor || "—"}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-[12.5px] text-muted">{NOTA_O_QUE_VEEM}</p>
+      </div>
+    </aside>
     </div>
   );
 }

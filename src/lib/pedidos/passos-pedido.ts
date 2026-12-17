@@ -9,6 +9,9 @@ export const TOTAL_PASSOS = 3;
 export const PASSO_COMECO = 0;
 export const PASSO_REVER = 4;
 
+/** E1418 conformidade (mockup …-desktop.html, d1): a nota do cartão «É isto que os proprietários veem». */
+export const NOTA_O_QUE_VEEM = "Sem telefone, sem e-mail. Quem combina é avisado no sino e no e-mail das 9h.";
+
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 function partes(iso: string): [number, number, number] | null {

@@ -6,11 +6,21 @@
    - Até 2 pedidos ativos; o pausado conta durante os primeiros 7 dias da pausa (pausar não abre vaga na hora).
    - Sem resposta: ativo há 7 dias ou mais e nenhuma resposta.
 */
-import { MAX_PEDIDOS_ATIVOS } from "./pedidos.ts";
+import { MAX_PEDIDOS_ATIVOS, diasDesde } from "./pedidos.ts";
 
 export const DIAS_SEM_RESPOSTA = 7;
 export const DIAS_PAUSA_CONTA = 7;
 const DIA_MS = 86_400_000;
+
+/** E1418 conformidade (mockup …-desktop.html, d2): o cartão «Gerir o pedido» no computador. */
+export const TEXTO_GERIR_PEDIDO =
+  "Editar avisa outra vez só quem combina com a edição. Pausar tira o pedido do mural sem o apagar. Encerrar fecha o pedido e as conversas ficam guardadas.";
+
+/** A linha «Publicado» do cartão do pedido (d2): Hoje, Ontem ou Há N dias. */
+export function publicadoCurto(criadoEmISO: string, hojeISO: string): string {
+  const d = diasDesde(criadoEmISO, hojeISO);
+  return d === 0 ? "Hoje" : d === 1 ? "Ontem" : `Há ${d} dias`;
+}
 
 export const TEXTO_AVISOS_PUBLICADO =
   "Os proprietários com casas que combinam foram avisados no sino. O e-mail com o seu pedido entra no resumo das 9h. Quem quase combina vê o pedido no mural, sem aviso.";
