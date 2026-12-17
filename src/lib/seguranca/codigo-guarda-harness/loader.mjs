@@ -12,6 +12,8 @@ const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const STUBS = {
   "server-only": `export {};`,
   "next/cache": `export function revalidatePath() {}`,
+  // E1460 fatia 2 (#4621): perfil-actions corre a emissão dos recibos à espera depois da resposta (after); aqui não corre.
+  "next/server": `export function after() {}`,
   "next/headers": `export async function headers() { return new Map(); } export async function cookies() { return { get() {}, getAll() { return []; } }; }`,
   "@/lib/supabase/server": `export async function createClient() {
     return { auth: { getUser: async () => ({ data: { user: globalThis.__cgUser ?? null } }) } };

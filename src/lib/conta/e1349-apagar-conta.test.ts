@@ -359,7 +359,9 @@ test("P4 — o link antigo de confirmação leva à página do painel; /excluir-
 
 test("P5 — conferência do CPF: a emissão fiscal lê o CPF/CNPJ do perfil na hora; por isso ficam e a página e o e-mail dizem", () => {
   // O resultado da conferência, preso: se a emissão deixar de ler o perfil, esta trava pede para rever a decisão.
-  assert.match(ler("src/lib/fiscal/emitir.ts"), /from\("profiles"\)\.select\("id, full_name, cpf, cnpj, email"\)/);
+  // ASSERÇÃO ALTERADA (E1460 fatia 2): a mesma leitura do perfil na hora, agora com o tipo, a razão social e o CPF do
+  // representante (a regra dos dados fiscais completos do proprietário).
+  assert.match(ler("src/lib/fiscal/emitir.ts"), /from\("profiles"\)\.select\("id, full_name, cpf, cnpj, email, person_type, company_name, cpf_representante"\)/);
   assert.ok(LISTAS.guardado.some((l) => /CPF/.test(l) && /CNPJ/.test(l)), "CPF/CNPJ na lista do que guardamos pelo prazo da lei");
   assert.ok(LISTAS.apaga.some((l) => /LinkedIn/.test(l) && /empresa/i.test(l) && /frase/i.test(l)), "LinkedIn, frase da cidade e empresa apagam-se");
   assert.ok(!LISTAS.apaga.some((l) => /CPF|CNPJ/.test(l)));
