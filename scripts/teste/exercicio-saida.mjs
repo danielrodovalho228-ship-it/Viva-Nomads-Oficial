@@ -178,6 +178,28 @@ async function navegador({ bypass, pasta }) {
   return { browser, entrar, capturar, abrir, sessoes };
 }
 
+/**
+ * Só leitura: o que a inquilino1 lê pelo cliente dela (RLS), com a mesma consulta da página de conferir — para dizer
+ * porque a lista vem vazia. Nunca escreve.
+ */
+async function diagnosticoDoMorador({ env, contratoId }) {
+  if (!env.TESTE_SUPABASE_ANON_KEY) return "sem TESTE_SUPABASE_ANON_KEY para o diagnóstico";
+  const { createClient } = await import("@supabase/supabase-js");
+  const c = createClient(env.TESTE_SUPABASE_URL, env.TESTE_SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: eLogin } = await c.auth.signInWithPassword({ email: MORADOR, password: senhaDoMorador(env) });
+  if (eLogin) return `a inquilino1 não entra pela API (${eLogin.message})`;
+  const { data: confs, error: e1 } = await c.from("conferencias").select("id, tipo").eq("contrato_id", contratoId);
+  if (e1) return `conferencias pela inquilino1: erro "${e1.message}"`;
+  const ids = (confs ?? []).map((x) => x.id);
+  const partes = [];
+  for (const cols of ["id, conferencia_id, parte, comodo, descricao, foto_path, criado_em, precisa_reparo, estado", "id, conferencia_id, parte"]) {
+    const { data, error } = await c.from("conferencia_itens").select(cols).in("conferencia_id", ids);
+    partes.push(`itens (${cols.split(",").length} colunas): ${error ? `erro "${error.message}"` : `${data.length} (${data.map((i) => i.parte).join("/")})`}`);
+  }
+  await c.auth.signOut().catch(() => undefined);
+  return `a inquilino1 lê ${confs?.length ?? 0} vistoria(s) [${(confs ?? []).map((x) => x.tipo).join(", ")}]; ${partes.join("; ")}`;
+}
+
 /** As fases, sobre o site e o banco reais. */
 function passosReais({ env, nav, ler, alvo }) {
   const id = alvo.contratoId;
@@ -222,6 +244,10 @@ function passosReais({ env, nav, ler, alvo }) {
       await d.getByTestId("roteiro").waitFor({ timeout: 30_000 });
       await d.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
       capturas.push(...(await nav.capturar(d, "F1", "dono", "roteiro da saida")));
+      // Idempotente: com a captura do dono já feita (2 itens ou mais), só mostra o roteiro; não regista de novo.
+      const antes = await ler.conferencia(id, "saida");
+      const jaFeitos = antes ? (await ler.itens(antes.id)).filter((i) => i.parte === "proprietario") : [];
+      if (jaFeitos.length >= 2) return { estado: "ok", nota: `a captura do dono já estava feita (${jaFeitos.length} itens, regime ${antes.regime}): nada registado de novo`, capturas };
       const links = await d.getByTestId("roteiro-comodo").evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href"), nome: (a.textContent ?? "").trim() })));
       if (links.length < 2) return { estado: "bloqueado", nota: `o roteiro tem ${links.length} cômodo(s); são precisos 2`, capturas };
       const achados = [
@@ -252,7 +278,10 @@ function passosReais({ env, nav, ler, alvo }) {
       await nav.abrir(m, lista);
       capturas.push(...(await nav.capturar(m, "F2", "morador", "itens para conferir")));
       const confere = m.getByTestId("item-confere");
-      if ((await confere.count()) < 2) return { estado: "bloqueado", nota: `a lista para conferir tem ${await confere.count()} item(ns) por conferir: "${await texto(m)}"`, capturas };
+      if ((await confere.count()) < 2) {
+        const diag = await diagnosticoDoMorador({ env, contratoId: id }).catch((e) => `diagnóstico falhou: ${e.message}`);
+        return { estado: "bloqueado", nota: `a lista para conferir tem ${await confere.count()} item(ns) por conferir; ${diag}`, capturas };
+      }
       await confere.first().click();
       await m.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
       await esperar(1500);

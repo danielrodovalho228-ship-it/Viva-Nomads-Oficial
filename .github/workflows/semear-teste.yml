@@ -164,6 +164,7 @@ jobs:
           TESTES_INQUILINO_EMAIL: ${{ secrets.TESTES_INQUILINO_EMAIL }}
           TESTES_INQUILINO_SENHA: ${{ secrets.TESTES_INQUILINO_SENHA }}
           TESTE_EQUIPE_TOTP: ${{ secrets.TESTE_EQUIPE_TOTP }}
+          TESTE_SUPABASE_ANON_KEY: ${{ secrets.TESTE_SUPABASE_ANON_KEY }}
           PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
           SAIDA_CAPTURAS: ${{ runner.temp }}/exercicio-saida-capturas
         run: node scripts/teste/exercicio-saida.mjs
