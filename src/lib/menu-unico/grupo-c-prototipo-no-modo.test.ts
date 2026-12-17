@@ -44,3 +44,13 @@ test("grupo C (t1699, E1046) — o logo da faixa no celular tem a âncora de 44 
   const pecas = readFileSync(new URL("../../components/menu-unico/pecas.tsx", import.meta.url), "utf8");
   assert.match(pecas, /<Logo href="\/" prefetch=\{false\} testId="mu-logo" className=\{cn\("pl-1", logoNoCelular \? cn\("min-h-11 mr-auto", pessoa && "lg:mr-0"\)/);
 });
+
+test("grupo C (Pista 3) — tocar outro papel no seletor do protótipo reabre o protótipo nesse modo, com o menu aberto; o convite fecha o menu", () => {
+  const casca = ler(CASCA);
+  const corpo = casca.match(/const trocarModo = \(papel: string\) => \{([\s\S]*?)\n  \};/);
+  assert.ok(corpo, "a casca do protótipo tem a sua troca de modo");
+  assert.match(corpo[1], /u\.searchParams\.set\("modo", papel\);/, "o papel tocado vai para ?modo=");
+  assert.match(corpo[1], /u\.searchParams\.set\("menu", "aberto"\);/, "o menu reabre aberto (?menu=aberto)");
+  assert.match(corpo[1], /window\.location\.assign\(u\.toString\(\)\);/);
+  assert.match(casca, /<SeletorDeModoDoMenu seletor=\{menu\.seletor\} trocar=\{trocarModo\} aoAnunciar=\{\(\) => setAberto\(false\)\} \/>/, "o convite fecha o menu, como na casca real");
+});
