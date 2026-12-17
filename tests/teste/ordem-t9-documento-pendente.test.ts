@@ -134,6 +134,12 @@ test("o workflow: o input documento_pendente_t9 (falso por omissão) corre SÓ e
   // ASSERÇÃO ALTERADA (repor o papel do proprietário, 15/12): mais um modo só-à-mão, repor_papel_proprietario; a semente fica de fora também com ele.
   const papel = passos.find((s) => s.run === "node scripts/teste/repor-papel-proprietario.mjs")!;
   assert.equal(papel.if, "${{ inputs.repor_papel_proprietario }}");
-  for (const s of passos.filter((x) => x !== passo && x !== z066 && x !== papel))
-    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}", `${s.name} fica de fora`);
+  // ASSERÇÃO ALTERADA (estadia curta da prova da saída, 17/12): mais dois modos só-à-mão, semente_estadia_curta e
+  // limpar_estadia_curta, cada um com o seu passo; a semente geral fica de fora também com eles.
+  const curta = passos.find((s) => s.run === "node scripts/teste/semente-estadia-curta.mjs")!;
+  assert.equal(curta.if, "${{ inputs.semente_estadia_curta }}");
+  const limpar = passos.find((s) => s.run === "node scripts/teste/limpar-estadia-curta.mjs")!;
+  assert.equal(limpar.if, "${{ inputs.limpar_estadia_curta }}");
+  for (const s of passos.filter((x) => x !== passo && x !== z066 && x !== papel && x !== curta && x !== limpar))
+    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta }}", `${s.name} fica de fora`);
 });

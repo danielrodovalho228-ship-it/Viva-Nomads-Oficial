@@ -16,6 +16,9 @@
 # Repor o papel (15/12): com repor_papel_proprietario, a corrida só põe a conta de teste do proprietário
 # (TESTES_PROPRIETARIO_EMAIL, a do E2E da prévia) de volta no modo proprietário (scripts/teste/repor-papel-proprietario.mjs):
 # o t2513 do #4813 deixou-a gravada em morador e o Início do dono sumiu de todas as prévias. Não semeia nada.
+# A estadia curta (17/12, prova da saída): com semente_estadia_curta, a corrida só semeia a estadia do proprietario2 com
+# a inquilino1 que acaba hoje (scripts/teste/semente-estadia-curta.mjs); com limpar_estadia_curta, só apaga o que leva a
+# marca "[semente] estadia curta 17/12" (scripts/teste/limpar-estadia-curta.mjs). Nenhum dos dois corre a semente geral.
 name: Semear o ambiente de testes
 
 on:
@@ -31,6 +34,14 @@ on:
         default: false
       repor_papel_proprietario:
         description: "15/12: só repor a conta de teste do proprietário no modo proprietário (papel_ativo, preferred_mode), sem semear"
+        type: boolean
+        default: false
+      semente_estadia_curta:
+        description: "17/12: só semear a estadia curta da prova da saída (proprietario2 + inquilino1, saída amanhã), sem a semente geral"
+        type: boolean
+        default: false
+      limpar_estadia_curta:
+        description: "17/12: só apagar o que tem a marca [semente] estadia curta 17/12, sem semear"
         type: boolean
         default: false
 
@@ -54,13 +65,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_ACCESS_TOKEN: ${{ secrets.TESTE_SUPABASE_ACCESS_TOKEN }}
         run: node scripts/teste/auth-teste.mjs
       - name: A semente
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
@@ -70,7 +81,7 @@ jobs:
           SAIDA_TOTP: ${{ runner.temp }}/totp-equipe.txt
         run: node scripts/teste/semear.mjs
       - name: O segredo do TOTP da equipe (só se foi inscrito agora)
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta }}
         uses: actions/upload-artifact@v4
         with:
           name: totp-equipe
@@ -78,11 +89,11 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
       - name: Instalar o Chromium do Playwright
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta }}
         timeout-minutes: 15
         run: npx playwright install --with-deps chromium
       - name: Assinar a estadia da Z-067 pelo site de testes (a prova no dossiê)
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta }}
         timeout-minutes: 10
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
@@ -116,3 +127,19 @@ jobs:
           PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
           TESTES_PROPRIETARIO_EMAIL: ${{ secrets.TESTES_PROPRIETARIO_EMAIL }}
         run: node scripts/teste/repor-papel-proprietario.mjs
+      - name: Semear a estadia curta da prova da saída (só o nascimento; a saída pelas portas do produto)
+        if: ${{ inputs.semente_estadia_curta }}
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+        run: node scripts/teste/semente-estadia-curta.mjs
+      - name: Apagar a estadia curta (só o que tem a marca)
+        if: ${{ inputs.limpar_estadia_curta }}
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+        run: node scripts/teste/limpar-estadia-curta.mjs

@@ -1,0 +1,194 @@
+/*
+  A estadia curta da prova da saída (ordem do coordenador, 17/12). scripts/teste/semente-estadia-curta.mjs semeia, SÓ no
+  banco de TESTE, uma estadia do proprietario2 com a inquilino1 que termina hoje (a última noite é hoje; a saída, amanhã
+  de manhã), com 31 dias de duração; scripts/teste/limpar-estadia-curta.mjs apaga só o que leva a marca.
+  O que a semente escreve é só o NASCIMENTO da estadia (imóvel pausado, contrato ativo, as duas datas de assinatura, as
+  instruções, a caução recebida e confirmada, a vistoria de entrada aberta item a item). Nada do fim: nem concluido_em,
+  nem chaves_entregues_em, nem a limpeza, nem o acerto, nem a vistoria de saída — esses nascem das portas do produto.
+  Roda: node --test tests/teste/ordem-semente-estadia-curta.test.ts
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DONO, MARCA, MORADOR, datasDaEstadia, garantirEstadiaCurta, linhasDaEstadia, planoDaSemente, travaDaSementeCurta } from "../../scripts/teste/semente-estadia-curta.mjs";
+import { TABELAS_SEM_CASCATA, alvoDaLimpeza, limparEstadiaCurta } from "../../scripts/teste/limpar-estadia-curta.mjs";
+
+const ENV_OK = {
+  TESTE_SUPABASE_URL: "https://sslopjrgkqbpekvniakl.supabase.co",
+  PRODUCAO_SUPABASE_HOST: "esezeutgtycekfosxplk.supabase.co",
+  TESTE_SUPABASE_SERVICE_ROLE_KEY: "chave-falsa",
+  TESTE_SENHA: "uma-senha-de-teste-com-16+",
+};
+const HOJE = new Date("2026-12-17T15:00:00Z"); // 12:00 de Brasília
+const dono = { id: "d-1", email: DONO, role: "owner", is_teste: true };
+const morador = { id: "m-1", email: MORADOR, role: "tenant", is_teste: true };
+
+test("as contas, a marca e quem é quem", () => {
+  assert.equal(DONO, "proprietario2@vivanomads.com.br");
+  assert.equal(MORADOR, "inquilino1@vivanomads.com.br");
+  assert.equal(MARCA, "[semente] estadia curta 17/12");
+});
+
+test("D1 as datas encurtam pelo calendário, não pela regra: 31 dias, a última noite hoje, a saída amanhã (dia de Brasília)", () => {
+  assert.deepEqual(datasDaEstadia(HOJE), { inicio: "2026-11-17", fim: "2026-12-17", saida: "2026-12-18", dias: 31 });
+  // 01:00 UTC de 18/12 ainda é 17/12 em Brasília.
+  assert.equal(datasDaEstadia(new Date("2026-12-18T01:00:00Z")).fim, "2026-12-17");
+  // O mínimo de 30 dias da casa (DIAS_MIN_ESTADIA) fica de pé.
+  assert.ok(datasDaEstadia(HOJE).dias >= 30);
+});
+
+test("P1 plano: as duas contas de teste certas e nada semeado → criar; já semeada → nada (idempotente)", () => {
+  assert.deepEqual(planoDaSemente({ dono, morador, marcados: [] }), { acao: "criar" });
+  assert.deepEqual(planoDaSemente({ dono, morador, marcados: [{ id: "p-1" }] }), { acao: "nada", imovelId: "p-1" });
+});
+
+test("P2 recusas: conta em falta, conta que não é de teste, papel trocado, mais de um imóvel marcado", () => {
+  assert.match(String(planoDaSemente({ dono: null, morador, marcados: [] }).motivo), /proprietario2/);
+  assert.match(String(planoDaSemente({ dono, morador: null, marcados: [] }).motivo), /inquilino1/);
+  assert.match(String(planoDaSemente({ dono: { ...dono, is_teste: false }, morador, marcados: [] }).motivo), /teste/);
+  assert.match(String(planoDaSemente({ dono, morador: { ...morador, is_teste: null }, marcados: [] }).motivo), /teste/);
+  assert.match(String(planoDaSemente({ dono: { ...dono, role: "tenant" }, morador, marcados: [] }).motivo), /proprietário/);
+  assert.equal(planoDaSemente({ dono, morador, marcados: [{ id: "a" }, { id: "b" }] }).acao, "erro");
+});
+
+test("L1 as linhas: o nascimento da estadia pelas regras da casa, com a marca, e NADA do fim", () => {
+  const l = linhasDaEstadia({ donoId: "d-1", moradorId: "m-1", hoje: HOJE });
+  assert.equal(l.imovel.title, MARCA);
+  assert.equal(l.imovel.status, "paused");
+  assert.equal(l.imovel.pausa_motivo, "dono");
+  assert.ok(l.imovel.description.includes(MARCA));
+  assert.equal(l.contrato.status, "ativo");
+  assert.equal(l.contrato.garantia, "caucao");
+  assert.equal(l.contrato.prazo_total_dias, 31);
+  assert.equal(l.contrato.tenant_id, "m-1");
+  assert.equal(l.contrato.lead_id, undefined, "sem lead (a semente não inventa candidatura)");
+  // As assinaturas: antes do início, como num contrato assinado a tempo.
+  assert.ok(l.contrato.assinado_inquilino_em < "2026-11-17" && l.contrato.assinado_proprietario_em < "2026-11-17");
+  // O bloco e a caução pela regra da casa (blocosEmDias: 50% do valor, até 3 aluguéis).
+  assert.equal(l.bloco.inicio, "2026-11-17");
+  assert.equal(l.bloco.fim, "2026-12-17");
+  assert.equal(l.bloco.status, "ativo");
+  assert.equal(l.bloco.caucao, Math.round(l.bloco.valor * 0.5));
+  assert.equal(l.pagamentoCaucao.tipo, "caucao");
+  assert.equal(l.pagamentoCaucao.valor, l.bloco.caucao);
+  assert.equal(l.pagamentoCaucao.confirmado_pelo_inquilino, true);
+  assert.equal(l.pagamentoCaucao.observacao, MARCA);
+  assert.ok(l.checkin.instrucoes.startsWith(MARCA));
+  assert.equal(l.conferenciaEntrada.tipo, "entrada");
+  assert.equal(l.conferenciaEntrada.regime, "item_a_item");
+  assert.ok(l.itensEntrada.length >= 3);
+  for (const i of l.itensEntrada) {
+    assert.equal(i.parte, "inquilino", "na entrada quem captura é o morador");
+    assert.ok(i.descricao.startsWith(MARCA));
+    assert.ok(i.descricao.length <= 300);
+  }
+  // Nada do fim: a semente nunca escreve o estado final.
+  const tudo = JSON.stringify(l);
+  for (const proibido of ["concluido_em", "chaves_entregues_em", "fechada_em", "encerrado", "concluido", "devolvida", "parceiro_pedidos", "caucao_acertos", "saida\"", "prazo_em"])
+    assert.ok(!tudo.includes(proibido), `a semente não escreve ${proibido}`);
+});
+
+test("T1 travas: a da semente (só o banco de testes, nunca produção) e a chave de serviço", () => {
+  assert.deepEqual(travaDaSementeCurta(ENV_OK), []);
+  assert.ok(travaDaSementeCurta({ ...ENV_OK, TESTE_SUPABASE_URL: "https://esezeutgtycekfosxplk.supabase.co" }).some((e) => /produção/.test(e)));
+  assert.ok(travaDaSementeCurta({ ...ENV_OK, PRODUCAO_SUPABASE_HOST: "" }).length > 0);
+  assert.ok(travaDaSementeCurta({ ...ENV_OK, TESTE_SUPABASE_SERVICE_ROLE_KEY: "" }).some((e) => /SERVICE_ROLE/.test(e)));
+});
+
+function portoFalso(o: { dono?: typeof dono | null; morador?: typeof morador | null; marcados?: { id: string }[] } = {}) {
+  const escritas: string[] = [];
+  return {
+    escritas,
+    porto: {
+      async acharConta(email: string) {
+        return email === DONO ? (o.dono === undefined ? dono : o.dono) : o.morador === undefined ? morador : o.morador;
+      },
+      async imoveisMarcados() {
+        return o.marcados ?? [];
+      },
+      async criarEstadia(l: ReturnType<typeof linhasDaEstadia>) {
+        escritas.push(l.imovel.title);
+        return { imovelId: "p-1", contratoId: "c-1" };
+      },
+    },
+  };
+}
+
+test("S1 pelo porto: cria uma vez; a segunda corrida não escreve; nas recusas não escreve nada", async () => {
+  const a = portoFalso();
+  assert.deepEqual(await garantirEstadiaCurta(a.porto, HOJE), { resultado: "criada", imovelId: "p-1", contratoId: "c-1" });
+  assert.deepEqual(a.escritas, [MARCA]);
+  const b = portoFalso({ marcados: [{ id: "p-9" }] });
+  assert.deepEqual(await garantirEstadiaCurta(b.porto, HOJE), { resultado: "ja-existe", imovelId: "p-9" });
+  assert.deepEqual(b.escritas, []);
+  const c = portoFalso({ morador: null });
+  await assert.rejects(garantirEstadiaCurta(c.porto, HOJE), /inquilino1/);
+  assert.deepEqual(c.escritas, []);
+});
+
+test("C1 a limpeza só mira o que tem a marca, do proprietario2", () => {
+  assert.deepEqual(alvoDaLimpeza({ donoId: "d-1", imoveis: [{ id: "p-1", owner_id: "d-1", title: MARCA }] }), { imoveis: ["p-1"] });
+  assert.deepEqual(alvoDaLimpeza({ donoId: "d-1", imoveis: [] }), { imoveis: [] });
+  // Título sem a marca exacta, ou de outro dono: recusa (nunca apaga por engano).
+  assert.throws(() => alvoDaLimpeza({ donoId: "d-1", imoveis: [{ id: "p-1", owner_id: "d-1", title: `${MARCA} (outra)` }] }), /marca/);
+  assert.throws(() => alvoDaLimpeza({ donoId: "d-1", imoveis: [{ id: "p-1", owner_id: "x-2", title: MARCA }] }), /proprietario2/);
+});
+
+test("C2 a limpeza apaga primeiro o que fica órfão (on delete set null) e depois o imóvel; relê e confere zero", async () => {
+  assert.deepEqual(
+    TABELAS_SEM_CASCATA.map((t) => `${t.tabela}.${t.coluna}`),
+    ["documentos_fiscais.contrato_id", "documentos_fiscais.encerramento_contrato_id", "service_orders.contrato_id", "parceiro_pedidos.contrato_id", "conforto_pendencias.contrato_id", "avaliacoes.contrato_id"],
+  );
+  const passos: string[] = [];
+  let imoveis = [{ id: "p-1", owner_id: "d-1", title: MARCA }];
+  const porto = {
+    async acharConta() {
+      return dono;
+    },
+    async imoveisMarcados() {
+      return imoveis;
+    },
+    async contratosDosImoveis(ids: string[]) {
+      passos.push(`contratos:${ids}`);
+      return ["c-1"];
+    },
+    async apagarPor(tabela: string, coluna: string, ids: string[]) {
+      passos.push(`apagar:${tabela}.${coluna}:${ids}`);
+    },
+    async apagarFotos(contratoIds: string[]) {
+      passos.push(`fotos:${contratoIds}`);
+    },
+    async apagarImoveis(ids: string[]) {
+      passos.push(`imoveis:${ids}`);
+      imoveis = [];
+    },
+  };
+  assert.deepEqual(await limparEstadiaCurta(porto), { imoveis: 1, contratos: 1 });
+  assert.equal(passos[0], "contratos:p-1");
+  assert.equal(passos.at(-1), "imoveis:p-1");
+  assert.ok(passos.includes("fotos:c-1"), "apaga as fotos da vistoria");
+  assert.ok(passos.indexOf("fotos:c-1") < passos.indexOf("imoveis:p-1"));
+  for (const t of TABELAS_SEM_CASCATA) {
+    const k = passos.indexOf(`apagar:${t.tabela}.${t.coluna}:c-1`);
+    assert.ok(k > 0 && k < passos.indexOf("imoveis:p-1"), `${t.tabela}.${t.coluna} antes do imóvel`);
+  }
+  // Sem nada marcado: não apaga nada.
+  const vazio = { ...porto, async imoveisMarcados() { return []; } };
+  passos.length = 0;
+  assert.deepEqual(await limparEstadiaCurta(vazio), { imoveis: 0, contratos: 0 });
+  assert.deepEqual(passos, []);
+  // Se a releitura ainda acha o imóvel, é erro (não "limpo").
+  const teimoso = { ...porto, async imoveisMarcados() { return [{ id: "p-1", owner_id: "d-1", title: MARCA }]; }, async apagarImoveis() {} };
+  await assert.rejects(limparEstadiaCurta(teimoso), /ainda/);
+});
+
+test("W1 o workflow: dois modos só à mão, cada um só com o seu passo, e a semente geral fica de fora", () => {
+  const wf = readFileSync(new URL("../../.github/workflows/semear-teste.yml", import.meta.url), "utf8");
+  for (const input of ["semente_estadia_curta", "limpar_estadia_curta"]) assert.match(wf, new RegExp(`${input}:\\s*\\n\\s*description:[^\\n]*\\n\\s*type: boolean\\s*\\n\\s*default: false`));
+  assert.match(wf, /if: \$\{\{ inputs\.semente_estadia_curta \}\}\n(.*\n){0,8}\s+run: node scripts\/teste\/semente-estadia-curta\.mjs/);
+  assert.match(wf, /if: \$\{\{ inputs\.limpar_estadia_curta \}\}\n(.*\n){0,8}\s+run: node scripts\/teste\/limpar-estadia-curta\.mjs/);
+  for (const l of wf.split("\n").filter((x) => /if: \$\{\{ !inputs\.aprovar_documento_z066/.test(x))) {
+    assert.match(l, /!inputs\.semente_estadia_curta/);
+    assert.match(l, /!inputs\.limpar_estadia_curta/);
+  }
+});
