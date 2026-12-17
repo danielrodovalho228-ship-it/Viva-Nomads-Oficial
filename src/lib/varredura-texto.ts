@@ -47,6 +47,18 @@ export function semRotuloDoDocumentoCND(texto: string): string {
   return texto.split(ROTULO_DOCUMENTO_CND_ANTES).join(" ");
 }
 
+/**
+ * Grupo C do laboratório (t118, 17/12): exceção NOMEADA e ESTREITA — o nome do documento de cada pagamento ao
+ * proprietário, "recibo de aluguel" (regra do Gerente de 13/12: o aluguel não é serviço; o documento é o recibo de
+ * aluguel, o mesmo que o servidor emite). Só esse nome, exato (maiúscula ou minúscula), sai do texto, e só antes de
+ * procurar o termo "aluguel"; "aluguel" em qualquer outro texto, e qualquer outro termo, continuam reprovados.
+ */
+export const NOME_RECIBO_DE_ALUGUEL = "recibo de aluguel";
+const RE_RECIBO_DE_ALUGUEL = new RegExp(NOME_RECIBO_DE_ALUGUEL, "gi");
+export function semNomeDoReciboDeAluguel(texto: string): string {
+  return texto.replace(RE_RECIBO_DE_ALUGUEL, " ");
+}
+
 const TERMOS_PROIBIDOS: Array<[string, RegExp]> = [
   ["aluguel", /\balugu[eé](?:l|is)\b/i],
   ["comissão", /\bcomiss(?:ão|ões|ao|oes)\b/i],
@@ -131,7 +143,7 @@ export function achadosNoTexto(texto: string, opcoes: { termos?: boolean; vocabu
   }
   if (opcoes.termos !== false) {
     for (const [nome, re] of TERMOS_PROIBIDOS) {
-      const alvo = nome === "aluguel" ? semFraseDaCaucao(texto) : texto;
+      const alvo = nome === "aluguel" ? semNomeDoReciboDeAluguel(semFraseDaCaucao(texto)) : texto;
       const onde = nome === "conferência (a vistoria do imóvel)" ? semRotuloDoDocumentoCND(alvo) : alvo;
       const m = re.exec(onde);
       if (m) out.push(`termo proibido "${nome}": …${trecho(onde, m.index)}…`);
