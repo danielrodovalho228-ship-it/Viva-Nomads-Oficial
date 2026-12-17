@@ -8,7 +8,8 @@
 
   O que escreve é só o NASCIMENTO da estadia, que as portas do produto não deixam nascer no passado (a proposta e o
   contrato recusam datas passadas; a assinatura fecha na hora da entrada; a vistoria de entrada fecha 48 h depois):
-    - um imóvel novo do proprietario2, PAUSADO (fora da busca), com a marca no título e na descrição;
+    - um imóvel novo do proprietario2, ATIVO (como numa estadia real: pausado, o morador não lê a vistoria), com a
+      marca no título e na descrição;
     - o contrato ativo, sem lead (a semente não inventa candidatura), com as duas datas de assinatura antes do início;
     - o bloco único, com o valor e a caução pela regra da casa (blocosEmDias: 50% do valor, até 3 aluguéis);
     - as instruções de entrada (contratos_checkin), com a marca;
@@ -83,7 +84,7 @@ export function linhasDaEstadia({ donoId, moradorId, hoje }) {
     imovel: {
       owner_id: donoId,
       title: MARCA,
-      description: `${MARCA}: imóvel de teste da prova da saída (ordem do coordenador, 17/12). Pausado, fora da busca.`,
+      description: `${MARCA}: imóvel de teste da prova da saída (ordem do coordenador, 17/12), só no ambiente de teste.`,
       property_type: "Studio",
       address: "Centro",
       city: "Uberlândia",
@@ -95,9 +96,9 @@ export function linhasDaEstadia({ donoId, moradorId, hoje }) {
       min_period_days: 30,
       max_period_days: 180,
       monthly_price: ALUGUEL,
-      status: "paused",
-      pausa_motivo: "dono",
-      pausado_em: hoje.toISOString(),
+      // Ativo, como o imóvel de uma estadia real: o morador só lê o imóvel ativo (0001, "imóveis ativos são públicos"),
+      // e a vistoria dele passa pelo imóvel (0110). Pausado, a inquilino1 não via nenhuma vistoria (corrida 50068997216).
+      status: "active",
     },
     contrato: {
       tenant_id: moradorId,

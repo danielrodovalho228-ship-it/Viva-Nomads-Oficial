@@ -64,8 +64,9 @@ test("P2 recusas: conta em falta, conta que não é de teste, papel trocado, mai
 test("L1 as linhas: o nascimento da estadia pelas regras da casa, com a marca, e NADA do fim", () => {
   const l = linhasDaEstadia({ donoId: "d-1", moradorId: "m-1", hoje: HOJE });
   assert.equal(l.imovel.title, MARCA);
-  assert.equal(l.imovel.status, "paused");
-  assert.equal(l.imovel.pausa_motivo, "dono");
+  // Ativo (como numa estadia real): pausado, o RLS não deixa a inquilino1 ler a vistoria (corrida 50068997216).
+  assert.equal(l.imovel.status, "active");
+  assert.ok(!("pausa_motivo" in l.imovel));
   assert.ok(l.imovel.description.includes(MARCA));
   assert.equal(l.contrato.status, "ativo");
   assert.equal(l.contrato.garantia, "caucao");
