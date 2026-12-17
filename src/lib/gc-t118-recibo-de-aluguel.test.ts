@@ -31,3 +31,9 @@ test("GC-T118-2: fora do nome do documento, 'aluguel' continua reprovado — tam
 test("GC-T118-3: a exceção vale só para 'aluguel' — os outros termos seguem iguais", () => {
   assert.ok(achadosNoTexto("recibo de aluguel com comissão").some((a) => a.includes('"comissão"')));
 });
+
+test("GC-T118-4 (Pista 3): o nome do documento sai TODAS as vezes que aparece (a /para-proprietarios tem-no três vezes)", () => {
+  const t = "Contrato digital e recibo de aluguel. Cada pagamento gera o recibo de aluguel; o Recibo de aluguel fica na conta.";
+  assert.deepEqual(aluguel(achadosNoTexto(t)), []);
+  assert.equal(aluguel(achadosNoTexto(`${t} Receba o aluguel.`)).length, 1, "e o 'aluguel' solto continua reprovado");
+});

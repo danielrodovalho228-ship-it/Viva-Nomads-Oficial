@@ -79,6 +79,15 @@ function AvisoEnderecoProtegido() {
   );
 }
 
+/** Pista 3 (#4843): o loading do mapa do passo 3 (next/dynamic): o mesmo pino da caixa, ao centro, até o mapa montar. */
+export function MapaCarregando() {
+  return (
+    <div className="flex h-full w-full items-center justify-center">
+      <MapPin className="h-8 w-8 text-forest" aria-hidden />
+    </div>
+  );
+}
+
 export function EnderecoVista(v: EnderecoVistaProps) {
   return (
     <div data-testid="v2-endereco">

@@ -25,7 +25,7 @@ import { digitadoPelaPessoa, type CampoEndereco } from "@/lib/cep/aplicar";
 import { Erro, Toggle } from "./campos";
 import { BuscaEndereco } from "./busca-endereco";
 import type { DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
-import { EnderecoVista, VistaPublicaEndereco } from "@/components/cadastro-v2/etapa-endereco";
+import { EnderecoVista, MapaCarregando, VistaPublicaEndereco } from "@/components/cadastro-v2/etapa-endereco";
 import { geocodeForSave } from "@/lib/integrations/geocoding";
 import type { InfoMatricula } from "@/components/anuncio/matricula-resultado";
 import type { PreenchimentoMatricula } from "@/lib/documento/conferencia-matricula";
@@ -50,7 +50,8 @@ const VeioDaMatricula = () => (
 const ehSoCep = (t: string) => /^\d{5}-?\d{3}$/.test(t.trim());
 
 /** O mapa onde o dono arrasta o pino (o mesmo da chácara); só no navegador. */
-const MapaMarcarPonto = dynamic(() => import("@/components/anuncio/mapa-marcar-ponto"), { ssr: false });
+// Pista 3 (#4843): enquanto o pedaço do Leaflet carrega, a caixa mantém o pino que já mostrava (sem janela vazia, t621).
+const MapaMarcarPonto = dynamic(() => import("@/components/anuncio/mapa-marcar-ponto"), { ssr: false, loading: () => <MapaCarregando /> });
 
 /**
  * Passo 3 — Endereço. E1328 (etapa D): o desenho aprovado é a EnderecoVista, a peça partilhada com o protótipo — a
