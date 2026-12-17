@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config.js";
 import {
+  DIVIDA_FOTOS,
   JS_KB_POR_ROTA,
+  casosDeFotos,
+  catraca,
+  chaveDoCaso,
+  nomeDaFoto,
   ORCAMENTO,
   TAMANHOS_DE_IMAGEM,
   conteudoEstoura,
@@ -102,4 +107,60 @@ test("JS por rota: acima do orçamento estoura; rota sem orçamento também é a
   assert.equal(e.length, 2);
   assert.match(e[0], /^\/: 301 KB > 300 KB/);
   assert.match(e[1], /^\/nova: sem orçamento \(medido 50 KB\)/);
+});
+
+const SITE = "http://localhost:3123";
+
+test("nome da foto: o arquivo do site pelo caminho; a foto enviada (Storage ou fora) pelo papel, não pelo arquivo", () => {
+  assert.equal(nomeDaFoto("http://localhost:3123/_next/image?url=%2Fimages%2Fhome%2Fpersona-nomade.webp&w=828&q=75", SITE), "/images/home/persona-nomade.webp");
+  assert.equal(
+    nomeDaFoto("http://localhost:3123/_next/image?url=http%3A%2F%2F127.0.0.1%3A54321%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fproperty-photos%2Flab%2Fsala.png&w=828&q=75", SITE),
+    "foto enviada",
+  );
+  // Só o otimizador do próprio site é lido pelo url=; outro caminho que acabe em /image é arquivo comum.
+  assert.equal(nomeDaFoto("/cdn/image?url=%2Fimages%2Fa.webp", SITE), "/cdn/image");
+  // Relativo ao site, sem otimizador: o caminho.
+  assert.equal(nomeDaFoto("/images/home/a.webp", SITE), "/images/home/a.webp");
+  assert.equal(nomeDaFoto("http://localhost:3123/images/app/x.webp", SITE), "/images/app/x.webp");
+  assert.equal(nomeDaFoto("https://images.unsplash.com/photo-1?w=800", SITE), "foto enviada");
+});
+
+test("casos: só os que estouram, um por foto e largura mostrada na superfície, com o maior pedido", () => {
+  const fotos = [
+    { src: "/_next/image?url=%2Fimages%2Fa.webp&w=828&q=75", mostrada: 300.4, natural: 828 },
+    { src: "/_next/image?url=%2Fimages%2Fa.webp&w=828&q=75", mostrada: 300.2, natural: 828 },
+    { src: "/_next/image?url=%2Fimages%2Fa.webp&w=750&q=75", mostrada: 299.9, natural: 750 }, // menor, depois: fica o 828
+    { src: "/_next/image?url=%2Fimages%2Fjusta.webp&w=384&q=75", mostrada: 170, natural: 384 }, // pede o permitido: não é caso
+    { src: "/_next/image?url=%2Fimages%2Fb.webp&w=640&q=75", mostrada: 390, natural: 640 },
+    { src: "/_next/image?url=http%3A%2F%2Fs%2Fp%2F1.png&w=384&q=75", mostrada: 108, natural: 384 },
+    { src: "/_next/image?url=http%3A%2F%2Fs%2Fp%2F2.png&w=640&q=75", mostrada: 108, natural: 400 }, // o original é menor: conta o pedido
+  ];
+  const c = casosDeFotos("/", fotos, SITE);
+  assert.deepEqual(
+    c.map((x) => [chaveDoCaso(x), x.pedida, x.permitida]),
+    [
+      ["/ · /images/a.webp · 300 px", 828, 640],
+      ["/ · foto enviada · 108 px", 640, 256],
+    ],
+  );
+});
+
+test("catraca: falha por caso novo ou por caso da lista que piorou; caso da lista que já cabe tem de sair", () => {
+  const caso = (foto: string, mostrada: number, pedida: number) => ({ superficie: "/s", foto, mostrada, pedida, permitida: 256 });
+  const divida = { "/s · a · 100 px": 640, "/s · b · 100 px": 640, "/s · c · 100 px": 384, "/outra · a · 100 px": 828 };
+  const r = catraca("/s", [caso("a", 100, 640), caso("b", 100, 828), caso("n", 100, 384)], divida);
+  assert.deepEqual(r.novos, ["/s · n · 100 px: pede 384 px (permitido 256)"]);
+  assert.deepEqual(r.pioraram, ["/s · b · 100 px: pede 828 px, a dívida registada é 640"]);
+  assert.deepEqual(r.sairDaLista, ["/s · c · 100 px"]);
+  // Igual à dívida não é piorar; melhorar sem caber ainda não obriga a sair; outra superfície não entra na conta.
+  const ok = catraca("/s", [caso("a", 100, 640), caso("b", 100, 384), caso("c", 100, 384)], divida);
+  assert.deepEqual(ok, { novos: [], pioraram: [], sairDaLista: [] });
+});
+
+test("a dívida registada só tem casos que estouram de facto e com chave bem formada", () => {
+  for (const [chave, pedida] of Object.entries(DIVIDA_FOTOS)) {
+    const m = /^(\/\S*) · (.+) · (\d+) px$/.exec(chave);
+    assert.ok(m, `chave mal formada: ${chave}`);
+    assert.ok(pedida > larguraPermitida(Number(m[3])), `${chave}: ${pedida} cabe no orçamento, não é dívida`);
+  }
 });

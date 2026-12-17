@@ -9,7 +9,10 @@ import {
   JS_KB_POR_ROTA,
   ORCAMENTO,
   conteudoEstoura,
-  estourosDeFotos,
+  DIVIDA_FOTOS,
+  casosDeFotos,
+  catraca,
+  chaveDoCaso,
   estourosDeJs,
   mediana,
   ttfbEstoura,
@@ -149,16 +152,67 @@ async function fotosDaPagina(page: Page): Promise<FotoMedida[]> {
   );
 }
 
-async function rotaDeUmAnuncio(page: Page): Promise<string> {
-  await page.goto("/buscar", { waitUntil: "domcontentloaded" });
+/** O primeiro link da página `de` cujo caminho bate com `padrao` (para as superfícies com parâmetro). */
+async function primeiroLink(page: Page, de: string, padrao: RegExp): Promise<string | null> {
+  await page.goto(de, { waitUntil: "domcontentloaded" });
   const achar = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll<HTMLAnchorElement>("a[href]")]
-        .map((a) => new URL(a.href).pathname)
-        .find((p) => /^\/imoveis\/[^/]+$/.test(p)) ?? null,
+    page.evaluate(
+      (fonte) =>
+        [...document.querySelectorAll<HTMLAnchorElement>("a[href]")]
+          .map((a) => new URL(a.href, location.href))
+          .filter((u) => u.origin === location.origin)
+          .map((u) => u.pathname)
+          .find((p) => new RegExp(fonte).test(p)) ?? null,
+      padrao.source,
     );
-  await expect.poll(achar, { message: "a /buscar do laboratório lista ao menos um anúncio", timeout: 20_000 }).not.toBeNull();
-  return (await achar()) as string;
+  await expect.poll(achar, { timeout: 15_000 }).not.toBeNull().catch(() => {});
+  return achar();
+}
+
+async function rotaDeUmAnuncio(page: Page): Promise<string> {
+  const r = await primeiroLink(page, "/buscar", /^\/imoveis\/[^/]+$/);
+  expect(r, "a /buscar do laboratório lista ao menos um anúncio").not.toBeNull();
+  return r as string;
+}
+
+/**
+ * As superfícies das fotos: as páginas públicas com conteúdo (sem as de entrada, código, laboratório e QA), as com
+ * parâmetro achadas por um link real, e as telas do morador. Unidade da contagem (§32): imagem por superfície e por
+ * largura mostrada.
+ */
+interface Superficie {
+  nome: string;
+  conta: "visitante" | "morador";
+  /** Com parâmetro: a superfície de onde sai o link, e o caminho do link. */
+  de?: string;
+  padrao?: RegExp;
+}
+const PUBLICAS = [
+  "/", "/buscar", "/cidades", "/como-funciona", "/comparar", "/empresas", "/favoritos", "/guia-fotos", "/guias",
+  "/para-proprietarios", "/parceiros", "/parceiros/avaliadores", "/parceiros/buscar", "/parceiros/fotografos", "/pedidos",
+  "/precos", "/sobre", "/seguranca", "/avaliadores", "/ajuda", "/app/boas-vindas", "/modelodenegocio", "/roi",
+  "/simulacao", "/tributario",
+];
+const SUPERFICIES_FOTOS: Superficie[] = [
+  ...PUBLICAS.map((nome) => ({ nome, conta: "visitante" as const })),
+  { nome: ROTA_ANUNCIO, conta: "visitante", de: "/buscar", padrao: /^\/imoveis\/[^/]+$/ },
+  { nome: "/cidades/[cidade]", conta: "visitante", de: "/cidades", padrao: /^\/cidades\/[^/]+$/ },
+  { nome: "/cidades/[cidade]/[polo]", conta: "visitante", de: "/cidades/[cidade]", padrao: /^\/cidades\/[^/]+\/[^/]+$/ },
+  { nome: "/imoveis-perto-de/[slug]", conta: "visitante", de: "/cidades/[cidade]", padrao: /^\/imoveis-perto-de\/[^/]+$/ },
+  { nome: "/guias/[slug]", conta: "visitante", de: "/guias", padrao: /^\/guias\/[^/]+$/ },
+  { nome: "/parceiros/[slug]", conta: "visitante", de: "/parceiros/buscar", padrao: /^\/parceiros\/(?!buscar$|ativar$|avaliadores$|fotografos$)[^/]+$/ },
+  { nome: "/proprietario/[id]", conta: "visitante", de: ROTA_ANUNCIO, padrao: /^\/proprietario\/[^/]+$/ },
+  { nome: "/avaliadores/[numero]", conta: "visitante", de: "/avaliadores", padrao: /^\/avaliadores\/[^/]+$/ },
+  { nome: "/ajuda/[tema]", conta: "visitante", de: "/ajuda", padrao: /^\/ajuda\/(?!fale-com-a-viva$)[^/]+$/ },
+  ...TELAS_MORADOR.map((nome) => ({ nome, conta: "morador" as const })),
+];
+
+/** O endereço real de uma superfície (as com parâmetro seguem o link a partir da superfície de origem). */
+async function resolver(page: Page, s: Superficie): Promise<string | null> {
+  if (!s.de || !s.padrao) return s.nome;
+  const origem = SUPERFICIES_FOTOS.find((o) => o.nome === s.de);
+  const de = origem ? await resolver(page, origem) : s.de;
+  return de === null ? null : primeiroLink(page, de, s.padrao);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -281,21 +335,34 @@ test.describe("T9609 — orçamento de desempenho", () => {
     });
   });
 
-  test.describe("4. fotos no celular: no máximo cerca de 2× a largura mostrada", () => {
-    test.use({ storageState: VISITANTE, ...CELULAR });
-
-    for (const rota of ["/", "/buscar", ROTA_ANUNCIO] as const) {
-      test(`${rota}: cada foto pede no máximo o tamanho que cobre ${ORCAMENTO.fatorFoto}× a largura mostrada (390 px)`, async ({ page }) => {
-        const destino = rota === ROTA_ANUNCIO ? await rotaDeUmAnuncio(page) : rota;
-        await page.goto(destino, { waitUntil: "load" });
-        const fotos = await fotosDaPagina(page);
-        anotar(`fotos ${rota}: ${fotos.length} medidas`);
-        expect(fotos.length, `${rota}: ao menos uma foto medida (instrumento cego sem elas)`).toBeGreaterThan(0);
-        expect(estourosDeFotos(fotos), `${rota}: fotos maiores do que a tela usa`).toEqual([]);
+  test.describe("4. fotos no celular: no máximo cerca de 2× a largura mostrada (catraca da dívida, §32)", () => {
+    for (const sup of SUPERFICIES_FOTOS) {
+      test(`${sup.nome}: fotos até ${ORCAMENTO.fatorFoto}× a largura mostrada, ou na dívida sem piorar (390 px, ${sup.conta})`, async ({ browser }) => {
+        const ctx = await browser.newContext({
+          ...CELULAR,
+          storageState: sup.conta === "morador" ? authFile("inquilino") : VISITANTE,
+          baseURL: BASE,
+        });
+        try {
+          const page = await ctx.newPage();
+          const destino = await resolver(page, sup);
+          test.skip(destino === null, `${sup.nome}: sem exemplo no laboratório`);
+          const resposta = await page.goto(destino as string, { waitUntil: "load" });
+          test.skip(resposta?.status() !== 200, `${sup.nome}: respondeu ${resposta?.status()} no laboratório`);
+          const fotos = await fotosDaPagina(page);
+          const casos = casosDeFotos(sup.nome, fotos, BASE);
+          anotar(`fotos ${sup.nome} (${destino}): ${fotos.length} medidas, ${casos.length} acima de ${ORCAMENTO.fatorFoto}×`);
+          for (const c of casos) anotar(`caso "${chaveDoCaso(c)}": ${c.pedida},`);
+          expect(catraca(sup.nome, casos, DIVIDA_FOTOS), `${sup.nome}: catraca das fotos`).toEqual({ novos: [], pioraram: [], sairDaLista: [] });
+        } finally {
+          await ctx.close();
+        }
       });
     }
 
-    test("contraprova: a home com sizes=100vw em todas as fotos estoura", async ({ page }) => {
+    test("contraprova: a home com sizes=100vw em todas as fotos é acusada pela catraca", async ({ browser }) => {
+      const ctx = await browser.newContext({ ...CELULAR, storageState: VISITANTE, baseURL: BASE });
+      const page = await ctx.newPage();
       await page.route(
         (u) => u.pathname === "/",
         async (route) => {
@@ -307,9 +374,10 @@ test.describe("T9609 — orçamento de desempenho", () => {
       );
       await page.goto("/", { waitUntil: "load" });
       const fotos = await fotosDaPagina(page);
-      const fora = estourosDeFotos(fotos);
-      anotar(`contraprova das fotos: ${fora.length} de ${fotos.length} acusadas`);
-      expect(fora.length, "o instrumento acusa a foto pedida grande demais").toBeGreaterThan(0);
+      await ctx.close();
+      const r = catraca("/", casosDeFotos("/", fotos, BASE), DIVIDA_FOTOS);
+      anotar(`contraprova das fotos: ${r.novos.length} novos e ${r.pioraram.length} piorados, em ${fotos.length} fotos`);
+      expect(r.novos.length + r.pioraram.length, "a catraca acusa a foto pedida grande demais").toBeGreaterThan(0);
     });
   });
 });

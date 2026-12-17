@@ -100,3 +100,69 @@ export function estourosDeJs(medidoKb: Readonly<Record<string, number>>, orcamen
   }
   return fora;
 }
+
+// ── Catraca das fotos (decisão do coordenador de 17/12, §32) ─────────────────────────────────────────────────────────
+// A meta das fotos entrou com dívida registada. A catraca só aperta: falha um caso NOVO fora da lista, ou um caso da
+// lista que PIOROU (pede mais do que o tamanho registado); e um caso da lista que já cabe no orçamento (ou que já não
+// aparece) OBRIGA a tirá-lo da lista. Dona da cura: Code 7. As outras partes do orçamento não têm dívida.
+
+/**
+ * A unidade: uma imagem por superfície e por largura mostrada. As imagens do site são nomeadas pelo caminho; as fotos
+ * enviadas (Storage, ou de fora) pelo papel, "foto enviada", porque o arquivo muda de anúncio para anúncio e de
+ * laboratório para produção, e o defeito (o `sizes` do lugar) é o mesmo.
+ */
+export interface CasoFoto {
+  superficie: string;
+  foto: string;
+  /** Largura mostrada, px CSS inteiros. */
+  mostrada: number;
+  /** Tamanho pedido hoje. */
+  pedida: number;
+  permitida: number;
+}
+
+export function nomeDaFoto(src: string, origemDoSite: string): string {
+  const pedido = new URL(src, origemDoSite);
+  const alvo = new URL(pedido.pathname === "/_next/image" ? (pedido.searchParams.get("url") ?? "") : src, origemDoSite);
+  return alvo.origin === new URL(origemDoSite).origin ? alvo.pathname : "foto enviada";
+}
+
+export function chaveDoCaso(c: Pick<CasoFoto, "superficie" | "foto" | "mostrada">): string {
+  return `${c.superficie} · ${c.foto} · ${c.mostrada} px`;
+}
+
+/** Os casos que estouram numa superfície, um por chave, com o maior pedido visto. */
+export function casosDeFotos(superficie: string, fotos: readonly FotoMedida[], origemDoSite: string): CasoFoto[] {
+  const por = new Map<string, CasoFoto>();
+  for (const f of fotos) {
+    const mostrada = Math.round(f.mostrada);
+    const caso: CasoFoto = { superficie, foto: nomeDaFoto(f.src, origemDoSite), mostrada, pedida: larguraPedida(f), permitida: larguraPermitida(mostrada) };
+    if (caso.pedida <= caso.permitida) continue;
+    const k = chaveDoCaso(caso);
+    const antes = por.get(k);
+    if (!antes || caso.pedida > antes.pedida) por.set(k, caso);
+  }
+  return [...por.values()].sort((a, b) => chaveDoCaso(a).localeCompare(chaveDoCaso(b)));
+}
+
+export function catraca(
+  superficie: string,
+  casos: readonly CasoFoto[],
+  divida: Readonly<Record<string, number>>,
+): { novos: string[]; pioraram: string[]; sairDaLista: string[] } {
+  const novos: string[] = [];
+  const pioraram: string[] = [];
+  const vistos = new Set<string>();
+  for (const c of casos) {
+    const k = chaveDoCaso(c);
+    vistos.add(k);
+    const registada = divida[k];
+    if (registada === undefined) novos.push(`${k}: pede ${c.pedida} px (permitido ${c.permitida})`);
+    else if (c.pedida > registada) pioraram.push(`${k}: pede ${c.pedida} px, a dívida registada é ${registada}`);
+  }
+  const sairDaLista = Object.keys(divida).filter((k) => k.startsWith(`${superficie} · `) && !vistos.has(k));
+  return { novos, pioraram, sairDaLista };
+}
+
+/** A dívida registada (chave → tamanho pedido hoje). Só encolhe. Medida no lab-critico do #4854. */
+export const DIVIDA_FOTOS: Record<string, number> = {};
