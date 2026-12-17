@@ -12,7 +12,7 @@
     - o contrato ativo, sem lead (a semente não inventa candidatura), com as duas datas de assinatura antes do início;
     - o bloco único, com o valor e a caução pela regra da casa (blocosEmDias: 50% do valor, até 3 aluguéis);
     - as instruções de entrada (contratos_checkin), com a marca;
-    - a caução recebida e confirmada (pagamentos_bloco), com a marca;
+    - o 1º aluguel e a caução recebidos e confirmados (pagamentos_bloco; a caução sem bloco, pela 0182), com a marca;
     - a vistoria de entrada aberta no regime item a item, com 3 itens do morador, cada um com foto e a marca.
   O que NUNCA escreve (nascem das portas do produto no exercício): a vistoria de saída, o pedido de encerramento, o ENC,
   encerrado_em_acerto, concluido_em, chaves_entregues_em, o pedido de limpeza, o parecer/acerto e a devolução da caução.
@@ -116,6 +116,18 @@ export function linhasDaEstadia({ donoId, moradorId, hoje }) {
     },
     bloco: { numero_bloco: 1, inicio: d.inicio, fim: d.fim, meses: bloco.meses, valor: bloco.valor, caucao: bloco.caucao, status: "ativo" },
     checkin: { horario: "15:00", instrucoes: `${MARCA}: chaves na portaria; Wi-Fi no cartão da sala.`, plantao: "34999990000" },
+    // O 1º aluguel (o do bloco), pago e confirmado no início: uma estadia de pé está paga (sem ele, a tela diz
+    // "Aguardando 1º pagamento"). A regra da 0182: o aluguel tem o bloco; a caução é do contrato, sem bloco.
+    pagamentoAluguel: {
+      tipo: "aluguel",
+      valor: bloco.valor,
+      forma: "pix",
+      data_pagamento: d.inicio,
+      marcado_por: donoId,
+      confirmado_pelo_inquilino: true,
+      confirmado_em: `${d.inicio}T18:00:00.000Z`,
+      observacao: MARCA,
+    },
     pagamentoCaucao: {
       tipo: "caucao",
       valor: bloco.caucao,
@@ -168,7 +180,8 @@ export function portoSupabase(admin) {
       const { data: bl, error: e3 } = await admin.from("contrato_blocos").insert({ ...l.bloco, contrato_id: ct.id }).select("id").single();
       falha("bloco", e3);
       falha("instruções", (await admin.from("contratos_checkin").insert({ ...l.checkin, contrato_id: ct.id, atualizado_em: new Date().toISOString() })).error);
-      falha("caução", (await admin.from("pagamentos_bloco").insert({ ...l.pagamentoCaucao, contrato_id: ct.id, bloco_id: bl.id })).error);
+      falha("1º aluguel", (await admin.from("pagamentos_bloco").insert({ ...l.pagamentoAluguel, contrato_id: ct.id, bloco_id: bl.id })).error);
+      falha("caução", (await admin.from("pagamentos_bloco").insert({ ...l.pagamentoCaucao, contrato_id: ct.id, bloco_id: null })).error);
       const { data: cf, error: e4 } = await admin.from("conferencias").insert({ ...l.conferenciaEntrada, contrato_id: ct.id }).select("id").single();
       falha("vistoria de entrada", e4);
       let k = 0;

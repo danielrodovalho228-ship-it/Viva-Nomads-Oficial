@@ -83,6 +83,11 @@ test("L1 as linhas: o nascimento da estadia pelas regras da casa, com a marca, e
   assert.equal(l.pagamentoCaucao.valor, l.bloco.caucao);
   assert.equal(l.pagamentoCaucao.confirmado_pelo_inquilino, true);
   assert.equal(l.pagamentoCaucao.observacao, MARCA);
+  // O 1º aluguel pago e confirmado (sem ele a estadia fica "Aguardando 1º pagamento"; corrida 50067712912).
+  assert.equal(l.pagamentoAluguel.tipo, "aluguel");
+  assert.equal(l.pagamentoAluguel.valor, l.bloco.valor);
+  assert.equal(l.pagamentoAluguel.confirmado_pelo_inquilino, true);
+  assert.equal(l.pagamentoAluguel.observacao, MARCA);
   assert.ok(l.checkin.instrucoes.startsWith(MARCA));
   assert.equal(l.conferenciaEntrada.tipo, "entrada");
   assert.equal(l.conferenciaEntrada.regime, "item_a_item");

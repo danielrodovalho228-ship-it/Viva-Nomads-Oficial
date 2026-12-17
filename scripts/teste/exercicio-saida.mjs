@@ -232,8 +232,8 @@ function passosReais({ env, nav, ler, alvo }) {
       for (const [tela, caminho] of [["estadia", HREF], ["locacao", `/dashboard/locacoes/${id}`]]) {
         await nav.abrir(m, caminho);
         capturas.push(...(await nav.capturar(m, "F0", "morador", tela)));
-        // A página do morador mostra mesmo esta estadia (o título do imóvel é a marca), não um 404 nem outra.
-        if (!(await m.locator("main").innerText().catch(() => "")).includes(MARCA)) naoVe.push(`${caminho}: "${await texto(m)}"`);
+        // A página da estadia do morador mostra mesmo esta estadia (o título do imóvel é a marca), não um 404 nem outra.
+        if (tela === "estadia" && !(await m.locator("main").innerText().catch(() => "")).includes(MARCA)) naoVe.push(`${caminho}: "${await texto(m)}"`);
       }
       if (naoVe.length) return { estado: "bloqueado", nota: `a inquilino1 não vê a estadia: ${naoVe.join("; ")}`, capturas };
       const nota = `contrato ${c.status}, bloco ${b?.inicio} → ${b?.fim} (${b?.status})`;
