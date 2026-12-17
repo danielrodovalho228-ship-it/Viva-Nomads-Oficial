@@ -51,17 +51,20 @@ test("E1498: o cartão do anúncio, a candidatura e o espelho usam as funções 
     assert.match(s, /<ComExplicacao frase=\{l\.frasesSelos\?\.\[/, f);
   }
   // Asserção alterada (DP-1, opção A — decisão do coordenador, 16/12): o espelho mostra UMA lista, a do modo ativo
-  // (NumerosDoModo), e ela continua a sair da fonte única: reputacaoDoModo → numerosDoCartao → numerosVisiveis.
+  // (NumerosDoModo), e ela continua a sair da fonte única: reputacaoDoModo → numerosDoPapel → numerosVisiveis.
   const espelho = ler("src/components/account/seu-perfil-publico.tsx");
   assert.match(espelho, /<NumerosDoModo \/>/);
   const doModo = ler("src/components/account/reputacao-do-modo.tsx");
   assert.match(doModo, /reputacaoDoModo\(modo, fatos\)/);
-  assert.match(doModo, /\{ARRANQUE_A_FRIO\}/);
-  assert.match(ler("src/lib/perfil/reputacao-do-modo.ts"), /numerosDoCartao\(\{/);
+  // Asserção alterada (a regra dos três papéis — decisão do coordenador, 16/12): a fonte é numerosDoPapel (nunca lista
+  // vazia), o cartão mostra a frase do papel que ela devolve, e a falha continua a não virar "sem estadias".
+  assert.match(doModo, /\{r\.arranque\}/);
+  assert.match(ler("src/lib/perfil/reputacao-do-modo.ts"), /numerosDoPapel\(\{/);
   const fonteUnica = ler("src/lib/perfil/numeros-de-confianca.ts");
-  assert.match(fonteUnica, /const numeros = numerosVisiveis\(p\);/);
+  assert.match(fonteUnica, /pecas = numerosVisiveis\(e\);/);
   // O arranque a frio só quando a leitura respondeu (numeros não-null): a falha não vira "sem estadias".
-  assert.match(fonteUnica, /return \{ numeros: \[\], arranque: !!p\.numeros \};/);
+  assert.match(fonteUnica, /leu = !!e\.numeros;/);
+  assert.match(fonteUnica, /return leu \? \{ estado: "arranque", frase: ARRANQUE_A_FRIO_DO_PAPEL\[e\.papel\] \} : \{ estado: "sem-leitura" \};/);
   const acoes = ler("src/lib/data/papeis-actions.ts");
   assert.match(acoes, /numerosDeConfianca\(admin, \[user\.id\], "morador"\)/);
   assert.match(acoes, /avaliacoes: rep \?\? \{ media: 0, n: 0 \}/);

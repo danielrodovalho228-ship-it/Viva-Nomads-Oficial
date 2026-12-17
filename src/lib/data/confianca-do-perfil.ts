@@ -1,6 +1,15 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { STATUS_ESTADIA_CONCLUIDA, somarEstadias, type NumerosDeConfianca, type PapelDosNumeros } from "@/lib/perfil/numeros-de-confianca";
+import {
+  STATUS_AVALIACAO_CONCLUIDA,
+  STATUS_ESTADIA_CONCLUIDA,
+  contarImoveisAvaliados,
+  somarEstadias,
+  type NumerosDeConfianca,
+  type NumerosDoAvaliador,
+  type PapelDosNumeros,
+} from "@/lib/perfil/numeros-de-confianca";
+import { notaConduta } from "@/lib/vistoria/regras";
 import { tipoDaConferencia, type FatosDosSelos } from "@/lib/perfil/selos-explicados";
 import { estadoDocumentos } from "@/lib/documento/vigente";
 
@@ -60,6 +69,51 @@ export async function numerosDeConfianca(admin: Admin, ids: readonly string[], p
     if (!chaves) return null;
     for (const [id, linhas] of por) out.set(id, somarEstadias(linhas.map((l) => ({ ...l, chaves_entregues_em: chaves.get(l.id) ?? null }))));
     return out;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Decisão do coordenador (16/12): os números do avaliador (a conta → parceiros → avaliadores_credenciamento).
+ *  • Trabalhos: os imóveis dos pedidos de avaliação (vistoria_pedidos) concluídos, com o laudo emitido
+ *    (STATUS_AVALIACAO_CONCLUIDA), fora os de teste — a mesma regra da página pública (avaliadores_publicos, 0215).
+ *  • Nota: as notas que os PROPRIETÁRIOS deram ao avaliador e que já foram publicadas (vistoria_conduta, autor "dono",
+ *    publicada_em; E679-B), com a média da página pública (notaConduta). LIMITE CONHECIDO: a ordem nomeia
+ *    parceiro_avaliacoes, mas essa tabela é das notas dos pedidos de serviço (parceiro_pedidos), que não aceitam o pedido
+ *    de avaliação (0215: "parceiro_pedidos não aceita" a categoria vistoria): nenhuma nota de proprietário a um avaliador
+ *    pode estar lá. A que existe é a vistoria_conduta.
+ *  • Tempo: a data da conta (profiles.created_at, a mesma do "Na Viva desde" do Perfil).
+ * Falha de uma leitura → null (nada aparece: nenhum número inventado). Sem parceria ou sem credenciamento: zero trabalhos.
+ */
+export async function numerosDoAvaliador(admin: Admin, userId: string): Promise<NumerosDoAvaliador | null> {
+  if (!userId) return null;
+  try {
+    const [parc, perfil] = await Promise.all([
+      admin.from("parceiros").select("id").eq("user_id", userId),
+      admin.from("profiles").select("created_at").eq("id", userId).maybeSingle(),
+    ]);
+    if (parc.error || perfil.error) return null;
+    const desde = ((perfil.data ?? null) as { created_at: string | null } | null)?.created_at ?? null;
+    const nada: NumerosDoAvaliador = { imoveisAvaliados: 0, notas: null, desde };
+    const parceiros = ((parc.data ?? []) as { id: string }[]).map((r) => r.id);
+    if (parceiros.length === 0) return nada;
+    const cred = await admin.from("avaliadores_credenciamento").select("id").in("parceiro_id", parceiros);
+    if (cred.error) return null;
+    const creds = ((cred.data ?? []) as { id: string }[]).map((r) => r.id);
+    if (creds.length === 0) return nada;
+    const [ped, cond] = await Promise.all([
+      admin.from("vistoria_pedidos").select("status, property_id").in("avaliador_id", creds).eq("status", STATUS_AVALIACAO_CONCLUIDA).eq("teste", false),
+      admin.from("vistoria_conduta").select("pontualidade, cordialidade, cuidado").in("avaliador_id", creds).eq("autor", "dono").not("publicada_em", "is", null),
+    ]);
+    if (ped.error || cond.error) return null;
+    const linhas = (cond.data ?? []) as Record<string, number>[];
+    const media = notaConduta(linhas);
+    return {
+      imoveisAvaliados: contarImoveisAvaliados((ped.data ?? []) as { status: string | null; property_id: string | null }[]),
+      notas: media === null ? null : { media, n: linhas.length },
+      desde,
+    };
   } catch {
     return null;
   }
