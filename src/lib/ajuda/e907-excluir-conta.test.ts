@@ -27,7 +27,8 @@ test("E907: o texto traz o caminho na conta, a confirmação, o bloqueio com pen
   assert.match(r, new RegExp(`escreva ${PALAVRA_CONFIRMACAO} e o código novo`));
   assert.match(r, /contrato, caução, pagamento, encerramento ou chamado em aberto[^.]*bloqueada até o encerramento/);
   assert.match(r, /na hora da confirmação/);
-  assert.match(r, /em até 30 dias/);
+  // Asserção alterada (A24, linha da Code 2, 16/12): os backups de produção guardam 90 dias; a frase diz o prazo real.
+  assert.match(r, /em até 90 dias/);
   // Asserção alterada (A24, decisão do coordenador, 16/12): os anos são o prazo provisório da Viva (V6), não "o prazo
   // exigido por lei". A frase diz "durante o prazo legal" e, à parte, quanto guardamos hoje, com o número da constante.
   assert.match(r, new RegExp(`durante o prazo legal\\. Hoje, guardamos esses dados por ${PRAZOS.anosDepoisDoContrato} anos`));

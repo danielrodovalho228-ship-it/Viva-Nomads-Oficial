@@ -4,7 +4,7 @@
   PR 2 também responde a partir daqui. Puro (testável com node --test).
 */
 import { REGRAS_CONTRATO, TEXTO_CARTEIRAS } from "../../config/planos.ts";
-import { PALAVRA_CONFIRMACAO, PRAZOS, listaGuardadoPorLei } from "../conta/apagar-conta.ts";
+import { PALAVRA_CONFIRMACAO, PRAZOS, listaGuardadoPorLei, DIAS_DOS_BACKUPS } from "../conta/apagar-conta.ts";
 import { comPortasDePrecos } from "../../config/precos-visivel.ts";
 import { frasePrazo, frasePrazosManutencao } from "../../config/atendimento.ts";
 import { TEXTO_REGRA_UNICA, TEXTO_RENOVACAO_COMISSAO, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
@@ -205,7 +205,7 @@ export const FAQ: Pergunta[] = [
     pergunta: "Como excluo a minha conta?",
     resposta:
       // PROPOSTA DE TEXTO (E1349 / ORDEM-DUET-1992): o fluxo novo (o antigo, por e-mail e sem entrar, saiu com a 0385).
-      `Na sua conta, no site ou no app: Conta › Privacidade › "Apagar minha conta". Para confirmar, escreva ${PALAVRA_CONFIRMACAO} e o código novo que enviamos para o seu e-mail. Sem entrar, a página Excluir conta explica o que apagamos e o que fica guardado. Com contrato, caução, pagamento, encerramento ou chamado em aberto, a exclusão fica bloqueada até o encerramento: a tela mostra o que falta fechar. Apagamos o perfil, os favoritos, as buscas salvas, os avisos, os pedidos de moradia e os anúncios e mensagens sem contrato. O que a lei nos obriga a guardar (${listaGuardadoPorLei()}) fica guardado, só com acesso da equipe, durante o prazo legal. Hoje, guardamos esses dados por ${PRAZOS.anosDepoisDoContrato} anos depois do fim de cada contrato. A exclusão é feita na hora da confirmação; cópias em backups de segurança são apagadas em até 30 dias.`,
+      `Na sua conta, no site ou no app: Conta › Privacidade › "Apagar minha conta". Para confirmar, escreva ${PALAVRA_CONFIRMACAO} e o código novo que enviamos para o seu e-mail. Sem entrar, a página Excluir conta explica o que apagamos e o que fica guardado. Com contrato, caução, pagamento, encerramento ou chamado em aberto, a exclusão fica bloqueada até o encerramento: a tela mostra o que falta fechar. Apagamos o perfil, os favoritos, as buscas salvas, os avisos, os pedidos de moradia e os anúncios e mensagens sem contrato. O que a lei nos obriga a guardar (${listaGuardadoPorLei()}) fica guardado, só com acesso da equipe, durante o prazo legal. Hoje, guardamos esses dados por ${PRAZOS.anosDepoisDoContrato} anos depois do fim de cada contrato. A exclusão é feita na hora da confirmação; cópias em backups de segurança são apagadas em até ${DIAS_DOS_BACKUPS} dias.`,
     termos: ["excluir", "apagar", "deletar", "encerrar conta", "excluir conta", "sair da viva", "dados pessoais"],
     links: [{ rotulo: "Excluir a conta", href: "/excluir-conta" }],
   },
