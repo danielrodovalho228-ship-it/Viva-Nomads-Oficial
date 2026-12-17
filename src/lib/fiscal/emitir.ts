@@ -206,6 +206,13 @@ async function emitir(
   if (eIns || !doc) {
     await admin.storage.from(BUCKET_DOCUMENTOS).remove([caminho]).catch(() => null);
     await anularRegistro(eIns?.message ?? "registro");
+    // #4621 (Pista 3): duas emissões em paralelo da mesma origem (gravar o nome e o documento, duas abas) — a outra gravou
+    // primeiro (unique tipo + origem, 0074). O documento existe: devolve-o, como o idempotente do início, e a fila não
+    // reabre a linha que a outra já fechou. Outro 23505 (o número) não acha documento desta origem e segue como falha.
+    if (eIns?.code === "23505") {
+      const { data: outro } = await admin.from("documentos_fiscais").select("id, numero").eq("tipo", tipo).eq(coluna, idDaOrigem).maybeSingle();
+      if (outro) return { ok: true, id: outro.id as string, numero: outro.numero as string };
+    }
     return { ok: false, motivo: `registro: ${eIns?.message ?? "falhou"}` };
   }
 
