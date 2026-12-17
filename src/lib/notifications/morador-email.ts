@@ -11,6 +11,7 @@
 */
 import { corAvatar, rostoDoAvatar } from "../avatar.ts";
 import { escaparHtml } from "../escapar-html.ts";
+import { BORDA_EMAIL, CAIXA_EMAIL } from "./modelo-email.ts";
 
 export interface MoradorDoEmail {
   /** Nome como o dono pode ver (primeiro nome antes do aceite; completo depois). */
@@ -47,7 +48,7 @@ function avatarHtml(m: MoradorDoEmail, nome: string): string {
 /** Bloco do morador (HTML) para o topo dos dados do e-mail. */
 export function blocoMoradorHtml(m: MoradorDoEmail): string {
   const nome = escaparHtml(limpo(m.nome) || "Morador");
-  return `<table role="presentation" cellpadding="0" cellspacing="0" class="vn-box" data-morador-email style="width:100%;margin:0 0 16px;padding:10px 14px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;"><tr>
+  return `<table role="presentation" cellpadding="0" cellspacing="0" class="vn-box" data-morador-email style="width:100%;margin:0 0 16px;padding:10px 14px;background:${CAIXA_EMAIL};border:1px solid ${BORDA_EMAIL};border-radius:12px;"><tr>
     <td style="width:56px;vertical-align:middle;"><a href="${m.url}" style="text-decoration:none;">${avatarHtml(m, nome)}</a></td>
     <td style="vertical-align:middle;padding-left:10px;"><div class="vn-mut" style="font-size:12px;color:#6b7280;">Morador</div><a href="${m.url}" class="vn-t" style="font-size:15px;font-weight:700;color:#17323F;text-decoration:none;">${nome}</a></td>
   </tr></table>`;

@@ -11,6 +11,7 @@ import { ROTULO_TOTAL_MES } from "../precos.ts";
 import { rotuloPreco } from "../cartao-preco.ts";
 import { linhaLocalizacao } from "../localizacao.ts";
 import { escaparHtml } from "../escapar-html.ts";
+import { BORDA_EMAIL } from "./modelo-email.ts";
 
 export interface ImovelDoCartao {
   id: string;
@@ -108,7 +109,7 @@ export function cartaoImovel(siteUrl: string, i: ImovelDoCartao): { html: string
   const total = i.totalMes > 0 ? rotuloPreco({ mensal: i.totalMes }).valor.replace(/\u00a0/g, " ") : null;
   const ficha = linhaFichaDoImovel(i);
   const motivo = limpo(i.motivo, 220);
-  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="vn-box" data-cartao="imovel" style="margin:0 0 16px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
+  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="vn-box" data-cartao="imovel" style="margin:0 0 16px;border:1px solid ${BORDA_EMAIL};border-radius:12px;overflow:hidden;">
   ${foto ? `<tr><td style="padding:0;font-size:0;line-height:0;"><a href="${url}"><img src="${foto}" alt="${escaparHtml(titulo)}" width="536" style="display:block;width:100%;max-width:536px;height:auto;border:0;" /></a></td></tr>` : ""}
   <tr><td style="padding:14px 16px;">
     <div class="vn-t" style="font-size:16px;font-weight:700;color:#0f3d2e;">${escaparHtml(titulo)}</div>
