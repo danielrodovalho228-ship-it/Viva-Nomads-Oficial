@@ -28,7 +28,9 @@ test("E907: o texto traz o caminho na conta, a confirmação, o bloqueio com pen
   assert.match(r, /contrato, caução, pagamento, encerramento ou chamado em aberto[^.]*bloqueada até o encerramento/);
   assert.match(r, /na hora da confirmação/);
   assert.match(r, /em até 30 dias/);
-  assert.match(r, new RegExp(`prazo exigido por lei: ${PRAZOS.anosDepoisDoContrato} anos`));
+  // Asserção alterada (A24, decisão do coordenador, 16/12): os anos são o prazo provisório da Viva (V6), não "o prazo
+  // exigido por lei". A frase diz "durante o prazo legal" e, à parte, quanto guardamos hoje, com o número da constante.
+  assert.match(r, new RegExp(`durante o prazo legal\\. Hoje, guardamos esses dados por ${PRAZOS.anosDepoisDoContrato} anos`));
   // Asserção alterada (A24, 16/12): o que fica guardado é a lista da constante única (GUARDADO_POR_LEI).
   assert.match(r, /o CPF ou CNPJ ligados a eles\) fica guardado/);
   assert.doesNotMatch(r, /link de confirmação|sem entrar: na página/i);
