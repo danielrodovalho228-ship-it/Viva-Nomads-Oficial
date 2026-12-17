@@ -145,23 +145,39 @@ export function casosDeFotos(superficie: string, fotos: readonly FotoMedida[], o
   return [...por.values()].sort((a, b) => chaveDoCaso(a).localeCompare(chaveDoCaso(b)));
 }
 
+/** As chaves de todas as fotos medidas numa superfície, dentro ou fora do orçamento (a mesma chave dos casos). */
+export function chavesVistas(superficie: string, fotos: readonly FotoMedida[], origemDoSite: string): Set<string> {
+  return new Set(fotos.map((f) => chaveDoCaso({ superficie, foto: nomeDaFoto(f.src, origemDoSite), mostrada: Math.round(f.mostrada) })));
+}
+
+/**
+ * A catraca só aperta: falha por caso novo fora da lista ou por caso da lista que piorou; um caso da lista que foi
+ * visto e já cabe tem de sair dela. Um caso da lista que não apareceu nesta medida (há fotos que dependem dos dados do
+ * laboratório, como os atalhos da home, que só aparecem com anúncios na categoria) não se julga aqui: fica anotado.
+ */
 export function catraca(
   superficie: string,
   casos: readonly CasoFoto[],
   divida: Readonly<Record<string, number>>,
+  vistas: ReadonlySet<string>,
 ): { novos: string[]; pioraram: string[]; sairDaLista: string[] } {
   const novos: string[] = [];
   const pioraram: string[] = [];
-  const vistos = new Set<string>();
+  const estouram = new Set<string>();
   for (const c of casos) {
     const k = chaveDoCaso(c);
-    vistos.add(k);
+    estouram.add(k);
     const registada = divida[k];
     if (registada === undefined) novos.push(`${k}: pede ${c.pedida} px (permitido ${c.permitida})`);
     else if (c.pedida > registada) pioraram.push(`${k}: pede ${c.pedida} px, a dívida registada é ${registada}`);
   }
-  const sairDaLista = Object.keys(divida).filter((k) => k.startsWith(`${superficie} · `) && !vistos.has(k));
+  const sairDaLista = Object.keys(divida).filter((k) => k.startsWith(`${superficie} · `) && vistas.has(k) && !estouram.has(k));
   return { novos, pioraram, sairDaLista };
+}
+
+/** Os casos da lista desta superfície que a medida não viu (anotados, não julgados). */
+export function dividaNaoVista(superficie: string, divida: Readonly<Record<string, number>>, vistas: ReadonlySet<string>): string[] {
+  return Object.keys(divida).filter((k) => k.startsWith(`${superficie} · `) && !vistas.has(k));
 }
 
 /**

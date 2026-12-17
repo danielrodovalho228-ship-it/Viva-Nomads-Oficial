@@ -8,6 +8,8 @@ import {
   casosDeFotos,
   catraca,
   chaveDoCaso,
+  chavesVistas,
+  dividaNaoVista,
   nomeDaFoto,
   ORCAMENTO,
   TAMANHOS_DE_IMAGEM,
@@ -145,16 +147,30 @@ test("casos: só os que estouram, um por foto e largura mostrada na superfície,
   );
 });
 
-test("catraca: falha por caso novo ou por caso da lista que piorou; caso da lista que já cabe tem de sair", () => {
+test("catraca: falha por caso novo ou por caso da lista que piorou; caso da lista visto e que já cabe tem de sair", () => {
   const caso = (foto: string, mostrada: number, pedida: number) => ({ superficie: "/s", foto, mostrada, pedida, permitida: 256 });
-  const divida = { "/s · a · 100 px": 640, "/s · b · 100 px": 640, "/s · c · 100 px": 384, "/outra · a · 100 px": 828 };
-  const r = catraca("/s", [caso("a", 100, 640), caso("b", 100, 828), caso("n", 100, 384)], divida);
+  const divida = { "/s · a · 100 px": 640, "/s · b · 100 px": 640, "/s · c · 100 px": 384, "/s · d · 100 px": 640, "/outra · a · 100 px": 828 };
+  // A chave de outra superfície entre as vistas não pode obrigar /s a nada.
+  const vistas = new Set(["/s · a · 100 px", "/s · b · 100 px", "/s · c · 100 px", "/s · n · 100 px", "/outra · a · 100 px"]);
+  const r = catraca("/s", [caso("a", 100, 640), caso("b", 100, 828), caso("n", 100, 384)], divida, vistas);
   assert.deepEqual(r.novos, ["/s · n · 100 px: pede 384 px (permitido 256)"]);
   assert.deepEqual(r.pioraram, ["/s · b · 100 px: pede 828 px, a dívida registada é 640"]);
+  // c foi vista e já cabe: sai. d não apareceu neste laboratório (depende dos dados): não se julga aqui.
   assert.deepEqual(r.sairDaLista, ["/s · c · 100 px"]);
   // Igual à dívida não é piorar; melhorar sem caber ainda não obriga a sair; outra superfície não entra na conta.
-  const ok = catraca("/s", [caso("a", 100, 640), caso("b", 100, 384), caso("c", 100, 384)], divida);
+  const ok = catraca("/s", [caso("a", 100, 640), caso("b", 100, 384), caso("c", 100, 384)], divida, vistas);
   assert.deepEqual(ok, { novos: [], pioraram: [], sairDaLista: [] });
+  assert.deepEqual(dividaNaoVista("/s", divida, vistas), ["/s · d · 100 px"]);
+  assert.deepEqual(dividaNaoVista("/outra", divida, new Set()), ["/outra · a · 100 px"]);
+});
+
+test("vistas: todas as fotos medidas, dentro ou fora do orçamento, pela mesma chave dos casos", () => {
+  const fotos = [
+    { src: "/_next/image?url=%2Fimages%2Fa.webp&w=640&q=75", mostrada: 300.4, natural: 640 }, // cabe
+    { src: "/_next/image?url=%2Fimages%2Fb.webp&w=828&q=75", mostrada: 167.2, natural: 828 }, // estoura
+    { src: "/_next/image?url=%2Fimages%2Fa.webp&w=640&q=75", mostrada: 299.6, natural: 640 }, // mesma chave
+  ];
+  assert.deepEqual([...chavesVistas("/", fotos, SITE)].sort(), ["/ · /images/a.webp · 300 px", "/ · /images/b.webp · 167 px"]);
 });
 
 test("a dívida registada só tem casos que estouram de facto e com chave bem formada", () => {

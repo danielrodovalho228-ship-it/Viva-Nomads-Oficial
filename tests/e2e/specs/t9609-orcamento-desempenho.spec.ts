@@ -12,6 +12,8 @@ import {
   DIVIDA_FOTOS,
   casosDeFotos,
   catraca,
+  chavesVistas,
+  dividaNaoVista,
   chaveDoCaso,
   estourosDeJs,
   mediana,
@@ -391,7 +393,9 @@ test.describe("T9609 — orçamento de desempenho", () => {
           const casos = casosDeFotos(sup.nome, fotos, BASE);
           anotar(`fotos ${sup.nome} (${destino}): ${fotos.length} medidas, ${casos.length} acima de ${ORCAMENTO.fatorFoto}×`);
           for (const c of casos) anotar(`caso "${chaveDoCaso(c)}": ${c.pedida},`);
-          expect(catraca(sup.nome, casos, DIVIDA_FOTOS), `${sup.nome}: catraca das fotos`).toEqual({ novos: [], pioraram: [], sairDaLista: [] });
+          const vistas = chavesVistas(sup.nome, fotos, BASE);
+          for (const k of dividaNaoVista(sup.nome, DIVIDA_FOTOS, vistas)) anotar(`não visto (depende dos dados): "${k}"`);
+          expect(catraca(sup.nome, casos, DIVIDA_FOTOS, vistas), `${sup.nome}: catraca das fotos`).toEqual({ novos: [], pioraram: [], sairDaLista: [] });
         } finally {
           await ctx.close();
         }
@@ -413,7 +417,7 @@ test.describe("T9609 — orçamento de desempenho", () => {
       await page.goto("/", { waitUntil: "load" });
       const fotos = await fotosDaPagina(page);
       await ctx.close();
-      const r = catraca("/", casosDeFotos("/", fotos, BASE), DIVIDA_FOTOS);
+      const r = catraca("/", casosDeFotos("/", fotos, BASE), DIVIDA_FOTOS, chavesVistas("/", fotos, BASE));
       anotar(`contraprova das fotos: ${r.novos.length} novos e ${r.pioraram.length} piorados, em ${fotos.length} fotos`);
       expect(r.novos.length + r.pioraram.length, "a catraca acusa a foto pedida grande demais").toBeGreaterThan(0);
     });
