@@ -43,15 +43,9 @@ test("I4 (mutante 'fora da página'): o aviso está dentro do formulário do ped
   const form = pagina.indexOf("<form", formulario);
   const aviso = pagina.indexOf(TESTID);
   assert.ok(formulario > 0 && aviso > formulario && aviso < form, "entre o início do formulário e o <form>");
-  // Asserção alterada (E1418 conformidade, peça 2, 17/12): o herói «pedido-lateral» saiu (peça 1) e o painel lateral do
-  // computador é agora o <aside> «É isto que os proprietários veem»; o aviso continua fora de qualquer painel lateral.
-  for (const lado of ['data-testid="pedido-lateral"', 'data-testid="pedido-o-que-veem"']) {
-    const i = pagina.indexOf(lado);
-    if (i < 0) continue;
-    const ini = pagina.lastIndexOf("<aside", i);
-    const fim = pagina.indexOf("</aside>", i);
-    assert.ok(!(aviso > ini && aviso < fim), `não está no painel lateral (${lado})`);
-  }
+  const lateral = pagina.indexOf('data-testid="pedido-lateral"');
+  const fimLateral = pagina.indexOf("</aside>", lateral);
+  assert.ok(!(aviso > lateral && aviso < fimLateral), "não está no painel lateral");
 });
 
 test("I4 (mutante 'só em parte das larguras'): nenhuma classe esconde o aviso por largura", () => {

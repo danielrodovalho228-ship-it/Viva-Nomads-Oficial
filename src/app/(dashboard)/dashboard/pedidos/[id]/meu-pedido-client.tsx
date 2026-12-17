@@ -16,11 +16,9 @@ import { diasDesde } from "@/lib/pedidos/pedidos";
 import {
   TEXTO_EDITAR_AVISA,
   TEXTO_EXPIRADO,
-  TEXTO_GERIR_PEDIDO,
   TEXTO_PEDIR_DE_NOVO,
   TEXTO_SEM_RESPOSTA_CONTINUA,
   TEXTO_SEM_RESPOSTA_FAZER,
-  publicadoCurto,
   resumoDoPedido,
   textoRespostas,
   type PedidoParaResumo,
@@ -91,16 +89,7 @@ export function MeuPedidoClient({
     fase === "ativo" || fase === "sem_resposta" || fase === "pausado";
 
   return (
-    // E1418 conformidade (mockup …-desktop.html, d2): no computador, duas colunas — à esquerda o título, as respostas e
-    // «Gerir o pedido»; à direita o pedido e as ações. No celular as colunas desfazem-se (contents) e a ordem é a da
-    // tela 7: título, resumo, respostas, ações.
-    <div
-      data-testid="pedido-detalhe"
-      data-fase={fase}
-      className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8"
-    >
-      <div className="contents lg:block">
-      <div className="order-1">
+    <div data-testid="pedido-detalhe" data-fase={fase}>
       <Link
         href="/dashboard/pedidos"
         className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"
@@ -123,10 +112,9 @@ export function MeuPedidoClient({
           ? ` · ${vida.respostas} ${vida.respostas === 1 ? "resposta" : "respostas"}`
           : ""}
       </p>
-      </div>
 
       {fase === "sem_resposta" && (
-        <Panel className="order-1 mt-4" data-testid="meu-pedido-travao">
+        <Panel className="mt-4" data-testid="meu-pedido-travao">
           <h2 className="text-sm font-semibold text-ink">
             O que costuma travar
           </h2>
@@ -138,67 +126,15 @@ export function MeuPedidoClient({
         </Panel>
       )}
       {fase === "expirado" && (
-        <Panel className="order-1 mt-4" data-testid="meu-pedido-expirado">
+        <Panel className="mt-4" data-testid="meu-pedido-expirado">
           <h2 className="text-sm font-semibold text-ink">O que aconteceu</h2>
           <p className="mt-1 text-sm text-ink">{TEXTO_EXPIRADO}</p>
         </Panel>
       )}
 
-
-      {fase !== "expirado" && (
-        <Panel className="order-3 mt-4" data-testid="meu-pedido-respostas">
-          <h2 className="text-sm font-semibold text-ink">Respostas</h2>
-          <p className="mt-1 text-sm text-ink">
-            {textoRespostas(vida.respostas)}
-          </p>
-          {vida.respostas > 0 && (
-            <ButtonLink
-              href={`/dashboard/pedidos#pedido-${id}`}
-              variant="secondary"
-              size="sm"
-              className="mt-3"
-            >
-              Ver as respostas
-            </ButtonLink>
-          )}
-        </Panel>
-      )}
-
-      {aberto && (
-        <Panel className="mt-4 hidden lg:block" data-testid="meu-pedido-gerir">
-          <h2 className="text-sm font-semibold text-ink">Gerir o pedido</h2>
-          <p className="mt-1 text-sm text-ink">{TEXTO_GERIR_PEDIDO}</p>
-        </Panel>
-      )}
-
-      {fase === "expirado" && (
-        <div className="order-4 mt-4 space-y-3" data-testid="meu-pedido-de-novo">
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink
-              href={`/dashboard/pedidos/novo?de=${id}&rever=1`}
-              size="sm"
-              data-testid="meu-pedido-pedir-de-novo"
-            >
-              Pedir de novo com os mesmos dados
-            </ButtonLink>
-            <ButtonLink
-              href={`/dashboard/pedidos/novo?de=${id}`}
-              variant="secondary"
-              size="sm"
-              data-testid="meu-pedido-ajustar-datas"
-            >
-              Ajustar as datas primeiro
-            </ButtonLink>
-          </div>
-          <p className="text-xs text-muted">{TEXTO_PEDIR_DE_NOVO}</p>
-        </div>
-      )}
-      </div>
-
-      <div className="contents lg:block" data-testid="meu-pedido-lateral">
-      <Panel className="order-2 mt-4 lg:mt-0" data-testid="meu-pedido-resumo-cartao">
+      <Panel className="mt-4">
         <dl
-          className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-1"
+          className="grid gap-3 text-sm sm:grid-cols-2"
           data-testid="meu-pedido-resumo"
         >
           <div>
@@ -217,19 +153,32 @@ export function MeuPedidoClient({
             <dt className="text-xs text-muted">Quem vai</dt>
             <dd className="font-semibold text-ink">{r.quemVai}</dd>
           </div>
-          <div className="hidden lg:block">
-            <dt className="text-xs text-muted">Publicado</dt>
-            <dd className="font-semibold text-ink">
-              {publicadoCurto(String(p.criado_em), hojeISO)}
-            </dd>
-          </div>
         </dl>
       </Panel>
+
+      {fase !== "expirado" && (
+        <Panel className="mt-4" data-testid="meu-pedido-respostas">
+          <h2 className="text-sm font-semibold text-ink">Respostas</h2>
+          <p className="mt-1 text-sm text-ink">
+            {textoRespostas(vida.respostas)}
+          </p>
+          {vida.respostas > 0 && (
+            <ButtonLink
+              href={`/dashboard/pedidos#pedido-${id}`}
+              variant="secondary"
+              size="sm"
+              className="mt-3"
+            >
+              Ver as respostas
+            </ButtonLink>
+          )}
+        </Panel>
+      )}
 
       {erro && (
         <p
           role="alert"
-          className="order-4 mt-4 text-sm text-red-600"
+          className="mt-4 text-sm text-red-600"
           data-testid="meu-pedido-erro"
         >
           {erro}
@@ -237,7 +186,7 @@ export function MeuPedidoClient({
       )}
 
       {aberto && (
-        <div className="order-4 mt-4 space-y-3" data-testid="meu-pedido-acoes">
+        <div className="mt-4 space-y-3">
           <div className="flex flex-wrap gap-2">
             <ButtonLink
               href={`/dashboard/pedidos/novo?editar=${id}`}
@@ -318,14 +267,36 @@ export function MeuPedidoClient({
               </div>
             </div>
           )}
-          <p className="text-xs text-muted lg:hidden">
+          <p className="text-xs text-muted">
             {fase === "sem_resposta"
               ? TEXTO_SEM_RESPOSTA_CONTINUA
               : TEXTO_EDITAR_AVISA}
           </p>
         </div>
       )}
-      </div>
+
+      {fase === "expirado" && (
+        <div className="mt-4 space-y-3" data-testid="meu-pedido-de-novo">
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink
+              href={`/dashboard/pedidos/novo?de=${id}&rever=1`}
+              size="sm"
+              data-testid="meu-pedido-pedir-de-novo"
+            >
+              Pedir de novo com os mesmos dados
+            </ButtonLink>
+            <ButtonLink
+              href={`/dashboard/pedidos/novo?de=${id}`}
+              variant="secondary"
+              size="sm"
+              data-testid="meu-pedido-ajustar-datas"
+            >
+              Ajustar as datas primeiro
+            </ButtonLink>
+          </div>
+          <p className="text-xs text-muted">{TEXTO_PEDIR_DE_NOVO}</p>
+        </div>
+      )}
     </div>
   );
 }

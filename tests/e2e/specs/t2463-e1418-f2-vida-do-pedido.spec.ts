@@ -121,19 +121,6 @@ test.describe("T2463 — E1418 F2: a vida do pedido", () => {
     await expect(tela.getByTestId("meu-pedido-resumo")).toContainText(
       "R$ 4.100 por mês",
     );
-    // E1418 conformidade (mockup …-desktop.html, d2, 17/12): no computador, o pedido à direita (com «Publicado») e
-    // «Gerir o pedido» à esquerda; no celular, a ordem da tela 7 (resumo antes das respostas) e sem o cartão «Gerir».
-    await p.setViewportSize({ width: 1280, height: 900 });
-    await expect(tela.getByTestId("meu-pedido-gerir")).toBeVisible();
-    await expect(tela.getByTestId("meu-pedido-resumo")).toContainText("Publicado");
-    const resumo = (await tela.getByTestId("meu-pedido-resumo-cartao").boundingBox())!;
-    const respostas = (await tela.getByTestId("meu-pedido-respostas").boundingBox())!;
-    expect(resumo.x, "o pedido à direita").toBeGreaterThan(respostas.x + respostas.width - 1);
-    await p.setViewportSize({ width: 390, height: 844 });
-    await expect(tela.getByTestId("meu-pedido-gerir")).toBeHidden();
-    const resumo390 = (await tela.getByTestId("meu-pedido-resumo-cartao").boundingBox())!;
-    const respostas390 = (await tela.getByTestId("meu-pedido-respostas").boundingBox())!;
-    expect(resumo390.y, "no celular, o resumo vem antes das respostas").toBeLessThan(respostas390.y);
     await p.close();
   });
 

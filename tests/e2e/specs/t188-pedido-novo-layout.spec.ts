@@ -57,11 +57,7 @@ test("1280px — sem herói, formulário no topo numa coluna, sem cartão centra
   await expect(page.getByTestId("pedido-lateral")).toHaveCount(0);
   const f = (await page.getByTestId("pedido-formulario").boundingBox())!;
   expect(f.width).toBeLessThanOrEqual(600);
-  // Asserção alterada (E1418 conformidade, peça 2, mockup …-desktop.html d1, 17/12): ao lado do formulário, o cartão
-  // «É isto que os proprietários veem»; o par (formulário + cartão) é que fica centrado.
-  const lado = (await page.getByTestId("pedido-o-que-veem").boundingBox())!;
-  expect(lado.x, "o cartão à direita do formulário").toBeGreaterThan(f.x + f.width);
-  expect(Math.abs((f.x + lado.x + lado.width) / 2 - 640), "par centrado").toBeLessThanOrEqual(24);
+  expect(Math.abs(f.x + f.width / 2 - 640), "coluna centrada").toBeLessThanOrEqual(24);
   await expect(page.getByTestId("pedido-passos-comeco").getByRole("listitem")).toHaveCount(3);
 
   // Sem cartão flutuante: nada de sombra/borda em volta do formulário.
@@ -90,9 +86,6 @@ test("1280px — sem herói, formulário no topo numa coluna, sem cartão centra
   const alturas3 = await alturasDosCampos(page);
   expect(new Set(alturas3), `alturas ${alturas3.join(",")}`).toEqual(new Set([48]));
   await irAoPassoDoPedido(page, 4);
-  await expect(page.getByTestId("pedido-o-que-veem")).toContainText("Uberlândia · MG");
-  await expect(page.getByTestId("pedido-o-que-veem")).toContainText("R$ 3.500 por mês");
-  await expect(page.getByTestId("pedido-o-que-veem")).toContainText("Sem telefone, sem e-mail.");
   const botao = (await page.getByTestId("pedido-publicar").boundingBox())!;
   expect(Math.round(botao.height)).toBe(52);
   await semRolagemLateral(page);
@@ -115,7 +108,6 @@ test("390px — sem faixa, autocomplete de cidade, pessoas, R$, contador e login
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
   await expect(page.getByTestId("pedido-lateral")).toHaveCount(0);
   await expect(page.getByTestId("pedido-voltar-comeco")).toBeVisible();
-  await expect(page.getByTestId("pedido-o-que-veem")).toBeHidden();
   await expect(page.getByRole("heading", { name: "Pedir uma moradia" })).toBeInViewport();
   await semRolagemLateral(page);
   await page.screenshot({ path: `${SAIDA}/t188-pedido-novo-390.png`, fullPage: true });
