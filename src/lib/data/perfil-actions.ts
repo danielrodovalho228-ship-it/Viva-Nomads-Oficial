@@ -3,6 +3,8 @@
 import { getTelefoneEstado } from "@/lib/data/telefone-actions";
 import { cadastroCompleto, faltaNoCadastro, itensCadastro, type ItemCadastro } from "@/lib/perfil/cadastro-completo";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { emitirRecibosAEsperaDosDadosFiscais, recibosAEsperaDosDadosFiscais } from "@/lib/fiscal/emitir";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { codigoConfere } from "@/lib/seguranca/confirmacao-dinheiro-servidor";
@@ -10,7 +12,7 @@ import { exigirCodigoDinheiro, MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confi
 import { MSG_DINHEIRO_PARADO } from "@/lib/seguranca/aparelho-novo";
 import { dinheiroTravado } from "@/lib/seguranca/trava-dinheiro-servidor";
 import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
-import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fiscal/nota-locacao";
+import { emiteNotaLocacaoParaGravar } from "@/lib/fiscal/nota-locacao";
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
 import { contemContato } from "@/lib/pedidos/pedidos";
 import { camposDosMeusDados } from "@/lib/conta-validacao";
@@ -265,6 +267,8 @@ export async function salvarMeusDados(input: {
         : "Não foi possível salvar agora. Tente de novo.",
     };
   }
+  // E1460 fatia 2: o nome também é dado do recibo; com ele gravado, os recibos à espera tentam de novo.
+  after(() => emitirRecibosAEsperaDosDadosFiscais(user.id));
   revalidatePath("/dashboard/conta");
   return { ok: true, dados };
 }
@@ -332,8 +336,8 @@ export interface MeuDocumento {
   cpfRepresentante: string | null;
   /** E574: PJ — declarou emitir nota fiscal da locação (null = não respondeu; PF = null). */
   emiteNotaLocacao: boolean | null;
-  /** E574: PJ com o documento completo e sem a resposta — pendência na Conta, sem bloquear nada. */
-  faltaNotaLocacao: boolean;
+  /** E1460 fatia 2: recibos de pagamento parados à espera do nome e do documento (pendência na Conta). */
+  recibosAEsperaDosDados: number;
 }
 
 /** O MEU documento (CPF ou CNPJ), mascarado. null sem sessão/demo. */
@@ -345,8 +349,10 @@ export async function getMeuDocumento(): Promise<MeuDocumento | null> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const [p, nota] = await Promise.all([lerDocumento(admin, user.id), lerNotaLocacao(admin, user.id)]);
-  if (!p) return { ...DOCUMENTO_VAZIO_PF };
+  const [p, nota, aEspera] = await Promise.all([lerDocumento(admin, user.id), lerNotaLocacao(admin, user.id), recibosAEsperaDosDadosFiscais(admin, user.id).catch(() => null)]);
+  // E1460 fatia 2: leitura que falha não mostra a pendência (a fila do admin continua a ter a linha).
+  const recibosAEsperaDosDados = aEspera ?? 0;
+  if (!p) return { ...DOCUMENTO_VAZIO_PF, recibosAEsperaDosDados };
   const completo = documentoCompleto(p);
   return {
     tipo: p.person_type === "pj" ? "pj" : "pf",
@@ -356,7 +362,7 @@ export async function getMeuDocumento(): Promise<MeuDocumento | null> {
     razaoSocial: (p.company_name as string | null) ?? null,
     cpfRepresentante: mascararCpf(p.cpf_representante),
     emiteNotaLocacao: p.person_type === "pj" ? nota : null,
-    faltaNotaLocacao: completo && faltaRespostaNotaLocacao({ tipoPessoa: p.person_type, emiteNota: nota }),
+    recibosAEsperaDosDados,
   };
 }
 
@@ -397,6 +403,8 @@ export async function salvarMeuDocumento(input: Omit<DocumentoInput, "tipo"> & {
     console.error("[salvarMeuDocumento]", error.code, error.message);
     return { ok: false, error: "Não foi possível salvar agora. Tente de novo." };
   }
+  // E1460 fatia 2: com o documento gravado, os recibos à espera dos dados saem (depois da resposta; nunca a atrasa).
+  after(() => emitirRecibosAEsperaDosDadosFiscais(user.id));
   revalidatePath("/dashboard/conta");
   return { ok: true, documento: (await getMeuDocumento()) ?? undefined };
 }

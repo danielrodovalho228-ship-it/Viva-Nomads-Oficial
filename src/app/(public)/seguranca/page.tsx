@@ -7,6 +7,7 @@ import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { LinhaEmergencia } from "@/components/institucional/linha-emergencia";
+import { TEXTO_ENDERECO_EXATO } from "@/lib/visitas/endereco-visita";
 import { HREF_NUNCA_PEDE_CODIGO, RESUMO_NUNCA_PEDE_CODIGO, TITULO_NUNCA_PEDE_CODIGO } from "@/lib/seguranca/nunca-pede-codigo";
 
 export const metadata: Metadata = {
@@ -38,7 +39,8 @@ const GOLPES = [
   {
     golpe: "Anúncio de imóvel que não existe.",
     protecao:
-      "A documentação do imóvel passa por conferência antes da publicação (selo “Documentação conferida”), e o endereço exato só aparece após o aceite.",
+      // A21 (texto fechado pelo coordenador, 16/12): a regra do endereço é a constante única.
+      `A documentação do imóvel passa por conferência antes da publicação (selo “Documentação conferida”). ${TEXTO_ENDERECO_EXATO}`,
     icon: ShieldCheck,
   },
 ];

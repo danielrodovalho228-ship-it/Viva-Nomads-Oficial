@@ -49,7 +49,8 @@ export async function reporPapelProprietario(porto, email) {
   return "reposto";
 }
 
-function portoSupabase(admin) {
+/** O porto real (Supabase): a procura da conta e a actualização das duas colunas. Exportado para os testes da Pista 3 (#4820, 17/12). */
+export function portoSupabase(admin) {
   const falha = (o, e) => {
     if (e) throw new Error(`${o}: ${e.message}`);
   };

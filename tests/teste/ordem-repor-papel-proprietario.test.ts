@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PAPEL_DO_PROPRIETARIO, planoDoPapel, reporPapelProprietario, travaDoPapel } from "../../scripts/teste/repor-papel-proprietario.mjs";
+import { PAPEL_DO_PROPRIETARIO, planoDoPapel, portoSupabase, reporPapelProprietario, travaDoPapel } from "../../scripts/teste/repor-papel-proprietario.mjs";
 
 const ENV_OK = {
   TESTE_SUPABASE_URL: "https://sslopjrgkqbpekvniakl.supabase.co",
@@ -91,4 +91,48 @@ test("R6 o workflow semear-teste tem a entrada e o passo, e o passo não semeia"
   const semeia = wf.split("\n").filter((l) => /if: \$\{\{ !inputs\.aprovar_documento_z066/.test(l));
   assert.ok(semeia.length > 0);
   for (const l of semeia) assert.match(l, /!inputs\.repor_papel_proprietario/, `o passo de semear fica de fora: ${l.trim()}`);
+});
+
+/*
+  Pista 3 (#4820, DEFEITO 7809098977, 17/12): o porto real não era lido por nenhum teste. Sobreviviam:
+  - Q5, n !== 1 → n < 1;
+  - Q6, sem .eq("id");
+  - Q7, sem .eq("role", "owner");
+  - Q8, o e-mail sem trim e sem minúsculas;
+  - Q9, uma terceira coluna no update.
+  Um cliente falso regista a cadeia de chamadas do porto real.
+*/
+function clienteQueRegista(resposta: { conta?: unknown; linhas?: unknown[] } = {}) {
+  const chamadas: unknown[][] = [];
+  const cadeia = (): Record<string, (...a: unknown[]) => unknown> => {
+    const c: Record<string, (...a: unknown[]) => unknown> = {};
+    for (const m of ["select", "eq", "update"]) c[m] = (...a: unknown[]) => (chamadas.push([m, ...a]), c);
+    c.maybeSingle = () => (chamadas.push(["maybeSingle"]), Promise.resolve({ data: resposta.conta ?? null, error: null }));
+    (c as unknown as PromiseLike<unknown>).then = ((ok: (v: unknown) => unknown) => ok({ data: resposta.linhas ?? [], error: null })) as never;
+    return c;
+  };
+  return { chamadas, admin: { from: (t: string) => (chamadas.push(["from", t]), cadeia()) } };
+}
+
+test("R7 o porto real: procura por e-mail limpo; o update leva só as duas colunas, filtrado por id E role = owner", async () => {
+  const procura = clienteQueRegista({ conta: conta() });
+  await portoSupabase(procura.admin).acharConta("  Dono@Teste.VivaNomads.test ");
+  assert.deepEqual(procura.chamadas[0], ["from", "profiles"]);
+  assert.deepEqual(procura.chamadas.filter((c) => c[0] === "eq"), [["eq", "email", "dono@teste.vivanomads.test"]], "Q8: e-mail com trim e minúsculas");
+
+  const escrita = clienteQueRegista({ linhas: [{ id: "p-1" }] });
+  const n = await portoSupabase(escrita.admin).actualizar("p-1", { ...PAPEL_DO_PROPRIETARIO });
+  assert.equal(n, 1);
+  assert.deepEqual(escrita.chamadas[0], ["from", "profiles"]);
+  const upd = escrita.chamadas.find((c) => c[0] === "update");
+  assert.deepEqual(upd, ["update", { papel_ativo: "proprietario", preferred_mode: "owner" }], "Q9: exatamente as duas colunas");
+  const filtros = escrita.chamadas.filter((c) => c[0] === "eq");
+  assert.deepEqual(filtros, [["eq", "id", "p-1"], ["eq", "role", "owner"]], "Q6/Q7: filtrado pela conta e por role = owner");
+});
+
+test("R8 um update que toque 2 linhas lança (nunca 'reposto')", async () => {
+  const porto = { acharConta: async () => conta(), actualizar: async () => 2 };
+  await assert.rejects(reporPapelProprietario(porto, "dono@teste.vivanomads.test"), /2 linhas/);
+  const real = clienteQueRegista({ conta: conta(), linhas: [{ id: "p-1" }, { id: "p-2" }] });
+  await assert.rejects(reporPapelProprietario(portoSupabase(real.admin), "dono@teste.vivanomads.test"), /2 linhas/);
 });

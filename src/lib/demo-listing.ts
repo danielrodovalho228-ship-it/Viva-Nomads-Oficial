@@ -20,6 +20,13 @@ export function isExemplo(idOrProperty: string | { id: string }): boolean {
 /** Anúncio de TESTE ("[TESTE …]", "[TEST]", "[QA]"; ordem fa84ea52): fora do Google e do sitemap. Regra única em data/anuncio-teste. */
 export { ehAnuncioDeTeste } from "./data/anuncio-teste.ts";
 
+/**
+ * A17 (auditoria pública 03, 16/12; texto fechado pelo coordenador): o texto acima do calendário num anúncio de exemplo
+ * (isExemplo, a marca do anúncio). Num anúncio real fica o convite de escolher o período.
+ */
+export const TEXTO_CALENDARIO_EXEMPLO =
+  "Este é um anúncio de exemplo. Num anúncio real, você escolhe o período aqui e envia o pedido ao proprietário.";
+
 /** Mensagem única quando alguém tenta contato/candidatura num anúncio de exemplo. */
 export const EXEMPLO_SEM_CONTATO =
   "Este é um anúncio de exemplo — candidaturas e contatos ficam disponíveis nos imóveis reais.";

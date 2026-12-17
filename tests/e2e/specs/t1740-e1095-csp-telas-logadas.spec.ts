@@ -166,11 +166,17 @@ test.describe("T1740 — E1095: a política aplicada não bloqueia nada nas tela
     await expect.poll(() => galeria.getByTestId("galeria-tile-0").locator("img").first().evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 20_000 }).toBe(true);
 
     // O mapa: o motor que este build tem sobe sem bloqueio. Com as chaves, os pedidos dele saem (Mapbox ou CARTO).
-    const quadroDoMapa = p.locator('[data-testid="mapa-imovel"], .mapboxgl-map').first();
+    // Asserção alterada (Grupo C do laboratório, E1454 fatia 1, 17/12): sem mapa-base, o mockup aprovado põe o desenho da
+    // zona (mapa-zona, um SVG da própria página, nada pedido fora) no lugar do mapa e do aviso do E419.
+    const quadroDoMapa = p.locator('[data-testid="mapa-imovel"], .mapboxgl-map, [data-testid="mapa-zona"]').first();
     await quadroDoMapa.scrollIntoViewIfNeeded({ timeout: 30_000 });
     await expect(quadroDoMapa).toBeVisible();
     let motor = "Leaflet sem chave de mapa (nenhuma peça pedida)";
-    if ((await p.locator(".mapboxgl-map").count()) > 0) {
+    if ((await quadroDoMapa.getAttribute("data-testid")) === "mapa-zona") {
+      await expect(p.getByTestId("mapa-zona").locator("svg")).toBeVisible();
+      await expect(p.locator(".leaflet-container, .mapboxgl-map")).toHaveCount(0);
+      motor = "sem mapa-base: o desenho da zona (E1454), nenhuma peça pedida";
+    } else if ((await p.locator(".mapboxgl-map").count()) > 0) {
       await expect.poll(() => mapbox.pedidos, { timeout: 20_000, message: "o Mapbox pediu o estilo e o pedido saiu" }).toBeGreaterThan(0);
       await expect(p.locator(".mapboxgl-canvas").first()).toBeVisible({ timeout: 20_000 });
       motor = `Mapbox GL (${mapbox.pedidos} pedidos à Mapbox)`;

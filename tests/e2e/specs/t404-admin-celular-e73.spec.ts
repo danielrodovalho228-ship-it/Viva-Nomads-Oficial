@@ -64,6 +64,9 @@ test.describe("T404 — E73: o admin no celular", () => {
       const vermelho = Number(await page.getByTestId("admin-saude").getAttribute("data-alertas")) > 0;
       await expect(page.getByTestId("alerta-backup")).toHaveCount(0);
       await expect(page.getByTestId("admin-atencao").locator('[data-chave="backup"]')).toHaveCount(vermelho ? 1 : 0);
+      // Central, fatia 1a (mockup, tela 1): "O dia, de relance" diz o alerta aberto numa linha e leva a Saúde e alertas;
+      // a decisão continua a morar uma vez só em "Precisa da sua atenção".
+      await expect(page.getByTestId("central-alerta")).toHaveCount(vermelho ? 1 : 0);
 
       // (d) os 4 números antes da atenção; cada número é link.
       const numeros = page.getByTestId("admin-numeros");
@@ -78,8 +81,14 @@ test.describe("T404 — E73: o admin no celular", () => {
       const linha = page.locator("[data-decisao]").first();
       await expect(linha).toBeVisible();
       const destino = await linha.locator("[data-href]").getAttribute("href");
-      const caixa = (await linha.boundingBox())!;
-      const alvo = { x: caixa.x + 4, y: caixa.y + 4 };
+      // Central, fatia 1a: "O dia, de relance" entrou acima de "Precisa da sua atenção" e, a 390 px, empurra a linha para
+      // baixo da dobra; elementFromPoint só vê o que está na tela, então a linha rola até à vista antes do toque.
+      const cantoDaLinha = async () => {
+        await linha.scrollIntoViewIfNeeded();
+        const caixa = (await linha.boundingBox())!;
+        return { x: caixa.x + 4, y: caixa.y + 4 };
+      };
+      let alvo = await cantoDaLinha();
       const naLinha = await page.evaluate(({ x, y }) => {
         const el = document.elementFromPoint(x, y);
         return el?.closest("[data-decisao] a[data-href]")?.getAttribute("href") ?? null;
@@ -92,6 +101,7 @@ test.describe("T404 — E73: o admin no celular", () => {
         await page.keyboard.press("Escape");
         await page.goto("/admin", { waitUntil: "domcontentloaded" });
         await page.locator("[data-decisao]").first().waitFor({ timeout: 25_000 });
+        alvo = await cantoDaLinha();
       }
       await page.mouse.click(alvo.x, alvo.y);
       // O destino pode trazer âncora (ex.: /admin/sistema#backup): compara com o hash, senão a URL certa nunca "bate".

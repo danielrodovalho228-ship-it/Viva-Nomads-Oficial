@@ -28,7 +28,7 @@ import {
   Video,
   Wrench,
   ChevronRight,
-  Wallet, BedDouble, Megaphone } from "lucide-react";
+  Wallet, BedDouble, Megaphone, UserCheck } from "lucide-react";
 import { primeiroNomeExibicao } from "@/lib/roles";
 import { StatCard, Panel, EmptyState, PageTitle } from "@/components/dashboard/primitives";
 import { ConviteFotoPerfil } from "@/components/account/convite-foto-perfil";
@@ -131,13 +131,14 @@ export function VisaoGeral({
     // E218-A: o guia de ativação do dono vai DENTRO do bloco principal (bloco.passos, montado no servidor) — nunca um
     // ChecklistAtivacaoBloco à parte no modo dono (dois guias na mesma tela). Morador e parceiro seguem com o deles.
     // E1166: o convite da foto de perfil, como no morador e no ramo geral — depois do bloco principal (onde mora o guia).
+    // E1487 variante A: o Início do modo novo entra a esmaecer (a transição do mockup A).
     return (
-      <>
+      <div key="owner" className="vn-troca-de-modo-esmaece" data-testid="inicio-do-modo" data-modo="proprietario">
         <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} dinheiro={inicioDono.dinheiro} proximos={inicioDono.proximos} pendencias={inicioDono.pendencias} />
         {/* E1467 (cura da ronda de produção, 12/12): a estadia a chegar também no Início do dono (só as dele). */}
         <CartaoEstadiaAChegar estadias={estadiasDoModo(estadias, "owner")} className="mt-6" />
         <ConviteFotoPerfil className="mt-6" />
-      </>
+      </div>
     );
   }
 
@@ -147,7 +148,7 @@ export function VisaoGeral({
     const doMorador = decisoesMorador; // sem o rótulo "Morador" em cada linha: aqui tudo é do morador
     const blocosMorador = checklists.filter((c) => c.papel !== "proprietario");
     return (
-      <div data-testid="inicio-so-morador">
+      <div key="tenant" className="vn-troca-de-modo-esmaece" data-testid="inicio-so-morador">
         {/* E1467: sem o título grande do mockup antigo — o h1 da tela (varredura t48) fica para o leitor de ecrã. */}
         <h1 className="sr-only">{tituloDecisoes(doMorador.length)}</h1>
         {/* E1467: o Início do morador abre com a decisão (a mais urgente; as outras recolhidas no mesmo cartão). */}
@@ -486,6 +487,8 @@ const ICONE_DECISAO: Record<TipoDecisao, React.ComponentType<{ className?: strin
   // E1391: o pedido compatível (dono) e a oferta recebida (morador) — a marca do pedido de moradia.
   pedido: Megaphone,
   oferta: Home,
+  // E1501: o passo do perfil que trava a porta do pedido (o link leva ao passo no Perfil).
+  perfil: UserCheck,
 };
 
 /**
@@ -875,7 +878,8 @@ export function InicioTopo() {
   return (
     <div className="mb-4" data-testid="inicio-topo">
       <p className="font-title text-lg font-semibold text-ink">{textoDoTopo(nome)}</p>
-      {/* E1495 (Gerente, 14/12): menu único SEM troca de modo — o interruptor Morador | Proprietário do E1467 saiu daqui. */}
+      {/* E1487, emenda variante A (Daniel, 15/12): a troca de modo é o seletor do topo do menu. O interruptor antigo do
+          Início (E1467, components/painel/interruptor-modo.tsx) fica ESTACIONADO: o ficheiro existe, nada o desenha. */}
     </div>
   );
 }

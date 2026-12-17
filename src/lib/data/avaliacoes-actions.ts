@@ -90,12 +90,18 @@ export interface Reputacao {
   n: number;
 }
 
-/** Reputação (média + quantidade) de uma pessoa. {0,0} em demo/sem backend. */
-export async function getReputacao(userId: string): Promise<Reputacao> {
+/**
+ * Reputação (média + quantidade) de uma pessoa. {0,0} em demo/sem backend.
+ * E1487-A (o trio): com `papel`, só as avaliações recebidas NESSE papel — como morador, as que os proprietários escreveram
+ * (papel_autor "proprietario"); como proprietário, as dos moradores (papel_autor "inquilino"). A mesma conta da média.
+ */
+export async function getReputacao(userId: string, papel?: "morador" | "proprietario"): Promise<Reputacao> {
   const supabase = await createClient();
   if (!supabase || !UUID_RE.test(userId)) return { media: 0, n: 0 };
   // Só o que já foi PUBLICADO (às cegas) conta na reputação.
-  const { data, error } = await supabase.from("avaliacoes").select("nota_geral").eq("alvo_id", userId).eq("status", "publicada");
+  let consulta = supabase.from("avaliacoes").select("nota_geral").eq("alvo_id", userId).eq("status", "publicada");
+  if (papel) consulta = consulta.eq("papel_autor", papel === "morador" ? "proprietario" : "inquilino");
+  const { data, error } = await consulta;
   // Estados vazios: a falha não vira "nota 0 com 0 avaliações" — quem chama decide (o cartão fica sem o selo).
   if (error) throw new Error("Não foi possível ler as avaliações agora.");
   const notas = (data ?? []).map((r) => Number(r.nota_geral));

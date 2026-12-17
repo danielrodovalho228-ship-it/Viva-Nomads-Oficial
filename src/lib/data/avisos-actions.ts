@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { resumoDosAvisos, type PrioridadeAviso } from "@/lib/notifications/avisos";
 import { urlDoAvisoComConversa } from "@/lib/notifications/url-conversa";
+import { EVENTO_CANDIDATURA, EVENTO_MENSAGEM } from "@/lib/perfil/reputacao-do-modo";
 
 /*
   E444, item 2 — o sino do site (servidor): contagem de não lidas e a maior prioridade pendente, a lista e as ações de
@@ -36,12 +37,18 @@ async function sessao() {
 }
 
 /** Não lidas e a maior prioridade ainda pendente. Sem sessão: null. Falha de leitura LANÇA (nunca "0 avisos"). */
-export async function resumoDoSino(): Promise<{ naoLidas: number; maiorPrioridade: PrioridadeAviso | null } | null> {
+export async function resumoDoSino(): Promise<
+  | { naoLidas: number; maiorPrioridade: PrioridadeAviso | null; aguardando: { evento: string; ref_id: string | null; lido_em: string | null; resolvido_em: string | null }[] }
+  | null
+> {
   const s = await sessao();
   if (!s) return null;
-  const { data, error } = await s.supabase.from("avisos").select("prioridade, lido_em, resolvido_em").eq("usuario_id", s.userId).is("lido_em", null).is("resolvido_em", null).limit(500);
+  const { data, error } = await s.supabase.from("avisos").select("evento, ref_id, prioridade, lido_em, resolvido_em").eq("usuario_id", s.userId).is("lido_em", null).is("resolvido_em", null).limit(500);
   if (error) throw new Error(MSG_AVISOS_SEM_LEITURA);
-  return resumoDosAvisos((data ?? []) as { prioridade: PrioridadeAviso; lido_em: string | null; resolvido_em: string | null }[]);
+  const linhas = (data ?? []) as { evento: string; ref_id: string | null; prioridade: PrioridadeAviso; lido_em: string | null; resolvido_em: string | null }[];
+  // E1487-A (o trio, ponto 3): o que aguarda em cada papel sai desta MESMA leitura do número do sino.
+  const aguardando = linhas.filter((a) => a.evento === EVENTO_CANDIDATURA || a.evento === EVENTO_MENSAGEM).map(({ evento, ref_id, lido_em, resolvido_em }) => ({ evento, ref_id, lido_em, resolvido_em }));
+  return { ...resumoDosAvisos(linhas), aguardando };
 }
 
 /** Os avisos mais recentes da pessoa. Falha de leitura LANÇA. */

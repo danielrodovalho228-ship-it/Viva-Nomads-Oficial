@@ -12,6 +12,9 @@ import { contarImoveisPublicosDoDono } from "@/lib/data/properties";
 import { cartaoContaAnunciosDeTeste } from "@/lib/perfil/contagem-cartao-dono";
 import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
 import { textoDoSeloDeIdentidade } from "@/lib/anuncio/dono-verificado";
+import { documentoConferidoDoImovel, fatosDosSelos, numerosDeConfianca } from "@/lib/data/confianca-do-perfil";
+import type { NumerosDeConfianca } from "@/lib/perfil/numeros-de-confianca";
+import type { FatosDosSelos } from "@/lib/perfil/selos-explicados";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,7 +29,14 @@ export interface PerfilProprietario {
   idiomas: string[];
   /** E631: a contagem da lista pública do dono; null = não deu para contar (o cartão omite o número, nunca mostra a contagem crua). */
   imoveisAtivos: number | null;
-  estadiasConcluidas: number;
+  /**
+   * E1498: estadias e dias dos contratos CONCLUÍDOS (o estado final da E1419), da fonte única (numerosDeConfianca).
+   * null = a leitura falhou (nenhum número aparece). A coluna estadias_concluidas do 0149 (que somava também os
+   * estados "encerrado_*") não é mais lida.
+   */
+  numeros: NumerosDeConfianca | null;
+  /** E1499: as datas que provam os selos (telefone, LinkedIn), para a frase de cada um. */
+  fatosSelos: FatosDosSelos;
   /** null = menos de 3 conversas ("Novo na Viva"). */
   resposta: MetricaResposta | null;
   reputacao: Reputacao;
@@ -80,6 +90,10 @@ export async function getPerfilProprietario(donoId: string | null | undefined): 
       : await contarImoveisPublicosDoDono(donoId);
     // Selo do telefone (0150): sem a função (ainda não aplicada) ou com erro, simplesmente não aparece.
     const telefoneVerificado = !fones.error && ((fones.data ?? []) as { verificado: boolean }[]).some((f) => f.verificado);
+    const [numeros, fatos] = await Promise.all([
+      numerosDeConfianca(admin, [donoId], "proprietario").catch(() => null),
+      fatosDosSelos(admin, [donoId]).catch(() => new Map<string, FatosDosSelos>()),
+    ]);
     const ns = ((notas.data ?? []) as { nota_geral: number }[]).map((r) => Number(r.nota_geral));
     const reputacao: Reputacao = ns.length
       ? { media: Math.round((ns.reduce((a, n) => a + n, 0) / ns.length) * 10) / 10, n: ns.length }
@@ -94,7 +108,8 @@ export async function getPerfilProprietario(donoId: string | null | undefined): 
       idiomas: l.idiomas ?? [],
       // Falhou a contagem pública → null (o cartão omite o fato); a contagem crua do banco inclui anúncio de teste e divergia da lista.
       imoveisAtivos: imoveisPublicos,
-      estadiasConcluidas: l.estadias_concluidas ?? 0,
+      numeros: numeros?.get(donoId) ?? null,
+      fatosSelos: fatos.get(donoId) ?? {},
       resposta: metricaResposta(l.conversas ?? 0, l.conversas_respondidas ?? 0, l.resposta_media_min),
       reputacao,
       selos: selosReais({ emailConfirmado: l.email_confirmado, telefoneVerificado, linkedinConectado: (await linkedinConectados([donoId], undefined, { publico: true })).has(donoId),
@@ -106,6 +121,13 @@ export async function getPerfilProprietario(donoId: string | null | undefined): 
   } catch {
     return null;
   }
+}
+
+/** E1499: o documento vigente aprovado do imóvel para a frase do selo (cliente do servidor; falha → null, sem selo). */
+export async function documentoDoImovelParaSelo(propertyId: string): Promise<FatosDosSelos["documentoImovel"]> {
+  const admin = createAdminClient();
+  if (!admin || !UUID_RE.test(propertyId)) return null;
+  return documentoConferidoDoImovel(admin, propertyId);
 }
 
 /**

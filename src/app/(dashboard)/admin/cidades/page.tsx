@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { soLeituraNaTela } from "@/lib/qa/observador";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
 import { dataBRT } from "@/lib/datas-brasilia";
@@ -108,7 +109,7 @@ export default async function AdminCidadesPage() {
             {ranking.map((c, i) => (
               <li key={`${c.uf}-${c.chave}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <span className="font-semibold text-ink">{i + 1}. {c.cidade} – {c.uf}</span>
-                <span className="text-muted">{c.proprietarios} proprietário(s) · {c.inquilinos} inquilino(s) · <strong className="text-ink">{c.total}</strong> no total</span>
+                <span className="text-muted">{c.proprietarios} {plural(c.proprietarios, "proprietário", "proprietários")} · {c.inquilinos} {plural(c.inquilinos, "inquilino", "inquilinos")} · <strong className="text-ink">{c.total}</strong> no total</span>
               </li>
             ))}
           </ol>

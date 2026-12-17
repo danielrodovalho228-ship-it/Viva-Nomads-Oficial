@@ -9,6 +9,7 @@
 */
 import { CODIGO_CONDUTA } from "./regras.ts";
 import { hojeEmBrasilia } from "../datas-brasilia.ts";
+import { depoisDoCorteV1 } from "../fiscal/corte-v1.ts";
 
 export const DECIDIDO_PELO_SISTEMA = "Decidido pelo sistema";
 
@@ -55,7 +56,8 @@ export function decidirAtivo(c: CriteriosAtivar): Decisao {
 
 /** O registro que fica no credenciamento: quem decidiu, o motivo legível (≤ 500) e os critérios do momento. */
 export function registroDoSistema(etapa: "em_teste" | "ativo", criterios: CriteriosEmTeste | CriteriosAtivar, fontes: { identidade: "real" | "simulada"; cpf?: "real" | "simulada" }, agora: Date) {
-  const rotulos: Record<string, string> = etapa === "em_teste" ? ROTULOS_EM_TESTE : ROTULOS_ATIVAR;
+  // V1-documentos: o motivo gravado segue a data de corte (antes dela, o texto de antes).
+  const rotulos: Record<string, string> = etapa === "em_teste" ? ROTULOS_EM_TESTE : depoisDoCorteV1(agora) ? { ...ROTULOS_ATIVAR, conferenciaPassou: "aprovada na revisão da equipe" } : ROTULOS_ATIVAR;
   const itens = Object.keys(rotulos).map((k) => `${rotulos[k]}${k === "identidadeVerificada" && fontes.identidade === "simulada" ? " (simulada, conta de teste)" : ""}${k === "cpfTitularOuSocio" && fontes.cpf === "simulada" ? " (simulado, conta de teste)" : ""}`);
   // E1135: a data escrita no motivo é o dia de Brasília (à noite, o dia de UTC já é o seguinte).
   const quando = hojeEmBrasilia(agora);

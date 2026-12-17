@@ -34,7 +34,8 @@ test("a fileira de 4 cartões de valor, na ordem: os 3 do mockup e o Endereço p
   // src/components/institucional/h17-proprietarios.render.test.ts).
   assert.match(blocos, /<CartoesValorProprietarios \/>/);
   assert.match(componenteCartoes, /<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="proprietarios-cartoes-valor">/);
-  const lista = [...cartoes.matchAll(/titulo: "([^"]+)",\s*texto:\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  // Asserção alterada (A21, 16/12): o texto do Endereço protegido é a constante única, lida pelo nome.
+  const lista = [...cartoes.matchAll(/titulo: "([^"]+)",\s*texto:\s*(?:"([^"]+)"|(TEXTO_ENDERECO_EXATO)\b)/g)].map((m) => [m[1], m[2] ?? m[3]]);
   assert.deepEqual(lista, [
     ["Pedidos de moradia da sua cidade chegam até você", "Receba solicitações compatíveis perto do seu imóvel"],
     // Asserção alterada (regra decidida pelo Gerente, 13/12/2026: o aluguel não é serviço e não tem nota fiscal; o documento
@@ -43,7 +44,8 @@ test("a fileira de 4 cartões de valor, na ordem: os 3 do mockup e o Endereço p
     ["Você recebe direto, sem a Viva segurar o pagamento", "Transferência direto para sua conta, de forma segura"],
     // A frase decidida pelo coordenador (05/12, lida no código): pedir visita não exige candidatura; o endereço exato
     // aparece com a candidatura aceita ou com uma visita presencial confirmada.
-    ["Endereço protegido", "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial."],
+    // Asserção alterada (A21, 16/12): a frase fechada pelo coordenador, lida da constante única.
+    ["Endereço protegido", "TEXTO_ENDERECO_EXATO"],
   ]);
   assert.equal((cartoes.match(/titulo: "/g) ?? []).length, 4, "quatro cartões, todos com texto");
   // O corte do coordenador (04/12) mantém-se: nada de identidade nem de "em breve" na fileira.

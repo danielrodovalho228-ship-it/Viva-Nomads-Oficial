@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { diaBRT } from "../../../src/lib/datas-brasilia";
 
 /**
  * T2460 — E1470 F1: os chamados da estadia, abertura e leitura (mockups chamados-estadia-celular/desktop, aprovados
@@ -18,7 +19,9 @@ const ids: { dono?: string; morador?: string; imovel?: string; imovel2?: string;
 const descricao = `A torneira da cozinha pinga sem parar (${sufixo}).`;
 // PNG 1×1 válido (os primeiros bytes decidem o tipo no servidor).
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-const dia = (d: Date) => d.toISOString().slice(0, 10);
+// O dia em Brasília (a fase da estadia conta-se em Brasília): o dia UTC, das 21h à meia-noite, já é amanhã, e a estadia
+// "de ontem" passava a "Entrada hoje", sem a porta dos chamados.
+const dia = (d: Date) => diaBRT(d)!;
 const DIA_MS = 86_400_000;
 
 async function contrato(imovel: string, inicio: Date) {

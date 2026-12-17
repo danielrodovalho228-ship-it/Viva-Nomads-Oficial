@@ -19,6 +19,7 @@ import { duplicidadeDeRecibo, MOTIVO_DUPLICIDADE } from "@/lib/fiscal/duplicidad
 import { linhaDoEncerramento } from "@/lib/fiscal/documento";
 import { contaDaCaucaoNosItens } from "@/lib/caucao/devolucao-nos-prazos";
 import { encerraSemDevolucaoNova, termoDosItensDaDevolucao } from "@/lib/caucao/devolucao-nos-itens";
+import { dadosFiscaisCompletos, MOTIVO_SEM_DADOS_FISCAIS } from "@/lib/fiscal/dados-fiscais";
 
 const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 
@@ -50,6 +51,8 @@ interface Partes {
   locador: { nome: string; doc: string | null; email: string | null };
   locatario: { nome: string; doc: string | null; email: string | null };
   imovelEndereco: string;
+  /** E1460 fatia 2: o proprietário tem nome e documento completo? Sem isso, o recibo e o comprovante não saem. */
+  locadorFiscalOk: boolean;
 }
 
 /** Contrato → partes e imóvel, lidos AGORA (viram o retrato do documento). */
@@ -61,7 +64,7 @@ async function partesDoContrato(admin: Admin, contratoId: string): Promise<Parte
     .maybeSingle();
   if (!c) return null;
   const p = c.properties as unknown as { owner_id: string; title: string | null; address: string | null; exact_address: string | null; city: string | null; state: string | null };
-  const { data: perfis } = await admin.from("profiles").select("id, full_name, cpf, cnpj, email").in("id", [p.owner_id, c.tenant_id as string]);
+  const { data: perfis } = await admin.from("profiles").select("id, full_name, cpf, cnpj, email, person_type, company_name, cpf_representante").in("id", [p.owner_id, c.tenant_id as string]);
   const perfil = (id: string) => {
     const x = (perfis ?? []).find((r) => r.id === id);
     return { nome: ((x?.full_name as string) || "").trim() || "Não informado", doc: ((x?.cnpj as string) || (x?.cpf as string) || null) ?? null, email: (x?.email as string) ?? null };
@@ -69,7 +72,8 @@ async function partesDoContrato(admin: Admin, contratoId: string): Promise<Parte
   // Endereço do documento (Prompt 56): o exato, o bairro (properties.address) e cidade/UF, como no modelo aprovado.
   // Antes, com o exato preenchido, o bairro sumia; sem o exato, ficava só "bairro, cidade".
   const endereco = enderecoDoDocumento(p);
-  return { contratoId, propertyId: (c.property_id as string | null) ?? null, ownerId: p.owner_id, tenantId: c.tenant_id as string, locador: perfil(p.owner_id), locatario: perfil(c.tenant_id as string), imovelEndereco: endereco };
+  const perfilDoDono = (perfis ?? []).find((r) => r.id === p.owner_id) as Parameters<typeof dadosFiscaisCompletos>[0] | undefined;
+  return { contratoId, propertyId: (c.property_id as string | null) ?? null, ownerId: p.owner_id, tenantId: c.tenant_id as string, locador: perfil(p.owner_id), locatario: perfil(c.tenant_id as string), imovelEndereco: endereco, locadorFiscalOk: dadosFiscaisCompletos(perfilDoDono) };
 }
 
 async function emitir(
@@ -202,6 +206,13 @@ async function emitir(
   if (eIns || !doc) {
     await admin.storage.from(BUCKET_DOCUMENTOS).remove([caminho]).catch(() => null);
     await anularRegistro(eIns?.message ?? "registro");
+    // #4621 (Pista 3): duas emissões em paralelo da mesma origem (gravar o nome e o documento, duas abas) — a outra gravou
+    // primeiro (unique tipo + origem, 0074). O documento existe: devolve-o, como o idempotente do início, e a fila não
+    // reabre a linha que a outra já fechou. Outro 23505 (o número) não acha documento desta origem e segue como falha.
+    if (eIns?.code === "23505") {
+      const { data: outro } = await admin.from("documentos_fiscais").select("id, numero").eq("tipo", tipo).eq(coluna, idDaOrigem).maybeSingle();
+      if (outro) return { ok: true, id: outro.id as string, numero: outro.numero as string };
+    }
     return { ok: false, motivo: `registro: ${eIns?.message ?? "falhou"}` };
   }
 
@@ -325,6 +336,9 @@ export async function emitirDoPagamento(pagamentoId: string): Promise<Resultado>
     if (pg.anulado_em) return { ok: false, motivo: "pagamento anulado" };
     const partes = await partesDoContrato(admin, pg.contrato_id as string);
     if (!partes) return { ok: false, motivo: "contrato não encontrado" };
+    // E1460 fatia 2: sem o nome e o documento do proprietário, não sai recibo com campos em branco ("Não informado"):
+    // a emissão para com o motivo (fila do admin e pendência na conta do proprietário) e sai quando os dados chegam.
+    if (!partes.locadorFiscalOk) return { ok: false, motivo: MOTIVO_SEM_DADOS_FISCAIS };
     const bloco = pg.contrato_blocos as unknown as { numero_bloco: number | null; meses: number | null; inicio: string | null; fim: string | null } | null;
     const contrato = pg.contratos as unknown as { aluguel_mensal: number | null; prazo_total_dias: number | null } | null;
     const encargos = Array.isArray(pg.encargos) ? (pg.encargos as { rotulo: string; valor: number }[]).filter((e) => e && e.rotulo && Number(e.valor) >= 0).map((e) => ({ rotulo: String(e.rotulo).slice(0, 60), valor: Number(e.valor) })) : [];
@@ -495,6 +509,36 @@ export async function pagamentosConfirmadosSemDocumento(admin: Admin, limite = 5
     if (ids.length < PAGINA_DA_LEITURA) break;
   }
   return sem.slice(0, limite);
+}
+
+/**
+ * E1460 fatia 2: os pagamentos do proprietário cujo recibo (ou comprovante) está parado à espera dos dados fiscais dele
+ * (linhas abertas da fila com o motivo). null = não foi possível ler (a conta não mostra um zero que não sabe).
+ */
+async function pagamentosAEsperaDosDadosFiscais(admin: Admin, donoId: string): Promise<string[] | null> {
+  const { data: falhas, error: e1 } = await admin.from("documentos_falhas").select("pagamento_id").eq("motivo", MOTIVO_SEM_DADOS_FISCAIS).is("resolvido_em", null);
+  if (e1) return null;
+  const ids = [...new Set(((falhas ?? []) as { pagamento_id: string | null }[]).map((f) => f.pagamento_id).filter((x): x is string => !!x))];
+  if (!ids.length) return [];
+  const { data: pgs, error: e2 } = await admin.from("pagamentos_bloco").select("id, contratos(properties(owner_id))").in("id", ids);
+  if (e2) return null;
+  return ((pgs ?? []) as unknown as { id: string; contratos: { properties: { owner_id: string } | null } | null }[]).filter((p) => p.contratos?.properties?.owner_id === donoId).map((p) => p.id);
+}
+
+/** Quantos recibos do proprietário esperam pelos dados fiscais dele (a pendência da conta). null = leitura falhou. */
+export async function recibosAEsperaDosDadosFiscais(admin: Admin, donoId: string): Promise<number | null> {
+  const ids = await pagamentosAEsperaDosDadosFiscais(admin, donoId);
+  return ids ? ids.length : null;
+}
+
+/** Depois de o proprietário gravar o documento: os recibos à espera dos dados dele saem (cada um pela porta de sempre). */
+export async function emitirRecibosAEsperaDosDadosFiscais(donoId: string): Promise<number> {
+  const admin = createAdminClient();
+  if (!admin) return 0;
+  const ids = (await pagamentosAEsperaDosDadosFiscais(admin, donoId)) ?? [];
+  let emitidos = 0;
+  for (const id of ids) if ((await emitirDoPagamentoComRegistro(id)).ok) emitidos++;
+  return emitidos;
 }
 
 /** E1460: a leitura dos confirmados sem documento, por páginas (até 40 × 500 = 20 000 pagamentos por rodada). */

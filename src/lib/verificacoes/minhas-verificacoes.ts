@@ -1,5 +1,5 @@
 /*
-  Menu, tela 5 (mockup menu-destinos-celular.html, aprovado pelo Daniel): Ferramentas do morador › As minhas verificações.
+  Menu, tela 5 (mockup menu-destinos-celular.html, aprovado pelo Daniel): Ferramentas do morador › Minhas verificações.
   PURO. O estado da identidade e dos contactos, com o que falta e onde se resolve.
    • A identidade vem da fonte única (estadoIdentidadeDe, em identidade/estado.ts); aqui só se traduz para a linha.
    • O telefone segue a regra única (telefoneConfirmado, em pedidos/confirmacao.ts) e a chave SMS_ATIVO: com a chave
@@ -15,7 +15,7 @@ import { ROTA_CONFIRMAR_CONTATO } from "../pedidos/confirmacao.ts";
 import { TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 
 export const HREF_MINHAS_VERIFICACOES = "/dashboard/verificacoes";
-export const TITULO_MINHAS_VERIFICACOES = "As minhas verificações";
+export const TITULO_MINHAS_VERIFICACOES = "Minhas verificações";
 export const HREF_VER_CONTA = "/dashboard/conta";
 export const ROTULO_VER_CONTA = "Ver a minha conta";
 /**

@@ -33,6 +33,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import { revalidarAnuncio } from "@/lib/anuncio/revalidar";
+import { enviarParaRevisao } from "@/lib/central/revisao-servidor";
+import { documentoPermiteEnviar } from "@/lib/central/documento-revisao";
 import { createClient } from "@/lib/supabase/server";
 import { dentroDoLimite, HORA, DIA as DIA_SEGUNDOS } from "@/lib/limites";
 import { textoEmail, textoPlano } from "@/lib/notifications/texto-seguro";
@@ -73,8 +75,7 @@ import { TERMO_IA_VERSAO, validarAceiteIa } from "@/lib/anuncio/termo-ia";
 import { erroBancoPT } from "@/lib/erros-banco";
 import { salvarDeclaracoesConforto } from "@/lib/conforto/servidor";
 import { confortoParaGravar } from "@/lib/conforto/gravacao";
-import { avisarPedidosDoImovel } from "@/lib/data/pedidos-compat";
-import { avisarBuscasDoImovel } from "@/lib/data/alerta-busca-servidor";
+import { avisarPublicacao } from "@/lib/data/avisar-publicacao";
 import { INTERNET_META } from "@/lib/internet";
 import { motivoDoPedido } from "@/lib/anuncio/perto-motivo";
 import { getPropertyForOwner } from "@/lib/data/properties";
@@ -148,7 +149,16 @@ import {
 import { estadoDocumentos, linhasParaLigar } from "@/lib/documento/vigente";
 import { urlDaConversa } from "@/lib/notifications/url-conversa";
 
-type ActionResult = { ok: boolean; demo?: boolean; id?: string; error?: string; /** E445: termo ofensivo — a tela pede confirmação. */ ofensa?: boolean };
+type ActionResult = {
+  ok: boolean;
+  demo?: boolean;
+  id?: string;
+  error?: string;
+  /** E445: termo ofensivo — a tela pede confirmação. */
+  ofensa?: boolean;
+  /** Central, fatia 1b: o anúncio novo foi enviado para a revisão (não está no ar). */
+  emRevisao?: boolean;
+};
 
 /** Persiste o checklist de qualificação (Fase 4). */
 /** Nome do titular digitado pelo dono (só texto, até 150 caracteres). */
@@ -878,7 +888,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
   // Qualificação POR IMÓVEL: a que está à espera (sem imóvel) é ligada a este
   // imóvel novo. Publicar exige que ELA tenha o documento aprovado.
   const qualificacao = await qualificacaoDoImovel(supabase, user.id, null);
-  if (!input.asDraft && qualificacao.status !== "approved") {
+  // Central, fatia 1c: o anúncio novo vai à revisão com o documento aprovado ou em análise; a Central só o põe no ar
+  // com o documento aprovado (decidir_revisao_anuncio confere no banco).
+  if (!input.asDraft && !documentoPermiteEnviar(qualificacao.status)) {
     return {
       ok: false,
       error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
@@ -1086,22 +1098,16 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     const semAceite = await exigirAceiteIa(supabase, data.id as string, input.aceiteIa, user.id);
     if (semAceite) return { ok: false, id: data.id, error: `${semAceite} O anúncio ficou salvo como rascunho.` };
   }
-  const { error: stErr } = await supabase
-    .from("properties")
-    .update({ status: input.asDraft ? "draft" : "active" })
-    .eq("id", data.id);
-  if (stErr && !input.asDraft) {
-    return {
-      ok: false,
-      id: data.id,
-      error: "O imóvel foi salvo como rascunho, mas não pôde ser publicado: " + erroBancoPT(stErr),
-    };
+  // Central, fatia 1b: o anúncio novo não vai ao ar pelo Publicar — fica rascunho (fora da busca) e vai para a revisão.
+  // Os avisos de anúncio no ar (pedidos, buscas) correm na aprovação (revisao-anuncio-actions).
+  if (!input.asDraft) {
+    const envio = await enviarParaRevisao(createAdminClient(), data.id as string, user.id);
+    if (!envio.ok) return { ok: false, id: data.id, error: `${envio.erro} O anúncio ficou salvo como rascunho.` };
   }
   revalidarAnuncio(data.id as string, revalidatePath);
-  // Publicado agora: avisa os pedidos ativos que ele atende (dono e inquilino) e as buscas salvas.
-  if (!input.asDraft) await avisarPublicacao(data.id as string);
 
   await gravarNegociacao(supabase, user.id, data.id, input);
+  if (!input.asDraft) return { ok: true, id: data.id, emRevisao: true };
   return { ok: true, id: data.id };
 }
 
@@ -1169,15 +1175,18 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
 
   // A3: (re)publicar exige o documento APROVADO — o mesmo portão do createProperty
   // (antes a edição publicava sem checar). O banco reforça (0056).
+  let docDoImovel: DocumentStatus | null = null;
   if (input.asDraft === false) {
     // Documento DESTE imóvel (não o último do dono).
     const q = await qualificacaoDoImovel(supabase, user.id, id);
-    if (q.status !== "approved") {
+    // Central, fatia 1c: em análise basta para o anúncio novo (vai à revisão); o já publicado é conferido abaixo.
+    if (!documentoPermiteEnviar(q.status)) {
       return {
         ok: false,
         error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
       };
     }
+    docDoImovel = q.status;
   }
 
   // Status ANTES da edição: só a PUBLICAÇÃO (rascunho/pausado → ativo) avisa
@@ -1186,6 +1195,14 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   // Sem o estado anterior, a edição não sabe se é publicação (avisaria os pedidos de novo) nem grava o conforto:
   // para antes de qualquer gravação.
   if (erroAntes) return { ok: false, error: "Não foi possível salvar o anúncio agora. Tente de novo em instantes." };
+  // Central, fatia 1c: o documento em análise só basta para o anúncio NOVO (que vai à revisão); reativar o que já foi
+  // publicado continua a exigir o documento aprovado.
+  if (docDoImovel !== null && docDoImovel !== "approved" && antes?.status !== "draft") {
+    return {
+      ok: false,
+      error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
+    };
+  }
 
   // E133 (d): link de vídeo NOVO (ou trocado) só da plataforma, existente e incorporável; o já gravado não é refeito.
   const linkVideo = input.videoUrl?.trim() || null;
@@ -1422,25 +1439,34 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     // E593: o CEP do rascunho mora no draft_data, que é zerado aqui — ele vai para cep_proximidades (coluna privada da
     // 0238), senão o editor do anúncio publicado chama as proximidades sem CEP.
     const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);
+    // Central, fatia 1b: o anúncio NOVO (rascunho) grava as respostas e vai para a revisão — fica fora da busca até a
+    // Central aprovar (o banco recusa rascunho → active pela sessão do dono). O já publicado (pausado) volta ao ar direto.
+    const anuncioNovo = antes?.status === "draft";
     const { error: pubErr } = await supabase
       .from("properties")
       .update({
-        status: "active",
-        draft_data: null,
+        ...(anuncioNovo ? {} : { status: "active", draft_data: null }),
         ...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}),
         ...colunasDasRespostasDoRascunho({ jaPublicado: jaFoiPublicado(antes), pedido: input, rascunho }),
       })
       .eq("id", id)
       .eq("owner_id", user.id);
     if (pubErr) return { ok: false, id, error: erroBancoPT(pubErr) };
-    // Prompt 50: o 1º anúncio publicado ativa o proprietário (1× por papel).
+    if (anuncioNovo) {
+      const envio = await enviarParaRevisao(createAdminClient(), id, user.id);
+      if (!envio.ok) return { ok: false, id, error: `${envio.erro} Suas alterações foram salvas.` };
+      revalidarAnuncio(id, revalidatePath);
+      return { ok: true, id, emRevisao: true };
+    }
+    // Prompt 50: o 1º anúncio publicado ativa o proprietário (1× por papel). O anúncio novo ativa-o na aprovação.
     await registrarAtivacao(user.id, "proprietario");
   }
 
   // Página pública do anúncio não pode ficar presa em cache (F9).
   revalidarAnuncio(id, revalidatePath);
 
-  if (input.asDraft === false && antes?.status !== "active") {
+  // Voltou ao ar agora (pausado → ativo). O anúncio novo corre estes avisos na aprovação da Central.
+  if (input.asDraft === false && antes?.status === "paused") {
     await avisarPublicacao(id);
     // Cartão do anúncio (cartões compartilháveis, T2): nasce ao publicar e fica em Meus imóveis → Cartão.
     const adm = createAdminClient();
@@ -2586,17 +2612,6 @@ export async function pausarAnuncio(id: string): Promise<ResultadoPausa> {
   if (error || !data?.length) return { ok: false, erro: MSG_PAUSAR_FALHOU };
   revalidarPausa(id);
   return { ok: true, mensagem: "Anúncio pausado. Ele saiu da busca; o que já estava em andamento continua." };
-}
-
-/**
- * E1450: os avisos de um anúncio que passa a estar na busca — criado publicado, rascunho publicado ou pausado reactivado:
- * os moradores com pedido compatível (e o dono, pelos pedidos que o anúncio atende) e os moradores com busca salva. Um
- * caminho só para as três portas; a guarda dos 30 dias por morador e anúncio está nos dois avisos
- * (src/lib/notifications/aviso-do-anuncio.ts). Best-effort: a falha de um canal não cala o outro nem a acção.
- */
-async function avisarPublicacao(id: string): Promise<void> {
-  await avisarPedidosDoImovel(id).catch((e) => console.error("[avisarPublicacao] pedidos:", e instanceof Error ? e.message : e));
-  await avisarBuscasDoImovel(id).catch((e) => console.error("[avisarPublicacao] buscas:", e instanceof Error ? e.message : e));
 }
 
 /**

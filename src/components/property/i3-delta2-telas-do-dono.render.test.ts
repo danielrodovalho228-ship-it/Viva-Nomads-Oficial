@@ -69,12 +69,18 @@ test("P1 prévia do Passo 10 = página: o mesmo componente, o mesmo total e as m
   // Renderização real: o total da página (sem as limpezas), a conta e a linha das limpezas à parte.
   const caixa = html(h(CaixaDoTotal, { property: COMPLETO, meses: MINIMO }));
   const t = totalDaPagina(COMPLETO, MINIMO);
-  assert.ok(caixa.includes(sem(t.texto)), `falta o total: ${t.texto}`);
+  // Asserção alterada (A20, 16/12): o valor da página (sem as limpezas) chama-se "Valor por N meses" e, logo por baixo,
+  // vem o "Total da estadia, com as limpezas" (o valor da regra única); as limpezas seguem na linha delas.
+  const vt = modelo.valorETotalDoAnuncio(COMPLETO, MINIMO);
+  assert.equal(vt.valor.numero, t.valor);
+  assert.ok(caixa.includes(sem(vt.valor.texto)), `falta o valor: ${vt.valor.texto}`);
   assert.ok(caixa.includes(sem(LIMPEZAS.linha)), "falta a linha das limpezas");
   assert.match(caixa, /data-testid="linha-limpezas-unicas"/);
   const somado = estadiaDoImovel(COMPLETO, MINIMO)!.total;
   assert.notEqual(somado, t.valor);
-  assert.ok(!caixa.includes(sem(formatBRL(somado))), "a caixa não mostra o total com as limpezas somadas");
+  assert.equal(vt.total.numero, somado);
+  assert.ok(caixa.includes(sem(vt.total.texto)), "a caixa mostra o total da estadia com as limpezas somadas");
+  assert.ok(!caixa.includes(sem(t.texto)), "o texto \"Total por …\" sem as limpezas sai da caixa");
 });
 
 test("P2 Meus anúncios: o mesmo total, com as limpezas numa linha à parte", () => {
@@ -105,22 +111,29 @@ test("P4 com datas: a mesma função no cartão, na página e na prévia, o rót
     // A página (com qualquer duração de busca) usa a MESMA função quando há datas.
     for (const meses of [1, MINIMO, 6]) assert.deepEqual(totalDaPagina(COMPLETO, meses, dias), cartao, `página ${dias}/${meses}`);
     // A caixa (página e prévia) desenha esse total e a linha das limpezas; nada de "Total da estadia" com elas somadas.
+    // Asserção alterada (A20, 16/12): a caixa diz "Valor por N dias" (o mesmo número do cartão) e, logo por baixo, o
+    // "Total da estadia, com as limpezas" (o total da regra única em dias).
     const caixa = html(h(CaixaDoTotal, { property: COMPLETO, meses: MINIMO, dias }));
-    assert.ok(caixa.includes(sem(cartao.texto)), `caixa ${dias}: ${cartao.texto}`);
+    const vt = modelo.valorETotalDoAnuncio(COMPLETO, MINIMO, dias);
+    assert.equal(vt.valor.numero, cartao.valor);
+    assert.ok(caixa.includes(sem(vt.valor.texto)), `caixa ${dias}: ${vt.valor.texto}`);
     assert.ok(caixa.includes(sem(LIMPEZAS.linha)), `caixa ${dias}: limpezas`);
-    assert.doesNotMatch(caixa, /Total da estadia/);
+    assert.ok(caixa.includes(sem(vt.total.texto)), `caixa ${dias}: ${vt.total.texto}`);
+    assert.equal(vt.total.numero, est.total);
     // Asserção acrescentada depois do commit vermelho (mutantes M13/M11 do delta 2): a conta com datas também fica sem as
     // limpezas, e a caixa desenha essa conta; a barra do celular diz o texto da página mesmo quando lhe chegam os dias.
     // (As limpezas DURANTE a estadia, recorrentes, seguem na conta; as únicas — preparação e saída — não.)
     assert.doesNotMatch(cartao.conta, /preparação|saída/i, `conta ${dias}: ${cartao.conta}`);
     assert.match(est.conta, /preparação/, "a conta da proposta tem a preparação (o caso a morder)");
     assert.ok(cartao.conta.length > 0);
-    const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: modelo.totalDoCartao(COMPLETO, 1).valor, meses: 1, dias, totalPeriodo: est.total, textoDoTotal: cartao.texto, exemplo: false, candidatouSe: false });
-    assert.equal(barra.estadia, cartao.texto, `barra ${dias}`);
+    // Asserção alterada (A20, 16/12): a barra recebe o "Valor por N dias" do anúncio.
+    const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: modelo.totalDoCartao(COMPLETO, 1).valor, meses: 1, dias, totalPeriodo: est.total, textoDoTotal: vt.valor.texto, exemplo: false, candidatouSe: false });
+    assert.equal(barra.estadia, vt.valor.texto, `barra ${dias}`);
   }
   // A barra do celular recebe o mesmo texto, com ou sem datas.
   const detalhe = ler(DETALHE);
-  assert.match(detalhe, /textoDoTotal: totalDaPagina\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.texto/);
+  // Asserção alterada (A20, 16/12): o texto da barra é o "Valor por …" da função do anúncio.
+  assert.match(detalhe, /textoDoTotal: valorETotalDoAnuncio\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.valor\.texto/);
   assert.doesNotMatch(detalhe, /totalPeriodo: estadiaSelecao/);
   assert.match(ler(PRECO_CARD), /<CaixaDoTotal property=\{property\} meses=\{meses\} dias=\{dias\}/);
 });

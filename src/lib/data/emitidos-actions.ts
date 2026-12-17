@@ -8,7 +8,7 @@ import { recusaObservador } from "@/lib/qa/observador";
 import { logModeracao } from "@/lib/data/moderacao-log";
 import { consumirLimite } from "@/lib/limites";
 import { reenviarEmailDoDocumento } from "@/lib/fiscal/emitir";
-import { PREFIXOS, type Prefixo } from "@/lib/fiscal/prefixos";
+import { PREFIXOS, rotuloDoPrefixo, type Prefixo } from "@/lib/fiscal/prefixos";
 import {
   EMITIDOS_MAX,
   ERRO_LIMITE_REENVIO,
@@ -92,7 +92,7 @@ export async function listarEmitidos(f: FiltrosEmitidos): Promise<DocumentoEmiti
     numero: l.numero,
     versao: l.versao,
     prefixo: l.prefixo,
-    tipoRotulo: PREFIXOS[l.prefixo as Prefixo]?.rotulo ?? l.tipo,
+    tipoRotulo: rotuloDoPrefixo(l.prefixo, l.emitido_em) ?? l.tipo,
     destinatarios: (l.partes ?? []).map((p) => mascararEmail(emailPorPessoa.get(p)) ?? "sem e-mail no cadastro"),
     emitidoEm: l.emitido_em,
     status: l.status,

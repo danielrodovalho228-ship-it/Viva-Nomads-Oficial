@@ -35,7 +35,8 @@ export interface ListaParaConferirProps {
   podeResponder: boolean;
   /** "Quem confere é o morador." (para quem capturou ou com o prazo encerrado) */
   aviso: string | null;
-  hrefContestar: (itemId: string) => string;
+  /** A rota desta lista: a contestação de um item é `<base>?item=<id>`. Texto, não função (as props vêm do servidor). */
+  hrefContestarBase: string;
 }
 
 const CARTAO = EST.cartao;
@@ -145,7 +146,7 @@ export function ListaParaConferir(p: ListaParaConferirProps) {
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Confere contratoId={p.contratoId} tipo={p.tipo} itemId={i.id} />
                     <Link
-                      href={p.hrefContestar(i.id)}
+                      href={`${p.hrefContestarBase}?item=${encodeURIComponent(i.id)}`}
                       className="inline-flex min-h-11 flex-1 items-center justify-center rounded-[12px] border-[1.6px] border-[#0b5136] bg-white px-4 text-[15px] font-[800] text-[#0b5136]"
                       data-testid="item-contesta"
                     >

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 import { abrirGrupoDisponibilidade, escolherPartida, continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades, fotosNoContador } from "../fixtures/cadastro";
 
@@ -422,6 +422,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(publicar).toBeEnabled({ timeout: 20_000 });
       await page.getByTestId("publicar-anuncio").click();
       await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
+      // Central, fatia 1b: o anúncio novo foi para a revisão; a Central aprova e ele vai ao ar.
+      await aprovarPelaCentral(imovelId);
       const { data: pub } = await adm().from("properties").select("status, title, bedrooms, bathrooms, max_guests, monthly_price, negociacao").eq("id", imovelId).single();
       expect(pub!.status).toBe("active");
       expect(pub!.title).toBe(titulo);

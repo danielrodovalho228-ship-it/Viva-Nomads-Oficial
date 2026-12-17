@@ -241,13 +241,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
    * home do morador. Agora a escolha é gravada no perfil (com a anotação local da troca pendente) e o Início abre numa
    * navegação nova, que já nasce no modo escolhido.
    */
+  // E1487, emenda variante A (Daniel, 15/12): a troca abre o Início do modo DENTRO do site, sem recarregar — o modo vai
+  // para o quadro (a barra, a faixa e o menu mudam na hora) e é gravado no perfil.
   async function irParaModo(alvo: ViewMode) {
+    setActiveMode(alvo);
+    useAuthStore.setState({ papelConhecido: true });
     await salvarModo(alvo).catch(() => {});
-    window.location.assign("/dashboard");
+    router.replace("/dashboard");
   }
   // E1427 produção (mapa do menu): cada "Visão geral" leva ao Início do SEU papel (/dashboard?modo=…). O toque no menu
   // grava o modo ali mesmo (menu-unico-da-casca); quem CHEGA por endereço (página pública com sessão, link guardado)
-  // monta a casca e tem o modo acertado aqui, uma vez, com a troca do interruptor. Lê window.location (sem Suspense).
+  // monta a casca e tem o modo acertado aqui, uma vez (E1487 variante A: o interruptor antigo está estacionado; o endereço
+  // antigo abre o Início do modo pedido). Lê window.location (sem Suspense).
   useEffect(() => {
     const alvo = modoDaVisaoGeral(`${window.location.pathname}${window.location.search}`);
     if (alvo) void irParaModo(alvo);
@@ -328,10 +333,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // que abre a mesma Conta. Nada do dono no modo morador e vice-versa (E167). A barra lateral fica só no /admin.
   // E1371: o papel do topo e o menu da Conta saem de uma rotina só (lib/conta/menu-conta-casca), que põe o caminho para o
   // painel do parceiro em todas as páginas das contas de parceiro aprovado.
-  // E1495: as abas são as da CONTA (tem imóvel → proprietário), não as do modo nem as da página. Antes de os números
-  // chegarem, vale o papel de cadastro da conta.
-  const contaProprietaria = lido ? temImovel : display.role === "owner";
-  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel, proprietario: contaProprietaria });
+  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel });
   const comContrato = estadiaAtiva || contratosParaAssinar > 0;
   // E1427 (Daniel, 11/12 — menu único): fora do /admin, a faixa curta (sino · nome da tela · foto · ≡) fica em TODAS as
   // telas, no celular e no computador, e o ≡ abre o painel pela direita com tudo o que a conta tem (a Conta incluída). A
@@ -354,7 +356,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
       titulo={tituloDaTelaApp(pathname, abasTopo)}
       contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
-      proprietario={contaProprietaria}
+      world={mode === "owner" ? "owner" : "tenant"}
       comContrato={comContrato}
       badges={{ equipe: badgeDaEquipe(contadores) }}
     />
@@ -498,7 +500,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           telas de fluxo. Verde = inquilino, âmbar = proprietário. */}
       {/* E798: a largura da tela vai num cookie (o proxy decide /dashboard/conta no servidor). */}
       <GravarLarguraDaTela />
-      <MobileTabBar proprietario={contaProprietaria} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
+      <MobileTabBar world={mode === "owner" ? "owner" : "tenant"} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
     </div>
   );
 }

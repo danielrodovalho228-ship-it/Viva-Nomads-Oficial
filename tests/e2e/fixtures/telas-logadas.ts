@@ -10,7 +10,7 @@ import { join, relative, sep } from "node:path";
 export const TELAS_PAINEL = [
   "/dashboard",
   "/dashboard/agenda",
-  "/dashboard/anunciar", // menu tela 14
+  "/dashboard/anunciar", // menu tela 14 (SM-4: leva ao cadastro, /dashboard/imoveis/novo)
   "/dashboard/assinatura",
   "/dashboard/avaliacoes",
   "/dashboard/buscas",
@@ -104,6 +104,7 @@ export const TELAS_ADMIN = [
   "/admin/funil",
   "/admin/qualidade",
   "/admin/registo",
+  "/admin/revisao-anuncios",
 ] as const;
 
 /**
@@ -123,6 +124,7 @@ export const ROTAS_COM_PARAMETRO: Record<string, readonly string[]> = {
   "/dashboard/estadia/[contratoId]/conferencia/[tipo]": [],
   "/dashboard/estadia/[contratoId]/conferencia/[tipo]/roteiro": [],
   "/dashboard/estadia/[contratoId]/conferencia/[tipo]/conferir": [],
+  "/dashboard/estadia/[contratoId]/acerto": [],
   "/dashboard/estadia/[contratoId]/confirmada": [],
   "/dashboard/estadia/[contratoId]/pagar": [],
   "/dashboard/estadia/[contratoId]/encerrar": [],

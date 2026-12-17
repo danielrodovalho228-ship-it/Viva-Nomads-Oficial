@@ -31,6 +31,8 @@ import { HREF_CONTRATO_DA_ESTADIA } from "../estadia/estadia.ts";
 import type { DecisaoEstadia } from "../estadia/estadia.ts";
 import type { Prontidao } from "../anuncio/prontidao.ts";
 import { ofertaAguardaMorador } from "../pedidos/pedidos.ts";
+import { chegaAosDonos, faltaConfirmar, PRAZO_CONFIRMAR_TELEFONE_DIAS, tituloFaltaConfirmar, type ChaveSms, type SituacaoContato } from "../pedidos/confirmacao.ts";
+import { passoQueTravaOPedido } from "../perfil/passos-do-perfil.ts";
 
 /** E176 (papel persiste): as visitas do dono abrem o lado do dono; a aba "Visitas" do morador mostra só as dele. */
 export const HREF_VISITAS_DONO = "/dashboard/visitas?de=dono";
@@ -45,7 +47,8 @@ export type TipoDecisao =
   | "candidatura"
   | "conforto"
   | "pedido"
-  | "oferta";
+  | "oferta"
+  | "perfil";
 
 /** Prioridade do tipo no empate (menor = antes). */
 export const PRIORIDADE_TIPO: Record<TipoDecisao, number> = {
@@ -59,6 +62,8 @@ export const PRIORIDADE_TIPO: Record<TipoDecisao, number> = {
   conforto: 3,
   pedido: 6,
   oferta: 6,
+  // E1501: o passo do perfil que trava a porta do pedido — antes das ofertas, depois de contrato e proposta.
+  perfil: 1,
 };
 
 export interface Decisao {
@@ -183,6 +188,16 @@ export interface DadosDecisoes {
   pedidosCompativeis?: PedidosCompativeisParaDecisao | null;
   /** E1391 (D2): ofertas recebidas nos pedidos do morador. */
   ofertasPedido?: OfertaPedidoParaDecisao[];
+  /** E1501: a porta do pedido de moradia ativo do morador (a mesma fonte de avisarCompativeisDoPedido). */
+  portaDoPedido?: PortaDoPedidoParaDecisao | null;
+}
+
+/** E1501: o pedido ativo e os fatos da porta (situacaoDoInquilino + lerChaveSms). */
+export interface PortaDoPedidoParaDecisao {
+  pedidoId: string;
+  criadoEm: string | null;
+  situacao: SituacaoContato;
+  sms: ChaveSms;
 }
 
 const rotuloConforto = (chave: string) => rotuloItem(chave);
@@ -417,6 +432,26 @@ export function decisoesDoMorador(d: DadosDecisoes, agora: Date = new Date()): D
       prazoTexto: null,
       atrasada: false,
     });
+  }
+  // E1501 (decisão de 15/12): o passo do perfil que trava a porta do pedido é uma decisão do Início, com o link do passo no
+  // Perfil. A regra é a da porta (faltaConfirmar / chegaAosDonos); na graça dos 7 dias, o prazo é o fim da graça.
+  const porta = d.portaDoPedido;
+  if (porta) {
+    const falta = faltaConfirmar(porta.situacao, porta.sms);
+    const acao = passoQueTravaOPedido(falta);
+    if (acao) {
+      const naGraca = chegaAosDonos(porta.situacao, porta.sms, porta.criadoEm, agora) && !!porta.sms.ligadaEm;
+      const ate = naGraca ? new Date(Date.parse(porta.sms.ligadaEm!) + PRAZO_CONFIRMAR_TELEFONE_DIAS * 86_400_000) : null;
+      out.push({
+        id: `perfil-pedido-${porta.pedidoId}`,
+        tipo: "perfil",
+        texto: tituloFaltaConfirmar(falta),
+        href: acao.href,
+        prazo: ate ? ate.toISOString() : null,
+        prazoTexto: ate ? `Até ${dataHoraBrasilia(ate)}` : null,
+        atrasada: false,
+      });
+    }
   }
   // Prompt 59: o dono marcou um item do padrão mínimo como corrigido — confirme ou reabra em 48 h.
   for (const p of d.pendenciasMorador ?? []) {

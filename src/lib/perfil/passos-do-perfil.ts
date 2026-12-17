@@ -108,6 +108,16 @@ function passo(id: IdPasso, feito: boolean, acao: AcaoPasso): Passo {
   return { id, titulo: TITULO_PASSO[id], feito, estado: feito ? ESTADO_FEITO : FALTA_DO_PASSO[id], acao: feito ? null : acao };
 }
 
+/**
+ * E1501: o passo do perfil que trava a porta do pedido de moradia (faltaConfirmar, a fonte da porta) — com o MESMO rótulo
+ * e o MESMO link que a peça dos passos mostra no Perfil. O e-mail vem antes do telefone. Nada em falta: null.
+ */
+export function passoQueTravaOPedido(falta: readonly ("e-mail" | "telefone")[]): AcaoPasso | null {
+  if (falta.includes("e-mail")) return { rotulo: ROTULO_ACAO.confirmarEmail, href: HREF_DADOS_DA_CONTA };
+  if (falta.includes("telefone")) return { rotulo: ROTULO_ACAO.verificarTelefone, href: ROTA_CONFIRMAR_CONTATO };
+  return null;
+}
+
 export function passosDoPerfil(papel: PapelPassos, f: FatosPassos): PassosDoPerfil {
   const passos: Passo[] = [
     passo(

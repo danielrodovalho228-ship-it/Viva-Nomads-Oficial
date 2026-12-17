@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export function RodarPrazos({ laboratorio }: { laboratorio: boolean }) {
       const v = r.valor;
       setMsg({
         ok: true,
-        t: `Feito: ${v.lembretes} lembrete(s), ${v.pausados} anúncio(s) fora da busca, ${v.voltaram} de volta, ${v.pendenciasConfirmadas} pendência(s) e ${v.ordensConfirmadas} ordem(ns) confirmadas pelo prazo, ${v.avisosManutencao} aviso(s) de manutenção.`,
+        t: `Feito: ${v.lembretes} ${plural(v.lembretes, "lembrete", "lembretes")}, ${v.pausados} ${plural(v.pausados, "anúncio", "anúncios")} fora da busca, ${v.voltaram} de volta, ${v.pendenciasConfirmadas} ${plural(v.pendenciasConfirmadas, "pendência", "pendências")} e ${v.ordensConfirmadas} ${plural(v.ordensConfirmadas, "ordem confirmada", "ordens confirmadas")} pelo prazo, ${v.avisosManutencao} ${plural(v.avisosManutencao, "aviso", "avisos")} de manutenção.`,
       });
       router.refresh();
     });
