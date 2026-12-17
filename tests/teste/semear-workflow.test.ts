@@ -85,6 +85,11 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
     // (tests/teste/ordem-semente-estadia-curta.test.ts); os cinco da semente ficam de fora nessas corridas.
     "Semear a estadia curta da prova da saída (só o nascimento; a saída pelas portas do produto)",
     "Apagar a estadia curta (só o que tem a marca)",
+    // ASSERÇÃO ALTERADA (a tabela F0–F5 da saída, 17/12): mais três passos no fim, só com exercicio_saida
+    // (tests/teste/ordem-exercicio-saida.test.ts): o Chromium, o exercício pelas telas e o artefacto das capturas.
+    "Instalar o Chromium do Playwright (exercício da saída)",
+    "Correr a tabela F0–F5 da saída pelas telas do site de teste",
+    "As capturas do exercício da saída (390 e 1280)",
   ]);
   const auth = job.steps.find((s) => s.name?.startsWith("O Auth"))!;
   assert.equal(auth.run, "node scripts/teste/auth-teste.mjs");

@@ -140,6 +140,10 @@ test("o workflow: o input documento_pendente_t9 (falso por omissão) corre SÓ e
   assert.equal(curta.if, "${{ inputs.semente_estadia_curta }}");
   const limpar = passos.find((s) => s.run === "node scripts/teste/limpar-estadia-curta.mjs")!;
   assert.equal(limpar.if, "${{ inputs.limpar_estadia_curta }}");
-  for (const s of passos.filter((x) => x !== passo && x !== z066 && x !== papel && x !== curta && x !== limpar))
-    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta }}", `${s.name} fica de fora`);
+  // ASSERÇÃO ALTERADA (a tabela F0–F5 da saída, 17/12): mais um modo só-à-mão, exercicio_saida, com dois passos (o
+  // Chromium e o exercício) e o artefacto das capturas; a semente geral fica de fora também com ele.
+  const exercicio = passos.filter((s) => s.if === "${{ inputs.exercicio_saida }}" || s.if === "${{ always() && inputs.exercicio_saida }}");
+  assert.equal(exercicio.length, 3);
+  for (const s of passos.filter((x) => x !== passo && x !== z066 && x !== papel && x !== curta && x !== limpar && !exercicio.includes(x)))
+    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta && !inputs.exercicio_saida }}", `${s.name} fica de fora`);
 });
