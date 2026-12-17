@@ -162,3 +162,18 @@ test("prova ao vivo (trava): nenhuma superfície desenha um selo com frase null 
     assert.doesNotMatch(s, /\.filter\(\(x\) => x\.frase\)/, `${f}: frases filtradas (o selo ficaria sem o toque)`);
   }
 });
+
+test("condição do coordenador (17/12): a tabela do vínculo não guarda o endereço de e-mail (só o domínio)", () => {
+  // "Só o domínio aparece; o e-mail não é guardado." vale enquanto nenhuma migração der a vinculo_profissional uma coluna
+  // com o endereço. As colunas permitidas são as de hoje (0248, 0283).
+  const dir = join(import.meta.dirname, "..", "..", "..", "supabase", "migrations");
+  const colunas = new Set<string>();
+  for (const nome of readdirSync(dir).filter((n) => n.endsWith(".sql"))) {
+    const sql = readFileSync(join(dir, nome), "utf8");
+    const criar = /create table if not exists public\.vinculo_profissional \(([\s\S]*?)\n\);/i.exec(sql);
+    if (criar) for (const l of criar[1].split("\n")) { const m = /^\s*([a-z_]+)\s+[a-z]/i.exec(l); if (m && !/^(constraint|primary|unique|check)$/i.test(m[1])) colunas.add(m[1].toLowerCase()); }
+    for (const m of sql.matchAll(/alter table (?:only )?public\.vinculo_profissional\s+add column (?:if not exists )?([a-z_]+)/gi)) colunas.add(m[1].toLowerCase());
+  }
+  assert.deepEqual([...colunas].sort(), ["codigo_hash", "confirmado_em", "criado_em", "dominio", "expira_em", "pedido_dominio", "tentativas", "user_id"]);
+  assert.ok(![...colunas].some((c) => /mail|endereco/.test(c)), "nenhuma coluna com o endereço");
+});

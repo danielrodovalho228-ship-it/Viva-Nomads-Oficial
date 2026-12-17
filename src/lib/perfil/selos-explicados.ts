@@ -34,10 +34,15 @@ export const fraseDocumentosAprovados = (mesAno: string): string => `${ROTULO_DO
   toque. As duas frases seguem o padrão das fechadas (o nome do selo, o que foi mesmo conferido e quando, nunca mais que
   isso); a redação vai ao coordenador na secção "Dúvidas" do PR.
 */
-export const fraseEmail = (mesAno: string): string => `${ROTULO_EMAIL}. Confirmamos por um link enviado ao e-mail da conta que ele é desta pessoa, em ${mesAno}.`;
+/** Frase aprovada pelo coordenador (17/12). */
+export const fraseEmail = (mesAno: string): string => `${ROTULO_EMAIL}. Confirmamos, por um link enviado ao e-mail da conta, que esta pessoa tem acesso a ele, em ${mesAno}.`;
 
+/**
+ * Frase aprovada pelo coordenador (17/12), com a condição conferida: vinculo_profissional (0248/0283) guarda só o domínio
+ * (dominio, pedido_dominio), o hash do código e as datas — nunca o endereço de e-mail.
+ */
 export const fraseVinculo = (dominio: string, mesAno: string): string =>
-  `${PREFIXO_SELO_VINCULO}${dominio}. Confirmamos por um código enviado a um e-mail de ${dominio} que esta pessoa tem vínculo com esse domínio, em ${mesAno}. Só o domínio aparece; o e-mail não é guardado.`;
+  `${PREFIXO_SELO_VINCULO}${dominio}. Confirmamos, por um código enviado a um e-mail de ${dominio}, que esta pessoa tem acesso a um endereço desse domínio, em ${mesAno}. A Viva não confere o cargo nem o vínculo de trabalho. Só o domínio aparece; o e-mail não é guardado.`;
 
 /** Os selos ilustrativos do anúncio de exemplo também explicam o que são. */
 export const FRASE_SELO_EXEMPLO = "Anúncio de exemplo: este selo é ilustrativo, não há verificação real por trás.";
