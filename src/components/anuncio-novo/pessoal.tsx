@@ -5,10 +5,9 @@
   mesmo para todos e vai para cache; aqui entram o favorito, a candidatura e o endereço exato.
 */
 import { FavoriteButton } from "@/components/favorite-button";
-import { ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ROTULO_CTA_IMOVEL } from "@/lib/imovel-cta";
-import { urlEntrada } from "@/lib/auth/entrada";
-import { useAuthStore } from "@/lib/store";
+import { useReserva } from "./reserva";
 
 /** O coração: depende de quem está a ver, por isso não vai no HTML em cache. */
 export function FavoritoDoAnuncio({ propertyId }: { propertyId: string }) {
@@ -16,19 +15,16 @@ export function FavoritoDoAnuncio({ propertyId }: { propertyId: string }) {
 }
 
 /**
- * "Pedir para morar". Sem sessão, leva à entrada e volta ao anúncio. Com sessão, a candidatura em etapas entra na fatia 2
- * (a mesma de hoje, tirada da página antiga); até lá o botão abre o anúncio pela página de hoje.
+ * "Pedir para morar": abre a candidatura em etapas da página de hoje (a janela da peça do pedido). Sem sessão, o envio leva
+ * à entrada e volta ao anúncio, como hoje. No anúncio de exemplo não há botão (a faixa de exemplo explica).
  */
-export function CandidaturaDoAnuncio({ propertyId, exemplo, className }: { propertyId: string; exemplo: boolean; className?: string }) {
-  const usuario = useAuthStore((s) => s.user);
-  const authChecked = useAuthStore((s) => s.authChecked);
+export function CandidaturaDoAnuncio({ exemplo, className }: { exemplo: boolean; className?: string }) {
+  const { pedido, bloqueado } = useReserva();
   if (exemplo) return null;
-  const aqui = `/imoveis/${propertyId}`;
-  const href = authChecked && !usuario ? urlEntrada("candidatura", aqui) : `${aqui}#candidatura`;
   return (
-    <ButtonLink href={href} className={className} data-testid="anuncio-novo-cta">
-      {ROTULO_CTA_IMOVEL}
-    </ButtonLink>
+    <Button variant="primary" size="lg" className={className} onClick={pedido.abrirSolicitacao} disabled={pedido.pending !== null || bloqueado} data-testid="anuncio-novo-cta">
+      {pedido.pending === "candidatura" ? "Enviando..." : ROTULO_CTA_IMOVEL}
+    </Button>
   );
 }
 

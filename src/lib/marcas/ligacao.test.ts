@@ -17,7 +17,9 @@ test("contato (dúvida, visita, candidatura) grava 'contatou' no servidor, depoi
 });
 
 test("a página do imóvel marca 'Visto' e pré-preenche a data da última busca", () => {
-  const d = src("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const d = (src("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + src("src/components/property/pedido-no-anuncio.tsx"));
   assert.match(d, /marcarVisto\(property\.id\)/);
   assert.match(d, /ultimaBuscaParaPedido\(/);
 });

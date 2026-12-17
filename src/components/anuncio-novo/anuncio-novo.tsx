@@ -9,22 +9,20 @@
 import type { Property } from "@/lib/types";
 import { PropertyGallery } from "@/components/property-gallery";
 import { ShareButton } from "@/components/share-button";
-import { CaixaDoTotal } from "@/components/property/caixa-do-total";
 import { TEXTO_ENDERECO_EXATO } from "@/lib/visitas/endereco-visita";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { FRASE_VISTORIAS, textoNotaPublica } from "@/lib/anuncio/pagina-nova";
 import { quartosTexto, banheirosTexto } from "@/lib/anuncio/plural";
-import { mesesDoTotalDaPagina, SELECAO_VAZIA } from "@/lib/imovel/selecao-estadia";
 import { isExemplo } from "@/lib/demo-listing";
 import { EA } from "@/lib/anuncio/anuncio-novo-estilo";
+import { CalendarioDoAnuncio, ReservaDoAnuncio, TotalDaReserva } from "./reserva";
 import { CandidaturaDoAnuncio, EnderecoExatoDoAnuncio, FavoritoDoAnuncio } from "./pessoal";
 
-export function AnuncioNovo({ property }: { property: Property }) {
+export function AnuncioNovo({ property, donoTeste, haReal }: { property: Property; donoTeste: boolean; haReal: boolean }) {
   const exemplo = isExemplo(property);
   const nota = textoNotaPublica(property);
   const local = [property.neighborhood, property.city].filter(Boolean).join(", ");
   const fatos = [property.propertyType, quartosTexto(property.bedrooms), banheirosTexto(property.bathrooms), property.maxGuests != null ? `até ${property.maxGuests} ${property.maxGuests === 1 ? "pessoa" : "pessoas"}` : null].filter(Boolean);
-  const meses = mesesDoTotalDaPagina(SELECAO_VAZIA, property.minPeriodDays);
   const acoes = (
     <>
       <ShareButton icone title={property.title} text={`${property.title} — Viva Nomads`} />
@@ -44,6 +42,7 @@ export function AnuncioNovo({ property }: { property: Property }) {
         <PropertyGallery photos={property.photos} title={property.title} readyToLive={property.readyToLiveBadge} acoes={acoes} />
       </div>
 
+      <ReservaDoAnuncio property={property} donoTeste={donoTeste}>
       <div className={EA.colunas}>
         <div>
           <section className={EA.cartao}>
@@ -58,6 +57,11 @@ export function AnuncioNovo({ property }: { property: Property }) {
             <EnderecoExatoDoAnuncio propertyId={property.id} />
           </section>
 
+          <section className={EA.cartao} id="disponibilidade">
+            <h2 className={EA.secao}>Disponibilidade</h2>
+            <CalendarioDoAnuncio haReal={haReal} />
+          </section>
+
           <section className={EA.cartao} id="regras">
             <h2 className={EA.secao}>Regras da estadia</h2>
             <p className={EA.textoSeguinte}>{FRASE_VISTORIAS}</p>
@@ -66,14 +70,15 @@ export function AnuncioNovo({ property }: { property: Property }) {
 
         <aside>
           <div className={EA.preco}>
-            <CaixaDoTotal property={property} meses={meses} />
+            <TotalDaReserva />
             <p className={EA.nota} data-testid="anuncio-novo-caucao">
               Caução: {REGRA_CAUCAO}.
             </p>
-            <CandidaturaDoAnuncio propertyId={property.id} exemplo={exemplo} className={EA.cta} />
+            <CandidaturaDoAnuncio exemplo={exemplo} className={EA.cta} />
           </div>
         </aside>
       </div>
+      </ReservaDoAnuncio>
     </main>
   );
 }

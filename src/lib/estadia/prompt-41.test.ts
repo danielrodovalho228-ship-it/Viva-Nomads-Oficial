@@ -16,7 +16,9 @@ const SRC = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(SRC, p), "utf8");
 
 test("página do imóvel: ordem do Prompt 41 com o E1355 (galeria → título → síntese → anfitrião → mapa → comodidades → regras → avaliações)", () => {
-  const d = semComentarios(ler("app/(public)/imoveis/[id]/property-detail.tsx"));
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const d = semComentarios((ler("app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("components/property/pedido-no-anuncio.tsx")));
   // Asserção alterada (E1355, ORDEM-DUET-2167): o mapa sobe para logo a seguir à Visão geral, antes das comodidades.
   const marcos = ["<PropertyGallery", "<h1", 'data-testid="imovel-sintese"', "<FaixaProprietario", 'id="localizacao"', "<AmenitiesGrid", "<StayRules", 'id="avaliacoes"', 'id="proprietario"'];
   const pos = marcos.map((m) => d.indexOf(m));
@@ -35,7 +37,9 @@ test("página do imóvel: ordem do Prompt 41 com o E1355 (galeria → título �
 });
 
 test("página do imóvel: UM primário 'Pedir para morar' (IMÓVEL-CTA; a candidatura de sempre); a visita é texto terciário", () => {
-  const d = semComentarios(ler("app/(public)/imoveis/[id]/property-detail.tsx"));
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const d = semComentarios((ler("app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("components/property/pedido-no-anuncio.tsx")));
   const acoes = d.slice(d.indexOf("const actions = candidatouSe"), d.indexOf("const composer ="));
   assert.equal((acoes.match(/variant="primary"/g) ?? []).length, 1);
   assert.match(acoes, /ROTULO_CTA_IMOVEL/);
@@ -51,7 +55,9 @@ test("página do imóvel: UM primário 'Pedir para morar' (IMÓVEL-CTA; a candid
 });
 
 test("valor: 'R$ X/mês · R$ Y em N meses' pela regra do cartão e 'a Viva não segura dinheiro' em todo rótulo de valor", () => {
-  const d = ler("app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const d = (ler("app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("components/property/pedido-no-anuncio.tsx"));
   // E53: o período escolhido no calendário/caixa/diálogo vem primeiro; sem ele, a estadia mínima (o período de referência).
   // E920: a duração da última busca guardada no aparelho saiu daqui (antes: "…?? mesesDoCartao(mesesBusca || undefined, …)");
   // ela trocava o período do total sozinha, depois de a página carregar.

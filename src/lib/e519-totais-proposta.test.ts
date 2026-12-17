@@ -33,7 +33,9 @@ test("sem a estadia do imóvel, o total segue a conta do mês (sem inventar taxa
 });
 
 test("a tela: o diálogo passa a estadiaDoImovel (a mesma do painel) e mostra a conta no Revisar", () => {
-  const pd = readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pd = (readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8") + "\n" + readFileSync("src/components/property/pedido-no-anuncio.tsx", "utf8"));
   // E562 (telas): a estadia vai em dias exatos (estadiaDoImovelEmDias), a regra única da proposta.
   assert.match(pd, /estadiaDias: estadiaSelecao/);
   assert.match(pd, /LINHAS_REVISAR\.has\(l\.rotulo\) \|\| l\.rotulo\.startsWith\("Total da estadia \("\)/);

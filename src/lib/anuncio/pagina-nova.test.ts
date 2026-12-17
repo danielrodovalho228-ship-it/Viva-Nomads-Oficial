@@ -87,3 +87,24 @@ test("cache: o pessoal (favorito, candidatura, endereço exato) só no navegador
   }
   assert.doesNotMatch(nova, /<FavoriteButton\b/, "o favorito não se monta no HTML de servidor");
 });
+
+test("fatia 2: a candidatura e o calendário são os da página de hoje (uma versão só)", () => {
+  const reserva = readFileSync(join(RAIZ, PASTA_NOVA, "reserva.tsx"), "utf8");
+  const pessoal = ler(`${PASTA_NOVA}/pessoal.tsx`);
+  const nova = ler(`${PASTA_NOVA}/anuncio-novo.tsx`);
+  const hoje = ler(`${ROTA}/property-detail.tsx`);
+  assert.match(reserva, /^\s*["']use client["']/);
+  // A mesma peça do pedido nas duas páginas; a janela de etapas vem dela, não de uma cópia.
+  for (const f of [hoje, ler(`${PASTA_NOVA}/reserva.tsx`)]) assert.match(f, /usePedidoNoAnuncio\(property, \{ testeVisitante, aguardandoPerfil \}\)/);
+  assert.match(ler(`${PASTA_NOVA}/reserva.tsx`), /\{pedido\.solicitacao\}/);
+  assert.doesNotMatch(fonteSemComentarios(reserva + pessoal + nova), /requestLead\(|ETAPAS_CANDIDATURA|"Enviar candidatura"/, "nada da candidatura copiado");
+  // O calendário escreve na MESMA seleção que a janela lê; o total da caixa segue as datas escolhidas.
+  assert.match(ler(`${PASTA_NOVA}/reserva.tsx`), /<AvailabilityCalendar property=\{property\} haReal=\{haReal\} selecao=\{pedido\.selecao\} onSelecao=\{pedido\.setSelecao\}/);
+  assert.match(ler(`${PASTA_NOVA}/reserva.tsx`), /<CaixaDoTotal property=\{property\} meses=\{mesesDoTotalDaPagina\(pedido\.selecao, property\.minPeriodDays\)\} dias=\{pedido\.diasSelecao\}/);
+  // "Pedir para morar" abre a janela de etapas (o login, se faltar, é pedido no envio, como hoje).
+  assert.match(pessoal, /onClick=\{pedido\.abrirSolicitacao\}/);
+  assert.doesNotMatch(pessoal, /#candidatura/);
+  // A página nova embrulha as colunas na reserva e mostra a Disponibilidade.
+  assert.match(nova, /<ReservaDoAnuncio property=\{property\} donoTeste=\{donoTeste\}>/);
+  assert.match(nova, /<CalendarioDoAnuncio haReal=\{haReal\} \/>/);
+});

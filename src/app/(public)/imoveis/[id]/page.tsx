@@ -104,7 +104,7 @@ export default async function PropertyDetailPage({ params }: Params) {
       <PropertyJsonLd property={property} donoTeste={donoTeste} />
       {/* Página nova do anúncio (17/12): só com ANUNCIO_NOVO_ATIVO=on; sem a variável, a página de hoje. */}
       {paginaNovaLigada(process.env.ANUNCIO_NOVO_ATIVO) ? (
-        <AnuncioNovo property={property} />
+        <AnuncioNovo property={property} donoTeste={donoTeste} haReal={haReal} />
       ) : (
         <PropertyDetail property={property} similar={similar} tituloOutros={tituloOutros} proprietario={proprietario} documentoImovel={documentoImovel} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
       )}

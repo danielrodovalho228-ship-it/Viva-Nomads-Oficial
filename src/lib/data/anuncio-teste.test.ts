@@ -40,7 +40,9 @@ test("E93: anúncio de teste pelo link — faixa e 'Solicitar' desativado para q
   assert.equal(modoAnuncioTeste("[TESTE] Studio", { dono: true, admin: false }), "equipe");
   assert.equal(modoAnuncioTeste("[QA] Studio", { dono: false, admin: true }), "equipe");
   assert.equal(modoAnuncioTeste("Studio de verdade", { dono: false, admin: false }), null);
-  const tela = readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const tela = (readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../../components/property/pedido-no-anuncio.tsx", import.meta.url), "utf8"));
   assert.match(tela, /disabled=\{pending !== null \|\| testeVisitante \|\| aguardandoPerfil\}/);
   assert.match(tela, /bloqueio=\{testeVisitante \? FAIXA_TESTE_VISITANTE : undefined\}/);
   assert.match(tela, /if \(testeVisitante\) return;/);
@@ -61,7 +63,9 @@ test("Liberação do QA: conta de teste pode 'Solicitar' no anúncio de teste; c
   // Guarda: anúncio de verdade não muda para ninguém (a flag de teste não cria modo nenhum).
   assert.equal(modoAnuncioTeste("Apto mobiliado 2 quartos", { dono: false, admin: false, teste: true }), null);
   // A flag vem do perfil (fonte confiável) e só ela libera: a tela passa usuario.isTeste === true.
-  const tela = readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const tela = (readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../../components/property/pedido-no-anuncio.tsx", import.meta.url), "utf8"));
   assert.match(tela, /teste: usuario\?\.isTeste === true/);
   const provedor = readFileSync(new URL("../../components/auth-provider.tsx", import.meta.url), "utf8");
   assert.match(provedor, /\.select\("full_name, role, preferred_mode, papel_ativo, is_teste"\)/);
