@@ -16,6 +16,8 @@ export function avisarMapaSemChave(aviso: (msg: string) => void = console.warn) 
   aviso("[mapa] NEXT_PUBLIC_CARTO_API_KEY ausente neste build: mapa-base desligado (sem marca d'água).");
 }
 
+/** E419 (o mesmo texto do aviso da página do imóvel): o mapa-base não carregou, ou não existe neste build. */
+export const TEXTO_MAPA_SEM_BASE = "Não foi possível carregar o mapa agora.";
 export const ATRIBUICAO_MAPA = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 /** Qual motor desenha o mapa: Mapbox só com token; senão Leaflet + CARTO. */

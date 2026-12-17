@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useEffect, useState, useTransition } from "react";
 import { SeletorArquivo } from "@/components/ui/seletor-arquivo";
 import { useRouter } from "next/navigation";
@@ -149,7 +150,7 @@ export function PedidoParceiroTela({ d, pagamentoAtivo }: { d: DetalhePedido; pa
           {d.descricao && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink">{d.descricao}</p>}
           {d.imovel && (
             <p className="mt-3 text-sm text-muted" data-testid="pedido-imovel">
-              {[d.imovel.titulo, d.imovel.bairro, d.imovel.cidade, d.imovel.areaM2 ? `${d.imovel.areaM2} m²` : null, d.imovel.quartos ? `${d.imovel.quartos} quarto(s)` : null].filter(Boolean).join(" · ")}
+              {[d.imovel.titulo, d.imovel.bairro, d.imovel.cidade, d.imovel.areaM2 ? `${d.imovel.areaM2} m²` : null, d.imovel.quartos ? `${d.imovel.quartos} ${plural(d.imovel.quartos, "quarto", "quartos")}` : null].filter(Boolean).join(" · ")}
               {d.imovel.endereco ? (
                 <span className="block text-ink" data-testid="pedido-endereco">
                   Endereço: {d.imovel.endereco}

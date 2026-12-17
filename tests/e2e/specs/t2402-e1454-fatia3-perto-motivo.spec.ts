@@ -84,7 +84,7 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
       expect(await nomes(page, "perto-tambem-grupo")).toEqual(["Farmácia do Centro (lab)"]);
       await expect(page.getByText("Academia Movimento (lab)")).toHaveCount(0);
       await expect(page.getByText("Parada de ônibus")).toHaveCount(0);
-      await expect(page.getByText("+2 ponto(s) de interesse revelados após o aceite da candidatura.")).toBeVisible();
+      await expect(page.getByText("+2 pontos de interesse revelados após o aceite da candidatura.")).toBeVisible(); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
       // Asserção alterada (D1 da Pista 3, #4666; junção com o E1434, 13/12): o 1.º do motivo é agora o Supermercado, a 300 m.
       await expect(page.getByTestId("perto-motivo-grupo").getByTestId("proximidade-texto").first()).toHaveText("a 300 m");
       await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2402-familia-${w}.png` });

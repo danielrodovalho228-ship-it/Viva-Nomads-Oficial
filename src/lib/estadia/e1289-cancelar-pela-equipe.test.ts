@@ -36,7 +36,7 @@ const AVISO = (imovel: string) => `O contrato de ${imovel} foi cancelado pela eq
 const MOTIVO = "cancelado pela equipe antes das assinaturas";
 const ASSUNTO = "Contrato cancelado";
 // PROPOSTA DE TEXTO (vai ao coordenador no PR): a frase da tela para os contratos de teste retidos.
-const RETIDOS = (n: number) => `${n} contrato(s) de teste ficaram ativos: têm dinheiro registrado.`;
+const RETIDOS = (n: number) => (n === 1 ? "1 contrato de teste ficou ativo: tem dinheiro registrado." : `${n} contratos de teste ficaram ativos: têm dinheiro registrado.`); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
 
 const EQUIPE = "22222222-2222-4222-8222-222222222222";
 const LEITOR = "99999999-9999-4999-8999-999999999991";
@@ -240,7 +240,7 @@ test("A4 — jornada (Encerrar jornadas de teste): assinados encerram, não assi
   assert.deepEqual(g.__e1275Avisos, [], "a jornada nunca avisa");
   assert.equal((g.__e1275Docs as unknown[]).length, 1, "um ENC, só do encerrado");
   const log = (g.__e1275Log as { acao: string; detalhe: string }[]).at(-1)!;
-  assert.match(log.detalhe, /^1 contrato\(s\) de teste encerrado\(s\), 1 cancelado\(s\) e 1 retido\(s\) em 1 anúncio\(s\) \[TESTE\]$/);
+  assert.match(log.detalhe, /^1 contrato de teste encerrado, 1 cancelado e 1 retido em 1 anúncio \[TESTE\]$/); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
 });
 
 test("A4 — jornada (Nova jornada de teste): as mesmas contagens e a mesma regra", async () => {
@@ -253,7 +253,7 @@ test("A4 — jornada (Nova jornada de teste): as mesmas contagens e a mesma regr
   assert.equal(ct(b, C3).status, "ativo");
   assert.deepEqual(g.__e1275Avisos, []);
   const log = (g.__e1275Log as { detalhe: string }[]).at(-1)!;
-  assert.match(log.detalhe, / · 1 contrato\(s\) de teste anterior\(es\) encerrado\(s\), 1 cancelado\(s\) e 1 retido\(s\)$/);
+  assert.match(log.detalhe, / · 1 contrato de teste anterior encerrado, 1 cancelado e 1 retido$/); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
 });
 
 test("A4 — a tela da jornada mostra os cancelados e, com retidos, a frase PROPOSTA", () => {

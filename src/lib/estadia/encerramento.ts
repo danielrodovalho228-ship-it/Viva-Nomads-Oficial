@@ -5,6 +5,7 @@
   Ligada (depois do parecer jurídico), consequenciasDoEncerramento passa a calcular — hoje ela existe e não tem regras.
 */
 
+import { plural } from "../plural.ts";
 import type { LinhaCentral } from "../admin/central-pendencias.ts";
 import { numeroPublicoContrato } from "../contrato-ref.ts";
 
@@ -73,7 +74,7 @@ export function textoCanceladoPelaEquipe(imovel: string): string {
 }
 /** PROPOSTA DE TEXTO (vai ao coordenador no PR): os contratos de teste que a jornada não cancela por terem dinheiro. */
 export function textoRetidos(n: number): string {
-  return `${n} contrato(s) de teste ficaram ativos: têm dinheiro registrado.`;
+  return `${n} ${plural(n, "contrato de teste ficou ativo: tem", "contratos de teste ficaram ativos: têm")} dinheiro registrado.`;
 }
 
 /*

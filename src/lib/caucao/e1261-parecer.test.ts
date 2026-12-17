@@ -139,14 +139,14 @@ test("os textos do coordenador, letra a letra (lotes 20, 21 e 23)", () => {
   assert.deepEqual(T.RESPOSTAS_PARECER, ["Sim, sem desconto", "Há desconto"]);
   const fn = <A>(n: string) => f<(a: A) => string>(n);
   assert.equal(fn<{ caucao: number }>("textoConfirmarSemDesconto")({ caucao: 3200 }), "Confirmar o parecer sem desconto? A caução de R$ 3.200,00 fica liberada por inteiro, e isso não se desfaz.");
-  assert.equal(fn<{ n: number; pleiteado: number }>("textoBotaoEnviarParecer")({ n: 2, pleiteado: 450 }), "Enviar o parecer (2 desconto(s), R$ 450,00)");
+  assert.equal(fn<{ n: number; pleiteado: number }>("textoBotaoEnviarParecer")({ n: 2, pleiteado: 450 }), "Enviar o parecer (2 descontos, R$ 450,00)"); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
   const ate = "2026-11-08";
   assert.equal(fn<{ parecerAte: string; caucao: number }>("textoAvisoSaida")({ parecerAte: ate, caucao: 3200 }), "A estadia terminou. Dê o parecer da saída até 08/11/2026: sem desconto, ou com cada desconto e a sua prova. Sem parecer até lá, a caução de R$ 3.200,00 fica liberada por inteiro.");
   assert.equal(fn<{ parecerAte: string; caucao: number }>("textoLembreteParecer")({ parecerAte: ate, caucao: 3200 }), "Falta menos de 24 horas para você dar o parecer da saída. Depois de 08/11/2026, a caução de R$ 3.200,00 fica liberada por inteiro.");
   assert.equal(fn<{ caucao: number; devolverAte: string }>("textoLiberacaoSemDesconto")({ caucao: 3200, devolverAte: "2026-12-01" }), "O parecer foi dado sem desconto: a caução de R$ 3.200,00 está liberada por inteiro e deve ser devolvida até 01/12/2026.");
   assert.equal(fn<{ parecerAte: string; caucao: number; devolverAte: string }>("textoLiberacaoSilencio")({ parecerAte: ate, caucao: 3200, devolverAte: "2026-12-01" }), "O parecer não foi dado até 08/11/2026: a caução de R$ 3.200,00 está liberada por inteiro e deve ser devolvida até 01/12/2026.");
   // {contestarAte} mostra o dia e a hora (o relógio do E1248: 5 × 24 h do aviso).
-  assert.equal(fn<{ n: number; pleiteado: number; contestarAte: Date }>("textoDescontosPedidos")({ n: 2, pleiteado: 450, contestarAte: new Date("2026-11-09T18:30:00.000Z") }), "O proprietário pediu 2 desconto(s) na caução, somando R$ 450,00. Responda a cada um até 09/11 15:30: o item sem resposta vale como aceito.");
+  assert.equal(fn<{ n: number; pleiteado: number; contestarAte: Date }>("textoDescontosPedidos")({ n: 2, pleiteado: 450, contestarAte: new Date("2026-11-09T18:30:00.000Z") }), "O proprietário pediu 2 descontos na caução, somando R$ 450,00. Responda a cada um até 09/11 15:30: o item sem resposta vale como aceito.");
   assert.equal(fn<{ abreEm: Date; parecerAte: string }>("linhaParecerAbreEm")({ abreEm: new Date("2026-11-03T14:59:00.000Z"), parecerAte: ate }), "O parecer abre quando a vistoria da saída fechar, no máximo em 03/11 11:59. O prazo para dá-lo vai até 08/11/2026.");
   assert.deepEqual(T.ASSUNTOS_DO_PARECER, { avisoSaida: "Dê o parecer da saída", lembreteParecer: "Falta menos de 24 horas para o parecer", liberacao: "Caução liberada por inteiro", descontosPedidos: "Descontos pedidos na Caução" });
   const estado = fn<{ parecerAte: string; caucao: number }>("textoAguardandoParecerDono")({ parecerAte: ate, caucao: 3200 }) as unknown as { titulo: string; corpo: string; botao: string };
