@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config.js";
 import {
+  JS_KB_POR_ROTA,
   ORCAMENTO,
   TAMANHOS_DE_IMAGEM,
   conteudoEstoura,
@@ -23,6 +24,13 @@ test("as metas fixadas pelo coordenador", () => {
   assert.equal(ORCAMENTO.conteudoMoradorMs, 2000);
   assert.equal(ORCAMENTO.ttfbBuscarCacheMs, 300);
   assert.equal(ORCAMENTO.fatorFoto, 2);
+});
+
+test("orçamento de JS: a medida do laboratório de 17/12 mais 10%, arredondada à dezena acima", () => {
+  const medido = { "/": 450, "/buscar": 594, "/imoveis/[id]": 502, "/dashboard": 483 };
+  const esperado = Object.fromEntries(Object.entries(medido).map(([r, kb]) => [r, Math.ceil((kb * 1.1) / 10) * 10]));
+  assert.deepEqual(JS_KB_POR_ROTA, esperado);
+  assert.deepEqual(estourosDeJs(medido, JS_KB_POR_ROTA), []);
 });
 
 test("mediana: ímpar, par (o maior do meio) e sem mexer na lista", () => {

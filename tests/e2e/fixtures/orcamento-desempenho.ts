@@ -22,7 +22,13 @@ export const ORCAMENTO = {
  * Peso do JS (KB comprimidos em gzip) que cada rota carrega, a 390 px. Medido no laboratório; o orçamento é a medida
  * mais 10%, arredondada para cima à dezena. Rota medida sem entrada aqui é acusada (não passa calada).
  */
-export const JS_KB_POR_ROTA: Record<string, number> = {};
+export const JS_KB_POR_ROTA: Record<string, number> = {
+  // Lab-critico do #4854 (job 154617542228, main 08e419970), igual nas duas tentativas: 450, 594, 502 e 483 KB.
+  "/": 500,
+  "/buscar": 660,
+  "/imoveis/[id]": 560,
+  "/dashboard": 540,
+};
 
 /**
  * Os tamanhos que o otimizador do Next serve (imageSizes + deviceSizes, os padrões do Next 16: o next.config.ts não os
