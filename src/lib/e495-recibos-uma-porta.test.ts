@@ -8,7 +8,9 @@ import { ABAS_PROPRIETARIO } from "../config/abas-painel.ts";
 const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const FERRAMENTAS = ler("app/(dashboard)/dashboard/ferramentas/page.tsx");
 
-test("Ferramentas não leva mais a /dashboard/recibos (nem cartão, nem atalho do informe)", () => {
+// ASSERÇÃO ALTERADA (E1471 F1, mockup aprovado em 12/12): os recibos voltam ao conjunto das ferramentas ("Para o dia a
+// dia"), pela fonte única config/ferramentas-dono.ts — a página não volta a ter um cartão ou atalho próprio deles.
+test("Ferramentas não tem cartão nem atalho próprio de /dashboard/recibos (vem da fonte única)", () => {
   assert.doesNotMatch(FERRAMENTAS, /href[=:]\s*["{`]?\/dashboard\/recibos/);
   assert.doesNotMatch(FERRAMENTAS, /titulo: "Recibos e notas"/);
 });

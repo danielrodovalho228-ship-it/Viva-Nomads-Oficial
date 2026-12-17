@@ -80,7 +80,8 @@ test("condições: Locações, Solicitações/Serviços, Agenda, Orçamentos e A
   assert.ok(ids({ ...base, estadiaAtiva: true }).includes("solicitacoes"));
   assert.ok(!ids(base).includes("agenda") && ids({ ...base, temImovel: true }).includes("agenda"));
   assert.ok(!ids(base).includes("orcamentos") && ids({ ...base, temImovel: true }).includes("orcamentos"));
-  assert.ok(!ids({ ...base, temImovel: true, imoveisAtivos: 2 }).includes("carteira"));
+  // ASSERÇÃO ALTERADA (E1471 F1): a Análise da carteira é das de decidir — sempre no menu (a tela diz quantos faltam).
+  assert.ok(ids({ ...base, temImovel: true, imoveisAtivos: 2 }).includes("carteira"));
   assert.ok(ids({ ...base, temImovel: true, imoveisAtivos: 3 }).includes("carteira"));
 });
 

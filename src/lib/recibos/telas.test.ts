@@ -53,13 +53,15 @@ test("CPF nunca na URL: os links levam só mês, ano, imóvel e contrato (ids)",
   }
 });
 
-test("menu: 'Recibos e notas' é subitem da área de Ganhos do dono, com rota interna e no app", () => {
-  const dono = MENU_POR_PAPEL.find((s) => s.papel === "proprietario")!;
-  const contratos = dono.itens.find((i) => i.id === "contratos")!;
-  const item = contratos.filhos!.find((f) => f.id === "recibos");
+// ASSERÇÃO ALTERADA (E1471 F1): "Recibos e notas" mora no grupo Ferramentas do menu, junto dos Ganhos (a fonte única).
+test("menu: 'Recibos e notas' fica junto dos Ganhos, no grupo Ferramentas, com rota interna e no app", () => {
+  const todos = MENU_POR_PAPEL.find((s) => s.itens.some((i) => i.id === "ferramentas"))!;
+  const ferramentas = todos.itens.find((i) => i.id === "ferramentas")!;
+  const item = ferramentas.filhos!.find((f) => f.id === "recibos");
   assert.equal(item?.href, "/dashboard/recibos");
   assert.equal(item?.rotulo, "Recibos e notas");
   assert.equal(destinoDaRota("/dashboard/recibos"), "app");
-  // E495: uma porta só — Ferramentas não leva mais aos recibos (nem o cartão, nem o atalho "Informe para o IR").
+  // ASSERÇÃO ALTERADA (E1471 F1): os recibos voltam ao conjunto das ferramentas (mockup aprovado: "Para o dia a dia"),
+  // pela fonte única — a página não tem um cartão próprio deles.
   assert.doesNotMatch(ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx"), /\/dashboard\/recibos/);
 });

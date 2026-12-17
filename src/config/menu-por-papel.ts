@@ -10,8 +10,8 @@
  * a busca pública (/buscar) e o formulário do pedido (/pedidos/novo). O teste menu-por-papel.test.ts confere.
  */
 
-import { MIN_IMOVEIS_ANALISE_CARTEIRA } from "../lib/cobranca/regra.ts";
 import { PROGRAMA_INDICACAO } from "../lib/flags.ts";
+import { FERRAMENTAS_DONO, type FerramentaDoDono } from "./ferramentas-dono.ts";
 
 /**
  * E1487 (v3.1 do coordenador, 14/12, "Definindo o destino dos itens do menu"): os nomes dos grupos do MENU ÚNICO (o
@@ -169,6 +169,9 @@ const PROPRIETARIO: ItemDoPapel[] = [
     filhos: [
       { id: "imoveis-lista", rotulo: "Anúncios", icone: "imoveis", href: "/dashboard/imoveis" },
       { id: "interessados", rotulo: "Interessados", icone: "interessados", href: "/dashboard/leads" },
+      // E1471, F1: os Orçamentos saíram do grupo Ferramentas (que é só o conjunto da fonte única) e moram aqui, junto dos
+      // Interessados — como na subaba Interessados › Orçamentos do topo.
+      { id: "orcamentos", rotulo: "Orçamentos", icone: "orcamentos", href: "/dashboard/orcamentos" },
       { id: "pedidos-cidade", rotulo: "Pedidos de moradia", icone: "pedidosCidade", href: "/dashboard/pedidos-cidade" },
       { id: "fechamento", rotulo: "Fechamento", icone: "fechamento", href: "/dashboard/fechamento" },
     ],
@@ -179,18 +182,17 @@ const PROPRIETARIO: ItemDoPapel[] = [
     icone: "contratos",
     filhos: [
       { id: "contratos-lista", rotulo: "Contratos & blocos", icone: "contratos", href: "/dashboard/contratos" },
-      // E1467 (cura da ronda de produção, 12/12): Ganhos no menu, o mesmo caminho da subaba e do atalho do Início.
-      { id: "ganhos", rotulo: "Ganhos", icone: "dinheiro", href: "/dashboard/ganhos" },
       { id: "garantias", rotulo: "Caução e garantias", icone: "garantias", href: "/dashboard/garantias" },
       // PROP-1: "Conferência de entrada" saiu do menu (o PROP-5 a leva para dentro de cada contrato).
-      // Prompt 39-B1: "Recibos e notas" — subitem da área de Ganhos do dono (no celular, bloco da aba Ganhos).
-      { id: "recibos", rotulo: "Recibos e notas", icone: "documentos", href: "/dashboard/recibos" },
+      // E1471, F1: "Recibos e notas" e "Ganhos" moram no grupo Ferramentas (a fonte única), uma entrada só cada um.
     ],
   },
 ];
 
 // Prompt 31a: o papel de parceiro é a tabela parceiros (conta única); o item aparece quando ela existe.
 const PARCEIRO: ItemDoPapel[] = [{ id: "parceiro", rotulo: "Parceiro", icone: "parceiros", href: "/dashboard/parceiro" }];
+
+const ICONE_DA_FERRAMENTA: Record<FerramentaDoDono["id"], IconeMenu> = { simulador: "simulador", carteira: "carteira", ganhos: "dinheiro", agenda: "visitas", recibos: "documentos" };
 
 const FERRAMENTAS_E_CONTA: ItemDoPapel[] = [
   {
@@ -199,18 +201,9 @@ const FERRAMENTAS_E_CONTA: ItemDoPapel[] = [
     icone: "ferramentas",
     filhos: [
       { id: "ferramentas-todas", rotulo: "Todas as ferramentas", icone: "ferramentas", href: "/dashboard/ferramentas" },
-      { id: "agenda", rotulo: "Agenda", icone: "visitas", href: "/dashboard/agenda", quando: (ctx) => ctx.temImovel },
-      // E294: Simulador de rentabilidade + Calculadora de ROI = um cálculo só (o endereço antigo do ROI leva para cá).
-      { id: "simulador", rotulo: "Simulador do imóvel", icone: "simulador", href: "/dashboard/simulador" },
-      // E292-bis: o simulador PF × PJ saiu (a Viva só conecta; não calcula imposto com regra própria).
-      {
-        id: "carteira",
-        rotulo: "Análise da carteira",
-        icone: "carteira",
-        href: "/dashboard/carteira",
-        quando: (ctx) => (ctx.imoveisAtivos ?? 0) >= MIN_IMOVEIS_ANALISE_CARTEIRA,
-      },
-      { id: "orcamentos", rotulo: "Orçamentos", icone: "orcamentos", href: "/dashboard/orcamentos", quando: (ctx) => ctx.temImovel },
+      // E1471, F1: o MESMO conjunto do cartão do Início e de "Todas as ferramentas" (config/ferramentas-dono.ts), com os
+      // Ganhos sempre dentro. As do dia a dia nascem com a primeira casa; as de decidir funcionam sem casa.
+      ...FERRAMENTAS_DONO.map((f): ItemDoPapel => ({ id: f.id, rotulo: f.rotulo, icone: ICONE_DA_FERRAMENTA[f.id], href: f.href, ...(f.soComCasa ? { quando: (ctx: ContextoMenu) => ctx.temImovel } : {}) })),
       // NAV-A: o programa de indicação saiu do menu da Conta (a Conta é só a pessoa) e mora aqui, com a mesma chave.
       { id: "indicacoes", rotulo: "Indicações", icone: "ferramentas", href: "/dashboard/indicacoes", quando: () => PROGRAMA_INDICACAO },
     ],

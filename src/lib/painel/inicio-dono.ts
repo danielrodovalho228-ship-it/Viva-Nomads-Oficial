@@ -12,6 +12,7 @@
 */
 import { decisaoMaisUrgente, type Decisao } from "./decisoes.ts";
 import type { ChecklistAtivacao } from "../onboarding/ativacao.ts";
+import { ferramentasVisiveis } from "../../config/ferramentas-dono.ts";
 
 export interface ItemPassoDono {
   rotulo: string;
@@ -162,10 +163,11 @@ export const PECA_NA_VIVA_MORADOR = {
   principal: { rotulo: "Publicar pedido de moradia", href: "/pedidos/novo" },
 } as const;
 
-export const ATALHOS_INICIO_DONO = [
-  { id: "agenda", rotulo: "Agenda", texto: "Veja visitas e manutenções", href: "/dashboard/agenda" },
-  { id: "simulador", rotulo: "Simulador do imóvel", texto: "Rentabilidade e retorno com os seus números", href: "/dashboard/simulador" },
-  { id: "recibos", rotulo: "Recibos e notas", texto: "Emissão e histórico de comprovantes", href: "/dashboard/recibos" },
-  // E1467 (cura da ronda de produção, 12/12): Ganhos sempre alcançável pelo mesmo caminho — atalho fixo, menu e Ferramentas.
-  { id: "ganhos", rotulo: "Ganhos", texto: "O valor mensal dos seus contratos", href: "/dashboard/ganhos" },
-] as const;
+// E1471, fatia 1: o cartão do Início leva ao MESMO conjunto do menu e de "Todas as ferramentas" — a fonte única
+// (config/ferramentas-dono.ts), com os Ganhos sempre dentro.
+// Cura da Pista 3 (#4662): o cartão lê a regra do contexto — sem casa, só as de decidir (a mesma do menu e da página).
+export function atalhosDoInicio(ctx: { temImovel: boolean }) {
+  return ferramentasVisiveis(ctx).map((f) => ({ id: f.id, rotulo: f.rotulo, texto: f.texto, href: f.href }));
+}
+/** O conjunto inteiro (com casa): o que o cartão mostra a um dono com a primeira casa. */
+export const ATALHOS_INICIO_DONO = atalhosDoInicio({ temImovel: true });

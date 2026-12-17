@@ -51,7 +51,9 @@ test("D5: Favoritos e Comparações mostram o título antes das abas (Buscas sal
 
 test("D7: títulos dos cards de Ferramentas limitados a 2 linhas e com altura uniforme", () => {
   const f = ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx");
-  assert.match(f, /<h3 className="[^"]*line-clamp-2[^"]*min-h-\[2\.75rem\][^"]*">\{f\.titulo\}/);
+  // ASSERÇÃO ALTERADA (Pista 4, ronda 7 do #4662): as entradas são linhas compactas do mockup (o título ao lado do ícone,
+  // a altura de cada linha é a do seu texto); o título continua limitado a 2 linhas.
+  assert.match(f, /<span className="line-clamp-2 block font-title[^"]*">\{f\.titulo\}<\/span>/);
 });
 
 test("D8 (revisto no Prompt 48): estado vazio com ícone pequeno, sem ilustração e sempre com um próximo passo", () => {

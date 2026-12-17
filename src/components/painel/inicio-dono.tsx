@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, Lock, ReceiptText, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, LayoutGrid, Lock, ReceiptText, Wallet } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { FotoDoInicio } from "./foto-inicio-dono";
 import { ehUrlDeImagem } from "@/lib/fotos-anuncio";
 import type { Decisao } from "@/lib/painel/decisoes";
-import { ATALHOS_INICIO_DONO, PECA_NA_VIVA, estadosDosPassos, type BlocoPrincipalDono, type EstadoPasso } from "@/lib/painel/inicio-dono";
+import type { FerramentaDoDono } from "@/config/ferramentas-dono";
+import { atalhosDoInicio, PECA_NA_VIVA, estadosDosPassos, type BlocoPrincipalDono, type EstadoPasso } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
 import { CartaoDinheiro } from "./cartao-dinheiro";
 import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
 import { ProximosTrintaDias } from "./proximos-30-dias";
+import { useContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 import { PendenciasDono } from "./pendencias-dono";
 
@@ -19,7 +21,7 @@ import { PendenciasDono } from "./pendencias-dono";
 /** RI1: sem rascunho a retomar, o passo atual é "Não iniciado" (nunca "Em andamento"). */
 export const ROTULO_ESTADO_PASSO = { feito: "Concluído", agora: "Em andamento", nao_iniciado: "Não iniciado", depois: "Pendente" } as const;
 
-const ICONE = { agenda: CalendarDays, simulador: ChartNoAxesColumnIncreasing, recibos: ReceiptText, ganhos: Wallet } as const;
+const ICONE: Record<FerramentaDoDono["id"], typeof Wallet> = { simulador: ChartNoAxesColumnIncreasing, carteira: LayoutGrid, ganhos: Wallet, agenda: CalendarDays, recibos: ReceiptText };
 
 /**
  * PROP-6 — Início do dono (mockup painel-proprietario): faixa de alerta · bloco principal · três
@@ -151,14 +153,16 @@ export function InicioDono({
  * que chega pelo fluxo. Aqui, as Ferramentas; a "Peça na Viva" é a porta do topo (InicioDonoPeca, logo abaixo).
  */
 export function InicioDonoFixo() {
+  // Cura da Pista 3 (#4662): o temImovel do servidor (o mesmo do menu, na 1ª pintura); sem leitura, nada se esconde.
+  const temImovel = useContadoresIniciais()?.temImovel ?? true;
   return (
     <div className="mt-6 space-y-6" data-testid="inicio-dono-fixo">
       <section aria-labelledby="inicio-dono-ferramentas">
         <h2 id="inicio-dono-ferramentas" className="mb-3 font-title text-lg font-semibold text-ink lg:sr-only">
           Ferramentas
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6" data-testid="inicio-dono-atalhos">
-          {ATALHOS_INICIO_DONO.map((a) => {
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6" data-testid="inicio-dono-atalhos">
+          {atalhosDoInicio({ temImovel }).map((a) => {
             const Icone = ICONE[a.id];
             return (
               <li key={a.id}>
