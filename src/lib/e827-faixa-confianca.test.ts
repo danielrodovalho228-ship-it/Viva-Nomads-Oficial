@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SELO_DOCUMENTO_IMOVEL, SELO_VERIFICACOES_ANUNCIANTE } from "../config/textos-regulados.ts";
+import { SELO_DOCUMENTO_CONFERIDO_PELA_VIVA, SELO_DOCUMENTO_IMOVEL } from "../config/textos-regulados.ts";
 import { perfilDonoCompleto } from "./anuncio/perfil-dono.ts";
 
 const home = readFileSync(new URL("../app/(public)/page.tsx", import.meta.url), "utf8");
@@ -16,8 +16,10 @@ test("a faixa não promete 'Perfil verificado' para todos: publicar NÃO exige a
   assert.equal(perfilDonoCompleto({ full_name: "Rafael Teixeira", phone: "(34) 99999-1234" }), true);
   const faixa = home.slice(home.indexOf('data-testid="faixa-confianca"'), home.indexOf("</section>", home.indexOf('data-testid="faixa-confianca"')));
   assert.doesNotMatch(faixa, /SELO_PERFIL_VERIFICADO|Perfil verificado/);
-  assert.match(faixa, /text=\{SELO_VERIFICACOES_ANUNCIANTE\}/);
-  assert.equal(SELO_VERIFICACOES_ANUNCIANTE, "Verificações do anunciante à vista em cada anúncio");
+  // Asserção alterada (A15, 16/12): "Verificações do anunciante à vista em cada anúncio" sai da home; o lugar passa à
+  // frase fechada do documento conferido pela Viva.
+  assert.match(faixa, /text=\{SELO_DOCUMENTO_CONFERIDO_PELA_VIVA\}/);
+  assert.equal(SELO_DOCUMENTO_CONFERIDO_PELA_VIVA, "O documento de cada imóvel é conferido pela Viva antes de o anúncio ir ao ar.");
 });
 
 test("o documento do imóvel: verdade para todo anúncio publicado (o servidor exige aprovado) e dito como regra", () => {

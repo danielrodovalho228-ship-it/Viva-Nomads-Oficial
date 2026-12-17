@@ -20,7 +20,7 @@ export type NomeConsultaChave = keyof typeof CONSULTAS_CHAVE;
 
 export const ROTULO_CONSULTA: Record<NomeConsultaChave, string> = {
   contrato: "um contrato com assinaturas e pagamentos",
-  conferencia: "uma conferência com respostas",
+  conferencia: "uma vistoria com respostas",
   imovel: "um imóvel com fotos",
   perfil: "um perfil",
   proposta: "uma proposta",

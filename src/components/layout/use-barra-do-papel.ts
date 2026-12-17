@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
-import { useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
-import { abasDoPapel, rotuloDaAba, type MobileTab, type PapelBarra } from "@/lib/nav-mobile";
+import { useModoAtual, useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
+import { abasDoPapel, papelDaBarra, rotuloDaAba, type MobileTab, type PapelBarra } from "@/lib/nav-mobile";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
-import { CONTADORES_VAZIOS, ROTA_CONTADORES, camposNaoLidos, normalizarContadores } from "@/lib/painel/contadores";
-import { ancoraAtiva, ancorasDasAbas, papelDasAbasDaConta } from "@/config/abas-painel";
+import { ROTA_CONTADORES, normalizarContadores } from "@/lib/painel/contadores";
+import { ancoraAtiva, ancorasDasAbas } from "@/config/abas-painel";
 import { useSecaoAncora } from "@/components/layout/use-secao-ancora";
 import type { AbaDaBarra } from "@/components/menu-unico/pecas";
 
@@ -21,26 +21,26 @@ type Contagens = Partial<Record<NonNullable<MobileTab["badge"]>, number>>;
  * abas-painel.ts (abasDoPapel), na mesma ordem; nenhum nome é escrito por quem as desenha. Antes (E1427), só a barra fazia
  * esta conta; ela mudou para aqui tal e qual (sessão do quadro, modo ativo, parceiro, contrato, aba acesa).
  *
- * E1495 (Gerente, 14/12): o conjunto é o da CONTA (papelDasAbasDaConta, em abas-painel.ts) — sem modo e sem a área da
- * página. `proprietarioDoPai`: a casca do painel dá o que já leu; nas páginas públicas a lista lê o mesmo GET dos
- * contadores. Até lá, vale o papel de cadastro da conta.
+ * `world` vem da casca (modo do painel) ou da página pública ("tenant"); com sessão vale o modo ATIVO da conta.
  */
-export function useBarraDoPapel(proprietarioDoPai?: boolean, comContratoDoPai?: boolean) {
+export function useBarraDoPapel(world: "tenant" | "owner", comContratoDoPai?: boolean) {
   const pathname = usePathname();
   // E793 (A4): no painel com a sessão do servidor, usuário e modo do quadro (1º quadro = servidor); sem ela, o store.
   const sessao = useSessaoServidor();
   const usuarioDoQuadro = useUsuarioAtual();
+  const modoDoQuadro = useModoAtual();
   const storeUser = useAuthStore((s) => s.user);
+  const storeMode = useAuthStore((s) => s.activeMode);
   const user = sessao ? usuarioDoQuadro : storeUser;
+  const activeMode = sessao ? modoDoQuadro : storeMode;
   const parceiroAprovado = useParceiroAprovado();
   const preferenciaParceiro = usePreferenciaParceiro();
-  const fatos = useFatosDaConta(comContratoDoPai, proprietarioDoPai, !!user);
-  const contrato = fatos.contrato;
+  const contrato = useComContrato(comContratoDoPai, !!user);
   // E340: a aba-âncora acesa (parceiro) acompanha a seção visível do painel.
   const secao = useSecaoAncora(ANCORAS_PARCEIRO?.rota ?? "", ANCORAS_PARCEIRO?.ids ?? [], pathname);
 
-  const proprietario = user ? (fatos.proprietario ?? user.role === "owner") : false;
-  const papel: PapelBarra | null = papelDasAbasDaConta({ admin: user?.role === "admin", pathname, proprietario, parceiroAprovado, preferenciaParceiro });
+  const modo: "tenant" | "owner" = user ? (activeMode ?? world) : "tenant";
+  const papel: PapelBarra | null = papelDaBarra({ admin: user?.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname });
   const tabs = abasDoPapel(papel, { comContrato: contrato });
 
   function atual(tab: MobileTab): boolean {
@@ -71,28 +71,22 @@ export function useBarraDoPapel(proprietarioDoPai?: boolean, comContratoDoPai?: 
   return { pathname, user, papel, tabs, contrato, paraAsPecas };
 }
 
-/**
- * Fora da casca (páginas públicas), a lista lê o mesmo GET dos contadores para saber se há contrato e se a conta tem
- * imóvel (E1495: o conjunto das abas). O que a casca já deu não é lido de novo.
- */
-function useFatosDaConta(contratoDoPai: boolean | undefined, proprietarioDoPai: boolean | undefined, logado: boolean): { contrato: boolean; proprietario: boolean | undefined } {
-  const [lido, setLido] = useState<{ contrato: boolean; proprietario: boolean | undefined } | null>(null);
-  const precisa = contratoDoPai === undefined || proprietarioDoPai === undefined;
+/** Fora da casca (páginas públicas), a lista lê o mesmo GET dos contadores para saber se há contrato. */
+function useComContrato(doPai: boolean | undefined, logado: boolean): boolean {
+  const [lido, setLido] = useState(false);
   useEffect(() => {
-    if (!precisa || !logado) return;
+    if (doPai !== undefined || !logado) return;
     const controle = new AbortController();
     fetch(ROTA_CONTADORES, { cache: "no-store", credentials: "same-origin", signal: controle.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (json) {
-          // "Não li" não é "não tem" (E1093): sem o campo lido, fica o papel de cadastro.
-          const c = normalizarContadores(json, CONTADORES_VAZIOS);
-          const naoLido = camposNaoLidos(json).includes("temImovel");
-          setLido({ contrato: c.estadiaAtiva || c.contratosParaAssinar > 0, proprietario: naoLido ? undefined : c.temImovel });
+          const c = normalizarContadores(json);
+          setLido(c.estadiaAtiva || c.contratosParaAssinar > 0);
         }
       })
       .catch(() => {});
     return () => controle.abort();
-  }, [precisa, logado]);
-  return { contrato: contratoDoPai ?? lido?.contrato ?? false, proprietario: proprietarioDoPai ?? lido?.proprietario };
+  }, [doPai, logado]);
+  return doPai ?? lido;
 }

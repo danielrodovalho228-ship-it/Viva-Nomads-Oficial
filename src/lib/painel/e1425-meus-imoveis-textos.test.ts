@@ -150,9 +150,14 @@ test("MI-8 a aba do dono e os 'voltar' das subpáginas do anúncio dizem o nome 
 // tapado), e o conteúdo de cada aba encosta em cima, para os ícones ficarem alinhados.
 test("MI-9 o rótulo da barra de baixo pode partir no espaço, nunca cortar; os ícones ficam alinhados em cima", () => {
   const pecas = fonteSemComentarios(ler("src/components/menu-unico/pecas.tsx"));
-  assert.match(pecas, /<span className="block max-w-full text-center text-balance leading-3 max-\[389px\]:text-\[11px\] max-\[359px\]:tracking-tighter" data-rotulo>/);
+  // Asserção alterada (seguimento da casca, SEQ-11, 16/12; regra 75 mantida): o rótulo é de 11 px em todas as larguras,
+  // lido de casca-estilo.ts (antes 12 px a 390 e 11 abaixo); continua a poder partir no espaço (text-balance, linha de 12),
+  // sem nowrap, e a aba encosta em cima. A mesma força: as classes exatas do rótulo e da aba.
+  assert.match(pecas, /<span className=\{cn\("block max-w-full text-center text-balance leading-3 max-\[359px\]:tracking-tighter", ESTILO_CASCA\.abaRotulo\)\} data-rotulo>/);
+  assert.match(ler("src/lib/menu-unico/casca-estilo.ts"), /abaRotulo: "text-\[11px\]"/);
   assert.doesNotMatch(pecas, /whitespace-nowrap[^"]*" data-rotulo/, "nowrap cortava 'Meus imóveis'");
-  assert.match(pecas, /relative flex min-h-12 flex-col items-center justify-start text-xs/);
+  assert.doesNotMatch(pecas, /nowrap[^\n]*data-rotulo/, "nowrap cortava 'Meus imóveis'");
+  assert.match(pecas, /"relative flex min-h-12 flex-col items-center justify-start", t\.atual/);
   assert.match(ler("src/app/globals.css"), /--altura-abas: 3\.8125rem;/, "a barra continua com 61 px");
   const t2390 = ler("tests/e2e/specs/t2390-e1404-conta-selo-admin.spec.ts");
   assert.match(t2390, /toHaveText\(\["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"\]\)/);
