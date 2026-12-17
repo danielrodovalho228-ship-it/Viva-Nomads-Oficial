@@ -28,6 +28,7 @@ import { FRASE_ESCADA_TAXAS, SELO_DOCUMENTO_IMOVEL, SELO_DOCUMENTO_CONFERIDO_PEL
 import { SpecTag, Eyebrow } from "@/components/ui/badge";
 import { BrandImage } from "@/components/brand-image";
 import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
+import { CARTAO_NO_CELULAR, NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 import { BuscaPrincipal } from "@/components/home/busca-principal";
 import { AtalhosCategoria } from "@/components/home/atalhos-categoria";
 import { HeroVideoBg } from "@/components/hero-video-bg";
@@ -133,7 +134,7 @@ export default async function HomePage() {
                     <BrandImage
                       src={PERSONA_PHOTOS[p.id]}
                       alt={p.title}
-                      sizes="(max-width: 640px) 100vw, 25vw"
+                      sizes={`(max-width: 640px) ${NO_CELULAR.carrosselPersonas}, 25vw`}
                       className="aspect-[3/2] w-full"
                     />
                   </div>
@@ -162,7 +163,7 @@ export default async function HomePage() {
             <BrandImage
               src={PHOTOS.homeOffice}
               alt="Home office montado no imóvel"
-              sizes="(max-width: 1024px) 100vw, 50vw"
+              sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda40}, (max-width: 1024px) 100vw, 50vw`}
               className="aspect-[5/4] w-full rounded-xl"
             />
             {/* Conformidade (30/10): o selo fica DENTRO da foto — com -right-4 -top-4 ele saía da coluna no celular. */}
@@ -332,7 +333,7 @@ export default async function HomePage() {
           {featured.length > 0 ? (
             <div className="mt-6 md:mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4" data-testid="destaques-home">
               {featured.map((p, i) => (
-                <PropertyCard key={p.id} property={p} prioridade={i < PRIMEIRA_FILEIRA} />
+                <PropertyCard key={p.id} property={p} prioridade={i < PRIMEIRA_FILEIRA} cartaoNoCelular={CARTAO_NO_CELULAR.duasColunas} />
               ))}
             </div>
           ) : (
@@ -391,7 +392,7 @@ function Step({
 }) {
   return (
     <div className="relative">
-      <BrandImage src={img.src} alt={img.alt} sizes="(max-width: 640px) 100vw, 50vw" className="mb-4 aspect-[16/9] w-full" />
+      <BrandImage src={img.src} alt={img.alt} sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda40}, 50vw`} className="mb-4 aspect-[16/9] w-full" />
       <div className="flex items-center gap-4">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-night font-title text-xl font-semibold text-white ring-8 ring-surface">
           {n}

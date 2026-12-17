@@ -30,7 +30,7 @@ import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
 import { linhaResumoAnuncio } from "@/lib/perfil/numeros-de-confianca";
-import { selosExplicados, type FatosDosSelos, type SeloComFrase } from "@/lib/perfil/selos-explicados";
+import { selosDoExemplo, selosExplicados, type FatosDosSelos, type SeloComFrase } from "@/lib/perfil/selos-explicados";
 import { ComExplicacao } from "@/components/confianca/com-explicacao";
 
 function AvatarDono({ nome, foto }: { nome: string; foto: string | null | undefined }) {
@@ -51,7 +51,7 @@ interface Dados {
   nome: string;
   foto: string | null;
   cidade: string | null;
-  /** E1499: os selos verdadeiros, cada um com a sua frase datada (null = sem toque). */
+  /** E1499: os selos verdadeiros, cada um com a sua frase datada (prova ao vivo de 16/12: todos com o toque). */
   selos: SeloComFrase[];
   /** E1498: a linha de resumo do anúncio; null sem estadia concluída (a cerca: nenhum número, nem zero). */
   resumo: string | null;
@@ -102,8 +102,8 @@ export function OwnerCard({
         nome: p.nome,
         foto: null,
         cidade: p.cidade,
-        // Exemplo: selos ilustrativos, sem frase (não há verificação real para explicar).
-        selos: p.selos.map((rotulo) => ({ rotulo, frase: null })),
+        // Exemplo: selos ilustrativos; o toque diz que são ilustrativos (prova ao vivo de 16/12: nenhum selo sem frase).
+        selos: selosDoExemplo(p.selos),
         resumo: null,
         reputacao: todas.length ? { media, n: todas.length, href: `/proprietario/${p.id}#avaliacoes` } : null,
         tempoNaViva: tempoNaVivaLabel(p.desde, hoje),

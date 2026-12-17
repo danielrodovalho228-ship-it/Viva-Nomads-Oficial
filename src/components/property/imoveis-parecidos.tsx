@@ -1,5 +1,6 @@
 import type { Property } from "@/lib/types";
 import { PropertyCard } from "@/components/property-card";
+import { CARTAO_NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 /**
  * "Imóveis parecidos" na página do imóvel (Prompt 40): o MESMO cartão da busca,
@@ -14,7 +15,7 @@ export function ImoveisParecidos({ imoveis, titulo = "Imóveis parecidos" }: { i
       </h2>
       <div className="mt-6 grid auto-rows-fr grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4">
         {imoveis.map((p) => (
-          <PropertyCard key={p.id} property={p} />
+          <PropertyCard key={p.id} property={p} cartaoNoCelular={CARTAO_NO_CELULAR.duasColunas} />
         ))}
       </div>
     </section>

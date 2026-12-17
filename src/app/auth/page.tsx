@@ -42,6 +42,7 @@ import {
   VEU_BASE_PORTA,
   VEU_TOPO_PORTA,
 } from "@/lib/auth/porta-visual";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 /**
  * Prompt 49 — entrada única: "entrada" (e-mail + código; entra E cria conta) é a tela padrão. "senha" é o
@@ -488,7 +489,7 @@ export default function AuthPage() {
                   />
                 }
                 foto={
-                  <BrandImage src={FOTO_DA_PORTA.src} alt={FOTO_DA_PORTA.alt} rounded="rounded-xl" sizes="(min-width: 1024px) 1px, 100vw" treat={false} className="h-full w-full" />
+                  <BrandImage src={FOTO_DA_PORTA.src} alt={FOTO_DA_PORTA.alt} rounded="rounded-xl" sizes={`(min-width: 1024px) 1px, (min-width: 640px) 100vw, ${NO_CELULAR.portaDoAuth}`} treat={false} className="h-full w-full" />
                 }
               />
               {error && (

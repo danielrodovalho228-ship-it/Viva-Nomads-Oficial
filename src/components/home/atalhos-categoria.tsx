@@ -8,6 +8,7 @@ import { isExemplo } from "@/lib/demo-listing";
 import type { Property } from "@/lib/types";
 import { BRAND_BLUR } from "@/lib/media";
 import { TEXTO_ATALHOS_SO_EXEMPLOS } from "@/lib/busca/exemplos-e-pedido";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 const ICONES: Record<string, LucideIcon> = { Wallet, PawPrint, Laptop, BedDouble, MapPin, CarFront };
 
@@ -52,7 +53,7 @@ export function AtalhosCategoria({ imoveis, haReal }: { imoveis: Property[]; haR
                       src={a.foto}
                       alt={a.alt}
                       fill
-                      sizes="(min-width: 1024px) 200px, 50vw"
+                      sizes={`(min-width: 1024px) 200px, (min-width: 640px) 50vw, ${NO_CELULAR.atalhoDaHome}`}
                       placeholder="blur"
                       blurDataURL={BRAND_BLUR}
                       className="object-cover"

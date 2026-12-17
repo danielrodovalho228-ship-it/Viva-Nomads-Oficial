@@ -2,11 +2,14 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { ancoraDaSessao, sessaoVencida } from "@/lib/auth/sessao-vencida";
 import { claimsDoCookie, cookieDaSessao, cookiesDoVisitante } from "@/lib/auth/sessao-do-cookie";
+import { fetchComUsuarioPorPedido } from "./usuario-por-pedido";
 
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
 
 function clienteCom(url: string, key: string, cookieStore: CookieStore, getAll: () => { name: string; value: string }[]) {
   return createServerClient(url, key, {
+    // §28: o getUser vai ao Auth uma vez por pedido (a chave é o cookieStore do pedido). Ver usuario-por-pedido.ts.
+    global: { fetch: fetchComUsuarioPorPedido((...a) => fetch(...a), cookieStore) },
     cookies: {
       getAll,
       setAll(cookiesToSet) {

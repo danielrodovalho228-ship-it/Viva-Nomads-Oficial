@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, Building2, Clock, Handshake, Languages, MapPin, Star, UserRound } from "lucide-react";
 import { getAvaliacoesRecebidas, getPerfilProprietario, nomeCompletoParaQuemTemAceite } from "@/lib/data/perfil-proprietario";
 import { listPropertiesDoProprietario } from "@/lib/data/properties";
-import { desdeLabel, robotsDoProprietario } from "@/lib/perfil/perfil-publico";
+import { robotsDoProprietario } from "@/lib/perfil/perfil-publico";
 import { corAvatar, iniciais } from "@/lib/avatar";
 import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
 import { buttonClasses } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
-import { textoEstadias } from "@/lib/perfil/numeros-de-confianca";
+import { fatosDoDono, type ChaveFato } from "@/lib/perfil/fatos-do-dono";
 import { selosExplicados } from "@/lib/perfil/selos-explicados";
 import { ComExplicacao } from "@/components/confianca/com-explicacao";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
@@ -25,6 +25,15 @@ import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 type Params = { params: Promise<{ id: string }> };
+
+const ICONE_DO_FATO: Record<ChaveFato, typeof Clock> = {
+  cidade: MapPin,
+  desde: Handshake,
+  imoveis: Building2,
+  estadias: UserRound,
+  resposta: Clock,
+  idiomas: Languages,
+};
 
 export const dynamic = "force-dynamic";
 
@@ -60,17 +69,10 @@ export default async function ProprietarioPage({ params }: Params) {
     nomeCompletoParaQuemTemAceite(id),
   ]);
   const p = { ...perfil, nome: nomeAceite ?? perfil.nome };
-  const desde = desdeLabel(p.desde);
 
-  const fatos = [
-    p.cidade && { icone: MapPin, texto: p.cidade },
-    desde && { icone: Handshake, texto: desde },
-    { icone: Building2, texto: `${imoveis.length} ${imoveis.length === 1 ? "imóvel" : "imóveis"} na Viva` },
-    // E1498: estadias da fonte única (contratos concluídos); sem nenhuma (ou leitura que falhou), o número não aparece.
-    p.numeros && p.numeros.estadias > 0 && { icone: UserRound, texto: textoEstadias(p.numeros.estadias) },
-    { icone: Clock, texto: p.resposta ? `Responde ${p.resposta.taxa}% das conversas, ${p.resposta.tempo}` : "Novo na Viva" },
-    p.idiomas.length > 0 && { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },
-  ].filter(Boolean) as { icone: typeof Clock; texto: string }[];
+  // Prova ao vivo de 16/12: os fatos vêm da fonte única (fatosDoDono), a mesma do espelho "Como os outros veem você";
+  // as estadias (E1498) com o toque "{d} dias em {e} estadias". Os imóveis são os da lista abaixo.
+  const fatos = fatosDoDono({ cidade: p.cidade, desde: p.desde, imoveis: imoveis.length, numeros: p.numeros, resposta: p.resposta, idiomas: p.idiomas });
 
   return (
     <div className="container-page py-8 sm:py-12" data-testid="pagina-proprietario">
@@ -96,7 +98,7 @@ export default async function ProprietarioPage({ params }: Params) {
           <div className="min-w-0">
             <p className="text-sm font-medium text-sage">Proprietário</p>
             <h1 className="font-title text-[28px] font-semibold text-ink" data-nome={nomeAceite ? "completo" : "curto"}>{p.nome}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="proprietario-pagina-selos">
               {/* E1499: cada selo, ao toque, abre a sua frase datada; sem a data que o prova, o selo não aparece. */}
               {selosExplicados(p.selos, p.fatosSelos).map(({ rotulo: s, frase }) => (
                 <ComExplicacao key={s} frase={frase}>
@@ -121,12 +123,24 @@ export default async function ProprietarioPage({ params }: Params) {
             </div>
           </div>
         </div>
-        <ul className="mt-6 grid gap-2 text-sm text-ink sm:grid-cols-2">
-          {fatos.map((f) => (
-            <li key={f.texto} className="flex items-start gap-2">
-              <f.icone className="mt-1 h-4 w-4 shrink-0 text-sage" aria-hidden /> {f.texto}
-            </li>
-          ))}
+        <ul className="mt-6 grid gap-2 text-sm text-ink sm:grid-cols-2" data-testid="proprietario-fatos">
+          {fatos.map((f) => {
+            const Icone = ICONE_DO_FATO[f.chave];
+            return (
+              <li key={f.chave} className="flex items-start gap-2">
+                <Icone className="mt-1 h-4 w-4 shrink-0 text-sage" aria-hidden />
+                <span data-fato={f.chave}>
+                  {f.detalhe ? (
+                    <ComExplicacao frase={f.detalhe} testid="fato-explicado">
+                      {f.texto}
+                    </ComExplicacao>
+                  ) : (
+                    f.texto
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
         {p.bio && <p className="mt-4 max-w-2xl leading-relaxed text-muted">{p.bio}</p>}
         {imoveis[0] && (

@@ -19,6 +19,7 @@ import { estadoDocumentos } from "@/lib/documento/vigente";
      os dias efetivamente morados: o período (contratos.periodo) cortado na entrega das chaves (conferencias, saída);
    • telefone: telefone_verificacao.verificado_em (o mesmo fato do selo, 0150);
    • LinkedIn: confianca_linkedin.conectado_em, dentro da validade (o mesmo fato do selo, 63-B);
+   • e-mail: auth.users.email_confirmed_at; vínculo: vinculo_profissional.confirmado_em (prova ao vivo de 16/12);
    • documento do imóvel: o VIGENTE de qualification_checklists (estadoDocumentos), aprovado, com a data da conferência
      (document_reviewed_at) e o tipo lido (tipoDaConferencia).
   Falha de leitura → null / sem a data: nenhum número inventado e nenhum selo sem a fonte que o prova.
@@ -124,10 +125,24 @@ export async function fatosDosSelos(admin: Admin, ids: readonly string[]): Promi
   const lista = [...new Set(ids.filter(Boolean))];
   const out = new Map<string, FatosDosSelos>(lista.map((id) => [id, {}]));
   if (lista.length === 0) return out;
-  const [fones, linkedin] = await Promise.all([
+  const [fones, linkedin, vinculos] = await Promise.all([
     admin.from("telefone_verificacao").select("user_id, verificado_em").in("user_id", lista).not("verificado_em", "is", null),
     admin.from("confianca_linkedin").select("user_id, conectado_em").in("user_id", lista).gt("valido_ate", new Date().toISOString()),
-  ]).catch(() => [{ data: null, error: true }, { data: null, error: true }] as const);
+    admin.from("vinculo_profissional").select("user_id, confirmado_em").in("user_id", lista).not("confirmado_em", "is", null),
+  ]).catch(() => [{ data: null, error: true }, { data: null, error: true }, { data: null, error: true }] as const);
+  // Prova ao vivo de 16/12: a data do e-mail confirmado (auth.users.email_confirmed_at), para a frase do selo do e-mail.
+  // Falha de uma conta → sem a data (o selo do e-mail dela não aparece), nunca a frase sem a fonte.
+  const emails = await Promise.all(
+    lista.map((id) =>
+      admin.auth.admin
+        .getUserById(id)
+        .then((r) => [id, r.error ? null : (r.data.user?.email_confirmed_at ?? null)] as const)
+        .catch(() => [id, null] as const),
+    ),
+  );
+  for (const [id, em] of emails) if (em) out.set(id, { ...out.get(id), emailConfirmadoEm: em });
+  if (!vinculos.error)
+    for (const r of (vinculos.data ?? []) as { user_id: string; confirmado_em: string | null }[]) out.set(r.user_id, { ...out.get(r.user_id), vinculoConfirmadoEm: r.confirmado_em });
   if (!fones.error)
     for (const r of (fones.data ?? []) as { user_id: string; verificado_em: string | null }[]) out.set(r.user_id, { ...out.get(r.user_id), telefoneVerificadoEm: r.verificado_em });
   if (!linkedin.error)

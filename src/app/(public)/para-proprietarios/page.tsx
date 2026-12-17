@@ -24,6 +24,7 @@ import { HREF_FALE_CARTEIRAS } from "@/config/plano-gestor-publico";
 import { BOTAO_SIMULADOR_PUBLICO, NOTA_SIMULADOR_NA_CONTA, TEASER_SIMULADOR } from "@/lib/simulador-na-conta";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { AVISO_APROVACAO, PUBLICAMOS_PARA_VOCE_TEXTO } from "@/lib/ajuda-publicacao/ajuda";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 // VOCAB-A: a taxa de serviço vem da fonte única (lib/cobranca/regra.ts), nunca digitada à mão.
 // E805/078: a escada inteira e a linha das carteiras vêm da fonte única. H12 (ORDEM-DUET-1971): a escada em lista, uma faixa
@@ -211,7 +212,7 @@ export default function ForLandlordsPage() {
           <BrandImage
             src="/images/unicas/prop-sala-preparada.webp"
             alt="Sala de imóvel mobiliado preparada para anúncio"
-            sizes="(max-width: 768px) 100vw, 50vw"
+            sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda40}, (max-width: 768px) 100vw, 50vw`}
             className="aspect-square w-full rounded-xl"
           />
           <div>

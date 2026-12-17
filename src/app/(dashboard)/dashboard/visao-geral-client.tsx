@@ -33,6 +33,7 @@ import { primeiroNomeExibicao } from "@/lib/roles";
 import { StatCard, Panel, EmptyState, PageTitle } from "@/components/dashboard/primitives";
 import { ConviteFotoPerfil } from "@/components/account/convite-foto-perfil";
 import { PropertyCard } from "@/components/property-card";
+import { CARTAO_NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 import { ChecklistAtivacaoBloco } from "@/components/onboarding/checklist-ativacao";
 import type { ChecklistAtivacao } from "@/lib/onboarding/ativacao";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
@@ -718,7 +719,7 @@ function TenantDashboard({
           <BarraCompararDaPagina />
           <div className="mt-4 grid auto-rows-fr grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 lg:grid-cols-4">
             {recommended.map((p) => (
-              <PropertyCard key={p.id} property={p} />
+              <PropertyCard key={p.id} property={p} cartaoNoCelular={CARTAO_NO_CELULAR.duasColunas} />
             ))}
           </div>
         </section>

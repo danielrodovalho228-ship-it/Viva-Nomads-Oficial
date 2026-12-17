@@ -23,6 +23,7 @@ import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
 import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 /*
   Central de Ferramentas (ampliação da ordem 9f3085d8). Três grupos, quatro
@@ -243,7 +244,7 @@ export default function FerramentasPage() {
                     src={foto.src}
                     alt={foto.alt}
                     fill
-                    sizes="(min-width: 1024px) 30vw, 100vw"
+                    sizes={`(min-width: 1024px) 30vw, (min-width: 640px) 100vw, ${NO_CELULAR.ferramentas}`}
                     placeholder="blur"
                     // E170: a própria foto borrada enquanto carrega (o BRAND_BLUR liso parecia uma caixa vazia).
                     blurDataURL={PREVIAS_FOTOS[foto.src] ?? BRAND_BLUR}

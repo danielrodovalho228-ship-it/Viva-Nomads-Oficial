@@ -292,7 +292,10 @@ test("E1487-T8. cada frase é uma constante única; as formas proibidas não ent
 
 test("E1487-T9. arranque a frio: a página pública e o cartão do dono nunca mostram '0 estadias concluídas' (fonte única)", () => {
   // Asserção alterada (FU-2): a linha das estadias é a da fonte única (#4815), uma só por superfície.
-  assert.match(fonte("src/app/(public)/proprietario/[id]/page.tsx"), /p\.numeros && p\.numeros\.estadias > 0 && \{ icone: UserRound, texto: textoEstadias\(p\.numeros\.estadias\) \}/);
+  // Asserção alterada (#4826, prova ao vivo de 16/12): a página pública desenha os fatos de fatosDoDono, que só leva as
+  // estadias com 1 ou mais, com o texto da fonte única (textoEstadias).
+  assert.match(fonte("src/app/(public)/proprietario/[id]/page.tsx"), /fatosDoDono\(\{[^}]*numeros: p\.numeros,/);
+  assert.match(fonte("src/lib/perfil/fatos-do-dono.ts"), /if \(p\.numeros && p\.numeros\.estadias > 0\) \{\s*out\.push\(\{ chave: "estadias", texto: textoEstadias\(p\.numeros\.estadias\)/);
   const card = fonte("src/components/property/owner-card.tsx");
   assert.match(card, /linhaResumoAnuncio\(\{ numeros: proprietario\.numeros,/, "o cartão: a linha de resumo da fonte");
   assert.doesNotMatch(card, /proprietario\.estadiasConcluidas|textoEstadiasConcluidas/, "nenhum segundo número de estadias no cartão");
