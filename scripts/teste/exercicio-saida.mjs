@@ -808,7 +808,7 @@ function passosReais({ env, nav, ler, alvo }) {
       }
       // Sem o cartão do parecer: a tela 6 (o regime dos itens) não está ao alcance. O sinal da chave, só lido no banco.
       const sinais = await ler.sinaisDaChave();
-      const porque = `a tela 6 não aparece ao dono: o cartão do parecer só existe com NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA ligada, o dia do corte e a marca da vistoria de entrada; no banco de teste há ${sinais.marcas} vistoria(s) de entrada com a marca e ${sinais.prazos} linha(s) de prazos da caução (zero e zero: a chave nunca esteve ligada no site de teste)`;
+      const porque = `a tela 6 não aparece ao dono: o cartão do parecer só existe com NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA ligada, o dia do corte e a marca da vistoria de entrada; no banco de teste há ${sinais.marcas} vistoria(s) de entrada com a marca e ${sinais.prazos} linha(s) de prazos da caução${sinais.marcas + sinais.prazos === 0 ? " (nenhum sinal de a chave alguma vez ter estado ligada no site de teste)" : ""}`;
       // O acerto pelo cartão de sempre (as mesmas telas do t2209): a devolução com o desconto do item contestado.
       const cartao = d
         .locator(`[data-contrato="${id}"]`)
