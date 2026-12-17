@@ -124,7 +124,8 @@ test("F26: a seção Documento aparece para todo papel logado — nunca some em 
   const i = acoes.indexOf("export async function getMeuDocumento");
   const corpo = acoes.slice(i, acoes.indexOf("\n}\n", i));
   // perfil sem linha/erro de leitura => formulário PF padrão, não null
-  assert.match(corpo, /if \(!p\) return \{ \.\.\.DOCUMENTO_VAZIO_PF \};/);
+  // ASSERÇÃO ALTERADA (E1460 fatia 2): o formulário PF padrão leva também a contagem dos recibos à espera dos dados.
+  assert.match(corpo, /if \(!p\) return \{ \.\.\.DOCUMENTO_VAZIO_PF, recibosAEsperaDosDados \};/);
   // a tela não esconde a seção quando a leitura falha: mostra erro + "Tentar de novo" (c53c86f0)
   const ui = ler("components/account/conta-secoes.tsx");
   assert.match(ui, /setFalhou\(true\)/);

@@ -153,6 +153,38 @@ export function limpezasUnicasDoAnuncio(p: CamposDoCartao): LimpezasUnicas | nul
   return { valor, linha: `${linha} (uma vez): ${formatBRL(valor)}`, aviso };
 }
 
+/**
+ * A20 (auditoria pública 03, 16/12; textos fechados pelo coordenador): o que o ANÚNCIO mostra do preço da estadia.
+ * (a) "Valor por 1 mês: R$ 3.960 aprox." — o total da página (totalDaPagina, sem as limpezas únicas), que deixa de se
+ *     chamar "Total"; com datas, "Valor por 43 dias: R$ X".
+ * (b) logo por baixo, "Total da estadia, com as limpezas: R$ 4.660 aprox." — (a) + as limpezas únicas, o mesmo valor da
+ *     regra única da estadia (estadiaDoImovel / estadiaDoImovelEmDias). Sem limpezas: "Total da estadia: R$ X".
+ * Trava: no anúncio, "Total" só num valor que inclui todos os custos obrigatórios da estadia. As limpezas seguem na linha
+ * delas (limpezasUnicasDoAnuncio). A caução fica fora: é garantia devolvida, não custo.
+ */
+export function valorETotalDoAnuncio(
+  p: CamposDoCartao,
+  meses: number,
+  dias?: number | null
+): { valor: LinhaDoTotal & { texto: string }; total: LinhaDoTotal & { texto: string }; conta: string } {
+  const base = totalDaPagina(p, meses, dias);
+  const emDias = base.dias != null;
+  const dur = emDias ? (base.dias === 1 ? "1 dia" : `${base.dias} dias`) : base.meses === 1 ? "1 mês" : `${base.meses} meses`;
+  const fmt = emDias ? formatBRLExato : formatBRL;
+  const aprox = base.aprox ? " aprox." : "";
+  const limp = limpezasUnicasDoAnuncio(p);
+  const numero = Math.round((base.valor + (limp?.valor ?? 0)) * 100) / 100;
+  const vRot = `Valor por ${dur}`;
+  const vVal = `${fmt(base.valor)}${aprox}`;
+  const tRot = limp ? "Total da estadia, com as limpezas" : "Total da estadia";
+  const tVal = `${fmt(numero)}${aprox}`;
+  return {
+    valor: { rotulo: vRot, valor: vVal, numero: base.valor, texto: `${vRot}: ${vVal}` },
+    total: { rotulo: tRot, valor: tVal, numero, texto: `${tRot}: ${tVal}` },
+    conta: base.conta,
+  };
+}
+
 /** Uma linha "rótulo: valor" do resumo, com o número por trás (para provar somas e igualdades). */
 export interface LinhaDoTotal {
   rotulo: string;
@@ -169,8 +201,9 @@ export interface LinhaDoTotal {
  */
 export function linhasDoTotalDaProposta(p: CamposDoCartao, dias: number): { pagina: LinhaDoTotal; limpezas: LinhaDoTotal | null; total: LinhaDoTotal } {
   const pag = totalDaPagina(p, 1, dias);
-  const corte = pag.texto.indexOf(": ");
-  const pagina = { rotulo: pag.texto.slice(0, corte), valor: pag.texto.slice(corte + 2), numero: pag.valor };
+  // A20 (16/12): a linha (a) diz "Valor por N dias" (valorETotalDoAnuncio): "Total" só no total com as limpezas.
+  const v = valorETotalDoAnuncio(p, 1, dias).valor;
+  const pagina = { rotulo: v.rotulo, valor: v.valor, numero: v.numero };
   const limp = limpezasUnicasDoAnuncio(p);
   const limpezas = limp ? { rotulo: limp.linha.slice(0, limp.linha.indexOf(": ")), valor: limp.linha.slice(limp.linha.indexOf(": ") + 2), numero: limp.valor } : null;
   const numero = Math.round((pagina.numero + (limpezas?.numero ?? 0)) * 100) / 100;

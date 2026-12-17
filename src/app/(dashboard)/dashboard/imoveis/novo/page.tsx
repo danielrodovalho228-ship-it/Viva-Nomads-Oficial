@@ -1,6 +1,7 @@
 "use client";
 
 import { novoDoStatus, statusDepoisDoEnvio, type NovoEnvio } from "@/lib/documento/vigente";
+import { documentoPermiteEnviar } from "@/lib/central/documento-revisao";
 import { formDeRegras, type RegrasPetsForm } from "@/components/anuncio/pets-regras-campos";
 import { fichaCompleta, fichaVazia, normalizarFicha, type FichaDentro } from "@/lib/ficha-dentro/ficha-dentro";
 import { RegrasCasaCampos, formDeRegrasCasa, payloadDeRegrasCasa, type RegrasCasaForm } from "@/components/anuncio/regras-casa-campos";
@@ -589,6 +590,8 @@ export default function NewPropertyPage() {
         privacidadeOk: false,
         operacao: ownershipType,
         documento: docStatus,
+        // Central, fatia 1c: o anúncio novo vai à revisão com o documento em análise.
+        documentoEmAnaliseBasta: editingId ? undefined : true,
         descricao: "",
         selo: false,
         video: false,
@@ -954,13 +957,12 @@ export default function NewPropertyPage() {
   } as Property;
 
   async function publish(asDraft = false, irParaQualificacao = false) {
-    if (!asDraft && !editingId && docStatus !== "approved") {
+    // Central, fatia 1c: com o documento em análise, o anúncio novo vai à revisão (a Central só o põe no ar aprovado).
+    if (!asDraft && !editingId && !documentoPermiteEnviar(docStatus)) {
       setPublishError(
         docStatus === "rejected"
           ? "O documento precisa ser corrigido: envie outro na etapa Documentos e confiança (Passo 9)."
-          : docStatus === "pending"
-            ? "Documentação em revisão. Você pode salvar como rascunho; a publicação libera depois da conferência."
-            : "Envie o documento do imóvel na etapa Documentos e confiança (Passo 9)."
+          : "Envie o documento do imóvel na etapa Documentos e confiança (Passo 9)."
       );
       return;
     }

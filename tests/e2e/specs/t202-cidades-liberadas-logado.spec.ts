@@ -10,6 +10,7 @@ import {
   novoSufixo,
   publicarPeloEditor,
   statusDoImovel,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
 
@@ -103,7 +104,7 @@ test.describe("T202 — Cidades liberadas com login", () => {
       await page.goto("/admin/cidades", { waitUntil: "domcontentloaded" });
       const ranking = page.getByTestId("ranking-interesse");
       await expect(ranking).toContainText(`${CIDADE} – GO`, { timeout: 20_000 });
-      await expect(ranking.locator("li", { hasText: `${CIDADE} – GO` })).toContainText("1 proprietário(s) · 1 inquilino(s) · 2 no total");
+      await expect(ranking.locator("li", { hasText: `${CIDADE} – GO` })).toContainText("1 proprietário · 1 inquilino · 2 no total"); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
       expect(await semRolagemLateral(page)).toBe(true);
     }
     await page.locator("#cidade").fill(CIDADE);
@@ -120,7 +121,9 @@ test.describe("T202 — Cidades liberadas com login", () => {
     test.setTimeout(90_000);
     const page = await entrar(browser, dono.email, senha);
     await publicarPeloEditor(page, ids.imovel!);
-    await expect(page.getByTestId("prontidao")).toHaveText("Anúncio publicado", { timeout: 20_000 });
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await expect(page.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 20_000 });
+    await aprovarPelaCentral(ids.imovel!);
     expect(await statusDoImovel(ids.imovel!)).toBe("active");
     await page.context().close();
   });

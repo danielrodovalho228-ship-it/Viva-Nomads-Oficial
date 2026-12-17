@@ -524,6 +524,14 @@
         "t420-varredura-bloco37"
       ]
     },
+    "/admin/revisao-anuncios": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
+      ]
+    },
     "/admin/registo": {
       "personas": [
         "admin"
@@ -1367,7 +1375,11 @@
         "t1418-varredura-bloco492",
         "t1419-varredura-bloco493",
         "t1442-varredura-bloco509",
-        "t1443-varredura-bloco510"
+        "t1443-varredura-bloco510",
+        "t2505-e1496-icones-de-estado",
+        "t2506-e1498-e1499-numeros-e-selos",
+        "t2508-e1498-dias-morados-e-singular",
+        "t2531-numeros-do-avaliador"
       ]
     },
     "/dashboard/conta/avaliacoes": {
@@ -1590,6 +1602,13 @@
         "inquilino",
         "proprietario",
         "admin"
+      ],
+      "specs": []
+    },
+    "/dashboard/estadia/[contratoId]/acerto": {
+      "personas": [
+        "inquilino",
+        "proprietario"
       ],
       "specs": []
     },
@@ -2140,7 +2159,9 @@
         "t1423-varredura-bloco497",
         "t1425-varredura-bloco499",
         "t1448-varredura-bloco514",
-        "t1450-varredura-bloco516"
+        "t1450-varredura-bloco516",
+        "t2506-e1498-e1499-numeros-e-selos",
+        "t2508-e1498-dias-morados-e-singular"
       ]
     },
     "/dashboard/leads/[id]": {
@@ -2870,7 +2891,8 @@
         "t1448-varredura-bloco514",
         "t1455-e694-exemplo-so-explica",
         "t1459-c9-e709-e710-e711-layout",
-        "t2278-e1342-abas-fixas-anuncio"
+        "t2278-e1342-abas-fixas-anuncio",
+        "t2506-e1498-e1499-numeros-e-selos"
       ]
     },
     "/laboratorio/prototipos/vistoria-guiada/[tela]": {
@@ -3127,6 +3149,7 @@
       ],
       "specs": [
         "t173-perfis-dono-inquilino",
+        "t2506-e1498-e1499-numeros-e-selos",
         "t176-exemplo-proprietario-avaliacoes",
         "t179-isolamento-perfil",
         "t180-anuncio-real-sem-exemplo",
@@ -3352,6 +3375,14 @@
       ],
       "specs": [
         "t2470-e1458-pix"
+      ]
+    },
+    "/laboratorio/prototipos/seletor-de-modo": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2512-e1487-seletor-modo-fidelidade"
       ]
     }
   },
@@ -7116,6 +7147,15 @@
         "t362-perfil-avaliacoes-pix"
       ]
     },
+    "src/lib/data/reputacao-do-modo-actions.ts#minhaReputacaoPorModo": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2514-e1487-trio"
+      ]
+    },
     "src/lib/data/reservas-actions.ts#solicitarReserva": {
       "personas": [
         "proprietario",
@@ -8572,6 +8612,22 @@
       ],
       "specs": [
         "t2285-e1349-apagar-conta-jornada"
+      ]
+    },
+    "src/lib/data/revisao-anuncio-actions.ts#aprovarAnuncioNaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
+      ]
+    },
+    "src/lib/data/revisao-anuncio-actions.ts#devolverAnuncioNaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2443-central-f1b-revisao-anuncios"
       ]
     },
     "src/lib/data/chamados-estadia-actions.ts#chamadosDaEstadia": {

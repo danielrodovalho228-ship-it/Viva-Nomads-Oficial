@@ -35,8 +35,12 @@ test("B1: composição com os rótulos do mockup e os números do cadastro", () 
     [["Aluguel", "R$ 3.600"], ["Condomínio", "R$ 300"], ["Contas (valor fixo por mês)", "R$ 200"]],
   );
   assert.equal(n(c.totalMes), "R$ 4.100");
-  assert.equal(c.rotuloPeriodo, "Total por 2 meses (estadia mínima)");
-  assert.equal(n(c.totalPeriodo), "R$ 8.200");
+  // Asserção alterada (A20, 16/12): o valor da estadia mínima sem as limpezas chama-se "Valor por 2 meses" (com o
+  // "aprox." das contas fixas) e, logo por baixo, vem o total da estadia com as limpezas (8.200 + 250).
+  assert.equal(c.rotuloPeriodo, "Valor por 2 meses");
+  assert.equal(n(c.totalPeriodo), "R$ 8.200 aprox.");
+  assert.equal(c.rotuloTotalEstadia, "Total da estadia, com as limpezas");
+  assert.equal(n(c.totalEstadia), "R$ 8.450 aprox.");
   assert.deepEqual(c.foraDoMes.map((l) => l.rotulo), ["Limpeza de preparo (uma vez só, fora do mês)", "Caução (devolvida na saída)"]);
   assert.equal(n(c.foraDoMes[0].valor), "R$ 250");
   assert.match(n(c.foraDoMes[1].valor), /^R\$ [\d.]+$/);
@@ -56,8 +60,10 @@ test("B1: linha sem dado não aparece; contas medidas e não informadas ficam ho
   const s = saida.foraDoMes.find((l) => l.chave === "saida")!;
   assert.deepEqual([s.rotulo, n(s.valor)], ["Limpeza de saída (uma vez só, no fim)", "R$ 180"]);
   const um = composicaoDeCustos(com({ minPeriodDays: 30, monthlyPrice: 2000, condoFee: undefined, utilitiesMode: "real" as Property["utilitiesMode"], limpezaEstadia: undefined }));
-  assert.equal(um.rotuloPeriodo, "Total por 1 mês (estadia mínima)");
+  // Asserção alterada (A20, 16/12): "Valor por 1 mês"; o total soma as limpezas únicas do anúncio (450 + 250).
+  assert.equal(um.rotuloPeriodo, "Valor por 1 mês");
   assert.equal(n(um.totalPeriodo), "R$ 2.000");
+  assert.equal(n(um.totalEstadia), "R$ 2.700");
 });
 
 test("B1: o total do mês é o MESMO do cartão (calcularTotalMensal), nunca refeito", async () => {

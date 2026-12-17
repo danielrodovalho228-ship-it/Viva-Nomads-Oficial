@@ -339,15 +339,16 @@ test("b3c9d76e: texto público e das telas não diz que a comissão é só do 1�
 
 test("b3c9d76e: Termos e Privacidade trazem o texto exato aprovado (cláusula 8, seção 3 e Asaas)", () => {
   const termos = ler("src/app/(public)/termos/page.tsx");
-  assert.match(termos, /As cobranças da plataforma referem-se à comissão sobre o valor total de cada contrato e de cada renovação, e a serviços opcionais\./);
-  assert.match(termos, /uma comissão única sobre o valor total de cada contrato de locação fechado pela plataforma \(valor mensal × número de meses contratados\)/);
-  // Asserção alterada (E1109, ORDEM-DUET-494): a escada dos Termos passa a ser a da fonte (16–19 = 6%; o escalão de cima
-  // começa em 20), com a redação pública de hoje ("condição negociada"). Era "16 a 30, 6%; 31 ou mais".
-  assert.match(termos, /1 a 2 imóveis, 12%; 3 a 5, 10%; 6 a 15, 8%; 16 a 19, 6%; 20 ou mais, condição negociada\./);
-  assert.doesNotMatch(termos, /31 ou mais, condição negociada \(Plano Gestor\)/);
-  assert.match(termos, /valor total R\$ 9\.000; comissão R\$ 1\.080\./);
+  // ASSERÇÃO ALTERADA (L1, coordenador 17/12): os textos aprovados B, D e G (G corrigida). A seção 8 lê a regra única
+  // (TEXTO_REGRA_UNICA, com a renovação), a escada (FRASE_ESCADA_TAXAS) e o exemplo da função (valorComissao), sem números
+  // à mão; o Asaas diz a renovação pela constante VEZES_DA_TAXA_TEXTO.
+  // Antes: "comissão sobre o valor total de cada contrato e de cada renovação", a escada e o exemplo escritos à mão.
+  assert.match(termos, /A plataforma cobra do proprietário a taxa de serviço \(seção 8\) e, quando contratados, serviços opcionais\./);
+  assert.match(termos, /\{TEXTO_REGRA_UNICA\} \{FRASE_ESCADA_TAXAS\} O morador não paga taxa de serviço\. \{TEXTO_EXEMPLO_TAXA\}/);
+  assert.match(termos, /valorComissao\(EXEMPLO_TAXA\.aluguelMensal, EXEMPLO_TAXA\.meses, EXEMPLO_TAXA\.taxa\)/);
+  assert.doesNotMatch(termos, /31 ou mais, condição negociada \(Plano Gestor\)|R\$ 1\.080|R\$ 9\.000/);
   assert.doesNotMatch(termos, /a taxa é a mesma para todos/i);
-  assert.match(ler("src/app/(public)/privacidade/page.tsx"), /Cobrança da comissão sobre o valor total de cada contrato e de cada renovação, do proprietário \(cobrança à parte\); os valores mensais são pagos pelo inquilino direto ao proprietário, fora da plataforma/);
+  assert.match(ler("src/app/(public)/privacidade/page.tsx"), /`Cobrança da taxa de serviço do proprietário, \$\{VEZES_DA_TAXA_TEXTO\}; o aluguel é pago pelo morador direto ao proprietário, fora da plataforma`/);
 });
 
 test("b3c9d76e + c54366b0: /api/comissao lê aluguel, meses e taxa do CONTRATO registrado (nunca prazo do navegador) e usa a fórmula única", () => {

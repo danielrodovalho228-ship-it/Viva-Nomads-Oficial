@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useState, useTransition } from "react";
 import { enviarPushDeTeste } from "@/lib/data/push-actions";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
@@ -16,7 +17,7 @@ export function PushTeste() {
         onClick={() =>
           iniciar(async () => {
             const r = await semQuedaDeRede(enviarPushDeTeste());
-            setMsg(r.ok ? `Enviado para ${r.enviados} aparelho(s).` : (r.erro ?? "Falhou."));
+            setMsg(r.ok ? `Enviado para ${r.enviados} ${plural(r.enviados ?? 0, "aparelho", "aparelhos")}.` : (r.erro ?? "Falhou."));
           })
         }
       >

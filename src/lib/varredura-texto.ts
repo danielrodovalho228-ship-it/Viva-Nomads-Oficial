@@ -35,13 +35,37 @@ export function semFraseDaCaucao(texto: string): string {
   return texto.split(REGRA_CAUCAO_BASE).join(" ");
 }
 
+/**
+ * V1 (decisão do coordenador, 16/12): exceção NOMEADA e ESTREITA — o rótulo do documento CND emitido antes do corte do
+ * "V1-documentos", que a página pública /conferir/[codigo] mostra tal como saiu. Fica mesmo depois desse PR (os
+ * documentos antigos continuam a dizer "Conferência"). Só o rótulo exato sai do texto, e só antes de procurar a
+ * "conferência" da vistoria; "conferência do imóvel" em qualquer outro texto, e qualquer outro termo, continuam
+ * reprovados. A trava V1-1 prova que é o mesmo texto de rotuloDoTipo("CND", …).
+ */
+export const ROTULO_DOCUMENTO_CND_ANTES = "Conferência do imóvel";
+export function semRotuloDoDocumentoCND(texto: string): string {
+  return texto.split(ROTULO_DOCUMENTO_CND_ANTES).join(" ");
+}
+
+/**
+ * Grupo C do laboratório (t118, 17/12): exceção NOMEADA e ESTREITA — o nome do documento de cada pagamento ao
+ * proprietário, "recibo de aluguel" (regra do Gerente de 13/12: o aluguel não é serviço; o documento é o recibo de
+ * aluguel, o mesmo que o servidor emite). Só esse nome, exato (maiúscula ou minúscula), sai do texto, e só antes de
+ * procurar o termo "aluguel"; "aluguel" em qualquer outro texto, e qualquer outro termo, continuam reprovados.
+ */
+export const NOME_RECIBO_DE_ALUGUEL = "recibo de aluguel";
+const RE_RECIBO_DE_ALUGUEL = new RegExp(NOME_RECIBO_DE_ALUGUEL, "gi");
+export function semNomeDoReciboDeAluguel(texto: string): string {
+  return texto.replace(RE_RECIBO_DE_ALUGUEL, " ");
+}
+
 const TERMOS_PROIBIDOS: Array<[string, RegExp]> = [
   ["aluguel", /\balugu[eé](?:l|is)\b/i],
   ["comissão", /\bcomiss(?:ão|ões|ao|oes)\b/i],
   // Decisão do Daniel (13/12): "vistoria em tudo, sem excepções, também nos textos públicos" — revoga a proibição
   // antiga de "vistoria". Proibida passa a ser "conferência" no sentido da inspecção de entrada e saída do imóvel; os
   // outros sentidos de "conferência" (documentos, código de conferência, fiscal, cidade) não entram nesta trava.
-  ["conferência (a vistoria do imóvel)", /\bconfer[êe]ncias?\s+(?:de|da|do)\s+(?:entrada|sa[íi]da)\b/i],
+  ["conferência (a vistoria do imóvel)", /\bconfer[êe]ncias?\s+(?:de|da|do)\s+(?:entrada|sa[íi]da|im[óo]vel)\b/i],
   ["corretagem", /\bcorretagem\b/i],
   ["intermediação", /\bintermedia(?:ção|çao|cao)\b|\bintermedeia\b/i],
   ["temporada", /\btemporada\b/i],
@@ -119,9 +143,10 @@ export function achadosNoTexto(texto: string, opcoes: { termos?: boolean; vocabu
   }
   if (opcoes.termos !== false) {
     for (const [nome, re] of TERMOS_PROIBIDOS) {
-      const alvo = nome === "aluguel" ? semFraseDaCaucao(texto) : texto;
-      const m = re.exec(alvo);
-      if (m) out.push(`termo proibido "${nome}": …${trecho(alvo, m.index)}…`);
+      const alvo = nome === "aluguel" ? semNomeDoReciboDeAluguel(semFraseDaCaucao(texto)) : texto;
+      const onde = nome === "conferência (a vistoria do imóvel)" ? semRotuloDoDocumentoCND(alvo) : alvo;
+      const m = re.exec(onde);
+      if (m) out.push(`termo proibido "${nome}": …${trecho(onde, m.index)}…`);
     }
   }
   for (const m of texto.matchAll(STATUS_CRU)) out.push(`código de status cru "${m[0]}"`);

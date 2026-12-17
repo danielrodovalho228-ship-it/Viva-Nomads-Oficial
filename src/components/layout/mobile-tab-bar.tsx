@@ -16,22 +16,21 @@ import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
  * nas telas de fluxo (isFlowRoute). Flutua sobre a página: sombra única --shadow-flutuante (adendo ao 40).
  * Abas que exigem login, sem sessão, levam a /auth?redirect= (o Início do visitante é a home).
  *
- * E1495: as abas são as da CONTA (abas-painel.ts, papelDasAbasDaConta) — não mudam com o modo nem com a página.
+ * `world` vem da casca (modo do painel) ou da página pública ("tenant"); com sessão vale o modo ATIVO da conta.
  */
 export function MobileTabBar({
-  proprietario,
+  world,
   badges,
   comContrato,
 }: {
-  /** E1495: a conta é de proprietário (as abas são as da conta). A casca passa; nas páginas públicas a barra lê. */
-  proprietario?: boolean;
+  world: "tenant" | "owner";
   badges?: Partial<Record<NonNullable<MobileTab["badge"]>, number>>;
   /** MENUS-5: o morador tem contrato ("Minha estadia" aparece). A casca passa; nas páginas públicas a barra lê. */
   comContrato?: boolean;
 }) {
   const native = useIsNative();
   // E1488: a lista (papel ativo, abas de abas-painel.ts, aba acesa) é a mesma da faixa do computador — um hook só.
-  const { pathname, user, papel, tabs, contrato, paraAsPecas } = useBarraDoPapel(proprietario, comContrato);
+  const { pathname, user, papel, tabs, contrato, paraAsPecas } = useBarraDoPapel(world, comContrato);
 
   // Telas de fluxo não mostram a barra (mostram o MobileHeader).
   if (isFlowRoute(pathname)) return null;

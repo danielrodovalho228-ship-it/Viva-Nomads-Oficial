@@ -141,7 +141,7 @@ export function validarSecaoConforto(
   const faltam = todos.filter((i) => !porChave.has(i.chave));
   if (faltam.length) return { ok: false, erro: `Responda o padrão mínimo: ${faltam.map((i) => i.rotulo).join(", ")}.` };
   const semTexto = [...porChave.values()].find((r) => !r.confere && !r.texto);
-  if (semTexto) return { ok: false, erro: `Conte em poucas palavras o que não confere em "${todos.find((i) => i.chave === semTexto.chave)!.rotulo}".` };
+  if (semTexto) return { ok: false, erro: `Conte em poucas palavras por que contesta "${todos.find((i) => i.chave === semTexto.chave)!.rotulo}".` };
   // Ordem fixa da lista (entra no hash de fechamento sempre igual).
   return { ok: true, respostas: todos.map((i) => porChave.get(i.chave)!) };
 }

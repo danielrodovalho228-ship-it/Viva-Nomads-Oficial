@@ -11,6 +11,7 @@ import {
   novoSufixo,
   publicarPeloEditor,
   statusDoImovel,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 
 /**
@@ -51,6 +52,8 @@ test.describe("T35 — Troca de plano com imóvel cadastrado", () => {
     await expect(page.getByTestId("prontidao")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Vaga no seu plano|seu plano permite|mude de plano/i)).toHaveCount(0);
     await publicarPeloEditor(page, ids.sexto!);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(ids.sexto!);
     await expect.poll(() => statusDoImovel(ids.sexto!), { timeout: 30_000 }).toBe("active");
     for (const id of ids.no_ar) expect(await statusDoImovel(id)).toBe("active");
     expect(await contarAtivos(ids.dono!)).toBe(6);
@@ -72,6 +75,8 @@ test.describe("T35 — Troca de plano com imóvel cadastrado", () => {
     await expect(page.getByTestId("prontidao")).toHaveText("Anúncio publicado");
 
     await publicarPeloEditor(page, ids.setimo!);
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await aprovarPelaCentral(ids.setimo!);
     await expect.poll(() => statusDoImovel(ids.setimo!), { timeout: 30_000 }).toBe("active");
     expect(await contarAtivos(ids.dono!)).toBe(7);
     await page.screenshot({ path: "tests/laboratorio/saida/t35-2-desceu-e-publicou.png", fullPage: true });

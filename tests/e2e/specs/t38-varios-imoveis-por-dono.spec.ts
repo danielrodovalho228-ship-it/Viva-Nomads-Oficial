@@ -11,6 +11,7 @@ import {
   novoSufixo,
   publicarPeloEditor,
   statusDoImovel,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 
 /**
@@ -42,6 +43,8 @@ async function publicaSemLimite(page: Page, n: number) {
   await expect(page.getByTestId("prontidao")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(PLANO_ANTIGO)).toHaveCount(0);
   await publicarPeloEditor(page, id);
+  // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+  await aprovarPelaCentral(id);
   await expect.poll(() => statusDoImovel(id), { timeout: 30_000 }).toBe("active");
   expect(await contarAtivos(ids.dono!)).toBe(n);
 }

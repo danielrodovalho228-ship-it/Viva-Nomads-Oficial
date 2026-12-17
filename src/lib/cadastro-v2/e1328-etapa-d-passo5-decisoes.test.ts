@@ -460,6 +460,9 @@ test("E4f: os espalhamentos no gravar e no atualizar do anúncio são exatamente
     ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
     "const { chacara: _ignorada, pagamento: pagamentoEnviado, ...novos } = normalizarDetalhes(input.detalhesAnuncio) ?? {};",
     ".update({ detalhes_anuncio: normalizarDetalhes({ ...novos, ...(chacaraGravada ? { chacara: chacaraGravada } : {}), ...(pagamento ? { pagamento } : {}) }) })",
+    // ASSERÇÃO ALTERADA (Central, fatia 1b, 12/12/2026): o "active" do publicar só para o já publicado (pausado); o
+    // anúncio novo vai para a revisão da Central. Não toca na etiqueta.
+    '...(anuncioNovo ? {} : { status: "active", draft_data: null }),',
     "...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}),",
     "...colunasDasRespostasDoRascunho({ jaPublicado: jaFoiPublicado(antes), pedido: input, rascunho }),",
   ]);
@@ -481,7 +484,10 @@ function escritasAoBanco(fn: string): string[] {
   return corpo.split("\n").map((l) => l.trim()).filter((l) => l && toca.test(l));
 }
 
-test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje (lista fechada, 33 linhas)", () => {
+// ASSERÇÃO ALTERADA (Central, fatia 1b, 12/12/2026): o criar deixa de gravar o estado ("active" ao publicar) — publicar
+// envia o anúncio novo para a revisão pela função do banco (enviar_anuncio_para_revisao, que só insere a revisão e não
+// toca nos imóveis). Duas linhas saem, uma entra: 33 → 32.
+test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje (lista fechada, 32 linhas)", () => {
   assert.deepEqual(escritasAoBanco("createProperty"), [
     "const supabase = await createClient();",
     "if (!supabase) return { ok: true, demo: true };",
@@ -513,8 +519,7 @@ test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje
     "if (adm) await salvarDeclaracoesConforto(adm, data.id as string, user.id, confortoNovo);",
     "const falta = await faltaParaPublicar(supabase, user.id, data.id as string);",
     "const semAceite = await exigirAceiteIa(supabase, data.id as string, input.aceiteIa, user.id);",
-    "const { error: stErr } = await supabase",
-    ".update({ status: input.asDraft ? \"draft\" : \"active\" })",
+    "const envio = await enviarParaRevisao(createAdminClient(), data.id as string, user.id);",
     "await gravarNegociacao(supabase, user.id, data.id, input);",
   ]);
 });
@@ -523,7 +528,9 @@ test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje
 // (recusaDeCoerenciaDoAnuncio, antes do aceite da IA). Não escreve no banco; a lista passa de 39 para 40 linhas.
 // ASSERÇÃO ALTERADA (#4572, mordida da Pista 3): mais uma LEITURA do veredito — a das fotos pedidas num anúncio ativo
 // (recusaDeCoerenciaDasFotos), antes de sincronizarFotos. Não escreve no banco; a lista passa de 40 para 41 linhas.
-test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 41 linhas)", () => {
+// ASSERÇÃO ALTERADA (Central, fatia 1b, 12/12/2026): no publicar, o anúncio novo vai para a revisão pela função do banco
+// (enviar_anuncio_para_revisao, que só insere a revisão e não toca nos imóveis). Uma linha a mais: 41 → 42.
+test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 42 linhas)", () => {
   assert.deepEqual(escritasAoBanco("updateProperty"), [
     "const supabase = await createClient();",
     "if (!supabase) return { ok: true, demo: true };",
@@ -564,6 +571,7 @@ test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de 
     "const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);",
     "const { error: pubErr } = await supabase",
     ".update({",
+    "const envio = await enviarParaRevisao(createAdminClient(), id, user.id);",
     "const adm = createAdminClient();",
     "if (adm) await garantirCartao(adm, { tipo: \"ownercard\", usuarioId: user.id, propertyId: id }).catch(() => null);",
   ]);
@@ -606,14 +614,16 @@ function gravacoesNosImoveis(): string[] {
   return [...por].map(([f, n]) => `${f}: ${n}`);
 }
 
-test("E4f4: as gravações na tabela dos imóveis, por ficheiro, são exatamente as de hoje (lista fechada, 39 em 16)", () => {
+// ASSERÇÃO ALTERADA (Central, fatia 1b, 12/12/2026): sai a gravação do estado no criar do anúncio (publicar envia para a
+// revisão; o "active" vem da função decidir_revisao_anuncio, no banco). actions.ts 20 → 19; 39 → 38.
+test("E4f4: as gravações na tabela dos imóveis, por ficheiro, são exatamente as de hoje (lista fechada, 38 em 16)", () => {
   const hoje = gravacoesNosImoveis();
   assert.deepEqual(hoje, [
     "src/app/api/documentos/matricula/caso/route.ts: 1",
     "src/lib/anuncio/chacara-servidor.ts: 1",
     "src/lib/atendimento/servidor.ts: 1",
     "src/lib/conforto/servidor.ts: 1",
-    "src/lib/data/actions.ts: 20",
+    "src/lib/data/actions.ts: 19",
     "src/lib/data/carteira-teste-actions.ts: 3",
     "src/lib/data/excluir-rascunho-servidor.ts: 1",
     "src/lib/data/foto-repetida-admin-actions.ts: 1",
@@ -626,7 +636,7 @@ test("E4f4: as gravações na tabela dos imóveis, por ficheiro, são exatamente
     "src/lib/saida/acoes.ts: 2",
     "src/lib/vistoria/laudo-servidor.ts: 2",
   ]);
-  assert.equal(hoje.reduce((t, l) => t + Number(l.split(": ")[1]), 0), 39);
+  assert.equal(hoje.reduce((t, l) => t + Number(l.split(": ")[1]), 0), 38);
 });
 
 // E4f5 (mordida da pilha, ORDEM-DUET-2072/2076): a lista do E4f4 só vê `.from("properties")` com o método logo a seguir,
@@ -765,7 +775,9 @@ function gatilhosNosImoveis(pasta: string, nome: RegExp): string[] {
   return out;
 }
 
-test("E6f2: os gatilhos nos imóveis das migrações são exatamente os de hoje (lista fechada, 22, lidos por comando)", () => {
+// ASSERÇÃO ALTERADA (Central, fatia 1b, 12/12/2026): a 0397 cria a trava trg_properties_zz_revisao_central (o anúncio
+// novo não vai ao ar sem a Central). Só lê status e o papel de quem grava; não toca na etiqueta. 22 → 23 e 17 → 18.
+test("E6f2: os gatilhos nos imóveis das migrações são exatamente os de hoje (lista fechada, 23, lidos por comando)", () => {
   assert.deepEqual(gatilhosNosImoveis("supabase/migrations", /\.sql$/i), [
     "0009_round11_listing_quality.sql: properties_min_photos",
     "0056_p1_integridade_limites.sql: trg_properties_protege_campos",
@@ -789,10 +801,11 @@ test("E6f2: os gatilhos nos imóveis das migrações são exatamente os de hoje 
     "0292_faixa_ativos_de_verdade.sql: properties_faixa_dono",
     "0300_pausa_motivo_no_insert_e509.sql: trg_properties_pausa_coerente",
     "0346_properties_updated_at_e614.sql: properties_updated_at",
+    "0397_revisao_anuncios.sql: trg_properties_zz_revisao_central",
   ]);
 });
 
-test("E6f2: os gatilhos nos imóveis do caminho de produção (aplicar-NNNN.sql) são exatamente os de hoje (lista fechada, 17)", () => {
+test("E6f2: os gatilhos nos imóveis do caminho de produção (aplicar-NNNN.sql) são exatamente os de hoje (lista fechada, 18)", () => {
   assert.deepEqual(gatilhosNosImoveis("supabase/producao", /^aplicar-.*\.sql$/i), [
     "aplicar-0091.sql: properties_exige_autorizacao",
     "aplicar-0120.sql: trg_properties_z_min_photos",
@@ -811,6 +824,7 @@ test("E6f2: os gatilhos nos imóveis do caminho de produção (aplicar-NNNN.sql)
     "aplicar-0292.sql: properties_faixa_dono",
     "aplicar-0300.sql: trg_properties_pausa_coerente",
     "aplicar-0346.sql: properties_updated_at",
+    "aplicar-0397.sql: trg_properties_zz_revisao_central",
   ]);
 });
 

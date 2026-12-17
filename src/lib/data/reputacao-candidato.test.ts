@@ -12,7 +12,9 @@ import { readFileSync } from "node:fs";
 test("getReputacao: a falha da leitura lança (nunca vira nota 0)", () => {
   const s = readFileSync("src/lib/data/avaliacoes-actions.ts", "utf8");
   const fn = s.slice(s.indexOf("export async function getReputacao"), s.indexOf("export async function getReputacao") + 900);
-  assert.match(fn, /const \{ data, error \} = await supabase\.from\("avaliacoes"\)/);
+  // ASSERÇÃO ALTERADA (E1487-A, o trio: o filtro opcional do papel): a consulta monta-se antes e o erro continua lido.
+  assert.match(fn, /let consulta = supabase\.from\("avaliacoes"\)/);
+  assert.match(fn, /const \{ data, error \} = await consulta;/);
   assert.match(fn, /if \(error\) throw new Error\(/);
 });
 

@@ -34,3 +34,13 @@ export function contagemDaBusca({ n, local }: { n: number; local?: string }): st
   const lugar = local?.trim().replace(/\s+/g, " ").slice(0, 80);
   return `${n} ${n === 1 ? "imóvel" : "imóveis"}${lugar ? ` em ${lugar}` : ""}`;
 }
+
+/**
+ * A16 (auditoria pública 03, 16/12): o contador da busca só aparece depois de o filtro estar aplicado — os filtros da URL
+ * (atalho, link, recarregar) restaurados e, com "até N min", os tempos até o destino chegados. Até lá, o carregamento no
+ * lugar do número: nunca um número que depois muda.
+ */
+export const CONTAGEM_CARREGANDO = "Buscando imóveis…";
+export function contagemPronta({ urlAplicada, aguardandoTempos }: { urlAplicada: boolean; aguardandoTempos: boolean }): boolean {
+  return urlAplicada && !aguardandoTempos;
+}

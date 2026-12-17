@@ -15,6 +15,9 @@ export const EST = {
   /* "Seus dados de parceiro": o h2 com margin-top 22 px. */
   dadosParceiro: "mt-[22px] grid min-w-0",
   condutaTitulo: "font-bold",
+  /* .back: "← Voltar" verde-azulado, 16 px, 700, 14 px abaixo. O alvo de toque de 44 px (min-h-11) fica; a margem
+     negativa põe o texto onde o mockup o tem (E1372 D6). */
+  voltar: "-mt-2.5 mb-1 inline-flex min-h-11 items-center gap-1 text-[16px] font-bold text-[#0f766e] hover:underline",
   /* .hero */
   topo: "flex items-center gap-4 rounded-[18px] border border-[#d9e2e0] bg-[#eef3f2] px-[18px] py-4",
   topoDesenho: "h-[86px] w-[86px] shrink-0 lg:h-[104px] lg:w-[104px]",

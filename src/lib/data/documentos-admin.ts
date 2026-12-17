@@ -1,6 +1,6 @@
 "use server";
 
-import { montarDecisaoDocumento } from "./decisao-documento";
+import { validarRecusaDocumento } from "@/lib/central/documento-revisao";
 import { revalidatePath } from "next/cache";
 import { revalidarAnuncio } from "@/lib/anuncio/revalidar";
 import { createClient } from "@/lib/supabase/server";
@@ -294,7 +294,9 @@ export async function moderarDocumento(
   if (!adm) return { ok: false, error: "Não foi possível conferir o documento agora. Tente de novo." };
 
   const motivoLimpo = (motivo ?? "").trim();
-  if (!aprovado && !motivoLimpo) return { ok: false, error: "Informe o motivo da recusa." };
+  // Central, fatia 1c: o motivo vai ao registo de acções (3 a 500 letras).
+  const recusaInvalida = aprovado ? null : validarRecusaDocumento(motivoLimpo);
+  if (recusaInvalida) return { ok: false, error: recusaInvalida };
 
   // O mesmo documento pode estar em mais de uma linha "em análise": salvar a
   // qualificação de novo sem trocar o arquivo herda o documento (0072). A
@@ -315,18 +317,19 @@ export async function moderarDocumento(
     const bloqueio = motivoBloqueioAprovacao(await lerDocumento(adm, alvo.owner_id as string));
     if (bloqueio) return { ok: false, error: bloqueio };
   }
-  let upd = adm
-    .from("qualification_checklists")
-    .update(montarDecisaoDocumento(aprovado, motivoLimpo, user.id, new Date()))
-    .eq("owner_id", alvo.owner_id as string)
-    .eq("document_path", alvo.document_path as string)
-    .eq("document_status", "pending") // só modera o que está na fila
-    .neq("owner_id", user.id); // ninguém aprova o próprio documento
-  upd = alvo.property_id ? upd.eq("property_id", alvo.property_id as string) : upd.is("property_id", null);
-  const { data: linhas, error } = await upd.select("owner_id");
-  if (error) return { ok: false, error: erroBancoPT(error) };
-  const qual = linhas?.[0];
-  if (!qual) return { ok: false, error: "Documento não encontrado na fila (ou sem permissão)." };
+  // Central, fatia 1c: decide pela função do banco, que escreve no registo de acções na mesma transação e decide TODAS
+  // as linhas "em análise" do mesmo documento (mesmo dono, arquivo e imóvel; nunca o próprio). O registo recusa → nada muda.
+  const { error } = await adm.rpc("decidir_documento", {
+    p_autor: user.id,
+    p_qual: qualId,
+    p_aprovado: aprovado,
+    p_motivo: aprovado ? null : motivoLimpo,
+  });
+  if (error) {
+    if (error.code === "P0002") return { ok: false, error: "Documento não encontrado na fila (ou sem permissão)." };
+    return { ok: false, error: erroBancoPT(error) };
+  }
+  const qual = { owner_id: alvo.owner_id as string };
   // Documento aprovado/recusado muda o que o público pode ver do anúncio (F9).
   revalidarAnuncio(alvo.property_id as string | null, revalidatePath);
   // Prompt 36, item 3b: "na fila agora" e o selo da barra lateral do admin (o cliente também chama router.refresh).

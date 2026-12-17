@@ -33,7 +33,9 @@ test.describe("T206 — E-mails do modelo único a 390 px", () => {
           await page.setContent(html, { waitUntil: "domcontentloaded" });
 
           await expect(page.getByRole("link", { name: tpl.cta, exact: true })).toBeVisible();
-          await expect(page.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
+          // Asserção alterada (Pista 3, diagnóstico do laboratório, 17/12): a moldura nova do E1416 (fatia 2, b9e44eb20,
+          // fundida pelo #4715) tirou a barra do topo com o "Entrar", de propósito (trava E1416-b5). O e-mail não tem "Entrar".
+          await expect(page.getByRole("link", { name: "Entrar", exact: true })).toHaveCount(0);
           await expect(page.getByRole("link", { name: "Central de Ajuda" })).toBeVisible();
           await expect(page.getByText("Plataforma em fase de testes. Lançamento oficial em 2027.")).toBeVisible();
           await expect(page.locator("h1")).toContainText(tpl.subject);

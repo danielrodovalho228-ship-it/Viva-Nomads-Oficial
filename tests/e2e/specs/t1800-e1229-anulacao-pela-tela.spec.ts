@@ -170,6 +170,10 @@ test.describe("T1800 — E1229: a anulação de registros pela tela, do dono à 
     expect((await adm().from("profiles").select("role").eq("id", ev[1].autor_id).single()).data?.role, "quem anulou é da equipe").toBe("admin");
     expect(ev[1].dados).toMatchObject({ caminho: "central", pagamento_id: ids.confirmado, motivo: MOTIVO_CENTRAL });
     expect(String(ev[1].dados.chamado ?? "")).not.toBe("");
+    // Central, fatia 2a: a decisão resolve o chamado pela função resolver_atendimento (0411): o registo de acções tem a linha.
+    await expect.poll(async () => (await adm().from("chamados").select("status").eq("id", ids.chamado!).single()).data?.status, { timeout: 20_000 }).toBe("resolvido");
+    const { data: reg } = await adm().from("registo_acoes_equipe").select("acao, alvo_tipo").eq("alvo_id", ids.chamado!);
+    expect(reg, "o atendimento resolvido entra no registo").toEqual([{ acao: "atendimento_resolvido", alvo_tipo: "atendimento" }]);
     // Outra vez: a ação recusa (já anulado) — nenhuma 2.ª anulação.
     await p.reload({ waitUntil: "domcontentloaded" });
     await p.getByTestId("central-anular-motivo").fill(MOTIVO_CENTRAL);

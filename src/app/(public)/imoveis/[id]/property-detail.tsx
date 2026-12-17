@@ -65,7 +65,7 @@ import { FAIXA_TESTE, FAIXA_TESTE_VISITANTE, modoAnuncioTeste } from "@/lib/data
 const ID_FAIXA_TESTE = "faixa-anuncio-teste";
 import { barraFixaImovel } from "@/lib/barra-fixa-imovel";
 import { calcularTotalMensal, estadiaDoImovelEmDias } from "@/lib/precos";
-import { linhasDoTotalDaProposta, totalDaPagina } from "@/lib/cartao-modelo";
+import { linhasDoTotalDaProposta, valorETotalDoAnuncio } from "@/lib/cartao-modelo";
 import { abaixoDaEstadiaMinima, estadiaMinimaDias } from "@/lib/availability";
 import { quartosTexto, banheirosTexto } from "@/lib/anuncio/plural";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -88,6 +88,7 @@ import { AvailabilityCalendar } from "@/components/property/availability-calenda
 import { CaminhoReserva } from "@/components/property/caminho-reserva";
 import { PrivacidadeAcesso } from "@/components/property/privacidade-acesso";
 import { OwnerCard } from "@/components/property/owner-card";
+import type { FatosDosSelos } from "@/lib/perfil/selos-explicados";
 import { DenunciarAnuncio } from "@/components/anuncio/denunciar-anuncio";
 import type { PerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { Reviews } from "@/components/property/reviews";
@@ -117,6 +118,7 @@ export function PropertyDetail({
   similar,
   tituloOutros = "Imóveis parecidos",
   proprietario = null,
+  documentoImovel = null,
   exibicao59 = null,
   estrutura = null,
   donoTeste = false,
@@ -129,6 +131,8 @@ export function PropertyDetail({
   /** E786: o dono é conta de teste (lido no servidor) — o anúncio é de teste mesmo sem a marca no título. */
   donoTeste?: boolean;
   proprietario?: PerfilProprietario | null;
+  /** E1499: o documento vigente aprovado deste imóvel (o selo "Documento do imóvel conferido" do cartão do proprietário). */
+  documentoImovel?: FatosDosSelos["documentoImovel"];
   /** Prompt 59-A: padrão mínimo confirmado e taxa de manutenção no prazo (anúncio de exemplo: null). */
   exibicao59?: Exibicao59 | null;
   /** E225-A: a estrutura informada pelo proprietário (só de anúncio ativo; exemplo: null). */
@@ -904,7 +908,7 @@ export function PropertyDetail({
         key={property.id}
         haReal={haReal}
         // Superfície 4 (H16, decisão do Gerente de 07/12): a barra fica só com o preço e o botão — a data mora no cartão do preço.
-        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: totalDaPagina(property, meses, estadiaSelecao?.dias ?? null).texto, exemplo, candidatouSe })}
+        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: valorETotalDoAnuncio(property, meses, estadiaSelecao?.dias ?? null).valor.texto, exemplo, candidatouSe })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
         bloqueioMotivoId={ID_FAIXA_TESTE}
@@ -1088,6 +1092,7 @@ export function PropertyDetail({
             <OwnerCard
               property={property}
               proprietario={proprietario}
+              documentoImovel={documentoImovel}
               taxaManutencao={exibicao59?.taxaManutencao ?? null}
               onMensagem={
                 exemplo

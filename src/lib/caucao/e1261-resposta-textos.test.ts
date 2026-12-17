@@ -22,7 +22,7 @@ test("a tela da resposta (10.1 e 10.3)", () => {
   assert.deepEqual(c("BOTOES_DA_RESPOSTA"), ["Aceito este desconto", "Contesto este desconto"]);
   assert.equal(c("ROTULO_DO_MOTIVO"), "Por que você contesta este desconto? Isso vai para o proprietário e fica no dossiê.");
   assert.equal(c("MSG_MOTIVO_DA_CONTESTACAO"), "Escreva o motivo da contestação (pelo menos 5 letras): ele vai para o proprietário e fica no dossiê.");
-  assert.equal(f<{ aceitos: number; contestados: number }>("textoBotaoEnviarRespostas")({ aceitos: 2, contestados: 1 }), "Enviar as respostas (2 aceito(s), 1 contestado(s))");
+  assert.equal(f<{ aceitos: number; contestados: number }>("textoBotaoEnviarRespostas")({ aceitos: 2, contestados: 1 }), "Enviar as respostas (2 aceitos, 1 contestado)"); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
   assert.equal(c("TEXTO_RESPOSTAS_ENVIADAS"), "Respostas enviadas. O proprietário foi avisado.");
 });
 
@@ -55,9 +55,9 @@ test("os avisos 6, 7, 8, 15 e 16 (10.4 e 10.8): os assuntos e os textos", () => 
   });
   assert.equal(f<{ contestarAte: Date }>("textoLembreteResposta")({ contestarAte: new Date("2026-11-14T15:00:00.000Z") }), "Faltam menos de 24 horas para você responder aos descontos da caução. Depois de 14/11 12:00, os itens sem resposta valem como aceitos.");
   const sete = f<{ aceitos: number; contestados: number; contestado: number; indiscutivel: number }>("textoRespostasDoMorador");
-  assert.equal(sete({ aceitos: 2, contestados: 0, contestado: 0, indiscutivel: 500 }), "O morador aceitou 2 e contestou 0 desconto(s).");
-  assert.equal(sete({ aceitos: 1, contestados: 1, contestado: 200, indiscutivel: 500 }), "O morador aceitou 1 e contestou 1 desconto(s). Os contestados somam R$ 200,00; a parte que ninguém discute, R$ 500,00, está liberada.");
-  assert.equal(sete({ aceitos: 0, contestados: 1, contestado: 3200, indiscutivel: 0 }), "O morador aceitou 0 e contestou 1 desconto(s).", "a parte indiscutível só quando passa de zero (PRONTIDAO-E1261-PR2-v6, 3.8)");
+  assert.equal(sete({ aceitos: 2, contestados: 0, contestado: 0, indiscutivel: 500 }), "O morador aceitou 2 e contestou 0 descontos."); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
+  assert.equal(sete({ aceitos: 1, contestados: 1, contestado: 200, indiscutivel: 500 }), "O morador aceitou 1 e contestou 1 desconto. Os contestados somam R$ 200,00; a parte que ninguém discute, R$ 500,00, está liberada.");
+  assert.equal(sete({ aceitos: 0, contestados: 1, contestado: 3200, indiscutivel: 0 }), "O morador aceitou 0 e contestou 1 desconto.", "a parte indiscutível só quando passa de zero (PRONTIDAO-E1261-PR2-v6, 3.8)");
   assert.equal(f<{ devolver: number; devolverAte: string }>("textoDescontosValendo")({ devolver: 2900, devolverAte: "2026-12-06" }), "O prazo de resposta terminou: os descontos valem. A devolução é de R$ 2.900,00, até 06/12/2026.");
   assert.equal(f<{ valor: number; tipo: string; comodo: string; pleiteado: number }>("textoDescontoRetirado")({ valor: 300, tipo: "Dano", comodo: "Sala", pleiteado: 150 }), "O proprietário retirou o desconto de R$ 300,00 (Dano, Sala). Os descontos que restam somam R$ 150,00.");
   assert.equal(f<{ caucao: number; devolverAte: string }>("textoLiberacaoRetirados")({ caucao: 3200, devolverAte: "2026-12-06" }), "O proprietário retirou todos os descontos: a caução de R$ 3.200,00 está liberada por inteiro e deve ser devolvida até 06/12/2026.");

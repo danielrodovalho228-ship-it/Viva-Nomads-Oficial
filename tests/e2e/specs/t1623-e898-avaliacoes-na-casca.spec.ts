@@ -43,7 +43,8 @@ test.describe("T1623 — E898: Avaliações na casca da Conta", () => {
     const larguraAvaliacoes = await p.locator("[data-conta-casca] > div.min-w-0").evaluate((e) => Math.round(e.getBoundingClientRect().width));
     await p.screenshot({ path: `${SAIDA}/t1623-avaliacoes-1280.png`, fullPage: true });
     await p.goto("/dashboard/conta/dados", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("conta-h1")).toHaveText("Meus dados", { timeout: 30_000 });
+    // Asserção alterada (CC-4b, seguimento da casca da Conta, coordenador 16/12): o título de Dados é "Dados", lido de secoes.ts (antes "Meus dados", escrito na página). Mesma igualdade exata.
+    await expect(p.getByTestId("conta-h1")).toHaveText("Dados", { timeout: 30_000 });
     const larguraDados = await p.locator("[data-conta-casca] > div.min-w-0").evaluate((e) => Math.round(e.getBoundingClientRect().width));
     expect(Math.abs(larguraAvaliacoes - larguraDados)).toBeLessThanOrEqual(2);
     // De volta a Avaliações: a casca continua sem menu lateral, e o menu único aberto não marca item nenhum (não a tem).
