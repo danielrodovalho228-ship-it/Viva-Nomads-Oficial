@@ -2810,3 +2810,19 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - A Dúvida "o e-mail não é guardado" é decisão do coordenador.
 - NÃO PROVADO: a prévia do editor ao vivo a 390 e a 1280, e o T355.
 - Comentário 7821156358, chamando a Code 4.
+
+## #4855 — mordida na cabeça a84467c13 (§28 desempenho do morador, parte 1): DEFEITO LO-1
+
+- Cabeça `a84467c1347b139459e109d25bc83e7740478d93`, conferida na fonte. O relay descrevia «a cura do e-mail», mas na cabeça está o §28. Mordi o que está lá, pelo escopo do comentário 7821242403.
+- CI:
+  - verify: 14212/14210/0.
+  - lab-crítico: 62 passed.
+  - E2E da prévia: 38 passed / 33 skipped.
+- Testes escopados: 66/66. Junção com a `main` `b0b6c7600`: sem conflitos, 66/66.
+- Mutantes:
+  - 14 mortos, entre eles todos os de segurança da memória do `getUser` e da CK6.
+  - Q13 sobrevive: o `parteDoLote` aceita o lote de outra conversa.
+  - Q14 sobrevive, mas já sobrevivia na `main`.
+- LO-1: a trava «nunca mostra o lote de outra conversa» não segura o `parteDoLote`. O `lote` não é limpo ao trocar de conversa, e só o t276 e o t2440 (fora do portão) pegariam o erro. A cura é um teste unitário do `parteDoLote`.
+- NÃO PROVADO: o t276, t2440, t226 e t315 ao vivo; a medida antes e depois; o `cookies()` ser um objeto por pedido nas ações.
+- Comentário 7821699550, chamando a Code 2 continuação.
