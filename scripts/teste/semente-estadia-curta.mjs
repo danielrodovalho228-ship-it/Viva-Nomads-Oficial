@@ -17,14 +17,15 @@
   O que NUNCA escreve (nascem das portas do produto no exercício): a vistoria de saída, o pedido de encerramento, o ENC,
   encerrado_em_acerto, concluido_em, chaves_entregues_em, o pedido de limpeza, o parecer/acerto e a devolução da caução.
 
-  Cercas: só o banco de TESTE_SUPABASE_URL (a trava da semente: nunca o de produção); só as contas is_teste
-  proprietario2 (owner) e inquilino1 (tenant); idempotente (com o imóvel marcado, nada escreve). Desfazer:
+  Cercas: só o banco de TESTE_SUPABASE_URL (a trava da semente: nunca o de produção); só as contas de teste (is_teste,
+  ou registadas em excecoes-de-dominio.json) proprietario2 (owner) e inquilino1 (morador); idempotente (com o imóvel marcado, nada escreve). Desfazer:
   scripts/teste/limpar-estadia-curta.mjs (apaga só o que tem a marca).
 
   Uso (o workflow semear-teste.yml, com semente_estadia_curta = true):
     TESTE_SUPABASE_URL=… TESTE_SUPABASE_SERVICE_ROLE_KEY=… TESTE_SENHA=… PRODUCAO_SUPABASE_HOST=… \
     node scripts/teste/semente-estadia-curta.mjs
 */
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PROPRIETARIO2, travaDaSemente } from "./elenco.mjs";
 import { blocosEmDias, taxaSobreDias } from "../../src/lib/estadia-em-dias.ts";
@@ -32,6 +33,10 @@ import { blocosEmDias, taxaSobreDias } from "../../src/lib/estadia-em-dias.ts";
 export const MARCA = "[semente] estadia curta 17/12";
 export const DONO = PROPRIETARIO2;
 export const MORADOR = "inquilino1@vivanomads.com.br";
+/** As contas de teste registadas fora do domínio de testes (scripts/teste/excecoes-de-dominio.json): a inquilino1 é
+ *  "conta de teste provada do elenco" (ORDEM-DUET-2273), mas no banco de teste não tem is_teste (corrida 50051309345). */
+export const CONTAS_REGISTADAS = JSON.parse(readFileSync(new URL("./excecoes-de-dominio.json", import.meta.url), "utf8")).map((c) => c.email);
+const deTeste = (c) => c.is_teste === true || CONTAS_REGISTADAS.includes(c.email);
 const DIAS = 31;
 const ALUGUEL = 3200;
 const TAXA = 0.08; // Essencial (config/planos), como o contrato do laboratório (personas.criarContrato)
@@ -59,7 +64,8 @@ export function travaDaSementeCurta(env) {
 export function planoDaSemente({ dono, morador, marcados }) {
   if (!dono) return { acao: "erro", motivo: `a conta ${DONO} (proprietario2) não existe no banco de teste` };
   if (!morador) return { acao: "erro", motivo: `a conta ${MORADOR} (inquilino1) não existe no banco de teste` };
-  if (dono.is_teste !== true || morador.is_teste !== true) return { acao: "erro", motivo: "as duas contas têm de ser de teste (is_teste)" };
+  for (const c of [dono, morador])
+    if (!deTeste(c)) return { acao: "erro", motivo: `a conta ${c.email} não é de teste (is_teste = ${c.is_teste}, fora de excecoes-de-dominio.json)` };
   if (dono.role !== "owner") return { acao: "erro", motivo: "o proprietario2 não é de proprietário" };
   if (morador.role === "owner" || morador.role === "admin") return { acao: "erro", motivo: "a inquilino1 não é de morador" };
   if ((marcados ?? []).length > 1) return { acao: "erro", motivo: "mais de um imóvel com a marca: limpe antes de semear" };

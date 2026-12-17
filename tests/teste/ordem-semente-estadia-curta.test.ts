@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DONO, MARCA, MORADOR, datasDaEstadia, garantirEstadiaCurta, linhasDaEstadia, planoDaSemente, travaDaSementeCurta } from "../../scripts/teste/semente-estadia-curta.mjs";
+import { CONTAS_REGISTADAS, DONO, MARCA, MORADOR, datasDaEstadia, garantirEstadiaCurta, linhasDaEstadia, planoDaSemente, travaDaSementeCurta } from "../../scripts/teste/semente-estadia-curta.mjs";
 import { TABELAS_SEM_CASCATA, alvoDaLimpeza, limparEstadiaCurta } from "../../scripts/teste/limpar-estadia-curta.mjs";
 
 const ENV_OK = {
@@ -45,8 +45,14 @@ test("P1 plano: as duas contas de teste certas e nada semeado → criar; já sem
 test("P2 recusas: conta em falta, conta que não é de teste, papel trocado, mais de um imóvel marcado", () => {
   assert.match(String(planoDaSemente({ dono: null, morador, marcados: [] }).motivo), /proprietario2/);
   assert.match(String(planoDaSemente({ dono, morador: null, marcados: [] }).motivo), /inquilino1/);
-  assert.match(String(planoDaSemente({ dono: { ...dono, is_teste: false }, morador, marcados: [] }).motivo), /teste/);
-  assert.match(String(planoDaSemente({ dono, morador: { ...morador, is_teste: null }, marcados: [] }).motivo), /teste/);
+  // De teste = is_teste, ou registada em excecoes-de-dominio.json (a inquilino1 do banco de teste não tem is_teste:
+  // a corrida 50051309345 recusou por isso, sem escrever nada). Uma conta fora das duas: recusa, com o email e o valor.
+  const estranha = { id: "x-1", email: "alguem@exemplo.com", role: "tenant", is_teste: null };
+  assert.match(String(planoDaSemente({ dono: { ...dono, email: "outro@exemplo.com", is_teste: false }, morador, marcados: [] }).motivo), /outro@exemplo\.com não é de teste \(is_teste = false/);
+  assert.match(String(planoDaSemente({ dono, morador: estranha, marcados: [] }).motivo), /alguem@exemplo\.com não é de teste/);
+  assert.ok(CONTAS_REGISTADAS.includes(MORADOR) && CONTAS_REGISTADAS.includes(DONO));
+  assert.deepEqual(planoDaSemente({ dono, morador: { ...morador, is_teste: null }, marcados: [] }), { acao: "criar" });
+  assert.deepEqual(planoDaSemente({ dono, morador: { ...estranha, is_teste: true }, marcados: [] }), { acao: "criar" });
   assert.match(String(planoDaSemente({ dono: { ...dono, role: "tenant" }, morador, marcados: [] }).motivo), /proprietário/);
   assert.equal(planoDaSemente({ dono, morador, marcados: [{ id: "a" }, { id: "b" }] }).acao, "erro");
 });
