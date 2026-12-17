@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pilulaMapaAVista } from "../fixtures/pilula-mapa";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -48,6 +49,9 @@ async function abrirMapa(page: Page, largura: number) {
   await page.goto(`/buscar?local=${encodeURIComponent(CIDADE)}`, { waitUntil: "networkidle" });
   await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
   if (largura < 1024) {
+    // Asserção alterada (Grupo C do laboratório, E1405, 17/12): a pílula do mapa some enquanto cruza o primeiro cartão
+    // (decisão do Daniel, 11/12); rola-se até ela voltar, como a pessoa faria, e só então se toca nela.
+    await pilulaMapaAVista(page);
     const botao = page.getByRole("button", { name: /mapa/i }).first();
     if (await botao.isVisible().catch(() => false)) await botao.click();
   }

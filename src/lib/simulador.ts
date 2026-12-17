@@ -8,6 +8,7 @@
  * Regra de ouro: os números são ESTIMATIVA ILUSTRATIVA — não é promessa de
  * rentabilidade. A plataforma nunca movimenta o aluguel.
  */
+import { plural } from "./plural.ts";
 import type { PlanoId } from "@/config/planos";
 
 /** Descrição mínima de um plano para o comparador (injetada pela tela). */
@@ -227,7 +228,7 @@ export function recomendarPlano(
   const meses = Math.min(12, Math.max(0, e.mesesOcupados));
   const contratos = contratosPorAno(meses, e.prazoMedioMeses);
   const nCon = Math.round(contratos * 10) / 10;
-  const motivo = `Com ~${nCon} contrato(s)/ano no valor informado, o ${melhor.nome} deixa mais no seu bolso.`;
+  const motivo = `Com ~${nCon} ${plural(nCon, "contrato", "contratos")}/ano no valor informado, o ${melhor.nome} deixa mais no seu bolso.`;
   return { planoId: melhor.planoId, nome: melhor.nome, motivo };
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { duracaoDoBloco, rotuloPagamentoBloco } from "@/lib/pagamento-bloco";
 import { ROTULO_CONTAS, ROTULO_LIMPEZA, emAbertoNoBloco, encargosDosComponentes, somarComponentes, textoComponentes, type ComponentesBloco } from "@/lib/pagamento-componentes";
 import { estadoCaucao } from "@/lib/caucao-estado";
@@ -310,7 +311,7 @@ function ContratoCard({
               {contrato.blocos.length === 1 ? "bloco" : "blocos"}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Users className="h-3.5 w-3.5" /> {contrato.qtdOcupantes} ocupante(s)
+              <Users className="h-3.5 w-3.5" /> {contrato.qtdOcupantes} {plural(contrato.qtdOcupantes, "ocupante", "ocupantes")}
             </span>
             {contrato.blocos[0] && (
               <span className="inline-flex items-center gap-1" data-testid="contrato-inicio">

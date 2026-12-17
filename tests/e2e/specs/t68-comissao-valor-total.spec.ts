@@ -25,7 +25,12 @@ test.describe("T68 — Comissão sobre o valor total: páginas públicas", () =>
     for (const rota of [...comPrecos("/precos"), "/termos", "/para-proprietarios", "/"]) {
       await page.goto(rota, { waitUntil: "networkidle" });
       const texto = await page.locator("main").innerText();
-      expect(texto, rota).toMatch(/valor total (do|de cada) contrato/i);
+      // Asserção alterada (Grupo C do laboratório, 17/12): a base da taxa foi trancada pelo Gerente (prova das 18h, 14/12;
+      // guarda home-vistoria-taxa-guardas) como "o valor mensal × os meses do período" (BASE_DA_TAXA_TEXTO), e a guarda da
+      // taxa (6833d1666) passou a apanhar "valor total de cada contrato" fora dos Termos. A /precos, a /para-proprietarios
+      // e a home dizem a base trancada; os Termos (texto legal, sem decisão nova) seguem com "valor total de cada contrato".
+      if (rota === "/termos") expect(texto, rota).toMatch(/valor total (do|de cada) contrato/i);
+      else expect(texto, rota).toMatch(/valor mensal × os meses do período/i);
       expect(texto, rota).not.toMatch(/(comissão|taxa)[^.]{0,60}(primeiro (mês|aluguel)|1º (mês|aluguel)|de um aluguel)/i);
     }
   });

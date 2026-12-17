@@ -21,7 +21,8 @@ const DESTINOS = [
   { href: HREF_TAXAS_E_PAGAMENTOS, titulo: TITULO_TAXAS_E_PAGAMENTOS, nome: "Taxas e pagamentos" },
   { href: HREF_DOCUMENTOS_E_VERIFICACAO, titulo: TITULO_DOCUMENTOS_E_VERIFICACAO, nome: "Documentos e verificação" },
   { href: HREF_DADOS_FISCAIS, titulo: TITULO_DADOS_FISCAIS, nome: "Dados fiscais" },
-  { href: HREF_MINHAS_VERIFICACOES, titulo: TITULO_MINHAS_VERIFICACOES, nome: "As minhas verificações" },
+  // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
+  { href: HREF_MINHAS_VERIFICACOES, titulo: TITULO_MINHAS_VERIFICACOES, nome: "Minhas verificações" },
 ] as const;
 
 test("ND-1: a barra do celular dá a cada destino o nome da fonte dele", () => {

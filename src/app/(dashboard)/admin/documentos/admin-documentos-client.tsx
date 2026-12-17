@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { avisarFilaDocumentosMudou } from "@/lib/admin/fila-evento";
@@ -323,7 +324,7 @@ function DocCard({ doc, onDone, soLeitura = false }: { doc: DocumentoPendente; o
         <p className="mt-3 flex items-start gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm text-red-700">
           <AlertTriangle className="mt-1 h-4 w-4 shrink-0" />
           <span>
-            <strong>Arquivo idêntico já enviado por {doc.duplicado} outra(s) conta(s).</strong>{" "}
+            <strong>Arquivo idêntico já enviado por {doc.duplicado} {plural(doc.duplicado, "outra conta", "outras contas")}.</strong>{" "}
             Confira se não é reuso indevido de documento antes de aprovar.
           </span>
         </p>

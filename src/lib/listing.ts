@@ -11,7 +11,7 @@ export const MIN_PHOTOS = 8;
 /** Ambientes sugeridos (guia, não obrigatórios individualmente). */
 export const SUGGESTED_ROOMS = [
   "Sala / estar",
-  "Quarto(s)",
+  "Quartos",
   "Cozinha",
   "Banheiro",
   "Home office / trabalho",

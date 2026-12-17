@@ -1,7 +1,7 @@
 import { FormulaDoTotal } from "@/components/property/formula-total";
 import type { Property } from "@/lib/types";
 import { calcularTotalMensal, precoDoImovel } from "@/lib/precos";
-import { limpezasUnicasDoAnuncio, totalDaPagina } from "@/lib/cartao-modelo";
+import { limpezasUnicasDoAnuncio, valorETotalDoAnuncio } from "@/lib/cartao-modelo";
 import { rotuloPreco } from "@/lib/cartao-preco";
 import { composicaoDoMes } from "@/lib/cartao-estadia";
 
@@ -11,6 +11,8 @@ import { composicaoDoMes } from "@/lib/cartao-estadia";
  * (etapa-revisar): o mesmo anúncio dá o mesmo total e as mesmas linhas nas duas telas.
  * O total vem de totalDaPagina (= o cartão da busca): sem datas, mensal × N meses; com datas, "Total por N dias" pela
  * mesma função. As limpezas únicas nunca entram no total.
+ * A20 (16/12): o valor da página passa a "Valor por N meses/dias" e, logo por baixo, "Total da estadia, com as limpezas"
+ * (valorETotalDoAnuncio): "Total" só num valor com todos os custos obrigatórios da estadia.
  */
 export function CaixaDoTotal({
   property,
@@ -29,7 +31,7 @@ export function CaixaDoTotal({
   const preco = rotuloPreco({ mensal: mes.total, meses });
   // Sem valor mensal não há total (E139); abaixo do mínimo, só o aviso (E725).
   const temTotal = estadiaMinimaAviso == null && precoDoImovel(property, Math.max(1, meses)).totalContrato != null;
-  const total = temTotal ? totalDaPagina(property, meses, dias) : null;
+  const total = temTotal ? valorETotalDoAnuncio(property, meses, dias) : null;
   const limpezas = total ? limpezasUnicasDoAnuncio(property) : null;
   return (
     <>
@@ -43,10 +45,15 @@ export function CaixaDoTotal({
           <span className="text-sm text-muted">
             {" "}
             <span aria-hidden>· </span>
-            <span data-testid="cartao-lateral-estadia">{total.texto}</span>
+            <span data-testid="cartao-lateral-estadia">{total.valor.texto}</span>
           </span>
         )}
       </p>
+      {total && (
+        <p className="text-sm font-semibold text-ink tabular-nums" data-testid="cartao-lateral-estadia-total">
+          {total.total.texto}
+        </p>
+      )}
       {/* E899: a composição do mês fica perto do preço, pela MESMA função (composicaoDoMes). */}
       <p className="mt-1 text-xs text-muted tabular-nums" data-testid="cartao-lateral-mes-composicao">
         {composicaoDoMes(property)}

@@ -7,7 +7,7 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, no
    • item 2: o rodapé da tela 5 fala "das suas casas" só a quem as tem;
    • item 3: a tela 11 de quem não tem casa não traz "pedidos que combinam com o seu imóvel" nem "perguntas de
      interessados";
-   • item 4: na tela 12, o link para As minhas verificações aparece inteiro (sem reticências nem corte), a 390 e a 1280 px;
+   • item 4: na tela 12, o link para Minhas verificações aparece inteiro (sem reticências nem corte), a 390 e a 1280 px;
    • item 1: a tela 10 de quem não tem casa mostra a nota do morador, sem os recebimentos nem o "Cadastrar".
   Unitários: src/lib/verificacoes/minhas-verificacoes.test.ts (MV-10) e src/lib/conta/menu-tela-11.test.ts (NT-9).
 */
@@ -59,12 +59,13 @@ test.describe("T2504 — a Conta de quem não tem casa (prova ao vivo do Gerente
   });
 
   for (const largura of [390, 1280] as const) {
-    test(`item 4 — ${largura} px: na tela 12, o link para As minhas verificações aparece inteiro`, async ({ browser }) => {
+    test(`item 4 — ${largura} px: na tela 12, o link para Minhas verificações aparece inteiro`, async ({ browser }) => {
       const p = await entrar(browser, lia.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/conta/documentos-e-verificacao");
       const link = p.getByTestId("documentos-verificacoes");
-      await expect(link).toHaveText(/ficam em Minha moradia › As minhas verificações\.$/, { timeout: 20_000 });
+      // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
+      await expect(link).toHaveText(/ficam em Minha moradia › Minhas verificações\.$/, { timeout: 20_000 });
       await expect(link).toBeVisible();
       // Inteiro: sem reticências, sem linha única forçada, e nenhum pedaço do texto fora do cartão.
       const medida = await link.evaluate((el) => {

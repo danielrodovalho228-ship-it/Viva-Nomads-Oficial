@@ -27,17 +27,23 @@ test("E907: o texto traz o caminho na conta, a confirmação, o bloqueio com pen
   assert.match(r, new RegExp(`escreva ${PALAVRA_CONFIRMACAO} e o código novo`));
   assert.match(r, /contrato, caução, pagamento, encerramento ou chamado em aberto[^.]*bloqueada até o encerramento/);
   assert.match(r, /na hora da confirmação/);
-  assert.match(r, /em até 30 dias/);
-  assert.match(r, new RegExp(`prazo exigido por lei: ${PRAZOS.anosDepoisDoContrato} anos`));
-  assert.match(r, /CPF ou CNPJ ficam guardados/);
+  // Asserção alterada (A24, linha da Code 2, 16/12): os backups de produção guardam 90 dias; a frase diz o prazo real.
+  assert.match(r, /em até 90 dias/);
+  // Asserção alterada (A24, decisão do coordenador, 16/12): os anos são o prazo provisório da Viva (V6), não "o prazo
+  // exigido por lei". A frase diz "durante o prazo legal" e, à parte, quanto guardamos hoje, com o número da constante.
+  assert.match(r, new RegExp(`durante o prazo legal\\. Hoje, guardamos esses dados por ${PRAZOS.anosDepoisDoContrato} anos`));
+  // Asserção alterada (A24, 16/12): o que fica guardado é a lista da constante única (GUARDADO_POR_LEI).
+  assert.match(r, /o CPF ou CNPJ ligados a eles\) fica guardado/);
   assert.doesNotMatch(r, /link de confirmação|sem entrar: na página/i);
 });
 
-test("E907: os fatos batem com a página (a /excluir-conta leva ao painel; a página pública lê as mesmas listas e prazos)", () => {
+test("E907: os fatos batem com a página (a /excluir-conta é pública e lê as mesmas listas e prazos)", () => {
   const antiga = readFileSync(new URL("../../app/(public)/excluir-conta/page.tsx", import.meta.url), "utf8");
-  // ORDEM-DUET-1997 (decisão 2, asserção alterada): o destino é a página do painel, não a pública.
-  assert.match(antiga, /redirect\("\/dashboard\/conta\/apagar"\)/);
-  const pagina = readFileSync(new URL("../../app/(public)/privacidade/apagar-conta/page.tsx", import.meta.url), "utf8");
+  // Asserção alterada (A22, 16/12): /excluir-conta deixa de redirecionar ao painel e mostra a explicação pública (a mesma
+  // de /privacidade/apagar-conta), cumprindo o que esta resposta promete.
+  assert.doesNotMatch(antiga, /redirect\(/);
+  assert.match(antiga, /<ExplicacaoApagarConta\b/);
+  const pagina = readFileSync(new URL("../../components/account/explicacao-apagar-conta.tsx", import.meta.url), "utf8");
   for (const fato of ["LISTAS.apaga", "LISTAS.guardado", "PRAZOS.anosDepoisDoContrato", "pelo prazo da lei"]) {
     assert.ok(pagina.includes(fato), `a página usa "${fato}"`);
   }

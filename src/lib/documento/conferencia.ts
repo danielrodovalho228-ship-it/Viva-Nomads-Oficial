@@ -10,6 +10,7 @@
                     admin, já com o checklist pré-marcado e prazo de 48 h.
   Jurídico: conferimos o DOCUMENTO, não atestamos propriedade (selo "Documentação conferida").
 */
+import { plural } from "../plural.ts";
 import { CHECKLIST_CONFERENCIA, MOTIVOS_RECUSA, type ChecklistKey, type MotivoRecusa } from "../moderacao-doc.ts";
 import { nomesConferem } from "../moderacao/pre-conferencia.ts";
 import { DOC_MIN_BYTES } from "../upload-limits.ts";
@@ -285,7 +286,7 @@ export function lidoParaAdmin(v: Record<string, unknown>) {
     endereco: v.enderecoConfere === true ? "endereço confere" : "endereço diferente",
     data: v.legivel === true && v.completo === true ? "legível e completo" : "ilegível ou incompleto",
     cpf: null,
-    sinais: typeof v.sinaisDeEdicao === "number" && v.sinaisDeEdicao > 0 ? [`${v.sinaisDeEdicao} sinal(is) de edição`] : [],
+    sinais: typeof v.sinaisDeEdicao === "number" && v.sinaisDeEdicao > 0 ? [`${v.sinaisDeEdicao} ${plural(v.sinaisDeEdicao, "sinal", "sinais")} de edição`] : [],
   };
 }
 

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FileCheck2 } from "lucide-react";
@@ -131,7 +132,7 @@ export default async function AdminContratoPage({ params }: { params: Promise<{ 
           )}
           <p className="mt-3 text-sm text-ink" data-testid="admin-contrato-totais">
             Confirmados: <strong>{fmtReais(c.totais.confirmado)}</strong> · Aguardando: <strong>{fmtReais(c.totais.aguardando)}</strong>
-            {c.totais.anulados > 0 && <span className="text-muted"> · {c.totais.anulados} anulado(s), fora dos totais</span>}
+            {c.totais.anulados > 0 && <span className="text-muted"> · {c.totais.anulados} {plural(c.totais.anulados, "anulado", "anulados")}, fora dos totais</span>}
           </p>
           <p className="mt-2 text-xs text-muted" data-testid="admin-contrato-taxa">
             Taxa de serviço: {c.taxa}

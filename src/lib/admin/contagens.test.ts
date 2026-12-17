@@ -19,7 +19,7 @@ test("sem denominador é '—' (E128: 'chamados por 100 contratos' com 0 contrat
   assert.equal(razaoOuTraco(1, 4, (x) => `${x * 100}%`), "25%");
   assert.equal(baseDoFunil("percentual", { de: 8, total: 0 }), "Base: —.");
   assert.equal(baseDoFunil("percentual", { de: 3, total: 10 }), "3 de 10.");
-  assert.equal(baseDoFunil("horas", { de: 0, total: 4 }), "4 tempo(s).");
+  assert.equal(baseDoFunil("horas", { de: 0, total: 4 }), "4 tempos."); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
 });
 
 test("'Precisa da sua atenção': os 5 primeiros, sem duplicata", () => {

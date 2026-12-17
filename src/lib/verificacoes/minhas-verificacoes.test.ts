@@ -14,7 +14,7 @@ import {
 } from "./minhas-verificacoes.ts";
 
 /*
-  Menu, tela 5 (mockup menu-destinos-celular.html, ramo mockups): Ferramentas do morador › As minhas verificações. O
+  Menu, tela 5 (mockup menu-destinos-celular.html, ramo mockups): Ferramentas do morador › Minhas verificações. O
   estado da identidade (fonte única estadoIdentidadeDe), do telefone e do e-mail (situacaoDoInquilino + telefoneConfirmado,
   com a chave SMS_ATIVO), a validade da identidade (CAF_VALIDADE_MESES), o "Para que serve" e "Ver a minha conta".
   Roda: node --test --experimental-strip-types src/lib/verificacoes/minhas-verificacoes.test.ts
@@ -83,7 +83,8 @@ test("MV-5: Para que serve diz o que é verdade hoje (o selo e o pedido de morad
 
 test("MV-6: o menu leva à tela própria; a página lê pelas fontes únicas e tem o frame do menu", () => {
   assert.equal(HREF_MINHAS_VERIFICACOES, "/dashboard/verificacoes");
-  assert.equal(TITULO_MINHAS_VERIFICACOES, "As minhas verificações");
+  // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
+  assert.equal(TITULO_MINHAS_VERIFICACOES, "Minhas verificações");
   const menu = ler("src/lib/menu-unico/menu-unico.ts");
   assert.match(menu, /verificacoes: HREF_MINHAS_VERIFICACOES, \/\/ 5/);
   const p = ler("src/app/(dashboard)/dashboard/verificacoes/page.tsx");

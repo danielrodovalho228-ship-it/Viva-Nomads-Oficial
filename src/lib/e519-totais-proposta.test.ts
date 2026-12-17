@@ -41,5 +41,6 @@ test("a tela: o diálogo passa a estadiaDoImovel (a mesma do painel) e mostra a 
   // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o painel (caixa do total) usa totalDaPagina, a mesma função do cartão,
   // também com 1 mês e com datas; o diálogo da proposta segue com a estadiaDoImovelEmDias (acima).
   const card = readFileSync("src/components/property/caixa-do-total.tsx", "utf8");
-  assert.match(card, /totalDaPagina\(property, meses, dias\)/);
+  // Asserção alterada (A20, 16/12): a caixa lê valorETotalDoAnuncio (que usa totalDaPagina por dentro) para o "Valor por …" e o "Total da estadia, com as limpezas".
+  assert.match(card, /valorETotalDoAnuncio\(property, meses, dias\)/);
 });

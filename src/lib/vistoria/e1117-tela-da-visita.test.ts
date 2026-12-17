@@ -65,7 +65,7 @@ test("E1117 perna 2: enviada a foto, a página desta avaliação é refeita (con
   // Só quando a foto ficou registrada, e no caminho DESTA avaliação (a tela que a pessoa está a ver).
   assert.match(enviar, /if \(res\.ok\) revalidatePath\(`\$\{ROTA_AVALIADOR\}\/\$\{c\.p\.id\}`\);\s*return res;/);
   // A contagem, o roteiro e as faltas saem todos da mesma leitura de fotos da página (uma leitura nova refaz os três).
-  assert.match(TELA, /data-testid="avaliacao-fotos-contagem">\{fotosLista\.length\} foto\(s\) enviada\(s\)\./);
+  assert.match(TELA, /data-testid="avaliacao-fotos-contagem">\{fotosLista\.length\} \{plural\(fotosLista\.length, "foto enviada", "fotos enviadas"\)\}\./); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
   assert.match(TELA, /const roteiro = roteiroDaVisita\(fotosLista\.map\(\(f\) => f\.comodo\)\);/);
   assert.match(TELA, /const faltasRoteiro = agendada \? faltasDoRoteiro\(roteiro\) : \[\];/);
 });

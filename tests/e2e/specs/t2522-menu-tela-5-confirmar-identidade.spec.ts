@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2522 — menu, tela 5 (Ferramentas do morador › As minhas verificações), a AÇÃO central, de ponta a ponta (Pista 3,
+  T2522 — menu, tela 5 (Ferramentas do morador › Minhas verificações), a AÇÃO central, de ponta a ponta (Pista 3,
   ordem do Gerente: cobertura automática das ações das telas novas da Conta): o caminho de CONFIRMAR muda o estado e a
   tela mostra o estado novo.
     1. Sem laudo: a identidade está "Por confirmar", com "Confirmar" na própria linha e sem validade.

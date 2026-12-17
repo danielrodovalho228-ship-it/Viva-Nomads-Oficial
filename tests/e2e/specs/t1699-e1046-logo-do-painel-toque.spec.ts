@@ -11,8 +11,11 @@ for (const papel of ["inquilino", "proprietario"] as const) {
     test.use({ storageState: authFile(papel), viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
     test("o logo do topo do painel tem 44 px e a área de toque real", async ({ page }) => {
-      await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-      const logo = page.locator("a[data-logo]:visible").first();
+      // Asserção alterada (E1427, Daniel 11/12, e SEQ-1, 16/12): a 390 a faixa do /dashboard não desenha o logo (sino ·
+      // nome da tela · foto · ≡); o logo do painel no celular vive nas telas com cabeça própria (a Conta e as telas do
+      // menu, lib/menu-unico/faixa-com-logo.ts). Mede-se lá, com a mesma regra: 44 px na âncora e área de toque 44×44.
+      await page.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
+      const logo = page.getByTestId("mu-faixa").locator("a[data-logo]:visible").first();
       await expect(logo).toBeVisible({ timeout: 30_000 });
       const caixa = await logo.boundingBox();
       expect(Math.round(caixa?.height ?? 0), "altura do retângulo da âncora do logo").toBeGreaterThanOrEqual(44);
