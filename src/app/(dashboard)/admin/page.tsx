@@ -12,6 +12,7 @@ import { haQuantoTempo } from "@/lib/admin/decisoes-admin";
 import { idadeHoras } from "@/lib/admin/central-pendencias";
 import { ButtonLink } from "@/components/ui/button";
 import { ResumoBackup } from "@/components/admin/resumo-backup";
+import { SecoesDaGestao } from "@/components/admin/secoes-da-gestao";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
 import { ENTRADAS_CENTRAL, RESUMO_DO_DIA, TEXTO_DIA, diaDeHoje, esperaDaFila, notaForaDoNumero, rotuloDoResumo, textoDoAlerta } from "@/lib/central/inicio-central";
 import { contagensDoDia, contasForaDoNumero, type ContagensDoDia } from "@/lib/central/inicio-servidor";
@@ -167,6 +168,9 @@ export default async function AdminPage() {
           )}
         </Panel>
       </div>
+
+      {/* Ordem 2397, item 3: abaixo do computador (sem barra lateral; no app sem o ☰), o caminho para cada seção. */}
+      <SecoesDaGestao />
 
       {espaco && (
         <Panel title="Interesse em espaço de trabalho" className="mt-6" data-testid="admin-espaco-trabalho">
