@@ -61,7 +61,9 @@ test("I3: E1468 — cada modo mostra só as estadias dele (no modo morador, nunc
 test("I4: o Início do morador abre com a decisão, depois a porta, a jornada e o perfil numa frase no fim", async () => {
   await regras();
   const v = fonte(VG);
-  const ramo = v.slice(v.indexOf('<div data-testid="inicio-so-morador">'), v.indexOf("return (\n    <>\n      <PageTitle"));
+  // ASSERÇÃO ALTERADA (E1487, emenda variante A, Daniel 15/12): o ramo do morador entra a esmaecer na troca de modo (a
+  // transição do mockup A). Antes: '<div data-testid="inicio-so-morador">'.
+  const ramo = v.slice(v.indexOf('<div key="tenant" className="vn-troca-de-modo-esmaece" data-testid="inicio-so-morador">'), v.indexOf("return (\n    <>\n      <PageTitle"));
   const pos = (s: string) => ramo.indexOf(s);
   assert.ok(pos("<CartaoDecisao decisoes={doMorador} />") > 0);
   assert.ok(pos("<CartaoDecisao ") < pos("<PecaNaVivaMorador />"), "decisão antes da porta");
@@ -88,15 +90,19 @@ test("I5: o cartão da decisão vive SÓ no Início — nenhuma outra tela o rep
   assert.deepEqual(achados, [VG]);
 });
 
-test("I6: o topo do Início sem o interruptor Morador | Proprietário (E1495)", async () => {
-  await regras();
-  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o interruptor Morador | Proprietário saiu
-  // do topo do Início, e a lista dos seus botões (MODOS_DO_INICIO) com ele. Antes: o topo tinha
-  // {!demo && <InterruptorModo modo={…} />}, que gravava o modo (salvarModo) e abria o Início do outro modo.
+test("I6: o interruptor Morador | Proprietário do Início fica ESTACIONADO (E1487 variante A): existe, nada o desenha", async () => {
+  // ASSERÇÃO ALTERADA (E1487, emenda variante A, decisão do Daniel de 15/12): a troca de modo passou ao seletor do topo do
+  // menu único; o interruptor do Início não é apagado, mas sai do topo do Início. Antes: o topo desenhava
+  // {!demo && <InterruptorModo modo={…} />}.
+  const { MODOS_DO_INICIO } = await regras();
+  assert.deepEqual(MODOS_DO_INICIO.map((m) => m.rotulo), ["Morador", "Proprietário"]);
   const v = fonte(VG);
   const topo = v.slice(v.indexOf("export function InicioTopo"), v.indexOf("export function MarcadorSecaoInicio"));
-  assert.doesNotMatch(topo, /InterruptorModo|inicio-modo/);
-  assert.doesNotMatch(fonte("src/lib/painel/inicio-morador.ts"), /MODOS_DO_INICIO/);
+  assert.ok(topo.length > 0);
+  assert.doesNotMatch(topo, /InterruptorModo|inicio-modo/, "o topo do Início não desenha o interruptor");
+  const i = fonte("src/components/painel/interruptor-modo.tsx");
+  assert.match(i, /await salvarModo\(alvo\)/, "o ficheiro estacionado continua inteiro");
+  assert.match(i, /aria-pressed=\{ativo\}/);
 });
 
 test("I7: o cabeçalho com logótipo, sino com contador e foto volta a todas as telas com sessão, também no celular", async () => {

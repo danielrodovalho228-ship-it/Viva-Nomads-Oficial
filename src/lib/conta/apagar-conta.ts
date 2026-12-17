@@ -20,6 +20,9 @@ export const PALAVRA_CONFIRMACAO = "APAGAR";
 
 /** Os prazos de guarda (§4). Constantes — a confirmar pela Dra. Beatriz. */
 export const PRAZOS = { anosDepoisDoContrato: 5, mesesDosAcessos: 6 } as const;
+// Prazo real dos backups do Supabase de produção (linha da Code 2, 16/12): as cópias apagadas somem dos backups em até
+// este número de dias. A Ajuda lê daqui; se o prazo dos backups mudar, muda esta constante, não a frase.
+export const DIAS_DOS_BACKUPS = 90;
 
 // PROPOSTA DE TEXTO (E1349 §2).
 export const MSG_PENDENCIAS = "Ainda não é possível apagar sua conta: há coisas em andamento que precisam ser fechadas antes.";
@@ -43,6 +46,12 @@ export const MSG_SEM_CONEXAO = "Sem conexão. Não deu para confirmar o estado d
 
 export type TipoPendencia = "contrato" | "caucao" | "pagamento" | "encerramento" | "chamado";
 export type Pendencia = { tipo: TipoPendencia; refId: string };
+/** A22: os tipos de pendência que impedem a exclusão, na ordem da tela. */
+export const TIPOS_PENDENCIA: readonly TipoPendencia[] = ["contrato", "caucao", "pagamento", "encerramento", "chamado"];
+/** A22: o que impede a exclusão, para a página pública (os mesmos textos da lista do painel). */
+export function textosQueImpedem(): string[] {
+  return TIPOS_PENDENCIA.map((tipo) => itemDaPendencia({ tipo, refId: "" }).texto);
+}
 export type ItemPendencia = { texto: string; href: string };
 
 /** O item da lista do que falta (§2), com o link para onde se fecha. PROPOSTA DE TEXTO. */
@@ -86,6 +95,16 @@ export const LISTAS = {
     "CPF e CNPJ do perfil, que os documentos fiscais leem na hora de serem emitidos",
   ],
 } as const;
+
+/** A24: o que a lei obriga a guardar (fonte única: Privacidade §8, Ajuda, página de exclusão). */
+export const GUARDADO_POR_LEI = ["contratos", "recibos", "documentos fiscais", "registros de pagamento", "o CPF ou CNPJ ligados a eles"] as const;
+/** "a, b, c, d e e" — a lista numa frase. */
+export function listaGuardadoPorLei(): string {
+  const l = [...GUARDADO_POR_LEI];
+  return l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}` : l.join("");
+}
+/** A24: a frase da exclusão (texto fechado pelo coordenador, 16/12; revisão da Dra. Beatriz, item 80). */
+export const TEXTO_EXCLUSAO_CONTA = `Você pode excluir a sua conta a qualquer momento. Apagamos os seus dados pessoais, exceto os que a lei nos obriga a guardar (${listaGuardadoPorLei()}). Esses ficam guardados pelo prazo legal e só são usados para cumprir essas obrigações.`;
 
 /** O e-mail final (D8): sai ANTES de o e-mail ser removido; diz o que ficou guardado, porquê e por quanto tempo. PROPOSTA DE TEXTO. */
 export function emailFinal(): { assunto: string; texto: string } {

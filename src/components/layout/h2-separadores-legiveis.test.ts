@@ -15,16 +15,23 @@ import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
 
 // E1427: a barra de baixo é a BarraMenuUnico (components/menu-unico/pecas.tsx), com o desenho das capturas aprovadas.
 const barra = fonteSemComentarios(readFileSync(new URL("../menu-unico/pecas.tsx", import.meta.url), "utf8"));
+const estiloCasca = fonteSemComentarios(readFileSync(new URL("../../lib/menu-unico/casca-estilo.ts", import.meta.url), "utf8"));
 
 // Asserção alterada (E1427, menu único): o rótulo fica a 12 px a 390 px (o mockup aprovado) e a 11 px abaixo de 390, sem
 // folga lateral, com o espaçamento justo abaixo de 360 — nunca abaixo de 11 px (regra 75). Antes: 11 px em todas as larguras.
-test("o rótulo do separador nunca fica abaixo de 11 px (12 px a 390, 11 px abaixo de 390)", () => {
+// Asserção alterada (seguimento da casca da Conta, coordenador 16/12, SEQ-11; decisão do Gerente na mesma ronda: "manter
+// a regra 75, 11 px no mínimo"): o mockup menus-laterais pede 10,5 px; o rótulo fica no piso da regra, 11 px em TODAS as
+// larguras (antes 12 px a 390). A classe do tamanho mora em lib/menu-unico/casca-estilo.ts (abaRotulo); a trava lê-a lá e
+// continua a exigir o mesmo span (quebra no espaço, linha de 12 px, espaçamento justo abaixo de 360).
+test("o rótulo do separador nunca fica abaixo de 11 px (11 px em todas as larguras, o piso da regra 75)", () => {
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026; mordida da Pista 3 do
   // #4741): o rótulo deixa de ser whitespace-nowrap (cortava "Meus imóveis") e parte no espaço; a aba encosta em cima
   // (justify-start, antes justify-center), sem o gap-1, e o rótulo tem linha de 12 px (leading-3): duas linhas cabem nos mesmos
   // 48 px e a barra fica nos 61 px. Os tamanhos de letra (12/11 px) e o espaçamento entre letras ficam iguais.
-  assert.match(barra, /<span className="block max-w-full text-center text-balance leading-3 max-\[389px\]:text-\[11px\] max-\[359px\]:tracking-tighter" data-rotulo>/);
-  assert.match(barra, /relative flex min-h-12 flex-col items-center justify-start text-xs/);
+  assert.match(barra, /<span className=\{cn\("block max-w-full text-center text-balance leading-3 max-\[359px\]:tracking-tighter", ESTILO_CASCA\.abaRotulo\)\} data-rotulo>/);
+  assert.match(estiloCasca, /abaRotulo: "text-\[11px\]"/);
+  assert.doesNotMatch(estiloCasca, /text-\[(10(\.\d+)?|[0-9](\.\d+)?)px\]/, "nada abaixo de 11 px na casca");
+  assert.match(barra, /relative flex min-h-12 flex-col items-center justify-start", t\.atual \? ESTILO_CASCA\.abaAtual : ESTILO_CASCA\.aba/);
   assert.match(barra, /pb-2 pt-1 max-\[389px\]:px-0/);
 });
 
@@ -41,9 +48,11 @@ test("nenhum tamanho de letra abaixo de 11 px na barra de separadores (com ou se
 // substitui essa regra; a t643 passa a prender 11 px em todas as larguras e nenhum rótulo cortado, de 320 a 390 px.
 const t643 = fonteSemComentarios(readFileSync(new URL("../../../tests/e2e/specs/t643-e229-barra-360.spec.ts", import.meta.url), "utf8"));
 
-test("a t643 prende 11 px abaixo de 390, 12 px a 390, e nenhum rótulo cortado, de 320 a 390 px", () => {
+// Asserção alterada (seguimento da casca, SEQ-11, 16/12; regra 75 mantida por decisão do Gerente): a t643 prende 11 px
+// em TODAS as larguras, 390 incluída (antes, E1427: 12 px a 390). A mesma força: o mesmo texto exato da asserção da t643.
+test("a t643 prende 11 px em todas as larguras, de 320 a 390 px, e nenhum rótulo cortado", () => {
   assert.match(t643, /for \(const largura of \[320, 360, 375, 390\] as const\)/);
-  assert.match(t643, /expect\(new Set\(m\.map\(\(i\) => i\.fonte\)\), "rótulos a 11 px \(12 px a 390\)"\)\.toEqual\(new Set\(\[largura === 390 \? "12px" : "11px"\]\)\);/);
+  assert.match(t643, /expect\(new Set\(m\.map\(\(i\) => i\.fonte\)\), "rótulos a 11 px"\)\.toEqual\(new Set\(\["11px"\]\)\);/);
   assert.match(t643, /expect\(m\.filter\(\(i\) => i\.cortado\)\.map\(\(i\) => i\.rotulo\), "rótulos cortados"\)\.toEqual\(\[\]\);/);
   assert.doesNotMatch(t643, /10px/);
 });
