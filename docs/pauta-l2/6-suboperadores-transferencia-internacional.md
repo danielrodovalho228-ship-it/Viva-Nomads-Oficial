@@ -76,7 +76,7 @@ Fontes, linha a linha:
 - **Linha nova de transferência internacional:**
 > Alguns parceiros armazenam ou processam dados fora do Brasil, como a hospedagem e o banco de dados, nos Estados Unidos. Nesses casos, a transferência segue o art. 33 da LGPD, com [base do parecer: cláusulas-padrão da ANPD, consentimento específico, ou outra].
 - **Na §6, o nome do provedor de IA:**
-> O texto e as fotos do anúncio são enviados ao provedor de IA (Anthropic) para gerar a sugestão; não enviamos seu contato, o endereço exato nem dados pessoais.
+> O texto e as fotos do anúncio são enviados ao provedor de IA (Anthropic) para gerar a sugestão; não enviamos seu contato nem o endereço exato. [Frase sobre o que as fotos podem mostrar, conforme o parecer.]
 
 ## O que se pede ao parecer
 - Qual a base do art. 33 para a hospedagem e o banco nos EUA? Cláusulas-padrão contratuais da ANPD (Res. CD/ANPD 19/2024) ou outra?
@@ -84,3 +84,4 @@ Fontes, linha a linha:
 - Os serviços sem chave definida em produção ficam fora da tabela até ligarem, como fizemos com a CAF?
 - A IA que lê o documento do imóvel (PDF ou imagem, que pode ter nome e CPF do proprietário) precisa de linha própria e de aviso no envio do documento?
 - A área interna dos sócios (transcrição de áudio) entra na Política de Privacidade pública?
+- A §6 de hoje diz que a IA não recebe «dados pessoais», mas as fotos do anúncio vão para o provedor e uma foto pode mostrar pessoas ou documentos. A frase «nem dados pessoais» pode ficar? Ou a §6 deve dizer que as fotos podem conter dados pessoais e pedir ao proprietário que não os mostre?

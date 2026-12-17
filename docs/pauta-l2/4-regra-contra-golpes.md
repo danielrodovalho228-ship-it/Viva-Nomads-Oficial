@@ -34,7 +34,7 @@
 Os dois são texto e comentário. O comportamento do código é um só: nunca se troca contato.
 
 ## PROPOSTA DE TEXTO
-**Termos, secção nova «Conversa e segurança»:**
+**Termos, seção nova «Conversa e segurança»:**
 > A conversa entre proprietário e morador acontece toda na plataforma; {CONTATO_NUNCA_TROCADO}. Telefones, e-mails, redes sociais e links externos escritos na conversa aparecem como «contato protegido». CPF e RG não podem ser enviados na conversa. A Viva nunca pede PIX ou pagamento fora do contrato, nem senhas ou códigos. Quando uma mensagem fala de PIX ou de dados bancários antes do contrato assinado, a plataforma mostra um alerta. Qualquer pessoa pode denunciar um anúncio ou uma conversa; a denúncia de pedido de pagamento ou de contato fora da Viva é tratada com prioridade.
 
 **/seguranca, FAQ «Por que a conversa fica na plataforma?»:**

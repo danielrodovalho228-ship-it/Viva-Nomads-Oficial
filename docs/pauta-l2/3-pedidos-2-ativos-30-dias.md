@@ -7,7 +7,7 @@ O «pedido» é o pedido de moradia que o morador publica para os proprietários
   - É verificado só ao publicar (`criarPedido`, `src/lib/data/pedidos-actions.ts:251-263`).
   - Mensagem: «Você já tem 2 pedidos ativos. Pause ou marque um como atendido para publicar outro.»
   - Se a contagem não puder ser lida, a publicação é recusada.
-- **Segundo limite:** `PEDIDOS_POR_DIA = 3` (`pedidos-actions.ts:226,245-249`).
+- **Segundo limite:** `PEDIDOS_POR_DIA = 3` (`src/lib/data/pedidos-actions.ts:226,245-249`). É constante local, não exportada; há outra com o mesmo nome e valor 5 em `src/lib/data/ajuda-publicacao-actions.ts:35`, que é de outra coisa. Para o texto público ler esta, ela tem de ser exportada com nome próprio, num PR de código.
 - **O que é «ativo»:** só o estado `ativo`. Pausado, atendido e expirado não contam (`supabase/migrations/0184_pedido_moradia_completo.sql:59-60`).
 - **Furo no limite:** reativar um pedido pausado (`pausarPedido`, `pedidos-actions.ts:625-638`) e renovar um pausado ou expirado (`renovarPedido`, `:430-437`) põem o estado em `ativo` sem contar os outros. O banco não tem regra que segure o limite. Por isso um morador pode ficar com mais de 2 ativos.
 - **Validade de 30 dias:** o pedido vale até ao mais tarde de dois prazos, publicação ou renovação + 30 dias, e o fim do dia de entrada, no horário de Brasília.
@@ -21,7 +21,7 @@ O «pedido» é o pedido de moradia que o morador publica para os proprietários
 - **Na publicação:** «Seu pedido fica no ar até [data] (30 dias depois de publicar e nunca antes da data de entrada). Você renova com um clique.» (`src/app/(public)/pedidos/novo/page.tsx:607-608`).
 - **O limite de 2 ativos** não está em nenhum texto público, só na mensagem de erro. Os Termos não falam de pedidos.
 
-## PROPOSTA DE TEXTO (Termos, secção nova «Pedidos de moradia»)
+## PROPOSTA DE TEXTO (Termos, seção nova «Pedidos de moradia»)
 > O morador pode ter até {MAX_PEDIDOS_ATIVOS} pedidos de moradia ativos ao mesmo tempo e publicar até {PEDIDOS_POR_DIA} por dia. Cada pedido fica no ar por {DIAS_VALIDADE} dias depois de publicado ou renovado, e nunca sai antes da data de entrada. Depois, expira e deixa de aparecer para os proprietários; o morador pode renovar com um clique. Pedidos pausados, atendidos ou expirados não contam no limite.
 
 **Nota técnica (não é texto):** se o texto disser «até 2 ao mesmo tempo», o furo da reativação e da renovação tem de fechar antes, num PR de código. Sem isso, o texto promete um limite que o produto não cumpre.

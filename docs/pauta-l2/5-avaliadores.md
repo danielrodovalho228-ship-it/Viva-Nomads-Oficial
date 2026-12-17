@@ -13,13 +13,13 @@
   - Ficam de fora os impedidos: quem prestou serviço ao dono nos últimos 12 meses ou tem relação com ele (`escolha.ts:24`).
 - **Dados que o avaliador vê:** bairro e cidade antes do aceite da proposta; o endereço completo depois (`src/lib/vistoria/pedido-avaliador.ts:10,166-174`).
 - **Pagamento:** o dono paga. `FRASE_PAGA_AVALIACAO` = «Você paga a avaliação, não o resultado.» (`regras.ts:24-26`).
-  - Com `PAGAMENTO_PARCEIROS_ATIVO` desligada, o dono paga direto ao avaliador e a plataforma só regista.
-  - A taxa de serviço do parceiro, `TAXA_SERVICO_PARCEIRO` (`src/lib/parceiros/regras.ts:78`), fica registada e não é cobrada.
+  - Com `PAGAMENTO_PARCEIROS_ATIVO` desligada, o dono paga direto ao avaliador e a plataforma só registra.
+  - A taxa de serviço do parceiro, `TAXA_SERVICO_PARCEIRO` (`src/lib/parceiros/regras.ts:78`), fica registrada e não é cobrada.
 - **Laudo:**
-  - Validade de 12 meses.
+  - Validade de `VALIDADE_LAUDO_MESES` meses (`src/lib/vistoria/laudo.ts:24`).
   - Resultado: aprovado, com ressalvas (até 3, com 15 dias para corrigir) ou reprovado.
   - O selo «· vistoriado» só aparece com laudo aprovado, dentro do prazo e sem strike (`src/lib/vistoria/laudo.ts:20-25,163-168`).
-- **Contestação:** o dono contesta uma vez, em 7 dias, e um segundo avaliador faz nova avaliação (`laudo.ts:170-174`).
+- **Contestação:** o dono contesta uma vez, em `DIAS_CONTESTACAO` dias (`src/lib/vistoria/laudo.ts:22`), e um segundo avaliador faz nova avaliação (`laudo.ts:170-174`).
   - «Quem perde paga»: o dono paga o segundo avaliador. Se o segundo laudo lhe der razão, o primeiro avaliador devolve esse valor (`laudo.ts:179-188`).
   - O comentário marca isto como proposta: «o Daniel confirma».
 - **Strikes do dono, não do avaliador** (`src/lib/vistoria/strikes.ts:6-8,104-125`):
@@ -45,8 +45,8 @@
 3. **Quem emite o laudo:** `src/lib/vistoria/laudo-actions.ts:28` diz que o laudo é «emitido pela PLATAFORMA»; a página pública diz que é emitido e assinado pelo avaliador.
 4. **Suspensão:** a página pública diz «Sem suspensão automática». O código tem `suspendePorAusencias`, que suspende com 2 faltas em 90 dias (`regras.ts:499-531`), mas hoje ninguém chama a função fora dos testes.
 
-## PROPOSTA DE TEXTO (Termos, secção nova «Avaliação do imóvel», só quando `VISTORIA_ATIVA` ligar)
-> A avaliação do imóvel é feita por um avaliador credenciado, independente do proprietário e do morador. A Viva sugere os avaliadores da cidade e o proprietário escolhe; quem tem relação com o proprietário ou com o imóvel fica de fora. O avaliador propõe o valor e o prazo, faz a visita e emite o laudo pelo modelo da Viva, que guarda o registro. O proprietário paga a avaliação, não o resultado. O laudo vale por 12 meses. O proprietário pode contestar o laudo uma vez, em até 7 dias; um segundo avaliador credenciado faz nova avaliação, [regra de quem paga, conforme o parecer]. [Strikes, conforme o parecer.]
+## PROPOSTA DE TEXTO (Termos, seção nova «Avaliação do imóvel», só quando `VISTORIA_ATIVA` ligar)
+> A avaliação do imóvel é feita por um avaliador credenciado, independente do proprietário e do morador. A Viva sugere os avaliadores da cidade e o proprietário escolhe; quem tem relação com o proprietário ou com o imóvel fica de fora. O avaliador propõe o valor e o prazo, faz a visita e emite o laudo pelo modelo da Viva, que guarda o registro. O proprietário paga a avaliação, não o resultado. O laudo vale por {VALIDADE_LAUDO_MESES} meses. O proprietário pode contestar o laudo uma vez, em até {DIAS_CONTESTACAO} dias; um segundo avaliador credenciado faz nova avaliação, [regra de quem paga, conforme o parecer]. [Strikes, conforme o parecer.]
 
 ## O que se pede ao parecer (item 14)
 - **Vínculo:** com CNPJ, escolha pelo dono e preço próprio, o avaliador fica fora de qualquer relação de emprego ou de intermediação com a Viva? A Viva responde pelo laudo que guarda?

@@ -1,7 +1,7 @@
 # Pauta L2: propostas de texto para a Dra. Beatriz
 
 **Peças de pauta, sem código e sem site** (17/12/2026). São o resultado da fase L2 da ordem do coordenador: «só redação de propostas para a Dra. Beatriz, sem site». Cada peça tem quatro partes:
-- o que o código faz hoje, com ficheiro e linha;
+- o que o código faz hoje, com arquivo e linha;
 - o que dizem os textos públicos;
 - as contradições encontradas;
 - uma **PROPOSTA DE TEXTO** e as perguntas ao parecer.
