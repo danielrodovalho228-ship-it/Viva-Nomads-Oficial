@@ -62,7 +62,15 @@ for (const largura of LARGURAS) {
         await expect(page.getByTestId("titulo-busca")).toBeVisible({ timeout: 30_000 });
         const vazia = /^Nenhum imóvel/.test((await page.getByTestId("titulo-busca").innerText()).trim());
         if (vazia) await expect(page.getByTestId("pilula-mapa-flutuante")).toHaveCount(0);
-        else await dentroDaTela(page, "pilula-mapa-flutuante", largura);
+        else {
+          // Asserção alterada (E1405, achado do Daniel no uso real, 11/12; trava t2393): na carga a pílula fica escondida
+          // enquanto tapar o primeiro cartão e volta assim que ele passa. Rola-se o primeiro cartão para fora (como a
+          // t2393 e a t2359) e só então se mede — a mesma regra: inteira, dentro da tela e tocável.
+          const cartao = await page.getByTestId("card-resultado").first().boundingBox();
+          if (cartao) await page.evaluate((fim) => window.scrollBy(0, Math.ceil(fim)), cartao.y + cartao.height);
+          await expect(page.getByTestId("pilula-mapa-flutuante").first()).toHaveAttribute("data-escondida", "0");
+          await dentroDaTela(page, "pilula-mapa-flutuante", largura);
+        }
       }
 
       const lateral = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
