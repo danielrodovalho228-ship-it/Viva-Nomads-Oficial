@@ -51,6 +51,21 @@ const TELAS_MORADOR = [
   "/dashboard/notificacoes",
 ] as const;
 
+/** As telas do dono no menu único (Meus imóveis, Contratos e dinheiro, Ferramentas) fora das do morador. */
+const TELAS_DONO = [
+  "/dashboard/imoveis",
+  "/dashboard/leads",
+  "/dashboard/pedidos-cidade",
+  "/dashboard/fechamento",
+  "/dashboard/ganhos",
+  "/dashboard/garantias",
+  "/dashboard/recibos",
+  "/dashboard/ferramentas",
+  "/dashboard/agenda",
+  "/dashboard/simulador",
+  "/dashboard/orcamentos",
+] as const;
+
 /** Nome de rota do anúncio no orçamento de JS (o id muda de laboratório para laboratório). */
 const ROTA_ANUNCIO = "/imoveis/[id]";
 
@@ -133,19 +148,28 @@ async function pesoDoJsKb(page: Page, rota: string): Promise<number> {
 
 // ── 4. Fotos ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Rola a página para as fotos preguiçosas chegarem e lê cada foto carregada: o que pediu e a largura mostrada. */
+/**
+ * Rola a página devagar até ao fim para as fotos preguiçosas serem pedidas, espera que cheguem, e lê cada foto: o que
+ * pediu e a largura mostrada. Acerto com a Code 7 (§32): medir só as já carregadas deixava de fora 5 dos 6 atalhos da
+ * home (o otimizador ainda os gerava); conta toda a foto que já escolheu o que pedir (currentSrc), carregada ou não.
+ */
 async function fotosDaPagina(page: Page): Promise<FotoMedida[]> {
   await page.evaluate(async () => {
-    for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 300) {
       window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 200));
     }
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await new Promise((r) => setTimeout(r, 300));
     window.scrollTo(0, 0);
   });
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+  await page
+    .waitForFunction(() => [...document.images].filter((im) => im.getBoundingClientRect().width >= 48 && im.currentSrc).every((im) => im.complete), null, { timeout: 20_000 })
+    .catch(() => {});
   return page.evaluate(() =>
     [...document.images]
-      .filter((im) => im.complete && im.naturalWidth > 0)
+      .filter((im) => (im.complete && im.naturalWidth > 0) || im.currentSrc !== "")
       .map((im) => ({ src: im.currentSrc || im.src, mostrada: im.getBoundingClientRect().width, natural: im.naturalWidth }))
       // Foto: raster, mostrada com 48 px ou mais (ícones e avatares mínimos ficam de fora), e não é ladrilho do mapa.
       .filter((f) => f.mostrada >= 48 && !f.src.startsWith("data:") && !/\.svg(\?|$)/.test(f.src) && !f.src.includes("basemaps.cartocdn.com")),
@@ -183,7 +207,11 @@ async function rotaDeUmAnuncio(page: Page): Promise<string> {
  */
 interface Superficie {
   nome: string;
-  conta: "visitante" | "morador";
+  conta: "visitante" | "morador" | "dono";
+  /** Caminho a abrir quando não é o próprio nome (a 404). */
+  abrir?: string;
+  /** Resposta esperada (200, salvo a 404). */
+  status?: number;
   /** Com parâmetro: a superfície de onde sai o link, e o caminho do link. */
   de?: string;
   padrao?: RegExp;
@@ -192,7 +220,7 @@ const PUBLICAS = [
   "/", "/buscar", "/cidades", "/como-funciona", "/comparar", "/empresas", "/favoritos", "/guia-fotos", "/guias",
   "/para-proprietarios", "/parceiros", "/parceiros/avaliadores", "/parceiros/buscar", "/parceiros/fotografos", "/pedidos",
   "/precos", "/sobre", "/seguranca", "/avaliadores", "/ajuda", "/app/boas-vindas", "/modelodenegocio", "/roi",
-  "/simulacao", "/tributario",
+  "/simulacao", "/tributario", "/auth",
 ];
 const SUPERFICIES_FOTOS: Superficie[] = [
   ...PUBLICAS.map((nome) => ({ nome, conta: "visitante" as const })),
@@ -203,12 +231,16 @@ const SUPERFICIES_FOTOS: Superficie[] = [
   { nome: "/parceiros/[slug]", conta: "visitante", de: "/parceiros/buscar", padrao: /^\/parceiros\/(?!buscar$|ativar$|avaliadores$|fotografos$)[^/]+$/ },
   { nome: "/proprietario/[id]", conta: "visitante", de: ROTA_ANUNCIO, padrao: /^\/proprietario\/[^/]+$/ },
   { nome: "/ajuda/[tema]", conta: "visitante", de: "/ajuda", padrao: /^\/ajuda\/(?!fale-com-a-viva$)[^/]+$/ },
+  // Acerto com a Code 7 (§32): a "/quem-somos" dela é a página não encontrada (não há rota), com os destaques da 404.
+  { nome: "/[nao-encontrada]", conta: "visitante", abrir: "/quem-somos", status: 404 },
   ...TELAS_MORADOR.map((nome) => ({ nome, conta: "morador" as const })),
+  // Acerto com a Code 7 (§32): as telas do dono (conta proprietario, um anúncio) que não repetem uma do morador.
+  ...TELAS_DONO.map((nome) => ({ nome, conta: "dono" as const })),
 ];
 
 /** O endereço real de uma superfície (as com parâmetro seguem o link a partir da superfície de origem). */
 async function resolver(page: Page, s: Superficie): Promise<string | null> {
-  if (!s.de || !s.padrao) return s.nome;
+  if (!s.de || !s.padrao) return s.abrir ?? s.nome;
   const origem = SUPERFICIES_FOTOS.find((o) => o.nome === s.de);
   const de = origem ? await resolver(page, origem) : s.de;
   return de === null ? null : primeiroLink(page, de, s.padrao);
@@ -339,7 +371,9 @@ test.describe("T9609 — orçamento de desempenho", () => {
       test(`${sup.nome}: fotos até ${ORCAMENTO.fatorFoto}× a largura mostrada, ou na dívida sem piorar (390 px, ${sup.conta})`, async ({ browser }) => {
         const ctx = await browser.newContext({
           ...CELULAR,
-          storageState: sup.conta === "morador" ? authFile("inquilino") : VISITANTE,
+          isMobile: true,
+          hasTouch: true,
+          storageState: sup.conta === "morador" ? authFile("inquilino") : sup.conta === "dono" ? authFile("proprietario") : VISITANTE,
           baseURL: BASE,
         });
         try {
@@ -347,7 +381,12 @@ test.describe("T9609 — orçamento de desempenho", () => {
           const destino = await resolver(page, sup);
           test.skip(destino === null, `${sup.nome}: sem exemplo no laboratório`);
           const resposta = await page.goto(destino as string, { waitUntil: "load" });
-          test.skip(resposta?.status() !== 200, `${sup.nome}: respondeu ${resposta?.status()} no laboratório`);
+          expect(resposta?.status(), `${sup.nome}: a resposta`).toBe(sup.status ?? 200);
+          // Acerto com a Code 7 (§32): a superfície que redireciona não é superfície (a /precos cai na /, a /pedidos na
+          // entrada, a /avaliadores na /parceiros/avaliadores): as fotos contam uma vez, onde a página está. Se um dia
+          // deixar de redirecionar, passa a ser medida aqui sem mudar nada.
+          const chegou = new URL(page.url()).pathname;
+          test.skip(!sup.de && chegou !== destino, `${sup.nome}: redireciona para ${chegou} (as fotos contam lá)`);
           const fotos = await fotosDaPagina(page);
           const casos = casosDeFotos(sup.nome, fotos, BASE);
           anotar(`fotos ${sup.nome} (${destino}): ${fotos.length} medidas, ${casos.length} acima de ${ORCAMENTO.fatorFoto}×`);
