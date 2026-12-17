@@ -117,4 +117,6 @@ test("fatia 2: a candidatura e o calendário são os da página de hoje (uma ver
   // A página nova embrulha as colunas na reserva e mostra a Disponibilidade.
   assert.match(nova, /<ReservaDoAnuncio property=\{property\} donoTeste=\{donoTeste\}>/);
   assert.match(nova, /<CalendarioDoAnuncio haReal=\{haReal\} \/>/);
+  // O calendário de hoje já traz o título «Disponibilidade»: a secção não repete outro (a captura de 17/12 mostrava os dois).
+  assert.doesNotMatch(fonteSemComentarios(nova), />Disponibilidade</, "um só título Disponibilidade");
 });

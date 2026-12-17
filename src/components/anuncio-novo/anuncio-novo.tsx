@@ -58,7 +58,6 @@ export function AnuncioNovo({ property, donoTeste, haReal }: { property: Propert
           </section>
 
           <section className={EA.cartao} id="disponibilidade">
-            <h2 className={EA.secao}>Disponibilidade</h2>
             <CalendarioDoAnuncio haReal={haReal} />
           </section>
 
