@@ -67,7 +67,11 @@ test("E30: aprovar para teste nunca ativa; ativar só com a avaliação de teste
   // Aprovar para teste leva a "em_teste" e nada além (a transição é a única coisa que a ação grava).
   const acoes = readFileSync(new URL("./actions.ts", import.meta.url), "utf8");
   const decidir = acoes.slice(acoes.indexOf("export async function adminDecidirCredenciamento"), acoes.indexOf("/** Avaliação de TESTE: o admin aponta"));
-  assert.match(decidir, /ativado_em: agora[^\n]*para === "ativo"|para === "ativo" && c\.status === "em_teste" \? \{ ativado_em/);
+  // ASSERÇÃO ALTERADA (Central, fatia 2c): a decisão passou para o banco (0399), que grava o registo e a mudança na mesma
+  // transação; ativado_em só se marca na passagem em_teste → ativo, e a ação manda o estado lido (p_de) e o pedido (p_para).
+  const m0399 = readFileSync(new URL("../../../supabase/migrations/0399_decisao_credenciamento_central.sql", import.meta.url), "utf8");
+  assert.match(m0399, /ativado_em = case when p_de = 'em_teste' and p_para = 'ativo' then now\(\) else ativado_em end/);
+  assert.match(decidir, /rpc\("decidir_credenciamento", \{[\s\S]*?p_de: c\.status,[\s\S]*?p_para: para,/);
   assert.match(decidir, /if \(para === "ativo"\) \{[\s\S]*?comTesteConcluido\(a\.admin, \[id\]\)[\s\S]*?estadoIdentidade\(a\.admin[\s\S]*?podeAtivar\(\{[^}]*identidadeConfirmada: ident\?\.estado === "confirmada"/, "ativar confere o teste e a identidade no servidor");
   assert.doesNotMatch(decidir.slice(decidir.indexOf('if (para === "em_teste") {'), decidir.indexOf("// E30")), /status: "ativo"/);
   // Regra pura.

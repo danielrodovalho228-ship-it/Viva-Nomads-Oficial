@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { barraDoPapel, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   T562 — E190: quem é dono e está no modo morador numa tela só de morador (Favoritos) troca para "Modo proprietário"
-  com UM toque no menu da Conta: cai no Início do proprietário, sem voltar ao morador.
+  com UM toque na Conta (E1427: aberta pelo menu único): cai no Início do proprietário, sem voltar ao morador.
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -29,20 +30,13 @@ test.describe("T562 — E190: Modo proprietário em 1 toque", () => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-      // Asserção alterada (E1404, 11/12): no celular o avatar do topo saiu; a aba Conta abre a tela Conta, onde o
-      // "Modo proprietário" é um toque (nos Atalhos).
-      const id = "conta-morador";
-      const botao = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ }) : p.getByTestId(id);
-      await expect(botao).toBeVisible({ timeout: 30_000 });
-      await botao.click();
-      if (largura === 390) await p.getByTestId("conta-menu").getByRole("button", { name: /Modo proprietário/ }).click();
-      else await p.getByTestId(`${id}-modo-proprietario`).click();
-      await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-      const abasDono = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }) : p.getByTestId("abas-dono");
-      await expect(abasDono.locator("a").filter({ hasText: "Anúncios" })).toHaveCount(1, { timeout: 30_000 });
+      // Asserção alterada (E1427, menu único, 11/12): o menu do avatar saiu, e com ele o "Modo proprietário". A troca é
+      // pelo menu (≡ → Conta → Como você usa a Viva → "Usar este"), um toque, nas duas larguras.
+      await trocarPapelPeloMenu(p, "proprietario");
+      await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
       // E continua proprietário (a guarda não desfaz a troca).
       await p.waitForTimeout(2_000);
-      await expect(abasDono.locator("a").filter({ hasText: "Anúncios" })).toHaveCount(1);
+      await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario");
       await p.screenshot({ path: `${SAIDA}/t562-modo-proprietario-${largura}.png` });
       await p.context().close();
     });

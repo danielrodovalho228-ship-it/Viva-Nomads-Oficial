@@ -1,0 +1,28 @@
+Viva Nomads
+Buscar por cidade ou bairro
+4
+RG
+Início
+
+Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
+
+RG
+Rui Gestão
+Ver perfil
+Início
+Minha moradia
+Mensagens e Ferramentas
+Área da equipe
+Conta
+Taxas e pagamentos
+Notificações
+4
+Documentos e verificação
+Dados fiscais
+Configurações
+Ajuda
+Sair
+
+0.1.0
+
+Fale com a Viva

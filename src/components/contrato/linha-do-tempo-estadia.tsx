@@ -11,10 +11,13 @@ export function LinhaDoTempoEstadia({
   etapas,
   semMensagens = false,
   hrefConferencia,
+  hrefPorEtapa,
 }: {
   etapas: EtapaEstadia[];
   /** PROP-5: no detalhe do contrato, as etapas de conferência levam à seção da conferência. */
   hrefConferencia?: string;
+  /** Zeus, item 4: na página da estadia, cada etapa de vistoria leva à sua abertura (entrada ou saída). */
+  hrefPorEtapa?: Partial<Record<EtapaEstadia["chave"], string>>;
   /** Página da estadia: a "Mensagem" já é o primário do topo. */ semMensagens?: boolean;
 }) {
   if (etapas.length === 0) return null;
@@ -24,7 +27,9 @@ export function LinhaDoTempoEstadia({
         Sua estadia
       </h2>
       <ol className="mt-3 space-y-3">
-        {etapas.map((e) => (
+        {etapas.map((e) => {
+          const href = hrefPorEtapa?.[e.chave] ?? (hrefConferencia && (e.chave === "conferencia" || e.chave === "conferencia_saida") ? hrefConferencia : undefined);
+          return (
           <li
             key={e.chave}
             data-testid={`estadia-etapa-${e.chave}`}
@@ -35,8 +40,8 @@ export function LinhaDoTempoEstadia({
               {formatarDiaCurto(e.dia)}
             </span>
             <span className="min-w-0">
-              {hrefConferencia && (e.chave === "conferencia" || e.chave === "conferencia_saida") ? (
-                <Link href={hrefConferencia} className="block font-medium text-forest underline underline-offset-4" data-testid={`estadia-etapa-${e.chave}-abrir`}>
+              {href ? (
+                <Link href={href} className="block font-medium text-forest underline underline-offset-4" data-testid={`estadia-etapa-${e.chave}-abrir`}>
                   {e.titulo}
                 </Link>
               ) : (
@@ -45,7 +50,8 @@ export function LinhaDoTempoEstadia({
               <span className="block text-sm text-muted">{e.horario}</span>
             </span>
           </li>
-        ))}
+          );
+        })}
       </ol>
       {!semMensagens && (
         <Link

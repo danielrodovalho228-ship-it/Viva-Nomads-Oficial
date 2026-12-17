@@ -1,11 +1,13 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
+import { cobrarCascaSemLateral, itemAtualNoMenu } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
  * Rodada da vigia 24/10 (Pista C): confirmação dos merges no lab-crítico do bloco 19 (t354).
  * T365 — CONTA-A, A1 (sequência-mestre; mockup perfil-01 aprovado em 23/10): a Conta em oito telas.
- *   1. Computador (1280): /dashboard/conta abre a tela Perfil na casca — menu lateral "Conta" com as 8 seções na ordem
- *      do desenho, a ativa numa pílula verde; fundo areia; UM H1 visível ("Perfil", na coluna da direita, acima do
+ *   1. Computador (1280): /dashboard/conta abre a tela Perfil na casca — sem menu lateral (cura da casca da Conta,
+ *      SEQ-1; antes, o menu lateral "Conta" com as seções e a ativa numa pílula verde); no menu único aberto, o cartão
+ *      do Perfil é o atual; fundo areia; UM H1 visível ("Perfil", na coluna da direita, acima do
  *      espelho); cartão "Foto do perfil" com Nome completo / Sobre você / Cidade e "Salvar alterações"; o espelho à direita.
  *   2. Cada seção é a sua tela (/dashboard/conta/<seção>), com o seu H1; /seguranca e /excluir são subtelas de
  *      Privacidade (A8).
@@ -17,11 +19,8 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo
 const SAIDA = "tests/laboratorio/saida";
 // E166: o fundo da Conta é o clean do Início do proprietário (antes, areia #f7f2ea).
 const AREIA = "rgb(247, 247, 247)";
-// NAV-A (24/10): "Como você usa a Viva" (papeis) logo depois do Perfil.
-// E176 (parte 2): "Segurança e verificações" ganhou item próprio; "Notificações" é a página única do sino.
-const ORDEM = ["perfil", "papeis", "avaliacoes", "dados", "privacidade", "seguranca", "notificacoes", "pagamentos", "ajuda"];
-// E176: Notificações e Avaliações moram fora de /dashboard/conta/* (página única do sino; Avaliações do menu por papel).
-const hrefSecao = (s: string) => (s === "notificacoes" ? "/dashboard/notificacoes" : s === "avaliacoes" ? "/dashboard/avaliacoes" : `/dashboard/conta/${s}`);
+// Cura da casca da Conta (SEQ-1): a ORDEM do menu lateral e o seu hrefSecao saíram com ele (a lista da Conta no celular
+// é a do t403 e das travas de secoes.ts).
 
 test.describe("T365 — CONTA-A A1: casca da Conta e a tela Perfil (perfil-01)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -60,19 +59,16 @@ test.describe("T365 — CONTA-A A1: casca da Conta e a tela Perfil (perfil-01)",
     await apagarContas([ids.inq]);
   });
 
-  test("1. 1280: casca com o menu lateral, fundo areia, um H1 e o Perfil com o espelho à direita", async ({ browser }) => {
+  // Asserção alterada (cura da casca da Conta, SEQ-1): antes, a casca com o menu lateral das seções (na ordem, sem a
+  // Ajuda) e o Perfil o único item ativo, pintado. O menu lateral saiu: agora, nenhum menu lateral, a casca na secção
+  // Perfil e, no menu único aberto, o cartão do Perfil o único atual. A lista do menu é das travas do E1427.
+  test("1. 1280: casca sem menu lateral, fundo areia, um H1 e o Perfil com o espelho à direita", async ({ browser }) => {
     const p = await como(browser, 1280);
     await p.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
     await p.getByTestId("perfil-cartao").waitFor();
 
-    const menu = p.getByTestId("conta-menu-lateral");
-    await expect(menu).toBeVisible();
-    const hrefs = await menu.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(hrefs).toEqual(ORDEM.filter((s) => s !== "ajuda").map(hrefSecao)); // E493: Ajuda fica fora do menu da Conta
-    const ativo = p.getByTestId("conta-menu-perfil");
-    await expect(ativo).toHaveAttribute("aria-current", "page");
-    await expect(ativo).toHaveCSS("background-color", "rgb(28, 107, 58)");
-    await expect(p.locator('[data-testid^="conta-menu-"][aria-current="page"]')).toHaveCount(1);
+    await cobrarCascaSemLateral(p, "perfil");
+    expect(await itemAtualNoMenu(p)).toBe("perfil");
 
     await expect(h1Visiveis(p)).toHaveCount(1);
     await expect(h1Visiveis(p)).toHaveText("Perfil");
@@ -104,11 +100,13 @@ test.describe("T365 — CONTA-A A1: casca da Conta e a tela Perfil (perfil-01)",
 
   test("2. 1280: cada seção é a sua tela, com o seu H1 e a pílula no lugar; endereços antigos", async ({ browser }) => {
     const p = await como(browser, 1280);
-    await p.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
-    await p.getByTestId("conta-menu-dados").click();
+    // Asserção alterada (cura da casca da Conta, SEQ-1): antes, chegava-se a Dados pelo item do menu lateral e o item
+    // ficava ativo; o menu lateral saiu: vai-se pelo endereço e a casca diz a secção (sem menu lateral).
+    await p.goto("/dashboard/conta/dados", { waitUntil: "domcontentloaded" });
     await expect(p).toHaveURL(/\/dashboard\/conta\/dados$/);
-    await expect(h1Visiveis(p)).toHaveText("Meus dados"); // A4: título do mockup perfil-04
-    await expect(p.getByTestId("conta-menu-dados")).toHaveAttribute("aria-current", "page");
+    // Asserção alterada (CC-4b, seguimento da casca da Conta, coordenador 16/12): o título de Dados é "Dados", lido de secoes.ts (antes "Meus dados", escrito na página). Mesma igualdade exata.
+    await expect(h1Visiveis(p)).toHaveText("Dados");
+    await cobrarCascaSemLateral(p, "dados");
 
     const titulos: Record<string, string> = {
       avaliacoes: "Avaliações",
@@ -123,15 +121,15 @@ test.describe("T365 — CONTA-A A1: casca da Conta e a tela Perfil (perfil-01)",
       await expect(h1Visiveis(p), s).toHaveText(t);
       // Ajuda fica fora do menu (E493) e Avaliações mora em /dashboard/avaliacoes, fora da casca da Conta (E176): sem pílula.
       if (s === "ajuda" || s === "avaliacoes") continue;
-      await expect(p.getByTestId(`conta-menu-${s}`)).toHaveAttribute("aria-current", "page");
+      await cobrarCascaSemLateral(p, s); // Asserção alterada (cura da casca, SEQ-1): antes, o item ativo do menu lateral.
     }
     // E176 (parte 2): "Segurança e verificações" é item próprio da Conta.
     await p.goto("/dashboard/conta/seguranca", { waitUntil: "domcontentloaded" });
     await expect(h1Visiveis(p)).toHaveText("Segurança e verificações");
-    await expect(p.getByTestId("conta-menu-seguranca")).toHaveAttribute("aria-current", "page");
+    await cobrarCascaSemLateral(p, "seguranca"); // Asserção alterada (cura da casca, SEQ-1): antes, o item ativo do menu lateral.
     await p.goto("/dashboard/conta/excluir", { waitUntil: "domcontentloaded" });
     await expect(h1Visiveis(p)).toHaveText("Sair da Viva");
-    await expect(p.getByTestId("conta-menu-privacidade")).toHaveAttribute("aria-current", "page");
+    await cobrarCascaSemLateral(p, "privacidade"); // Asserção alterada (cura da casca, SEQ-1): antes, o item ativo do menu lateral.
     // E176 (parte 2): a subtela tem "← Privacidade" no topo, também no computador.
     await expect(p.getByTestId("voltar-lista")).toHaveText("← Privacidade");
     await expect(p.getByTestId("voltar-lista")).toHaveAttribute("href", "/dashboard/conta/privacidade");

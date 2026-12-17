@@ -1,6 +1,6 @@
 /*
   Um banco falso FIEL para as travas que correm ações e rotinas reais (E1248): guarda as linhas em memória, aplica os
-  filtros do supabase-js (eq, neq, in, is, not, gte, lte, lt), devolve só as colunas que o select pede (as relações vêm
+  filtros do supabase-js (eq, neq, in, is, not, gt, gte, lte, lt), devolve só as colunas que o select pede (as relações vêm
   como objetos já guardados na linha; "!inner" ignora-se), aplica as escritas (insert, update, delete, upsert) e tem um
   armazenamento de arquivos (upload, download). Uma falha pode ser forçada por tabela e operação. O maybeSingle com mais
   de uma linha dá erro, como o cliente real (ORDEM-DUET 1403). Só para testes.
@@ -119,6 +119,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       in: (c: string, vs: unknown[]) => (filtros.push((l) => vs.includes(l[c])), q),
       is: (c: string, v: unknown) => (filtros.push((l) => (l[c] ?? null) === v), q),
       not: (c: string, o: string, v: unknown) => (filtros.push((l) => (o === "is" ? (l[c] ?? null) !== v : true)), q),
+      gt: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) > v), q),
       gte: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) >= v), q),
       lte: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) <= v), q),
       lt: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) < v), q),
@@ -171,6 +172,20 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
     O gancho de "caucao_prazos"/"update" corre antes, como a corrida de outra pessoa.
   */
   const funcoes: Record<string, (a: Record<string, unknown>) => { data: unknown; error: { code: string; message: string } | null }> = {
+    /** Gémeo da resolver_atendimento (0411, Central fatia 2a): o registo antes da mudança; resolvido/encerrado fica como está. */
+    resolver_atendimento: (a) => {
+      const c = (banco.chamados ?? []).find((x) => x.id === a.p_chamado);
+      if (!c) return { data: null, error: { code: "P0002", message: "chamado não encontrado" } };
+      const de = String(c.status ?? "");
+      if (de === "resolvido" || de === "encerrado") return { data: null, error: null };
+      const agora = new Date().toISOString();
+      const registo = (banco.registo_acoes_equipe ??= []);
+      const assunto = String(c.assunto ?? "").trim() || "sem assunto";
+      registo.push({ id: registo.length + 1, autor_id: a.p_autor, acao: "atendimento_resolvido", alvo_tipo: "atendimento", alvo_id: String(a.p_chamado), alvo_rotulo: `Chamado ${String(c.numero_publico ?? "")} · ${assunto}`.slice(0, 160), motivo: null, criado_em: agora });
+      Object.assign(c, { status: "resolvido", resolvido_em: agora, atualizado_em: agora });
+      (banco.chamado_eventos ??= []).push({ chamado_id: a.p_chamado, ator_tipo: "admin", ator_id: a.p_autor, acao: "status", de, para: "resolvido", detalhe: a.p_detalhe ?? null });
+      return { data: registo.length, error: null };
+    },
     gravar_parecer_caucao: (a) => {
       const g = ganchos.findIndex((x) => x.tabela === "caucao_prazos" && x.op === "update");
       if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);

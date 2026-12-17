@@ -131,7 +131,13 @@ export function oQueFaltaParaPublicar(p: { completude: ItemProntidao[]; declarac
 }
 
 /** O que segura o "Publicar anúncio" e NÃO está na lista de conferência (com o artigo, para a frase do motivo). */
-const FORA_DA_LISTA = { aceite: "o aceite do termo da IA", declaracoes: "as declarações do imóvel" } as const;
+// Revisão × porta do perfil (Gerente, 13/12): o perfil de proprietário (F45, nome e telefone) também segura o publicar
+// no servidor e não está na lista; a revisão nomeia-o aqui, com o sítio onde se completa.
+const FORA_DA_LISTA = {
+  aceite: "o aceite do termo da IA",
+  declaracoes: "as declarações do imóvel",
+  perfil: "o perfil de proprietário (nome e telefone), em Conta",
+} as const;
 
 /**
  * E260 (b) + E271: o motivo do "Publicar anúncio" travado, em UMA linha, sem repetir os itens. Cada pendência aparece
@@ -139,10 +145,11 @@ const FORA_DA_LISTA = { aceite: "o aceite do termo da IA", declaracoes: "as decl
  * na sua seção — e o motivo só conta ("Resolva os 3 itens acima para publicar."). Nomeia só o que nenhuma das duas mostra: o
  * aceite do termo da IA (e as declarações, quando ficam fora da prontidão). null quando nada falta.
  */
-export function motivoPublicarTravado(p: { faltamNaLista: number; aceitouIa: boolean; declaracoesForaDaLista?: boolean }): string | null {
+export function motivoPublicarTravado(p: { faltamNaLista: number; aceitouIa: boolean; declaracoesForaDaLista?: boolean; perfilIncompleto?: boolean }): string | null {
   const fora: string[] = [];
   if (p.declaracoesForaDaLista) fora.push(FORA_DA_LISTA.declaracoes);
   if (!p.aceitouIa) fora.push(FORA_DA_LISTA.aceite);
+  if (p.perfilIncompleto) fora.push(FORA_DA_LISTA.perfil);
   const n = p.faltamNaLista;
   if (n === 0) return fora.length ? `Falta: ${fora.map((f) => f.replace(/^(o|as) /, "")).join(" e ")}` : null;
   // E271: N conta a lista de conferência (Passos 1 a 9) e as seções do Passo 10, cada pendência uma vez.

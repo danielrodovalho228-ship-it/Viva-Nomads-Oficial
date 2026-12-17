@@ -33,8 +33,10 @@ test("E1119: 'aluguel' em qualquer outro texto continua reprovado — também ao
 });
 
 test("E1119: a exceção é só para 'aluguel' — os outros termos proibidos ao lado da frase continuam reprovados", () => {
-  const achados = achadosNoTexto(`${REGRA_CAUCAO}, devolvida após a vistoria de saída.`);
-  assert.ok(achados.some((a) => a.includes('"vistoria"')), achados.join(" | "));
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o termo proibido ao lado da frase é agora "conferência" no sentido da vistoria.
+  const achados = achadosNoTexto(`${REGRA_CAUCAO}, devolvida após a conferência de saída.`);
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): o nome do termo proibido.
+  assert.ok(achados.some((a) => a.includes('"conferência (a vistoria do imóvel)"')), achados.join(" | "));
   assert.deepEqual(aluguel(achados), []);
 });
 
@@ -46,5 +48,7 @@ test("E1119: a exceção lê a frase da fonte (segue-a se mudar) e não há cóp
   assert.equal(semFraseDaCaucao(`a ${REGRA_CAUCAO_BASE} b`), "a   b");
   assert.equal(semFraseDaCaucao("o aluguel"), "o aluguel");
   // A aplicação é só ao termo "aluguel" (a exceção não é passada ao texto inteiro).
-  assert.match(fonte, /const alvo = nome === "aluguel" \? semFraseDaCaucao\(texto\) : texto;/);
+  // Asserção alterada (Grupo C do laboratório, t118, 17/12): ao lado da frase da caução sai também o nome do documento
+  // "recibo de aluguel" (regra do Gerente de 13/12) — as duas só antes de procurar "aluguel".
+  assert.match(fonte, /const alvo = nome === "aluguel" \? semNomeDoReciboDeAluguel\(semFraseDaCaucao\(texto\)\) : texto;/);
 });

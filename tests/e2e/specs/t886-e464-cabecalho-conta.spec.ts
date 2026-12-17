@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirMenu, faixa } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
 /*
@@ -6,8 +7,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   aprovado, com o papel ATIVO = parceiro. Abrindo Perfil, Privacidade, Pagamentos, Notificações e Ajuda (cada uma por carga nova de página):
     1) o cabeçalho é o do parceiro do 1º quadro ao último — nunca passa pelo do dono (antes nascia "dono" e trocava);
     2) o sino aparece em todas elas (antes sumia nas telas da Conta, no computador);
-    3) o menu Conta tem os mesmos itens em todas.
+    3) o menu tem os mesmos itens em todas.
   390 e 1280, sessão real.
+  Asserção alterada (E1427, menu único, 11/12): o cabeçalho é a faixa do menu único em todas as larguras (o sino nela); o
+  papel ativo lê-se na barra de baixo (data-papel, no DOM em todas as larguras); o menu é o do ≡ (antes: o do avatar).
   Complemento (#2603 → este PR): o 1º lab-critico viu "topo:proprietario" — o ModeInitializer desligava o parceiro a cada carga.
 */
 const senha = novaSenha();
@@ -39,17 +42,15 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
     await apagarContas([ids.pessoa]);
   });
 
-  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-  for (const w of [1280, 768] as const) {
-    test(`a ${w} px: telas da Conta com o mesmo cabeçalho de parceiro e o sino`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
-      // Registra, desde o 1º quadro de cada carga, os papéis que o cabeçalho mostrou (topo do computador e sino do celular).
+  for (const w of [1280, 390] as const) {
+    test(`a ${w} px: telas da Conta com o mesmo papel de parceiro, a faixa e o sino`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
+      // Registra, desde o 1º quadro de cada carga, os papéis que a barra mostrou.
       await ctx.addInitScript(() => {
         const g = window as unknown as { __papeis: string[] };
         g.__papeis = [];
         const anota = () => {
-          for (const e of document.querySelectorAll<HTMLElement>("header[data-papel]")) if (e.offsetParent) g.__papeis.push(`topo:${e.dataset.papel}`);
-          for (const e of document.querySelectorAll<HTMLElement>('[data-testid^="sino-"][data-testid$="-celular"]')) if (e.offsetParent) g.__papeis.push(`sino:${e.dataset.testid}`);
+          for (const e of document.querySelectorAll<HTMLElement>('nav[data-testid="mu-barra"][data-papel]')) g.__papeis.push(`barra:${e.dataset.papel}`);
         };
         new MutationObserver(anota).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-papel", "data-testid"] });
       });
@@ -57,21 +58,27 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
       const menus: string[][] = [];
       for (const rota of TELAS) {
         await p.goto(rota, { waitUntil: "domcontentloaded" });
-        const sino = w === 1280 ? p.getByTestId("topo-parceiro").getByTestId("sino-parceiro") : p.getByTestId("topo-celular").getByTestId("sino-parceiro-celular");
-        await expect(sino, `${rota}: sino`).toBeVisible({ timeout: 20_000 });
+        await expect(faixa(p).getByTestId("sino-faixa"), `${rota}: sino`).toBeVisible({ timeout: 20_000 });
         await p.waitForTimeout(2500);
         const vistos = [...new Set(await p.evaluate(() => (window as unknown as { __papeis: string[] }).__papeis))];
-        expect(vistos.filter((v) => !v.endsWith("parceiro") && !v.endsWith("parceiro-celular")), `${rota}: cabeçalho de outro papel`).toEqual([]);
-        // Menu Conta: abre pelo avatar e anota os itens.
-        const id = w === 768 ? "conta-parceiro-celular" : "conta-parceiro";
-        const botao = w === 768 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
-        await botao.click();
-        menus.push(await p.getByTestId(`menu-${id}`).getByRole("menuitem").allInnerTexts());
+        expect(vistos.filter((v) => !v.endsWith("parceiro")), `${rota}: barra de outro papel`).toEqual([]);
+        // O menu: abre pelo ≡ e anota os itens.
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, as linhas
+        // das listas "trabalho" e "pessoa"; agora as da lista única (as mesmas linhas, mais o Sair), igual em todas as telas.
+        const painel = await abrirMenu(p);
+        // Asserção alterada (E1427, mockup do painel: o grupo da tela aberta abre por dentro com a folha marcada): na tela de
+        // uma folha da Conta (Pagamentos, Notificações) o grupo Conta já vem aberto e o texto do <li> inteiro levaria as
+        // folhas. Lê-se o rótulo de cada linha (o 1.º filho do <li>, como na t2404): os mesmos itens, na mesma ordem.
+        menus.push(
+          (await painel.locator('[data-testid="mu-lista"] > li > :first-child').allInnerTexts()).map((t) => t.trim()),
+        );
         await p.keyboard.press("Escape");
+        await expect(painel).toBeHidden();
         await p.screenshot({ path: `tests/laboratorio/saida/t886${rota.replace(/\//g, "-")}-${w}.png` });
       }
       expect(menus.length).toBe(TELAS.length);
-      for (const m of menus) expect(m, "menu Conta igual em todas as telas").toEqual(menus[0]);
+      expect(menus[0].join(" ")).toContain("Meu trabalho de avaliador");
+      for (const m of menus) expect(m, "menu igual em todas as telas").toEqual(menus[0]);
       await ctx.close();
     });
   }

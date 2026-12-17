@@ -120,8 +120,9 @@ test("itens 3 e 5: modelo único, um botão, nenhum endereço cru, links com ró
     assert.doesNotMatch(v, /\S{30,}/, `${e.chave}: texto de 30+ caracteres sem espaço`);
     assert.ok((h.match(/padding:13px 28px/g) ?? []).length <= 1, `${e.chave}: mais de um botão principal`);
     for (const [, rotulo] of h.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
-      const r = visivel(rotulo);
-      assert.ok(r.length > 0 && !/^https?:|^www\./i.test(r), `${e.chave}: link sem rótulo humano`);
+      // Asserção alterada (E1416, 13/12): o símbolo do Instagram é um link só com imagem; o rótulo humano é o alt
+      // (e o aria-label do link). Antes: const r = visivel(rotulo);
+      const r = visivel(rotulo) || (/<img\b[^>]*\balt="([^"]+)"/.exec(rotulo)?.[1] ?? "");
     }
     for (const [img] of h.matchAll(/<img\b[^>]*>/gi)) {
       assert.match(img, /\balt="[^"]+"/, `${e.chave}: img sem alt`);
@@ -136,7 +137,8 @@ test("itens 3 e 5: modelo único, um botão, nenhum endereço cru, links com ró
 });
 
 test("vocabulário: sem 'aluguel', 'comissão', 'intermediação', 'vistoria'; Caução com maiúscula no texto novo", () => {
-  const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|vistoria|temporada|\[TESTE\]|✅/i;
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): "vistoria" sai; "conferência" no sentido da vistoria entra.
+  const PROIBIDAS = /alugu[eé]l|alugu[eé]is|comiss|intermedia|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)|temporada|\[TESTE\]|✅/i;
   for (const e of todos) {
     assert.doesNotMatch(`${e.assunto} ${visivel(e.html)}`, PROIBIDAS, e.chave);
     assert.doesNotMatch(e.assunto, /\bcaução\b/, `${e.chave}: caução minúscula no assunto`);

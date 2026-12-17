@@ -4,6 +4,7 @@ import { deflateSync } from "node:zlib";
 import { expect, type Browser, type Page } from "@playwright/test";
 import { rasterDeTeste } from "./raster-foto";
 import { CHAVES_CONFORTO, VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
+import { copiaDoAnuncio } from "../../../src/lib/contrato/valores-do-aceite";
 
 /**
  * Apoio dos specs do LABORATÓRIO (t34–t37): contas NOVAS por spec (não mexem nas
@@ -365,6 +366,27 @@ export async function publicarPeloEditor(page: Page, propertyId: string): Promis
 }
 
 /**
+ * Central, fatia 1b (12/12/2026): o Publicar do anúncio NOVO envia-o para a revisão (rascunho, fora da busca); vai ao ar
+ * quando a Central aprova. Aqui, a aprovação pelo MESMO caminho do banco que a tela da Central usa
+ * (decidir_revisao_anuncio, que confere o documento aprovado e escreve no registo de acções), com um admin do
+ * laboratório como autor. Espera a revisão à espera aparecer (o clique do Publicar ainda pode estar a gravar).
+ * A tela e a acção da Central têm prova própria no t2443.
+ */
+export async function aprovarPelaCentral(propertyId: string): Promise<void> {
+  await expect
+    .poll(async () => (await adm().from("revisoes_anuncio").select("id").eq("property_id", propertyId).eq("estado", "aguardando").maybeSingle()).data?.id ?? null, {
+      timeout: 30_000,
+      message: `o anúncio ${propertyId} não chegou à revisão da Central (o Publicar falhou?)`,
+    })
+    .not.toBeNull();
+  const { data: admin, error: eAdmin } = await adm().from("profiles").select("id").eq("role", "admin").limit(1).maybeSingle();
+  if (eAdmin) throw eAdmin;
+  const autor = (admin?.id as string | undefined) ?? (await criarAdmin(`equipe.central.${novoSufixo()}@lab.vivanomads.test`, "Central do laboratório", novaSenha()));
+  const { error } = await adm().rpc("decidir_revisao_anuncio", { p_autor: autor, p_property: propertyId, p_decisao: "aprovar", p_motivo: null });
+  if (error) throw error;
+}
+
+/**
  * E1322 (4363, ronda 2 — nada nasce decidido): o rascunho de criarImovelPronto nasce sem a data em que fica livre e sem
  * a estimativa do consumo, e o editor (com razão) trava o Publicar por elas. Antes de publicar, o dono responde o que
  * ainda estiver por responder: livre a partir de hoje e o consumo fixo de R$ 150. O que a spec já gravou fica.
@@ -400,15 +422,39 @@ export async function criarAdmin(email: string, nome: string, senha: string): Pr
   return id;
 }
 
-/** Candidatura (lead) do inquilino ao imóvel do dono; `aceita` = o que o aceite do dono grava. */
+/**
+ * Candidatura (lead) do inquilino ao imóvel do dono; `aceita` = o que o aceite do dono grava.
+ * #4563, ponto 8 (main, 12/12): um aceite posterior à 0390 sem a cópia dos valores (valores_do_aceite) não regista
+ * contrato. O aceite real grava o momento (accepted_at) e a cópia do anúncio (guardarCopiaDoAceite); o preparo grava o
+ * mesmo, com a mesma régua pura (copiaDoAnuncio), para o fecho gerar o contrato como na tela.
+ */
 export async function criarLead(ownerId: string, tenantId: string, propertyId: string, aceita = false): Promise<string> {
   const { data, error } = await adm()
     .from("leads")
-    .insert({ owner_id: ownerId, tenant_id: tenantId, property_id: propertyId, status: aceita ? "accepted" : "new" })
+    .insert({ owner_id: ownerId, tenant_id: tenantId, property_id: propertyId, status: aceita ? "accepted" : "new", ...(aceita ? { accepted_at: new Date().toISOString() } : {}) })
     .select("id")
     .single();
   if (error) throw error;
-  return data.id as string;
+  const id = data.id as string;
+  if (aceita) await guardarCopiaDoAceiteNoPreparo(id, propertyId);
+  return id;
+}
+
+/** A cópia do anúncio no aceite (0390, com a limpeza de preparo da 0394), como guardarCopiaDoAceite a grava. */
+async function guardarCopiaDoAceiteNoPreparo(leadId: string, propertyId: string): Promise<void> {
+  const { data: p, error } = await adm()
+    .from("properties")
+    .select("monthly_price, condo_fee, utilities_mode, utilities_estimate, limpeza_estadia, prep_fee")
+    .eq("id", propertyId)
+    .maybeSingle();
+  if (error) throw error;
+  const copia = p ? copiaDoAnuncio(p) : null;
+  if (!copia) return; // anúncio sem aluguel: o aceite real também não guarda cópia
+  const preparo = Number(p?.prep_fee);
+  const { error: erroGrava } = await adm()
+    .from("valores_do_aceite")
+    .upsert({ lead_id: leadId, ...copia, limpeza_preparo: Number.isFinite(preparo) && preparo > 0 ? Math.round(preparo * 100) / 100 : 0 }, { onConflict: "lead_id", ignoreDuplicates: true });
+  if (erroGrava) throw erroGrava;
 }
 
 /**

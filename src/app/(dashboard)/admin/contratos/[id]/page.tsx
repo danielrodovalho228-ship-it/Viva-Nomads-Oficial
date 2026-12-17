@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FileCheck2 } from "lucide-react";
@@ -7,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ehAdmin } from "@/lib/data/admin-guard";
 import { logModeracao } from "@/lib/data/moderacao-log";
 import { carregarContratoAdmin, type ConferenciaAdmin } from "@/lib/data/contrato-admin";
+import { ROTULO_ESTADO_DOCUMENTO } from "@/lib/fiscal/estado-documento";
 import { ROTULO_ESTADO_CONFERENCIA, textoPrazoConferencia } from "@/lib/conferencia";
 import { linhaPagamentoCentral, linhasAditivos } from "@/lib/contrato-provas";
 import { refContratoVN } from "@/lib/fiscal/fila-falhas";
@@ -14,13 +16,14 @@ import { fmtReais } from "@/lib/admin/visao-geral";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { TEXTO_SEM_HASH } from "@/lib/admin/assinaturas-admin";
 import { CancelarTaxa } from "./cancelar-taxa";
+import { linhaDaContestacaoEquipe, TEXTOS_ITEM_A_ITEM_EQUIPE } from "@/lib/central/vistoria-item-a-item-equipe";
 
 export const metadata = { title: "Contrato — Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PARTE = { proprietario: "Proprietário", inquilino: "Inquilino" } as const;
-const TIPO = { entrada: "Conferência de entrada", saida: "Conferência de saída" } as const;
+const TIPO = { entrada: "Vistoria de entrada", saida: "Vistoria de saída" } as const;
 
 /**
  * Admin › contrato, SÓ LEITURA (Prompt 35B, F5). A guarda é no servidor: ehAdmin (com AAL2) antes de qualquer
@@ -116,13 +119,20 @@ export default async function AdminContratoPage({ params }: { params: Promise<{ 
                   {linhaPagamentoCentral(p)} —{" "}
                   {p.anuladoEm ? "" : p.confirmadoEm ? `confirmado pelo inquilino em ${dataHoraBRT(p.confirmadoEm, { semEtiqueta: true })}` : "aguardando confirmação do inquilino"}
                   {p.anuladoEm && `registro anulado em ${dataHoraBRT(p.anuladoEm, { semEtiqueta: true })}${p.anuladoMotivo ? ` (${p.anuladoMotivo})` : ""}`}
+                  {/* E1460 fatia 6: só o estado do documento (gerado, em falta ou erro), nunca o conteúdo nem o PDF. */}
+                  {c.estadosDocumento[i] && (
+                    <span className="text-muted" data-testid="admin-pagamento-documento" data-estado={c.estadosDocumento[i]!}>
+                      {" "}
+                      · {ROTULO_ESTADO_DOCUMENTO[c.estadosDocumento[i]!]}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
           )}
           <p className="mt-3 text-sm text-ink" data-testid="admin-contrato-totais">
             Confirmados: <strong>{fmtReais(c.totais.confirmado)}</strong> · Aguardando: <strong>{fmtReais(c.totais.aguardando)}</strong>
-            {c.totais.anulados > 0 && <span className="text-muted"> · {c.totais.anulados} anulado(s), fora dos totais</span>}
+            {c.totais.anulados > 0 && <span className="text-muted"> · {c.totais.anulados} {plural(c.totais.anulados, "anulado", "anulados")}, fora dos totais</span>}
           </p>
           <p className="mt-2 text-xs text-muted" data-testid="admin-contrato-taxa">
             Taxa de serviço: {c.taxa}
@@ -141,14 +151,14 @@ export default async function AdminContratoPage({ params }: { params: Promise<{ 
         </ul>
       </Panel>
 
-      <Panel title="Conferências" className="mt-4" data-testid="admin-contrato-conferencias">
+      <Panel title="Vistorias" className="mt-4" data-testid="admin-contrato-conferencias">
         {c.prazoEntradaEm && (
           <p className="mb-3 text-sm text-muted" data-testid="admin-conferencia-prazo" data-prazo={c.prazoEntradaEm}>
-            Prazo da conferência de entrada: {textoPrazoConferencia(c.prazoEntradaEm)}.
+            Prazo da vistoria de entrada: {textoPrazoConferencia(c.prazoEntradaEm)}.
           </p>
         )}
         {c.conferencias.length === 0 ? (
-          <p className="text-sm text-muted">Nenhuma conferência aberta.</p>
+          <p className="text-sm text-muted">Nenhuma vistoria aberta.</p>
         ) : (
           <div className="grid gap-4">
             {c.conferencias.map((conf) => (
@@ -168,7 +178,7 @@ function ConferenciaBloco({ conf }: { conf: ConferenciaAdmin }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-title text-base font-semibold text-ink">{TIPO[conf.tipo]}</h3>
         <span className="rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-forest" data-testid={`admin-conferencia-${conf.tipo}-estado`}>
-          {ROTULO_ESTADO_CONFERENCIA[conf.estado]}
+          {conf.itemAItem ? TEXTOS_ITEM_A_ITEM_EQUIPE.regime : ROTULO_ESTADO_CONFERENCIA[conf.estado]}
         </span>
       </div>
       {(["proprietario", "inquilino"] as const).map((parte) => {
@@ -202,15 +212,19 @@ function ConferenciaBloco({ conf }: { conf: ConferenciaAdmin }) {
           </div>
         );
       })}
-      <ul className="mt-3 space-y-1 text-sm text-ink" data-testid={`admin-conferencia-${conf.tipo}-respostas`}>
-        {conf.respostas.length === 0 && <li className="text-muted" data-testid={`admin-conferencia-${conf.tipo}-sem-resposta`}>Nenhuma das partes respondeu a esta conferência ainda.</li>}
-        {conf.respostas.map((r) => (
-          <li key={r.parte} className="break-words">
-            {PARTE[r.parte]} {r.decisao === "confirmou" ? "confirmou" : "contestou"} em {dataHoraBRT(r.em, { semEtiqueta: true })}
-            {r.motivo ? ` — motivo: ${r.motivo}` : ""}
-          </li>
-        ))}
-      </ul>
+      {conf.itemAItem ? (
+        <ItemAItemEquipe tipo={conf.tipo} bloco={conf.itemAItem} />
+      ) : (
+        <ul className="mt-3 space-y-1 text-sm text-ink" data-testid={`admin-conferencia-${conf.tipo}-respostas`}>
+          {conf.respostas.length === 0 && <li className="text-muted" data-testid={`admin-conferencia-${conf.tipo}-sem-resposta`}>Nenhuma das partes respondeu a esta vistoria ainda.</li>}
+          {conf.respostas.map((r) => (
+            <li key={r.parte} className="break-words">
+              {PARTE[r.parte]} {r.decisao === "confirmou" ? "confirmou" : "contestou"} em {dataHoraBRT(r.em, { semEtiqueta: true })}
+              {r.motivo ? ` — motivo: ${r.motivo}` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
       {conf.laudos.map((l) => (
         <p key={l.nome} className="mt-2 flex items-center gap-2 text-sm text-ink">
           <FileCheck2 className="h-4 w-4 shrink-0 text-forest" />
@@ -227,5 +241,43 @@ function ConferenciaBloco({ conf }: { conf: ConferenciaAdmin }) {
         </p>
       ))}
     </section>
+  );
+}
+
+/** Check-in, tela 5 (0421): a vistoria item a item na tela da equipe — o contador e cada item contestado. */
+function ItemAItemEquipe({ tipo, bloco }: { tipo: ConferenciaAdmin["tipo"]; bloco: NonNullable<ConferenciaAdmin["itemAItem"]> }) {
+  const numeros: [string, number][] = [
+    [TEXTOS_ITEM_A_ITEM_EQUIPE.aceites, bloco.contador.aceites],
+    [TEXTOS_ITEM_A_ITEM_EQUIPE.contestadosContador, bloco.contador.contestados],
+    [TEXTOS_ITEM_A_ITEM_EQUIPE.porConferir, bloco.contador.porConferir],
+  ];
+  return (
+    <div className="mt-3" data-testid={`admin-conferencia-${tipo}-item-a-item`}>
+      <p className="text-sm text-ink" data-testid={`admin-conferencia-${tipo}-contador`}>
+        {numeros.map(([rotulo, n]) => `${rotulo}: ${n}`).join(" · ")}
+      </p>
+      <p className="mt-2 text-sm font-semibold text-ink">{TEXTOS_ITEM_A_ITEM_EQUIPE.contestados}</p>
+      {bloco.contestacoes.length === 0 ? (
+        <p className="text-sm text-muted">{TEXTOS_ITEM_A_ITEM_EQUIPE.nenhumContestado}</p>
+      ) : (
+        <ul className="mt-1 divide-y divide-line text-sm">
+          {bloco.contestacoes.map((x) => (
+            <li key={x.itemId} className="flex items-start gap-3 py-2" data-testid={`admin-conferencia-${tipo}-contestacao`}>
+              {x.fotoUrl && (
+                <a href={x.fotoUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={x.fotoUrl} alt={`Foto da contestação: ${x.comodo}`} className="h-16 w-16 rounded-lg object-cover" />
+                </a>
+              )}
+              <div className="min-w-0">
+                <p className="font-semibold text-ink">{x.comodo}</p>
+                <p className="break-words text-muted">{x.descricao}</p>
+                <p className="break-words text-xs text-ink">{linhaDaContestacaoEquipe(x)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

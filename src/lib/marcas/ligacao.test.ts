@@ -33,8 +33,9 @@ test("ações validam id e exigem login; marcas nunca vão para anúncio de exem
 test("pedido novo lê a última busca (nº de pessoas) e o último motivo, e guarda o motivo ao publicar", () => {
   const d = src("src/app/(public)/pedidos/novo/page.tsx");
   assert.match(d, /ultimaBuscaParaPedido\(/);
-  assert.match(d, /ultimoMotivoParaPedido\(/);
-  // Asserção alterada (E1418 F1): até 3 motivos; guarda-se o primeiro (o mais importante), quando há.
+  // Asserção alterada (E1454 fatia 3, 12/12) — adenda: o último motivo já não pré-preenche (não vem marcado de outro pedido).
+  assert.doesNotMatch(d, /ultimoMotivoParaPedido\(/);
+  // Asserção alterada (E1418 F1, refresh contra a main, 17/12): até 3 motivos; guarda-se o primeiro (o mais importante), quando há.
   assert.match(d, /if \(escolha\.motivos\[0\]\) window\.localStorage\.setItem\(CHAVE_ULTIMO_MOTIVO, escolha\.motivos\[0\]\)/);
   assert.match(src("src/app/(public)/buscar/search-client.tsx"), /pessoas: adults \+ children/);
 });

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { faixa, irPeloMenu, INICIO } from "../fixtures/menu-unico";
 
 /*
   T922 — E443: o LOGO do cabeçalho logado é a saída do painel (página inicial pública) e o "Início" do menu leva ao painel.
@@ -15,6 +16,8 @@ const contas = {
 };
 const ids: string[] = [];
 const PAGINAS = ["/dashboard", "/dashboard/mensagens", "/dashboard/conta", "/dashboard/notificacoes"];
+// SEQ-1 (lib/menu-unico/faixa-com-logo.ts): a Conta e a tela 11 (Notificações) têm cabeça própria e logo na faixa a 390.
+const COM_LOGO_NO_CELULAR = new Set(["/dashboard/conta", "/dashboard/notificacoes"]);
 
 test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -30,30 +33,44 @@ test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
     await apagarContas(ids);
   });
 
-  for (const [papel, prefixo] of [["morador", "morador"], ["dono", "dono"]] as const) {
-    // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-    for (const w of [1280, 768] as const) {
+  // Asserção alterada (E1427, menu único, 11/12): o cabeçalho logado é a faixa do menu único em todas as larguras. No
+  // computador, o logo dela leva à página inicial; no celular a faixa não tem logo (sino · nome da tela · foto · ≡, como no
+  // mockup aprovado). O "Início" vive no menu (≡), nas duas larguras.
+  for (const papel of ["morador", "dono"] as const) {
+    for (const w of [1280, 390] as const) {
       test(`${papel} a ${w} px`, async ({ browser }) => {
-        const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 } });
+        const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 } });
         const p = await entrarNaPagina(await ctx.newPage(), contas[papel].email, senha);
-        const topo = w === 1280 ? p.getByTestId(`topo-${prefixo}`) : p.getByTestId("topo-celular");
         for (const rota of PAGINAS) {
           await p.goto(rota, { waitUntil: "domcontentloaded" });
-          const logo = topo.locator("a[data-logo]").first();
-          await expect(logo, `${rota}: logo no cabeçalho`).toBeVisible({ timeout: 30_000 });
+          await expect(faixa(p), `${rota}: a faixa`).toBeVisible({ timeout: 30_000 });
+          const logo = faixa(p).locator("a[data-logo]");
+          // Asserção alterada (SEQ-1, seguimento da casca, decisão de 16/12 — mockups menu-destinos-celular.html e
+          // menus-laterais-celular.html): a 390, a faixa das telas da Conta e das telas do menu com cabeça própria leva o
+          // logo (que sai para a página inicial); nas outras continua sem logo. A mesma força: logo ausente onde o mockup
+          // não o desenha, e presente e a apontar para "/" onde o desenha.
+          if (w === 390 && !COM_LOGO_NO_CELULAR.has(rota)) {
+            await expect(logo, `${rota}: sem logo na faixa do celular`).toBeHidden();
+            continue;
+          }
+          await expect(logo, `${rota}: logo no cabeçalho`).toBeVisible();
           expect(new URL((await logo.getAttribute("href"))!, p.url()).pathname, `${rota}: o logo leva à página inicial`).toBe("/");
         }
-        // Clicar no logo a partir do painel sai dele: abre a página inicial pública.
-        await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-        await topo.locator("a[data-logo]").first().click();
-        await expect(p).toHaveURL(/\/$/, { timeout: 30_000 });
-        await expect(p.getByRole("heading", { level: 1 })).toContainText("Imóveis mobiliados", { timeout: 30_000 });
-        // O "Início" do menu leva ao painel (aba no topo do computador; barra de baixo no celular).
-        // E1404: a barra de baixo só existe abaixo de 768 px; o "Início" dela confere-se a 390.
-        if (w === 768) await p.setViewportSize({ width: 390, height: 844 });
+        if (w === 1280) {
+          // Clicar no logo a partir do painel sai dele: abre a página inicial pública.
+          await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+          await faixa(p).locator("a[data-logo]").click();
+          await expect(p).toHaveURL(/\/$/, { timeout: 30_000 });
+          await expect(p.getByRole("heading", { level: 1 })).toContainText("Imóveis mobiliados", { timeout: 30_000 });
+        }
+        // O "Início" do menu leva ao painel.
+        // Asserção alterada (E1427 atualizado, Gerente 12/12, mockups sobre os prints do Furnished Finder): antes, um item
+        // direto do ≡; agora a "Visão geral" de "Ferramentas do morador" (o mesmo /dashboard, para os dois papéis).
         await p.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
-        const inicio = w === 1280 ? p.getByTestId(`aba-${prefixo}-inicio`) : p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Início" });
-        await inicio.click();
+        // Asserção alterada (E1427 produção, Gerente 12/12, mapa dos destinos): a Visão geral do grupo do papel
+        // (/dashboard?modo=…) grava o modo e abre o mesmo /dashboard.
+        // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12): as Visões gerais com ?modo= saíram; o Início único do topo do ≡.
+        await irPeloMenu(p, INICIO.href);
         await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
         await p.screenshot({ path: `tests/laboratorio/saida/t922-${papel}-${w}.png` });
         await ctx.close();

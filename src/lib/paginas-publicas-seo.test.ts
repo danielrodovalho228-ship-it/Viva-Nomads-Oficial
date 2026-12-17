@@ -9,9 +9,12 @@ import { paginaInstitucional } from "./seo/estruturados.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("#38: /excluir-conta não é indexada", () => {
+test("#38: /excluir-conta é indexada (A22: página pública da exclusão de dados)", () => {
   const s = ler("app/(public)/excluir-conta/page.tsx");
-  assert.match(s, /robots:\s*\{\s*index:\s*false/);
+  // Asserção alterada (A22, 16/12): /excluir-conta deixa de redirecionar e passa a ser a página pública que as lojas pedem
+  // para a exclusão de dados; por isso pode ser indexada e tem endereço canónico próprio.
+  assert.doesNotMatch(s, /robots:\s*\{\s*index:\s*false/);
+  assert.match(s, /canonical: "\/excluir-conta"/);
 });
 
 test("#38: /como-funciona e /empresas têm JSON-LD válido e seguro", () => {
@@ -46,7 +49,8 @@ test("#37: no topo, a porta do dono tem um nome só (E176); o rodapé leva o 'An
 test("botões de Novo anúncio (logado) abrem direto o cadastro pelas Fotos, não /qualificar", () => {
   const novo = "/dashboard/imoveis/novo";
   const lista = ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx");
-  assert.match(lista, new RegExp(`href="${novo}"[^>]*>\\s*<Plus[^]*?Novo anúncio`));
+  // Asserção alterada (E1425, telas 6 e 7, decisão do Gerente de 13/12/2026): o botão de Meus imóveis diz "Anunciar uma casa"; o destino é o mesmo.
+  assert.match(lista, new RegExp(`href="${novo}"[^>]*>\\s*<Plus[^]*?Anunciar uma casa`));
   const painel = ler("app/(dashboard)/dashboard/visao-geral-client.tsx");
   assert.match(painel, new RegExp(`href="${novo}"[^>]*>\\s*<ClipboardCheck[^]*?Novo anúncio`));
   // Prompt 42: a conta sem imóvel tem um único primário, "Cadastrar meu imóvel" (no lugar do "Começar agora").

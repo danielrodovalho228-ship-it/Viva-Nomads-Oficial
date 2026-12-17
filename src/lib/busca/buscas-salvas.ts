@@ -104,3 +104,12 @@ export function resumoDaBusca(qs: string, nomeDoDestino?: (slug: string) => stri
   }
   return partes.join(" · ").slice(0, 200);
 }
+
+/**
+ * Menu tela 9 (mockup menu-destinos-celular.html): o que o alerta LIGADO faz, dito por baixo da busca. A verdade de hoje:
+ * o aviso das casas novas sai por e-mail (alerta-busca-servidor.ts, os proativos), não pelo sino. Desligado, o botão
+ * "Alerta desligado" já diz tudo.
+ */
+export function explicaAlertaBusca(ativo: boolean): string | null {
+  return ativo ? "Casas novas que combinam com esta busca chegam por e-mail." : null;
+}

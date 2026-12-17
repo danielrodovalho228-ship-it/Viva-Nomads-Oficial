@@ -1,3 +1,4 @@
+import { plural } from "../plural.ts";
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
@@ -266,7 +267,7 @@ function montarGerente(base: Deps, supabase: Sessao, modelo: string): Deps["gere
         const resposta =
           slug === "viva"
             ? n
-              ? `Tenho ${n} chamado(s) aberto(s). O mais novo: ${area.split("\n")[1] ?? ""}. Os sensíveis (Caução, contrato, cobrança) ficam com o Daniel; deixei a resposta sugerida no chamado.`
+              ? `Tenho ${n} ${plural(n, "chamado aberto", "chamados abertos")}. O mais novo: ${area.split("\n")[1] ?? ""}. Os sensíveis (Caução, contrato, cobrança) ficam com o Daniel; deixei a resposta sugerida no chamado.`
               : "Nenhum chamado aberto agora."
             : `Pelos dados de agora: ${area.split("\n").slice(0, 2).join(" ")}`;
         return { nome: a.nome, resposta: resposta.slice(0, 1200) };

@@ -1,0 +1,25 @@
+Viva Nomads
+Buscar por cidade ou bairro
+4
+RA
+Início
+
+Aqui abre a tela “Início”. O menu está sempre a um toque, no ≡ em cima, à direita.
+
+RA
+Renata Alves
+Ver perfil
+Início
+Minha moradia
+Mensagens e Ferramentas
+Meu trabalho de avaliador
+Pedidos
+Agenda
+Ganhos
+Conta
+Ajuda
+Sair
+
+0.1.0
+
+Fale com a Viva

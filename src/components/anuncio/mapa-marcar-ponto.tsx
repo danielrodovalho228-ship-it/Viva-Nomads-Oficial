@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ATRIBUICAO_MAPA, TILES_CARTO, avisarMapaSemChave } from "@/lib/mapa-base";
+import { ATRIBUICAO_MAPA, TEXTO_MAPA_SEM_BASE, TILES_CARTO, avisarMapaSemChave } from "@/lib/mapa-base";
+import { cn } from "@/lib/utils";
 
 /**
  * TIPO-CHACARA-B: mapa em que o dono marca o ponto da casa (toque no mapa ou arraste o pino). Leaflet com o mapa-base
@@ -72,5 +73,16 @@ export default function MapaMarcarPonto({
     if (!m.getBounds().contains([ponto.lat, ponto.lng])) m.setView([ponto.lat, ponto.lng], 16);
   }, [ponto]);
 
-  return <div ref={caixa} className={className} data-testid={testid} data-mapa-base={TILES_CARTO ? "carto" : "sem-chave"} />;
+  // Grupo C (t614/t621): sem o mapa-base, a caixa não fica cinzenta e calada — diz que o mapa não carregou (E419), ao
+  // centro, sem tapar o toque nem a frase do pino (em baixo) e o zoom (em cima).
+  return (
+    <div className={cn("relative", className)}>
+      <div ref={caixa} className={cn("h-full w-full", className)} data-testid={testid} data-mapa-base={TILES_CARTO ? "carto" : "sem-chave"} />
+      {!TILES_CARTO && (
+        <p role="status" data-testid="mapa-marcar-sem-base" className="pointer-events-none absolute inset-x-3 top-1/2 z-[500] -translate-y-1/2 rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-muted">
+          {TEXTO_MAPA_SEM_BASE}
+        </p>
+      )}
+    </div>
+  );
 }

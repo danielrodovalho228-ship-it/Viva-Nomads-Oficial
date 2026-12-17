@@ -28,7 +28,7 @@ test.describe("T129 — Motivo da estadia no perfil", () => {
   });
 
   for (const [nome, largura, altura] of [["390 px", 390, 844], ["1280 px", 1280, 800]] as const) {
-    test(`E64: Meus dados sem o seletor; o motivo do perfil ainda pré-preenche o pedido novo (${nome})`, async ({ page: padrao, browser }) => {
+    test(`E64: Meus dados sem o seletor; o pedido novo vem sem o motivo do perfil (${nome})`, async ({ page: padrao, browser }) => {
       test.skip(!propria.id, "Só no laboratório (a conta própria recebe o motivo pela chave de serviço).");
       const page = await entrar(browser, propria.email, propria.senha);
       await page.setViewportSize({ width: largura, height: altura });
@@ -41,8 +41,9 @@ test.describe("T129 — Motivo da estadia no perfil", () => {
       expect((await adm().from("profiles").update({ motivo_estadia: novo }).eq("id", propria.id)).error).toBeNull();
       await page.goto("/pedidos/novo", { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-      // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): os motivos são botões (até 3) no
-      // passo 3; o do perfil entra pré-escolhido, como o 1.º, e a partilha continua desligada.
+      // Asserção alterada (E1454 fatia 3, 12/12): o pedido novo já não vem com o motivo do perfil; a pessoa escolhe em
+      // cada pedido. Asserção alterada (E1418 F1, refresh contra a main, 17/12): os motivos são botões no passo 3 e nenhum
+      // vem escolhido; a partilha continua desligada.
       await irAoPassoDoPedido(page, 1);
       await page.getByTestId("pedido-cidade").fill("uberl");
       await page.getByRole("listbox", { name: "Cidades" }).getByRole("option", { name: "Uberlândia – MG" }).click();
@@ -50,9 +51,8 @@ test.describe("T129 — Motivo da estadia no perfil", () => {
       await irAoPassoDoPedido(page, 2);
       await page.getByTestId("pedido-orcamento").fill("2500");
       await irAoPassoDoPedido(page, 3);
-      await expect(page.getByTestId(`pedido-motivo-${novo}`)).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByTestId(`pedido-motivo-${novo}`)).toHaveAttribute("data-ordem", "1");
-      await expect(page.getByTestId("pedido-motivos").locator('button[aria-pressed="true"]')).toHaveCount(1);
+      await expect(page.getByTestId(`pedido-motivo-${novo}`)).toHaveAttribute("aria-pressed", "false");
+      await expect(page.getByTestId("pedido-motivos").locator('button[aria-pressed="true"]')).toHaveCount(0);
       await expect(page.getByTestId("pedido-partilhar")).toHaveAttribute("aria-checked", "false");
       if (page !== padrao) await page.context().close();
     });

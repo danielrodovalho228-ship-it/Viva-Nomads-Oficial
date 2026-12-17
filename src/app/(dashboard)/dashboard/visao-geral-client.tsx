@@ -28,7 +28,7 @@ import {
   Video,
   Wrench,
   ChevronRight,
-  Wallet, BedDouble, Megaphone } from "lucide-react";
+  Wallet, BedDouble, Megaphone, UserCheck } from "lucide-react";
 import { primeiroNomeExibicao } from "@/lib/roles";
 import { StatCard, Panel, EmptyState, PageTitle } from "@/components/dashboard/primitives";
 import { ConviteFotoPerfil } from "@/components/account/convite-foto-perfil";
@@ -48,7 +48,7 @@ import { useDashDemo, DemoBadge, useDisplayUser } from "@/lib/demo/demo-mode";
 import { useExemplos, type Exemplos } from "@/lib/demo/usar-exemplos";
 import { coverPhoto } from "@/lib/media";
 import { cn } from "@/lib/utils";
-import { juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
+import { bordaDaLinhaDecisao, destaquesDaLista, juntarDecisoes, tituloDecisoes, type Decisao, type DecisaoDoPapel, type TipoDecisao } from "@/lib/painel/decisoes";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { ServicosPainel } from "@/components/parceiros/servicos-painel";
 import type { EstadiaNaHome } from "@/lib/data/estadia";
@@ -57,10 +57,12 @@ import { InicioDono, InicioDonoFixo, InicioDonoPeca } from "@/components/painel/
 import { textoDoTopo } from "@/lib/painel/inicio-secoes";
 import { PECA_NA_VIVA_MORADOR, type BlocoPrincipalDono } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
+import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
+import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
+import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
-import { InterruptorModo } from "@/components/painel/interruptor-modo";
 import { TITULO_CARTAO_DECISAO, TITULO_JORNADA, cartaoDaDecisao, estadiasDoModo, jornadaDoMorador, rotuloDoResto } from "@/lib/painel/inicio-morador";
 
 /** Card de pendência "Anúncio em andamento" — o rascunho mais recente, lido no servidor (page.tsx). */
@@ -104,7 +106,7 @@ export function VisaoGeral({
   /** E181: o número de /dashboard/buscas (a mesma lista). */
   totalBuscasSalvas?: number | null;
   /** PROP-6: o Início do dono (faixa + bloco principal), montado no servidor; aparece no modo dono. */
-  inicioDono?: { alerta: Decisao | null; bloco: BlocoPrincipalDono; hoje?: CartaoHoje[] } | null;
+  inicioDono?: { alerta: Decisao | null; bloco: BlocoPrincipalDono; hoje?: CartaoHoje[]; dinheiro?: CartaoDoDinheiro | null; proximos?: ProximosDoDono | null; pendencias?: PendenciasDoDono | null } | null;
   /** E1467: as candidaturas (para "N em andamento" na jornada). null = leitura falhou. */
   candidaturas?: { situacao: { chave: string } }[] | null;
   /** E1467: as conversas ativas (para "N não lidas" na jornada). null = leitura falhou. */
@@ -129,11 +131,14 @@ export function VisaoGeral({
     // E218-A: o guia de ativação do dono vai DENTRO do bloco principal (bloco.passos, montado no servidor) — nunca um
     // ChecklistAtivacaoBloco à parte no modo dono (dois guias na mesma tela). Morador e parceiro seguem com o deles.
     // E1166: o convite da foto de perfil, como no morador e no ramo geral — depois do bloco principal (onde mora o guia).
+    // E1487 variante A: o Início do modo novo entra a esmaecer (a transição do mockup A).
     return (
-      <>
-        <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} />
+      <div key="owner" className="vn-troca-de-modo-esmaece" data-testid="inicio-do-modo" data-modo="proprietario">
+        <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} dinheiro={inicioDono.dinheiro} proximos={inicioDono.proximos} pendencias={inicioDono.pendencias} />
+        {/* E1467 (cura da ronda de produção, 12/12): a estadia a chegar também no Início do dono (só as dele). */}
+        <CartaoEstadiaAChegar estadias={estadiasDoModo(estadias, "owner")} className="mt-6" />
         <ConviteFotoPerfil className="mt-6" />
-      </>
+      </div>
     );
   }
 
@@ -143,7 +148,7 @@ export function VisaoGeral({
     const doMorador = decisoesMorador; // sem o rótulo "Morador" em cada linha: aqui tudo é do morador
     const blocosMorador = checklists.filter((c) => c.papel !== "proprietario");
     return (
-      <div data-testid="inicio-so-morador">
+      <div key="tenant" className="vn-troca-de-modo-esmaece" data-testid="inicio-so-morador">
         {/* E1467: sem o título grande do mockup antigo — o h1 da tela (varredura t48) fica para o leitor de ecrã. */}
         <h1 className="sr-only">{tituloDecisoes(doMorador.length)}</h1>
         {/* E1467: o Início do morador abre com a decisão (a mais urgente; as outras recolhidas no mesmo cartão). */}
@@ -189,7 +194,7 @@ export function VisaoGeral({
       />
       {/* Sem decisão, o checklist de ativação vem primeiro; havendo decisão, ela vem antes (adendo de onboarding). */}
       {decisoes.length === 0 && blocos.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
-      <ListaDecisoes decisoes={decisoes} />
+      <ListaDecisoes decisoes={decisoes} destacarPrimeira />
       {decisoes.length > 0 && blocos.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
       {!demo && <ConviteFotoPerfil className="mb-6" />}
       <CartaoEstadias estadias={estadias} />
@@ -378,7 +383,7 @@ function PainelDoDono({
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Meus imóveis">
+        <Panel title="Anúncios">
           {myProperties.length === 0 ? (
             <p className="py-3 text-sm text-muted">
               Você ainda não publicou imóveis.{" "}
@@ -482,18 +487,26 @@ const ICONE_DECISAO: Record<TipoDecisao, React.ComponentType<{ className?: strin
   // E1391: o pedido compatível (dono) e a oferta recebida (morador) — a marca do pedido de moradia.
   pedido: Megaphone,
   oferta: Home,
+  // E1501: o passo do perfil que trava a porta do pedido (o link leva ao passo no Perfil).
+  perfil: UserCheck,
 };
 
 /**
  * "Hoje você tem N decisões" (Prompt 42, item 1): uma linha por decisão — ícone, a coisa concreta, o prazo quando há —
  * e a linha inteira é o link para a tela onde se decide. Nada é decidido aqui.
  */
-function ListaDecisoes({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] }) {
+/**
+ * E1500: com `destacarPrimeira`, a primeira linha (a mais urgente da fonte, já ordenada) vem destacada, com o prazo
+ * quando houver. A ordem é a da lista recebida: aqui nada se reordena.
+ */
+function ListaDecisoes({ decisoes, destacarPrimeira = false }: { decisoes: (Decisao | DecisaoDoPapel)[]; destacarPrimeira?: boolean }) {
   if (!decisoes.length) return null;
+  const destaques = destaquesDaLista(decisoes, destacarPrimeira);
   return (
     <ul className="mb-6 space-y-2" data-testid="lista-decisoes">
-      {decisoes.map((d) => {
+      {decisoes.map((d, i) => {
         const Icone = ICONE_DECISAO[d.tipo];
+        const urgente = destaques[i];
         return (
           <li key={d.id}>
             <Link
@@ -502,7 +515,11 @@ function ListaDecisoes({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
               data-tipo={d.tipo}
               data-decisao={d.id}
               data-papel={"papel" in d ? d.papel : undefined}
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-sage-200 bg-white p-4 transition-colors hover:border-sage"
+              data-urgente={urgente ? "1" : undefined}
+              className={cn(
+                "flex min-h-14 items-center gap-3 rounded-xl border bg-white p-4 transition-colors",
+                bordaDaLinhaDecisao(urgente, d.atrasada),
+              )}
             >
               <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full", d.atrasada ? "bg-red-50 text-red-700" : "bg-sage-100 text-forest")}>
                 <Icone className="h-5 w-5" aria-hidden />
@@ -541,7 +558,7 @@ function CartaoDecisao({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
       <h2 id="cartao-decisao-titulo" className="mb-3 font-title text-base font-semibold text-ink">
         {TITULO_CARTAO_DECISAO}
       </h2>
-      <ListaDecisoes decisoes={[c.primeira]} />
+      <ListaDecisoes decisoes={[c.primeira]} destacarPrimeira />
       {c.resto.length > 0 && (
         <details className="-mt-3" data-testid="inicio-decisoes-resto">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-forest">{rotuloDoResto(c.resto.length)}</summary>
@@ -562,13 +579,13 @@ function CartaoDecisao({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
  * E1467, fatia 3 (painéis, 12/12): o cartão da estadia a chegar no Início do morador. Tudo vem do checklist do contrato
  * (a mesma fonte da página da estadia); a caução diz o que o contrato diz (paga direto ao proprietário).
  */
-function CartaoEstadiaAChegar({ estadias: doServidor }: { estadias: EstadiaNaHome[] }) {
+function CartaoEstadiaAChegar({ estadias: doServidor, className }: { estadias: EstadiaNaHome[]; className?: string }) {
   const contaDoNavegador = useAuthStore((s) => contaConfirmada(s));
   const e = soDaConta(doServidor, contaDoNavegador).find((x) => x.aChegar);
   const c = e?.aChegar;
   if (!e || !c) return null;
   return (
-    <section className="mb-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="inicio-estadia-a-chegar" data-contrato={e.contratoId}>
+    <section className={cn("mb-6 rounded-xl border border-sage-200 bg-white p-4", className)} data-testid="inicio-estadia-a-chegar" data-contrato={e.contratoId}>
       <h2 className="font-title text-lg font-semibold text-ink" data-testid="a-chegar-titulo">{c.titulo}</h2>
       <p className="mt-1 text-sm text-ink">
         <span className="font-medium">{e.imovel}</span> · {c.quando}
@@ -858,13 +875,11 @@ function Activity({ text, time }: { text: string; time: string }) {
 /** O topo do Início: a saudação com o primeiro nome (sem nome, neutra). */
 export function InicioTopo() {
   const nome = primeiroNomeExibicao(useDisplayUser());
-  const { mode } = useViewMode();
-  const demo = useDashDemo();
   return (
     <div className="mb-4" data-testid="inicio-topo">
       <p className="font-title text-lg font-semibold text-ink">{textoDoTopo(nome)}</p>
-      {/* E1467: o interruptor Morador | Proprietário à vista no Início dos dois modos. */}
-      {!demo && <InterruptorModo modo={mode === "owner" ? "owner" : "tenant"} />}
+      {/* E1487, emenda variante A (Daniel, 15/12): a troca de modo é o seletor do topo do menu. O interruptor antigo do
+          Início (E1467, components/painel/interruptor-modo.tsx) fica ESTACIONADO: o ficheiro existe, nada o desenha. */}
     </div>
   );
 }

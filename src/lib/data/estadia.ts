@@ -38,6 +38,7 @@ import { instrucoesEfetivas, instrucoesLiberadas, instrucoesParaEditar, instruco
 import { blocoIniciado, linhaDoHistorico, mesesNaoIniciados, type BlocoAtual, type MudancasAditivo } from "@/lib/estadia/aditivo";
 import { cartaoAChegar, type CartaoAChegar } from "@/lib/painel/estadia-a-chegar";
 import { caucaoDoChecklist, estadoCaucao as estadoCaucaoUnico } from "@/lib/caucao-estado";
+import { pixMoradorAtivo } from "@/lib/flags";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -119,6 +120,9 @@ export async function periodoComPrazos(admin: NonNullable<ReturnType<typeof crea
     // E1230 (ORDENS-DUET 1207 e 1300): a hora de entrada é a do leitor único (a mesma da âncora); o morador só a vê
     // depois das duas assinaturas.
     checkinAfter: horaParaQuemVe({ hora: janela.hora, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
+    // E1240, fatia 2: a hora de saída das instruções do contrato, pela mesma porta (o dono sempre; o morador depois das
+    // duas assinaturas).
+    horaSaida: horaParaQuemVe({ hora: janela.horaSaida, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
     prazoEntradaEm: prazoDaJanela("entrada", datas, janela.gravado.entrada)?.toISOString() ?? null,
     prazoSaidaEm: prazoDaJanela("saida", datas, janela.gravado.saida)?.toISOString() ?? null,
   };
@@ -268,6 +272,8 @@ export function checklistDoContrato(
       primeiroPagamento: primeiroPagamentoConfirmado(pagamentos),
       // E1068: o estado do meio (registrado pelo proprietário, à espera do morador), das mesmas fontes do confirmado.
       primeiroPagamentoRegistrado: primeiroPagamentoRegistrado(pagamentos),
+      // Defeito 2 da prova ao vivo (15/12): a entrada do Pix do morador, só com a chave ligada (desligada = nada muda).
+      pixHref: pixMoradorAtivo() ? `/dashboard/estadia/${c.id}/pagar` : undefined,
       caucao: caucaoDoChecklist(estadoCaucaoUnico(entradaCaucao)),
       caucaoRegistrada: estadoCaucaoUnico(entradaCaucao).chave === "aguardando_confirmacao",
       conferencia: { estado: o.conferencia ? estadoConferencia(o.conferencia) : null, prazo: o.prazoConferencia },
@@ -501,12 +507,17 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
       instrucoesPreenchidas: instrucoesPreenchidas(instrucoes),
       aditivo: a ? { status: a.status, propostoPorMim: a.proposto_por === user.id, euAssinei: (a.contrato_aditivo_assinaturas ?? []).some((s) => s.papel === papel) } : null,
     });
-    // E1467, fatia 3: o cartão da estadia a chegar (morador, antes da entrada, com o dia marcado). A conferência que não
-    // foi lida não vira "Ainda não começou": sem ela, sem o cartão (o Início segue com a lista).
+    // E1467, fatia 3: o cartão da estadia a chegar (antes da entrada, com o dia marcado). A conferência que não foi lida
+    // não vira "Ainda não começou": sem ela, sem o cartão (o Início segue com a lista). Cura da ronda de produção
+    // (12/12): também para o proprietário — o Início dele não tinha a estadia a chegar; o dele traz as instruções.
     let aChegar: CartaoAChegar | null = null;
-    if (papel === "inquilino" && topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
+    if (topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
       const conf = confs.find((x) => x.contrato_id === c.id);
       const pagos = (c.pagamentos_bloco ?? []).filter((p) => p.tipo === "aluguel" && !p.anulado_em);
+      // Jornadas do Zeus (Z1): o prazo da vistoria de entrada vem da MESMA fonte da estadia, da confirmação e do
+      // contrato — o período com os prazos do servidor (a hora das instruções de entrada, ou o prazo já gravado).
+      // Antes, o período sem prazos caía na regra sem hora e o Início dizia 23:59 onde as outras diziam 14:00.
+      const comPrazos = await periodoComPrazos(admin, c, papel);
       aChegar = cartaoAChegar({
         dias: topo.dias,
         inicio: periodo.inicio,
@@ -516,10 +527,11 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
         valorCaucao: blocosOrdenados(c).filter((b) => b.status !== "nao_aceito").reduce((t, b) => t + (Number(b.caucao) || 0), 0),
         checklist: checklistDoContrato(c, papel, {
           conferencia: conf ? (conf.conferencia_respostas ?? []) : null,
-          prazoConferencia: prazoDaConferencia(periodo),
+          prazoConferencia: prazoDaConferencia(comPrazos),
           ocupantesPreenchidos: ((ocup ?? []) as { contrato_id: string }[]).filter((o) => o.contrato_id === c.id).length,
-          instrucoesPublicadas: false,
+          instrucoesPublicadas: papel === "proprietario" ? instrucoesPreenchidas(instrucoes) : false,
         }),
+        papel,
       });
     }
     out.push({ contratoId: c.id, paraUsuario: user.id, papel, imovel: c.properties?.title ?? "Imóvel", local: localDaEstadia(c), topo: topo.texto, decisoes, acoes: acoesDaFolhaDaEstadia(c.id, papel), aChegar });

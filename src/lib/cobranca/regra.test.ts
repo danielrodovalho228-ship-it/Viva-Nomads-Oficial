@@ -62,11 +62,12 @@ test("comissaoSobreContrato: entradas inválidas = 0", () => {
 });
 
 test("textos padrão da comissão (frase padrão e curta)", () => {
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "…sobre o valor total do contrato de locação fechado pela plataforma." e "12% sobre o valor total do contrato fechado.".
   assert.equal(
     fraseComissaoUnica("12%"),
-    "A VivaNomads cobra uma comissão única de 12% sobre o valor total do contrato de locação fechado pela plataforma.",
+    "A VivaNomads cobra uma comissão única de 12% sobre o valor mensal × os meses de cada contrato de locação fechado pela plataforma e de cada renovação.",
   );
-  assert.equal(comissaoCurta("12%"), "12% sobre o valor total do contrato fechado.");
+  assert.equal(comissaoCurta("12%"), "12% sobre o valor mensal × os meses do período, por contrato e por renovação.");
 });
 
 test("4.320 (1 mês) por faixa: 518,40 (12%), 432,00 (10%), 345,60 (8%), 259,20 (6%, de 16 em diante — 078: sem a faixa do Gestor)", () => {
@@ -156,7 +157,9 @@ test("texto oficial: 12%, faixas até 6% (078: sem o Plano Gestor de 4%), sem me
   // 078 (Daniel, 16/11/2026): antes "(até 4%)"; a menor taxa da escada pública é 6%.
   assert.equal(
     TEXTO_REGRA_UNICA,
-    "Anunciar é grátis. A Viva cobra 12% sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até 6%). Sem mensalidade.",
+    // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "A Viva cobra 12% … Quanto mais imóveis, menor a taxa (até 6%)".
+    // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes "…sobre o valor total do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade.".
+    "Anunciar é grátis. A Viva cobra do proprietário de 12% a 6% sobre o valor mensal × os meses do período, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação. Sem mensalidade.",
   );
   assert.equal(TEXTO_REGRA_CURTO, TEXTO_REGRA_UNICA);
   assert.doesNotMatch(TEXTO_REGRA_UNICA, /plano|Essencial|Gestor|aluguel|comiss/i);
@@ -179,7 +182,9 @@ test("Compare em % do total pago: Viva 12%, QuintoAndar ≈ 12,6%, imobiliária 
   assert.equal(v("booking"), 0.18);
   assert.equal(v("olx"), null);
   assert.equal(v("zap-vivareal"), null);
-  assert.match(LINHAS_COMPARE.find((l) => l.id === "viva")!.regra, /12% sobre o valor total do contrato fechado \(menor com mais imóveis\)/);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "(menor com mais imóveis)".
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /12% sobre o valor total do contrato fechado \(menor com mais imóveis ativos\)/ (12% como taxa geral).
+  assert.match(LINHAS_COMPARE.find((l) => l.id === "viva")!.regra, /^De 12% a 6% sobre o valor mensal × os meses do período, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação/);
 });
 
 test("Compare: só aparece linha com fonte e data; rodapé obrigatório; sem logos", () => {
@@ -242,7 +247,8 @@ test("vocabulário (ordens 12eea681/5faa3903): a cobrança da Viva nas páginas 
   ];
   for (const t of textos) assert.doesNotMatch(t.replace(/aluguelMensal|FAIXAS_COMISSAO_PADRAO/g, ""), proibido, t.slice(0, 60));
   // Asserção alterada (E939): o artigo do morador dizia "12%" fixo; a taxa da FAQ vem da escada (fonte única das taxas).
-  assert.match(ler("src/lib/atendimento/faq.ts"), /sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele \(\$\{escadaTaxasTexto\(\)\}\)/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele…/.
+  assert.match(ler("src/lib/atendimento/faq.ts"), /sobre o valor mensal × os meses do período, uma vez por contrato e uma vez por renovação, e diminui com o número de imóveis ativos dele \(\$\{escadaTaxasTexto\(\)\}\)/);
 });
 
 test("Compare: mantém a seção e os diferenciais da Viva (só a coluna da Viva, concorrente só com fonte)", () => {
@@ -333,15 +339,16 @@ test("b3c9d76e: texto público e das telas não diz que a comissão é só do 1�
 
 test("b3c9d76e: Termos e Privacidade trazem o texto exato aprovado (cláusula 8, seção 3 e Asaas)", () => {
   const termos = ler("src/app/(public)/termos/page.tsx");
-  assert.match(termos, /As cobranças da plataforma referem-se à comissão sobre o valor total de cada contrato e de cada renovação, e a serviços opcionais\./);
-  assert.match(termos, /uma comissão única sobre o valor total de cada contrato de locação fechado pela plataforma \(valor mensal × número de meses contratados\)/);
-  // Asserção alterada (E1109, ORDEM-DUET-494): a escada dos Termos passa a ser a da fonte (16–19 = 6%; o escalão de cima
-  // começa em 20), com a redação pública de hoje ("condição negociada"). Era "16 a 30, 6%; 31 ou mais".
-  assert.match(termos, /1 a 2 imóveis, 12%; 3 a 5, 10%; 6 a 15, 8%; 16 a 19, 6%; 20 ou mais, condição negociada\./);
-  assert.doesNotMatch(termos, /31 ou mais, condição negociada \(Plano Gestor\)/);
-  assert.match(termos, /valor total R\$ 9\.000; comissão R\$ 1\.080\./);
+  // ASSERÇÃO ALTERADA (L1, coordenador 17/12): os textos aprovados B, D e G (G corrigida). A seção 8 lê a regra única
+  // (TEXTO_REGRA_UNICA, com a renovação), a escada (FRASE_ESCADA_TAXAS) e o exemplo da função (valorComissao), sem números
+  // à mão; o Asaas diz a renovação pela constante VEZES_DA_TAXA_TEXTO.
+  // Antes: "comissão sobre o valor total de cada contrato e de cada renovação", a escada e o exemplo escritos à mão.
+  assert.match(termos, /A plataforma cobra do proprietário a taxa de serviço \(seção 8\) e, quando contratados, serviços opcionais\./);
+  assert.match(termos, /\{TEXTO_REGRA_UNICA\} \{FRASE_ESCADA_TAXAS\} O morador não paga taxa de serviço\. \{TEXTO_EXEMPLO_TAXA\}/);
+  assert.match(termos, /valorComissao\(EXEMPLO_TAXA\.aluguelMensal, EXEMPLO_TAXA\.meses, EXEMPLO_TAXA\.taxa\)/);
+  assert.doesNotMatch(termos, /31 ou mais, condição negociada \(Plano Gestor\)|R\$ 1\.080|R\$ 9\.000/);
   assert.doesNotMatch(termos, /a taxa é a mesma para todos/i);
-  assert.match(ler("src/app/(public)/privacidade/page.tsx"), /Cobrança da comissão sobre o valor total de cada contrato e de cada renovação, do proprietário \(cobrança à parte\); os valores mensais são pagos pelo inquilino direto ao proprietário, fora da plataforma/);
+  assert.match(ler("src/app/(public)/privacidade/page.tsx"), /`Cobrança da taxa de serviço do proprietário, \$\{VEZES_DA_TAXA_TEXTO\}; o aluguel é pago pelo morador direto ao proprietário, fora da plataforma`/);
 });
 
 test("b3c9d76e + c54366b0: /api/comissao lê aluguel, meses e taxa do CONTRATO registrado (nunca prazo do navegador) e usa a fórmula única", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { gerarResumoSemanalDeTeste } from "@/lib/data/resumo-semanal-qa-actions";
@@ -29,7 +30,7 @@ export function GerarResumoSemanal() {
     const r = await gerarResumoSemanalDeTeste().catch(() => ({ ok: false as const, error: "Não foi possível agora." }));
     if (r.ok) {
       const partes = Object.entries(r.totais.porResultado).map(([k, n]) => `${n} ${ROTULO_RESULTADO[k] ?? k}`);
-      setMsg({ ok: true, texto: `${r.totais.enviados} de ${r.totais.pessoas} conta(s) de teste receberam o resumo${partes.length ? ` (${partes.join(", ")})` : ""}. Veja na aba E-mails.` });
+      setMsg({ ok: true, texto: `${r.totais.enviados} de ${r.totais.pessoas} ${plural(r.totais.pessoas, "conta", "contas")} de teste ${plural(r.totais.enviados, "recebeu", "receberam")} o resumo${partes.length ? ` (${partes.join(", ")})` : ""}. Veja na aba E-mails.` });
     } else setMsg({ ok: false, texto: r.error });
     setOcupado(false);
   }

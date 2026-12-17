@@ -1,4 +1,6 @@
 import { papelAtivo } from "./papel/papel-ativo.ts";
+import { SECOES_CONTA, itemDaSecao, secaoDaRota, subtelaDaRota } from "./conta/secoes.ts";
+import { TITULO_CONFIGURACOES } from "./menu-unico/configuracoes.ts";
 import {
   Search,
   MessageSquare,
@@ -14,6 +16,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
+// Um nome por destino (nota do Gerente, 15/12). As telas 10, 12 e 13 são secções da Conta: a faixa lê o nome delas
+// do src/lib/conta/secoes.ts (tituloDaSecaoDaConta, FZ-1). A tela 5 fica fora da Conta e lê a constante dela.
+import { TITULO_MINHAS_VERIFICACOES } from "./verificacoes/minhas-verificacoes.ts";
 
 /**
  * Abas da BARRA INFERIOR. MENUS-5: saem da MESMA lista das abas do topo do computador (config/abas-painel.ts) —
@@ -147,7 +152,11 @@ export function abasDoPapel(papel: PapelBarra | null, ctx?: ContextoAbas): Mobil
 const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/?$/, "Painel"],
   [/^\/dashboard\/imoveis\/novo/, "Anunciar imóvel"],
+  // E1425 (mockup menu-destinos, tela 6): a escolha da casa em "Editar anúncio" tem o nome do item do menu.
+  [/^\/dashboard\/imoveis\/editar\/?$/, "Editar anúncio"],
   [/^\/dashboard\/imoveis\/[^/]+\/editar/, "Editar anúncio"],
+  // E1425 (decisão do Gerente de 13/12/2026): a secção dos anúncios do dono chama-se "Meus imóveis", como a aba.
+  // E1488 (coordenador, 14/12): o destino /dashboard/imoveis lê "Anúncios", o mesmo rótulo da aba e do menu.
   [/^\/dashboard\/imoveis/, "Anúncios"],
   [/^\/dashboard\/leads/, "Interessados"],
   [/^\/dashboard\/mensagens/, "Mensagens"],
@@ -157,13 +166,10 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/visitas/, "Visitas"],
   [/^\/dashboard\/pedidos-cidade/, "Pedidos na cidade"],
   [/^\/dashboard\/pedidos/, "Pedidos de moradia"],
-  [/^\/dashboard\/conta\/perfil/, "Perfil"],
-  [/^\/dashboard\/conta\/seguranca/, "Senha e segurança"],
-  [/^\/dashboard\/conta\/notificacoes/, "Notificações"],
-  [/^\/dashboard\/notificacoes/, "Notificações"],
-  [/^\/dashboard\/conta\/ajuda/, "Ajuda e contato"],
-  [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
+  // CC-4 (cura da casca da Conta): as secções da Conta (e os apelidos delas) dizem o rótulo de secoes.ts, lido em
+  // tituloDaSecaoDaConta abaixo, antes desta lista; as sub-telas também (CC-4c, SUBTELAS_CONTA). Aqui fica o resto.
   [/^\/dashboard\/conta/, "Conta"],
+  [/^\/dashboard\/verificacoes/, TITULO_MINHAS_VERIFICACOES], // menu, tela 5 (antes da regra do fluxo, que a apanharia)
   [/^\/dashboard\/verificacao/, "Verificação"],
   [/^\/dashboard\/ferramentas/, "Ferramentas"],
   [/^\/dashboard\/assinatura/, "Plano"],
@@ -205,8 +211,26 @@ export function tituloDaTelaApp(pathname: string, abas?: readonly AbaPainel[]): 
   const p = pathname.replace(/\/+$/, "") || "/";
   const daAba = (abas ?? []).flatMap((a) => (a.subabas?.length ? a.subabas : [a])).find((i) => !i.href.includes("#") && i.href.split("?")[0] === p);
   if (daAba && p !== "/dashboard") return daAba.rotulo;
+  const daConta = tituloDaSecaoDaConta(p);
+  if (daConta) return daConta;
   for (const [re, t] of TITULOS_APP) if (re.test(pathname)) return t;
   return "Viva Nomads";
+}
+
+/**
+ * CC-4 (Pista 4, cura da casca da Conta): um nome por destino. A faixa de uma secção da Conta (o seu endereço, ou um
+ * apelido dele) diz o rótulo de secoes.ts, o mesmo do título da tela e do item do menu único; as Configurações dizem o
+ * nome da sua folha. CC-4b (coordenador, 16/12): Dados diz "Dados", como as outras. CC-4c: uma sub-tela diz o nome
+ * dela (SUBTELAS_CONTA), não o da secção mãe.
+ */
+function tituloDaSecaoDaConta(p: string): string | null {
+  if (p === "/dashboard/configuracoes") return TITULO_CONFIGURACOES;
+  const subtela = subtelaDaRota(p);
+  if (subtela) return subtela.rotulo;
+  if (p === "/dashboard/conta") return null; // a lista da Conta (celular) ou o Perfil (computador): "Conta", como antes
+  const secao = SECOES_CONTA.find((s) => s.href === p)?.id ?? secaoDaRota(p);
+  if (!secao) return null;
+  return itemDaSecao(secao).rotulo;
 }
 
 /** Abas e subabas do app (sem botão Voltar no cabeçalho — E1421: subaba também é destino); o painel /admin também é raiz. */

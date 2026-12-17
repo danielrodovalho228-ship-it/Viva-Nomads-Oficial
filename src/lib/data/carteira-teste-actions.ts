@@ -1,5 +1,6 @@
 "use server";
 
+import { plural } from "../plural.ts";
 import { revalidatePath } from "next/cache";
 import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import { createClient } from "@/lib/supabase/server";
@@ -124,7 +125,7 @@ export async function semearCarteiraDeTeste(input: { ownerId: string; tenantId: 
     contratosCriados++;
   }
   // Prompt 29, item 2: cada botão de Dados de teste grava no log de admin.
-  await logModeracao(c.admin, c.adminId, ACOES_DADOS_TESTE.carteiraSemeada, "profile", input.ownerId, `${imoveisCriados} imóvel(is) e ${contratosCriados} contrato(s) criados`);
+  await logModeracao(c.admin, c.adminId, ACOES_DADOS_TESTE.carteiraSemeada, "profile", input.ownerId, `${imoveisCriados} ${plural(imoveisCriados, "imóvel", "imóveis")} e ${contratosCriados} ${plural(contratosCriados, "contrato", "contratos")} criados`);
   revalidatePath("/admin/dados-de-teste");
   return { ok: true, imoveisCriados, contratosCriados, imoveis: plano.length, contratos: plano.length };
 }
@@ -150,7 +151,7 @@ export async function limparCarteiraDeTeste(input: { ownerId: string }): Promise
   }
   const { error: eP } = await admin.from("properties").delete().in("id", ids);
   if (eP) return { ok: false, error: `Não foi possível apagar os imóveis: ${eP.message}` };
-  await logModeracao(admin, c.adminId, ACOES_DADOS_TESTE.carteiraLimpa, "profile", input.ownerId, `${ids.length} imóvel(is) e ${cids.length} contrato(s) apagados`);
+  await logModeracao(admin, c.adminId, ACOES_DADOS_TESTE.carteiraLimpa, "profile", input.ownerId, `${ids.length} ${plural(ids.length, "imóvel", "imóveis")} e ${cids.length} ${plural(cids.length, "contrato", "contratos")} apagados`);
   revalidatePath("/admin/dados-de-teste");
   return { ok: true, imoveis: ids.length, contratos: cids.length };
 }

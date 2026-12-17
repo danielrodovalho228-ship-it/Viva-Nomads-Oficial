@@ -88,7 +88,9 @@ test("/anunciar: a escada inteira e a linha das carteiras (sem faixa do Gestor p
   const p = ler("app/(public)/para-proprietarios/page.tsx");
   // 078 (Daniel, 16/11/2026): antes /const FAIXAS_PUBLICAS = FAIXAS_COMISSAO_PADRAO.filter((f) => !f.gestor);/ — não há mais faixa do
   // Gestor para tirar da lista: a maior taxa vem pronta da regra (TAXA_MAIOR_TEXTO) e a página não filtra faixa nenhuma.
-  assert.match(p, /import \{ TAXA_MAIOR_TEXTO \} from "@\/lib\/cobranca\/regra";/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes
+  // /import \{ TAXA_MAIOR_TEXTO \} from "@\/lib\/cobranca\/regra";/ — a abertura diz agora "de 12% a 6%" e importa também a menor.
+  assert.match(p, /import \{ TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO \} from "@\/lib\/cobranca\/regra";/);
   assert.match(p, /const TAXA_MAIOR = TAXA_MAIOR_TEXTO;/);
   assert.doesNotMatch(p, /FAIXAS_PUBLICAS|f\.gestor|FAIXAS_COMISSAO_PADRAO/);
   // E805/078: a escada inteira (12/10/8/6) + a linha das carteiras.
@@ -101,6 +103,11 @@ test("a apresentação estática segue a tabela nova (sem 31+ negociável)", () 
   assert.doesNotMatch(html, /taxa negociável|negociado · 6%|16–30 imóveis/);
   // 078 (Daniel, 16/11/2026): antes <span>16–19 imóveis</span><b>6%</b> — com o 078 passou a "16 ou mais" e, pela ORDEM-DUET-534, voltou a "16–19".
   assert.match(html, /<span>16–19 imóveis<\/span><b>6%<\/b>/);
+  // Varredura pública de 12/12/2026: a base da taxa é o valor total do contrato e o eixo da escada são os imóveis ativos
+  // (lib/cobranca/regra.ts) — sai o "% do 1º mês" que a apresentação dizia.
+  assert.doesNotMatch(html, /1º mês/);
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes <b>% do valor total do contrato<\/b>.
+  assert.match(html, /<span>Taxa de serviço por contrato fechado, pela faixa de imóveis ativos \(renovação = novo contrato\)<\/span><b>% do valor mensal × meses<\/b>/);
   // ORDEM-DUET-534: a negação inverteu — a apresentação diz "16–19 imóveis" e não promete "16 ou mais".
   assert.doesNotMatch(html, /16 ou mais imóveis/);
   // 078 (Daniel, 16/11/2026): antes a apresentação TINHA a linha <span>Plano Gestor</span><b>4%</b>; no lugar, a linha das carteiras,

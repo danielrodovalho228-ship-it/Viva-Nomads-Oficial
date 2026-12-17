@@ -14,7 +14,8 @@ import { layoutEmail, QUEBRA_PALAVRAS_LONGAS } from "./modelo-email.ts";
 import { corpoNotificacao } from "./corpo-email.ts";
 import { templatesSupabase } from "./templates-supabase.ts";
 
-const CELULA = /<tr><td style="padding:32px;([^"]*)">/;
+// Asserção alterada (E1416, 13/12): a célula do conteúdo segue o mockup (26px 30px 14px). Antes: padding:32px;
+const CELULA = /<tr><td style="padding:26px 30px 14px;([^"]*)">/;
 
 test("a regra de quebra é overflow-wrap:anywhere + word-break:break-word", () => {
   assert.equal(QUEBRA_PALAVRAS_LONGAS, "overflow-wrap:anywhere;word-break:break-word;");

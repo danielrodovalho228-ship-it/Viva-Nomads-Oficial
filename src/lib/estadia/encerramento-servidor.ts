@@ -143,7 +143,7 @@ async function registrarEncerramento(admin: SupabaseClient, contratoId: string, 
   try {
     await fecharSaidaDoEncerramento(admin, contratoId);
   } catch (err) {
-    console.error("[encerramento] conferência de saída:", contratoId, err instanceof Error ? err.message : err);
+    console.error("[encerramento] vistoria de saída:", contratoId, err instanceof Error ? err.message : err);
   }
 }
 
@@ -195,10 +195,10 @@ export async function emitirEncDoEncerramento(admin: SupabaseClient, contratoId:
 /** E1288, passo 2: fecha a conferência de saída aberta (encerramento_concluido). Sem conferência aberta, nada. Lança se falhar. */
 export async function fecharSaidaDoEncerramento(admin: SupabaseClient, contratoId: string): Promise<"fechada" | "sem_conferencia"> {
   const { data: saida, error } = await admin.from("conferencias").select("id").eq("contrato_id", contratoId).eq("tipo", "saida").is("fechada_em", null).maybeSingle();
-  if (error) throw new Error(`conferência de saída não lida (${error.message})`);
+  if (error) throw new Error(`vistoria de saída não lida (${error.message})`);
   if (!saida) return "sem_conferencia";
   const r = await fecharConferencia(admin, saida.id as string, "encerramento_concluido");
-  if (!r.fechou) throw new Error("a conferência de saída não fechou");
+  if (!r.fechou) throw new Error("a vistoria de saída não fechou");
   return "fechada";
 }
 

@@ -7,7 +7,19 @@
 /** E75: a linha institucional que fecha toda tela da Conta e o menu. */
 export const LINHA_FECHAMENTO_CONTA = "Viva Nomads · Uberlândia, MG";
 
-export type SecaoConta = "perfil" | "avaliacoes" | "papeis" | "dados" | "privacidade" | "seguranca" | "notificacoes" | "pagamentos" | "ajuda";
+export type SecaoConta =
+  | "perfil"
+  | "avaliacoes"
+  | "papeis"
+  | "dados"
+  | "privacidade"
+  | "seguranca"
+  | "notificacoes"
+  | "pagamentos"
+  | "ajuda"
+  | "taxas-e-pagamentos"
+  | "documentos-e-verificacao"
+  | "dados-fiscais";
 
 export interface ItemSecao {
   id: SecaoConta;
@@ -41,6 +53,12 @@ export const SECOES_CONTA: readonly ItemSecao[] = [
   { id: "notificacoes", rotulo: "Notificações", href: "/dashboard/notificacoes", icone: "Bell", descricao: "Seus avisos e como a Viva avisa você." },
   { id: "pagamentos", rotulo: "Pagamentos", href: "/dashboard/conta/pagamentos", icone: "CreditCard", descricao: "Para onde vai o valor mensal." },
   { id: "ajuda", rotulo: "Ajuda", href: "/dashboard/conta/ajuda", icone: "CircleHelp", descricao: "Central de ajuda, termos e privacidade.", foraDoMenu: true },
+  // Cura da casca da Conta (SEQ, MU-1/4/5): as telas 10, 12 e 13 do mockup aprovado são secções com o nome do mockup, a
+  // fonte única do título da tela e do item do menu único (grupo Conta). A porta delas é o menu único: ficam fora da
+  // lista da Conta do celular, que não muda.
+  { id: "taxas-e-pagamentos", rotulo: "Taxas e pagamentos", href: "/dashboard/conta/taxas-e-pagamentos", icone: "CreditCard", descricao: "A taxa da Viva, como é paga e o que você recebe.", foraDoMenu: true },
+  { id: "documentos-e-verificacao", rotulo: "Documentos e verificação", href: "/dashboard/conta/documentos-e-verificacao", icone: "ShieldCheck", descricao: "A identidade e os documentos, com o estado de cada um.", foraDoMenu: true },
+  { id: "dados-fiscais", rotulo: "Dados fiscais", href: "/dashboard/conta/dados-fiscais", icone: "FileText", descricao: "Os dados que saem no recibo de locação de cada pagamento.", foraDoMenu: true },
 ] as const;
 
 /** E493: as seções que aparecem na lista da Conta (lateral no computador, lista no celular) — sem a Ajuda. */
@@ -52,7 +70,37 @@ export const ALIAS_SECAO: Readonly<Record<string, SecaoConta>> = {
   excluir: "privacidade",
   // E224/078: Conta › Plano (a taxa de serviço da conta e a escada) mora no cartão de Pagamentos (#plano).
   plano: "pagamentos",
+  // Cura da casca da Conta (SEQ): as telas 10, 12 e 13 deixaram de ser apelido de uma secção antiga (só serviam para a
+  // barra lateral, que saiu, acender "Pagamentos", "Segurança e verificações" e "Dados"). Agora são secções com o nome
+  // delas (acima).
 };
+
+/**
+ * CC-4c (seguimento da casca da Conta, ordem do coordenador de 16/12): as SUB-TELAS da Conta — telas dentro de uma secção,
+ * com rota própria. O nome de cada uma mora aqui (a fonte do título da tela, da faixa e do documento) e o voltar dela vai
+ * à secção mãe. Hoje as duas são de Privacidade, abertas por "Excluir minha conta" e "Apagar minha conta" (perfil-05).
+ */
+export type SubtelaId = "excluir" | "apagar";
+
+export interface SubtelaConta {
+  id: SubtelaId;
+  rotulo: string;
+  href: string;
+  mae: SecaoConta;
+}
+
+export const SUBTELAS_CONTA: readonly SubtelaConta[] = [
+  { id: "excluir", rotulo: "Sair da Viva", href: "/dashboard/conta/excluir", mae: "privacidade" },
+  { id: "apagar", rotulo: "Apagar minha conta", href: "/dashboard/conta/apagar", mae: "privacidade" },
+] as const;
+
+export const subtelaDaConta = (id: SubtelaId): SubtelaConta => SUBTELAS_CONTA.find((s) => s.id === id)!;
+
+/** CC-4c: a sub-tela da rota (sem a busca, a âncora e a barra final), ou null. */
+export function subtelaDaRota(pathname: string): SubtelaConta | null {
+  const p = pathname.split(/[?#]/)[0].replace(/\/$/, "");
+  return SUBTELAS_CONTA.find((s) => s.href === p) ?? null;
+}
 
 /** A seção da rota: /dashboard/conta → perfil; /dashboard/conta/<id ou alias> → a seção; outra coisa → null. */
 export function secaoDaRota(pathname: string): SecaoConta | null {

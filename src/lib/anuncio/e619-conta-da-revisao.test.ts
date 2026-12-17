@@ -18,11 +18,12 @@ const fatos: FatosAnuncio = {
   qualificacaoOk: false, tipoEntradaOk: false, internetOk: false, confortoFaltam: 12, selo: false, video: false,
 };
 
-test("E619: o caso da reprova — 5 itens em 3 passos + 2 no Antes de publicar = 7, e o aceite à parte", () => {
+test("E619: o caso da reprova — 7 itens em 4 passos (E1436: documento e declarações no Passo 9), e o aceite à parte", () => {
   const c = conferenciaAssistente(prontidaoAnuncio(fatos));
   assert.equal(faltamNaConferencia(c), 7);
   const conta = contaDaConferencia({ itens: c.itens, pendentesNaRevisao: c.pendentesNaRevisao, aceitouIa: false });
-  assert.equal(conta, "A conta: 5 itens em 3 passos da lista + 2 no “Antes de publicar” = 7. Também falta o aceite do termo da IA, no fim desta coluna.");
+  // Asserção alterada (E1436 fatia 1, 11/12): o documento e as declarações são itens do Passo 9 (Documentos e confiança), na lista; o total segue 7.
+  assert.equal(conta, "A conta: 7 itens em 4 passos da lista. Também falta o aceite do termo da IA, no fim desta coluna.");
 });
 
 test("E619: só uma das partes, e nada faltando", () => {
@@ -40,9 +41,12 @@ test("E619: a Revisão mostra a conta logo abaixo do título da lista", () => {
   // (o Passo 10 incluído: quem opera, o documento, as declarações), e o título conta esses mesmos itens — o N fecha à
   // primeira leitura sem a linha da conta. O aceite fora da lista vai no motivo do botão travado (e no título, E557).
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx", import.meta.url), "utf8");
-  assert.match(tela, /itens: e\.faltam/);
+  // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): cada item vem da prontidão de pendenciasParaPublicar.
+  assert.match(tela, /impede\.filter\(\(i\) => etapaDoItemProntidao\(i\.key\)\.n === e\.n\)/);
   const pagina = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
-  assert.match(pagina, /pendencias=\{pendencias\.etapas\}\s*total=\{pendencias\.total\}/);
+  // Asserção alterada (etapa 10, 11/12): a revisão recebe pendenciasParaPublicar inteira e conta o que mostra.
+  assert.match(pagina, /pendencias=\{pendencias\}/);
+  assert.match(tela, /total=\{impede\.length\}/);
   const p = pendenciasParaPublicar(prontidaoAnuncio(fatos));
   assert.equal(p.total, p.etapas.reduce((n, e) => n + e.faltam.length, 0), "o título conta as linhas da lista");
   assert.equal(p.total, faltamNaConferencia(conferenciaAssistente(prontidaoAnuncio(fatos))), "o mesmo N do motivo");

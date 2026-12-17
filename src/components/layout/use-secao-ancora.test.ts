@@ -41,7 +41,9 @@ test("E340 — uma aba acesa por vez: a da seção; sem seção medida, a 1ª (E
 test("E340 — o topo do computador e a barra do celular usam a seção visível", () => {
   const topo = readFileSync(new URL("./topo-dono.tsx", import.meta.url), "utf8");
   assert.match(topo, /const ativa = abaAtivaPainel\(p\.abas, p\.pathname, secao\);/);
-  const barra = readFileSync(new URL("./mobile-tab-bar.tsx", import.meta.url), "utf8");
+  // ASSERÇÃO ALTERADA (E1488, coordenador 14/12): a lista e a aba acesa passaram de mobile-tab-bar.tsx para o hook
+  // partilhado com a faixa do computador (use-barra-do-papel.ts); a regra é a mesma, lida nos dois ficheiros.
+  const barra = readFileSync(new URL("./use-barra-do-papel.ts", import.meta.url), "utf8");
   // E460: a barra usa a mesma regra do topo (ancoraAtiva), sem "pedidos" fixo.
   assert.match(barra, /if \(ancora\) return ancoraAtiva\(tabs, pathname, secao\) === ancora;/);
   assert.match(barra, /const secao = useSecaoAncora\(/);
@@ -133,4 +135,30 @@ test("E1018 — o hook usa o pedido da rota (não guarda um por instância) e o 
   assert.doesNotMatch(hook, /let preferida\b|let rolouAteAncora\b/, "sem estado por instância");
   // Só rola até o #âncora quem ainda tem pedido e ainda não rolou.
   assert.match(hook, /if \(!pedido\.rolouAteAncora && pedido\.preferida\) \{/);
+});
+
+test("t776 (lab de 16/12, grupo C) — o #âncora empilhado pelo roteador vale pela última âncora", async () => {
+  // O roteador do Next guarda o #âncora com que a página abriu e empilha o da aba tocada: /dashboard/parceiro#ganhos
+  // e um toque em Agenda dá "#ganhos#agenda". Antes, "ganhos#agenda" não era uma seção: o pedido caía e a aba tocada
+  // não acendia (a 1280, Ganhos ficava apagado).
+  const { secaoDoHash } = await import("./use-secao-ancora.ts");
+  assert.equal(secaoDoHash("#ganhos#agenda", ids), "agenda");
+  assert.equal(secaoDoHash("#ganhos#ganhos", ids), "ganhos");
+  assert.equal(secaoDoHash("#ganhos", ids), "ganhos");
+  assert.equal(secaoDoHash("#outra", ids), null);
+  assert.equal(secaoDoHash("", ids), null);
+  // Carregando, com o #âncora empilhado: vale a última âncora.
+  assert.equal(secaoVisivel(ids, "#ganhos#agenda", doc({}), janela(0)), "agenda");
+  // O hook lê o #âncora por esta mesma função (no clique, no hashchange e ao abrir).
+  const fonte = readFileSync(new URL("./use-secao-ancora.ts", import.meta.url), "utf8");
+  assert.match(fonte, /const daUrl = \(\) => secaoDoHash\(window\.location\.hash, lista\);/);
+});
+
+test("t776 (lab de 16/12, grupo C) — a rolagem de QUALQUER caixa volta a medir (a 1280 rola o <main>, não a janela)", () => {
+  // No computador o painel rola dentro do <main id="conteudo"> (overflow auto): o "scroll" dele não chega à janela. Só
+  // com a escuta na fase de captura do documento a seção é medida de novo depois de o toque na aba a trazer à vista.
+  const fonte = readFileSync(new URL("./use-secao-ancora.ts", import.meta.url), "utf8");
+  assert.match(fonte, /document\.addEventListener\("scroll", medir, \{ capture: true, passive: true \}\);/);
+  assert.match(fonte, /document\.removeEventListener\("scroll", medir, \{ capture: true \}\);/);
+  assert.doesNotMatch(fonte, /window\.addEventListener\("scroll", medir/);
 });

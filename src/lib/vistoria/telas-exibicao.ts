@@ -127,6 +127,25 @@ export const PENDENCIA_IDENTIDADE = {
   texto: "Você pode mandar o pedido e fazer a avaliação de teste agora; a ativação espera a verificação.",
   acao: "Verificar a identidade",
 } as const;
+/**
+ * E1372 E3 (Gerente, 12/12/2026): o texto do aviso da pendência adaptado ao estado. Antes do pedido (null), o do
+ * mockup; depois, o ramo do credenciado mostra o mesmo aviso, com a frase do momento em que a pessoa está.
+ * As três frases (solicitado, em teste, suspenso) foram aprovadas pelo Daniel, palavra por palavra (13/12/2026).
+ */
+export function textoPendenciaIdentidade(status: StatusCredenciamento | null): string {
+  switch (status) {
+    case null:
+      return PENDENCIA_IDENTIDADE.texto;
+    case "solicitado":
+      return "O seu pedido está com a Viva. A ativação espera a verificação.";
+    case "em_teste":
+      return "Você pode fazer a avaliação de teste agora; a ativação espera a verificação.";
+    case "suspenso":
+      return "A volta à atividade espera a verificação.";
+    default:
+      return "A Viva espera a verificação da sua identidade.";
+  }
+}
 /** "Para pedir, você precisa de:" — a lista com marcas (o forte em negrito, o resto a seguir). */
 export const REQUISITOS_CREDENCIAMENTO: readonly { forte: string; resto?: string }[] = [
   { forte: "Identidade verificada" },
@@ -137,6 +156,9 @@ export const REQUISITOS_CREDENCIAMENTO: readonly { forte: string; resto?: string
 /** A nota do pedido único (quem ainda não é parceiro) e a de quem já é. */
 export const NOTA_PEDIDO_UNICO = { forte: "Um só pedido:", resto: " os dados de parceiro e os do credenciamento vão juntos, e a Viva aprova os dois de uma vez." } as const;
 export const NOTA_JA_PARCEIRO = "Você já é parceiro: mande só os dados do credenciamento.";
+/** E1372 D2: a nota do CNPJ do pedido de credenciamento, como no mockup (sem a orientação do "Seja parceiro").
+ *  A recusa do CPF junto do campo continua a ser MSG_SO_CNPJ, e é ela que esconde esta nota (E1152). */
+export const NOTA_SO_CNPJ = "A Viva só trabalha com parceiros que têm CNPJ, em qualquer categoria. O CPF não é aceito.";
 
 export const ESTADO_CREDENCIAMENTO: Record<StatusCredenciamento, string> = {
   solicitado: "Em análise",
@@ -239,9 +261,10 @@ export function contagemDecisoes(e: { credenciamentos: { status: StatusCredencia
 
 /**
  * E35-B: o complemento do passo "Identidade verificada" enquanto não está confirmada. Com o provedor de verificação
- * ainda desligado ("em breve"), avisa que o passo é da ativação e que a verificação abre perto do lançamento.
+ * ainda desligado ("em breve"), avisa que o passo é da ativação e que abre perto do lançamento.
+ * E1372 D1: o texto do mockup aprovado, palavra por palavra (sem "a verificação").
  */
-export const TEXTO_IDENTIDADE_EM_BREVE = "Na ativação · a verificação abre perto do lançamento";
+export const TEXTO_IDENTIDADE_EM_BREVE = "Na ativação · abre perto do lançamento";
 export function complementoPassoIdentidade(estado: ChaveIdentidade): string | null {
   if (estado === "confirmada") return null;
   if (estado === "indisponivel") return "não conferida agora";

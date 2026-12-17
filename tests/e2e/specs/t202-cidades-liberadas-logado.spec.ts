@@ -10,6 +10,7 @@ import {
   novoSufixo,
   publicarPeloEditor,
   statusDoImovel,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
 
@@ -74,9 +75,18 @@ test.describe("T202 — Cidades liberadas com login", () => {
     // E82 (#1313): a busca limpa tirou o campo de cidade da tela; a cidade vai pela URL (a mesma da pílula Local).
     await page.goto(`/buscar?local=${encodeURIComponent(CIDADE)}`, { waitUntil: "domcontentloaded" });
     const convite = page.getByTestId("convite-cidade");
-    await expect(convite).toContainText(`A Viva ainda não chegou em ${CIDADE}`, { timeout: 20_000 });
+    // Asserção alterada (E1486 peça 2, 14/12): a porta do aviso (mockup 1A) e o aviso confirmado (1B) no lugar da frase
+    // "A Viva ainda não chegou em…" e do "Anotado! Avisamos você…".
+    await expect(convite).toContainText("Não encontrou a sua cidade?", { timeout: 20_000 });
+    await expect(convite.getByTestId("convite-cidade-campo")).toHaveValue(`${CIDADE}, GO`);
     await convite.getByTestId("convite-cidade-botao").click();
-    await expect(convite).toContainText(`Anotado! Avisamos você quando a Viva chegar em ${CIDADE}.`, { timeout: 15_000 });
+    await expect(convite.getByTestId("convite-cidade-confirmado")).toHaveText("Combinado. Fica guardado.", { timeout: 15_000 });
+    await expect(convite).toContainText(`Quando a Viva chegar a ${CIDADE}, GO, você é dos primeiros a saber, pelo e-mail e pelo sino.`);
+    await expect(convite.getByTestId("convite-cidade-ver")).toBeVisible();
+    await page.screenshot({ path: "test-results/e1486-convite-confirmado.png" });
+    // "Mudar a cidade do aviso" devolve à porta, com o campo editável.
+    await convite.getByTestId("convite-cidade-mudar").click();
+    await expect(convite.getByTestId("convite-cidade-campo")).toBeEditable();
     const { data } = await adm().from("interesse_cidade").select("papel").eq("user_id", ids.inquilino!);
     expect(data).toEqual([{ papel: "inquilino" }]);
     expect(await semRolagemLateral(page)).toBe(true);
@@ -94,7 +104,7 @@ test.describe("T202 — Cidades liberadas com login", () => {
       await page.goto("/admin/cidades", { waitUntil: "domcontentloaded" });
       const ranking = page.getByTestId("ranking-interesse");
       await expect(ranking).toContainText(`${CIDADE} – GO`, { timeout: 20_000 });
-      await expect(ranking.locator("li", { hasText: `${CIDADE} – GO` })).toContainText("1 proprietário(s) · 1 inquilino(s) · 2 no total");
+      await expect(ranking.locator("li", { hasText: `${CIDADE} – GO` })).toContainText("1 proprietário · 1 inquilino · 2 no total"); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
       expect(await semRolagemLateral(page)).toBe(true);
     }
     await page.locator("#cidade").fill(CIDADE);
@@ -111,7 +121,9 @@ test.describe("T202 — Cidades liberadas com login", () => {
     test.setTimeout(90_000);
     const page = await entrar(browser, dono.email, senha);
     await publicarPeloEditor(page, ids.imovel!);
-    await expect(page.getByTestId("prontidao")).toHaveText("Anúncio publicado", { timeout: 20_000 });
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await expect(page.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 20_000 });
+    await aprovarPelaCentral(ids.imovel!);
     expect(await statusDoImovel(ids.imovel!)).toBe("active");
     await page.context().close();
   });

@@ -65,7 +65,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { SalvarBusca } from "@/components/busca/salvar-busca";
 import { BarraPilulas } from "@/components/busca/barra-pilulas";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { contagemDaBusca } from "@/lib/busca/titulo-busca";
+import { CONTAGEM_CARREGANDO, contagemDaBusca, contagemPronta } from "@/lib/busca/titulo-busca";
 import { isExemplo } from "@/lib/demo-listing";
 import { baseDaVitrine } from "@/lib/busca/contagem-vitrine";
 import { contarNaBase, exemplosForcadosNaUrl, mostrarCartaoPedido, soHaExemplos, TEXTO_CARTAO_PEDIDO, TEXTO_VITRINE_SO_EXEMPLOS } from "@/lib/busca/exemplos-e-pedido";
@@ -225,6 +225,12 @@ export function SearchClient({
   // como os setState da restauração são assíncronos, deixar o sync rodar no
   // mount apagaria os parâmetros da URL antes do estado restaurado committar.
   const skipNextSync = useRef(true);
+  // A16: a contagem só aparece depois de os filtros da URL estarem aplicados (o 1.º render, no servidor e no navegador,
+  // ainda não os tem). Vira true no mesmo lote dos setState da restauração.
+  const [urlAplicada, setUrlAplicada] = useState(false);
+  // A16 (Pista 3): sem destino na URL, o "Meu local de trabalho" salvo na conta (com o seu "até N min") chega por um
+  // pedido depois da montagem e também filtra. A contagem espera esse pedido terminar (com ou sem local salvo).
+  const [localTrabalhoLido, setLocalTrabalhoLido] = useState(false);
 
   // Restaura a busca da URL: endereço/raio + todos os filtros, para links
   // compartilhados e reloads mostrarem exatamente os filtros ativos (M7).
@@ -306,6 +312,7 @@ export function SearchClient({
     // Lê a URL (sistema externo) e aplica nos controles; só roda no navegador.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     restaurarFiltrosDaURL();
+    setUrlAplicada(true);
   }, [restaurarFiltrosDaURL]);
 
   useEffect(() => {
@@ -388,7 +395,11 @@ export function SearchClient({
   // Prompt 37: sem destino na URL, o "Meu local de trabalho" salvo na conta vira o padrão (só para quem está logado;
   // a resposta vem só para a própria pessoa).
   useEffect(() => {
-    if (destinoDaUrl(new URLSearchParams(window.location.search)).destino) return;
+    if (destinoDaUrl(new URLSearchParams(window.location.search)).destino) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocalTrabalhoLido(true);
+      return;
+    }
     let vivo = true;
     fetch("/api/conta/local-trabalho")
       .then((r) => (r.ok ? r.json() : null))
@@ -398,7 +409,10 @@ export function SearchClient({
           setSort((s) => (s === "relevance" ? "trabalho" : s));
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (vivo) setLocalTrabalhoLido(true);
+      });
     return () => {
       vivo = false;
     };
@@ -614,6 +628,8 @@ export function SearchClient({
     if (sort === "trabalho") list = ordenarPorDestino(list, (id) => tempos.get(id)?.pos, (p) => distanciaAte(p, alvoDestino)?.metros ?? null);
     return list;
   }, [semTempo, estadoDestino, tempos, tempoEmLinhaReta, sort, alvoDestino]);
+  // A16: com "até N min", o filtro só está aplicado quando os tempos até o destino chegam.
+  const contagemOk = contagemPronta({ urlAplicada: urlAplicada && localTrabalhoLido, aguardandoTempos: !!(estadoDestino.destino && estadoDestino.ate && calculandoTempos) });
   const opcoesOrdem = (recentes: string): [string, string][] => [
     ...(estadoDestino.destino ? ([["trabalho", "Mais perto do trabalho"]] as [string, string][]) : []),
     // E1395: a ordem do mockup aprovado (MOCKUP-E1390, passo 4) — Relevância, Menor preço, Maior preço, Mais recentes.
@@ -797,12 +813,14 @@ export function SearchClient({
       {/* E780: no celular a faixa de filtros (chips + Mais filtros · Ordenar · Mapa) fica PRESA logo abaixo do cabeçalho, inteira, e
           a contagem rola por baixo dela. Antes tudo rolava e o cabeçalho fixo cobria a metade de cima dos chips. No computador
           (lg+) a faixa segue no fluxo. */}
-      {/* E1404: no celular não há barra do topo — a faixa encosta no topo (top 0); no tablet, abaixo do topo público (72 px). */}
+      {/* E1461 (12/12): sem sessão, o topo público está em todas as larguras — a faixa prende-se logo abaixo dele (72 px), como
+          antes do E1404. E1427: com sessão, a faixa do menu único (44 px) fica em cima em todas as larguras — os filtros
+          prendem-se debaixo dela (o <html> leva data-faixa enquanto ela está na tela). */}
       {/* E1405: presa, a faixa mostra a borda de baixo (cinza do contorno); solta, a mesma borda é transparente — prender não
           empurra a lista. Sem sombra: a única da casa é a do botão flutuante. */}
       <div
         ref={faixaRef}
-        className={cn("sticky top-0 z-30 bg-white md:top-18 lg:static border-b lg:border-b-0", faixaPresa ? "border-line" : "border-transparent")}
+        className={cn("sticky top-18 z-30 bg-white lg:static [html[data-faixa]_&]:top-11 border-b lg:border-b-0", faixaPresa ? "border-line" : "border-transparent")}
         data-testid="busca-topo-fixo"
         data-barra-fixa
         data-presa={faixaPresa ? "1" : "0"}
@@ -810,7 +828,7 @@ export function SearchClient({
       {/* E1390 (decisão do Daniel, 10/12): no celular a barra e a linha de controles vão de fora a fora — só a margem
           pequena (16 px, a do FF); nada de coluna estreita centrada. */}
       {/* E1397 (à FF): a barra encosta no cabeçalho — só 8 px de ar (antes 24 a 32 px vazios). */}
-      <div className="container-page max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-2">
+      <div data-sem-faixa-flutuante className="container-page max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-2">
         <BarraPilulas
           filtros={filtrosPainel}
           contar={contarComPainel}
@@ -844,7 +862,12 @@ export function SearchClient({
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="linha-contagem">
           <h1 className="text-base font-semibold tabular-nums text-ink" data-testid="titulo-busca">
             {/* Conformidade fina (01/11, mockup busca-card): o lugar em verde, o resto em tinta (o texto é o mesmo). */}
-            {(() => {
+            {/* A16: até o filtro estar aplicado, o carregamento no lugar do número. */}
+            {!contagemOk ? (
+              <span data-testid="contagem-carregando" role="status" aria-live="polite" className="text-muted motion-safe:animate-pulse">
+                {CONTAGEM_CARREGANDO}
+              </span>
+            ) : (() => {
               const texto = contagemDaBusca({ n: results.length, local: localDoTitulo || cidadeDaLista });
               const i = texto.lastIndexOf(" em ");
               return i < 0 ? texto : (
@@ -857,7 +880,7 @@ export function SearchClient({
           </h1>
           {/* Conformidade (30/10): no celular o complemento quebrava a linha começando pelo "·" solto; lá ele fica na
               linha de baixo, sem o separador; do sm para cima, na mesma linha, com o "·". */}
-          {results.length > 0 && (
+          {contagemOk && results.length > 0 && (
             <span className="w-full text-sm text-muted sm:w-auto" data-testid="complemento-busca">
               <span aria-hidden className="hidden sm:inline">· </span>R$ 0 de taxa para você
             </span>
@@ -974,7 +997,7 @@ export function SearchClient({
                       ? `Ainda não temos imóvel para essa busca em ${localDoTitulo}.`
                       : "Ainda não há imóveis para esta busca"}
                   </p>
-                  <ConviteCidade texto={locationQuery} />
+                  <ConviteCidade texto={locationQuery} semDesenho />
                 </>
               )}
               <p className="mt-1 max-w-md text-sm text-muted">
@@ -1163,7 +1186,7 @@ export function SearchClient({
         )}
         {/* E1373 (especificação aprovada do E1358): com a lista à vista, a pílula "Mapa | N imóveis" flutua no lugar do
             "Lista" e abre a vista do mapa. */}
-        {mostraPilulaMapa({ n: results.length, mapaNoCelular }) && (
+        {contagemOk && mostraPilulaMapa({ n: results.length, mapaNoCelular }) && (
           <PilulaMapaFlutuante n={results.length} onAbrir={() => setMapaNoCelular(true)} />
         )}
         {mapaNoCelular && (

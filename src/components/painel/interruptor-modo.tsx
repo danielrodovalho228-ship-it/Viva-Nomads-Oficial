@@ -6,6 +6,9 @@ import { salvarModo } from "@/lib/salvar-modo";
 import { MODOS_DO_INICIO } from "@/lib/painel/inicio-morador";
 
 /**
+ * ESTACIONADO (E1487, emenda variante A, decisão do Daniel de 15/12): a troca de modo passou ao seletor do topo do menu
+ * único. Este interruptor não é apagado, mas NENHUMA tela o desenha (trava e1487-seletor-modo-a.test.ts).
+ *
  * E1467, fatia 1: o interruptor Morador | Proprietário, à vista no Início dos dois modos (antes vivia só na Conta). A troca
  * é a mesma da Conta: grava o modo no perfil e abre o Início do modo novo.
  */

@@ -12,6 +12,7 @@ import { compararHashComResumo, dataHoraAssinatura, hashResumo } from "./contrat
 import { MARCA_MINUTA } from "./contrato-etapas.ts";
 import { ROTULO_ESTADO_CONFERENCIA, estadoConferencia, textoPrazoConferencia } from "./conferencia.ts";
 import { ETIQUETA_BRASILIA } from "./datas-brasilia.ts";
+import { depoisDoCorteV1 } from "./fiscal/corte-v1.ts";
 import { ROTULO_CONTAS, ROTULO_LIMPEZA, componentesDoPagamento, parteDaColuna, type Encargo } from "./pagamento-componentes.ts";
 
 type Parte = "proprietario" | "inquilino";
@@ -128,7 +129,7 @@ const DA_PARTE: Record<Parte, string> = { proprietario: "do proprietário", inqu
 const PELA_PARTE: Record<Parte, string> = { proprietario: "pelo proprietário", inquilino: "pelo inquilino" };
 const FORMA: Record<string, string> = { pix: "Pix", boleto: "boleto", transferencia: "transferência", dinheiro: "dinheiro", outro: "outra forma" };
 
-const nomeConferencia = (tipo: "entrada" | "saida") => `conferência de ${tipo === "entrada" ? "entrada" : "saída"}`;
+const nomeConferencia = (tipo: "entrada" | "saida") => `vistoria de ${tipo === "entrada" ? "entrada" : "saída"}`;
 const maiuscula = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
 const fotos = (n: number) => `${n} ${n === 1 ? "foto" : "fotos"} na plataforma`;
 
@@ -257,7 +258,7 @@ export function eventosDoContrato(d: DadosProvas): EventoProva[] {
 
 /** As linhas da seção CONFERÊNCIAS: estado, prazo, itens por parte (sem foto), respostas com motivo e laudos. */
 export function linhasConferencias(d: Pick<DadosProvas, "conferencias" | "prazoEntradaEm" | "prazoSaidaEm">): string[] {
-  if (!d.conferencias.length) return ["Nenhuma conferência aberta."];
+  if (!d.conferencias.length) return ["Nenhuma vistoria aberta."];
   const out: string[] = [];
   const ordem = [...d.conferencias].sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "entrada" ? -1 : 1));
   for (const c of ordem) {
@@ -296,6 +297,8 @@ export function nomeArquivoProvas(contratoId: string): string {
 export interface RegistroPacote {
   cabecalho: Omit<CabecalhoDocumento, "marca" | "emissor">;
   contrato?: string;
+  /** V1-documentos: o instante da emissão (ISO), que escolhe o nome da secção da vistoria. Fora do conteúdo. */
+  emitidoEmIso?: string;
 }
 
 export function conteudoPacoteProvas(d: DadosProvas, registro?: RegistroPacote): ConteudoDocumento {
@@ -340,13 +343,13 @@ export function conteudoPacoteProvas(d: DadosProvas, registro?: RegistroPacote):
             ...linhasPagamentos(d.pagamentos),
           ]
         : ["Nenhum pagamento marcado."]),
-      "CONFERÊNCIAS",
+      depoisDoCorteV1(registro?.emitidoEmIso) ? "VISTORIAS" : "CONFERÊNCIAS",
       ...linhasConferencias(d),
       "LINHA DO TEMPO",
       ...eventosDoContrato(d).map(linhaDoEvento),
     ],
     rodape: [
-      "Gerado pela plataforma Viva Nomads a partir dos registros que as duas partes já veem. As fotos ficam na tela da conferência.",
+      "Gerado pela plataforma Viva Nomads a partir dos registros que as duas partes já veem. As fotos ficam na tela da vistoria.",
       "A Viva Nomads não recebe aluguel nem caução: os valores são pagos diretamente entre as partes.",
       "Minuta de teste: sem validade jurídica até o parecer da assessoria.",
     ],

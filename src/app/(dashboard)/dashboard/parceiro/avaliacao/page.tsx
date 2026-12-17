@@ -17,7 +17,7 @@ import { PAGAMENTO_PARCEIROS_ATIVO } from "@/lib/flags";
 import { textoTaxaServicoAoParceiro } from "@/config/taxa-servico-parceiros";
 import { brl } from "@/lib/fiscal/documento";
 import { dataBRT } from "@/lib/datas-brasilia";
-import { APOIO_PASSO, ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PASSOS_CREDENCIAMENTO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO, complementoPassoIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
+import { APOIO_PASSO, ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, NOTA_SO_CNPJ, PASSOS_CREDENCIAMENTO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO, complementoPassoIdentidade, textoPendenciaIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
 import { CONFIRMACAO_DO_ACEITE, ROTULO_PROPOSTA_DESCARTADA, ROTULO_PROPOSTA_EXPIRADA, aceitoSemDataDeVisita, precisaDoAceiteDoDono, relogioDoPedido, rotuloSemResposta, textoDasAvaliacoesNaoLidas, textoDoHistoricoVazio, textoDoPrazoDeAceite, textoDoPrazoDeResposta } from "@/lib/vistoria/relogio-do-pedido";
 import { etapaDoPedido, identificacaoDoImovel, regiaoDoItemEncerrado, resumoDoValorNaLista, textoDaPropostaEnviada } from "@/lib/vistoria/pedido-avaliador";
 import { TEXTO_RECUSA_PARA_O_AVALIADOR, concordanciaRecusada } from "@/lib/vistoria/concordancia";
@@ -26,6 +26,7 @@ import { EXPLICACAO_SOBRE, SOBRE_MAX } from "@/lib/vistoria/vitrine-avaliadores"
 import { CRITERIOS_PUBLICOS, DIAS_DIREITO_DE_RESPOSTA } from "@/lib/vistoria/escolha";
 import { PRAZO_LAUDO_MAX_DIAS_UTEIS, PRAZO_RESPOSTA_MAX_HORAS, PRAZO_RESPOSTA_PADRAO_HORAS } from "@/lib/vistoria/prazos";
 import { MSG_SO_CNPJ } from "@/lib/parceiros/regras";
+import { VoltarDoCredenciamento } from "@/components/avaliadores/voltar-do-credenciamento";
 import { NotaDiasUteis } from "@/components/ui/nota-dias-uteis";
 import { RESPOSTA_DO_AVALIADOR, STATUS_PEDIDO } from "@/lib/vistoria/rotulos-do-pedido";
 import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
@@ -53,6 +54,9 @@ type Pedido = { id: string; property_id: string; cidade: string; porte: Porte; v
  * e a agenda — para responder (contador das 24 h), visitas (as da semana marcadas) e o histórico de recusas e ausências.
  * O avaliador nunca é contratado direto: não há catálogo nem orçamento aqui.
  */
+/** E1372 D6: fora do estado do mockup (já com credenciamento), o Voltar tem o visual de sempre, o da casca (VoltarPainel). */
+const VOLTAR_DA_CASCA = "mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline";
+
 export default async function AvaliacaoParceiroPage() {
   const supabase = await createClient();
   const admin = createAdminClient();
@@ -86,6 +90,7 @@ export default async function AvaliacaoParceiroPage() {
       <>
         {/* E1372: o pedido IDÊNTICO ao mockup aprovado. Uma só árvore, na ordem do telemóvel (topo → passos → pendência → pedido);
             no computador, a pendência sobe para logo depois do topo e os passos e o pedido ficam lado a lado. */}
+        <VoltarDoCredenciamento className={EST.voltar} />
         <h1 className={EST.titulo}>Avaliação de imóveis</h1>
         <p className={EST.subtitulo}>{`Credenciamento de avaliador: ${ESCOLHA_E_TERMOS_AO_AVALIADOR}`}</p>
         <div className={EST.grade}>
@@ -141,8 +146,9 @@ export default async function AvaliacaoParceiroPage() {
             )}
             <FormAcao acao={pedirCredenciamento} className="grid">
               {!parc && (
-                <fieldset className={EST.dadosParceiro} data-testid="credenciamento-dados-parceiro">
-                  <legend className={EST.cartaoTitulo}>Seus dados de parceiro</legend>
+                <fieldset className={EST.dadosParceiro} data-testid="credenciamento-dados-parceiro" aria-labelledby="credenciamento-dados-parceiro-titulo">
+                  <h2 id="credenciamento-dados-parceiro-titulo" className={EST.cartaoTitulo}>Seus dados de parceiro</h2>
+                  {/* E1372 D5: o título é um h2, como no mockup; o grupo leva o nome dele pelo aria-labelledby. */}
                   <label className={EST.rotulo}>
                     Nome público (o seu ou o da empresa)
                     <input name="nome" required className={EST.campo} />
@@ -150,9 +156,10 @@ export default async function AvaliacaoParceiroPage() {
                   <input type="hidden" name="tipoPessoa" value="pj" />
                   {/* E1152: quando a recusa do documento é a própria regra (o CPF), o formulário esconde esta nota — a frase fica
                       uma vez só, junto do campo. Outro erro do documento tem frase própria, e a nota fica. */}
-                  <div className={EST.linhaInfo} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">
+                  {/* E1372 D2: a nota diz o texto do mockup; a recusa que a esconde vai no data-nota-da-recusa. */}
+                  <div className={EST.linhaInfo} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento" data-nota-da-recusa={MSG_SO_CNPJ}>
                     <DesenhoInfo />
-                    <p className={EST.linhaInfoTexto}>{MSG_SO_CNPJ}</p>
+                    <p className={EST.linhaInfoTexto}>{NOTA_SO_CNPJ}</p>
                   </div>
                   <label className={EST.rotulo}>
                     CNPJ
@@ -246,6 +253,7 @@ export default async function AvaliacaoParceiroPage() {
 
   return (
     <div className="space-y-6">
+      <VoltarDoCredenciamento className={VOLTAR_DA_CASCA} />
       {comPainel ? (
         <PainelAvaliador nome={nome} fotoUrl={foto} resumo={resumoDoPainel(lista, paraResponder.length, agora)} estadoCredenciamento={ESTADO_CREDENCIAMENTO[cred.status as StatusCredenciamento]} />
       ) : (
@@ -283,15 +291,23 @@ export default async function AvaliacaoParceiroPage() {
         <p className="text-sm text-ink">
           <span className="font-semibold" data-testid="credenciamento-estado">{ESTADO_CREDENCIAMENTO[cred.status as StatusCredenciamento]}</span> · {SITUACAO[cred.status as StatusCredenciamento]}
         </p>
-        <ListaPassos status={cred.status as StatusCredenciamento} identidade={identidade} teste={teste} />
-        {pendencias.length > 0 && (
-          <p className="mt-3 text-sm text-ink" data-testid="credenciamento-pendencia">
-            Pendência: verificar a sua identidade (a ativação espera).{" "}
-            <a href="/dashboard/verificacao" className="underline underline-offset-4">Verificar a identidade</a>
-          </p>
-        )}
         <p className="mt-3 text-xs text-muted">O proprietário paga a avaliação direto a você, pelo valor que você propôs e ele aceitou. {textoTaxaServicoAoParceiro(PAGAMENTO_PARCEIROS_ATIVO)}</p>
       </Panel>
+      <PassosCredenciamento status={cred.status as StatusCredenciamento} identidade={identidade} teste={teste} />
+      {pendencias.length > 0 && (
+        <div role="status" data-testid="credenciamento-pendencia" className={EST.pendencia}>
+          <span className="shrink-0">
+            <DesenhoAviso />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className={EST.pendenciaTitulo}>{PENDENCIA_IDENTIDADE.titulo}</h3>
+            <p className={EST.pendenciaTexto}>{textoPendenciaIdentidade(cred.status as StatusCredenciamento)}</p>
+            <ButtonLink href="/dashboard/verificacao" variant="secondary" className={EST.botaoPendencia}>
+              {PENDENCIA_IDENTIDADE.acao}
+            </ButtonLink>
+          </div>
+        </div>
+      )}
       <Panel title="Critérios públicos de qualidade" data-testid="criterios-qualidade">
         <p className="text-sm text-muted">
           A Viva não suspende nem descredencia por decisão própria. Só estes critérios, iguais para todos, abrem uma revisão; você tem {DIAS_DIREITO_DE_RESPOSTA} dias para responder antes de qualquer decisão.
@@ -411,6 +427,8 @@ function ListaPassos({ status, identidade, teste }: { status: StatusCredenciamen
 
 function PassosCredenciamento({ status, identidade, teste, className }: { status: StatusCredenciamento | null; identidade: ChaveIdentidade; teste: EstadoTeste; className?: string }) {
   // E1372: o cartão dos passos do mockup, nos dois ramos (pedido e credenciado).
+  // E1372 E3 e T1 (Gerente, 12/12/2026): o ramo do credenciado usa-o também, seguido do aviso âmbar da pendência, com o
+  // texto do estado (textoPendenciaIdentidade); a trava confere o uso nos dois ramos, não só esta definição.
   return (
     <section className={`${EST.cartao} ${className ?? ""}`}>
       <h2 className={EST.cartaoTitulo}>Os passos do credenciamento</h2>

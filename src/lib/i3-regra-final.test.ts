@@ -9,7 +9,7 @@
        entram sozinhas nos termos da proposta (termosDaEstadiaDoImovel → limpezaUnica) — o morador não escolhe. Logo,
        havendo limpeza única no anúncio, ela é obrigatória;
     R4 a linha da caução: "Caução: {REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim,
-       depois da conferência de saída."
+       depois da vistoria de saída." (Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").)
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -62,14 +62,17 @@ test("R1 o mesmo total no cartão, no cartão de preço da página e na barra do
   // Asserções alteradas (4420 delta 2): o topo da caixa mudou-se para o componente partilhado com a prévia do Passo 10
   // (caixa-do-total.tsx), e com datas usa a mesma função (totalDaPagina com dias); a barra recebe o texto em textoDoTotal.
   const caixa = ler("src/components/property/caixa-do-total.tsx");
-  assert.match(caixa, /const total = temTotal \? totalDaPagina\(property, meses, dias\) : null;/);
+  // Asserção alterada (A20, 16/12): a caixa lê valorETotalDoAnuncio (que usa totalDaPagina por dentro) para o "Valor por …" e o "Total da estadia, com as limpezas".
+  assert.match(caixa, /const total = temTotal \? valorETotalDoAnuncio\(property, meses, dias\) : null;/);
   // O span do total só leva o total (a linha das limpezas é outro elemento, R2): fecha logo depois do texto.
   // Asserção alterada (4420 delta 3, t1603): o span do total leva SÓ o texto (o "·" ficou fora, num span aria-hidden).
   // Antes: /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{total\.texto\}\s*<\/span>/.
-  assert.match(caixa, /<span data-testid="cartao-lateral-estadia">\{total\.texto\}<\/span>/);
+  // Asserção alterada (A20, 16/12): o span leva o "Valor por …" (total.valor.texto); o total da estadia vem por baixo.
+  assert.match(caixa, /<span data-testid="cartao-lateral-estadia">\{total\.valor\.texto\}<\/span>/);
   assert.doesNotMatch(caixa, /resumoEmMeses\(estadia/);
   const pagina = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
-  assert.match(pagina, /textoDoTotal: totalDaPagina\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.texto/);
+  // Asserção alterada (A20, 16/12): a barra recebe o "Valor por …" da função do anúncio.
+  assert.match(pagina, /textoDoTotal: valorETotalDoAnuncio\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.valor\.texto/);
   assert.doesNotMatch(pagina, /totalPeriodo: estadiaSelecao \? estadiaSelecao\.total : estadiaDoImovel/);
 });
 
@@ -117,7 +120,9 @@ test("R3 o aviso do cartão só com limpezas obrigatórias (as do anúncio), sem
 
 test("R4 a linha da caução, com o texto aprovado", () => {
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`);
+  // Asserção alterada (decisão do Gerente de 13/12/2026, dúvidas do #4733: a "conferência de saída" do texto da caução cai na regra da vistoria; a frase diz "vistoria de saída").
+  // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): a linha diz vistoria de saída.
+  assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da vistoria de saída.`);
   const caixa = ler("src/components/property/price-card.tsx");
   assert.match(caixa, /data-testid="linha-caucao"[^>]*>\{LINHA_CAUCAO\}/);
   assert.doesNotMatch(caixa, /NOTA_CAUCAO_DEVOLUCAO/, "a devolução já vai na linha da caução (sem repetir)");

@@ -21,7 +21,9 @@ test("JSON-LD: Organization/WebSite, FAQPage, oferta da regra única e lista só
   const oferta = ofertaRegraUnica(URL_SITE);
   assert.equal(oferta.price, 0);
   assert.equal(oferta.priceCurrency, "BRL");
-  assert.match(oferta.description, /12% sobre o valor total do contrato fechado/);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): a oferta é a regra única, agora "de 12% a 6% … pela faixa de imóveis ativos".
+  // Asserção alterada (ordem do Gerente de 12/12/2026, Auditoria Pública 2 do Astra: a base é o valor mensal × os meses do período e a renovação não se omite): antes /de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos/.
+  assert.match(oferta.description, /de 12% a 6% sobre o valor mensal × os meses do período, pela faixa de imóveis ativos, uma vez por contrato e uma vez por renovação/);
   assert.doesNotMatch(JSON.stringify(oferta), /Essencial|Profissional|Gestor/);
   const lista = listaImoveis(URL_SITE, [{ id: "ube-001", title: "Exemplo" }, { id: "11111111-1111-4111-8111-111111111111", title: "Real" }], (id) => id.startsWith("ube-"));
   assert.equal(lista.numberOfItems, 1);
@@ -98,7 +100,9 @@ test("#9f68d9d3: robots libera bots de IA nas páginas públicas e mantém as á
 
 test("#bd33852c (#114): llms sem 'comissão'/'assinatura'/'vistoria', com o aviso de fase de testes", () => {
   for (const t of [llmsTxt(URL_SITE), llmsFullTxt(URL_SITE)]) {
-    assert.doesNotMatch(t, /comiss|assinatura|vistoria/i);
+    // ASSERÇÃO ALTERADA (vistoria em tudo, decisão do Daniel de 13/12): antes doesNotMatch /comiss|assinatura|vistoria/i,
+    // com as duas frases da FAQ aprovadas à parte. Agora "vistoria" é o nome certo e a guarda barra "conferência" nesse sentido.
+    assert.doesNotMatch(t, /comiss|assinatura|confer[êe]ncias? (?:de|da|do) (?:entrada|sa[íi]da)/i);
     assert.match(t, /Plataforma em fase de testes\. Lançamento oficial em 2027\./);
     assert.match(t, /12%/);
   }

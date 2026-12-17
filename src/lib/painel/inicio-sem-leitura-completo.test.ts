@@ -34,7 +34,8 @@ test("dadosDasDecisoes: com exigir, consulta que falha ou exceção LANÇA; sem 
   assert.match(f, /export async function dadosDasDecisoes\(opcoes: \{ exigir\?: boolean \} = \{\}\)/);
   // Asserção alterada (E1391, 10/12): a leitura das ofertas recebidas (D2) entra na mesma lista; a dos pedidos
   // compatíveis (D1) lança por si (pedidosNovosCompativeis com exigir).
-  assert.match(f, /if \(opcoes\.exigir\) \{\n\s+const falhou = \[cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas\]/);
+  // Asserção alterada (E1501, 16/12): a leitura do pedido no ar (a porta do passo do perfil) entra na mesma lista.
+  assert.match(f, /if \(opcoes\.exigir\) \{\n\s+const falhou = \[cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas, porta\]/);
   assert.match(f, /catch \(e\) \{\n\s+if \(opcoes\.exigir\) throw e;\n\s+return VAZIO;/);
   assert.match(f, /export const VAZIO/);
 });

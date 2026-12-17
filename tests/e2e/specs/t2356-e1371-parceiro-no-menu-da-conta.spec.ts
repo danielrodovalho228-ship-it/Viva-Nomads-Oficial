@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirGrupo, abrirMenu, faixa, irPeloMenu, seletorDeModo } from "../fixtures/menu-unico";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
 /*
@@ -6,6 +7,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   Conta com anúncio e parceria APROVADA, sem escolher o papel de parceiro (o topo muda de papel conforme a página: dono,
   morador, parceiro). Em cada página, por carga nova, o menu da Conta (avatar) tem o item "Parceiro", um só, logo antes de
   "Ajuda", com o link para /dashboard/parceiro; e o toque nele abre o painel do parceiro. 1280 e 390, sessão real.
+  E1427 (menu único): o caminho para o painel do parceiro passou do item "Parceiro" do menu da Conta para o grupo "Meu
+  trabalho de avaliador" do menu único — o mesmo em todas as páginas, um só, antes de Mensagens.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -14,7 +17,7 @@ const ids: Record<string, string> = {};
 // Uma página de cada papel do topo (dono, morador, parceiro) e as da Conta.
 const TELAS = ["/dashboard", "/dashboard/imoveis", "/dashboard/favoritos", "/dashboard/parceiro", "/dashboard/conta/perfil", "/dashboard/notificacoes"];
 
-test.describe("T2356 — E1371: o caminho para o painel do parceiro está sempre no menu da Conta", () => {
+test.describe("T2356 — E1371/E1427: o caminho para o painel do parceiro está sempre no menu", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 240_000 });
   test.beforeAll(async () => {
@@ -33,37 +36,51 @@ test.describe("T2356 — E1371: o caminho para o painel do parceiro está sempre
     await apagarContas([ids.pessoa]);
   });
 
-  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-  for (const w of [1280, 768] as const) {
-    test(`a ${w} px: "Parceiro" no menu da Conta em todas as páginas, no mesmo lugar`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+  // Asserção alterada (E1404, 11/12): 768 em vez de 390. Asserção alterada (E1427, menu único): o menu da Conta (avatar)
+  // saiu — a foto da faixa leva ao Perfil e o ≡ abre o MESMO menu em todas as páginas e larguras. O caminho para o painel
+  // do parceiro é o grupo "Meu trabalho de avaliador" (um só). Asserção alterada (E1427, mockup aprovado de 11/12,
+  // docs/capturas/e1427-menu-unico/avaliador-aberto-390): o grupo tem Pedidos · Agenda · Ganhos do painel do parceiro
+  // (antes lia-se também um "Início" do painel, que o desenho aprovado não tem — o Início é o de cima, comum a todos).
+  for (const w of [1280, 390] as const) {
+    test(`a ${w} px: o trabalho do parceiro está no menu em todas as páginas, no mesmo lugar`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
-      const papeis = new Set<string>();
       for (const rota of TELAS) {
         await p.goto(rota, { waitUntil: "domcontentloaded" });
-        // O avatar do topo (qualquer papel): conta-dono, conta-morador ou conta-parceiro (no celular, com "-celular").
-        const sel = w === 768 ? '[data-testid="topo-celular"] [data-testid^="conta-"][data-testid$="-celular"][aria-haspopup="menu"]' : '[data-testid^="conta-"][aria-haspopup="menu"]:not([data-testid$="-celular"])';
-        const botao = p.locator(sel).locator("visible=true").first();
-        await expect(botao, `${rota}: avatar da Conta`).toBeVisible({ timeout: 20_000 });
-        await p.waitForTimeout(1500); // a leitura da parceria volta: o item não pode aparecer nem sumir depois dela
-        const id = (await botao.getAttribute("data-testid"))!;
-        papeis.add(id);
-        await botao.click();
-        const menu = p.getByTestId(`menu-${id}`);
-        const itens = await menu.getByRole("menuitem").allInnerTexts();
-        expect(itens.filter((t) => t === "Parceiro"), `${rota}: um item "Parceiro" (${itens.join(" · ")})`).toHaveLength(1);
-        expect(itens[itens.indexOf("Parceiro") + 1], `${rota}: logo antes de "Ajuda"`).toBe("Ajuda");
-        await expect(menu.getByRole("menuitem", { name: "Parceiro", exact: true }), `${rota}: link do painel`).toHaveAttribute("href", "/dashboard/parceiro");
-        await p.keyboard.press("Escape");
+        await expect(faixa(p), `${rota}: a faixa`).toBeVisible({ timeout: 20_000 });
+        await p.waitForTimeout(1500); // a leitura da parceria volta: o grupo não pode aparecer nem sumir depois dela
+        const painel = await abrirMenu(p);
+        // ASSERÇÃO ALTERADA (E1487, emenda variante A, Daniel 15/12): o menu mostra os grupos do modo ativo; o caminho para
+        // o trabalho de avaliador, em TODAS as páginas, é a opção "Avaliador" do seletor de modo (uma só, logo abaixo do
+        // cartão do perfil). Antes: o grupo "Meu trabalho de avaliador" em todas as páginas, depois de Buscas salvas.
+        await expect(seletorDeModo(p).getByTestId("mu-seletor-parceiro"), `${rota}: o Avaliador no seletor`).toHaveCount(1);
+        await expect(seletorDeModo(p).getByTestId("mu-seletor-parceiro"), `${rota}`).toContainText("Avaliador");
+        if (rota === "/dashboard/parceiro") {
+          // No modo do avaliador (a tela dele): o grupo, um só, antes da Conta, com Pedidos · Agenda · Ganhos.
+          await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: um grupo do avaliador`).toHaveCount(1);
+          const ids = await painel.getByTestId("mu-lista").locator(':scope > li > [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid") + "|" + (e.getAttribute("data-href") ?? "")));
+          const iAval = ids.indexOf("mu-grupo-avaliador|");
+          const iConta = ids.indexOf("mu-grupo-conta|");
+          expect(iAval, `${rota}: ${ids.join(" · ")}`).toBeGreaterThan(-1);
+          expect(iAval, `${rota}: antes da Conta`).toBeLessThan(iConta);
+          expect(ids.filter((x) => /mu-grupo-(moradia|imoveis|dinheiro)\|/.test(x)), `${rota}: nenhum grupo de outro papel`).toEqual([]);
+          const filhos = await abrirGrupo(p, "avaliador");
+          await expect(filhos.locator("[data-href]"), `${rota}: os destinos do painel do parceiro`).toHaveText(["Pedidos", "Agenda", "Ganhos"]);
+          for (const a of ["pedidos", "agenda", "ganhos"]) await expect(filhos.locator(`[data-href="/dashboard/parceiro#${a}"]`), `${rota}: ${a}`).toHaveCount(1);
+        } else {
+          // ASSERÇÃO ALTERADA (cura LC-2 da Pista 4, comentário 7744614019): o grupo segue o MODO ATIVO, não a página.
+          // Fora da tela do avaliador vale a regra 4 da variante A (contexto primeiro, depois o último modo usado): o teste
+          // de 1280 acaba no modo do avaliador (irPeloMenu), e o de 390 começa no /dashboard, sem contexto, nesse modo.
+          // Antes: "fora da tela do avaliador, o grupo nunca aparece". Agora: o grupo aparece se, e só se, o Avaliador
+          // está marcado no seletor.
+          const noAvaliador = (await seletorDeModo(p).getByTestId("mu-seletor-parceiro").getAttribute("aria-checked")) === "true";
+          await expect(painel.getByTestId("mu-grupo-avaliador"), `${rota}: o grupo do avaliador só no modo do avaliador`).toHaveCount(noAvaliador ? 1 : 0);
+        }
+        await painel.getByTestId("mu-fechar").click();
       }
-      // A conta passou por mais de um papel no topo (o caso do pisca), e o item esteve em todos.
-      expect(papeis.size, [...papeis].join(", ")).toBeGreaterThan(1);
-      // O toque leva ao painel do parceiro.
+      // O toque leva ao painel do parceiro (E1487 variante A: a ajuda troca primeiro para o modo do avaliador, pelo seletor).
       await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-      const sel = w === 768 ? '[data-testid="topo-celular"] [data-testid^="conta-"][data-testid$="-celular"][aria-haspopup="menu"]' : '[data-testid^="conta-"][aria-haspopup="menu"]:not([data-testid$="-celular"])';
-      const botao = p.locator(sel).locator("visible=true").first();
-      await botao.click();
-      await p.getByTestId(`menu-${(await botao.getAttribute("data-testid"))!}`).getByRole("menuitem", { name: "Parceiro", exact: true }).click();
+      await irPeloMenu(p, "/dashboard/parceiro#pedidos", "avaliador");
       await expect(p).toHaveURL(/\/dashboard\/parceiro(\?|#|$)/, { timeout: 20_000 });
       await ctx.close();
     });

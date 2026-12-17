@@ -96,7 +96,7 @@ export function emailDecisaoDocumento(o: {
   // E394: título · bairro · código (VN-…): o dono com 2+ anúncios sabe de qual é o documento.
   const imovel = [o.titulo?.trim() || "Seu imóvel", o.bairro?.trim(), o.propertyId ? `código ${codigoDoImovel(o.propertyId)}` : ""].filter(Boolean).join(" · ");
   const linhaHtml = (l: LinhaAviso) =>
-    `${textoEmail(l.documento, 80)} · <span style="color:${l.aprovado ? "#1c6b3a" : "#b45309"};">${l.aprovado ? "Aprovado" : "Precisa de ajuste"}</span>` +
+    `${textoEmail(l.documento, 80)} · <span style="color:${l.aprovado ? "#0F766E" : "#b45309"};">${l.aprovado ? "Aprovado" : "Precisa de ajuste"}</span>` +
     (l.motivo ? `<br><span style="font-weight:400;">Motivo: ${textoEmail(l.motivo, 500)}</span>` : "");
   const dados = blocoDados([
     { rotulo: "Imóvel", valor: textoEmail(imovel, 120) },

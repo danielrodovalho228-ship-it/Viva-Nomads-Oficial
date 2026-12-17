@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -348,7 +349,7 @@ export default function QualificationChecklistPage({
         </p>
       ) : imovelInvalido ? (
         <p className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          Imóvel não encontrado entre os seus. Volte a Meus imóveis e escolha o imóvel.
+          Imóvel não encontrado entre os seus. Volte a Anúncios e escolha o imóvel.
         </p>
       ) : imovelPedidoId ? (
         <p className="mb-6 rounded-xl border border-sage-200 bg-white px-4 py-3 text-sm text-muted" data-testid="qualificar-carregando-imovel">
@@ -684,7 +685,7 @@ export default function QualificationChecklistPage({
           <p className="mt-3 text-sm text-muted">
             {baseBadge
               ? "Parabéns! Seu imóvel ganhou o selo Pronto para Morar e será bem ranqueado."
-              : `Some ${READY_TO_LIVE_THRESHOLD - score} ponto(s) para conquistar o selo Pronto para Morar.`}
+              : `Some ${READY_TO_LIVE_THRESHOLD - score} ${plural(READY_TO_LIVE_THRESHOLD - score, "ponto", "pontos")} para conquistar o selo Pronto para Morar.`}
           </p>
         </div>
 

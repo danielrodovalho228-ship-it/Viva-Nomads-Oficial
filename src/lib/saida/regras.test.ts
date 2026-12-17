@@ -104,8 +104,11 @@ test("textos da exclusão (página pública, confirmação e Conta) sem 'todos o
     const t = readFileSync(new URL(f, raiz), "utf8");
     assert.doesNotMatch(t, /todos os (seus )?dados|exclus[aã]o [eé] imediata/i, f);
   }
-  // /privacidade fica como está (a sugestão de texto vai no PR para a Dra. Beatriz).
-  assert.match(readFileSync(new URL("app/(public)/privacidade/page.tsx", raiz), "utf8"), /Para excluir sua conta e todos os dados/);
+  // Asserção alterada (A24, 16/12): a seção 8 da /privacidade passa ao texto fechado pelo coordenador (revisão da
+  // Dra. Beatriz depois), sem "todos os dados"; a trava é a a24-exclusao-guardado-por-lei.
+  const privacidade = readFileSync(new URL("app/(public)/privacidade/page.tsx", raiz), "utf8");
+  assert.doesNotMatch(privacidade, /todos os (seus )?dados/i);
+  assert.match(privacidade, /\{TEXTO_EXCLUSAO_CONTA\}/);
 });
 
 test("os 8 quebradores, cada um com o sinal escrito; o motivo abre o contexto certo", () => {
