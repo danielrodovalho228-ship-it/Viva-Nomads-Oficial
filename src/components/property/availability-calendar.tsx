@@ -44,6 +44,7 @@ import { clicarDia as proximaSelecao, semDatas, textoDaSelecao, type SelecaoEsta
 import { buttonClasses } from "@/components/ui/button";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { primeiraEntradaPossivel } from "@/lib/imovel/disponivel-a-partir";
+import { isExemplo, TEXTO_CALENDARIO_EXEMPLO } from "@/lib/demo-listing";
 
 const MESES = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
@@ -134,8 +135,8 @@ export function AvailabilityCalendar({
     onDisponivelDesde?.(desde);
   }, [desde, onDisponivelDesde]);
 
-  // Anúncio de exemplo (id não-UUID, ex.: ube-001): não é reservável.
-  const isDemo = !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(property.id);
+  // Anúncio de exemplo (id não-UUID, ex.: ube-001): não é reservável. A17: a fonte única é isExemplo (a marca do anúncio).
+  const isDemo = isExemplo(property);
   // O próprio dono não pode reservar o imóvel dele.
   const isOwner = !!user && !!property.ownerId && property.ownerId === user.id;
 
@@ -276,10 +277,17 @@ export function AvailabilityCalendar({
           </>
         )}
       </p>
-      <p className="mt-1 text-sm text-muted">
-        Toque na <strong>entrada</strong> e depois na <strong>saída</strong> para escolher o
-        período e enviá-lo ao proprietário.
-      </p>
+      {/* A17: no exemplo, o texto fechado diz que é exemplo; num anúncio real, o convite de hoje. */}
+      {isDemo ? (
+        <p className="mt-1 text-sm text-muted" data-testid="calendario-convite-exemplo">
+          {TEXTO_CALENDARIO_EXEMPLO}
+        </p>
+      ) : (
+        <p className="mt-1 text-sm text-muted" data-testid="calendario-convite">
+          Toque na <strong>entrada</strong> e depois na <strong>saída</strong> para escolher o
+          período e enviá-lo ao proprietário.
+        </p>
+      )}
 
       {datasFalharam && (
         <div role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-ink" data-testid="calendario-datas-falha">

@@ -77,12 +77,14 @@ test("R2: Bom saber sem regras, sem 'Sem regras informadas ainda', 1º tema Cau�
 });
 
 test("R3: composição de custos aberta, com os rótulos do mockup e o relógio da resposta", () => {
+  // Asserção alterada (A20, 16/12): "Total por 2 meses (estadia mínima) R$ 8.200" passa a "Valor por 2 meses R$ 8.200
+  // aprox." e, logo por baixo, "Total da estadia, com as limpezas R$ 8.700 aprox." (preparo 250 + saída 250).
   const html = r(ComposicaoCustos, {
     property: com({ monthlyPrice: 3600, condoFee: 300, utilitiesMode: "fixed", utilitiesEstimate: 200, prepFee: 250, minPeriodDays: 60, limpezaEstadia: undefined }),
     resposta: "Lúcia costuma responder em até 12 horas",
   });
   const t = texto(html);
-  for (const s of ["Aluguel R$ 3.600", "Condomínio R$ 300", "Contas (valor fixo por mês) R$ 200", "R$ 4.100 /mês, o total", "Total por 2 meses (estadia mínima) R$ 8.200", "Limpeza de preparo (uma vez só, fora do mês) R$ 250", "Caução (devolvida na saída)", "Taxa da Viva Paga pelo proprietário", "Todos os custos à vista na hora de contratar."])
+  for (const s of ["Aluguel R$ 3.600", "Condomínio R$ 300", "Contas (valor fixo por mês) R$ 200", "R$ 4.100 /mês, o total", "Valor por 2 meses R$ 8.200 aprox.", "Total da estadia, com as limpezas R$ 8.700 aprox.", "Limpeza de preparo (uma vez só, fora do mês) R$ 250", "Caução (devolvida na saída)", "Taxa da Viva Paga pelo proprietário", "Todos os custos à vista na hora de contratar."])
     assert.ok(t.includes(s), `falta «${s}» em: ${t}`);
   assert.match(html, /data-testid="resposta-junto-preco"[\s\S]*data-icone="mockup-relogio"[\s\S]*Lúcia costuma responder em até 12 horas/);
   assert.doesNotMatch(r(ComposicaoCustos, { property: ube003, resposta: null }), /resposta-junto-preco/, "sem dado real, sem linha");

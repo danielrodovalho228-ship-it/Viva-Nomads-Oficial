@@ -29,8 +29,15 @@ test("item 6: --altura-abas bate com a altura real da barra de abas (1 + 4 + 48 
   // Asserção alterada (E1425, a aba do dono chama-se "Meus imóveis", decisão do Gerente de 13/12/2026; mordida da Pista 3 do
   // #4741): a aba encosta em cima (justify-start, antes justify-center) e sem o gap-1; o rótulo tem linha de 12 px — ícone 24 + duas linhas 24 = os
   // mesmos 48 px, a barra fica nos 61 px.
-  assert.match(pecas, /relative flex min-h-12 flex-col items-center justify-start text-xs/);
-  assert.match(pecas, /<Icone className="h-6 w-6" aria-hidden \/>/);
+  // Asserção alterada (seguimento da casca, SEQ-11, 16/12): a aba lê as cores do mockup de casca-estilo.ts e o rótulo é de
+  // 11 px com linha de 12 (antes text-xs na aba); o ícone tem 21 px (antes 24). A conta: ícone 21 + duas linhas 24 = 45, abaixo
+  // dos 48 do min-h-12 — a linha continua com 48 e a barra nos 61 px. A mesma força: as classes exatas que dão a altura.
+  assert.match(pecas, /"relative flex min-h-12 flex-col items-center justify-start", t\.atual \? ESTILO_CASCA\.abaAtual : ESTILO_CASCA\.aba/);
+  assert.match(pecas, /<Icone className=\{ESTILO_CASCA\.abaIcone\} aria-hidden \/>/);
+  const estiloCasca = readFileSync(join(RAIZ, "lib/menu-unico/casca-estilo.ts"), "utf8");
+  assert.match(estiloCasca, /abaIcone: "size-\[21px\]"/);
+  assert.match(estiloCasca, /abaRotulo: "text-\[11px\]"/);
+  assert.match(pecas, /leading-3[^"]*", ESTILO_CASCA\.abaRotulo\)/);
 });
 
 test("item 4: só a barra de abas usa fixed + bottom-* direto; os demais fixos de rodapé usam classes vn-*", () => {

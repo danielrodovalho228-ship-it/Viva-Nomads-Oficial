@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirGrupo, abrirMenu, barraDoPapel, destinoDoMenu, enderecosDoMenu, faixa, painelDoMenu } from "../fixtures/menu-unico";
+import { abrirGrupo, abrirMenu, barraDoPapel, destinoDoMenu, enderecosDoMenu, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   t2471 — E1427 produção (Gerente, 12/12/2026: o Daniel aprovou os mockups do menu e das telas seguintes) @E1427:
@@ -99,22 +99,14 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
   });
 
   // ASSERÇÃO ALTERADA (E1487, v3.1 de 14/12: "sai a troca de modo do menu"): antes, cada Visão geral (?modo=) trocava o
-  // modo. Agora o Início único abre o Início; um link guardado com ?modo= ainda acerta o modo ao chegar.
-  // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): o Início já não tem o grupo «Modo» com os
-  // botões Morador e Proprietário (o interruptor do E1467), e as abas de trabalho são as da CONTA: não mudam com o modo.
-  // Antes: tocava-se em "Morador" no Início e a barra passava a "morador"; o link com ?modo=proprietario devolvia-a.
-  test("390 px — o Início único abre o Início, sem grupo «Modo»; as abas são as da conta; um link antigo com ?modo= ainda acerta o modo", async ({ browser }) => {
+  // modo. Agora o Início único abre o Início e a troca é o interruptor dele (E1467); um link guardado com ?modo= ainda
+  // acerta o modo ao chegar.
+  test("390 px — a troca de modo é o seletor do menu; um link antigo com ?modo= ainda a acerta", async ({ browser }) => {
     const p = await entrar(browser, 390);
-    await abrirMenu(p);
-    await destinoDoMenu(p, "/dashboard").click();
-    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-    await expect(p.getByTestId("inicio-topo")).toBeVisible({ timeout: 30_000 });
-    await expect(p.getByRole("group", { name: "Modo" })).toHaveCount(0);
-    await expect(p.locator('[data-testid^="inicio-modo"]')).toHaveCount(0);
-    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
+    // ASSERÇÃO ALTERADA (E1487 variante A, Daniel 15/12): o modo troca pelo seletor do menu (antes, o interruptor do Início).
+    await trocarPapelPeloMenu(p, "morador");
     await p.goto("/dashboard?modo=proprietario", { waitUntil: "domcontentloaded" });
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
-    await expect(p.getByTestId("inicio-dono")).toBeVisible({ timeout: 30_000 });
     await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
   });
 

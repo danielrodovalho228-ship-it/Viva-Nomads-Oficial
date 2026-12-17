@@ -9,7 +9,6 @@
  *  • Parceiro: Início · Pedidos · Agenda · Ganhos · Mensagens (as seções do painel do parceiro, até o PARCEIRO-A).
  */
 import { rotaAtiva } from "./menu-painel.ts";
-import { AREA_PARCEIRO } from "./areas-por-papel.ts";
 
 export type IconeAba = "inicio" | "buscar" | "pedidos" | "mensagens" | "estadia" | "anuncios" | "interessados" | "contratos" | "agenda" | "ganhos";
 
@@ -164,27 +163,6 @@ export function abasDoPapelPainel(papel: PapelAbas | null, ctx: ContextoAbas = {
   // buscar). `ctx` fica para quem ainda passa o contexto.
   void ctx;
   return BASE[papel];
-}
-
-/**
- * E1495 (Gerente, 14/12 — resíduo do E1487 provado ao vivo: menu único SEM troca de modo). O conjunto das abas de
- * trabalho é o da CONTA, não o do modo nem o da página aberta: proprietário quando a conta tem imóvel (o mesmo dado que
- * abre o grupo «Meus imóveis» do menu), senão morador. Antes (papelDaBarra), o modo ativo e a área da página escolhiam o
- * conjunto, e o dono que abria /dashboard/pedidos via as abas do morador.
- * O painel do parceiro aprovado (abas-âncora da própria página) e a escolha de parceiro ficam como estavam (E340/E459).
- * Admin nas telas /admin: nenhuma (a área da equipe tem a sua barra).
- */
-export function papelDasAbasDaConta(p: {
-  admin: boolean;
-  pathname: string;
-  proprietario: boolean;
-  parceiroAprovado: boolean;
-  preferenciaParceiro?: boolean;
-}): PapelAbas | null {
-  if (p.admin && (p.pathname === "/admin" || p.pathname.startsWith("/admin/"))) return null;
-  const naAreaDoParceiro = AREA_PARCEIRO.some((r) => p.pathname === r || p.pathname.startsWith(r + "/"));
-  if (p.parceiroAprovado && (p.preferenciaParceiro || naAreaDoParceiro)) return "parceiro";
-  return p.proprietario ? "proprietario" : "morador";
 }
 
 function acende(item: ItemAba, pathname: string): boolean {

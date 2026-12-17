@@ -28,9 +28,10 @@ const OWNER_MENU = ["Início", "Anúncios", "Interessados", "Contratos", "Mensag
 // (Minha moradia, Meus imóveis, Contratos e dinheiro, Mensagens e Ferramentas); Conta e Ajuda; Sair por fim. Os itens
 // soltos de 12/12 (Pedidos de moradia, Editar anúncio, Meus imóveis, Favoritos, Buscas, Anuncie, Fale, Avalie,
 // Configurações) moram agora dentro dos grupos.
+// ASSERÇÃO ALTERADA (E1487, emenda variante A, Daniel 15/12): o menu do proprietário, no modo dele, mostra os grupos do
+// modo e os comuns — sem Minha moradia (que é do modo morador, a um toque no seletor de modo).
 const ORDEM_DO_MENU = [
   "mu-item:/dashboard",
-  "mu-grupo-moradia",
   "mu-grupo-imoveis",
   "mu-grupo-dinheiro",
   "mu-grupo-mensagens-ferramentas",

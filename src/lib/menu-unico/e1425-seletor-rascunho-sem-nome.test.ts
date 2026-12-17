@@ -98,7 +98,8 @@ test("cada sítio onde o rascunho aparece usa a mesma regra (fonte)", () => {
   const inicio = fonte("src/app/(dashboard)/dashboard/inicio-dados.tsx");
   assert.match(inicio, /titulo:\s*nomeDoRascunho\(draft\.title,\s*draft\.criadoEm\)/, "Início: a decisão do documento");
   assert.match(inicio, /nome:\s*draft \? nomeDoRascunho\(draft\.title,\s*draft\.criadoEm\) : null/, "Início: o bloco 'Continue seu anúncio'");
-  assert.match(fonte("src/app/(dashboard)/dashboard/anunciar/page.tsx"), /titulo:\s*nomeDoRascunho\(r\.title,\s*r\.criadoEm\)/, "Anunciar");
+  // Asserção alterada (SM-4): a entrada da tela 14 está estacionada em components/anuncio/entrada-anunciar-estacionada.tsx.
+  assert.match(fonte("src/components/anuncio/entrada-anunciar-estacionada.tsx"), /titulo:\s*nomeDoRascunho\(r\.title,\s*r\.criadoEm\)/, "Anunciar");
   const cron = fonte("src/app/api/cron/automacoes/route.ts");
   assert.match(cron, /titulo:\s*nomeDoRascunho\(p\.title as string \| null,\s*p\.created_at as string\)/, "e-mail: assunto, texto e a lista dos outros");
 });

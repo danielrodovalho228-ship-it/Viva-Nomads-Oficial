@@ -59,7 +59,9 @@ test("MU-10: a cor do Voltar do mockup não se espalha para fora do VoltarPainel
   const fora = [...todos("app"), ...todos("components"), ...todos("lib")].filter(
     // Asserção alterada (cura TD-1 da Pista 4, #4768): o "← Conta" da cabeça das telas próprias do menu da Conta
     // (CascaConta com cabecaDoMenu) é o mesmo voltar do mockup, com a mesma letra e cor.
-    (f) => f !== "components/layout/voltar-painel.tsx" && f !== "components/account/casca-conta.tsx" && /(?<![\w-])(text|fill|bg|border)-voltar-fim(?![\w-])/.test(ler(f)),
+    // Asserção alterada (seguimento da casca da Conta, ordem do coordenador de 16/12; decisão do Gerente na mesma ronda: SEQ-9 e SEQ-10): o × do painel e o nome do cartão do perfil são o #0A5C63 do
+    // mockup do menu, no arquivo de estilo da casca.
+    (f) => f !== "components/layout/voltar-painel.tsx" && f !== "components/account/casca-conta.tsx" && f !== "lib/menu-unico/casca-estilo.ts" && /(?<![\w-])(text|fill|bg|border)-voltar-fim(?![\w-])/.test(ler(f)),
   );
   assert.deepEqual(fora, []);
 });

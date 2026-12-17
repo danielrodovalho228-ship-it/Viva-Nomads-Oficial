@@ -75,6 +75,33 @@ export const ALIAS_SECAO: Readonly<Record<string, SecaoConta>> = {
   // delas (acima).
 };
 
+/**
+ * CC-4c (seguimento da casca da Conta, ordem do coordenador de 16/12): as SUB-TELAS da Conta — telas dentro de uma secção,
+ * com rota própria. O nome de cada uma mora aqui (a fonte do título da tela, da faixa e do documento) e o voltar dela vai
+ * à secção mãe. Hoje as duas são de Privacidade, abertas por "Excluir minha conta" e "Apagar minha conta" (perfil-05).
+ */
+export type SubtelaId = "excluir" | "apagar";
+
+export interface SubtelaConta {
+  id: SubtelaId;
+  rotulo: string;
+  href: string;
+  mae: SecaoConta;
+}
+
+export const SUBTELAS_CONTA: readonly SubtelaConta[] = [
+  { id: "excluir", rotulo: "Sair da Viva", href: "/dashboard/conta/excluir", mae: "privacidade" },
+  { id: "apagar", rotulo: "Apagar minha conta", href: "/dashboard/conta/apagar", mae: "privacidade" },
+] as const;
+
+export const subtelaDaConta = (id: SubtelaId): SubtelaConta => SUBTELAS_CONTA.find((s) => s.id === id)!;
+
+/** CC-4c: a sub-tela da rota (sem a busca, a âncora e a barra final), ou null. */
+export function subtelaDaRota(pathname: string): SubtelaConta | null {
+  const p = pathname.split(/[?#]/)[0].replace(/\/$/, "");
+  return SUBTELAS_CONTA.find((s) => s.href === p) ?? null;
+}
+
 /** A seção da rota: /dashboard/conta → perfil; /dashboard/conta/<id ou alias> → a seção; outra coisa → null. */
 export function secaoDaRota(pathname: string): SecaoConta | null {
   const p = pathname.split(/[?#]/)[0].replace(/\/$/, "");

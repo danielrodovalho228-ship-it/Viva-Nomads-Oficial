@@ -143,7 +143,7 @@ async function registrarEncerramento(admin: SupabaseClient, contratoId: string, 
   try {
     await fecharSaidaDoEncerramento(admin, contratoId);
   } catch (err) {
-    console.error("[encerramento] conferência de saída:", contratoId, err instanceof Error ? err.message : err);
+    console.error("[encerramento] vistoria de saída:", contratoId, err instanceof Error ? err.message : err);
   }
 }
 

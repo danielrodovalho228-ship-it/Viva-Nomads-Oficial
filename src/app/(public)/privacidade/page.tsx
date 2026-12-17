@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PaginaLegal } from "@/components/legal/pagina-legal";
 import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
+import { TEXTO_EXCLUSAO_CONTA } from "@/lib/conta/apagar-conta";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacidade" },
@@ -53,7 +54,7 @@ const SUBPROCESSORS = [
 export default function PrivacyPage() {
   return (
     // E84: página própria na moldura dos mockups (índice + "Ficou alguma dúvida?"); o texto é o mesmo de antes.
-    <PaginaLegal titulo="Política de Privacidade" linhaData="Última atualização: outubro de 2026 · LGPD (Lei 13.709/2018)">
+    <PaginaLegal titulo="Política de Privacidade" linhaData="Última atualização: 16 de dezembro de 2026 · LGPD (Lei 13.709/2018)">
       <div className="space-y-8">
         <Section title="1. Quem somos">
           O Viva Nomads é uma plataforma que conecta proprietários e inquilinos para locação
@@ -138,11 +139,13 @@ export default function PrivacyPage() {
         <Section title="8. Seus direitos (LGPD)">
           Você pode solicitar acesso, correção, portabilidade, anonimização ou exclusão dos seus
           dados, além de revogar consentimentos. Para exercer, fale conosco pelos canais
-          oficiais da plataforma. Para excluir sua conta e todos os dados, use a página{" "}
+          oficiais da plataforma.{" "}
+          {/* A24 (texto fechado pelo coordenador, 16/12): o que a exclusão apaga e o que a lei obriga a guardar. */}
+          {TEXTO_EXCLUSAO_CONTA} Para excluir, use a página{" "}
           <Link href="/excluir-conta" className="font-medium text-forest underline">
             Excluir conta
-          </Link>{" "}
-          (pelo app ou por confirmação por e-mail).
+          </Link>
+          .
         </Section>
 
         <Section title="9. Segurança e retenção">

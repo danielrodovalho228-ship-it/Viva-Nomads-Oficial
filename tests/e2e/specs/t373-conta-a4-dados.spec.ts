@@ -39,7 +39,8 @@ test.describe("T373 — CONTA-A A4: Meus dados (perfil-04)", () => {
       await p.goto(ROTA, { waitUntil: "domcontentloaded" });
       const cartao = p.getByTestId("meus-dados");
       await cartao.waitFor({ timeout: 20_000 });
-      await expect(p.locator("h1:visible")).toHaveText("Meus dados");
+      // Asserção alterada (CC-4b, seguimento da casca da Conta, coordenador 16/12): o título de Dados é "Dados", lido de secoes.ts (antes "Meus dados", escrito na página). Mesma igualdade exata.
+      await expect(p.locator("h1:visible")).toHaveText("Dados");
       await expect(cartao.getByLabel("Nome completo")).toHaveValue("Ana Ribeiro", { timeout: 20_000 });
       await expect(p.getByTestId("dados-documento")).toHaveValue(/^\*\*\*\.\d{3}\.\d{3}-\*\*$/, { timeout: 20_000 });
       await expect(p.getByTestId("dados-documento")).toHaveAttribute("readonly", "");

@@ -182,3 +182,16 @@ export function numerosVisiveis(p: {
   if (p.papel === "proprietario" && typeof p.imoveisAtivos === "number" && p.imoveisAtivos > 0) out.push({ chave: "imoveis", texto: textoImoveisAtivos(p.imoveisAtivos) });
   return out;
 }
+
+/**
+ * O cartão "Seu perfil público" (DP-1, opção A — decisão do coordenador, 16/12): UMA lista, a do papel do modo ativo.
+ * Com estadias concluídas, os números visíveis (com a nota, se houver); sem estadias e com avaliações, só a linha das
+ * avaliações; sem nada, o arranque a frio (a frase fechada é o estado vazio de todos os números — nunca "Ainda sem
+ * avaliações" ao lado). Leitura dos números que falhou (null) e sem nota: nada.
+ */
+export function numerosDoCartao(p: Parameters<typeof numerosVisiveis>[0]): { numeros: NumeroVisivel[]; arranque: boolean } {
+  const numeros = numerosVisiveis(p);
+  if (numeros.length > 0) return { numeros, arranque: false };
+  if (temNota(p.reputacao)) return { numeros: [{ chave: "avaliacoes", texto: textoNota(p.reputacao) }], arranque: false };
+  return { numeros: [], arranque: !!p.numeros };
+}
