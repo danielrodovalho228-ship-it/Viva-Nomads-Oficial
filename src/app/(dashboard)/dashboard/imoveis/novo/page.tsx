@@ -155,6 +155,7 @@ import { avisoTipoDasFotos, linhasDoImovel, sobeAoTopo, totalDeCamas } from "@/l
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
 import { caucaoDoAnuncio, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
+import { useFolhaTelefone } from "@/components/telefone/folha-telefone";
 import { ETAPAS_E1436, GUARDADO_AUTOMATICAMENTE, SALVAR_E_SAIR, textoEtapaTopo, textoPilula } from "@/lib/anuncio/cadastro-e1436";
 import { cn } from "@/lib/utils";
 
@@ -526,6 +527,8 @@ export default function NewPropertyPage() {
   const [qualDoRascunho, setQualDoRascunho] = useState(() => searchParams.get("qualificacao") === "1");
   const [editingId, setEditingId] = useState<string | null>(null);
   const router = useRouter();
+  // E1486 peça 7: a folha do telefone sobe ao publicar um anúncio novo, sem levar à Conta (mockup, ecrãs 2 e 3).
+  const folhaTelefone = useFolhaTelefone("publicacao");
 
   const tirarSugestao = (c: CampoSugerido) => setSugeridos((s) => s.filter((x) => x !== c));
   const sugerido = (c: CampoSugerido) => sugeridos.includes(c);
@@ -1031,6 +1034,7 @@ export default function NewPropertyPage() {
       setPublishError("Marque a confirmação de que você revisou o anúncio para publicar.");
       return;
     }
+    if (!asDraft && !editingId && !(await folhaTelefone.pedir())) return;
     setPublishing(true);
     setPublishError(null);
     let q = { score: 0, tHome: false, tWork: false, tCondo: false };
@@ -2407,6 +2411,7 @@ export default function NewPropertyPage() {
           no topo, a barra "N de 10 · Nome" com os 10 passos (âmbar onde falta algo para publicar, W-2), na largura da tela;
           no computador, o formulário à esquerda e a prévia ao vivo, fixa, à direita; no telemóvel, "Ver prévia" abre a
           prévia numa folha; no fundo, o rodapé fixo com "Voltar", "Guardado há 2 s" e "Continuar". */}
+      {folhaTelefone.folha}
       <div data-testid="v2-topo-faixa" className="-mx-4 -mt-6 sm:-mx-8">
         <TopoPassos
           n={pos + 1}

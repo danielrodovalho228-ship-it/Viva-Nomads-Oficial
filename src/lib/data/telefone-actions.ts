@@ -72,6 +72,20 @@ export async function getTelefoneEstado(): Promise<EstadoTelefone | null> {
   return { ...disp, verificado, pendente: !verificado && !!tv?.pedido_em };
 }
 
+/**
+ * E1486 peça 7: o que a folha do telefone precisa dentro do fluxo (candidatura, publicação) — o estado da verificação
+ * e o número guardado na conta. null = não se sabe (sem sessão ou leitura falhada): a folha não sobe e o fluxo segue.
+ */
+export async function estadoFolhaTelefone(): Promise<(EstadoTelefone & { telefone: string | null }) | null> {
+  const s = await usuarioAtual();
+  if (!s) return null;
+  const estado = await getTelefoneEstado().catch(() => null);
+  if (!estado) return null;
+  const { data, error } = await s.supabase.from("profiles").select("phone").eq("id", s.user.id).maybeSingle();
+  if (error) return null;
+  return { ...estado, telefone: (data?.phone as string | null | undefined) ?? null };
+}
+
 /** Envia o código de 6 dígitos. Pedir para um número zera o selo até confirmar. */
 /**
  * O selo "Telefone verificado" aparece na página pública do proprietário e no cartão dos anúncios dele, que são

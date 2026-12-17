@@ -7312,6 +7312,15 @@
         "t178-telefone-sms"
       ]
     },
+    "src/lib/data/telefone-actions.ts#estadoFolhaTelefone": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t9605-e1486-folha-telefone"
+      ]
+    },
     "src/lib/data/telefone-actions.ts#getTelefoneEstado": {
       "personas": [
         "inquilino",
