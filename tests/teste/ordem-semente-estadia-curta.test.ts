@@ -55,6 +55,10 @@ test("P2 recusas: conta em falta, conta que não é de teste, papel trocado, mai
   assert.deepEqual(planoDaSemente({ dono, morador: { ...estranha, is_teste: true }, marcados: [] }), { acao: "criar" });
   assert.match(String(planoDaSemente({ dono: { ...dono, role: "tenant" }, morador, marcados: [] }).motivo), /proprietário/);
   assert.equal(planoDaSemente({ dono, morador, marcados: [{ id: "a" }, { id: "b" }] }).acao, "erro");
+  // Pista 3 (#4847): o morador não pode ser dono nem equipe; e a exceção é pelo email registado, nunca pelo domínio.
+  for (const role of ["owner", "admin"]) assert.match(String(planoDaSemente({ dono, morador: { ...morador, role }, marcados: [] }).motivo), /morador/);
+  const real = { id: "r-1", email: "pessoa.real@vivanomads.com.br", role: "tenant", is_teste: null };
+  assert.match(String(planoDaSemente({ dono, morador: real, marcados: [] }).motivo), /pessoa\.real@vivanomads\.com\.br não é de teste/);
 });
 
 test("L1 as linhas: o nascimento da estadia pelas regras da casa, com a marca, e NADA do fim", () => {
@@ -67,7 +71,7 @@ test("L1 as linhas: o nascimento da estadia pelas regras da casa, com a marca, e
   assert.equal(l.contrato.garantia, "caucao");
   assert.equal(l.contrato.prazo_total_dias, 31);
   assert.equal(l.contrato.tenant_id, "m-1");
-  assert.ok(!("lead_id" in l.contrato), "sem lead (a semente não inventa candidatura)");
+  assert.equal((l.contrato as Record<string, unknown>).lead_id, undefined, "sem lead (a semente não inventa candidatura)");
   // As assinaturas: antes do início, como num contrato assinado a tempo.
   assert.ok(l.contrato.assinado_inquilino_em < "2026-11-17" && l.contrato.assinado_proprietario_em < "2026-11-17");
   // O bloco e a caução pela regra da casa (blocosEmDias: 50% do valor, até 3 aluguéis).
@@ -130,6 +134,13 @@ test("S1 pelo porto: cria uma vez; a segunda corrida não escreve; nas recusas n
   const c = portoFalso({ morador: null });
   await assert.rejects(garantirEstadiaCurta(c.porto, HOJE), /inquilino1/);
   assert.deepEqual(c.escritas, []);
+});
+
+test("C0 (Pista 3) a limpeza recusa sem a conta do proprietario2 e não apaga nada", async () => {
+  const passos: string[] = [];
+  const porto = { async acharConta() { return null; }, async imoveisMarcados() { passos.push("ler"); return []; } };
+  await assert.rejects(limparEstadiaCurta(porto as never), /proprietario2/);
+  assert.deepEqual(passos, []);
 });
 
 test("C1 a limpeza só mira o que tem a marca, do proprietario2", () => {
