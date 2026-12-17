@@ -15,6 +15,7 @@ import { tabelaPublicaDePrecos } from "@/lib/vistoria/servidor";
 import { quadrosPublicosDePreco, reaisCurtos, tituloValoresDeReferencia } from "@/lib/vistoria/vitrine-avaliadores";
 import { grafiaConhecida } from "@/lib/cidades";
 import { O_QUE_O_LAUDO_TRAZ, PASSOS_AVALIACAO_TESTE, TITULO_AVALIACAO_TESTE, TITULO_LAUDO } from "@/lib/vistoria/avaliacao-de-teste";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 /*
   Correção 62-B3, item 1: a página de recrutamento do avaliador credenciado. Pública, indexável e no sitemap; funciona
@@ -79,7 +80,7 @@ export default async function AvaliadoresRecrutamentoPage() {
               selo &ldquo;vistoriado&rdquo;. Se você avalia imóveis, peça o credenciamento.
             </p>
           </div>
-          <BrandImage src="/images/unicas/qualificar-hero.webp" alt="Sala e cozinha integradas de um imóvel mobiliado" priority sizes="(max-width: 1024px) 100vw, 50vw" className="aspect-[4/3] w-full rounded-xl lg:col-start-2 lg:row-span-2 lg:row-start-1" />
+          <BrandImage src="/images/unicas/qualificar-hero.webp" alt="Sala e cozinha integradas de um imóvel mobiliado" priority sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda40}, (max-width: 1024px) 100vw, 50vw`} className="aspect-[4/3] w-full rounded-xl lg:col-start-2 lg:row-span-2 lg:row-start-1" />
           <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
             <ButtonLink href={PEDIR} variant="primary" size="lg" className="w-full sm:w-auto" data-testid="pedir-credenciamento">
               Pedir credenciamento <ArrowRight className="h-4 w-4" />

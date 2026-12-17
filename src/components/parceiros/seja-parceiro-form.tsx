@@ -15,6 +15,7 @@ import { ERRO_SESSAO_NAO_CONFIRMADA, pessoaLogada, rotuloEnvioParceria } from "@
 import { useAuthStore } from "@/lib/store";
 import { PERGUNTA_NOTA, TEXTO_NOTA_DO_SERVICO } from "@/lib/parceiros/fiscal";
 import { AtivarNoPainel } from "@/app/(dashboard)/dashboard/parceiro/ativar-no-painel";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 /**
  * "Seja parceiro" (Prompt 31a, item 2). Exige conta com e-mail confirmado: quem não entrou preenche, vai criar a
@@ -287,7 +288,7 @@ export function SejaParceiroForm({ estado, origem = "site", categoriaInicial }: 
                 data-testid={`sp-cat-cartao-${k.valor}`}
               >
                 <span className="relative block aspect-[4/3] bg-surface-2">
-                  <Image src={foto.src} alt="" fill sizes="(min-width: 640px) 200px, 45vw" className="object-cover" />
+                  <Image src={foto.src} alt="" fill sizes={`(min-width: 640px) 200px, ${NO_CELULAR.categoriaDeParceiro}`} className="object-cover" />
                 </span>
                 <input
                   type="checkbox"

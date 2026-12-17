@@ -12,6 +12,7 @@ import { paginaInstitucional } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import { PRAZO_CANAL, TEXTO_PRAZO_EMPRESAS } from "@/config/prazos-canais";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/empresas" },
@@ -122,7 +123,7 @@ export default function EmpresasPage() {
           <ol className="mt-12 grid gap-6 md:grid-cols-3">
             {PASSOS.map((p, i) => (
               <li key={p.titulo} className="overflow-hidden rounded-xl border border-line bg-white ">
-                <BrandImage src={p.foto} alt={p.alt} rounded="rounded-none" sizes="(max-width: 768px) 100vw, 33vw" className="aspect-[16/10] w-full" />
+                <BrandImage src={p.foto} alt={p.alt} rounded="rounded-none" sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda42}, (max-width: 768px) 100vw, 33vw`} className="aspect-[16/10] w-full" />
                 <div className="p-6">
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-sm font-semibold text-white">{i + 1}</span>
                   <h3 className="mt-3 font-title text-lg font-semibold text-ink">{p.titulo}</h3>
@@ -137,7 +138,7 @@ export default function EmpresasPage() {
       {/* Benefícios + foto. */}
       <section className="container-page section-y">
         <div className="grid items-center gap-8 md:grid-cols-2">
-          <BrandImage src="/images/unicas/empresas-homeoffice.webp" alt="Espaço de trabalho em casa num imóvel mobiliado" sizes="(max-width: 768px) 100vw, 50vw" className="aspect-[4/3] w-full rounded-xl" />
+          <BrandImage src="/images/unicas/empresas-homeoffice.webp" alt="Espaço de trabalho em casa num imóvel mobiliado" sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda40}, (max-width: 768px) 100vw, 50vw`} className="aspect-[4/3] w-full rounded-xl" />
           <div>
             <h2 className="font-title text-2xl font-semibold text-ink">O que a empresa ganha</h2>
             <ul className="mt-6 space-y-3">
