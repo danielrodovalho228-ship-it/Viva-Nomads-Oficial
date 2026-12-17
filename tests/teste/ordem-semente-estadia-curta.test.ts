@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CONTAS_REGISTADAS, DONO, MARCA, MORADOR, datasDaEstadia, garantirEstadiaCurta, linhasDaEstadia, planoDaSemente, travaDaSementeCurta } from "../../scripts/teste/semente-estadia-curta.mjs";
+import { CONTAS_REGISTADAS, DONO, MARCA, MORADOR, datasDaEstadia, garantirEstadiaCurta, linhasDaEstadia, planoDaSemente, portoSupabase, travaDaSementeCurta } from "../../scripts/teste/semente-estadia-curta.mjs";
 import { TABELAS_SEM_CASCATA, alvoDaLimpeza, limparEstadiaCurta } from "../../scripts/teste/limpar-estadia-curta.mjs";
 
 const ENV_OK = {
@@ -214,4 +214,32 @@ test("W1 o workflow: dois modos só à mão, cada um só com o seu passo, e a se
     assert.match(l, /!inputs\.semente_estadia_curta/);
     assert.match(l, /!inputs\.limpar_estadia_curta/);
   }
+});
+
+test("P1 (Pista 3, V16) o porto grava cada pagamento como o produto hoje: o aluguel e a caução, os dois com o bloco (0367)", async () => {
+  const inseridos: { tabela: string; linha: Record<string, unknown> }[] = [];
+  let n = 0;
+  const admin = {
+    from(tabela: string) {
+      return {
+        insert(linha: Record<string, unknown>) {
+          inseridos.push({ tabela, linha });
+          const id = `${tabela}-${++n}`;
+          const feito = { data: { id }, error: null };
+          return { select: () => ({ single: async () => feito }), then: (ok: (v: unknown) => unknown) => Promise.resolve({ error: null }).then(ok) };
+        },
+      };
+    },
+    storage: { from: () => ({ upload: async () => ({ error: null }) }) },
+  };
+  const l = linhasDaEstadia({ donoId: "d-1", moradorId: "m-1", hoje: HOJE });
+  await portoSupabase(admin as never).criarEstadia(l);
+  const bloco = inseridos.find((i) => i.tabela === "contrato_blocos");
+  assert.ok(bloco, "o bloco é gravado");
+  const blocoId = "contrato_blocos-3";
+  const pagamentos = inseridos.filter((i) => i.tabela === "pagamentos_bloco").map((i) => ({ tipo: i.linha.tipo, bloco_id: i.linha.bloco_id }));
+  assert.deepEqual(pagamentos, [
+    { tipo: "aluguel", bloco_id: blocoId },
+    { tipo: "caucao", bloco_id: blocoId },
+  ]);
 });

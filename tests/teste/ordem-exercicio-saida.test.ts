@@ -51,6 +51,8 @@ test("X4 o alvo: só a estadia marcada do proprietario2, com um contrato só da 
   assert.throws(() => alvoDoExercicio({ dono, morador, imoveis: [{ ...imovel, owner_id: "x" }], contratos: [] }), /proprietario2/);
   assert.throws(() => alvoDoExercicio({ dono, morador, imoveis: [{ ...imovel, title: "outro" }], contratos: [] }), /marca exacta/);
   assert.throws(() => alvoDoExercicio({ dono, morador, imoveis: [imovel], contratos: [{ id: "c-1", tenant_id: "z", status: "ativo" }] }), /inquilino1/);
+  // Pista 3 (V3): o imóvel marcado com um contrato da inquilino1 E outro de outra pessoa — recusa, não escolhe.
+  assert.throws(() => alvoDoExercicio({ dono, morador, imoveis: [imovel], contratos: [{ id: "c-1", tenant_id: "m-1", status: "ativo" }, { id: "c-2", tenant_id: "z", status: "ativo" }] }), /inquilino1/);
   assert.throws(() => alvoDoExercicio({ dono, morador, imoveis: [imovel], contratos: [{ id: "c-1", tenant_id: "m-1", status: "ativo" }, { id: "c-2", tenant_id: "m-1", status: "ativo" }] }), /um contrato/);
 });
 
@@ -98,5 +100,5 @@ test("X7 o workflow: o modo só à mão, com o seu passo, e a semente geral de f
   assert.match(wf, /if: \$\{\{ inputs\.exercicio_saida \}\}\n(.*\n){0,14}\s+run: node scripts\/teste\/exercicio-saida\.mjs/);
   for (const l of wf.split("\n").filter((x) => /if: \$\{\{ !inputs\.aprovar_documento_z066/.test(x))) assert.match(l, /!inputs\.exercicio_saida/);
   // As capturas sobem num artefacto (14 dias), mesmo quando a corrida para numa fase.
-  assert.match(wf, /name: exercicio-saida-capturas/);
+  assert.match(wf, /if: \$\{\{ always\(\) && inputs\.exercicio_saida \}\}\n(.*\n){0,3}\s+uses: actions\/upload-artifact@v4\n\s+with:\n\s+name: exercicio-saida-capturas/);
 });
