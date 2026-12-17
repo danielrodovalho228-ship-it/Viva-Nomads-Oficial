@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pilulaMapaAVista } from "../fixtures/pilula-mapa";
 
 /*
   T2060 — E733 (Pista 3; autorizado pelo Gerente em 17/11) @E733 @ao-vivo-seguro
@@ -62,7 +63,13 @@ for (const largura of LARGURAS) {
         await expect(page.getByTestId("titulo-busca")).toBeVisible({ timeout: 30_000 });
         const vazia = /^Nenhum imóvel/.test((await page.getByTestId("titulo-busca").innerText()).trim());
         if (vazia) await expect(page.getByTestId("pilula-mapa-flutuante")).toHaveCount(0);
-        else await dentroDaTela(page, "pilula-mapa-flutuante", largura);
+        // Asserção alterada (Grupo C do laboratório, E1405, 17/12): a pílula some enquanto cruza o primeiro cartão (decisão
+        // do Daniel, 11/12) e volta quando ele passa; com o aviso dos exemplos e os atalhos acima da lista, o primeiro
+        // cartão cruza-a logo à entrada. Rola-se até ela voltar e só então se mede.
+        else {
+          await pilulaMapaAVista(page);
+          await dentroDaTela(page, "pilula-mapa-flutuante", largura);
+        }
       }
 
       const lateral = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

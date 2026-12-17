@@ -9,14 +9,17 @@ for (const largura of [1280, 390] as const) {
     await page.setViewportSize({ width: largura, height: 900 });
     const r = await page.goto("/imoveis/ube-001", { waitUntil: "domcontentloaded" });
     test.skip(!r || r.status() === 404, "Sem o anúncio de exemplo ube-001 neste ambiente.");
-    const quadro = page.getByTestId("mapa-quadro").first();
+    // Asserção alterada (Grupo C do laboratório, E1454 fatia 1, 17/12): sem mapa-base (o laboratório não tem a chave, t258)
+    // o mockup aprovado põe o desenho da zona (mapa-zona) no lugar do mapa; com base, o quadro do mapa. A regra é a mesma:
+    // rolado para baixo do cabeçalho fixo, quem fica por cima é o cabeçalho.
+    const quadro = page.locator('[data-testid="mapa-quadro"], [data-testid="mapa-zona"]').first();
     await expect(quadro).toBeAttached({ timeout: 30_000 });
     const noTopo = await quadro.evaluate((q) => {
       document.documentElement.style.scrollBehavior = "auto";
       q.scrollIntoView({ block: "start", behavior: "instant" });
       const b = q.getBoundingClientRect();
       const el = document.elementFromPoint(Math.round(b.left + b.width / 2), 20);
-      return el?.closest("header") ? "cabecalho" : el?.closest('[data-testid="mapa-quadro"]') ? "mapa" : el?.tagName ?? "nada";
+      return el?.closest("header") ? "cabecalho" : el?.closest('[data-testid="mapa-quadro"], [data-testid="mapa-zona"]') ? "mapa" : el?.tagName ?? "nada";
     });
     expect(noTopo).toBe("cabecalho");
     if (await page.getByTestId("mapa-indisponivel").count()) {
