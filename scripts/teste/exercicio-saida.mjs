@@ -186,8 +186,11 @@ async function diagnosticoDoMorador({ env, contratoId }) {
   if (!env.TESTE_SUPABASE_ANON_KEY) return "sem TESTE_SUPABASE_ANON_KEY para o diagnóstico";
   const { createClient } = await import("@supabase/supabase-js");
   const c = createClient(env.TESTE_SUPABASE_URL, env.TESTE_SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { error: eLogin } = await c.auth.signInWithPassword({ email: MORADOR, password: senhaDoMorador(env) });
+  const { data: sessao, error: eLogin } = await c.auth.signInWithPassword({ email: MORADOR, password: senhaDoMorador(env) });
   if (eLogin) return `a inquilino1 não entra pela API (${eLogin.message})`;
+  const uid = sessao.user?.id ?? "";
+  const { data: ct, error: e0 } = await c.from("contratos").select("id, tenant_id").eq("id", contratoId).maybeSingle();
+  const quem = `o login é o uid ${uid.slice(0, 8)}…; ${e0 ? `o contrato pela inquilino1: erro "${e0.message}"` : ct ? `lê o contrato (tenant_id ${String(ct.tenant_id).slice(0, 8)}…)` : "não lê o contrato"}`;
   const { data: confs, error: e1 } = await c.from("conferencias").select("id, tipo").eq("contrato_id", contratoId);
   if (e1) return `conferencias pela inquilino1: erro "${e1.message}"`;
   const ids = (confs ?? []).map((x) => x.id);
@@ -197,7 +200,7 @@ async function diagnosticoDoMorador({ env, contratoId }) {
     partes.push(`itens (${cols.split(",").length} colunas): ${error ? `erro "${error.message}"` : `${data.length} (${data.map((i) => i.parte).join("/")})`}`);
   }
   await c.auth.signOut().catch(() => undefined);
-  return `a inquilino1 lê ${confs?.length ?? 0} vistoria(s) [${(confs ?? []).map((x) => x.tipo).join(", ")}]; ${partes.join("; ")}`;
+  return `${quem}; a inquilino1 lê ${confs?.length ?? 0} vistoria(s) [${(confs ?? []).map((x) => x.tipo).join(", ")}]; ${partes.join("; ")}`;
 }
 
 /** As fases, sobre o site e o banco reais. */
@@ -225,10 +228,14 @@ function passosReais({ env, nav, ler, alvo }) {
       } catch (e) {
         return { estado: "bloqueado", nota: `a inquilino1 não entra no site de teste (${e.message}); a senha dela não é a do elenco`, capturas };
       }
+      const naoVe = [];
       for (const [tela, caminho] of [["estadia", HREF], ["locacao", `/dashboard/locacoes/${id}`]]) {
         await nav.abrir(m, caminho);
         capturas.push(...(await nav.capturar(m, "F0", "morador", tela)));
+        // A página do morador mostra mesmo esta estadia (o título do imóvel é a marca), não um 404 nem outra.
+        if (!(await m.locator("main").innerText().catch(() => "")).includes(MARCA)) naoVe.push(`${caminho}: "${await texto(m)}"`);
       }
+      if (naoVe.length) return { estado: "bloqueado", nota: `a inquilino1 não vê a estadia: ${naoVe.join("; ")}`, capturas };
       const nota = `contrato ${c.status}, bloco ${b?.inicio} → ${b?.fim} (${b?.status})`;
       return { estado: c.status === "ativo" ? "ok" : "bloqueado", nota, capturas };
     },
