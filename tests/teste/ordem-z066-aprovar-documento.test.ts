@@ -145,6 +145,9 @@ test("o workflow: o passo corre só quando pedido (aprovar_documento_z066) e, en
     // fora também com documento_pendente_t9.
     // ASSERÇÃO ALTERADA (repor o papel do proprietário, 15/12): mais um modo só-à-mão, repor_papel_proprietario; a semente fica de fora também com ele.
     // A janela passa de 200 para 260 caracteres: o nome do passo do Auth mais o if mais longo não cabiam nos 200.
-    assert.match(wf.slice(i, i + 260), /if: \$\{\{ !inputs\.aprovar_documento_z066 && !inputs\.documento_pendente_t9 && !inputs\.repor_papel_proprietario \}\}/, nome);
+    // ASSERÇÃO ALTERADA (estadia curta da prova da saída, 17/12): mais dois modos só-à-mão (semente_estadia_curta e
+    // limpar_estadia_curta); o if cresce e a janela passa de 260 para 320 caracteres.
+    // ASSERÇÃO ALTERADA (a tabela F0–F5 da saída, 17/12): mais um modo só-à-mão (exercicio_saida); a janela passa a 350.
+    assert.match(wf.slice(i, i + 350), /if: \$\{\{ !inputs\.aprovar_documento_z066 && !inputs\.documento_pendente_t9 && !inputs\.repor_papel_proprietario && !inputs\.semente_estadia_curta && !inputs\.limpar_estadia_curta && !inputs\.exercicio_saida \}\}/, nome);
   }
 });
