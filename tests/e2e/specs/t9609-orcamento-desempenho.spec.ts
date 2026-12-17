@@ -177,7 +177,8 @@ async function rotaDeUmAnuncio(page: Page): Promise<string> {
 
 /**
  * As superfícies das fotos: as páginas públicas com conteúdo (sem as de entrada, código, laboratório e QA), as com
- * parâmetro achadas por um link real, e as telas do morador. Unidade da contagem (§32): imagem por superfície e por
+ * parâmetro achadas por um link real, e as telas do morador. Fora: /imoveis-perto-de/[slug] e /avaliadores/[numero], que
+ * o laboratório não semeia (nenhum link os leva lá: o teste ficaria sempre pulado). Unidade da contagem (§32): imagem por superfície e por
  * largura mostrada.
  */
 interface Superficie {
@@ -198,11 +199,9 @@ const SUPERFICIES_FOTOS: Superficie[] = [
   { nome: ROTA_ANUNCIO, conta: "visitante", de: "/buscar", padrao: /^\/imoveis\/[^/]+$/ },
   { nome: "/cidades/[cidade]", conta: "visitante", de: "/cidades", padrao: /^\/cidades\/[^/]+$/ },
   { nome: "/cidades/[cidade]/[polo]", conta: "visitante", de: "/cidades/[cidade]", padrao: /^\/cidades\/[^/]+\/[^/]+$/ },
-  { nome: "/imoveis-perto-de/[slug]", conta: "visitante", de: "/cidades/[cidade]", padrao: /^\/imoveis-perto-de\/[^/]+$/ },
   { nome: "/guias/[slug]", conta: "visitante", de: "/guias", padrao: /^\/guias\/[^/]+$/ },
   { nome: "/parceiros/[slug]", conta: "visitante", de: "/parceiros/buscar", padrao: /^\/parceiros\/(?!buscar$|ativar$|avaliadores$|fotografos$)[^/]+$/ },
   { nome: "/proprietario/[id]", conta: "visitante", de: ROTA_ANUNCIO, padrao: /^\/proprietario\/[^/]+$/ },
-  { nome: "/avaliadores/[numero]", conta: "visitante", de: "/avaliadores", padrao: /^\/avaliadores\/[^/]+$/ },
   { nome: "/ajuda/[tema]", conta: "visitante", de: "/ajuda", padrao: /^\/ajuda\/(?!fale-com-a-viva$)[^/]+$/ },
   ...TELAS_MORADOR.map((nome) => ({ nome, conta: "morador" as const })),
 ];
