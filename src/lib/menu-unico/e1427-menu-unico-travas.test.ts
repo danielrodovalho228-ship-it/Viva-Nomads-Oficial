@@ -199,7 +199,8 @@ test("E1487 (v3.1): a lista na ordem, com a marca de saída onde o mockup a tem,
   const marca = (i: { rotulo: string; saida?: boolean }) => `${i.rotulo}${i.saida ? " ↗" : ""}`;
   assert.deepEqual(paulo.itens.map(marca), ["Início", "Minha moradia", "Meus imóveis", "Contratos e dinheiro", "Mensagens e Ferramentas", "Conta", "Ajuda"]);
   const grupo = (id: string) => paulo.itens.find((i) => i.id === id)!.filhos!.map(marca);
-  assert.deepEqual(grupo("moradia"), ["Meus pedidos", "A minha estadia", "Chamados", "As minhas verificações", "Imóveis favoritos", "Buscas salvas"]);
+  // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
+  assert.deepEqual(grupo("moradia"), ["Meus pedidos", "A minha estadia", "Chamados", "Minhas verificações", "Imóveis favoritos", "Buscas salvas"]);
   // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu): o sub-item lê "Anúncios"; o grupo segue "Meus imóveis".
   assert.deepEqual(grupo("imoveis"), ["Pedidos de moradia ↗", "Anúncios", "Editar anúncio", "Anuncie o seu imóvel ↗"]);
   assert.deepEqual(grupo("dinheiro"), ["Contratos e blocos ↗", "Ganhos", "Recibos e documentos ↗"]);
