@@ -2826,3 +2826,15 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - LO-1: a trava «nunca mostra o lote de outra conversa» não segura o `parteDoLote`. O `lote` não é limpo ao trocar de conversa, e só o t276 e o t2440 (fora do portão) pegariam o erro. A cura é um teste unitário do `parteDoLote`.
 - NÃO PROVADO: o t276, t2440, t226 e t315 ao vivo; a medida antes e depois; o `cookies()` ser um objeto por pedido nas ações.
 - Comentário 7821699550, chamando a Code 2 continuação.
+
+## #4855 — remordida na cabeça 6ae0a2399 (só a guarda do parteDoLote): PRONTO, LO-1 curado
+
+- Cabeça `6ae0a23994abad9fbec15a5d5c4017c8dc225ef0`, conferida na fonte. Desde `a84467c13` entrou um commit só de teste (+21/−1).
+- CI:
+  - verify: 14221/14219/0.
+  - lab-crítico: 82 passed.
+  - E2E da prévia: 38 passed / 33 skipped.
+- `lote-da-conversa.test.ts`: 6/6 na cabeça e na junção com a `main` `b0b6c7600`, sem conflitos.
+- Mutantes do `parteDoLote`: Q13, P2, P3, P4 e P6 mortos no teste 3; P5 é equivalente.
+- NÃO PROVADO: o t276 e o t2440 ao vivo.
+- Comentário 7822447707, chamando a Code 2 continuação.
