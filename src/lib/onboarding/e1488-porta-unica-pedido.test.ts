@@ -18,6 +18,8 @@ test("E1488-2: o estado vazio de Meus pedidos leva à porta da aplicação", () 
 
 test("E1488-2: o botão de cima de Meus pedidos leva ao mesmo endereço, e só com a lista cheia (D9)", () => {
   const f = fonteSemComentarios(readFileSync("src/app/(dashboard)/dashboard/pedidos/pedidos-client.tsx", "utf8"));
-  assert.match(f, /visiveis\.length > 0 \? \(\s*<ButtonLink href="\/dashboard\/pedidos\/novo"/);
+  // Asserção alterada (E1418 F2 na junção com a main, 17/12): com o limite de 2 pedidos ativos cheio, a porta de cima
+  // também fecha (tela 10 do mockup); o endereço continua o mesmo.
+  assert.match(f, /visiveis\.length > 0 && temVaga \? \(\s*<ButtonLink href="\/dashboard\/pedidos\/novo"/);
   assert.match(f, /<VazioOnboardingBloco vazio=\{VAZIOS_ONBOARDING\.pedidosMorador\}/);
 });

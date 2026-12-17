@@ -108,7 +108,7 @@ export function ListaDeInteressados({
       )}
       <Button
         type="submit"
-        className="mt-3"
+        className="mt-3 w-full"
         disabled={enviando}
         data-testid="interessados-entrar"
       >

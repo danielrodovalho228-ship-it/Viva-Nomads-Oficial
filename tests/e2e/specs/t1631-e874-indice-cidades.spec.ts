@@ -24,7 +24,9 @@ test.describe("E874 — índice de cidades e cidade sem operação", () => {
     expect(r?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Ainda não operamos em São Paulo");
     await expect(page.getByTestId("cidade-sem-operacao-pedido")).toHaveAttribute("href", "/pedidos/novo?cidade=S%C3%A3o%20Paulo");
-    await expect(page.getByTestId("cidade-sem-operacao-cidades")).toHaveAttribute("href", "/cidades");
+    // Asserção alterada (E1418 conformidade, mockup pedido-moradia tela 8, 17/12): o caminho de volta às cidades é o
+    // «← Voltar» (o terceiro botão saiu).
+    await expect(page.getByTestId("cidade-sem-operacao-voltar")).toHaveAttribute("href", "/cidades");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 

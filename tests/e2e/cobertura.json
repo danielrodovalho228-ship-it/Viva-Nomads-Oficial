@@ -8716,7 +8716,7 @@
         "inquilino"
       ],
       "specs": [
-        "t2447-e1418-f1-pedido-em-passos"
+        "t2547-e1418-f1-pedido-em-passos"
       ]
     },
     "src/lib/data/pedidos-actions.ts#vidaDoPedido": {

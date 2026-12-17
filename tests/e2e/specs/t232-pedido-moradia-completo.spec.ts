@@ -98,12 +98,13 @@ test.describe("T232 — pedido de moradia completo", () => {
     await irAoPassoDoPedido(page, 1);
     await expect(page.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
     await expect(page.getByTestId("pedido-validade")).toContainText("30 dias depois de publicar e nunca antes da data de entrada");
-    await page.getByTestId("pedido-bairro").fill("Centro");
-    await page.getByTestId("pedido-bairro-adicionar").click();
-    await expect(page.getByTestId("pedido-bairros")).toContainText("Centro");
     await irAoPassoDoPedido(page, 2);
     await page.getByTestId("pedido-quartos-1").click();
     await abrirMaisDetalhes(page);
+    // Asserção alterada (E1418 conformidade, mockup tela 2, 17/12): os bairros saíram do passo 1 para "Mais detalhes".
+    await page.getByTestId("pedido-bairro").fill("Centro");
+    await page.getByTestId("pedido-bairro-adicionar").click();
+    await expect(page.getByTestId("pedido-bairros")).toContainText("Centro");
     await page.getByTestId("pedido-orcamento-min").fill("2500");
     await nasDuasLarguras(page, "formulario");
     await escolherMotivosERever(page, ["trabalho_remoto"]);
