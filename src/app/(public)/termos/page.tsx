@@ -2,25 +2,35 @@ import type { Metadata } from "next";
 import { PlatformLegalNotice } from "@/components/legal-notice";
 import { PaginaLegal } from "@/components/legal/pagina-legal";
 import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
-import { GARANTIA_DISPONIVEL_HOJE } from "@/config/textos-regulados";
+import { FRASE_ESCADA_TAXAS, GARANTIA_DISPONIVEL_HOJE, SELO_DOCUMENTO_CONFERIDO_PELA_VIVA } from "@/config/textos-regulados";
+import { TAXA_COMISSAO_PADRAO, pctTexto } from "@/lib/cobranca/regra";
+import { valorComissao } from "@/lib/comissao";
+import { formatBRL } from "@/lib/utils";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/termos" },
   title: "Termos de Uso",
   description:
-    "Termos de Uso do Viva Nomads. A plataforma conecta proprietários e inquilinos — não é parte do contrato de locação.",
+    "Termos de Uso do Viva Nomads. A plataforma conecta proprietários e moradores e não é parte do contrato de locação.",
 };
+
+/*
+  L1 (ordem do coordenador, 17/12): o exemplo da seção 8 sai das constantes e da função (src/lib/comissao.ts), nunca
+  escrito à mão. Contrato de 3 meses, aluguel de R$ 3.000 por mês, na faixa mais alta da escada (1–2 imóveis).
+*/
+const EXEMPLO_TAXA = { meses: 3, aluguelMensal: 3000, taxa: TAXA_COMISSAO_PADRAO } as const;
+const TEXTO_EXEMPLO_TAXA = `Exemplo: contrato de ${EXEMPLO_TAXA.meses} meses com aluguel de ${formatBRL(EXEMPLO_TAXA.aluguelMensal)} por mês, na faixa de ${pctTexto(EXEMPLO_TAXA.taxa)}: taxa de serviço de ${formatBRL(valorComissao(EXEMPLO_TAXA.aluguelMensal, EXEMPLO_TAXA.meses, EXEMPLO_TAXA.taxa))}.`;
 
 export default function TermsPage() {
   return (
     // E84: página própria na moldura dos mockups (índice + "Ficou alguma dúvida?"); o texto é o mesmo de antes.
-    <PaginaLegal titulo="Termos de Uso" linhaData="Última atualização: 16 de dezembro de 2026">
+    <PaginaLegal titulo="Termos de Uso" linhaData="Última atualização: 17 de dezembro de 2026">
       <PlatformLegalNotice />
 
       <div className="mt-8 space-y-8">
         <Section title="1. O que é o Viva Nomads">
           O Viva Nomads é uma plataforma que conecta proprietários de imóveis mobiliados a
-          inquilinos interessados em locações de média duração (30 a 180 dias). Não é hospedagem turística nem serviço de
+          moradores interessados em locações de média duração (30 a 180 dias). Não é hospedagem turística nem serviço de
           hotelaria.
         </Section>
 
@@ -29,19 +39,19 @@ export default function TermsPage() {
           de locação. Atua exclusivamente conectando as partes e oferecendo geração de contrato
           (ZapSign); a verificação de identidade e a cotação de garantia locatícia com parceiros
           estão em preparação. A relação locatícia é firmada diretamente entre proprietário e
-          inquilino.
+          morador.
         </Section>
 
         <Section title="3. Pagamento do aluguel">
           O pagamento do aluguel é feito <strong>diretamente ao proprietário</strong>. A
           plataforma não intermedeia a transação financeira do aluguel e não é responsável
-          transacional por ela. As cobranças da plataforma referem-se à comissão sobre o valor total de cada contrato e de cada renovação, e a serviços opcionais.
+          transacional por ela. A plataforma cobra do proprietário a taxa de serviço (seção 8) e, quando contratados, serviços opcionais.
         </Section>
 
-        <Section title="4. Verificação de inquilinos (em breve)">
+        <Section title="4. Verificação de moradores (em breve)">
           A verificação de identidade ainda não está disponível. Quando estiver, a análise será{" "}
           <strong>informativa</strong>. A plataforma não aprova
-          nem reprova inquilinos: a decisão de alugar é exclusivamente do proprietário.
+          nem reprova moradores: a decisão de alugar é exclusivamente do proprietário.
         </Section>
 
         <Section title="5. Garantia locatícia">
@@ -53,7 +63,7 @@ export default function TermsPage() {
         <Section title="6. Qualificação do imóvel">
           O proprietário declara, no checklist de qualificação, que o imóvel atende aos
           requisitos para estadias de 30 a 180 dias. As informações prestadas são de
-          responsabilidade do proprietário.
+          responsabilidade do proprietário. {SELO_DOCUMENTO_CONFERIDO_PELA_VIVA}
         </Section>
 
         <Section title="7. Simulador tributário">
@@ -62,9 +72,11 @@ export default function TermsPage() {
           Consulte um contador antes de decidir a forma de tributação dos seus aluguéis.
         </Section>
 
-        <Section title="8. Comissão e indicações">
-          A plataforma cobra do proprietário uma comissão única sobre o valor total de cada contrato de locação fechado pela plataforma (valor mensal × número de meses contratados). Cada renovação ou prorrogação é um novo fechamento e também gera comissão sobre o valor total do período renovado. A comissão é cobrada na assinatura do contrato ou do aditivo. O percentual segue a faixa do proprietário, pelo número de imóveis ativos na data do fechamento: 1 a 2 imóveis, 12%; 3 a 5, 10%; 6 a 15, 8%; 16 a 19, 6%; 20 ou mais, condição negociada. Não há mensalidade, e o inquilino não paga taxa da plataforma. Exemplo: contrato de 3 meses a R$ 3.000 por mês, na faixa de 12%: valor total R$ 9.000; comissão R$ 1.080. As recompensas do programa de indicação são
-          liberadas apenas após o evento qualificador real (primeira reserva ou locação).
+        <Section title="8. Taxa de serviço e indicações">
+          {/* L1: a regra única (TEXTO_REGRA_UNICA) fica de fora enquanto diz "uma vez por renovação": a cobrança na
+              renovação não entra nas páginas públicas antes do parecer jurídico (src/config/textos-regulados.ts). */}
+          {FRASE_ESCADA_TAXAS} O morador não paga taxa de serviço. {TEXTO_EXEMPLO_TAXA} As recompensas do programa de
+          indicação são liberadas apenas após o evento qualificador real (primeira reserva ou locação).
         </Section>
       </div>
     </PaginaLegal>
