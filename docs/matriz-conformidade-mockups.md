@@ -2765,3 +2765,17 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Testes locais: 180/180. Mutantes P1 a P5 e N1 mortos.
 - DA-2 continua aberto (decisão do coordenador).
 - NÃO PROVADO: o Avaliador real com conta aprovada; as leituras contra a base.
+
+## #4828 — dias efetivamente morados e o singular (cabeça `a0c807c21`) — PRONTO
+
+- Veredito no PR: comentário 7793873014, para a Code 2 (pedido 7771579935).
+- CI da cabeça verde (16/12, base `6e0058568`):
+  - verify: 13988 pass / 0 fail;
+  - lab-crítico: 72 passed (t2508 10/10, a 390 e a 1280);
+  - E2E da prévia: 38 passed, 0 flaky.
+- Junção local com a main `aa1810e5c`: sem conflitos.
+  - `npm test`: 14055 pass, 10 fail. As 10 falhas são todas da pasta local `p4-harness`; sem ela, 212/212 e 37/37.
+- `diasMorados`: o período cortado na entrega das chaves, com o dia da saída a contar; sem blocos, o prazo. `chaves_entregues_em` é `date`, por isso não há erro de fuso.
+- Escopados: 61/61. Mutantes Q1 a Q5, Q7 e Q8 mortos; Q6 é equivalente.
+- Nota: com mais do que uma conferência de saída por contrato, fica a última lida.
+- NÃO PROVADO: o ecrã na bancada demo (a prova visual é a t2508 do lab); as leituras contra a base de produção.
