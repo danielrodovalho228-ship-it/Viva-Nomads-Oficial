@@ -7,7 +7,7 @@
  *    (O fluxo de PARCEIROS tem regra própria já implementada — `src/lib/parceiros/` — e fica fora do gate, de forma explícita.)
  *  • Caução (desenho aprovado): paga direto ao proprietário, a Viva não recebe nem segura o dinheiro (`CAUCAO_FRASE`).
  *  • Taxas: uma regra única de cobrança (`TEXTO_REGRA_UNICA`); a escada completa das faixas + a linha das carteiras
- *    (E805 e prompt 078, `FRASE_ESCADA_TAXAS`). A cobrança na renovação NÃO entra nas páginas públicas enquanto aguarda o parecer jurídico.
+ *    (E805 e prompt 078, `FRASE_ESCADA_TAXAS`). A cobrança na renovação aparece sempre nas páginas públicas (varredura de 12/12, regra.ts); o parecer jurídico sobre ela está na pauta da Dra. Beatriz.
  */
 import { escadaTaxasTexto } from "../lib/cobranca/regra.ts";
 import { TEXTO_CARTEIRAS } from "./planos.ts";

@@ -339,15 +339,16 @@ test("b3c9d76e: texto público e das telas não diz que a comissão é só do 1�
 
 test("b3c9d76e: Termos e Privacidade trazem o texto exato aprovado (cláusula 8, seção 3 e Asaas)", () => {
   const termos = ler("src/app/(public)/termos/page.tsx");
-  // ASSERÇÃO ALTERADA (L1, coordenador 17/12): os textos aprovados B, D e G. A seção 3 diz a taxa de serviço sem renovação; a seção 8 lê a escada da
-  // constante (FRASE_ESCADA_TAXAS) e o exemplo da função (valorComissao), sem números à mão; o Asaas, sem renovação.
+  // ASSERÇÃO ALTERADA (L1, coordenador 17/12): os textos aprovados B, D e G (G corrigida). A seção 8 lê a regra única
+  // (TEXTO_REGRA_UNICA, com a renovação), a escada (FRASE_ESCADA_TAXAS) e o exemplo da função (valorComissao), sem números
+  // à mão; o Asaas diz a renovação pela constante VEZES_DA_TAXA_TEXTO.
   // Antes: "comissão sobre o valor total de cada contrato e de cada renovação", a escada e o exemplo escritos à mão.
   assert.match(termos, /A plataforma cobra do proprietário a taxa de serviço \(seção 8\) e, quando contratados, serviços opcionais\./);
-  assert.match(termos, /\{FRASE_ESCADA_TAXAS\} O morador não paga taxa de serviço\. \{TEXTO_EXEMPLO_TAXA\}/);
+  assert.match(termos, /\{TEXTO_REGRA_UNICA\} \{FRASE_ESCADA_TAXAS\} O morador não paga taxa de serviço\. \{TEXTO_EXEMPLO_TAXA\}/);
   assert.match(termos, /valorComissao\(EXEMPLO_TAXA\.aluguelMensal, EXEMPLO_TAXA\.meses, EXEMPLO_TAXA\.taxa\)/);
-  assert.doesNotMatch(termos, /31 ou mais, condição negociada \(Plano Gestor\)|R\$ 1\.080|R\$ 9\.000/); // a renovação: trava L1, no texto desenhado
+  assert.doesNotMatch(termos, /31 ou mais, condição negociada \(Plano Gestor\)|R\$ 1\.080|R\$ 9\.000/);
   assert.doesNotMatch(termos, /a taxa é a mesma para todos/i);
-  assert.match(ler("src/app/(public)/privacidade/page.tsx"), /Cobrança da taxa de serviço do proprietário; o aluguel é pago pelo morador direto ao proprietário, fora da plataforma/);
+  assert.match(ler("src/app/(public)/privacidade/page.tsx"), /`Cobrança da taxa de serviço do proprietário, \$\{VEZES_DA_TAXA_TEXTO\}; o aluguel é pago pelo morador direto ao proprietário, fora da plataforma`/);
 });
 
 test("b3c9d76e + c54366b0: /api/comissao lê aluguel, meses e taxa do CONTRATO registrado (nunca prazo do navegador) e usa a fórmula única", () => {

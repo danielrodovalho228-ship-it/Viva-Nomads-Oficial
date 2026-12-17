@@ -4,6 +4,7 @@ import { PaginaLegal } from "@/components/legal/pagina-legal";
 import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
 import { TEXTO_EXCLUSAO_CONTA } from "@/lib/conta/apagar-conta";
 import { CONTATO_NUNCA_TROCADO } from "@/config/textos-regulados";
+import { VEZES_DA_TAXA_TEXTO } from "@/lib/cobranca/regra";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacidade" },
@@ -38,7 +39,7 @@ const SUBPROCESSORS = [
   {
     name: "Asaas",
     purpose:
-      "Cobrança da taxa de serviço do proprietário; o aluguel é pago pelo morador direto ao proprietário, fora da plataforma",
+      `Cobrança da taxa de serviço do proprietário, ${VEZES_DA_TAXA_TEXTO}; o aluguel é pago pelo morador direto ao proprietário, fora da plataforma`,
     data: "Nome, CPF/CNPJ, dados de contato e dados da transação",
   },
   {

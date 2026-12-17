@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { PlatformLegalNotice } from "@/components/legal-notice";
 import { PaginaLegal } from "@/components/legal/pagina-legal";
 import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
-import { FRASE_ESCADA_TAXAS, GARANTIA_DISPONIVEL_HOJE, SELO_DOCUMENTO_CONFERIDO_PELA_VIVA } from "@/config/textos-regulados";
+import {
+  FRASE_ESCADA_TAXAS,
+  GARANTIA_DISPONIVEL_HOJE,
+  SELO_DOCUMENTO_CONFERIDO_PELA_VIVA,
+  TEXTO_REGRA_UNICA,
+} from "@/config/textos-regulados";
 import { TAXA_COMISSAO_PADRAO, pctTexto } from "@/lib/cobranca/regra";
 import { valorComissao } from "@/lib/comissao";
 import { formatBRL } from "@/lib/utils";
@@ -73,9 +78,7 @@ export default function TermsPage() {
         </Section>
 
         <Section title="8. Taxa de serviço e indicações">
-          {/* L1: a regra única (TEXTO_REGRA_UNICA) fica de fora enquanto diz "uma vez por renovação": a cobrança na
-              renovação não entra nas páginas públicas antes do parecer jurídico (src/config/textos-regulados.ts). */}
-          {FRASE_ESCADA_TAXAS} O morador não paga taxa de serviço. {TEXTO_EXEMPLO_TAXA} As recompensas do programa de
+          {TEXTO_REGRA_UNICA} {FRASE_ESCADA_TAXAS} O morador não paga taxa de serviço. {TEXTO_EXEMPLO_TAXA} As recompensas do programa de
           indicação são liberadas apenas após o evento qualificador real (primeira reserva ou locação).
         </Section>
       </div>
