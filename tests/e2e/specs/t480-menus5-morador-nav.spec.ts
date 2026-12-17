@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
-import { abrirMenu, barraDeBaixo, barraDoPapel, faixa, esperarInicioDoPapel, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
+import { abrirMenu, barraDeBaixo, barraDoPapel, faixa, painelDoMenu, trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   T480 — MENUS-5 + MORADOR-NAV + E167 (prioridade do Daniel, 25/10): nenhum menu com mais de 5 destinos; as abas do
@@ -170,17 +170,13 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await expect(p.getByTestId("inicio-so-morador")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("inicio-proprietario")).toHaveCount(0);
     await expect(p.getByText("Como proprietário")).toHaveCount(0);
-    // ASSERÇÃO ALTERADA (E1495, Gerente 14/12 — menu único SEM troca de modo): as abas de trabalho são as da CONTA e não
-    // mudam com o papel em uso; o Início, sim, é só do morador. Antes: a barra trocava para as 5 do morador (MORADOR_5,
-    // data-papel "morador").
-    await expect(barraDeBaixo(p).locator("[data-rotulo]")).toHaveText(DONO_5, { timeout: 30_000 });
+    await expect(barraDeBaixo(p).locator("[data-rotulo]")).toHaveText(MORADOR_5, { timeout: 30_000 });
     await p.screenshot({ path: `${SAIDA}/t480-dono-em-modo-morador-390.png` });
     await p.setViewportSize({ width: 1280, height: 900 });
-    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario");
+    await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "morador");
     await p.screenshot({ path: `${SAIDA}/t480-dono-em-modo-morador-1280.png` });
     // Volta ao modo dono (para não deixar a conta de teste no modo morador).
     await trocarPapelPeloMenu(p, "proprietario");
-    await esperarInicioDoPapel(p, "proprietario");
     await expect(barraDoPapel(p)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
     await p.context().close();
   });

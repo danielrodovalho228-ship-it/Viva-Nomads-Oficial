@@ -66,3 +66,8 @@ export function estadiasDoModo<T extends { papel: "proprietario" | "inquilino" }
   return estadias.filter((e) => e.papel === papel);
 }
 
+/** O interruptor de modo do Início (os dois modos, sempre à vista). */
+export const MODOS_DO_INICIO = [
+  { modo: "tenant", rotulo: "Morador" },
+  { modo: "owner", rotulo: "Proprietário" },
+] as const;

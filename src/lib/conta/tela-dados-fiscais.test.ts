@@ -133,5 +133,8 @@ test("DF-7: o menu leva à tela própria, com o nome dela; a 13 sai das lacunas"
   assert.deepEqual([folha.rotulo, folha.href], [TITULO_DADOS_FISCAIS, HREF_DADOS_FISCAIS]);
   assert.equal(TITULO_DADOS_FISCAIS, "Dados fiscais");
   assert.equal(tituloDaTelaApp(HREF_DADOS_FISCAIS), "Dados fiscais");
-  assert.equal(tituloDaTelaApp("/dashboard/conta/dados"), "Conta");
+  // Asserção alterada (CC-4b, seguimento da casca, coordenador 16/12): a faixa de Dados dizia "Conta" (pendente de
+  // decisão); agora diz o nome de secoes.ts, "Dados". A mesma igualdade exata; o que a linha prende (a tela 13 não
+  // empresta o nome a Dados, nem Dados à 13) continua.
+  assert.equal(tituloDaTelaApp("/dashboard/conta/dados"), "Dados");
 });
