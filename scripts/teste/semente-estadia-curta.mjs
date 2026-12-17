@@ -28,6 +28,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PROPRIETARIO2, travaDaSemente } from "./elenco.mjs";
+import { pngDeTeste } from "./imagem-teste.mjs";
 import { blocosEmDias, taxaSobreDias } from "../../src/lib/estadia-em-dias.ts";
 
 export const MARCA = "[semente] estadia curta 17/12";
@@ -144,14 +145,6 @@ export async function garantirEstadiaCurta(porto, hoje = new Date()) {
   return { resultado: "criada", imovelId, contratoId };
 }
 
-/** Um PNG liso de 4×4 (a foto do item; o conteúdo não importa à prova). */
-function pngLiso() {
-  return Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC",
-    "base64",
-  );
-}
-
 export function portoSupabase(admin) {
   const falha = (o, e) => {
     if (e) throw new Error(`${o}: ${e.message}`);
@@ -181,7 +174,7 @@ export function portoSupabase(admin) {
       let k = 0;
       for (const item of l.itensEntrada) {
         const foto = `${ct.id}/semente-entrada-${++k}.png`;
-        falha("foto do item", (await admin.storage.from("conferencia").upload(foto, pngLiso(), { contentType: "image/png", upsert: true })).error);
+        falha("foto do item", (await admin.storage.from("conferencia").upload(foto, pngDeTeste(640, 480, k), { contentType: "image/png", upsert: true })).error);
         falha("item da entrada", (await admin.from("conferencia_itens").insert({ ...item, conferencia_id: cf.id, foto_path: foto })).error);
       }
       return { imovelId: im.id, contratoId: ct.id };

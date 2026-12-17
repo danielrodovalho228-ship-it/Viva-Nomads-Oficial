@@ -26,6 +26,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE_TESTE } from "./rotinas.mjs";
+import { pngDeTeste } from "./imagem-teste.mjs";
 import { DONO, MARCA, MORADOR, travaDaSementeCurta } from "./semente-estadia-curta.mjs";
 
 export const EQUIPE = "equipe.decide@teste.vivanomads.test";
@@ -107,8 +108,6 @@ export function nomeDaCaptura(fase, quem, tela, largura) {
 /* ------------------------------------------------------------------ o site e o banco ------------------------------- */
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-const pngLiso = () =>
-  Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC", "base64");
 
 function leitor(admin) {
   const ler = async (o, q) => {
@@ -234,7 +233,7 @@ function passosReais({ env, nav, ler, alvo }) {
         await d.getByTestId("comodo-form").waitFor({ timeout: 30_000 });
         await d.getByTestId("comodo-descricao").fill(a.texto);
         await d.getByTestId(`comodo-estado-${a.estado}`).click();
-        await d.getByTestId("comodo-foto").setInputFiles({ name: `saida-${k + 1}.png`, mimeType: "image/png", buffer: pngLiso() });
+        await d.getByTestId("comodo-foto").setInputFiles({ name: `saida-${k + 1}.png`, mimeType: "image/png", buffer: pngDeTeste(640, 480, k + 5) });
         capturas.push(...(await nav.capturar(d, "F1", "dono", `comodo ${k + 1} antes de registrar`)));
         await d.getByTestId("comodo-registrar").click();
         const guardou = await d.getByRole("status").filter({ hasText: "Item guardado" }).waitFor({ timeout: 30_000 }).then(() => true, () => false);
