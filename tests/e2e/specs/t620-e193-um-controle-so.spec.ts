@@ -23,8 +23,11 @@ const inventario = (p: Page) =>
     // "Escolher a data") são o desenho; ficam fora das caixas — a t2297 compara-as com as capturas aprovadas.
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): na Revisão, as linhas aprovadas de quem opera o imóvel (rádio) e das
     // declarações (caixa) são o desenho — a t2298 compara-as com as capturas aprovadas.
+    // MUDANÇA DECLARADA (ORDEM-DUET-2330, commit 1262bfbb — Passo 8 no desenho v2 aprovado: "o consumo em linhas de rádio"):
+    // as duas linhas de rádio do consumo ("Valor fixo estimado" / "Consumo real") são o desenho — a t2388 cobra-as como
+    // input[type=radio] contra o protótipo. Só estes dois testids; qualquer outra caixa no Preço continua a falhar.
     const radioAprovado = (el: Element) =>
-      !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data], [data-testid^=v2-operacao-], [data-testid^=v2-declaracao-]");
+      !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data], [data-testid^=v2-operacao-], [data-testid^=v2-declaracao-], [data-testid=consumo-fixed], [data-testid=consumo-real]");
     const visivel = (el: Element) => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
