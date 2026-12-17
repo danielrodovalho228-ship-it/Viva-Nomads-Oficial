@@ -122,3 +122,76 @@ test("D4 o laboratório lê por dentro os e-mails de cada fatia e falha se algum
     assert.ok(y.indexOf("Ler por dentro os e-mails") > y.indexOf("resend-falso.mjs 3999"), `${wf}: depois de subir o Resend falso`);
   }
 });
+
+/*
+  D5/D6 (lab-critico 50173138859, PR #4858: "Lidos 46 · fora do Modelo 1 2"): a candidatura nova e a proposta recebida
+  saíam com caixas internas na casca antiga (#f8fafc / #e5e7eb). As caixas do morador, do parceiro e do cartão do imóvel
+  passam a usar a caixa do Modelo 1 (CAIXA_EMAIL / BORDA_EMAIL). As iniciais do avatar (paleta do site, src/lib/avatar.ts)
+  podem ter #1c6b3a: isso é o rosto da pessoa, não a casca; um botão #1c6b3a continua a reprovar.
+*/
+import { blocoMoradorHtml } from "./morador-email.ts";
+import { blocoParceiroHtml } from "./destaque-email.ts";
+import { cartaoImovel } from "./cartoes-email.ts";
+import { BORDA_EMAIL, CAIXA_EMAIL } from "./modelo-email.ts";
+import { corAvatar } from "../avatar.ts";
+import { faltasDoModelo1 } from "../testes/faltas-modelo1.ts";
+
+const CAPA_D5 = "https://esezeutgtycekfosxplk.supabase.co/storage/v1/object/public/property-photos/7216d0e9-6246-482a-a1de-524fd5231dc2/bcc6ad2b-efe6-497d-af45-885f854e3ddf.webp";
+const AVATAR_D5 = "22222222-2222-2222-2222-222222222222/avatar-0123456789abcdef.webp";
+const NOME_VERDE = Array.from({ length: 200 }, (_, i) => `Ana Teste ${i}`).find((n) => corAvatar(n) === "#1c6b3a")!;
+
+async function enviarNoLab(envios: { subject: string; html: string }[]) {
+  const antes = { ...process.env };
+  const dir = mkdtempSync(join(tmpdir(), "e1416-"));
+  process.env.INTEGRACOES_SIMULADAS = "on";
+  process.env.LAB_RESEND_URL = base;
+  process.env.LAB_OUTBOX = join(dir, "envios.jsonl");
+  delete process.env.RESEND_API_KEY;
+  delete process.env.EMAIL_TEST_OUTBOX;
+  delete process.env.VERCEL_ENV;
+  try {
+    const { sendEmail } = await import("./email.ts");
+    for (const e of envios) assert.ok((await sendEmail({ to: "pessoa@exemplo.test", subject: e.subject, html: e.html })).id, e.subject);
+  } finally {
+    process.env = antes;
+  }
+}
+
+test("D5 as caixas do morador, do parceiro e do cartão do imóvel saem na caixa do Modelo 1", async () => {
+  await limpar();
+  const morador = blocoMoradorHtml({ nome: "Ana Souza", fotoUrl: null, url: `${SITE}/painel/solicitacoes/1` });
+  const parceiro = blocoParceiroHtml(SITE, {
+    imovel: { id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", titulo: "Apto Santa Mônica", fotoCapa: CAPA_D5, publicado: true },
+    parceiro: { slug: "limpeza-da-ana", nome: "Limpeza da Ana", avatarPath: AVATAR_D5, publicado: true },
+  });
+  const cartao = cartaoImovel(SITE, { id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", titulo: "Apto mobiliado", cidade: "Uberlândia", uf: "MG", totalMes: 3150, fotoCapa: CAPA_D5 }).html;
+  assert.ok(parceiro, "o bloco do parceiro existe com estes dados");
+  for (const [nome, h] of [["morador", morador], ["parceiro", parceiro], ["cartão", cartao]] as const) {
+    assert.doesNotMatch(h, /#f8fafc|#e5e7eb/i, `${nome}: caixa da casca antiga`);
+    assert.ok(h.includes(`border:1px solid ${BORDA_EMAIL}`), `${nome}: borda do Modelo 1`);
+  }
+  assert.ok(morador.includes(`background:${CAIXA_EMAIL}`) && parceiro.includes(`background:${CAIXA_EMAIL}`), "fundo da caixa do Modelo 1");
+  await enviarNoLab([
+    { subject: "Nova candidatura no seu imóvel · Viva Nomads", html: `<p>Chegou uma candidatura.</p>${morador}` },
+    { subject: "Você recebeu uma proposta · Viva Nomads", html: `<p>Chegou uma proposta.</p>${parceiro}${cartao}` },
+  ]);
+  const r = await lerPorDentro(base);
+  assert.equal(r.lidos, 2);
+  assert.deepEqual(r.fora, []);
+});
+
+test("D6 as iniciais do avatar em #1c6b3a não são a casca antiga; um botão #1c6b3a continua a reprovar", async () => {
+  assert.ok(NOME_VERDE, "há um nome cuja cor de avatar é #1c6b3a");
+  await limpar();
+  const comIniciais = blocoMoradorHtml({ nome: NOME_VERDE, fotoUrl: null, url: `${SITE}/painel/solicitacoes/1` });
+  assert.match(comIniciais, /data-iniciais[^>]*background:#1c6b3a/);
+  await enviarNoLab([
+    { subject: "Iniciais · Viva Nomads", html: `<p>Olá.</p>${comIniciais}` },
+    { subject: "Botão antigo · Viva Nomads", html: `<p>Olá.</p><a href="${SITE}" style="background:#1c6b3a;color:#fff">Abrir</a>` },
+  ]);
+  const r = await lerPorDentro(base);
+  assert.equal(r.lidos, 2);
+  assert.deepEqual(r.fora.map((f) => f.assunto), ["Botão antigo · Viva Nomads"]);
+  assert.deepEqual(r.fora[0].faltas, ["cor da casca antiga #1c6b3a"]);
+  assert.deepEqual(faltasDoModelo1(`<span data-iniciais style="background:#1c6b3a;">AB</span>`).filter((f) => f.includes("#1c6b3a")), []);
+});

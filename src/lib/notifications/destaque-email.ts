@@ -9,7 +9,7 @@
 */
 import { escaparHtml } from "../escapar-html.ts";
 import { fotoDoCartao, urlDoImovel } from "./cartoes-email.ts";
-import type { ImagemEmail } from "./modelo-email.ts";
+import { BORDA_EMAIL, CAIXA_EMAIL, type ImagemEmail } from "./modelo-email.ts";
 
 export interface DestaqueImovel {
   id: string;
@@ -79,7 +79,7 @@ export function blocoParceiroHtml(siteUrl: string, d: DestaqueEmail | null | und
   if (!src) return "";
   const url = urlDoParceiro(siteUrl, pc.slug);
   const nome = escaparHtml(limpo(pc.nome, 80) || "Parceiro");
-  return `<table role="presentation" cellpadding="0" cellspacing="0" class="vn-box" data-parceiro-email style="width:100%;margin:0 0 20px;padding:10px 14px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;"><tr>
+  return `<table role="presentation" cellpadding="0" cellspacing="0" class="vn-box" data-parceiro-email style="width:100%;margin:0 0 20px;padding:10px 14px;background:${CAIXA_EMAIL};border:1px solid ${BORDA_EMAIL};border-radius:12px;"><tr>
     <td style="width:56px;vertical-align:middle;"><a href="${url}"><img src="${src}" alt="Foto de ${nome}" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:24px;border:0;object-fit:cover;" /></a></td>
     <td style="vertical-align:middle;padding-left:10px;"><div class="vn-mut" style="font-size:12px;color:#6b7280;">Parceiro</div><a href="${url}" class="vn-t" style="font-size:15px;font-weight:700;color:#17323F;text-decoration:none;">${nome}</a></td>
   </tr></table>`;

@@ -13,7 +13,9 @@ export function faltasDoModelo1(html: string): string[] {
   if (!/<img src="[^"]*\/email-mark\.png"/.test(h)) faltas.push("logótipo em imagem");
   if (!/<img src="[^"]*\/email-instagram\.png"[^>]*alt="Instagram"/.test(h)) faltas.push("Instagram em imagem");
   if (!/<img src="[^"]*\/email-youtube\.png"[^>]*alt="YouTube"/.test(h)) faltas.push("YouTube em imagem");
-  for (const antigo of ["#f1f5f4", "#e5e7eb", "#f8fafc", "#1c6b3a"]) if (h.toLowerCase().includes(antigo)) faltas.push(`cor da casca antiga ${antigo}`);
+  // As iniciais do avatar (paleta do site, src/lib/avatar.ts) podem ser #1c6b3a: é o rosto da pessoa, não a casca.
+  const semIniciais = h.toLowerCase().replace(/<span data-iniciais[^>]*>/g, "");
+  for (const antigo of ["#f1f5f4", "#e5e7eb", "#f8fafc", "#1c6b3a"]) if (semIniciais.includes(antigo)) faltas.push(`cor da casca antiga ${antigo}`);
   if ((h.match(/<!--vn:conteudo-->/g) ?? []).length !== 1) faltas.push("uma só casca (marca vn:conteudo uma vez)");
   return faltas;
 }
