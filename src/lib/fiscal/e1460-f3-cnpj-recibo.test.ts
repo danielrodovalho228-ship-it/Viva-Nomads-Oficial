@@ -100,7 +100,14 @@ function semear(dono: Linha = {}, doc: Linha = {}) {
   g.__e1460f3Conteudos = [];
 }
 beforeEach(() => semear());
-const arquivo = (tipo = "application/pdf", tamanho = 1000) => ({ tipo, tamanho, bytes: new Uint8Array(tamanho) });
+// #4622: o arquivo de teste começa pelos bytes do seu tipo (o anexo confere os primeiros bytes).
+const INICIO: Record<string, number[]> = { "application/pdf": [0x25, 0x50, 0x44, 0x46], "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47] };
+const bytesDe = (tipo: string, tamanho: number) => {
+  const b = new Uint8Array(tamanho);
+  b.set((INICIO[tipo] ?? []).slice(0, tamanho));
+  return b;
+};
+const arquivo = (tipo = "application/pdf", tamanho = 1000) => ({ tipo, tamanho, bytes: bytesDe(tipo, tamanho) });
 
 test("N1 o documento da locação é sempre o recibo, para PF e PJ, com ou sem a declaração", () => {
   for (const tipoPessoa of ["pf", "pj"]) for (const emiteNota of [true, false, null]) assert.equal(documentoDaLocacao({ tipoPessoa, emiteNota }), "recibo", `${tipoPessoa}/${emiteNota}`);
@@ -128,13 +135,14 @@ test("N3 o recibo sai para o proprietário PJ, declare ele Sim, Não ou nada", a
 });
 
 test("N4 a regra pura do anexo: PDF, JPG ou PNG até 10 MB", () => {
-  assert.equal(validarAnexoContador({ tipo: "application/pdf", tamanho: 1000 }).ok, true);
-  assert.equal(validarAnexoContador({ tipo: "image/jpeg", tamanho: 1000 }).ok, true);
-  assert.equal(validarAnexoContador({ tipo: "image/png", tamanho: 10 * 1024 * 1024 }).ok, true);
-  assert.equal(validarAnexoContador({ tipo: "image/png", tamanho: 10 * 1024 * 1024 + 1 }).ok, false);
-  assert.equal(validarAnexoContador({ tipo: "application/zip", tamanho: 1000 }).ok, false);
-  assert.equal(validarAnexoContador({ tipo: "text/html", tamanho: 1000 }).ok, false);
-  assert.equal(validarAnexoContador({ tipo: "application/pdf", tamanho: 0 }).ok, false);
+  // ASSERÇÃO ALTERADA (#4622): cada caso leva agora os bytes do seu tipo (arquivo()); antes ia só tipo e tamanho.
+  assert.equal(validarAnexoContador(arquivo("application/pdf", 1000)).ok, true);
+  assert.equal(validarAnexoContador(arquivo("image/jpeg", 1000)).ok, true);
+  assert.equal(validarAnexoContador(arquivo("image/png", 10 * 1024 * 1024)).ok, true);
+  assert.equal(validarAnexoContador(arquivo("image/png", 10 * 1024 * 1024 + 1)).ok, false);
+  assert.equal(validarAnexoContador(arquivo("application/zip", 1000)).ok, false);
+  assert.equal(validarAnexoContador(arquivo("text/html", 1000)).ok, false);
+  assert.equal(validarAnexoContador(arquivo("application/pdf", 0)).ok, false);
 });
 
 test("N5 anexar: só o proprietário PJ do recibo; grava no privado; não anexar não cria pendência", async () => {

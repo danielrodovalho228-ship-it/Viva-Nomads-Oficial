@@ -11,7 +11,7 @@ import { ROTULO_VER_CONTRATO, hrefContratoDono } from "@/lib/contratos/area-dono
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recibosComAnexoContador } from "@/lib/fiscal/anexo-contador-servidor";
-import { AJUDA_ANEXO_CONTADOR, ROTULO_ANEXO_CONTADOR } from "@/lib/fiscal/anexo-contador";
+import { AJUDA_ANEXO_CONTADOR, ROTULO_ANEXO_CONTADOR, textoDoErroAnexo } from "@/lib/fiscal/anexo-contador";
 import { anexarDocumentoDoContadorAction } from "@/lib/data/anexo-contador-actions";
 import { SeletorArquivo } from "@/components/ui/seletor-arquivo";
 
@@ -44,6 +44,9 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
   // E1460 fatia 3: o proprietário CNPJ pode anexar (opcional) o documento do contador ao recibo de aluguel.
   const souPj = await proprietarioPj(d?.userId ?? null);
   const admin = createAdminClient();
+  // #4622: a recusa do anexo volta como código fixo; só aparece no recibo a que pertence.
+  const erroAnexoDoc = typeof sp.doc === "string" ? sp.doc : "";
+  const erroAnexo = textoDoErroAnexo(sp.anexo_erro);
   const comAnexo = admin ? await recibosComAnexoContador(admin, lista.filter((r) => r.tipo === "recibo_aluguel").map((r) => r.id)) : new Set<string>();
 
   return (
@@ -122,6 +125,7 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
                   {souPj && r.tipo === "recibo_aluguel" && !r.anulado && (
                     <form action={anexarDocumentoDoContadorAction} className="flex w-full flex-wrap items-center gap-2 text-xs text-muted" data-testid="recibo-anexo-contador">
                       <input type="hidden" name="documento" value={r.id} />
+                      <input type="hidden" name="mes" value={mes} />
                       <label className="flex flex-wrap items-center gap-2">
                         <span>{ROTULO_ANEXO_CONTADOR} (opcional)</span>
                         <SeletorArquivo name="arquivo" accept="application/pdf,image/jpeg,image/png" required rotulo="Escolher arquivo" ariaLabel={ROTULO_ANEXO_CONTADOR} />
@@ -130,6 +134,11 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
                         {comAnexo.has(r.id) ? "Trocar" : "Anexar"}
                       </Button>
                       <span className="w-full">{AJUDA_ANEXO_CONTADOR}</span>
+                      {erroAnexo && erroAnexoDoc === r.id && (
+                        <span role="alert" className="w-full font-medium text-red-700" data-testid="recibo-anexo-contador-erro">
+                          {erroAnexo}
+                        </span>
+                      )}
                     </form>
                   )}
                 </li>

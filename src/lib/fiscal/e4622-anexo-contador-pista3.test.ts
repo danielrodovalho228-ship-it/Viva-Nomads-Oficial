@@ -65,13 +65,20 @@ function sessaoDoDono() {
     profiles: [{ id: DONO, person_type: "pj" }],
   }).admin as never;
 }
-const pdf = { tipo: "application/pdf", tamanho: 1000, bytes: new Uint8Array(1000) };
+// #4622: os arquivos de teste começam pelos bytes do seu tipo (o anexo confere os primeiros bytes).
+const comInicio = (inicio: number[]) => {
+  const b = new Uint8Array(1000);
+  b.set(inicio);
+  return b;
+};
+const pdf = { tipo: "application/pdf", tamanho: 1000, bytes: comInicio([0x25, 0x50, 0x44, 0x46]) };
+const png = { tipo: "image/png", tamanho: 1000, bytes: comInicio([0x89, 0x50, 0x4e, 0x47]) };
 
 test("P3-A1 trocar o anexo grava por cima (upsert) e a ligação abre como download", async () => {
   const a = armazenamento();
   const c = { sessao: sessaoDoDono(), admin: a.admin, userId: DONO };
   assert.deepEqual(await anexarDocumentoDoContador(c, DOC, pdf), { ok: true });
-  assert.deepEqual(await anexarDocumentoDoContador(c, DOC, { ...pdf, tipo: "image/png" }), { ok: true }, "Trocar: o segundo envio substitui o primeiro");
+  assert.deepEqual(await anexarDocumentoDoContador(c, DOC, png), { ok: true }, "Trocar: o segundo envio substitui o primeiro");
   assert.equal(a.objetos.get(`documentos/contador/${DOC}`), "image/png");
   assert.match(String(await linkDoAnexoContador(c, DOC)), /contador\//);
   assert.deepEqual(a.opcoesAssinadas, [{ download: true }], "abre como download, não inline no domínio do armazenamento");
@@ -90,7 +97,7 @@ test("P3-A2 quais recibos têm anexo: a procura é pelo id de cada recibo (com l
 });
 
 test("P3-A3 a regra pura: só PDF, JPG e PNG (SVG e HTML recusados); o texto diz que o recibo vale sem o anexo", () => {
-  for (const tipo of ["image/svg+xml", "text/html", "image/gif", "application/octet-stream", ""]) assert.equal(validarAnexoContador({ tipo, tamanho: 1000 }).ok, false, tipo);
+  for (const tipo of ["image/svg+xml", "text/html", "image/gif", "application/octet-stream", ""]) assert.equal(validarAnexoContador({ tipo, tamanho: 1000, bytes: pdf.bytes }).ok, false, tipo); // ASSERÇÃO ALTERADA (#4622): leva bytes; recusado mesmo com conteúdo PDF
   assert.match(AJUDA_ANEXO_CONTADOR, /^Opcional/);
   assert.match(AJUDA_ANEXO_CONTADOR, /O recibo vale sem ele\./);
 });
@@ -130,5 +137,6 @@ test("P3-T3 a ação: sem sessão ou sem arquivo não faz nada; o recibo vem do 
   assert.match(acao, /const documentoId = String\(formData\.get\("documento"\) \?\? ""\);/);
   assert.match(acao, /const file = formData\.get\("arquivo"\);\s*if \(!\(file instanceof File\)\) return;/);
   assert.match(acao, /anexarDocumentoDoContador\(\{ sessao: supabase as never, admin, userId: user\.id \}, documentoId,/);
-  assert.match(acao, /revalidatePath\("\/dashboard\/recibos"\);\s*\}\s*$/);
+  // ASSERÇÃO ALTERADA (#4622): a tela é revalidada antes de a recusa voltar a ela (redirect); antes era a última linha.
+  assert.match(acao, /revalidatePath\("\/dashboard\/recibos"\);\s*if \(!r\.ok\) \{/);
 });
