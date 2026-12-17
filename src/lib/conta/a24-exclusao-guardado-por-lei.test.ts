@@ -33,7 +33,8 @@ test("A24-2: a seção 8 da Privacidade usa a constante, sem 'todos os dados', e
   assert.match(s8, /\{TEXTO_EXCLUSAO_CONTA\}/);
   assert.doesNotMatch(s8, /todos os dados/i);
   assert.match(p, /import \{[^}]*\bTEXTO_EXCLUSAO_CONTA\b[^}]*\} from "@\/lib\/conta\/apagar-conta"/);
-  assert.match(p, /linhaData="Última atualização: 16 de dezembro de 2026 · LGPD \(Lei 13\.709\/2018\)"/);
+  // ASSERÇÃO ALTERADA (L1, coordenador 17/12): a versão do L1 é a de 17/12 (antes, a do A24, 16/12).
+  assert.match(p, /linhaData="Última atualização: 17 de dezembro de 2026 · LGPD \(Lei 13\.709\/2018\)"/);
 });
 
 test("A24-3: a Ajuda e a página de exclusão leem a mesma lista", () => {

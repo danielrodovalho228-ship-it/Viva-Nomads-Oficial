@@ -49,5 +49,6 @@ test("A23: a seção 5 dos Termos diz que hoje a garantia disponível é a cauç
   const s5 = termos.slice(termos.indexOf('<Section title="5. Garantia locatícia">'), termos.indexOf('<Section title="6.'));
   // A obrigação não muda: uma única garantia, nos termos da lei; a frase nova vem depois.
   assert.match(s5, /O contrato exige <strong>uma única<\/strong> garantia \(seguro-fiança ou caução\), nos\s*termos da lei\.\s*\{" "\}\s*\{GARANTIA_DISPONIVEL_HOJE\}/);
-  assert.match(termos, /linhaData="Última atualização: 16 de dezembro de 2026"/);
+  // ASSERÇÃO ALTERADA (L1, coordenador 17/12): a versão do L1 é a de 17/12 (antes, a do A23, 16/12).
+  assert.match(termos, /linhaData="Última atualização: 17 de dezembro de 2026"/);
 });

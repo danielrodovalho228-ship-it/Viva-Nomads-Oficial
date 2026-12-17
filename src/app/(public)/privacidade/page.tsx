@@ -3,12 +3,14 @@ import Link from "next/link";
 import { PaginaLegal } from "@/components/legal/pagina-legal";
 import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
 import { TEXTO_EXCLUSAO_CONTA } from "@/lib/conta/apagar-conta";
+import { CONTATO_NUNCA_TROCADO } from "@/config/textos-regulados";
+import { VEZES_DA_TAXA_TEXTO } from "@/lib/cobranca/regra";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacidade" },
   title: "Política de Privacidade",
   description:
-    "Como o Viva Nomads coleta, usa e protege os dados pessoais de proprietários e inquilinos, em conformidade com a LGPD (Lei 13.709/2018).",
+    "Como o Viva Nomads coleta, usa e protege os dados pessoais de proprietários e moradores, em conformidade com a LGPD (Lei 13.709/2018).",
 };
 
 /*
@@ -28,6 +30,7 @@ export const metadata: Metadata = {
   - [ ] Coerência com os Termos de Uso (que citam Asaas/ZapSign) e o disclaimer
         "conecta, documenta e registra — não é locador, fiador,
         garantidor nem executora".
+  - [ ] Provedor de verificação de identidade: entra na tabela só quando contratado pela LTDA (transferência internacional: pauta da Dra. Beatriz).
 */
 
 /** Suboperadores (LGPD) — fonte ÚNICA dos parceiros que tratam dados em nosso
@@ -36,7 +39,7 @@ const SUBPROCESSORS = [
   {
     name: "Asaas",
     purpose:
-      "Cobrança da comissão sobre o valor total de cada contrato e de cada renovação, do proprietário (cobrança à parte); os valores mensais são pagos pelo inquilino direto ao proprietário, fora da plataforma",
+      `Cobrança da taxa de serviço do proprietário, ${VEZES_DA_TAXA_TEXTO}; o aluguel é pago pelo morador direto ao proprietário, fora da plataforma`,
     data: "Nome, CPF/CNPJ, dados de contato e dados da transação",
   },
   {
@@ -44,26 +47,21 @@ const SUBPROCESSORS = [
     purpose: "Geração e assinatura eletrônica do contrato de locação",
     data: "Nome, CPF, e-mail e dados do contrato",
   },
-  {
-    name: "CAF (Combate à Fraude)",
-    purpose: "Verificação de identidade e prevenção à fraude — quando disponível (ainda não ativa)",
-    data: "Nome, CPF, documento de identidade e dados de validação/biometria, quando aplicável",
-  },
 ] as const;
 
 export default function PrivacyPage() {
   return (
     // E84: página própria na moldura dos mockups (índice + "Ficou alguma dúvida?"); o texto é o mesmo de antes.
-    <PaginaLegal titulo="Política de Privacidade" linhaData="Última atualização: 16 de dezembro de 2026 · LGPD (Lei 13.709/2018)">
+    <PaginaLegal titulo="Política de Privacidade" linhaData="Última atualização: 17 de dezembro de 2026 · LGPD (Lei 13.709/2018)">
       <div className="space-y-8">
         <Section title="1. Quem somos">
-          O Viva Nomads é uma plataforma que conecta proprietários e inquilinos para locação
+          O Viva Nomads é uma plataforma que conecta proprietários e moradores para locação
           de média duração (30 a 180 dias). Esta política explica como tratamos os dados
           pessoais coletados no uso da plataforma.
         </Section>
 
         <Section title="2. Dados que coletamos">
-          Dados de cadastro (nome, e-mail, telefone), perfil (proprietário/inquilino, tipo PF/PJ),
+          Dados de cadastro (nome, e-mail, telefone), perfil (proprietário/morador, tipo PF/PJ),
           dados de imóveis e anúncios, mensagens trocadas na plataforma e, quando você opta pela
           verificação (quando disponível), o resultado da análise. Pagamentos são processados
           por parceiros (ver <strong>Suboperadores</strong>, abaixo) — não armazenamos dados
@@ -71,15 +69,15 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="3. Como usamos">
-          Para operar a plataforma: criar e exibir anúncios, conectar as partes, gerar contrato, cobrar assinatura/serviços e enviar
+          Para operar a plataforma: criar e exibir anúncios, conectar as partes, gerar contrato, cobrar a taxa de serviço e os serviços opcionais e enviar
           notificações (e-mail/WhatsApp) sobre sua conta e negociações.
         </Section>
 
         <Section title="4. Compartilhamento">
           Compartilhamos apenas o necessário com nossos suboperadores (relacionados na seção
           abaixo) e entre as partes de uma negociação — de forma assimétrica e controlada. O
-          proprietário não vê dados sensíveis do inquilino antes do aceite. Após o aceite, revela-se a identidade (nome e foto), nunca o contato direto:
-          telefone e e-mail não são trocados — a conversa segue toda pela plataforma.
+          proprietário não vê dados sensíveis do morador antes do aceite. Após o aceite, aparece a identidade (nome e foto);{" "}
+          {CONTATO_NUNCA_TROCADO}, e a conversa segue toda pela plataforma.
         </Section>
 
         {/* 5. Suboperadores — tabela única (com quem compartilhamos) */}
@@ -129,7 +127,7 @@ export default function PrivacyPage() {
           responsabilidade do proprietário revisá-lo antes de publicar.
         </Section>
 
-        <Section title="7. Verificação de identidade do inquilino (em breve)">
+        <Section title="7. Verificação de identidade do morador (em breve)">
           A verificação de identidade <strong>ainda não está disponível</strong>. Quando estiver,
           tratará identidade, documento e prova de vida, com o resultado apresentado ao
           proprietário como análise informativa; os dados brutos sensíveis ficarão restritos e não
