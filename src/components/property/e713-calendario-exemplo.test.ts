@@ -8,7 +8,9 @@ const cal = readFileSync("src/components/property/availability-calendar.tsx", "u
 // enviada" e nenhum botão — a pessoa escolhia as datas e não tinha para onde ir. O aviso morto dá lugar à explicação
 // (as datas só simulam o valor) e à saída "Ver imóveis reais", a mesma do cartão de preço (E694).
 test("no exemplo, sob a seleção de datas há a explicação e o 'Ver imóveis reais', não o aviso morto", () => {
-  const i = cal.indexOf("isDemo ? (");
+  // Asserção alterada (A17, 16/12): o texto acima do calendário também ramifica por isDemo; a âncora passa a ser o ramo
+  // sob a seleção de datas (depois do "enviado").
+  const i = cal.indexOf(") : isDemo ? (");
   assert.ok(i > 0);
   const bloco = cal.slice(i, i + 1200);
   assert.doesNotMatch(bloco, /esta solicitação não é enviada/);
