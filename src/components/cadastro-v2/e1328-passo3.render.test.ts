@@ -42,7 +42,9 @@ test("a grelha do mockup E1432: o aviso, a busca à largura toda, a Rua à largu
 
 test("o mapa: caixa 16:9 tapada na trava, a linha do pino; o pino desenhado só com rua", () => {
   const vazio = render({});
-  assert.match(vazio, /data-mascara="mapa" data-testid="v2-mapa"><p class="absolute inset-x-0 bottom-0 z-\[500\] bg-white px-3 py-2 text-sm text-muted">O pino está no lugar certo\? Se não estiver, arraste o pino até a porta do imóvel\.<\/p><\/div><\/div>$/);
+  // Asserção alterada (Grupo C do laboratório, t614/t621, 17/12): sem mapa, a caixa declara o estado só ao leitor de ecrã
+  // (role="status", sr-only), antes da linha do pino; o desenho não muda.
+  assert.match(vazio, /data-mascara="mapa" data-testid="v2-mapa"><p role="status" class="sr-only">O mapa aparece quando a rua e a cidade estiverem preenchidas\.<\/p><p class="absolute inset-x-0 bottom-0 z-\[500\] bg-white px-3 py-2 text-sm text-muted">O pino está no lugar certo\? Se não estiver, arraste o pino até a porta do imóvel\.<\/p><\/div><\/div>$/);
   assert.doesNotMatch(vazio, /data-icone="MapPin"/, "sem rua, sem pino");
   const comRua = render({ valores: cheios, comPino: true });
   assert.match(comRua, /data-testid="v2-mapa"><svg data-icone="MapPin" class="h-8 w-8 text-forest"><\/svg><p /);
