@@ -75,9 +75,18 @@ test.describe("T72 — páginas institucionais", () => {
     await abrirMaisDetalhes(page);
     const alturas = await page
       .locator("form input:not([type=checkbox]):not([type=hidden]), form select, form button[aria-pressed], form [data-testid=pedido-pessoas]")
-      .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().height)));
+      // Asserção alterada (E1418 conformidade, mockup pedido-moradia telas 2 e 3, 17/12): o campo dentro de um cartão
+      // (rótulo dentro, .field do mockup) mede-se pelo cartão, que tem de ter pelo menos 48 px.
+      .evaluateAll((els) =>
+        els
+          .filter((e) => (e as HTMLElement).offsetParent !== null && !e.closest("[data-cartao-campo]"))
+          .map((e) => Math.round(e.getBoundingClientRect().height)),
+      );
     expect(alturas.length).toBeGreaterThanOrEqual(6);
     expect(new Set(alturas), `alturas ${alturas.join(",")}`).toEqual(new Set([48]));
+    const cartoes = await page.locator("form [data-cartao-campo]").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(cartoes.length).toBeGreaterThan(0);
+    for (const c of cartoes) expect(c, `cartões ${cartoes.join(",")}`).toBeGreaterThanOrEqual(48);
     await page.screenshot({ path: "tests/laboratorio/saida/t72-pedidos-novo-1280.png", fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload({ waitUntil: "networkidle" });
