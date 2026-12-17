@@ -12,7 +12,7 @@ import { exigirCodigoDinheiro, MSG_CODIGO_DINHEIRO } from "@/lib/seguranca/confi
 import { MSG_DINHEIRO_PARADO } from "@/lib/seguranca/aparelho-novo";
 import { dinheiroTravado } from "@/lib/seguranca/trava-dinheiro-servidor";
 import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
-import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fiscal/nota-locacao";
+import { emiteNotaLocacaoParaGravar } from "@/lib/fiscal/nota-locacao";
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
 import { contemContato } from "@/lib/pedidos/pedidos";
 import { camposDosMeusDados } from "@/lib/conta-validacao";
@@ -336,8 +336,6 @@ export interface MeuDocumento {
   cpfRepresentante: string | null;
   /** E574: PJ — declarou emitir nota fiscal da locação (null = não respondeu; PF = null). */
   emiteNotaLocacao: boolean | null;
-  /** E574: PJ com o documento completo e sem a resposta — pendência na Conta, sem bloquear nada. */
-  faltaNotaLocacao: boolean;
   /** E1460 fatia 2: recibos de pagamento parados à espera do nome e do documento (pendência na Conta). */
   recibosAEsperaDosDados: number;
 }
@@ -364,7 +362,6 @@ export async function getMeuDocumento(): Promise<MeuDocumento | null> {
     razaoSocial: (p.company_name as string | null) ?? null,
     cpfRepresentante: mascararCpf(p.cpf_representante),
     emiteNotaLocacao: p.person_type === "pj" ? nota : null,
-    faltaNotaLocacao: completo && faltaRespostaNotaLocacao({ tipoPessoa: p.person_type, emiteNota: nota }),
     recibosAEsperaDosDados,
   };
 }
