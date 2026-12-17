@@ -21,6 +21,7 @@ import {
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
 const ler = (rel: string) => fonteSemComentarios(readFileSync(join(RAIZ, rel), "utf8"));
 const ROTA = "src/app/(public)/imoveis/[id]";
+const ROTA_NOVA = "src/app/(public)/anuncio-novo/[id]";
 const PASTA_NOVA = "src/components/anuncio-novo";
 const arquivosNovos = () => readdirSync(join(RAIZ, PASTA_NOVA)).filter((f) => f.endsWith(".tsx")).map((f) => `${PASTA_NOVA}/${f}`);
 
@@ -30,10 +31,16 @@ test("sinalização: só 'on' liga; sem a variável fica a página de hoje", () 
   assert.equal(paginaNovaLigada("on"), true);
 });
 
-test("a rota escolhe pela sinalização e mantém a página de hoje no outro ramo", () => {
-  const page = ler(`${ROTA}/page.tsx`);
-  assert.match(page, /paginaNovaLigada\(process\.env\.ANUNCIO_NOVO_ATIVO\)\s*\?\s*\(?\s*<AnuncioNovo\b/);
-  assert.match(page, /:\s*\(?\s*<PropertyDetail\b/);
+test("a sinalização escolhe a rota: reescrita só com 'on'; desligada, /imoveis/:id é a página de hoje", () => {
+  const cfg = fonteSemComentarios(readFileSync(join(RAIZ, "next.config.ts"), "utf8"));
+  assert.match(cfg, /import \{ paginaNovaLigada \} from "\.\/src\/lib\/anuncio\/sinalizacao-anuncio-novo\.ts";/);
+  assert.match(cfg, /paginaNovaLigada\(process\.env\.ANUNCIO_NOVO_ATIVO\) \? \[\{ source: "\/imoveis\/:id", destination: "\/anuncio-novo\/:id" \}\] : \[\]/);
+  assert.match(cfg, /beforeFiles: anuncioNovo,/, "antes dos arquivos: a rota de hoje existe, por isso a reescrita tem de vir antes");
+  const nova = ler(`${ROTA_NOVA}/page.tsx`);
+  assert.match(nova, /if \(!paginaNovaLigada\(process\.env\.ANUNCIO_NOVO_ATIVO\)\) notFound\(\);/, "desligada, a rota nova é 404");
+  assert.match(nova, /<AnuncioNovo property=\{property\} donoTeste=\{donoTeste\} haReal=\{haReal\} \/>/);
+  const hoje = ler(`${ROTA}/page.tsx`);
+  assert.doesNotMatch(hoje, /AnuncioNovo|paginaNovaLigada/, "a página de hoje não muda");
 });
 
 test("média das avaliações só a partir de 5; abaixo, só a contagem", () => {
@@ -63,8 +70,8 @@ test("as regras decididas vêm das constantes, não do texto do mockup", () => {
   assert.doesNotMatch(fonte, /notaDoImovel\(|NotaDoImovelTopo/, "a nota sem o mínimo não entra");
 });
 
-test("cache: a rota nunca lê a sessão no servidor", () => {
-  const servidor = [`${ROTA}/page.tsx`, `${ROTA}/layout.tsx`, ...arquivosNovos().filter((f) => !/^\s*["']use client["']/.test(readFileSync(join(RAIZ, f), "utf8")))];
+test("cache: a rota nova vai para cache (ISR) e nunca lê a sessão no servidor", () => {
+  const servidor = [`${ROTA_NOVA}/page.tsx`, ...arquivosNovos().filter((f) => !/^\s*["']use client["']/.test(readFileSync(join(RAIZ, f), "utf8")))];
   assert.ok(servidor.some((f) => f.endsWith("anuncio-novo.tsx")), "a página nova é de servidor");
   for (const f of servidor) {
     const s = ler(f);
@@ -72,9 +79,12 @@ test("cache: a rota nunca lê a sessão no servidor", () => {
     assert.doesNotMatch(s, /from ["']@\/lib\/supabase\/server["']|useAuthStore|getMeusDados|minhasVisitasNoImovel/, `${f}: nada de sessão`);
     assert.doesNotMatch(s, /\bsearchParams\b/, `${f}: a URL com parâmetros não parte a cache`);
   }
-  const page = ler(`${ROTA}/page.tsx`);
-  assert.match(page, /export const revalidate = \d+;/);
-  assert.doesNotMatch(page, /export const dynamic\s*=\s*["']force-dynamic["']|unstable_noStore|connection\(/);
+  const rota = ler(`${ROTA_NOVA}/page.tsx`);
+  // force-static: a rota em cache mesmo sem generateStaticParams, e cookies()/headers() vazios no render (sem sessão).
+  assert.match(rota, /export const dynamic = "force-static";/);
+  assert.match(rota, /export const revalidate = \d+;/);
+  assert.doesNotMatch(rota, /unstable_noStore|connection\(|loading/);
+  assert.ok(!readdirSync(join(RAIZ, ROTA_NOVA)).includes("loading.tsx"), "sem loading.tsx: o 404 da sinalização desligada é 404 de verdade");
 });
 
 test("cache: o pessoal (favorito, candidatura, endereço exato) só no navegador", () => {

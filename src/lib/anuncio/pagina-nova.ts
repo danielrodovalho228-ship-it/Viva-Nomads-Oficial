@@ -1,20 +1,15 @@
 /*
   Página nova do anúncio (mockup pagina-anuncio-ube003-completa-*-17-12, ramo mockups 61b432542; ordem do coordenador,
   17/12). PURO: a sinalização e as regras decididas que ganham ao mockup.
-  - Sinalização: a página nova fica escondida até o Daniel a ver; a de hoje fica. Liga só com ANUNCIO_NOVO_ATIVO=on
-    (lido no build/ISR, não por pedido: a página continua a ir para cache).
+  - Sinalização (sinalizacao-anuncio-novo.ts): a página nova fica escondida até o Daniel a ver; a de hoje fica. Liga só
+    com ANUNCIO_NOVO_ATIVO=on: a reescrita do next.config.ts (no build) e a rota /anuncio-novo/[id] (no render ISR).
   - A média das avaliações só aparece a partir de 5; abaixo, só a contagem (o mockup mostra "4,5 · 2", a regra ganha).
 */
 import type { Property } from "../types.ts";
 import { notaDoImovel } from "../imovel/nota-do-imovel.ts";
 import { rotuloAvaliacoes, textoDaNota } from "../imovel/rotulo-avaliacoes.ts";
 
-export const AMBIENTE_ANUNCIO_NOVO = "ANUNCIO_NOVO_ATIVO";
-
-/** A página nova vale? Desligada por padrão; só o valor exato "on" liga. */
-export function paginaNovaLigada(valor: string | undefined): boolean {
-  return valor === "on";
-}
+export { AMBIENTE_ANUNCIO_NOVO, paginaNovaLigada } from "./sinalizacao-anuncio-novo.ts";
 
 /** Regra decidida: a média das avaliações do imóvel só a partir de 5 avaliações. */
 export const MINIMO_AVALIACOES_PARA_MEDIA = 5;

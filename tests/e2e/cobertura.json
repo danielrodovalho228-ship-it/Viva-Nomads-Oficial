@@ -2804,6 +2804,14 @@
         "t1462-varredura-bloco524"
       ]
     },
+    "/anuncio-novo/[id]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t9610-anuncio-novo-capturas"
+      ]
+    },
     "/imoveis/[id]": {
       "personas": [
         "publico"

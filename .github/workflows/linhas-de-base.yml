@@ -138,6 +138,9 @@ jobs:
           npx next start -p 3123 > tests/laboratorio/saida/servidor.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3123/ && break; sleep 2; done
           curl -sf -o /dev/null http://localhost:3123/ || (cat tests/laboratorio/saida/servidor.log; exit 1)
+        env:
+          # A rota nova lê a sinalização no render (ISR): ligada também no servidor, só a pedido.
+          ANUNCIO_NOVO_ATIVO: ${{ inputs.so_capturas_anuncio_novo && 'on' || '' }}
 
       - name: Baixar a imagem do Playwright (E1040, navegadores e dependências já vêm nela, nada de apt)
         # E1040 (ORDEM-DUET-216/229): o desenho do E1037 (#4034) neste workflow. A imagem OFICIAL do Playwright, na MESMA
@@ -306,6 +309,7 @@ jobs:
       - name: Listar o que mudou em relação ao que está no repositório
         if: ${{ !cancelled() }}
         run: |
+          mkdir -p docs/capturas/anuncio-novo
           git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/anuncio-novo
           {
             echo "## Imagens-base refeitas"
