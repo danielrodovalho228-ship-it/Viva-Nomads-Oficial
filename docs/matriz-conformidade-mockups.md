@@ -2853,3 +2853,25 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - Q14 (a relação aceita na foto) segue vivo. Já estava vivo na `main`; nota com a cura numa linha.
 - NÃO PROVADO: o t270, t276 e t2440 ao vivo.
 - Comentário 7823461100, chamando a Code 2 continuação.
+
+## #4856 — mordida na cabeça 26b300196 (Desempenho parte 3: `sizes` das fotos no celular): PRONTO
+
+- Cabeça `26b30019692908a00fd8768f4c233c437ed35d82`, conferida na fonte. O pedido do Gerente dizia «fatia 3: Meu perfil + Perfil público»; na cabeça está a parte 3 do desempenho.
+- CI:
+  - verify: 14199/14197/0.
+  - lab-crítico: 68 passed, com T9621 6/6 a 360, 390 e 414.
+  - E2E da prévia: 38 passed.
+- Testes escopados: 39/39 na cabeça e na junção com a `main` `88ec2b32f`, sem conflitos.
+- Medida própria a 390 px, densidade 2, estouros antes → depois:
+  - `/`: 19 → 0;
+  - `/empresas`: 6 → 0;
+  - `/como-funciona`: 15 → 0;
+  - foto do avaliador: 1 → 0.
+  
+  Nenhuma abaixo do piso de 1,9×. O layout não muda: o diff não toca em classes.
+- Mutantes: 8 mortos. Z7 e Z8 vivem nos unitários, mas o teto do T9621 apanha-os (por raciocínio). Z11, a cláusula do tablet, vive.
+- Notas:
+  - TB-1: as cláusulas do tablet não têm trava.
+  - O início do morador e o `/proprietario/[id]` estão fora da régua do T9621.
+- NÃO PROVADO: o T9621 local e mutado; as páginas que precisam de Supabase.
+- Comentário 7824238303, para a Code 7.
