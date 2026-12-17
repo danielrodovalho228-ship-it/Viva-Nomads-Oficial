@@ -8,6 +8,7 @@ import { CHAVE_VOLTAR_BUSCA, registroVoltarBusca } from "@/lib/imovel/voltar-bus
 import { ChevronDown, ArrowRight, List, MapPin, Megaphone } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { PropertyCard } from "@/components/property-card";
+import { CARTAO_NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 import type { FiltrosDoCartao } from "@/lib/cartao-chips";
 import { usePaginaJaVista } from "@/components/busca/pagina-vista";
 import { cartoesDaFolha, rolagemAteOMapa } from "@/components/busca/folha-mapa";
@@ -1055,6 +1056,7 @@ export function SearchClient({
                     periodMonths={mesesDoCartao}
                     prioridade={i === 0}
                     filtrosAtivos={filtrosDoCartao}
+                    cartaoNoCelular={CARTAO_NO_CELULAR.listaDaBusca}
                   />
                   {/* E1078: com o filtro de velocidade ligado, quem entra pela velocidade INFORMADA (sem medição) leva o rótulo. */}
                   {(internetMin > 0 || soInternetMedida) && velocidadeDoImovel(p, new Date())?.medida === false && (

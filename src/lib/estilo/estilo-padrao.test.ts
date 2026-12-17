@@ -347,7 +347,9 @@ test("cartão de anúncio: sem caixa (sem border nem shadow), foto 4:3 com raio 
   assert.doesNotMatch(c, /IdealPara/); // ordem congelada: "Ideal para" fica na página do imóvel
   // Asserção alterada (E1358 reaberto, 09/12): decisão do Daniel — o mosaico vale para todos os anúncios; o carrossel com
   // pontos saiu do cartão (e o seu ficheiro, components/property/fotos-cartao.tsx, saiu da lista acima). Sobre a foto só o nível.
-  assert.match(c, /<Mosaico fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} \/>/);
+  // Asserção alterada (desempenho parte 3, §28, 17/12): o Mosaico recebe também a largura do cartão no celular
+  // (cartaoNoCelular), para o `sizes` de cada foto; a prioridade continua a ir só ao Mosaico. Mesma força: a linha exata.
+  assert.match(c, /<Mosaico fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} cartaoNoCelular=\{cartaoNoCelular\} \/>/);
   assert.doesNotMatch(c, /cartao-pontos|FotosCartao/);
   assert.match(c, /<SelosFoto selos=\{selos\} \/>/);
 });
@@ -372,7 +374,9 @@ test("esqueleto do cartão no formato exato (foto 4:3, raio 12) na busca e nos f
 
 test("imóveis parecidos usam o mesmo cartão e grade par", () => {
   const b = ler("components/property/imoveis-parecidos.tsx");
-  assert.match(b, /<PropertyCard key=\{p\.id\} property=\{p\} \/>/);
+  // Asserção alterada (desempenho parte 3, §28, 17/12): o mesmo cartão, agora com a largura de duas colunas no celular
+  // (CARTAO_NO_CELULAR.duasColunas) para o `sizes` das fotos. Mesma força: a linha exata.
+  assert.match(b, /<PropertyCard key=\{p\.id\} property=\{p\} cartaoNoCelular=\{CARTAO_NO_CELULAR\.duasColunas\} \/>/);
   assert.match(b, /grid-cols-2[^"]*lg:grid-cols-4/);
   // Asserção alterada (E1454 fatia 1, 12/12): o bloco leva o título "Outros imóveis em {cidade}" (outrosImoveis); o cartão
   // e a grade são os mesmos.

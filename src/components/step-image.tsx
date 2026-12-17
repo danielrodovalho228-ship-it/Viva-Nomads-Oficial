@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 /**
  * Imagem do topo dos cards de "Como funciona".
@@ -35,7 +36,7 @@ export function StepImage({
         fill
         priority={priority}
         loading={priority ? "eager" : "lazy"}
-        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+        sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda42}, (max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw`}
         className="object-cover"
         onError={() => setFailed(true)}
       />

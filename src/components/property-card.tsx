@@ -15,6 +15,7 @@ import { MarcaImovel } from "@/components/property/marca-imovel";
 import { PilulaCompararFoto } from "@/components/busca/pilula-comparar-foto";
 import { linhaLocalizacao } from "@/lib/localizacao";
 import { type ChipCartaoId } from "@/lib/cartao-chips";
+import { CARTAO_NO_CELULAR, sizesDoMosaico, type CartaoNoCelular } from "@/lib/fotos/sizes-no-celular";
 
 /** Pista 3 (conformidade com o mockup): cada chip é ícone + texto. */
 const ICONE_CHIP: Record<ChipCartaoId, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
@@ -31,17 +32,16 @@ const ehFoto = (src: unknown): src is string => typeof src === "string" && (/^ht
 /** E454: quantos cartões formam a primeira fileira (4 colunas no computador; 2 no celular). */
 export const PRIMEIRA_FILEIRA = 4;
 
-// Tamanhos por largura: a foto única ocupa o cartão todo; a grande, 2/3; as pequenas, 1/3.
-const SIZES_UNICA = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 30vw";
-const SIZES_GRANDE = "(max-width: 640px) 66vw, (max-width: 1024px) 33vw, 20vw";
-const SIZES_PEQUENA = "(max-width: 640px) 33vw, (max-width: 1024px) 17vw, 10vw";
 
 /**
  * E1358 reaberto (decisão do Daniel, 09/12): o cartão novo vale para TODOS os anúncios — sem carrossel, setas nem pontos.
  * 3 fotos ou mais → 1 grande + 2 pequenas empilhadas; 2 fotos → 1 grande + 1 ao lado, na altura toda; 1 foto → a área toda.
  */
-function Mosaico({ fotos, alt, prioridade }: { fotos: string[]; alt: string; prioridade: boolean }) {
+function Mosaico({ fotos, alt, prioridade, cartaoNoCelular }: { fotos: string[]; alt: string; prioridade: boolean; cartaoNoCelular: CartaoNoCelular }) {
   const n = Math.min(fotos.length, 3);
+  // Desempenho, parte 3 (§28, 17/12): a foto única ocupa o cartão todo; a grande, 2 colunas; as pequenas, 1 — no celular a
+  // partir da largura do cartão NESTA superfície (lib/fotos/sizes-no-celular.ts).
+  const { unica: SIZES_UNICA, grande: SIZES_GRANDE, pequena: SIZES_PEQUENA } = sizesDoMosaico(cartaoNoCelular);
   const comum = { rounded: "rounded-none", treat: false } as const;
   return (
     <div className="grid h-full w-full grid-cols-3 grid-rows-2 gap-1" data-testid="cartao-mosaico" data-fotos-mosaico={n}>
@@ -67,6 +67,7 @@ export function PropertyCard({
   periodMonths,
   prioridade = false,
   filtrosAtivos,
+  cartaoNoCelular = CARTAO_NO_CELULAR.umaColuna,
 }: {
   property: Property;
   /** Quando a busca tem período selecionado, o total é o do período. */
@@ -75,6 +76,8 @@ export function PropertyCard({
   prioridade?: boolean;
   /** E1358: os filtros especiais ligados na busca — o chip do mesmo nome acende. */
   filtrosAtivos?: FiltrosDoCartao;
+  /** Desempenho, parte 3: a largura do cartão no celular nesta superfície (a grade de uma coluna, de duas, a lista da busca). */
+  cartaoNoCelular?: CartaoNoCelular;
 }) {
   const fotos = property.photos.filter(ehFoto);
   const exemplo = isExemplo(property);
@@ -104,7 +107,7 @@ export function PropertyCard({
       >
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-2" data-testid="cartao-foto">
           {fotos.length > 0 ? (
-            <Mosaico fotos={fotos} alt={property.title} prioridade={prioridade} />
+            <Mosaico fotos={fotos} alt={property.title} prioridade={prioridade} cartaoNoCelular={cartaoNoCelular} />
           ) : (
             <PhotoPlaceholder label={property.photos[0]} className="h-full w-full" />
           )}

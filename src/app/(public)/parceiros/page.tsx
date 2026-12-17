@@ -18,6 +18,7 @@ import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { linksDoCartaoGestores } from "@/lib/parceiros/tipos-parceria";
 import { PARCEIROS_HEROI_SUBTITULO, PARCEIROS_NUMERO_CONTATO } from "@/config/textos-regulados";
 import { exigirServicosPublicos } from "@/lib/parceiros/servicos-publicos";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/parceiros" },
@@ -116,7 +117,7 @@ export default async function ParceirosPage({ searchParams }: { searchParams: Pr
             return (
               <li key={c.id} className={`flex flex-col overflow-hidden rounded-xl border border-line bg-white  ${f.classeGrade}`}>
                 {f.fotoPronta ? (
-                  <BrandImage src={f.foto} alt={f.alt} rounded="rounded-none" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="aspect-[16/9] w-full" />
+                  <BrandImage src={f.foto} alt={f.alt} rounded="rounded-none" sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda42}, (max-width: 1024px) 50vw, 33vw`} className="aspect-[16/9] w-full" />
                 ) : (
                   <div className="aspect-[16/9] w-full bg-sage-100" data-testid="parceiros-foto-pendente" aria-hidden />
                 )}
@@ -144,7 +145,7 @@ export default async function ParceirosPage({ searchParams }: { searchParams: Pr
             /parceiros/avaliadores, E52). */}
         <div className="mt-6 grid overflow-hidden rounded-xl border border-line bg-white sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-center" data-testid="parceiros-avaliador">
           <div data-testid="parceiros-avaliador-foto">
-            <BrandImage src="/images/unicas/qualificar-hero.webp" alt="Sala e cozinha integradas de um imóvel mobiliado" rounded="rounded-none" sizes="(min-width: 640px) 192px, 100vw" className="aspect-[16/9] w-full sm:aspect-[4/3]" />
+            <BrandImage src="/images/unicas/qualificar-hero.webp" alt="Sala e cozinha integradas de um imóvel mobiliado" rounded="rounded-none" sizes={`(min-width: 640px) 192px, ${NO_CELULAR.larguraToda42}`} className="aspect-[16/9] w-full sm:aspect-[4/3]" />
           </div>
           <div className="min-w-0 px-6 pt-4 sm:py-6">
             <h3 className="font-title text-lg font-semibold text-ink">É avaliador de imóveis?</h3>
@@ -163,7 +164,7 @@ export default async function ParceirosPage({ searchParams }: { searchParams: Pr
           <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {PASSOS.map((p, i) => (
               <li key={p.t} className="overflow-hidden rounded-xl border border-line bg-white ">
-                <BrandImage src={p.foto} alt={p.alt} rounded="rounded-none" sizes="(max-width: 640px) 100vw, 25vw" className="aspect-[16/10] w-full" />
+                <BrandImage src={p.foto} alt={p.alt} rounded="rounded-none" sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda42}, 25vw`} className="aspect-[16/10] w-full" />
                 <div className="p-4">
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-sm font-semibold text-white" aria-hidden>{i + 1}</span>
                   <h3 className="mt-3 font-title text-base font-semibold text-ink">{p.t}</h3>
@@ -177,7 +178,7 @@ export default async function ParceirosPage({ searchParams }: { searchParams: Pr
 
       <section aria-labelledby="h-regras" className="container-page section-y">
         <div className="grid items-center gap-8 md:grid-cols-2">
-          <BrandImage src="/images/como-funciona/05-qualifique.webp" alt="Sala mobiliada pronta para receber moradores" sizes="(max-width: 768px) 100vw, 50vw" className="aspect-[4/3] w-full rounded-xl" />
+          <BrandImage src="/images/como-funciona/05-qualifique.webp" alt="Sala mobiliada pronta para receber moradores" sizes={`(max-width: 640px) ${NO_CELULAR.larguraToda40}, (max-width: 768px) 100vw, 50vw`} className="aspect-[4/3] w-full rounded-xl" />
           <div>
             <h2 id="h-regras" className="font-title text-2xl font-semibold text-ink">Regras claras</h2>
             <div className="mt-6">
