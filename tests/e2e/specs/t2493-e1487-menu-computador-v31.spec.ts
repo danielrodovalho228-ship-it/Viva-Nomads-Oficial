@@ -59,11 +59,13 @@ for (const papel of ["proprietario", "inquilino"] as const) {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
       const painel = await abrirMenu(page);
-      await painel.getByTestId("mu-grupo-moradia").click();
-      await expect(painel.getByTestId("mu-filhos-moradia")).toBeVisible();
+      // ASSERÇÃO ALTERADA (E1487, emenda variante A, Daniel 15/12): o menu mostra só os grupos do modo ativo; a regra
+      // corre com dois grupos comuns a todos os modos. Antes: Minha moradia e Conta.
+      await painel.getByTestId("mu-grupo-mensagens-ferramentas").click();
+      await expect(painel.getByTestId("mu-filhos-mensagens-ferramentas")).toBeVisible();
       await painel.getByTestId("mu-grupo-conta").click();
       await expect(painel.getByTestId("mu-filhos-conta")).toBeVisible();
-      await expect(painel.getByTestId("mu-filhos-moradia")).toHaveCount(0);
+      await expect(painel.getByTestId("mu-filhos-mensagens-ferramentas")).toHaveCount(0);
     });
 
     test("a foto e o 'Ver perfil' levam ao mesmo Perfil, que abre com 'Como os outros veem você'", async ({ page }) => {

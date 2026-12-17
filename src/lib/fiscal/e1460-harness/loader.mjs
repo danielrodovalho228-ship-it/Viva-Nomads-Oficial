@@ -17,7 +17,7 @@ const STUBS = {
       const bytes = await o.conteudo({ numero: "DEV-2026-000001", versao: 1, codigo: "TESTE" });
       return { bytes, id: "reg1", numero: "DEV-2026-000001", versao: 1, codigo: "TESTE", hash: "0".repeat(64) };
     }`,
-  "@/lib/notifications/email": `export async function sendEmail() { return { ok: true }; }`,
+  "@/lib/notifications/email": `export async function sendEmail() { return { ok: true, id: "re_teste" }; }`,
 };
 
 export async function resolve(spec, ctx, next) {

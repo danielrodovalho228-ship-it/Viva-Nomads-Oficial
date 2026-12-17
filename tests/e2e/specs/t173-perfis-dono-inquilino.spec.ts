@@ -54,11 +54,18 @@ test.describe("T173 — perfis do proprietário e do inquilino", () => {
       await expect(card).toContainText("Uberlândia (MG)");
       await expect(card).toContainText(/Na Viva desde \w+ de \d{4}/);
       await expect(card).toContainText("1 imóvel na Viva");
-      await expect(card).toContainText("0 estadias concluídas");
+      // Asserção alterada (D-1, definições fechadas do coordenador, ordem do Gerente das 18:08 de 15/12): no arranque a frio
+      // não aparece número nenhum, nem zero — o dono sem estadia concluída não mostra "0 estadias concluídas".
+      await expect(card).not.toContainText(/estadias? concluídas?/);
       await expect(card.getByTestId("proprietario-resposta")).toHaveText("Novo na Viva");
       await expect(card).toContainText("Fala Português, Inglês");
       await expect(card).toContainText("cuido pessoalmente");
-      await expect(card.getByTestId("proprietario-selos")).toHaveText("E-mail confirmado");
+      // Asserção alterada (#4815, E1499 — selos explicados e fatos dos selos, já na main): o imóvel publicado tem o documento
+      // conferido pela Viva, e o cartão passa a mostrar esse selo ao lado do e-mail (com a frase ao toque).
+      const selosDoDono = card.getByTestId("proprietario-selos").locator(":scope > li");
+      await expect(selosDoDono).toHaveCount(2);
+      await expect(selosDoDono.nth(0)).toContainText("E-mail confirmado");
+      await expect(selosDoDono.nth(1)).toContainText("Documento do imóvel conferido");
       await expect(card).not.toContainText(/Telefone verificado|Identidade verificada/);
       await expect(card).not.toContainText(dono.email);
       await expect(card).not.toContainText("99999");

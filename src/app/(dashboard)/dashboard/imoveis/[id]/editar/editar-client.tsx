@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { CamposPrazo } from "@/components/anuncio/campos-prazo";
 import { LimpezaEstadiaCampos, formDeLimpeza, type LimpezaEstadiaForm } from "@/components/anuncio/limpeza-estadia-campos";
@@ -596,7 +597,7 @@ export function EditarImovelClient({
           icon={Camera}
           title="Fotos"
           ancora="secao-fotos"
-          summary={`${photos.length} foto(s) · capa: ${photos[0]?.name || "1ª foto"}`}
+          summary={`${photos.length} ${plural(photos.length, "foto", "fotos")} · capa: ${photos[0]?.name || "1ª foto"}`}
           saving={savingSection === "fotos"}
           saved={savedSection === "fotos"}
           onSave={() => saveSection("fotos")}
@@ -689,7 +690,7 @@ export function EditarImovelClient({
           icon={FileText}
           title="Título & descrição"
           testid="secao-titulo-descricao"
-          summary={`${description.trim().length} caractere(s)`}
+          summary={`${description.trim().length} ${plural(description.trim().length, "caractere", "caracteres")}`}
           saving={savingSection === "desc"}
           saved={savedSection === "desc"}
           onSave={() => saveSection("desc")}
@@ -736,7 +737,7 @@ export function EditarImovelClient({
           icon={Briefcase}
           title="Comodidades"
           testid="secao-comodidades"
-          summary={`${Object.keys(amenityKeys).filter((k) => amenityKeys[k] && comodidadeValeParaTipo(k, property.propertyType)).length} selecionada(s)`}
+          summary={((n) => `${n} ${plural(n, "selecionada", "selecionadas")}`)(Object.keys(amenityKeys).filter((k) => amenityKeys[k] && comodidadeValeParaTipo(k, property.propertyType)).length)}
           saving={savingSection === "amen"}
           saved={savedSection === "amen"}
           onSave={() => saveSection("amen")}

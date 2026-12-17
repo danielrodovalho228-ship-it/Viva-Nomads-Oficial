@@ -16,6 +16,7 @@ import { friendlyAuthError, MIN_PASSWORD } from "@/lib/auth-errors";
 import { elevarParaAal2 } from "@/lib/seguranca/elevar-aal2";
 import { getMeusDados, salvarMeusDados, getMeuDocumento, salvarMeuDocumento, salvarMinhaNotaLocacao, type MeuDocumento } from "@/lib/data/perfil-actions";
 import { AJUDA_NOTA_LOCACAO, PERGUNTA_NOTA_LOCACAO } from "@/lib/fiscal/nota-locacao";
+import { textoPendenciaDadosFiscais } from "@/lib/fiscal/dados-fiscais";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/captcha";
 import { PERFIL_ATUALIZADO } from "@/components/account/foto-perfil";
@@ -397,6 +398,11 @@ export function DocumentoPessoa() {
           Vai no contrato, na cobrança e na nota fiscal. Fica guardado com segurança: só você e a equipe da Viva Nomads
           veem, e aqui ele aparece mascarado. É pedido antes de aceitar uma candidatura, assinar um plano ou fechar contrato.
         </p>
+        {textoPendenciaDadosFiscais(doc.recibosAEsperaDosDados) && (
+          <p className="mt-3 text-sm text-amber-700" data-testid="dados-fiscais-pendencia">
+            {textoPendenciaDadosFiscais(doc.recibosAEsperaDosDados)}
+          </p>
+        )}
         {doc.completo ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="documento-cadastrado">
             {pj ? (

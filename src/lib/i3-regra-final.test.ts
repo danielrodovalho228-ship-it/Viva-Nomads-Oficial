@@ -62,14 +62,17 @@ test("R1 o mesmo total no cartão, no cartão de preço da página e na barra do
   // Asserções alteradas (4420 delta 2): o topo da caixa mudou-se para o componente partilhado com a prévia do Passo 10
   // (caixa-do-total.tsx), e com datas usa a mesma função (totalDaPagina com dias); a barra recebe o texto em textoDoTotal.
   const caixa = ler("src/components/property/caixa-do-total.tsx");
-  assert.match(caixa, /const total = temTotal \? totalDaPagina\(property, meses, dias\) : null;/);
+  // Asserção alterada (A20, 16/12): a caixa lê valorETotalDoAnuncio (que usa totalDaPagina por dentro) para o "Valor por …" e o "Total da estadia, com as limpezas".
+  assert.match(caixa, /const total = temTotal \? valorETotalDoAnuncio\(property, meses, dias\) : null;/);
   // O span do total só leva o total (a linha das limpezas é outro elemento, R2): fecha logo depois do texto.
   // Asserção alterada (4420 delta 3, t1603): o span do total leva SÓ o texto (o "·" ficou fora, num span aria-hidden).
   // Antes: /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{total\.texto\}\s*<\/span>/.
-  assert.match(caixa, /<span data-testid="cartao-lateral-estadia">\{total\.texto\}<\/span>/);
+  // Asserção alterada (A20, 16/12): o span leva o "Valor por …" (total.valor.texto); o total da estadia vem por baixo.
+  assert.match(caixa, /<span data-testid="cartao-lateral-estadia">\{total\.valor\.texto\}<\/span>/);
   assert.doesNotMatch(caixa, /resumoEmMeses\(estadia/);
   const pagina = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
-  assert.match(pagina, /textoDoTotal: totalDaPagina\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.texto/);
+  // Asserção alterada (A20, 16/12): a barra recebe o "Valor por …" da função do anúncio.
+  assert.match(pagina, /textoDoTotal: valorETotalDoAnuncio\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.valor\.texto/);
   assert.doesNotMatch(pagina, /totalPeriodo: estadiaSelecao \? estadiaSelecao\.total : estadiaDoImovel/);
 });
 

@@ -42,7 +42,8 @@ test.describe("T2044 — E254: estadia mínima = N × total por mês + limpezas 
       expect(porMes, `${href}: por mês`).toBe(reais(await page.getByTestId("total-por-mes").first().innerText()));
       // O total mostrado é exatamente N × por mês (sem as limpezas únicas).
       const textoTotal = await page.getByTestId("cartao-lateral-estadia").first().innerText();
-      expect(textoTotal, `${href}: rótulo do total`).toMatch(new RegExp(`Total por ${n} (mês|meses)`));
+      // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+      expect(textoTotal, `${href}: rótulo do total`).toMatch(new RegExp(`Valor por ${n} (mês|meses)`));
       const total = reais(textoTotal.slice(textoTotal.indexOf(": ") + 2));
       expect(total, `${href}: total`).toBe(Math.round(n * porMes * 100) / 100);
       // As limpezas únicas cobradas: a linha à parte soma os valores da lista "Fora do total mensal".
