@@ -8,6 +8,8 @@
 
   Controle (só para os testes):
     GET  /__emails            → os e-mails aceitos (sem o html; anexos com nome, tamanho e se é PDF)
+    GET  /emails/:id          → o e-mail INTEIRO, como o Resend verdadeiro o devolve (html e text incluídos): a leitura
+                                por dentro do E1416 (scripts/lab/emails-por-dentro.mjs) lê o que saiu pelo fio
     POST /__falhas            → { status, name, message, vezes, para? } programa as próximas recusas
     POST /__limpar            → zera e-mails e falhas
 
@@ -18,6 +20,8 @@ import { randomUUID } from "node:crypto";
 
 const porta = Number(process.argv[2] ?? process.env.LAB_RESEND_PORTA ?? 3999);
 let emails = [];
+/** O que foi pelo fio, por id (fora da lista de controle, que continua sem o html). */
+let corpos = new Map();
 let falhas = [];
 
 const json = (res, status, corpo) => {
@@ -50,9 +54,15 @@ createServer((req, res) => {
   req.on("end", () => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     if (req.method === "GET" && url.pathname === "/__emails") return json(res, 200, emails);
+    const umEmail = req.method === "GET" && url.pathname.match(/^\/emails\/([^/]+)$/);
+    if (umEmail) {
+      const e = corpos.get(decodeURIComponent(umEmail[1]));
+      return e ? json(res, 200, e) : erro(res, 404, "not_found", "Email not found");
+    }
     if (req.method === "POST" && url.pathname === "/__limpar") {
       emails = [];
       falhas = [];
+      corpos = new Map();
       return json(res, 200, { ok: true });
     }
     if (req.method === "POST" && url.pathname === "/__falhas") {
@@ -87,6 +97,16 @@ createServer((req, res) => {
         return { nome: a.filename, bytes: bytes.length, pdf: bytes.subarray(0, 5).toString() === "%PDF-" };
       }),
       em: new Date().toISOString(),
+    });
+    corpos.set(id, {
+      object: "email",
+      id,
+      to: Array.isArray(b.to) ? b.to : [b.to],
+      from: b.from,
+      subject: b.subject,
+      html: typeof b.html === "string" ? b.html : null,
+      text: typeof b.text === "string" ? b.text : null,
+      created_at: new Date().toISOString(),
     });
     return json(res, 200, { id });
   });

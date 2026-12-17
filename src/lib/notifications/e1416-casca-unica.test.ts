@@ -15,23 +15,12 @@ import { PIONEIRAS, emailPioneira } from "./pioneiras-e287.ts";
 import { sendEmail } from "./email.ts";
 import { emailAparelhoNovo } from "../seguranca/aparelho-novo.ts";
 import { montarAlarme } from "../backup/alarme.ts";
+import { faltasDoModelo1 } from "../testes/faltas-modelo1.ts";
 
 const SITE = "https://vivanomads.com.br";
 
-/** Os marcadores do Modelo 1 aprovado; devolve o que falta (vazio = conforme). */
-export function faltasDoModelo1(html: string): string[] {
-  const h = html;
-  const faltas: string[] = [];
-  if (!/<body[^>]*background:#EEF3F2/i.test(h)) faltas.push("fundo #EEF3F2");
-  if (!/class="vn-card"[^>]*border:1px solid #DCE7E4/i.test(h)) faltas.push("borda #DCE7E4 do cartão");
-  if (!/class="vn-rod"[^>]*background:#F6FAF9/i.test(h)) faltas.push("rodapé #F6FAF9");
-  if (!/<img src="[^"]*\/email-mark\.png"/.test(h)) faltas.push("logótipo em imagem");
-  if (!/<img src="[^"]*\/email-instagram\.png"[^>]*alt="Instagram"/.test(h)) faltas.push("Instagram em imagem");
-  if (!/<img src="[^"]*\/email-youtube\.png"[^>]*alt="YouTube"/.test(h)) faltas.push("YouTube em imagem");
-  for (const antigo of ["#f1f5f4", "#e5e7eb", "#f8fafc", "#1c6b3a"]) if (h.toLowerCase().includes(antigo)) faltas.push(`cor da casca antiga ${antigo}`);
-  if ((h.match(/<!--vn:conteudo-->/g) ?? []).length !== 1) faltas.push("uma só casca (marca vn:conteudo uma vez)");
-  return faltas;
-}
+// A regra mudou-se para src/lib/testes/faltas-modelo1.ts (E1416, leitura por dentro): o laboratório lê com a mesma.
+export { faltasDoModelo1 };
 
 /** A casca intermédia antiga, como chegou nos e-mails reais de 15/12 (fundo, borda, rodapé, botão; Instagram em texto). */
 const CASCA_ANTIGA = `<!doctype html><html><body style="margin:0;background:#f1f5f4;"><table style="background:#f1f5f4;"><tr><td>
