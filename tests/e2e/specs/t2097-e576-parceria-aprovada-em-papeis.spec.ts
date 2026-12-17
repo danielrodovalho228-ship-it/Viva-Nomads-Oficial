@@ -39,15 +39,18 @@ test.describe("T2097 — E576: parceria aprovada e não ativada aparece em Papé
   });
 
   for (const largura of [390, 1280]) {
-    test(`${largura} px — aprovada sem página: o texto e o botão "Parceria aprovada — ativar sua página" → /dashboard/parceiro`, async ({ browser }) => {
+    // Asserção alterada (E1494, 14/12): sai o cartão "Quero ser parceiro" de Conta › Papéis (limpeza de parcerias): nem
+    // a aprovada vê ali o texto e o botão de ativar (o aviso dela segue no Início, E576).
+    test(`${largura} px — aprovada sem página: Conta › Papéis sem o cartão de parceiro`, async ({ browser }) => {
       const p = await entrar(browser, aprovada.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
       await expect(p.getByTestId("tela-papeis")).toBeVisible({ timeout: 30_000 });
-      await expect(p.getByTestId("papel-parceiro-aprovada")).toHaveText(TEXTO, { timeout: 15_000 });
-      const botao = p.getByTestId("papel-parceiro-botao");
-      await expect(botao).toHaveText("Parceria aprovada — ativar sua página");
-      await expect(botao).toHaveAttribute("href", "/dashboard/parceiro");
+      await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      await expect(p.getByTestId("papel-cartao-parceiro")).toHaveCount(0);
+      await expect(p.getByTestId("papel-parceiro-aprovada")).toHaveCount(0);
+      await expect(p.getByText(TEXTO)).toHaveCount(0);
+      await expect(p.getByText("Parceria aprovada — ativar sua página")).toHaveCount(0);
       await p.context().close();
     });
   }

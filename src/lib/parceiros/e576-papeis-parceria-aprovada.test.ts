@@ -22,13 +22,11 @@ test("situação: aprovada sem página × ativo × nenhum", () => {
   assert.equal(HREF_ATIVAR_PARCERIA, "/dashboard/parceiro");
 });
 
-test("Papéis: o cartão do parceiro usa a situação (aprovada → botão de ativar), não só 'Cadastrar meu serviço'", () => {
+// Asserção alterada (E1494, 14/12): sai o cartão "Quero ser parceiro" de Conta › Papéis (limpeza de parcerias); o aviso
+// da parceria aprovada continua no Início (teste abaixo).
+test("Papéis: sem cartão de parceiro (nem a situação da parceria) na tela", () => {
   const tela = ler("src/components/account/tela-papeis.tsx");
-  assert.match(tela, /situacaoParceiro\(/);
-  assert.match(tela, /minhaParceria\(\)/);
-  assert.match(tela, /BOTAO_PARCERIA_APROVADA/);
-  assert.match(tela, /data-testid="papel-parceiro-aprovada"/);
-  assert.match(tela, /href=\{HREF_ATIVAR_PARCERIA\}/);
+  for (const x of [/situacaoParceiro\(/, /minhaParceria\(\)/, /BOTAO_PARCERIA_APROVADA/, /data-testid="papel-parceiro-aprovada"/, /HREF_ATIVAR_PARCERIA/]) assert.doesNotMatch(tela, x);
 });
 
 test("Início: aviso da parceria aprovada com o caminho para ativar", () => {

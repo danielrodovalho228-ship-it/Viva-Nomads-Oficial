@@ -366,9 +366,10 @@ test.describe("T236 — parceiros: funil, ativação, página, busca e textos", 
     await page.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/dashboard/conta/papeis", { waitUntil: "domcontentloaded" });
-    // Prompt 43: o painel "Quero ser parceiro" virou o convite da linha de parceiro em "Seus papéis".
-    const convite = page.getByTestId("seus-papeis").locator('[data-papel="parceiro"]').getByRole("link", { name: "Quero ser parceiro" });
-    await expect(convite).toHaveAttribute("href", "/dashboard/parceiro", { timeout: 20_000 });
+    // Asserção alterada (E1494, 14/12): a linha do parceiro e o convite "Quero ser parceiro" saem de "Como você usa a Viva"
+    // (limpeza de parcerias); a parceria segue pela página /dashboard/parceiro, aberta direto abaixo.
+    await expect(page.getByTestId("seus-papeis").filter({ visible: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("seus-papeis").locator('[data-papel="parceiro"]')).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard/parceiro", { waitUntil: "domcontentloaded" });
     const form = page.getByTestId("seja-parceiro-form");
