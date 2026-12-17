@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { pilulaMapaAVista } from "../fixtures/pilula-mapa";
 
 /*
   T2060 — E733 (Pista 3; autorizado pelo Gerente em 17/11) @E733 @ao-vivo-seguro
@@ -63,11 +62,13 @@ for (const largura of LARGURAS) {
         await expect(page.getByTestId("titulo-busca")).toBeVisible({ timeout: 30_000 });
         const vazia = /^Nenhum imóvel/.test((await page.getByTestId("titulo-busca").innerText()).trim());
         if (vazia) await expect(page.getByTestId("pilula-mapa-flutuante")).toHaveCount(0);
-        // Asserção alterada (Grupo C do laboratório, E1405, 17/12): a pílula some enquanto cruza o primeiro cartão (decisão
-        // do Daniel, 11/12) e volta quando ele passa; com o aviso dos exemplos e os atalhos acima da lista, o primeiro
-        // cartão cruza-a logo à entrada. Rola-se até ela voltar e só então se mede.
         else {
-          await pilulaMapaAVista(page);
+          // Asserção alterada (E1405, achado do Daniel no uso real, 11/12; trava t2393): na carga a pílula fica escondida
+          // enquanto tapar o primeiro cartão e volta assim que ele passa. Rola-se o primeiro cartão para fora (como a
+          // t2393 e a t2359) e só então se mede — a mesma regra: inteira, dentro da tela e tocável.
+          const cartao = await page.getByTestId("card-resultado").first().boundingBox();
+          if (cartao) await page.evaluate((fim) => window.scrollBy(0, Math.ceil(fim)), cartao.y + cartao.height);
+          await expect(page.getByTestId("pilula-mapa-flutuante").first()).toHaveAttribute("data-escondida", "0");
           await dentroDaTela(page, "pilula-mapa-flutuante", largura);
         }
       }

@@ -100,7 +100,8 @@ test("as telas usam os dias, não os meses arredondados", () => {
   // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): com datas, a caixa do total usa os dias pela mesma função do cartão
   // (totalDaPagina → totalDoCartao com dias → estadiaDoImovelEmDias), e a página passa os dias à caixa.
   const card = ler("components/property/caixa-do-total.tsx");
-  assert.match(card, /totalDaPagina\(property, meses, dias\)/);
+  // Asserção alterada (A20, 16/12): a caixa lê valorETotalDoAnuncio (que usa totalDaPagina por dentro) para o "Valor por …" e o "Total da estadia, com as limpezas".
+  assert.match(card, /valorETotalDoAnuncio\(property, meses, dias\)/);
   assert.match(ler("components/property/price-card.tsx"), /<CaixaDoTotal property=\{property\} meses=\{meses\} dias=\{dias\}/);
   assert.match(ler("lib/cartao-modelo.ts"), /estadiaDoImovelEmDias\(p, dias\)/);
   const montagem = ler("app/(dashboard)/dashboard/orcamentos/nova/montagem-proposta.tsx");
