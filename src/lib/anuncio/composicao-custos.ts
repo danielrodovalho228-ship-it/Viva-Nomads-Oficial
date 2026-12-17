@@ -1,7 +1,8 @@
 import type { Property } from "../types.ts";
 import { formatBRL } from "../utils.ts";
 import { calcularTotalMensal, situacaoDasContas } from "../precos.ts";
-import { mesesDoCartao, totalDoPeriodo } from "../cartao-preco.ts";
+import { mesesDoCartao } from "../cartao-preco.ts";
+import { valorETotalDoAnuncio } from "../cartao-modelo.ts";
 import { caucaoDoPrimeiroBloco } from "../reserva-imovel.ts";
 import { textoValorPet } from "./pets-regras.ts";
 
@@ -22,10 +23,14 @@ export interface ComposicaoCustos {
   mensais: LinhaComposicao[];
   /** "R$ 4.100" — o total do mês (o mesmo número do cartão e da barra). */
   totalMes: string;
-  /** "Total por 2 meses (estadia mínima)". */
+  /** A20 (16/12): "Valor por 2 meses" (a estadia mínima, sem as limpezas únicas; valorETotalDoAnuncio). */
   rotuloPeriodo: string;
-  /** "R$ 8.200". */
+  /** "R$ 8.200" (com " aprox." quando há encargos estimados). */
   totalPeriodo: string;
+  /** A20: "Total da estadia, com as limpezas" (ou "Total da estadia", sem limpezas): todos os custos obrigatórios. */
+  rotuloTotalEstadia: string;
+  /** A20: "R$ 8.900". */
+  totalEstadia: string;
   /** Fora do mês: limpezas únicas, valor pet e caução. */
   foraDoMes: LinhaComposicao[];
   /** Contas medidas à parte ou não informadas: uma linha honesta, sem valor inventado. */
@@ -48,10 +53,6 @@ export const CONTAS_NAO_INFORMADAS = "Água, luz e gás: não informados neste a
 
 const positivo = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 
-export function rotuloPeriodoMinimo(meses: number): string {
-  return `Total por ${meses} ${meses === 1 ? "mês" : "meses"} (estadia mínima)`;
-}
-
 export function composicaoDeCustos(p: Property): ComposicaoCustos {
   const mes = calcularTotalMensal(p);
   const mensais: LinhaComposicao[] = [];
@@ -62,6 +63,8 @@ export function composicaoDeCustos(p: Property): ComposicaoCustos {
     else if (l.chave === "limpeza" && !l.incluida) mensais.push({ chave: "limpeza", rotulo: l.rotulo, valor: formatBRL(l.valor) });
   }
   const meses = mesesDoCartao(undefined, p.minPeriodDays);
+  // A20: o valor da estadia mínima e o total com as limpezas, pela função única do anúncio.
+  const vt = valorETotalDoAnuncio(p, meses);
   const foraDoMes: LinhaComposicao[] = [];
   if (positivo(p.prepFee)) foraDoMes.push({ chave: "preparo", rotulo: ROTULO_PREPARO, valor: formatBRL(p.prepFee) });
   if (p.checkoutCleaningEnabled && positivo(p.checkoutCleaningFee))
@@ -77,8 +80,10 @@ export function composicaoDeCustos(p: Property): ComposicaoCustos {
   return {
     mensais,
     totalMes: formatBRL(mes.total),
-    rotuloPeriodo: rotuloPeriodoMinimo(meses),
-    totalPeriodo: formatBRL(totalDoPeriodo(mes.total, meses)),
+    rotuloPeriodo: vt.valor.rotulo,
+    totalPeriodo: vt.valor.valor,
+    rotuloTotalEstadia: vt.total.rotulo,
+    totalEstadia: vt.total.valor,
     foraDoMes,
     contasAParte: contas === "medidas" ? CONTAS_MEDIDAS : contas === "nao_informadas" ? CONTAS_NAO_INFORMADAS : null,
     taxaViva: TAXA_VIVA,
