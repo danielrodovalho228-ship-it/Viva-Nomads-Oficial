@@ -289,7 +289,7 @@ export async function listLeads(opcoes: { exigir?: boolean } = {}): Promise<Lead
         ...sinaisPorQueParaDono(porQue.get(r.tenant_id), r.status === "accepted"),
       ],
       selos: explicados.map((x) => x.rotulo),
-      frasesSelos: Object.fromEntries(explicados.filter((x) => x.frase).map((x) => [x.rotulo, x.frase as string])),
+      frasesSelos: Object.fromEntries(explicados.map((x) => [x.rotulo, x.frase])),
       resumo: linhaResumoCandidatura({ numeros: numeros?.get(r.tenant_id), reputacao: cartao.reputacao }),
       reputacao: cartao.reputacao,
       property: r.property?.title ?? "Imóvel",

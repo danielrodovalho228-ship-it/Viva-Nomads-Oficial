@@ -32,7 +32,9 @@ test("o cartão do anúncio não confia na contagem crua do banco: usa a contage
 });
 
 test("a página pública segue contando a lista que ela mesma mostra", () => {
-  assert.match(pagina, /\$\{imoveis\.length\} \$\{imoveis\.length === 1 \? "imóvel" : "imóveis"\} na Viva/);
+  // Asserção alterada (prova ao vivo de 16/12: o texto "N imóveis na Viva" passou para a fonte única fatosDoDono, a mesma
+  // do espelho; a página continua a passar o tamanho da lista que ela mesma mostra).
+  assert.match(pagina, /fatosDoDono\(\{[^}]*imoveis: imoveis\.length,/);
 });
 
 test("E631 (reprova de 06/11): se a contagem pública falha, o cartão NÃO cai na contagem crua do banco — some o número", () => {

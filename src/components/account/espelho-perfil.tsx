@@ -1,5 +1,6 @@
 import { BadgeCheck, Eye, MessageSquareText } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
 import { PILULA_EMAIL, TITULO_ESPELHO, linhasDoEspelho, nomeNoEspelho } from "@/lib/perfil/espelho";
 import { PILULA_TITULO_ESPELHO, CAIXA_ICONE_ESPELHO, ICONE_PILULA_ESPELHO } from "@/components/account/espelho-classes";
 
@@ -12,6 +13,7 @@ export function EspelhoPerfil({
   foto,
   nome,
   emailConfirmado,
+  fraseEmail = null,
   bio,
   titulo = TITULO_ESPELHO,
   profissao = null,
@@ -20,6 +22,8 @@ export function EspelhoPerfil({
   foto: string | null;
   nome: string;
   emailConfirmado: boolean;
+  /** Prova ao vivo de 16/12: a frase datada do selo do e-mail (E1499). Sem ela (sem a data que o prova), o selo não aparece. */
+  fraseEmail?: string | null;
   bio: string;
   /** E55: o título acompanha o papel (morador por padrão). */
   titulo?: string;
@@ -57,11 +61,13 @@ export function EspelhoPerfil({
           <p className="font-title text-xl font-semibold text-ink" data-testid="espelho-nome">
             {nomeNoEspelho(nome)}
           </p>
-          {emailConfirmado && (
+          {emailConfirmado && fraseEmail && (
             <p className="mt-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white" data-testid="espelho-email">
-                <BadgeCheck className="h-4 w-4" aria-hidden /> {PILULA_EMAIL}
-              </span>
+              <ComExplicacao frase={fraseEmail}>
+                <span className="inline-flex items-center gap-1 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white" data-testid="espelho-email">
+                  <BadgeCheck className="h-4 w-4" aria-hidden /> {PILULA_EMAIL}
+                </span>
+              </ComExplicacao>
             </p>
           )}
           {(linhas.profissao || linhas.idiomas) && (

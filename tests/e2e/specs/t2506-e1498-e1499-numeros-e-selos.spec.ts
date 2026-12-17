@@ -9,8 +9,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
      saída (60 dias) que NÃO conta (só o estado final da E1419, "concluido").
    • O Rui vê a candidatura da Lia com a linha de resumo; a Lia vê os números no espelho, e o toque nos meses dá
      "215 dias em 2 estadias".
-   • EX-1 (Pista 4, veredito 7745214443): a Lia tem o telefone verificado (selo com frase) e o e-mail confirmado (selo
-     sem frase); na linha "Selos" do espelho, o texto de todos os selos de uma mesma linha fica no mesmo top.
+   • EX-1 (Pista 4, veredito 7745214443): a Lia tem o telefone verificado e o e-mail confirmado (desde a prova ao vivo
+     de 16/12, os dois com frase: ver o t2507); na linha "Selos" do espelho, o texto de todos os selos de uma mesma
+     linha fica no mesmo top.
    • EX-1b (Pista 4, veredito 7746555807): o mesmo vale COM a frase do telefone aberta (antes, o selo sem frase descia
      18 px, esticado pela linha), no espelho, na candidatura (lista) e na página pública do Rui (que também tem o
      telefone verificado).
@@ -138,7 +139,7 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
     // DP-1: o Rui também morou — 1 estadia concluída de 45 dias, sem blocos, no imóvel do Teo.
     ids.imovelTeo = await criarImovelPronto(ids.teo, `Casa do Teo ${sufixo}`, { ativo: true, preco: 3000 });
     await contrato("concluido", 45, ids.rui, ids.imovelTeo);
-    // EX-1: um selo com frase (telefone, com data) ao lado de um sem frase (e-mail) na linha "Selos" do espelho.
+    // EX-1: o telefone (com data) ao lado do e-mail na linha "Selos" do espelho (os dois com frase desde 16/12).
     await confirmarTelefone(ids.lia!);
     await confirmarTelefone(ids.rui!);
     // O documento aprovado do imóvel com o tipo lido na conferência (a trilha que a rota de conferência grava).
@@ -195,12 +196,12 @@ test.describe("T2506 — E1498/E1499: os números de confiança e o selo explica
       await expect(meses.getByTestId("numero-explicado-botao")).toHaveAttribute("aria-expanded", "true");
       await expect(p.getByTestId("perfil-numeros-arranque")).toHaveCount(0);
       await umaListaSo(p);
-      // EX-1: na linha "Selos", o texto de cada selo (com ou sem frase) fica no mesmo top dos outros da mesma linha.
+      // EX-1: na linha "Selos", o texto de cada selo fica no mesmo top dos outros da mesma linha.
       const selos = p.getByTestId("perfil-publico-selos");
       await expect(selos.getByTestId("selo-explicado").filter({ hasText: "Telefone verificado" })).toBeVisible();
       await expect(selos).toContainText("E-mail confirmado");
       await exigirSelosAlinhados(selos, ["E-mail confirmado", "Telefone verificado"]);
-      // EX-1b: com a frase do telefone aberta, o selo sem frase não desce.
+      // EX-1b: com a frase do telefone aberta, o selo vizinho não desce.
       await abrirTelefone(selos);
       await exigirSelosAlinhados(selos, ["E-mail confirmado", "Telefone verificado"]);
       await semEstouro(p);
