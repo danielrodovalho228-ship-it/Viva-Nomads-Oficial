@@ -210,8 +210,9 @@ export function FaixaMenuUnico({
       {irPara ? (
         <span className={classeLogo}>Viva Nomads</span>
       ) : (
-        // E1484 (Daniel, 14/12): o logo oficial (símbolo e nome), e não o nome solto em texto verde.
-        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", logoNoCelular ? cn("mr-auto", pessoa && "lg:mr-0") : "hidden lg:inline-flex")} />
+        // E1484 (Daniel, 14/12): o logo oficial (símbolo e nome), e não o nome solto em texto verde. No celular, a âncora
+        // tem 44 px de altura (E1046, t1699; grupo C do lab de 16/12).
+        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", logoNoCelular ? cn("min-h-11 mr-auto", pessoa && "lg:mr-0") : "hidden lg:inline-flex")} />
       )}
       {pessoa && abas && abas.length > 0 && (
         <nav aria-label="Abas de trabalho" className="ml-2 hidden h-full min-w-0 items-stretch gap-1 lg:flex xl:ml-4 xl:gap-2" data-testid="mu-faixa-abas">

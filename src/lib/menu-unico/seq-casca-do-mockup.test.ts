@@ -46,7 +46,9 @@ test("SEQ-1: a faixa leva o logótipo e nenhum título nas telas da Conta (secç
 test("SEQ-1: a faixa não escreve o título quando leva o logótipo, e a casca dá-lhe a regra pela rota", () => {
   assert.match(pecas, /const logoNoCelular = !pessoa \|\| comLogo;/);
   assert.match(pecas, /\{!comLogo && \(\s*<p className="[^"]*lg:hidden" data-testid="mu-titulo">/);
-  assert.match(pecas, /logoNoCelular \? cn\("mr-auto", pessoa && "lg:mr-0"\) : "hidden lg:inline-flex"/);
+  // Asserção alterada (grupo C do lab de 16/12, t1699/E1046): a âncora do logo no celular ganha min-h-11 (44 px de toque);
+  // a regra do SEQ-1 (logo no celular só com logoNoCelular, escondido abaixo do lg nas outras) fica igual.
+  assert.match(pecas, /logoNoCelular \? cn\("min-h-11 mr-auto", pessoa && "lg:mr-0"\) : "hidden lg:inline-flex"/);
   assert.match(ler("components/menu-unico/menu-unico-da-casca.tsx"), /comLogo=\{faixaComLogo\(pathname\)\}/);
 });
 
