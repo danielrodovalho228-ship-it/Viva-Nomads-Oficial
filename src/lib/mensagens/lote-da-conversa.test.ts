@@ -12,7 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { leSozinho, valorDoCartao } from "./lote-da-conversa.ts";
+import { leSozinho, parteDoLote, valorDoCartao } from "./lote-da-conversa.ts";
 
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
@@ -33,6 +33,26 @@ test("valorDoCartao: o que foi lido sozinho para ESTA conversa vence; senão o l
   assert.equal(valorDoCartao({ chave: "b", valor: "outra" }, null, "a"), null);
   assert.equal(valorDoCartao(null, undefined, "a"), null);
   assert.equal(valorDoCartao(null, { chave: "a", valor: null }, "a"), null);
+});
+
+test("parteDoLote: sem lote → undefined; lote a caminho ou de OUTRA conversa → null; o desta conversa → a parte certa (LO-1)", () => {
+  type L = { visita: string; avaliacao: string };
+  const desta = { chave: "conv-A", valor: { visita: "visita-A", avaliacao: "aval-A" } };
+  const daOutra = { chave: "conv-B", valor: { visita: "visita-B", avaliacao: "aval-B" } };
+  // Sem chave do lote (conversa sem lote): o cartão lê sozinho.
+  assert.equal(parteDoLote<L, "visita">(desta, null, "visita"), undefined);
+  // Lote ainda a caminho: espera-o, sem valor.
+  assert.equal(parteDoLote<L, "visita">(null, "conv-A", "visita"), null);
+  // Lote de OUTRA conversa (troca de conversa antes do novo lote chegar): nunca entrega o valor dela.
+  assert.equal(parteDoLote<L, "visita">(daOutra, "conv-A", "visita"), null);
+  assert.equal(parteDoLote<L, "avaliacao">(daOutra, "conv-A", "avaliacao", "conv-A:aval"), null);
+  // Lote desta conversa: a parte do campo pedido, com a chave do lote…
+  assert.deepEqual(parteDoLote<L, "visita">(desta, "conv-A", "visita"), { chave: "conv-A", valor: "visita-A" });
+  // …ou com a chave do cartão, quando o cartão tem a sua (avaliação).
+  assert.deepEqual(parteDoLote<L, "avaliacao">(desta, "conv-A", "avaliacao", "conv-A:aval"), {
+    chave: "conv-A:aval",
+    valor: "aval-A",
+  });
 });
 
 test("a ação do lote lê as quatro em paralelo, cada uma com a mesma função de antes; falha de uma → só ela vazia", () => {
