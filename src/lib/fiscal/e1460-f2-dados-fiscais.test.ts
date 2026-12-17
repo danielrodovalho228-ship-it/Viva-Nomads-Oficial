@@ -80,8 +80,10 @@ test("D1 a regra pura: nome e documento completo", () => {
   assert.equal(dadosFiscaisCompletos({ full_name: "Empresa", person_type: "pj", cnpj: CNPJ_OK, company_name: "", cpf_representante: CPF_OK }), false, "PJ sem razão social");
   assert.equal(dadosFiscaisCompletos(null), false);
   assert.equal(textoPendenciaDadosFiscais(0), null);
-  assert.match(String(textoPendenciaDadosFiscais(1)), /1 recibo de pagamento está à espera/);
-  assert.match(String(textoPendenciaDadosFiscais(3)), /3 recibos de pagamento estão à espera/);
+  // ASSERÇÃO ALTERADA (#4621, texto do coordenador em PT-BR): era "está/estão à espera … Sem eles o recibo não sai."
+  assert.equal(textoPendenciaDadosFiscais(1), "Complete seu nome e seu documento (CPF ou CNPJ): 1 recibo de pagamento está aguardando esses dados. Sem eles, o recibo não é emitido.");
+  assert.equal(textoPendenciaDadosFiscais(3), "Complete seu nome e seu documento (CPF ou CNPJ): 3 recibos de pagamento estão aguardando esses dados. Sem eles, o recibo não é emitido.");
+  assert.equal(textoPendenciaDadosFiscais(-1), null);
 });
 
 test("D2 dono sem CPF: o recibo NÃO sai — nada se monta, nenhum documento, o motivo próprio", async () => {

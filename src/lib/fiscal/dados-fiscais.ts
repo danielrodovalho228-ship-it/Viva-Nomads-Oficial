@@ -22,6 +22,7 @@ export function dadosFiscaisCompletos(p: PerfilFiscal | null | undefined): boole
 /** A pendência na conta do proprietário, com quantos recibos esperam pelos dados. null = nenhuma. */
 export function textoPendenciaDadosFiscais(recibosAEspera: number): string | null {
   if (!(recibosAEspera > 0)) return null;
-  const n = recibosAEspera === 1 ? "1 recibo de pagamento está à espera" : `${recibosAEspera} recibos de pagamento estão à espera`;
-  return `Complete o seu nome e o seu documento (CPF ou CNPJ): ${n} destes dados. Sem eles o recibo não sai.`;
+  // Texto do coordenador em PT-BR (#4621).
+  const n = recibosAEspera === 1 ? "1 recibo de pagamento está aguardando" : `${recibosAEspera} recibos de pagamento estão aguardando`;
+  return `Complete seu nome e seu documento (CPF ou CNPJ): ${n} esses dados. Sem eles, o recibo não é emitido.`;
 }
