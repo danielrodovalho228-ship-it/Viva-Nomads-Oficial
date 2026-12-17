@@ -5,6 +5,7 @@ import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
 import { TEXTO_EXCLUSAO_CONTA } from "@/lib/conta/apagar-conta";
 import { CONTATO_NUNCA_TROCADO } from "@/config/textos-regulados";
 import { VEZES_DA_TAXA_TEXTO } from "@/lib/cobranca/regra";
+import { TEXTO_ENDERECO_EXATO } from "@/lib/visitas/endereco-visita";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacidade" },
@@ -77,7 +78,7 @@ export default function PrivacyPage() {
           Compartilhamos apenas o necessário com nossos suboperadores (relacionados na seção
           abaixo) e entre as partes de uma negociação — de forma assimétrica e controlada. O
           proprietário não vê dados sensíveis do morador antes do aceite. Após o aceite, aparece a identidade (nome e foto);{" "}
-          {CONTATO_NUNCA_TROCADO}, e a conversa segue toda pela plataforma.
+          {CONTATO_NUNCA_TROCADO}, e a conversa segue toda pela plataforma. {TEXTO_ENDERECO_EXATO}
         </Section>
 
         {/* 5. Suboperadores — tabela única (com quem compartilhamos) */}

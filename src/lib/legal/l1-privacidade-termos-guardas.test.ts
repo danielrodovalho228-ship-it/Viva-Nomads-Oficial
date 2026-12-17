@@ -25,6 +25,7 @@ import { FAIXAS_COMISSAO_PADRAO, TAXA_COMISSAO_PADRAO, TEXTO_REGRA_UNICA, VEZES_
 import { valorComissao } from "../comissao.ts";
 import { TEXTO_EXCLUSAO_CONTA } from "../conta/apagar-conta.ts";
 import { formatBRL } from "../utils.ts";
+import { HORAS_FOLGA_ENDERECO, TEXTO_ENDERECO_EXATO } from "../visitas/endereco-visita.ts";
 
 register("./l1-render-harness/loader.mjs", import.meta.url);
 
@@ -158,6 +159,22 @@ test("L1-3 — Privacidade: os textos aprovados A, E, F e G e as constantes", ()
       "[ ] Provedor de verificação de identidade: entra na tabela só quando contratado pela LTDA (transferência internacional: pauta da Dra. Beatriz).",
     ),
   );
+});
+
+/*
+  A21 na Privacidade §4 (texto F da ordem L1, 17/12: "a seguir, a frase do A21 pela constante (3 horas interpoladas)";
+  esperou a fusão do #4832, que trouxe TEXTO_ENDERECO_EXATO). A frase vem logo depois do fim aprovado da §4, igual à
+  constante, uma vez só, e o page.tsx não escreve a regra nem as horas à mão.
+*/
+test("A21 — Privacidade §4: o fim aprovado seguido da frase única do endereço exato (constante, horas interpoladas)", () => {
+  assert.match(TEXTO_ENDERECO_EXATO, new RegExp(`até ${HORAS_FOLGA_ENDERECO} horas? depois do horário marcado`), "as horas vêm da regra");
+  const fim = `Após o aceite, aparece a identidade (nome e foto); ${CONTATO_NUNCA_TROCADO}, e a conversa segue toda pela plataforma.`;
+  const i = privacidade.corpo.indexOf("4. Compartilhamento");
+  const s4 = privacidade.corpo.slice(i, privacidade.corpo.indexOf("5. Suboperadores", i));
+  assert.ok(i > 0 && s4.trim().endsWith(`${fim} ${norm(TEXTO_ENDERECO_EXATO)}`), s4);
+  assert.equal(privacidade.corpo.split(norm(TEXTO_ENDERECO_EXATO)).length, 2, "a frase do A21 uma vez só");
+  assert.match(privacidade.fonte, /import \{ TEXTO_ENDERECO_EXATO \} from "@\/lib\/visitas\/endereco-visita";/);
+  assert.doesNotMatch(privacidade.fonte, /endere[çc]o exato só aparece|\d+\s*horas? depois do horário/i, "a regra do A21 escrita à mão");
 });
 
 test("L1-3 — as duas páginas com a mesma data de 'Última atualização'", () => {
