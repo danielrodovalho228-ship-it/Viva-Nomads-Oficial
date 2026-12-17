@@ -8,6 +8,8 @@
   cascata, o contrato, o bloco, as instruções, os pagamentos, as vistorias e os itens, o acerto, o encerramento.
   No fim relê: se o imóvel marcado ainda existe, falha (nunca diz "limpo" sem conferir).
   Fica (imutável por desenho): documentos_registro, o livro de registro, que não aceita delete (marcado is_teste).
+  documentos_fiscais também não aceita delete do service_role: a limpeza conta antes e, se houver nota fiscal da estadia,
+  para sem apagar o imóvel (a estadia semeada não emite nota).
 
   Uso (o workflow semear-teste.yml, com limpar_estadia_curta = true):
     TESTE_SUPABASE_URL=… TESTE_SUPABASE_SERVICE_ROLE_KEY=… TESTE_SENHA=… PRODUCAO_SUPABASE_HOST=… \
@@ -65,7 +67,12 @@ export function portoSupabase(admin) {
       return (data ?? []).map((c) => c.id);
     },
     async apagarPor(tabela, coluna, ids) {
-      falha(`apagar ${tabela}.${coluna}`, (await admin.from(tabela).delete().in(coluna, ids)).error);
+      // Conta antes: o service_role não tem DELETE em documentos_fiscais (imutável, corrida 50052668587); sem linhas,
+      // não há nada a apagar. Com linhas e delete recusado, falha aqui — antes do imóvel, nada fica órfão.
+      const { count, error } = await admin.from(tabela).select("id", { count: "exact", head: true }).in(coluna, ids);
+      falha(`contar ${tabela}.${coluna}`, error);
+      if (!count) return;
+      falha(`apagar ${count} linha(s) de ${tabela}.${coluna}`, (await admin.from(tabela).delete().in(coluna, ids)).error);
     },
     async apagarFotos(contratoIds) {
       for (const id of contratoIds) {
