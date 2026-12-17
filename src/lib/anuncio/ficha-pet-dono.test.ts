@@ -89,7 +89,9 @@ test("nada mudou no RLS de pets_inquilino nem nas políticas do bucket pets-foto
 
 test("onde aparece: cartão do interessado, conversa, proposta (dono) e fechamento", () => {
   assert.match(ler("../../app/(dashboard)/dashboard/leads/leads-client.tsx"), /<FichaPetCandidatura alvo=\{\{ leadId: l\.id \}\} resumo=\{l\.fichaPet\}/);
-  assert.match(ler("../../app/(dashboard)/dashboard/mensagens/messages-client.tsx"), /<FichaPetCandidatura[\s\S]{0,120}alvo=\{\{ propertyId: active\.propertyId, tenantId: active\.otherId \}\}/);
+  // Asserção alterada (§28, 17/12): na conversa, o resumo vem no lote dela (uma ação só); com candidatura, a ficha abre
+  // pela candidatura que o servidor achou; sem ela, o alvo é o de antes (imóvel + a outra pessoa).
+  assert.match(ler("../../app/(dashboard)/dashboard/mensagens/messages-client.tsx"), /<FichaPetCandidatura[\s\S]{0,120}alvo=\{loteDaConversa\.pets \? \{ leadId: loteDaConversa\.pets\.leadId \} : \{ propertyId: active\.propertyId, tenantId: active\.otherId \}\}/);
   assert.match(ler("../../app/(dashboard)/dashboard/propostas/[id]/proposta-detalhe.tsx"), /p\.papel === "owner" && <FichaPetCandidatura alvo=\{\{ leadId: p\.leadId \}\}/);
   assert.match(ler("../../app/(dashboard)/dashboard/fechamento/closing-flow.tsx"), /<FichaPetCandidatura alvo=\{\{ leadId: ctx\.leadId \}\}/);
   const c = ler("../../components/pets/ficha-pet-candidatura.tsx");

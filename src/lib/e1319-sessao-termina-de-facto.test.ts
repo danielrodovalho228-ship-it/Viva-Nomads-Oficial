@@ -347,16 +347,27 @@ test("CK6 o servidor e o proxy passam só { cookies: { getAll, setAll } } — na
       const partes = partesDeTopo(args);
       assert.equal(partes.length, 3, `${f}: três argumentos`);
       assert.deepEqual(partes.slice(0, 2), [u, k], `${f}: URL e chave`);
-      assert.deepEqual(chavesDoObjeto(partes[2]), ["cookies"], `${f}: só a chave cookies`);
-      const cookies = partesDeTopo(partes[2].trim().slice(1, -1))[0].replace(/^cookies:\s*/, "");
+      // Asserção alterada (§28, desempenho do morador, 17/12): o cliente do SERVIDOR ganha `global`, com UMA forma só —
+      // o fetch que confirma a sessão uma vez por pedido (lib/supabase/usuario-por-pedido.ts). Não leva opção de cookie:
+      // a forma é presa aqui, literal, e o módulo não fala de cookieOptions, domain nem httpOnly (abaixo).
+      const chaves = chavesDoObjeto(partes[2]);
+      if (f === "src/lib/supabase/server.ts") {
+        assert.deepEqual(chaves, ["global", "cookies"], `${f}: só global (o fetch por pedido) e cookies`);
+        assert.equal(partesDeTopo(partes[2].trim().slice(1, -1))[0], "global: { fetch: fetchComUsuarioPorPedido((...a) => fetch(...a), cookieStore) }");
+      } else assert.deepEqual(chaves, ["cookies"], `${f}: só a chave cookies`);
+      const cookies = partesDeTopo(partes[2].trim().slice(1, -1)).find((p) => p.startsWith("cookies:"))!.replace(/^cookies:\s*/, "");
       assert.deepEqual(chavesDoObjeto(cookies).sort(), ["getAll", "setAll"], `${f}: cookies só com getAll e setAll`);
-      assert.doesNotMatch(partes[2], /\.\.\./, `${f}: nada espalhado nas opções`);
+      // O único "..." permitido é o repasse dos argumentos do fetch, na forma presa acima.
+      assert.doesNotMatch(partes[2].replace("(...a) => fetch(...a)", ""), /\.\.\./, `${f}: nada espalhado nas opções`);
     }
   }
   // Os imports destes dois ficheiros: nada que traga opções de cookies de outro lado.
   const importsDe = (f: string) => [...ler(f).matchAll(/^import [\s\S]*? from "([^"]+)";/gm)].map((m) => m[1]);
   // E1320: entram as duas regras puras da sessão vencida (sem opções de cookies: decidem e filtram nomes).
-  assert.deepEqual(importsDe("src/lib/supabase/server.ts"), ["@supabase/ssr", "next/headers", "@/lib/auth/sessao-vencida", "@/lib/auth/sessao-do-cookie"]);
+  // Asserção alterada (§28): entra o fetch por pedido, que não toca em cookies.
+  assert.deepEqual(importsDe("src/lib/supabase/server.ts"), ["@supabase/ssr", "next/headers", "@/lib/auth/sessao-vencida", "@/lib/auth/sessao-do-cookie", "./usuario-por-pedido"]);
+  const porPedido = ler("src/lib/supabase/usuario-por-pedido.ts");
+  assert.doesNotMatch(porPedido, /cookieOptions|domain|httpOnly|^import /im, "o fetch por pedido não traz opções de cookie nem importa nada");
   assert.deepEqual(
     importsDe("src/proxy.ts").filter((m) => /supabase|cookie/i.test(m)),
     ["@supabase/ssr", "@/lib/supabase/cookies-renovados", "@/lib/auth/sessao-do-cookie"],

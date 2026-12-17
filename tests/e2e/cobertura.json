@@ -4462,6 +4462,16 @@
       ],
       "specs": []
     },
+    "src/lib/data/abrir-conversa-actions.ts#dadosAoAbrirConversa": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t209-jornada-dois-lados",
+        "t2440-mensagens-f1-cartoes"
+      ]
+    },
     "src/lib/data/account-delete.ts#confirmarExclusaoConta": {
       "personas": [
         "inquilino",
@@ -4993,6 +5003,13 @@
       ]
     },
     "src/lib/data/avatar-actions.ts#clearMyAvatar": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/avatar-actions.ts#fotosDasConversas": {
       "personas": [
         "inquilino",
         "proprietario"
