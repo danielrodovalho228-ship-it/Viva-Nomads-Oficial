@@ -506,6 +506,18 @@ function passosReais({ env, nav, ler, alvo }) {
 
     async F1() {
       const capturas = [];
+      // Idempotente: com a captura do dono já feita (2 itens ou mais), não regista de novo (numa corrida que retoma, a
+      // abertura já pode ter fechado com o encerramento).
+      const antes = await ler.conferencia(id, "saida");
+      const jaFeitos = antes
+        ? (await ler.itens(antes.id)).filter((i) => i.parte === "proprietario")
+        : [];
+      if (jaFeitos.length >= 2)
+        return {
+          estado: "ok",
+          nota: `a captura do dono já estava feita (${jaFeitos.length} itens, regime ${antes.regime}): nada registado de novo`,
+          capturas,
+        };
       const d = await dono();
       await nav.abrir(d, `${HREF}/conferencia/saida`);
       capturas.push(
@@ -526,25 +538,12 @@ function passosReais({ env, nav, ler, alvo }) {
       capturas.push(
         ...(await nav.capturar(d, "F1", "dono", "roteiro da saida")),
       );
-      // Idempotente: com a captura do dono já feita (2 itens ou mais), só mostra o roteiro; não regista de novo.
-      const antes = await ler.conferencia(id, "saida");
-      const jaFeitos = antes
-        ? (await ler.itens(antes.id)).filter((i) => i.parte === "proprietario")
-        : [];
-      if (jaFeitos.length >= 2)
-        return {
-          estado: "ok",
-          nota: `a captura do dono já estava feita (${jaFeitos.length} itens, regime ${antes.regime}): nada registado de novo`,
-          capturas,
-        };
-      const links = await d
-        .getByTestId("roteiro-comodo")
-        .evaluateAll((as) =>
-          as.map((a) => ({
-            href: a.getAttribute("href"),
-            nome: (a.textContent ?? "").trim(),
-          })),
-        );
+      const links = await d.getByTestId("roteiro-comodo").evaluateAll((as) =>
+        as.map((a) => ({
+          href: a.getAttribute("href"),
+          nome: (a.textContent ?? "").trim(),
+        })),
+      );
       if (links.length < 2)
         return {
           estado: "bloqueado",
@@ -563,13 +562,11 @@ function passosReais({ env, nav, ler, alvo }) {
         await d.getByTestId("comodo-form").waitFor({ timeout: 30_000 });
         await d.getByTestId("comodo-descricao").fill(a.texto);
         await d.getByTestId(`comodo-estado-${a.estado}`).click();
-        await d
-          .getByTestId("comodo-foto")
-          .setInputFiles({
-            name: `saida-${k + 1}.png`,
-            mimeType: "image/png",
-            buffer: pngDeTeste(640, 480, k + 5),
-          });
+        await d.getByTestId("comodo-foto").setInputFiles({
+          name: `saida-${k + 1}.png`,
+          mimeType: "image/png",
+          buffer: pngDeTeste(640, 480, k + 5),
+        });
         capturas.push(
           ...(await nav.capturar(
             d,
@@ -621,6 +618,20 @@ function passosReais({ env, nav, ler, alvo }) {
 
     async F2() {
       const capturas = [];
+      // Idempotente: com o item conferido e o contestado já gravados, não responde de novo.
+      const jaConf = await ler.conferencia(id, "saida");
+      const jaItens = jaConf
+        ? (await ler.itens(jaConf.id)).filter((i) => i.parte === "proprietario")
+        : [];
+      const jaRespostas = (
+        await ler.respostasItens(jaItens.map((i) => i.id))
+      ).map((r) => r.decisao);
+      if (jaRespostas.includes("confere") && jaRespostas.includes("contesta"))
+        return {
+          estado: "ok",
+          nota: `as respostas do morador já estavam gravadas (${jaRespostas.sort().join(", ")}): nada respondido de novo`,
+          capturas,
+        };
       const m = await morador();
       const lista = `${HREF}/conferencia/saida/conferir`;
       await nav.abrir(m, lista);
