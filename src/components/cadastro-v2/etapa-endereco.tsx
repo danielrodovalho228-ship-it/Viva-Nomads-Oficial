@@ -108,9 +108,9 @@ export function VistaPublicaEndereco(p: { bairro: string; cidade: string; uf: st
   const regiao = [p.cidade.trim(), p.uf.trim()].filter(Boolean).join(", ");
   return (
     <section className="mt-6" aria-labelledby="vista-publica-endereco-titulo" data-testid="vista-publica-endereco">
-      <h3 id="vista-publica-endereco-titulo" className="text-sm font-semibold text-ink">
+      <h2 id="vista-publica-endereco-titulo" className="text-sm font-semibold text-ink">
         {ENDERECO.publica.titulo}
-      </h3>
+      </h2>
       {regiao && <p className="mt-1 text-sm text-muted">{regiao}</p>}
       <div className="mt-2 overflow-hidden rounded-lg border border-line">
         <div className="relative flex h-40 items-center justify-center bg-surface-3" aria-hidden>
