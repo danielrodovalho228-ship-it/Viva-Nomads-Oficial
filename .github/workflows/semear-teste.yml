@@ -13,6 +13,9 @@
 # T-DOC (Gerente, 14/12): com documento_pendente_t9, a corrida só deixa UM documento pendente sem imóvel (do
 # paulo.essencial, que tem CPF válido) para os portões do t9-documentos poderem correr (scripts/teste/documento-pendente.mjs)
 # e não semeia nada.
+# Repor o papel (15/12): com repor_papel_proprietario, a corrida só põe a conta de teste do proprietário
+# (TESTES_PROPRIETARIO_EMAIL, a do E2E da prévia) de volta no modo proprietário (scripts/teste/repor-papel-proprietario.mjs):
+# o t2513 do #4813 deixou-a gravada em morador e o Início do dono sumiu de todas as prévias. Não semeia nada.
 name: Semear o ambiente de testes
 
 on:
@@ -24,6 +27,10 @@ on:
         default: false
       documento_pendente_t9:
         description: "T-DOC (Gerente, 14/12): só deixar um documento pendente para os portões do t9-documentos (sem semear)"
+        type: boolean
+        default: false
+      repor_papel_proprietario:
+        description: "15/12: só repor a conta de teste do proprietário no modo proprietário (papel_ativo, preferred_mode), sem semear"
         type: boolean
         default: false
 
@@ -47,13 +54,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_ACCESS_TOKEN: ${{ secrets.TESTE_SUPABASE_ACCESS_TOKEN }}
         run: node scripts/teste/auth-teste.mjs
       - name: A semente
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
@@ -63,7 +70,7 @@ jobs:
           SAIDA_TOTP: ${{ runner.temp }}/totp-equipe.txt
         run: node scripts/teste/semear.mjs
       - name: O segredo do TOTP da equipe (só se foi inscrito agora)
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
         uses: actions/upload-artifact@v4
         with:
           name: totp-equipe
@@ -71,11 +78,11 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
       - name: Instalar o Chromium do Playwright
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
         timeout-minutes: 15
         run: npx playwright install --with-deps chromium
       - name: Assinar a estadia da Z-067 pelo site de testes (a prova no dossiê)
-        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 }}
+        if: ${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario }}
         timeout-minutes: 10
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
@@ -100,3 +107,12 @@ jobs:
           TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
           PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
         run: node scripts/teste/documento-pendente.mjs
+      - name: Repor a conta de teste do proprietário no modo proprietário (só papel_ativo e preferred_mode)
+        if: ${{ inputs.repor_papel_proprietario }}
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+          TESTES_PROPRIETARIO_EMAIL: ${{ secrets.TESTES_PROPRIETARIO_EMAIL }}
+        run: node scripts/teste/repor-papel-proprietario.mjs

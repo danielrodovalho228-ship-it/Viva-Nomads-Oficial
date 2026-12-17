@@ -143,6 +143,8 @@ test("o workflow: o passo corre só quando pedido (aprovar_documento_z066) e, en
     assert.ok(i >= 0, nome);
     // ASSERÇÃO ALTERADA (junção Pista 3 com o T-DOC, 14/12): antes "!inputs.aprovar_documento_z066"; a semente fica de
     // fora também com documento_pendente_t9.
-    assert.match(wf.slice(i, i + 200), /if: \$\{\{ !inputs\.aprovar_documento_z066 && !inputs\.documento_pendente_t9 \}\}/, nome);
+    // ASSERÇÃO ALTERADA (repor o papel do proprietário, 15/12): mais um modo só-à-mão, repor_papel_proprietario; a semente fica de fora também com ele.
+    // A janela passa de 200 para 260 caracteres: o nome do passo do Auth mais o if mais longo não cabiam nos 200.
+    assert.match(wf.slice(i, i + 260), /if: \$\{\{ !inputs\.aprovar_documento_z066 && !inputs\.documento_pendente_t9 && !inputs\.repor_papel_proprietario \}\}/, nome);
   }
 });
