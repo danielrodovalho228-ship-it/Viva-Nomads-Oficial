@@ -2779,3 +2779,15 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Escopados: 61/61. Mutantes Q1 a Q5, Q7 e Q8 mortos; Q6 é equivalente.
 - Nota: com mais do que uma conferência de saída por contrato, fica a última lida.
 - NÃO PROVADO: o ecrã na bancada demo (a prova visual é a t2508 do lab); as leituras contra a base de produção.
+
+## #4839 — confirmação da junção na cabeça `b06ce4abe` — PRONTO
+
+- Veredito no PR: comentário 7795795113, para a Code 4 (pedido 7795562186).
+- Junção conferida: o merge de `9d6a91956` com a main `fa0c62920` (já com o #4828). O diff nos 12 ficheiros do PR é vazio, e o `--remerge-diff` também.
+- Escopados: 180/180. Mutantes de controlo P1 e Q2 mortos.
+- CI ao vivo verde:
+  - verify: 14085 pass / 0 fail;
+  - lab-crítico: 68 passed (t2531 6/6, com o DA-1 a 390 e a 1280);
+  - E2E da prévia: 38 passed, 0 flaky.
+- A DA-2 continua com o coordenador.
+- NÃO PROVADO: a t2508 neste lab (verde no #4828; o diff dos dias é vazio).
