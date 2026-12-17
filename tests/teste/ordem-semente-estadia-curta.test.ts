@@ -67,7 +67,7 @@ test("L1 as linhas: o nascimento da estadia pelas regras da casa, com a marca, e
   assert.equal(l.contrato.garantia, "caucao");
   assert.equal(l.contrato.prazo_total_dias, 31);
   assert.equal(l.contrato.tenant_id, "m-1");
-  assert.equal(l.contrato.lead_id, undefined, "sem lead (a semente não inventa candidatura)");
+  assert.ok(!("lead_id" in l.contrato), "sem lead (a semente não inventa candidatura)");
   // As assinaturas: antes do início, como num contrato assinado a tempo.
   assert.ok(l.contrato.assinado_inquilino_em < "2026-11-17" && l.contrato.assinado_proprietario_em < "2026-11-17");
   // O bloco e a caução pela regra da casa (blocosEmDias: 50% do valor, até 3 aluguéis).
