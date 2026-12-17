@@ -18,7 +18,7 @@ import {
   reputacaoDoModo,
   type FatosDaReputacao,
 } from "./reputacao-do-modo.ts";
-import { ARRANQUE_A_FRIO, linhaResumoCandidatura, numerosDoCartao, numerosVisiveis, somarEstadias, textoNota, type NumerosDeConfianca } from "./numeros-de-confianca.ts";
+import { ARRANQUE_A_FRIO, linhaResumoCandidatura, numerosDoPapel, numerosVisiveis, somarEstadias, textoNota, type NumerosDeConfianca } from "./numeros-de-confianca.ts";
 import { seletorDeModo, menuUnico, type ContaDoMenu } from "../menu-unico/menu-unico.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -59,7 +59,8 @@ test("E1487-T2. a reputação segue o modo ativo, com os números e os textos da
     { id: "meses", texto: "3 meses morados pela Viva", detalhe: "95 dias em 2 estadias" },
     { id: "avaliacoes", texto: textoNota({ media: 4.8, n: 2 }) },
   ]);
-  assert.equal(m.arranque, false);
+  // Asserção alterada (a regra dos três papéis — decisão do coordenador, 16/12): o arranque é a frase do papel, ou null.
+  assert.equal(m.arranque, null);
   const p = reputacaoDoModo("proprietario", COM_ESTADIAS);
   assert.deepEqual(p.numeros.map((x) => x.id), ["estadias", "meses", "avaliacoes", "imoveis"]);
   assert.equal(p.numeros[2].texto, textoNota({ media: 4.6, n: 4 }), "as avaliações recebidas COMO proprietário");
@@ -69,24 +70,31 @@ test("E1487-T2. a reputação segue o modo ativo, com os números e os textos da
     "os textos do dono são os da fonte",
   );
   // Leitura que falhou (null) e sem nota: nada aparece (nem o arranque a frio).
-  assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { numeros: null, avaliacoes: null } }), { modo: "morador", etiqueta: "Perfil · Morador", numeros: [], arranque: false });
+  // Asserção alterada (a regra dos três papéis — decisão do coordenador, 16/12): "arranque: false" passa a "arranque: null"; e o avaliador
+  // passou a ter números (numerosDoPapel): sem a leitura dele (aqui, ausente), nada — os números dele são da trava
+  // src/lib/perfil/numeros-do-avaliador.test.ts.
+  assert.deepEqual(reputacaoDoModo("morador", { ...COM_ESTADIAS, morador: { numeros: null, avaliacoes: null } }), { modo: "morador", etiqueta: "Perfil · Morador", numeros: [], arranque: null });
   assert.deepEqual(reputacaoDoModo("proprietario", { ...COM_ESTADIAS, proprietario: null }).numeros, [], "sem papel de dono, nada");
-  assert.deepEqual(reputacaoDoModo("parceiro", COM_ESTADIAS), { modo: "parceiro", etiqueta: "Perfil · Avaliador", numeros: [], arranque: false }, "o avaliador não tem números");
+  assert.deepEqual(reputacaoDoModo("parceiro", COM_ESTADIAS), { modo: "parceiro", etiqueta: "Perfil · Avaliador", numeros: [], arranque: null }, "sem a leitura do avaliador, nada");
 });
 
 test("DP-1 trava A. o arranque a frio: só a frase fechada, nenhum número, nunca 'Ainda sem avaliações'", () => {
   for (const modo of ["morador", "proprietario"] as const) {
     const r = reputacaoDoModo(modo, SEM_NADA);
     assert.deepEqual(r.numeros, [], `${modo}: nenhum número, nem zero`);
-    assert.equal(r.arranque, true, `${modo}: a frase do arranque a frio`);
+    // Asserção alterada (a regra dos três papéis — decisão do coordenador, 16/12): o arranque é a própria frase do papel.
+    assert.equal(r.arranque, ARRANQUE_A_FRIO, `${modo}: a frase do arranque a frio`);
   }
   assert.equal(ARRANQUE_A_FRIO, "Ainda não há estadias concluídas na Viva. Quando você concluir a primeira, seus números aparecem aqui.");
   // Com avaliações e sem estadias concluídas: a linha das avaliações com os números (ponto 5).
   const soNota: FatosDaReputacao = { morador: { numeros: n(0, 0), avaliacoes: { media: 4.5, n: 2 } }, proprietario: null };
-  assert.deepEqual(reputacaoDoModo("morador", soNota), { modo: "morador", etiqueta: "Perfil · Morador", numeros: [{ id: "avaliacoes", texto: textoNota({ media: 4.5, n: 2 }) }], arranque: false });
-  assert.deepEqual(numerosDoCartao({ numeros: null, papel: "morador", reputacao: { media: 5, n: 1 } }).numeros.map((x) => x.chave), ["avaliacoes"]);
+  // Asserção alterada (a regra dos três papéis — decisão do coordenador, 16/12): numerosDoCartao deu lugar a numerosDoPapel (que nunca
+  // devolve lista vazia), e o cartão mostra a frase do papel que a fonte devolve ({r.arranque}).
+  assert.deepEqual(reputacaoDoModo("morador", soNota), { modo: "morador", etiqueta: "Perfil · Morador", numeros: [{ id: "avaliacoes", texto: textoNota({ media: 4.5, n: 2 }) }], arranque: null });
+  const soNotaSemLeitura = numerosDoPapel({ numeros: null, papel: "morador", reputacao: { media: 5, n: 1 } });
+  assert.deepEqual(soNotaSemLeitura.estado === "numeros" ? soNotaSemLeitura.numeros.map((x) => x.chave) : soNotaSemLeitura, ["avaliacoes"]);
   const c = fonte("src/components/account/reputacao-do-modo.tsx");
-  assert.match(c, /if \(r\.arranque\)[\s\S]*\{ARRANQUE_A_FRIO\}/, "o cartão mostra a frase da fonte");
+  assert.match(c, /if \(r\.arranque\)[\s\S]*\{r\.arranque\}/, "o cartão mostra a frase da fonte");
   for (const rel of ["src/components/account/reputacao-do-modo.tsx", "src/components/account/seu-perfil-publico.tsx", "src/lib/perfil/reputacao-do-modo.ts"]) {
     assert.doesNotMatch(fonte(rel), /Ainda sem avaliações/, `${rel}: sem "Ainda sem avaliações" (a frase fechada é o estado vazio)`);
   }
@@ -169,7 +177,8 @@ test("FU-1/FU-2 trava 4. não existe no #4813 nenhuma soma de dias nem texto dos
   const srv = fonte("src/lib/data/reputacao-do-modo-actions.ts");
   assert.match(srv, /numerosDeConfianca\(admin, \[uid\], "morador"\)/, "o morador lê a fonte única");
   assert.match(srv, /numerosDeConfianca\(admin, \[uid\], "proprietario"\)/, "o dono lê a fonte única");
-  assert.match(fonte("src/lib/perfil/reputacao-do-modo.ts"), /numerosDoCartao\(\{ numeros: papel\.numeros, papel: modo, reputacao: papel\.avaliacoes,/, "o modo usa as peças e os textos da fonte");
+  // Asserção alterada (a regra dos três papéis — decisão do coordenador, 16/12): numerosDoCartao → numerosDoPapel.
+  assert.match(fonte("src/lib/perfil/reputacao-do-modo.ts"), /numerosDoPapel\(\{ numeros: papel\.numeros, papel: modo, reputacao: papel\.avaliacoes,/, "o modo usa as peças e os textos da fonte");
   assert.doesNotMatch(fonte("src/components/account/reputacao-do-modo.tsx"), /textoNota|Star/, "a nota vem já como texto da fonte, na lista");
 });
 

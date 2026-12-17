@@ -23,7 +23,7 @@
   ficheiro não tem regra própria dos dias nem texto nenhum dos números: só escolhe o papel do modo ativo.
   As frases deste ficheiro são só as do modo (a etiqueta e as notas do ponto de atenção).
 */
-import { numerosDoCartao, type NumerosDeConfianca } from "./numeros-de-confianca.ts";
+import { numerosDoPapel, type NumeroVisivel, type NumerosDeConfianca, type NumerosDoAvaliador, type NumerosDoPapel } from "./numeros-de-confianca.ts";
 
 export type ModoDaReputacao = "morador" | "proprietario" | "parceiro";
 
@@ -54,11 +54,16 @@ export interface FatosDaReputacao {
   morador: FatosDoPapel;
   /** null: a conta não tem papel de proprietário. */
   proprietario: FatosDoPapel | null;
+  /**
+   * Os números do avaliador (decisão do coordenador, 16/12), de numerosDoAvaliador (lib/data/confianca-do-perfil.ts).
+   * null/ausente = a leitura falhou: nada aparece.
+   */
+  avaliador?: NumerosDoAvaliador | null;
 }
 
 export interface NumeroDaReputacao {
-  id: "estadias" | "meses" | "avaliacoes" | "imoveis";
-  /** O texto da fonte única (numerosDoCartao / numerosVisiveis). */
+  id: NumeroVisivel["chave"];
+  /** O texto da fonte única (numerosDoPapel). */
   texto: string;
   /** Ao toque, o da fonte única: "{d} dias em {e} estadias", nas estadias e nos meses (Dúvida 12). */
   detalhe?: string;
@@ -69,22 +74,32 @@ export interface ReputacaoDoModo {
   etiqueta: string;
   /** A lista única do cartão "Seu perfil público" (DP-1, opção A): os números do papel do modo ativo. */
   numeros: NumeroDaReputacao[];
-  /** Sem estadias concluídas e sem avaliações neste papel: só a frase fechada do arranque a frio (ARRANQUE_A_FRIO). */
-  arranque: boolean;
+  /**
+   * Nada para contar neste papel: a frase fechada do arranque a frio DESTE papel (ARRANQUE_A_FRIO_DO_PAPEL, de
+   * numerosDoPapel); com números, ou com a leitura falhada, null.
+   */
+  arranque: string | null;
 }
 
 /**
  * A reputação do modo ativo, da fonte única (DP-1, opção A — decisão do coordenador, 16/12): o cartão "Seu perfil
- * público" mostra UMA lista, a do papel do modo ativo (numerosDoCartao de numeros-de-confianca.ts, com os seus textos,
- * a regra EX-4, o singular, as avaliações recebidas nesse papel e o arranque a frio). O avaliador não tem números.
+ * público" mostra UMA lista, a do papel do modo ativo (numerosDoPapel de numeros-de-confianca.ts, com os seus textos,
+ * a regra EX-4, o singular, as avaliações recebidas nesse papel e o arranque a frio). O modo Avaliador mostra os números
+ * do avaliador (decisão do coordenador, 16/12), da mesma função.
  */
 export function reputacaoDoModo(modo: ModoDaReputacao, f: FatosDaReputacao): ReputacaoDoModo {
   const base = { modo, etiqueta: ETIQUETA_DO_MODO[modo] };
-  const papel = modo === "morador" ? f.morador : modo === "proprietario" ? f.proprietario : null;
-  if (!papel || modo === "parceiro") return { ...base, numeros: [], arranque: false };
-  const cartao = numerosDoCartao({ numeros: papel.numeros, papel: modo, reputacao: papel.avaliacoes, imoveisAtivos: modo === "proprietario" ? papel.imoveisAtivos : null });
-  const numeros: NumeroDaReputacao[] = cartao.numeros.map((n) => ({ id: n.chave, texto: n.texto, ...(n.detalhe ? { detalhe: n.detalhe } : {}) }));
-  return { ...base, numeros, arranque: cartao.arranque };
+  let r: NumerosDoPapel;
+  if (modo === "parceiro") r = numerosDoPapel({ papel: "avaliador", avaliador: f.avaliador });
+  else {
+    const papel = modo === "morador" ? f.morador : f.proprietario;
+    if (!papel) return { ...base, numeros: [], arranque: null };
+    r = numerosDoPapel({ numeros: papel.numeros, papel: modo, reputacao: papel.avaliacoes, imoveisAtivos: modo === "proprietario" ? papel.imoveisAtivos : null });
+  }
+  if (r.estado === "arranque") return { ...base, numeros: [], arranque: r.frase };
+  if (r.estado === "sem-leitura") return { ...base, numeros: [], arranque: null };
+  const numeros: NumeroDaReputacao[] = r.numeros.map((n) => ({ id: n.chave, texto: n.texto, ...(n.detalhe ? { detalhe: n.detalhe } : {}) }));
+  return { ...base, numeros, arranque: null };
 }
 
 // ── O ponto de atenção (o seletor do menu) ──────────────────────────────────────────────────────────────────────

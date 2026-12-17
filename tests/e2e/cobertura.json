@@ -1377,7 +1377,9 @@
         "t1442-varredura-bloco509",
         "t1443-varredura-bloco510",
         "t2505-e1496-icones-de-estado",
-        "t2506-e1498-e1499-numeros-e-selos"
+        "t2506-e1498-e1499-numeros-e-selos",
+        "t2508-e1498-dias-morados-e-singular",
+        "t2531-numeros-do-avaliador"
       ]
     },
     "/dashboard/conta/avaliacoes": {
@@ -2158,7 +2160,8 @@
         "t1425-varredura-bloco499",
         "t1448-varredura-bloco514",
         "t1450-varredura-bloco516",
-        "t2506-e1498-e1499-numeros-e-selos"
+        "t2506-e1498-e1499-numeros-e-selos",
+        "t2508-e1498-dias-morados-e-singular"
       ]
     },
     "/dashboard/leads/[id]": {

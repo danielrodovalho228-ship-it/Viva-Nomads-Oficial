@@ -29,6 +29,11 @@ export function ComposicaoCustos({ property, resposta, className = "" }: { prope
           <dt className="text-muted">{c.rotuloPeriodo}</dt>
           <dd className="font-medium tabular-nums text-ink">{c.totalPeriodo}</dd>
         </div>
+        {/* A20: logo por baixo, o total da estadia com as limpezas (todos os custos obrigatórios). */}
+        <div className="flex items-baseline justify-between gap-3 py-1" data-testid="composicao-total-estadia">
+          <dt className="font-semibold text-ink">{c.rotuloTotalEstadia}</dt>
+          <dd className="font-semibold tabular-nums text-ink">{c.totalEstadia}</dd>
+        </div>
         {c.contasAParte && (
           <p className="py-1 text-xs text-muted" data-testid="composicao-contas">
             {c.contasAParte}

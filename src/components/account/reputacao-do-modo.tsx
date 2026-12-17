@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useBarraDoPapel } from "@/components/layout/use-barra-do-papel";
 import { minhaReputacaoPorModo } from "@/lib/data/reputacao-do-modo-actions";
 import { ETIQUETA_DO_MODO, reputacaoDoModo, type FatosDaReputacao, type ModoDaReputacao } from "@/lib/perfil/reputacao-do-modo";
-import { ARRANQUE_A_FRIO } from "@/lib/perfil/numeros-de-confianca";
 import { ComExplicacao } from "@/components/confianca/com-explicacao";
 
 /*
@@ -46,7 +45,8 @@ function useFatosDaReputacao(): FatosDaReputacao | null | undefined {
  * A lista única de números do cartão "Seu perfil público" (DP-1, opção A — decisão do coordenador, 16/12): a do papel
  * do MODO ATIVO (o mesmo do seletor do menu). A troca de modo muda estes números na hora, sem recarregar: o modo vem de
  * useModoDoPerfil (o papel da barra) e os fatos dos dois papéis já estão lidos. Textos, soma e regras: só os da fonte
- * única (numeros-de-confianca.ts; FU-1/FU-2). Sem estadias e sem avaliações, só a frase fechada do arranque a frio.
+ * única (numeros-de-confianca.ts; FU-1/FU-2). Sem nada para contar, só a frase fechada do arranque a frio DO PAPEL
+ * (a do avaliador no modo Avaliador; decisão do coordenador, 16/12).
  * Enquanto lê, ou se a leitura falhar, nada aparece (nunca um zero).
  */
 export function NumerosDoModo() {
@@ -69,7 +69,7 @@ export function NumerosDoModo() {
   if (r.arranque)
     return (
       <p className="mt-4 text-sm text-muted" data-testid="perfil-numeros-arranque" data-modo={modo}>
-        {ARRANQUE_A_FRIO}
+        {r.arranque}
       </p>
     );
   return null;
