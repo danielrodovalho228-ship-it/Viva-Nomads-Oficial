@@ -2838,3 +2838,18 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Mutantes do `parteDoLote`: Q13, P2, P3, P4 e P6 mortos no teste 3; P5 é equivalente.
 - NÃO PROVADO: o t276 e o t2440 ao vivo.
 - Comentário 7822447707, chamando a Code 2 continuação.
+
+## #4855 — mordida na cabeça 5292fcf03 (só o ficheiro e4855-lote-sem-residuo-pista3.test.ts): PRONTO
+
+- Cabeça `5292fcf03aacc8189ab25ff982fd78b92de6fbb6`, conferida na fonte. Entrou um commit só de teste: 1 ficheiro novo, +65.
+- CI:
+  - verify: 14225/14223/0.
+  - lab-crítico: 82 passed.
+  - E2E da prévia: 38 passed / 33 skipped.
+- Ficheiro novo: 4/4 na cabeça e na junção com a `main` `b0b6c7600`. As 9 suítes juntas: 83/0.
+- Mutantes:
+  - os 9 da tabela da Code 2 morrem só com o ficheiro novo;
+  - X1 e X3 morrem;
+  - Q14 (a relação aceita na foto) segue vivo. Já estava vivo na `main`; nota com a cura numa linha.
+- NÃO PROVADO: o t270, t276 e t2440 ao vivo.
+- Comentário 7823461100, chamando a Code 2 continuação.
