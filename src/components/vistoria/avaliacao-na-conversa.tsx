@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { concordarVisita, recusarDataDaVisita } from "@/lib/vistoria/actions";
 import { ROTULO_NAO_CONCORDO, TEXTO_RECUSA_PARA_O_MORADOR } from "@/lib/vistoria/concordancia";
+import { leSozinho, valorDoCartao, type Inicial, type Parte } from "@/lib/mensagens/lote-da-conversa";
 import { avaliacaoNaConversa, type AvaliacaoNaConversa } from "@/lib/vistoria/conversa-actions";
 import { ETIQUETA_BRASILIA } from "@/lib/datas-brasilia";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
@@ -13,23 +14,36 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
  * vê). "Prefiro outro horário" escreve o pedido na caixa de mensagem da própria conversa: a data nova é combinada ali.
  * A caixa fica sempre montada e só troca o conteúdo ao mudar de conversa (mesma lição do cartão de visita, t270).
  */
-export function AvaliacaoNaConversaCartao({ propertyId, onPreferirOutro }: { propertyId: string; onPreferirOutro: () => void }) {
-  const [carregada, setCarregada] = useState<{ chave: string; a: AvaliacaoNaConversa | null } | null>(null);
+export function AvaliacaoNaConversaCartao({
+  propertyId,
+  inicial,
+  onPreferirOutro,
+}: {
+  propertyId: string;
+  /** §28: a parte do lote da conversa (lib/mensagens/lote-da-conversa.ts). Sem lote (undefined), lê sozinho. */
+  inicial?: Inicial<AvaliacaoNaConversa | null>;
+  onPreferirOutro: () => void;
+}) {
+  const [carregada, setCarregada] = useState<Parte<AvaliacaoNaConversa | null> | null>(null);
   const [versao, setVersao] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const sozinho = leSozinho(inicial, versao);
   useEffect(() => {
+    // §28: a 1ª leitura vem no lote da conversa; o cartão só lê sozinho na releitura (depois de uma ação nele).
+    if (!leSozinho(inicial, versao)) return;
     let vivo = true;
     avaliacaoNaConversa(propertyId)
       .then((a) => {
-        if (vivo) setCarregada({ chave: propertyId, a });
+        if (vivo) setCarregada({ chave: propertyId, valor: a });
       })
       .catch(() => {});
     return () => {
       vivo = false;
     };
-  }, [propertyId, versao]);
-  const a = carregada?.chave === propertyId ? carregada.a : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [propertyId, versao, sozinho]);
+  const a = valorDoCartao(carregada, inicial, propertyId);
   return (
     <div data-conversa-avaliacao-caixa={propertyId} hidden={!a}>
       {a && (

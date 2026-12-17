@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { cartoesDaConversa } from "@/lib/data/cartoes-conversa-actions";
+import { leSozinho, valorDoCartao, type Inicial, type Parte } from "@/lib/mensagens/lote-da-conversa";
 import { dadosDaConversaAtual, type CartaoProposta, type DadosDosCartoes, type FichaDaConversa, type PedidoFixo } from "@/lib/mensagens/cartoes-conversa";
 
 export const TEXTO_FICHA_SO_CARTOES = "Só entra aqui o que passou pelos cartões da conversa. O que foi só escrito continua na conversa.";
@@ -30,24 +31,32 @@ export function useCartoesDaConversa(
   propertyId: string | undefined,
   outroId: string | undefined,
   ligado: boolean,
+  /** §28: a parte do lote da conversa (lib/mensagens/lote-da-conversa.ts). Sem lote (undefined), lê sozinho. */
+  inicial?: Inicial<DadosDosCartoes | null>,
 ): readonly [DadosDosCartoes | null, () => void] {
   const chave = ligado && propertyId && outroId ? `${propertyId}:${outroId}` : null;
-  const [carregado, setCarregado] = useState<{ chave: string; dados: DadosDosCartoes | null } | null>(null);
+  const [lido, setLido] = useState<Parte<DadosDosCartoes | null> | null>(null);
   // Reler depois de uma ação na conversa (retirar a contraproposta): a mesma leitura, outra vez.
   const [leitura, setLeitura] = useState(0);
   const recarregar = useCallback(() => setLeitura((n) => n + 1), []);
+  const sozinho = leSozinho(inicial, leitura);
   useEffect(() => {
     if (!chave || !propertyId || !outroId) return;
+    // §28: a 1ª leitura vem no lote da conversa; o hook só lê sozinho na releitura (ou sem lote).
+    if (!leSozinho(inicial, leitura)) return;
     let vivo = true;
     cartoesDaConversa(propertyId, outroId)
       .then((dados) => {
-        if (vivo) setCarregado({ chave, dados });
+        if (vivo) setLido({ chave, valor: dados });
       })
       .catch(() => {});
     return () => {
       vivo = false;
     };
-  }, [chave, propertyId, outroId, leitura]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, propertyId, outroId, leitura, sozinho]);
+  // O que vale para ESTA conversa: o relido, senão a parte do lote (nunca o de outra conversa).
+  const carregado = chave ? { chave, dados: valorDoCartao(lido, inicial, chave) } : null;
   return [dadosDaConversaAtual(carregado, chave), recarregar] as const;
 }
 
