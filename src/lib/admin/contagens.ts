@@ -3,6 +3,7 @@
   chamam a MESMA (src/lib/data/admin-contagens.ts). A regra das contas de teste é uma só (profiles.is_teste, 0181) e o
   número aparece como "N reais · M de teste" onde as duas coisas existem. Sem denominador, a razão é "—".
 */
+import { plural } from "../plural.ts";
 import { PAPEIS_USUARIOS } from "./usuarios-lista.ts";
 
 export interface Contagem {
@@ -62,7 +63,7 @@ export function primeirosSemDuplicata<T>(itens: readonly T[], chave: (x: T) => s
 /** Base escrita de uma etapa do funil: "3 de 10." — sem base (total 0) é "Base: —." em vez de "8 de 0.". */
 export function baseDoFunil(tipo: "percentual" | "horas", base: { de: number; total: number }): string {
   if (base.total <= 0) return "Base: —.";
-  return tipo === "percentual" ? `${base.de} de ${base.total}.` : `${base.total} tempo(s).`;
+  return tipo === "percentual" ? `${base.de} de ${base.total}.` : `${base.total} ${plural(base.total, "tempo", "tempos")}.`;
 }
 
 /**

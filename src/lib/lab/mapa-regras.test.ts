@@ -10,12 +10,12 @@ test("mapa limpo: todos com chave e nenhum carimbado", () => {
 
 test("tile sem ?key= é apontado", () => {
   const sem = { url: "https://a.basemaps.cartocdn.com/rastertiles/voyager/10/1/2.png", bytes: 9000 };
-  assert.deepEqual(problemasDoMapaAnonimo([ok, sem]), ["1 tile(s) sem ?key="]);
+  assert.deepEqual(problemasDoMapaAnonimo([ok, sem]), ["1 tile sem ?key="]); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
 });
 
 test("tile de 2049 bytes (carimbado) é apontado mesmo com chave", () => {
   const carimbado = { ...ok, bytes: TAMANHO_TILE_CARIMBADO };
-  assert.deepEqual(problemasDoMapaAnonimo([ok, carimbado]), ["1 tile(s) carimbado(s) de 2049 bytes"]);
+  assert.deepEqual(problemasDoMapaAnonimo([ok, carimbado]), ["1 tile carimbado de 2049 bytes"]); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
 });
 
 test("zero tiles da CARTO é falha; outros domínios não contam", () => {

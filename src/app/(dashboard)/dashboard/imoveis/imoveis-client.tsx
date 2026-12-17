@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { ConfirmarExcluirRascunho } from "@/components/anuncio/confirmar-excluir-rascunho";
 import { imovelPublicado } from "@/lib/anuncio/publicados";
 import { gruposRascunhosDuplicados, idsRascunhosDuplicados } from "@/lib/anuncio/rascunhos-duplicados";
@@ -365,7 +366,7 @@ export function MyPropertiesClient({
                     )}
                     {stats && (
                       <span className="text-xs">
-                        {stats.leads} interessado(s) · {stats.views} visualizações
+                        {stats.leads} {plural(stats.leads, "interessado", "interessados")} · {stats.views} visualizações
                       </span>
                     )}
                   </div>

@@ -13,6 +13,7 @@
   apagar_conta de uma conta já apagada devolve a lista dos arquivos pendentes. Os textos novos são PROPOSTA DE TEXTO.
 */
 
+import { plural } from "../plural.ts";
 import { TAMANHO_CODIGO } from "../seguranca/codigo-acesso.ts";
 import { motivoValido, type CodigoMotivo } from "./motivo-apagar.ts";
 
@@ -152,14 +153,14 @@ export async function removerPendentes(a: ArmazenamentoDaConta, r: Pendentes, di
     const erro = await a.remover(bucket, caminhos).catch((e: unknown) => String((e as Error)?.message ?? e));
     if (erro) {
       ficam.arquivos.push(...caminhos.map((path) => ({ bucket, path })));
-      diagnostico(`[E1349] apagar a conta: ${caminhos.length} arquivo(s) do bucket ${bucket} não saíram (${erro}); ficam na lista para a repetição`);
+      diagnostico(`[E1349] apagar a conta: ${caminhos.length} ${plural(caminhos.length, "arquivo", "arquivos")} do bucket ${bucket} não saíram (${erro}); ficam na lista para a repetição`);
     }
   }
   if (r.fotos.length) {
     const erro = await a.removerFotos(r.fotos).catch((e: unknown) => String((e as Error)?.message ?? e));
     if (erro) {
       ficam.fotos.push(...r.fotos);
-      diagnostico(`[E1349] apagar a conta: ${r.fotos.length} foto(s) de anúncio não saíram (${erro}); ficam na lista para a repetição`);
+      diagnostico(`[E1349] apagar a conta: ${r.fotos.length} ${plural(r.fotos.length, "foto de anúncio não saiu", "fotos de anúncio não saíram")} (${erro}); ficam na lista para a repetição`);
     }
   }
   return ficam;

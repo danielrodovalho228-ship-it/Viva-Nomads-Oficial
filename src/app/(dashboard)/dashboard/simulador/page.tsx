@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { TrendingUp, Home, Download, Info, Scale } from "lucide-react";
@@ -353,7 +354,7 @@ export default function SimuladorPage() {
                 <ResultCard
                   label={`Taxa de serviço (${taxaTexto})`}
                   value={`− ${formatBRL(res.comissaoAnual)}`}
-                  hint={calc.contratosPorAno !== null ? `${numBR(calc.contratosPorAno, 1)} contrato(s)/ano` : undefined}
+                  hint={calc.contratosPorAno !== null ? `${numBR(calc.contratosPorAno, 1)} ${plural(Math.round(calc.contratosPorAno * 10) / 10, "contrato", "contratos")}/ano` : undefined}
                 />
                 <ResultCard
                   label="Reposição e desgaste da mobília / ano"

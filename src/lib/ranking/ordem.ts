@@ -8,6 +8,7 @@
     4) desempate estável pelo id.
   Destaque é MERECIDO: nenhum campo de pagamento, plano ou assinatura entra aqui (teste de guarda).
 */
+import { plural } from "../plural.ts";
 import { faixaMinutos } from "../rotas/tempo.ts";
 import { seloPeloConforto } from "../conforto/regras.ts";
 import { seloPelaManutencao } from "../manutencao-solucao.ts";
@@ -148,7 +149,7 @@ export function notaQualidade(s: SinaisAnuncio, agora: Date): NotaQualidade {
     (PRIOR_AVALIACAO.peso + s.avaliacoesQtd);
   add("avaliacoes", s.avaliacoesQtd ? `Avaliações ${bayes.toFixed(1)} (${s.avaliacoesQtd})` : "Sem avaliações ainda (neutro)", (PESOS.avaliacoes * Math.max(0, bayes - 3)) / 2);
   if (s.cancelamentosDono12m === 0) add("cancelamento", "Sem cancelamentos pelo proprietário", PESOS.semCancelamento);
-  else add("cancelamento", `${s.cancelamentosDono12m} cancelamento(s) pelo proprietário em 12 meses`, -5 * s.cancelamentosDono12m);
+  else add("cancelamento", `${s.cancelamentosDono12m} ${plural(s.cancelamentosDono12m, "cancelamento", "cancelamentos")} pelo proprietário em 12 meses`, -5 * s.cancelamentosDono12m);
 
   // Preço (até 10)
   add("preco_justo", s.precoJusto ? "Preço justo" : "Sem selo de preço justo", s.precoJusto ? PESOS.precoJusto : 0);
@@ -163,7 +164,7 @@ export function notaQualidade(s: SinaisAnuncio, agora: Date): NotaQualidade {
     add("conforto_procedentes", `${s.confortoProcedentes12m} pendências do padrão mínimo procedentes em 12 meses`, PESOS.perdaConforto);
   // Sinal do painel de qualidade (quebrador 4): aparece nos motivos, sem pontos — quem pesa é a decisão "procedente".
   if ((s.confortoPendenciasAbertas ?? 0) > 0)
-    add("imovel_diferente_do_anuncio", `Imóvel diferente do anúncio: ${s.confortoPendenciasAbertas} pendência(s) do padrão mínimo em aberto`, 0);
+    add("imovel_diferente_do_anuncio", `Imóvel diferente do anúncio: ${s.confortoPendenciasAbertas} ${plural(s.confortoPendenciasAbertas ?? 0, "pendência", "pendências")} do padrão mínimo em aberto`, 0);
   if (seloPelaManutencao(s.manutencaoFora90d ?? 0) === "perde")
     add("manutencao_fora_prazo", `${s.manutencaoFora90d} soluções de manutenção fora do prazo em 90 dias`, PESOS.perdaManutencao);
 

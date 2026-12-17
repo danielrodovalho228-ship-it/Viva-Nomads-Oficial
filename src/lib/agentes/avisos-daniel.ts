@@ -4,6 +4,7 @@
   (ver avisos-daniel-servidor.ts), por isso tudo aqui é testável sem rede.
   Roda: node --test src/lib/agentes/avisos-daniel.test.ts
 */
+import { plural } from "../plural.ts";
 import crypto from "node:crypto";
 import { escaparHtml } from "../escapar-html.ts";
 import { textoEmail, textoPlano } from "../notifications/texto-seguro.ts";
@@ -126,7 +127,7 @@ function mensagemResumo(lista: Aviso[], para: string, d: Deps): Mensagem {
     `<p>Avisos que passaram do limite de ${LIMITE_EMAILS_DIA} e-mails de hoje:</p><ul>` +
     lista.map((a) => `<li>${escaparHtml(a.prioridade)} — ${textoEmail(a.assunto, 160)}</li>`).join("") +
     `</ul><p><a href="${escaparHtml(`${d.siteUrl}/admin/agentes`)}">Abrir a Central</a></p>`;
-  return { from: REMETENTE_MOACIR, replyTo: RESPONDER_PARA, to: para, subject: `[Viva Nomads] Resumo do dia — ${lista.length} aviso(s)`, html, text };
+  return { from: REMETENTE_MOACIR, replyTo: RESPONDER_PARA, to: para, subject: `[Viva Nomads] Resumo do dia — ${lista.length} ${plural(lista.length, "aviso", "avisos")}`, html, text };
 }
 
 /** Uma passada do cron: manda o que cabe no limite e, às 19h+, o resumo do que sobrou. */

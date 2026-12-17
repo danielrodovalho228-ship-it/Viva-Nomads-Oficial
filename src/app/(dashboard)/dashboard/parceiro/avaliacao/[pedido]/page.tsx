@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural";
 import { notFound, redirect } from "next/navigation";
 import { Check, Minus } from "lucide-react";
 import { SeletorArquivo } from "@/components/ui/seletor-arquivo";
@@ -241,7 +242,7 @@ export default async function ChecklistAvaliacaoPage({ params }: { params: Promi
                       <li key={chave}>
                         {itemChecklist(chave)?.rotulo ?? chave}
                         {observacoes.get(chave) ? <span className="text-muted"> · {observacoes.get(chave)}</span> : null}
-                        <span className="text-muted"> · {fotosLista.filter((f) => f.item_chave === chave).length} foto(s)</span>
+                        <span className="text-muted"> · {((n) => `${n} ${plural(n, "foto", "fotos")}`)(fotosLista.filter((f) => f.item_chave === chave).length)}</span>
                       </li>
                     ))}
                   </ul>
@@ -343,7 +344,7 @@ export default async function ChecklistAvaliacaoPage({ params }: { params: Promi
 
           <Panel id="enviar-foto" title="Fotos dos cômodos" className="mb-6 scroll-mt-16" data-testid="avaliacao-fotos">
             <p className="text-sm text-muted">Uma foto por cômodo. A foto de item não conforme sai no próprio item, acima. Sem pessoas e sem pertences; a localização da foto é apagada no envio.</p>
-            <p className="mt-1 text-xs text-muted" data-testid="avaliacao-fotos-contagem">{fotosLista.length} foto(s) enviada(s).</p>
+            <p className="mt-1 text-xs text-muted" data-testid="avaliacao-fotos-contagem">{fotosLista.length} {plural(fotosLista.length, "foto enviada", "fotos enviadas")}.</p>
             <FormAcao acao={enviarFotoAvaliacao} className="mt-3 grid gap-2" testid="avaliacao-foto-form">
               <input type="hidden" name="pedidoId" value={p.id} />
               <label className="text-sm">Cômodo<input name="comodo" placeholder="Ex.: quarto principal" required className={campo} /></label>
@@ -374,7 +375,7 @@ export default async function ChecklistAvaliacaoPage({ params }: { params: Promi
                 if (!i) return null;
                 return (
                   <label key={chave} className="text-sm">
-                    {i.rotulo} ({laudo.ressalvas.find((r) => r.chave === chave)?.reverificacao === "visita" ? "nova visita" : "foto"}; {fotosLista.filter((f) => f.item_chave === chave).length} foto(s))
+                    {i.rotulo} ({laudo.ressalvas.find((r) => r.chave === chave)?.reverificacao === "visita" ? "nova visita" : "foto"}; {((n) => `${n} ${plural(n, "foto", "fotos")}`)(fotosLista.filter((f) => f.item_chave === chave).length)})
                     <select name={`item_${chave}`} className={campo} defaultValue="" required data-testid={`correcao-${chave}`}>
                       <option value="" disabled>Escolha</option>
                       {valoresDoItem(i).map((v) => (
