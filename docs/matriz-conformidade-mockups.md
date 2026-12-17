@@ -2791,3 +2791,22 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - E2E da prévia: 38 passed, 0 flaky.
 - A DA-2 continua com o coordenador.
 - NÃO PROVADO: a t2508 neste lab (verde no #4828; o diff dos dias é vazio).
+
+## #4826 — remordida na cabeça dcef2e277 (selos explicados e espelho): PRONTO
+
+- Cabeça `dcef2e277219b138628f8c79b14804ff5ad1d19d`, conferida na fonte. A base é `08e419970`, a mesma da `main`, então não houve junção.
+- CI:
+  - verify: 14204/14202/0.
+  - lab-crítico: 82 passed, com T2506 14/14 e T2507 6/6, sem retry.
+  - E2E da prévia: 38 passed / 31 skipped.
+- Testes escopados: 41/41. Travas de fonte do espelho: 27/27.
+- Mutantes:
+  - 7 mortos: M1–M5 e os dois da Code 2 (`fatosDoDono` no espelho e a coluna `email` no vínculo).
+  - 2 equivalentes: M7 e M8.
+  - 3 sobreviventes, todos na prévia do editor: M6, M10 e M11.
+- Notas para o coordenador:
+  - LT-1: a prévia do editor (`espelho-papel`) não tem trava, e o T355 está fora do portão.
+  - PF-1: N chamadas a `getUserById` em `leads.ts`.
+  - A Dúvida "o e-mail não é guardado" é decisão do coordenador.
+- NÃO PROVADO: a prévia do editor ao vivo a 390 e a 1280, e o T355.
+- Comentário 7821156358, chamando a Code 4.
