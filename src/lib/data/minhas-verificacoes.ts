@@ -17,7 +17,7 @@ import {
 } from "@/lib/verificacoes/minhas-verificacoes";
 
 /*
-  Menu, tela 5: o que Ferramentas do morador › As minhas verificações mostra. A identidade pela fonte única
+  Menu, tela 5: o que Ferramentas do morador › Minhas verificações mostra. A identidade pela fonte única
   (estadoIdentidade, cliente de serviço, como as outras telas); o e-mail e o telefone pela leitura única do contato
   (situacaoDoInquilino, a mesma do pedido de moradia: falha fechada, na dúvida nada confirmado) com a regra
   telefoneConfirmado; a chave SMS_ATIVO pela fonte única (lerChaveSms). Ter casa (dono) pelo fato único do menu

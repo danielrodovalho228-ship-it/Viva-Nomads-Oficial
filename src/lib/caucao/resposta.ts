@@ -5,6 +5,7 @@
   mudada) e os do lote 26 (10.9: o item retirado durante a resposta; a frase do plural é a da leitura 26, confirmada no
   lote 27). As recusas que o coordenador não escreveu estão marcadas como PROPOSTA DE TEXTO.
 */
+import { plural } from "../plural.ts";
 import { brl, horaAnunciada } from "./devolucao-maquina.ts";
 
 const diaBR = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
@@ -21,7 +22,7 @@ export const ROTULO_DO_MOTIVO = "Por que você contesta este desconto? Isso vai 
 /** Lote 22 (ORDEM-1370): a recusa do motivo, com a regra de 5 a 500 do E1248. */
 export const MSG_MOTIVO_DA_CONTESTACAO = "Escreva o motivo da contestação (pelo menos 5 letras): ele vai para o proprietário e fica no dossiê.";
 export function textoBotaoEnviarRespostas(p: { aceitos: number; contestados: number }): string {
-  return `Enviar as respostas (${p.aceitos} aceito(s), ${p.contestados} contestado(s))`;
+  return `Enviar as respostas (${p.aceitos} ${plural(p.aceitos, "aceito", "aceitos")}, ${p.contestados} ${plural(p.contestados, "contestado", "contestados")})`;
 }
 export const TEXTO_RESPOSTAS_ENVIADAS = "Respostas enviadas. O proprietário foi avisado.";
 /**
@@ -93,7 +94,7 @@ export function textoLembreteResposta(p: { contestarAte: Date }): string {
 }
 /** Aviso 7: as respostas, ao proprietário. A parte indiscutível só com contestação, e só quando passa de zero (3.8). */
 export function textoRespostasDoMorador(p: { aceitos: number; contestados: number; contestado: number; indiscutivel: number }): string {
-  const base = `O morador aceitou ${p.aceitos} e contestou ${p.contestados} desconto(s).`;
+  const base = `O morador aceitou ${p.aceitos} e contestou ${p.contestados} ${plural(p.contestados, "desconto", "descontos")}.`;
   return p.contestados > 0 && p.indiscutivel > 0 ? `${base} Os contestados somam ${brl(p.contestado)}; a parte que ninguém discute, ${brl(p.indiscutivel)}, está liberada.` : base;
 }
 /** Aviso 8: o fim da janela sem envio, aos dois. */

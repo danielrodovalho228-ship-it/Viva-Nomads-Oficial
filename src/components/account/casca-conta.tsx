@@ -4,7 +4,7 @@ import Link from "next/link";
 import { VoltarCelular } from "@/components/ui/voltar-celular";
 import { VoltarLista } from "@/components/ui/voltar-lista";
 import { LINHA_FECHAMENTO_CONTA } from "@/lib/conta/secoes";
-import { itemDaSecao, type SecaoConta } from "@/lib/conta/secoes";
+import { itemDaSecao, subtelaDaConta, type SecaoConta, type SubtelaId } from "@/lib/conta/secoes";
 import { cn } from "@/lib/utils";
 import { COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";
 import { CASCA_SOMBRA_CARTOES, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
@@ -27,7 +27,7 @@ export function CascaConta({
   cabecaDoMenu,
 }: {
   ativo: SecaoConta;
-  /** H1 de uma subtela da seção (ex.: "Senha e duas etapas" dentro de Privacidade); sem ele, o nome da seção. */
+  /** H1 das telas próprias do menu (as constantes TITULO_* delas, lidas de secoes.ts); sem ele, o nome da seção. */
   titulo?: string;
   subtitulo?: string;
   children: React.ReactNode;
@@ -35,8 +35,12 @@ export function CascaConta({
   topoDireita?: boolean;
   /** "Conta › <seção>" acima do título no computador (mockup perfil-05). */
   trilha?: boolean;
-  /** Tela dentro de uma seção (ex.: Sair da Viva, em Privacidade): E176 — "← <seção>" no topo, em toda largura. */
-  subtela?: boolean;
+  /**
+   * Tela dentro de uma seção (ex.: Sair da Viva, em Privacidade): E176 — "← <seção>" no topo, em toda largura. CC-4c
+   * (seguimento da casca, 16/12): é o id da sub-tela em secoes.ts (SUBTELAS_CONTA), de onde vêm o título e a secção mãe
+   * do voltar; a página não escreve nenhum dos dois.
+   */
+  subtela?: SubtelaId;
   /**
    * E972 (ORDEM-DUET-2169): a casca do carregamento (loading.tsx) — o mesmo desenho, mas só desenho: inert e aria-hidden,
    * sem data-testid, sem data-conta-casca e sem H1. Enquanto a página chega pelo streaming ela convive com a casca real,
@@ -51,13 +55,15 @@ export function CascaConta({
    */
   cabecaDoMenu?: boolean;
 }) {
-  const atual = itemDaSecao(ativo);
+  const daSubtela = subtela ? subtelaDaConta(subtela) : null;
+  // CC-4c: o voltar da sub-tela vai à secção mãe dela (a da fonte, não a que a página diz).
+  const atual = itemDaSecao(daSubtela ? daSubtela.mae : ativo);
   const tid = (id: string) => (provisoria ? undefined : id);
   const Titulo = provisoria ? "p" : "h1";
   // Um título de tela só (o do topo; o lateral é o do Perfil): a cabeça do menu muda a letra, não o elemento.
   const tituloDaTela = (
     <Titulo className={cabecaDoMenu ? cn("font-title font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.titulo) : cn(TITULO_TELA_CONTA, "px-12 text-center lg:px-0 lg:text-left")} data-testid={tid("conta-h1")}>
-      {titulo ?? atual.rotulo}
+      {daSubtela?.rotulo ?? titulo ?? atual.rotulo}
     </Titulo>
   );
   const cabecalho = cabecaDoMenu ? (

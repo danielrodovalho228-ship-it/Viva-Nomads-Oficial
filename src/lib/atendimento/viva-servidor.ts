@@ -1,3 +1,4 @@
+import { plural } from "../plural.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { statusPorImovel } from "@/lib/documento/vigente";
 import { linhaQuemRespondeuHtml } from "@/lib/atendimento/quem-respondeu";
@@ -343,7 +344,7 @@ function notaInterna(r: ResultadoViva): string {
     `Fontes: ${r.fontes.length ? r.fontes.join(", ") : "fontes oficiais do prompt (FAQ, planos, regras)"}`,
     r.acoes.length ? `Ações: ${r.acoes.join(", ")}` : "",
     r.bloqueio ? `Resposta da IA barrada: ${r.bloqueio}` : "",
-    r.uso.chamadas ? `Uso: ${r.uso.chamadas} chamada(s) ao ${modeloViva()}, ${r.uso.entrada + r.uso.cacheEscrita + r.uso.cacheLida} tokens de entrada (${r.uso.cacheLida} do cache), ${r.uso.saida} de saída${custoTexto(r)}` : "",
+    r.uso.chamadas ? `Uso: ${r.uso.chamadas} ${plural(r.uso.chamadas, "chamada", "chamadas")} ao ${modeloViva()}, ${r.uso.entrada + r.uso.cacheEscrita + r.uso.cacheLida} tokens de entrada (${r.uso.cacheLida} do cache), ${r.uso.saida} de saída${custoTexto(r)}` : "",
   ];
   if (r.aprovacao) {
     linhas.push(

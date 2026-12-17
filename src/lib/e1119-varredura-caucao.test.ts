@@ -48,5 +48,7 @@ test("E1119: a exceção lê a frase da fonte (segue-a se mudar) e não há cóp
   assert.equal(semFraseDaCaucao(`a ${REGRA_CAUCAO_BASE} b`), "a   b");
   assert.equal(semFraseDaCaucao("o aluguel"), "o aluguel");
   // A aplicação é só ao termo "aluguel" (a exceção não é passada ao texto inteiro).
-  assert.match(fonte, /const alvo = nome === "aluguel" \? semFraseDaCaucao\(texto\) : texto;/);
+  // Asserção alterada (Grupo C do laboratório, t118, 17/12): ao lado da frase da caução sai também o nome do documento
+  // "recibo de aluguel" (regra do Gerente de 13/12) — as duas só antes de procurar "aluguel".
+  assert.match(fonte, /const alvo = nome === "aluguel" \? semNomeDoReciboDeAluguel\(semFraseDaCaucao\(texto\)\) : texto;/);
 });

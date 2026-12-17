@@ -62,7 +62,9 @@ test("MU-9: as tintas do mockup não se espalham para fora destas telas", () => 
       return /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) ? [p] : [];
     });
   const fora = [...todos("app"), ...todos("components"), ...todos("lib")].filter(
-    (f) => !TELAS.includes(f) && /(?<![\w-])(text|fill|bg|border)-(ink|muted)-fim(?![\w-])/.test(ler(f)),
+    // Asserção alterada (seguimento da casca da Conta, ordem do coordenador de 16/12; decisão do Gerente na mesma ronda: a casca fiel ao mockup): a casca do menu único usa as duas tintas do mesmo
+    // mockup (#17323F, #5D7280), todas no arquivo de estilo dela. Fora das telas do fim e desse arquivo, continuam proibidas.
+    (f) => !TELAS.includes(f) && f !== "lib/menu-unico/casca-estilo.ts" && /(?<![\w-])(text|fill|bg|border)-(ink|muted)-fim(?![\w-])/.test(ler(f)),
   );
   assert.deepEqual(fora, []);
 });

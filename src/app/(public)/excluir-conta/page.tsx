@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { ExplicacaoApagarConta } from "@/components/account/explicacao-apagar-conta";
 
-export const metadata: Metadata = { robots: { index: false, follow: true } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/excluir-conta" },
+  title: "Excluir conta",
+  description: "Como excluir sua conta na Viva Nomads: o que apagamos, o que fica guardado pelo prazo da lei e o que impede a exclusão.",
+};
 
 /*
-  ORDEM-DUET-1992 (correção 4): a página pública antiga de excluir a conta (e-mail + link) apagava auth.users em cascata
-  e deixa de funcionar com a 0385. ORDEM-DUET-1997 (decisão 2): leva à página do PAINEL (Conta › Privacidade › Apagar
-  minha conta, /dashboard/conta/apagar); sem sessão, a guarda do painel pede a entrada e volta lá. O endereço fica: é o
-  que as lojas e o rodapé publicam.
+  A22 (auditoria pública 03, 16/12): cumpre-se a promessa da Ajuda. /excluir-conta deixa de redirecionar para o painel
+  (ORDEM-DUET-1997) e passa a ser uma página pública: explica o que apagamos, o que fica e o que impede a exclusão. O
+  botão "Apagar minha conta" pede a entrada. É o endereço público que as lojas (Google Play) pedem para a exclusão de
+  dados. O apagar em si continua dentro da conta (/dashboard/conta/apagar), com APAGAR e o código por e-mail.
 */
 export default function ExcluirContaPage() {
-  redirect("/dashboard/conta/apagar");
+  return (
+    <div className="container-page py-12 md:py-16">
+      <ExplicacaoApagarConta titulo="Excluir conta" />
+    </div>
+  );
 }

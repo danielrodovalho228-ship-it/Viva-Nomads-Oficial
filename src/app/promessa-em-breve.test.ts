@@ -19,8 +19,9 @@ export const EXCECOES: { arquivo: string; trecho: string; motivo: string }[] = [
   // Decisão do Daniel: o pagamento pela plataforma ainda vem (não é verificação, mas fica explícito aqui).
   { arquivo: "*", trecho: "Pagamento pela plataforma em breve", motivo: "decisão do Daniel" },
   // Textos jurídicos: não se mexe em /termos e /privacidade fora de uma revisão jurídica.
-  { arquivo: "src/app/(public)/termos/page.tsx", trecho: "Verificação de inquilinos (em breve)", motivo: "texto jurídico (/termos)" },
-  { arquivo: "src/app/(public)/privacidade/page.tsx", trecho: "Verificação de identidade do inquilino (em breve)", motivo: "texto jurídico (/privacidade)" },
+  // ASSERÇÃO ALTERADA (L1, coordenador 17/12): os títulos passam a "morador(es)" (texto A aprovado); a seção continua "em breve".
+  { arquivo: "src/app/(public)/termos/page.tsx", trecho: "Verificação de moradores (em breve)", motivo: "texto jurídico (/termos)" },
+  { arquivo: "src/app/(public)/privacidade/page.tsx", trecho: "Verificação de identidade do morador (em breve)", motivo: "texto jurídico (/privacidade)" },
   // Páginas institucionais que explicam o que ainda NÃO existe (não prometem no fluxo de candidatura). Fora do
   // escopo do 35A: se o Daniel decidir tirar, saem daqui junto.
   { arquivo: "src/app/(public)/seguranca/page.tsx", trecho: "A verificação de identidade do morador chega em breve.", motivo: "FAQ institucional" },

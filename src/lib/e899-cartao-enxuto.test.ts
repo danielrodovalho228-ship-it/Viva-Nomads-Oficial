@@ -165,6 +165,7 @@ test("E899: a página do imóvel mostra as duas composições pelas MESMAS funç
   const lateral = ler("src/components/property/caixa-do-total.tsx");
   assert.match(lateral, /import \{[^}]*\bcomposicaoDoMes\b[^}]*\} from "@\/lib\/cartao-estadia"/);
   assert.match(lateral, /data-testid="cartao-lateral-mes-composicao"[^>]*>\s*\{composicaoDoMes\(property\)\}/);
-  assert.match(lateral, /totalDaPagina\(property, meses, dias\)/);
+  // Asserção alterada (A20, 16/12): a caixa lê valorETotalDoAnuncio (que usa totalDaPagina por dentro) para o "Valor por …" e o "Total da estadia, com as limpezas".
+  assert.match(lateral, /valorETotalDoAnuncio\(property, meses, dias\)/);
   assert.match(lateral, /<FormulaDoTotal conta=\{total\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
 });
