@@ -22,11 +22,13 @@ test("P3-1: a seção 8 diz a frase e logo a seguir leva à página Excluir cont
   );
 });
 
-test("P3-2: a página de exclusão mostra a frase no seu parágrafo, logo abaixo do título", () => {
-  const g = ler("src/app/(public)/privacidade/apagar-conta/page.tsx");
+test("P3-2: a explicação de exclusão mostra a frase no seu parágrafo, logo abaixo do título", () => {
+  // Ajuste do #4835 (A22): a explicação passou para <ExplicacaoApagarConta>, a mesma de /excluir-conta e de
+  // /privacidade/apagar-conta; o título é o de cada página.
+  const g = ler("src/components/account/explicacao-apagar-conta.tsx");
   assert.ok(
-    g.includes('>Como apagar sua conta</h1> <p data-testid="apagar-conta-texto-a24">{TEXTO_EXCLUSAO_CONTA}</p>'),
-    "a página de exclusão não mostra a frase onde devia",
+    g.includes('>{titulo}</h1> <p data-testid="apagar-conta-texto-a24">{TEXTO_EXCLUSAO_CONTA}</p>'),
+    "a explicação de exclusão não mostra a frase onde devia",
   );
 });
 

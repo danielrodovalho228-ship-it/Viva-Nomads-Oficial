@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PlatformLegalNotice } from "@/components/legal-notice";
 import { PaginaLegal } from "@/components/legal/pagina-legal";
 import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
+import { GARANTIA_DISPONIVEL_HOJE } from "@/config/textos-regulados";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/termos" },
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     // E84: página própria na moldura dos mockups (índice + "Ficou alguma dúvida?"); o texto é o mesmo de antes.
-    <PaginaLegal titulo="Termos de Uso" linhaData="Última atualização: outubro de 2026">
+    <PaginaLegal titulo="Termos de Uso" linhaData="Última atualização: 16 de dezembro de 2026">
       <PlatformLegalNotice />
 
       <div className="mt-8 space-y-8">
@@ -45,7 +46,8 @@ export default function TermsPage() {
 
         <Section title="5. Garantia locatícia">
           O contrato exige <strong>uma única</strong> garantia (seguro-fiança ou caução), nos
-          termos da lei.
+          termos da lei.{" "}
+          {GARANTIA_DISPONIVEL_HOJE}
         </Section>
 
         <Section title="6. Qualificação do imóvel">

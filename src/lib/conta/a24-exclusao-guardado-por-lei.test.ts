@@ -41,6 +41,8 @@ test("A24-3: a Ajuda e a página de exclusão leem a mesma lista", () => {
   const resposta = typeof r === "string" ? r : String(r);
   assert.ok(resposta.includes(listaGuardadoPorLei()), "a Ajuda diz a lista da constante");
   assert.doesNotMatch(resposta, /Os contratos, os recibos e documentos fiscais, os pagamentos e o CPF ou CNPJ/);
-  const pagina = ler("src/app/(public)/privacidade/apagar-conta/page.tsx");
+  // Asserção alterada (A22, 16/12): a explicação da página de exclusão passou para o componente que /excluir-conta e
+  // /privacidade/apagar-conta usam.
+  const pagina = ler("src/components/account/explicacao-apagar-conta.tsx");
   assert.match(pagina, /\{TEXTO_EXCLUSAO_CONTA\}/);
 });

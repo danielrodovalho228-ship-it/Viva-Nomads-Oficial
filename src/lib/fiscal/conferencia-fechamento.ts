@@ -22,7 +22,7 @@ export async function fecharConferencia(admin: SupabaseClient, conferenciaId: st
       .select("id, tipo, regime, contrato_id, fechada_em, contratos(tenant_id, properties(owner_id))")
       .eq("id", conferenciaId)
       .maybeSingle();
-    if (erroConferencia) throw new Error(`conferência não lida (${erroConferencia.message})`);
+    if (erroConferencia) throw new Error(`vistoria não lida (${erroConferencia.message})`);
     if (!c || c.fechada_em) return { fechou: false };
     const [{ data: itens, error: erroItens }, { data: respostas, error: erroRespostas }, { data: laudo, error: erroLaudo }, { data: conforto, error: erroConforto }, { data: itemRespostas, error: erroItemRespostas }] = await Promise.all([
       admin.from("conferencia_itens").select("id, parte, comodo, descricao, foto_path, criado_em, precisa_reparo").eq("conferencia_id", conferenciaId),
@@ -105,10 +105,10 @@ export async function fecharConferencia(admin: SupabaseClient, conferenciaId: st
     return { fechou: true, numero: reg.numero };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.error("[conferência] fechamento:", msg);
+    console.error("[vistoria] fechamento:", msg);
     await admin
       .from("avisos_daniel")
-      .insert({ assunto: "Fechamento de conferência falhou", corpo: `A conferência ${conferenciaId} não fechou (${motivo}): ${msg}. Ela segue aberta e o cron tenta de novo.`, prioridade: "P2" })
+      .insert({ assunto: "Fechamento de vistoria falhou", corpo: `A vistoria ${conferenciaId} não fechou (${motivo}): ${msg}. Ela segue aberta e o cron tenta de novo.`, prioridade: "P2" })
       .then(undefined, () => {});
     return { fechou: false };
   }
@@ -120,7 +120,7 @@ export async function corrigirConferenciaFechada(admin: SupabaseClient, conferen
   if (!texto.trim()) return { ok: false, erro: "Escreva a correção." };
   const { data: c, error: erroConferencia } = await admin.from("conferencias").select("fechamento_hash, contratos(tenant_id, properties(owner_id))").eq("id", conferenciaId).maybeSingle();
   if (erroConferencia) return { ok: false, erro: "Não foi possível registrar a correção. Tente de novo." };
-  if (!c?.fechamento_hash) return { ok: false, erro: "A conferência ainda não foi fechada: corrija direto nela." };
+  if (!c?.fechamento_hash) return { ok: false, erro: "A vistoria ainda não foi fechada: corrija direto nela." };
   const { data: ultima, error: erroUltima } = await admin.from("conferencia_correcoes").select("versao").eq("conferencia_id", conferenciaId).order("versao", { ascending: false }).limit(1).maybeSingle();
   if (erroUltima) return { ok: false, erro: "Não foi possível registrar a correção. Tente de novo." };
   const versao = Number(ultima?.versao ?? 1) + 1;
