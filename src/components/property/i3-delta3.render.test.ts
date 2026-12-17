@@ -101,15 +101,17 @@ test("F2 a caixa de preço desenha a linha da caução por inteiro, fora do tota
 
 test("B1 (t1603) a barra do celular e a caixa lateral escrevem o total da página EXATO, sem separador no texto", () => {
   for (const dias of [null, 43]) {
-    const total = modelo.totalDaPagina(COMPLETO, 3, dias);
+    // Asserção alterada (A20, 16/12): o texto da página sem as limpezas chama-se "Valor por …" (valorETotalDoAnuncio),
+    // na barra e na caixa; o separador continua fora do texto.
+    const total = modelo.valorETotalDoAnuncio(COMPLETO, 3, dias).valor;
     const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: precos.calcularTotalMensal(COMPLETO).total, meses: 3, textoDoTotal: total.texto, exemplo: false, candidatouSe: false, hoje: "2026-12-06" });
     const docBarra = html(h(BarraFixaCelular as never, { barra, pending: false, haReal: true, onSolicitar() {}, onAgendarVisita() {} } as never));
     assert.equal(porTestid(docBarra, "barra-total-estadia"), total.texto.replace(NBSP, " "), `barra (dias=${dias})`);
     const docCaixa = html(h(CaixaDoTotal as never, { property: COMPLETO, meses: 3, dias } as never));
     assert.equal(porTestid(docCaixa, "cartao-lateral-estadia"), total.texto.replace(NBSP, " "), `caixa lateral (dias=${dias})`);
     // O separador continua visível, mas fora do texto do total.
-    assert.match(texto(docBarra), / · Total por/);
-    assert.match(texto(docCaixa), / · Total por/);
+    assert.match(texto(docBarra), / · Valor por/);
+    assert.match(texto(docCaixa), / · Valor por/);
   }
 });
 
@@ -143,7 +145,10 @@ test("D10 o resumo do Pedir para morar: total da página → limpezas (uma vez) 
     const t = linhasDoTotalDaProposta!(p, dias);
     const pag = modelo.totalDaPagina(p, 3, dias);
     // (2a) a 1.ª linha é o MESMO total da página (e do cartão com datas).
-    assert.equal(`${t.pagina.rotulo}: ${t.pagina.valor}`, pag.texto);
+    // Asserção alterada (A20, 16/12): o mesmo número da página, mas com o rótulo "Valor por N dias" (valorETotalDoAnuncio):
+    // "Total" só no total da estadia com as limpezas.
+    assert.equal(`${t.pagina.rotulo}: ${t.pagina.valor}`, modelo.valorETotalDoAnuncio(p, 3, dias).valor.texto);
+    assert.equal(t.pagina.valor, pag.texto.slice(pag.texto.indexOf(": ") + 2));
     assert.equal(t.pagina.numero, pag.valor);
     // (2b) as limpezas: a MESMA linha da página, como cobrança única.
     const limp = modelo.limpezasUnicasDoAnuncio(p);

@@ -19,7 +19,8 @@ const CASOS = [
 
 /** I3: "Total por 3 meses (estadia mínima): R$ 11.880 aprox." → { meses, valor }. */
 const totalI3 = (t: string) => {
-  const m = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(t);
+  // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+  const m = /^Valor por (\d+) (?:mês|meses): R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(t);
   if (!m) throw new Error(`total do cartão fora do formato: ${t}`);
   return { meses: Number(m[1]), valor: Number(m[2].replace(/\./g, "").replace(",", ".")) };
 };
@@ -58,7 +59,8 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
         const total = sem(await lateral.getByTestId("cartao-lateral-estadia").innerText());
         expect(precoMes).toMatch(/^R\$ [\d.]+$/);
         // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): a página diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
-        expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
+        // Asserção alterada (A20, 16/12): a caixa do anúncio e a barra do celular dizem "Valor por N meses/dias: R$ X" (o mesmo número, sem a palavra "Total"; o total da estadia, com as limpezas, vem logo por baixo).
+        expect(total).toMatch(/^Valor por \d+ (mês|meses): R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
         const { meses, valor } = totalI3(total);
         expect(valor, "total da página = total por mês × duração").toBe(reais(precoMes) * meses);
         // Asserção alterada (E1358, 07/12): o MESMO total no cartão e na página (mesma duração; o cartão arredonda ao real).

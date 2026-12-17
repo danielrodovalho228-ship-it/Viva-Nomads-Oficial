@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
+import { ANUNCIE_ESTACIONADO, DESTINOS_DO_MAPA, LACUNAS_DO_MAPA, destinosDoMenu, menuUnico, modoDaVisaoGeral, type ContaDoMenu, type ItemMenuUnico } from "./menu-unico.ts";
 import { HREF_TAXAS_E_PAGAMENTOS, TITULO_TAXAS_E_PAGAMENTOS } from "../conta/taxas-e-pagamentos.ts";
 import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
 import { ALIAS_SECAO, itemDaSecao, secaoDaRota } from "../conta/secoes.ts";
@@ -90,8 +90,10 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
   // E1487: Fale com a Viva e Avalie o aplicativo (telas 15 e 16) moram na Ajuda.
   assert.equal(filho("ajuda", "fale"), d.fale);
   assert.equal(filho("ajuda", "avaliar"), d.avalie);
-  // Quem ainda não anunciou tem a tela 14 solta.
-  assert.equal(menuUnico({ ...PAULO, proprietario: false }).itens.find((i) => i.id === "anunciar")!.href, d.anunciar);
+  // Asserção alterada (SM-4, coordenador 15/12): quem ainda não anunciou já não tem a tela 14 solta na lista (anuncia pelo
+  // convite do seletor); o item fica estacionado, com o mesmo destino.
+  assert.equal(menuUnico({ ...PAULO, proprietario: false }).itens.find((i) => i.id === "anunciar"), undefined);
+  assert.equal(ANUNCIE_ESTACIONADO.href, d.anunciar);
   assert.equal(m.sair.href, d.sair, "Sair leva à confirmação (tela 18), não sai logo");
   assert.ok(!("acao" in m.sair), "o Sair é destino, não acção");
 });

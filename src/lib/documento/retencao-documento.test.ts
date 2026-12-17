@@ -61,7 +61,7 @@ test("fila da equipe: a trilha nova vira palavras de veredito; a antiga continua
     endereco: "endereço confere",
     data: "legível e completo",
     cpf: null,
-    sinais: ["2 sinal(is) de edição"],
+    sinais: ["2 sinais de edição"], // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
   });
   const adm = ler("src/lib/data/documentos-admin.ts");
   assert.match(adm, /leitura: lido\n\s*\? lidoParaAdmin\(lido\)\n\s*: l\n/);

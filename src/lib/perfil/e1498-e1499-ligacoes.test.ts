@@ -50,11 +50,21 @@ test("E1498: o cartão do anúncio, a candidatura e o espelho usam as funções 
     assert.match(s, /l\.resumo &&/, f);
     assert.match(s, /<ComExplicacao frase=\{l\.frasesSelos\?\.\[/, f);
   }
+  // Asserção alterada (DP-1, opção A — decisão do coordenador, 16/12): o espelho mostra UMA lista, a do modo ativo
+  // (NumerosDoModo), e ela continua a sair da fonte única: reputacaoDoModo → numerosDoPapel → numerosVisiveis.
   const espelho = ler("src/components/account/seu-perfil-publico.tsx");
-  assert.match(espelho, /numerosVisiveis\(/);
-  assert.match(espelho, /\{ARRANQUE_A_FRIO\}/);
+  assert.match(espelho, /<NumerosDoModo \/>/);
+  const doModo = ler("src/components/account/reputacao-do-modo.tsx");
+  assert.match(doModo, /reputacaoDoModo\(modo, fatos\)/);
+  // Asserção alterada (a regra dos três papéis — decisão do coordenador, 16/12): a fonte é numerosDoPapel (nunca lista
+  // vazia), o cartão mostra a frase do papel que ela devolve, e a falha continua a não virar "sem estadias".
+  assert.match(doModo, /\{r\.arranque\}/);
+  assert.match(ler("src/lib/perfil/reputacao-do-modo.ts"), /numerosDoPapel\(\{/);
+  const fonteUnica = ler("src/lib/perfil/numeros-de-confianca.ts");
+  assert.match(fonteUnica, /pecas = numerosVisiveis\(e\);/);
   // O arranque a frio só quando a leitura respondeu (numeros não-null): a falha não vira "sem estadias".
-  assert.match(espelho, /p\.numeros && \(/);
+  assert.match(fonteUnica, /leu = !!e\.numeros;/);
+  assert.match(fonteUnica, /return leu \? \{ estado: "arranque", frase: ARRANQUE_A_FRIO_DO_PAPEL\[e\.papel\] \} : \{ estado: "sem-leitura" \};/);
   const acoes = ler("src/lib/data/papeis-actions.ts");
   assert.match(acoes, /numerosDeConfianca\(admin, \[user\.id\], "morador"\)/);
   assert.match(acoes, /avaliacoes: rep \?\? \{ media: 0, n: 0 \}/);
@@ -126,4 +136,20 @@ test("E1499 (EX-1b): o selo (simples e com toque) alinha ao topo da linha, tamb�
   assert.match(bloco, /<li key=\{x\} className="self-start">\s*<ComExplicacao/, "na lista, o li do selo alinha ao topo");
   assert.match(lista, /const alinharAoTopo = l\.selos\?\.length \? " min-h-11 self-start" : "";/, "reputação e sinais: a caixa de 44 px no topo, quando há selos");
   assert.equal((bloco.match(/className=\{`inline-flex items-center gap-1[^`]*\$\{alinharAoTopo\}`\}/g) ?? []).length, 2, "reputação e sinais usam o alinharAoTopo");
+});
+
+test("dias morados (16/12): todas as superfícies mudam juntas — uma leitura só, com o período e as chaves, nas duas pontas", () => {
+  const s = ler("src/lib/data/confianca-do-perfil.ts");
+  // As duas pontas (morador e proprietário) leem o período e somam pela mesma função, com a data das chaves da saída.
+  assert.equal((s.match(/prazo_total_dias, periodo/g) ?? []).length, 2);
+  assert.match(s, /from\("conferencias"\)\.select\("contrato_id, chaves_entregues_em"\)/);
+  assert.match(s, /\.eq\("tipo", "saida"\)/);
+  // Uma soma só, para as duas pontas (a mesma função, com as mesmas chaves).
+  assert.equal((s.match(/somarEstadias\(/g) ?? []).length, 1);
+  // E cada superfície pega os números desta leitura (nenhuma conta os dias por conta própria).
+  for (const f of ["src/lib/data/perfil-proprietario.ts", "src/lib/data/leads.ts", "src/lib/data/papeis-actions.ts"]) {
+    const x = ler(f);
+    assert.match(x, /numerosDeConfianca\(admin, /, f);
+    assert.doesNotMatch(x, /prazo_total_dias|chaves_entregues_em/, f);
+  }
 });

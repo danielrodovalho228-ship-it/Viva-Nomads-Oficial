@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export function RodarAutomacao() {
       const r = await semQuedaDeRede(rodarAutomacaoAgora());
       if (!r.ok) return setMsg(r.erro);
       const v = r.valor;
-      setMsg(`${v.simulado ? "Simulação" : "Feito"}: ${v.automaticos} pedido(s) automático(s), ${v.sugestoesMorador} sugestão(ões) ao morador, ${v.semResposta} aviso(s) de 24 h.`);
+      setMsg(`${v.simulado ? "Simulação" : "Feito"}: ${v.automaticos} ${plural(v.automaticos, "pedido automático", "pedidos automáticos")}, ${v.sugestoesMorador} ${plural(v.sugestoesMorador, "sugestão", "sugestões")} ao morador, ${v.semResposta} ${plural(v.semResposta, "aviso", "avisos")} de 24 h.`);
       router.refresh();
     });
   return (

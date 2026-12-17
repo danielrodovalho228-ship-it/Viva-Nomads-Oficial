@@ -3,7 +3,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
 
 /*
   T2499 — menu, tela 5 (mockup menu-destinos-celular.html, ramo mockups, aprovado pelo Daniel): Ferramentas do morador ›
-  As minhas verificações. Uma moradora com a identidade confirmada (laudo simulado do laboratório, válido por 12 meses)
+  Minhas verificações. Uma moradora com a identidade confirmada (laudo simulado do laboratório, válido por 12 meses)
   e o e-mail confirmado: a tela mostra a identidade, o telefone, o e-mail e a validade, o "Para que serve" e "Ver a
   minha conta"; a folha do menu chega aqui, e o "← Voltar" é o da casca. Outra moradora sem laudo vê a identidade por
   confirmar e nenhuma validade. A 390 e a 1280 px, sem estouro horizontal.
@@ -22,7 +22,7 @@ async function semEstouro(p: Page) {
   expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 }
 
-test.describe("T2499 — menu tela 5: As minhas verificações", () => {
+test.describe("T2499 — menu tela 5: Minhas verificações", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
@@ -44,7 +44,8 @@ test.describe("T2499 — menu tela 5: As minhas verificações", () => {
       const p = await entrar(browser, ana.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/verificacoes");
-      await expect(p.getByRole("heading", { level: 1, name: "As minhas verificações" })).toBeVisible({ timeout: 20_000 });
+      // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
+      await expect(p.getByRole("heading", { level: 1, name: "Minhas verificações" })).toBeVisible({ timeout: 20_000 });
       await expect(p.getByTestId("verificacoes-identidade-estado")).toHaveText("Confirmada");
       // CD-6 (Pista 4): a .pill.ok do mockup — sem ícone, 11,5 px, borda contínua de 1,5 px, fundo #EEFAF1.
       const pilula = p.getByTestId("verificacoes-identidade-estado");
@@ -77,7 +78,8 @@ test.describe("T2499 — menu tela 5: As minhas verificações", () => {
     const p = await entrar(browser, bia.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto("/dashboard/verificacoes");
-    await expect(p.getByRole("heading", { level: 1, name: "As minhas verificações" })).toBeVisible({ timeout: 20_000 });
+    // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
+    await expect(p.getByRole("heading", { level: 1, name: "Minhas verificações" })).toBeVisible({ timeout: 20_000 });
     await expect(p.getByTestId("verificacoes-identidade-estado")).not.toHaveText("Confirmada");
     await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
     await semEstouro(p);

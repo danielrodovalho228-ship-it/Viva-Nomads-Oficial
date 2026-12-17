@@ -104,7 +104,7 @@ test.describe("T202 — Cidades liberadas com login", () => {
       await page.goto("/admin/cidades", { waitUntil: "domcontentloaded" });
       const ranking = page.getByTestId("ranking-interesse");
       await expect(ranking).toContainText(`${CIDADE} – GO`, { timeout: 20_000 });
-      await expect(ranking.locator("li", { hasText: `${CIDADE} – GO` })).toContainText("1 proprietário(s) · 1 inquilino(s) · 2 no total");
+      await expect(ranking.locator("li", { hasText: `${CIDADE} – GO` })).toContainText("1 proprietário · 1 inquilino · 2 no total"); // ASSERÇÃO ALTERADA (auditoria pública 03, 16/12/2026): sem marcador "(s)", plural a sério.
       expect(await semRolagemLateral(page)).toBe(true);
     }
     await page.locator("#cidade").fill(CIDADE);

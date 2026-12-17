@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ABAS_POR_PAPEL, papelDaBarra } from "@/lib/nav-mobile";
 import { FAIXA, type ContadorMenu, type MenuUnico } from "@/lib/menu-unico/menu-unico";
 import { BarraMenuUnico, FaixaMenuUnico, PainelMenuUnico, type Tela } from "@/components/menu-unico/pecas";
+import { SeletorDeModoDoMenu } from "@/components/menu-unico/seletor-de-modo";
 
 export interface PessoaDaCasca {
   nome: string;
@@ -64,6 +65,12 @@ export function CascaMenuUnico({
   const barra = papel ? ABAS_POR_PAPEL[papel] : [];
   const numero = (k?: string) => (k && k in contagens ? contagens[k as ContadorMenu] : 0);
   const quem = pessoa ? { nome: pessoa.nome, papeis: pessoa.papeis } : null;
+  const trocarModo = (papel: string) => {
+    const u = new URL(window.location.href);
+    u.searchParams.set("modo", papel);
+    u.searchParams.set("menu", "aberto");
+    window.location.assign(u.toString());
+  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface" data-testid="mu-casca" data-papel-barra={papel ?? ""}>
@@ -92,7 +99,19 @@ export function CascaMenuUnico({
         />
       )}
 
-      <PainelMenuUnico pessoa={quem} menu={menu} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} irPara={ir} />
+      {/* E1487 variante A: com o modo dado (?modo=), o seletor REAL por baixo do cartão; tocar outro papel abre o protótipo nesse modo. */}
+      <PainelMenuUnico
+        pessoa={quem}
+        menu={menu}
+        aberto={aberto}
+        grupo={grupo}
+        alternarGrupo={setGrupo}
+        fechar={() => setAberto(false)}
+        fecharRef={fechar}
+        numero={numero}
+        irPara={ir}
+        seletor={menu?.seletor && <SeletorDeModoDoMenu seletor={menu.seletor} trocar={trocarModo} aoAnunciar={() => setAberto(false)} />}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { useState } from "react";
@@ -484,7 +485,7 @@ function TestarViva() {
                   {r.falhas.length === 0 ? <Check className="mr-1 inline h-4 w-4 text-forest" aria-label="passou" /> : <X className="mr-1 inline h-4 w-4 text-red-700" aria-label="falhou" />} {r.n}. “{r.mensagem}”{r.critico ? " · crítico" : ""}
                 </p>
                 <p className="text-xs text-muted">
-                  Esperado: {r.quemResolve}, {r.prazo} · Obtido: {r.rota} → {r.destino}, {r.prioridade.toUpperCase()} · {r.chamadas} chamada(s) à IA
+                  Esperado: {r.quemResolve}, {r.prazo} · Obtido: {r.rota} → {r.destino}, {r.prioridade.toUpperCase()} · {r.chamadas} {plural(r.chamadas, "chamada", "chamadas")} à IA
                   {r.custoReais !== null && r.chamadas > 0 ? ` · ${brl(r.custoReais, 3)}` : ""}
                 </p>
                 {r.resposta && <p className="mt-1 whitespace-pre-wrap rounded-lg bg-surface-2 p-2 text-xs text-ink">{r.resposta}</p>}
