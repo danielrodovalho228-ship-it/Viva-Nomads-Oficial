@@ -2,14 +2,14 @@
   E574 — filtro "Emite nota fiscal" na busca de imóveis (decisão do Daniel, 04/11), espelho do E24 dos parceiros (#1302).
   O filtro devolve os imóveis cujo dono é PJ/MEI e DECLAROU emitir nota fiscal da locação. Desenho fiscal (não muda):
   dono PF não emite nota de locação (a plataforma gera o Recibo de Locação); a Viva emite NFS-e só da própria taxa.
-  (1) a pergunta no documento do PJ (obrigatória para concluir; quem já tem o documento vê como pendência, sem bloquear);
+  (1) a pergunta no documento do PJ (opcional desde a E1460 fatia 3: aluguel tem recibo, nunca pendência de nota);
   (2) o filtro com contador na busca; (3) o motivo de denúncia "Não emitiu a nota fiscal declarada".
   Roda: node --test src/lib/fiscal/e574-nota-locacao.test.ts
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { documentoDaLocacao, donoEmiteNota, emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao, MOTIVO_NOTA_NAO_EMITIDA, ROTULO_FILTRO_NOTA_LOCACAO } from "./nota-locacao.ts";
+import { documentoDaLocacao, donoEmiteNota, emiteNotaLocacaoParaGravar, MOTIVO_NOTA_NAO_EMITIDA, ROTULO_FILTRO_NOTA_LOCACAO } from "./nota-locacao.ts";
 import { FILTROS_PAINEL_VAZIOS, contarFiltrosPainel, passaNoPainel, resumoFiltros } from "../busca/painel-filtros.ts";
 import { imovelBateComBusca } from "../busca/alerta-busca.ts";
 import { MOTIVOS_DENUNCIA, motivoDenunciaValido, motivosDenunciaDoAnuncio } from "../saida/regras.ts";
@@ -18,35 +18,37 @@ const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url
 type Imovel = Parameters<typeof passaNoPainel>[0] & { id: string };
 const im = (id: string, extra: Partial<Imovel>) => ({ id, monthlyPrice: 3000, bedrooms: 1, tagHomeOffice: false, ...extra }) as Imovel;
 
-test("documento da locação: PF → recibo; PJ que declarou → nota; PJ sem resposta ou 'não' → nada", () => {
+// ASSERÇÃO ALTERADA (E1460 fatia 3, cadeado 2): aluguel não tem nota fiscal; todo dono, PF ou CNPJ, recebe o recibo.
+// Antes: PJ que declarou → "nota"; PJ sem resposta ou "não" → null.
+test("documento da locação: sempre recibo, PF ou CNPJ, com ou sem a declaração de nota", () => {
   assert.equal(documentoDaLocacao({ tipoPessoa: "pf", emiteNota: null }), "recibo");
   assert.equal(documentoDaLocacao({ tipoPessoa: "pf", emiteNota: true }), "recibo");
-  assert.equal(documentoDaLocacao({ tipoPessoa: "pj", emiteNota: true }), "nota");
-  assert.equal(documentoDaLocacao({ tipoPessoa: "pj", emiteNota: false }), null);
-  assert.equal(documentoDaLocacao({ tipoPessoa: "pj", emiteNota: null }), null);
+  assert.equal(documentoDaLocacao({ tipoPessoa: "pj", emiteNota: true }), "recibo");
+  assert.equal(documentoDaLocacao({ tipoPessoa: "pj", emiteNota: false }), "recibo");
+  assert.equal(documentoDaLocacao({ tipoPessoa: "pj", emiteNota: null }), "recibo");
   assert.equal(donoEmiteNota({ tipoPessoa: "pj", emiteNota: true }), true);
   assert.equal(donoEmiteNota({ tipoPessoa: "pf", emiteNota: true }), false);
 });
 
-test("(1) a pergunta: PJ só conclui respondendo Sim/Não; PF grava null; pendência só para PJ sem resposta", () => {
+// ASSERÇÃO ALTERADA (E1460 fatia 3, cadeado 2): a pergunta virou declaração opcional; PJ sem resposta conclui (grava null)
+// e não há mais pendência de nota (faltaRespostaNotaLocacao / faltaNotaLocacao / pendente= saíram).
+test("(1) a pergunta: opcional para o PJ (sem resposta grava null); PF grava null; nenhuma pendência de nota", () => {
   assert.deepEqual(emiteNotaLocacaoParaGravar("pj", true), { ok: true, valor: true });
   assert.deepEqual(emiteNotaLocacaoParaGravar("pj", false), { ok: true, valor: false });
-  assert.equal(emiteNotaLocacaoParaGravar("pj", undefined).ok, false);
-  assert.equal(emiteNotaLocacaoParaGravar("pj", null).ok, false);
+  assert.deepEqual(emiteNotaLocacaoParaGravar("pj", undefined), { ok: true, valor: null });
+  assert.deepEqual(emiteNotaLocacaoParaGravar("pj", null), { ok: true, valor: null });
   assert.deepEqual(emiteNotaLocacaoParaGravar("pf", true), { ok: true, valor: null });
-  assert.equal(faltaRespostaNotaLocacao({ tipoPessoa: "pj", emiteNota: null }), true);
-  assert.equal(faltaRespostaNotaLocacao({ tipoPessoa: "pj", emiteNota: false }), false);
-  assert.equal(faltaRespostaNotaLocacao({ tipoPessoa: "pf", emiteNota: null }), false);
   const acoes = ler("src/lib/data/perfil-actions.ts");
   const salvar = acoes.slice(acoes.indexOf("export async function salvarMeuDocumento"), acoes.indexOf("export async function salvarMinhaNotaLocacao"));
   assert.match(salvar, /const nota = emiteNotaLocacaoParaGravar\(tipo, input\.emiteNotaLocacao\);\n\s+if \(!nota\.ok\) return \{ ok: false, error: nota\.erro \};/);
   assert.match(salvar, /emite_nota_locacao: nota\.valor/);
   const pendencia = acoes.slice(acoes.indexOf("export async function salvarMinhaNotaLocacao"));
   assert.match(pendencia, /if \(atual\.person_type !== "pj"\)/);
-  assert.match(acoes, /faltaNotaLocacao: completo && faltaRespostaNotaLocacao/);
+  assert.doesNotMatch(acoes, /faltaNotaLocacao|faltaRespostaNotaLocacao/);
   const tela = ler("src/components/account/conta-secoes.tsx");
   assert.match(tela, /<PerguntaNotaLocacao valor=\{notaLoc\} onChange=\{setNotaLoc\} \/>/);
-  assert.match(tela, /<PerguntaNotaLocacao valor=\{doc\.emiteNotaLocacao\} onChange=\{salvarNota\} pendente=\{doc\.faltaNotaLocacao\}/);
+  assert.match(tela, /<PerguntaNotaLocacao valor=\{doc\.emiteNotaLocacao\} onChange=\{salvarNota\} desabilitado=\{salvandoNota\} \/>/);
+  assert.doesNotMatch(tela, /pendente=\{doc\.faltaNotaLocacao\}/);
 });
 
 test("(2) o filtro: só o dono PJ/MEI que declarou; o selo antigo do imóvel (issues_invoice) não conta mais", () => {

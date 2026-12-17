@@ -8,6 +8,12 @@ import { recibosDaPessoa } from "@/lib/data/recibos";
 import { AVISO_FIXO, ROTULO_RECIBO, ehMes, filtrarRecibos, informeAnual, mesesComDocumento, resumoCarneLeao, rotuloMes } from "@/lib/recibos/regras";
 import { hojeBR } from "@/lib/utils";
 import { ROTULO_VER_CONTRATO, hrefContratoDono } from "@/lib/contratos/area-dono";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { recibosComAnexoContador } from "@/lib/fiscal/anexo-contador-servidor";
+import { AJUDA_ANEXO_CONTADOR, ROTULO_ANEXO_CONTADOR, textoDoErroAnexo } from "@/lib/fiscal/anexo-contador";
+import { anexarDocumentoDoContadorAction } from "@/lib/data/anexo-contador-actions";
+import { SeletorArquivo } from "@/components/ui/seletor-arquivo";
 
 export const metadata: Metadata = { title: "Recibos e notas" };
 
@@ -35,6 +41,13 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
   const informe = informeAnual(recibos, ano);
   const opcoesMes = [...new Set([mes, mesAtual, ...meses])].sort().reverse();
   const qsImovel = imovelParam ? `&imovel=${imovelParam}` : "";
+  // E1460 fatia 3: o proprietário CNPJ pode anexar (opcional) o documento do contador ao recibo de aluguel.
+  const souPj = await proprietarioPj(d?.userId ?? null);
+  const admin = createAdminClient();
+  // #4622: a recusa do anexo volta como código fixo; só aparece no recibo a que pertence.
+  const erroAnexoDoc = typeof sp.doc === "string" ? sp.doc : "";
+  const erroAnexo = textoDoErroAnexo(sp.anexo_erro);
+  const comAnexo = admin ? await recibosComAnexoContador(admin, lista.filter((r) => r.tipo === "recibo_aluguel").map((r) => r.id)) : new Set<string>();
 
   return (
     <div data-testid="recibos-dono">
@@ -97,6 +110,11 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
                     <a href={`/api/documentos/${r.id}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="recibo-baixar">
                       <Download className="h-4 w-4" aria-hidden /> PDF
                     </a>
+                    {comAnexo.has(r.id) && (
+                      <a href={`/api/documentos/${r.id}/contador`} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="recibo-anexo-contador-abrir">
+                        <Download className="h-4 w-4" aria-hidden /> {ROTULO_ANEXO_CONTADOR}
+                      </a>
+                    )}
                     {/* PROP-5: o recibo leva ao contrato; o cartão do contrato não se repete aqui. */}
                     {r.contratoId && (
                       <Link href={hrefContratoDono(r.contratoId)} className="inline-flex min-h-11 items-center text-sm font-medium text-forest underline underline-offset-4" data-testid="recibo-ver-contrato">
@@ -104,6 +122,25 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
                       </Link>
                     )}
                   </span>
+                  {souPj && r.tipo === "recibo_aluguel" && !r.anulado && (
+                    <form action={anexarDocumentoDoContadorAction} className="flex w-full flex-wrap items-center gap-2 text-xs text-muted" data-testid="recibo-anexo-contador">
+                      <input type="hidden" name="documento" value={r.id} />
+                      <input type="hidden" name="mes" value={mes} />
+                      <label className="flex flex-wrap items-center gap-2">
+                        <span>{ROTULO_ANEXO_CONTADOR} (opcional)</span>
+                        <SeletorArquivo name="arquivo" accept="application/pdf,image/jpeg,image/png" required rotulo="Escolher arquivo" ariaLabel={ROTULO_ANEXO_CONTADOR} />
+                      </label>
+                      <Button type="submit" variant="secondary" size="sm">
+                        {comAnexo.has(r.id) ? "Trocar" : "Anexar"}
+                      </Button>
+                      <span className="w-full">{AJUDA_ANEXO_CONTADOR}</span>
+                      {erroAnexo && erroAnexoDoc === r.id && (
+                        <span role="alert" className="w-full font-medium text-red-700" data-testid="recibo-anexo-contador-erro">
+                          {erroAnexo}
+                        </span>
+                      )}
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
@@ -164,4 +201,13 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
       </div>
     </div>
   );
+}
+
+/** E1460 fatia 3: o proprietário é PJ (CNPJ)? Lido pela sessão (o próprio perfil). */
+async function proprietarioPj(userId: string | null): Promise<boolean> {
+  if (!userId) return false;
+  const s = await createClient();
+  if (!s) return false;
+  const { data } = await s.from("profiles").select("person_type").eq("id", userId).maybeSingle();
+  return (data as { person_type?: string | null } | null)?.person_type === "pj";
 }
