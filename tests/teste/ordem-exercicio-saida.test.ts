@@ -77,6 +77,9 @@ test("X5 correr: pela ordem; para na primeira que não fecha (a F3 não trava); 
   assert.deepEqual(feitas, ["F0", "F1"]);
   assert.deepEqual(comErro.map((r) => r.estado), ["ok", "falhou", "nao_corrida", "nao_corrida", "nao_corrida", "nao_corrida"]);
   assert.equal(comErro[1].nota, "o botão não apareceu");
+  // Uma fase bloqueada que diz "segue" (o que bloqueou é só dela; o caminho seguinte foi feito pelas portas) não trava.
+  const segue = await correrFases(FASES, { F0: passo("F0", ok), F1: passo("F1", ok), F2: passo("F2", ok), F3: passo("F3", ok), F4: async () => ({ estado: "bloqueado", nota: "tela 6", segue: true }), F5: passo("F5", ok) });
+  assert.deepEqual(segue.map((r) => r.estado), ["ok", "ok", "ok", "ok", "bloqueado", "ok"]);
   // Uma fase sem passo é 'nao_corrida' e trava (nunca é dada por boa).
   const semPasso = await correrFases(FASES, { F0: passo("F0", ok) });
   assert.equal(semPasso[1].estado, "nao_corrida");
