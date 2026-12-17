@@ -13,7 +13,9 @@ for (const largura of [1280, 390] as const) {
     // o mockup aprovado põe o desenho da zona (mapa-zona) no lugar do mapa; com base, o quadro do mapa. A regra é a mesma:
     // rolado para baixo do cabeçalho fixo, quem fica por cima é o cabeçalho.
     const quadro = page.locator('[data-testid="mapa-quadro"], [data-testid="mapa-zona"]').first();
-    await expect(quadro).toBeAttached({ timeout: 30_000 });
+    // Asserção alterada (Grupo C do laboratório, 17/12): a rota tem loading.tsx (streaming); "attached" apanhava o quadro
+    // ainda no bloco escondido do streaming, antes de entrar na página, e a medida caía na faixa de pré-lançamento.
+    await expect(quadro).toBeVisible({ timeout: 30_000 });
     const noTopo = await quadro.evaluate((q) => {
       document.documentElement.style.scrollBehavior = "auto";
       q.scrollIntoView({ block: "start", behavior: "instant" });
