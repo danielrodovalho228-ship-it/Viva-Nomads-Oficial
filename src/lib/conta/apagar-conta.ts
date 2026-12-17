@@ -20,6 +20,9 @@ export const PALAVRA_CONFIRMACAO = "APAGAR";
 
 /** Os prazos de guarda (§4). Constantes — a confirmar pela Dra. Beatriz. */
 export const PRAZOS = { anosDepoisDoContrato: 5, mesesDosAcessos: 6 } as const;
+// Prazo real dos backups do Supabase de produção (linha da Code 2, 16/12): as cópias apagadas somem dos backups em até
+// este número de dias. A Ajuda lê daqui; se o prazo dos backups mudar, muda esta constante, não a frase.
+export const DIAS_DOS_BACKUPS = 90;
 
 // PROPOSTA DE TEXTO (E1349 §2).
 export const MSG_PENDENCIAS = "Ainda não é possível apagar sua conta: há coisas em andamento que precisam ser fechadas antes.";
