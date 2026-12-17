@@ -90,7 +90,10 @@ test("CR-6: a ficha sem nada combinado diz isso, sem inventar linhas", () => {
 
 test("CR-7: a ligação na tela de Mensagens: a leitura só entre dono e moradora (fora do demo); o pedido fixo no topo; o cartão na última mensagem da proposta, sem o link pequeno duplicado; a ficha no lugar do fio e sem o campo de escrever", () => {
   const src = readFileSync(new URL("../../app/(dashboard)/dashboard/mensagens/messages-client.tsx", import.meta.url), "utf8");
-  assert.match(src, /const \[cartoes, recarregarCartoes\] = useCartoesDaConversa\(active\?\.propertyId, active\?\.otherId, !demo && !!active && \(active\.papel === "proprietario" \|\| active\.papel === "inquilino"\)\)/);
+  // Asserção alterada (§28, desempenho do morador, 17/12): a MESMA condição (só entre dono e moradora, fora do demo)
+  // ganhou nome, porque também decide se o lote da conversa traz os cartões; a 1ª leitura vem no lote.
+  assert.match(src, /const comCartoesLote = !demo && !!active && \(active\.papel === "proprietario" \|\| active\.papel === "inquilino"\);/);
+  assert.match(src, /const \[cartoes, recarregarCartoes\] = useCartoesDaConversa\(active\?\.propertyId, active\?\.otherId, comCartoesLote, parteDoLote\(lote, chaveLote, "cartoes"\)\)/);
   assert.match(src, /\{pedidoFixo && !ficha && <PedidoFixoCartao pedido=\{pedidoFixo\} \/>\}/);
   assert.match(src, /reverse\(\)\.find\(\(m\) => m\.propostaId === cartaoProposta\.id\)\?\.id/);
   assert.match(src, /\{m\.propostaId && !\(cartaoProposta && m\.id === ultimaDaProposta\) && \(/);
