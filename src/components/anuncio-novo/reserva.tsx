@@ -24,6 +24,8 @@ import { calcularTotalMensal } from "@/lib/precos";
 import { valorETotalDoAnuncio } from "@/lib/cartao-modelo";
 import { isExemplo } from "@/lib/demo-listing";
 import type { PerfilProprietario } from "@/lib/data/perfil-proprietario";
+import { EA } from "@/lib/anuncio/anuncio-novo-estilo";
+import { RAZOES_DA_PAGINA } from "@/lib/anuncio/blocos-do-anuncio";
 
 type Reserva = {
   property: Property;
@@ -94,14 +96,18 @@ export function ProprietarioDoAnuncio({
   proprietario,
   documentoImovel,
   taxaManutencao,
+  zona,
+  zonaRegra,
 }: {
   proprietario: PerfilProprietario | null;
   documentoImovel: Parameters<typeof OwnerCard>[0]["documentoImovel"];
   taxaManutencao: { taxa: number; resolvidos: number } | null;
+  zona?: { tipo: string; razao: string };
+  zonaRegra?: { tipo: string; razao: string };
 }) {
   const { property, pedido } = useReserva();
   const exemplo = isExemplo(property);
-  return <OwnerCard property={property} proprietario={proprietario} documentoImovel={documentoImovel} taxaManutencao={taxaManutencao} onMensagem={exemplo ? undefined : pedido.abrirPergunta} />;
+  return <OwnerCard property={property} proprietario={proprietario} documentoImovel={documentoImovel} taxaManutencao={taxaManutencao} onMensagem={exemplo ? undefined : pedido.abrirPergunta} zona={zona} zonaRegra={zonaRegra} />;
 }
 
 /** Fatia 3: a barra de baixo do celular de hoje, com o preço e o "Pedir para morar" (sem "Agendar visita", como no mockup). */
@@ -109,5 +115,10 @@ export function BarraDoAnuncio({ haReal }: { haReal: boolean }) {
   const { property, pedido, testeVisitante, aguardandoPerfil } = useReserva();
   const meses = mesesDoTotalDaPagina(pedido.selecao, property.minPeriodDays);
   const barra = barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: valorETotalDoAnuncio(property, meses, pedido.estadiaSelecao?.dias ?? null).valor.texto, exemplo: isExemplo(property), candidatouSe: pedido.candidatouSe });
-  return <BarraFixaCelular key={property.id} onSolicitar={pedido.abrirSolicitacao} haReal={haReal} barra={barra} pending={pedido.pending !== null} bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined} aguardando={aguardandoPerfil} />;
+  // Grupo 6 da fidelidade: a barra partilhada, ajustada por fora só no celular, com as zonas da medida por bloco.
+  return (
+    <div className={EA.barraCelular}>
+      <BarraFixaCelular key={property.id} onSolicitar={pedido.abrirSolicitacao} haReal={haReal} barra={barra} pending={pedido.pending !== null} bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined} aguardando={aguardandoPerfil} zona={RAZOES_DA_PAGINA.barra} zonaRegra={RAZOES_DA_PAGINA.barraExemplo} />
+    </div>
+  );
 }

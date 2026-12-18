@@ -9,7 +9,10 @@ export const EA = {
      a 390, o .scr do telefone (#f4f7f8) alargado para 390 pelo script da referência; a 1280, o .page de 1120 (branco,
      raio 18) sobre o fundo do body do mockup do computador. */
   prototipoFundo390: "min-h-screen bg-[#f4f7f8]",
-  prototipo390: "mx-auto w-[390px] bg-[#f4f7f8]",
+  /* Grupo 6: por baixo do conteúdo, a altura da barra fixa (medida pela própria barra) e 18 px, para a barra ficar a 28 px
+     do último cartão, como no .scr do mockup, onde a .bb vem depois do conteúdo. O ecrã da t9612 é o quadro + 40 px e a
+     barra fica acima das abas (61 px): 28 = 30 (moldura) + 1 + 18 + 40 − 61. Só o quadro do lab; a página não muda. */
+  prototipo390: "mx-auto w-[390px] bg-[#f4f7f8] pb-[calc(var(--altura-barra-fixa,9.5rem)+18px)]",
   prototipoFundo1280: "min-h-screen bg-[#e8edef] pt-[26px]",
   prototipo1280: "mx-auto w-[1120px] overflow-hidden rounded-[18px] bg-white",
   /* .wrap */
@@ -93,6 +96,19 @@ export const EA = {
   /* Grupo 2: o MapaZona (E1454) na Localização, só no celular: o svg a 8 px, canto 10, em linha como o do mockup (o espaço
      da linha fica por baixo); a legenda é o .no com 6 px. */
   mapa: "md:hidden [&_[data-testid=mapa-zona]]:mt-[8px] [&_[data-testid=mapa-zona]_svg]:inline [&_[data-testid=mapa-zona]_svg]:align-baseline [&_[data-testid=mapa-zona]_svg]:rounded-[10px] [&_[data-testid=mapa-zona-legenda]]:mt-[6px] [&_[data-testid=mapa-zona-legenda]]:pt-[9px] [&_[data-testid=mapa-zona-legenda]]:text-[13px] [&_[data-testid=mapa-zona-legenda]]:leading-[normal] [&_[data-testid=mapa-zona-legenda]]:text-[#5d7280]",
+  /* Grupo 6, as quatro peças partilhadas com a página de hoje, ajustadas por fora e só no celular. Avaliações: o título é
+     o .sec (com a média), cada avaliação uma linha (sem caixa nem iniciais, traço #eef3f4), o texto o .txt e a resposta
+     logo por baixo, sem fundo. Proprietário: o título é o .sec, a frase o .txt e «Ver perfil completo» o link .no (9 px
+     por cima, 13,5/800, #0a5c63), com a altura de toque do botão. Outros imóveis: a secção é o .card, com o .sec. A barra:
+     o .bb (traço #e0e9ec, 12/14/18) com o preço a 16/800. A partir de md, como antes. */
+  avaliacoes:
+    "max-md:[&_h2]:mb-[8px] max-md:[&_h2]:pb-0 max-md:[&_h2]:text-[16.5px] max-md:[&_h2]:font-[800] max-md:[&_h2]:leading-[normal] max-md:[&_h2]:tracking-normal max-md:[&_h2]:text-[#17323f] max-md:[&_h2>span]:text-[16.5px] max-md:[&_h2>span]:font-[800] max-md:[&_[data-testid=avaliacao-exemplo]]:rounded-none max-md:[&_[data-testid=avaliacao-exemplo]]:border-0 max-md:[&_[data-testid=avaliacao-exemplo]]:border-b max-md:[&_[data-testid=avaliacao-exemplo]]:border-[#eef3f4] max-md:[&_[data-testid=avaliacao-exemplo]]:px-0 max-md:[&_[data-testid=avaliacao-exemplo]]:py-[10px] max-md:[&_[data-testid=avaliacao-exemplo]>div:first-child>span:first-child]:hidden max-md:[&_[data-testid=avaliacao-texto]]:leading-[1.55] max-md:[&_[data-testid=avaliacao-texto]]:text-[#3d5563] max-md:[&_[data-testid=avaliacao-resposta]]:mt-[6px] max-md:[&_[data-testid=avaliacao-resposta]]:rounded-none max-md:[&_[data-testid=avaliacao-resposta]]:bg-transparent max-md:[&_[data-testid=avaliacao-resposta]]:p-0",
+  proprietario:
+    "max-md:[&_h2]:mb-[8px] max-md:[&_h2]:pb-0 max-md:[&_h2]:text-[16.5px] max-md:[&_h2]:font-[800] max-md:[&_h2]:leading-[normal] max-md:[&_h2]:tracking-normal max-md:[&_h2]:text-[#17323f] max-md:[&_[data-testid=proprietario-bio]]:leading-[1.55] max-md:[&_[data-testid=proprietario-bio]]:text-[#3d5563] max-md:[&_[data-testid=proprietario-botoes]]:mt-[9px] max-md:[&_[data-testid=proprietario-perfil]]:justify-start max-md:[&_[data-testid=proprietario-perfil]]:border-0 max-md:[&_[data-testid=proprietario-perfil]]:bg-transparent max-md:[&_[data-testid=proprietario-perfil]]:px-0 max-md:[&_[data-testid=proprietario-perfil]]:text-[13.5px] max-md:[&_[data-testid=proprietario-perfil]]:font-[800] max-md:[&_[data-testid=proprietario-perfil]]:text-[#0a5c63]",
+  outros:
+    "max-md:[&>section]:mt-0 max-md:[&>section]:rounded-[18px] max-md:[&>section]:border max-md:[&>section]:border-[#e0e9ec] max-md:[&>section]:bg-white max-md:[&>section]:p-[15px] max-md:[&>section]:shadow-[0_2px_8px_rgba(23,50,63,.05)] max-md:[&>section>h2]:mb-[8px] max-md:[&>section>h2]:pb-0 max-md:[&>section>h2]:text-[16.5px] max-md:[&>section>h2]:font-[800] max-md:[&>section>h2]:leading-[normal] max-md:[&>section>h2]:tracking-normal max-md:[&>section>h2]:text-[#17323f] max-md:[&>section>h2+div]:mt-0",
+  barraCelular:
+    "max-md:[&_[data-testid=barra-fixa-imovel]]:border-[#e0e9ec] max-md:[&_[data-testid=barra-fixa-imovel]]:px-[14px] max-md:[&_[data-testid=barra-fixa-imovel]]:pb-[18px] max-md:[&_[data-testid=barra-fixa-imovel]]:pt-[12px] max-md:[&_[data-testid=barra-preco-mes]]:text-[16px] max-md:[&_[data-testid=barra-preco-mes]]:font-[800]",
   /* .price + .sticky */
   preco: "rounded-[14px] border-[1.5px] border-[#0e7c86] p-[20px] shadow-[0_8px_24px_rgba(10,50,60,.10)] md:sticky md:top-[18px]",
   /* .cta: margin-top 16px */

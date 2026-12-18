@@ -169,6 +169,22 @@ linha inteira: o rótulo e o valor (custos e regras) ou o item com a sua explica
 | privacidade | dados | Sem câmeras no interior | não | as linhas de privacidade do mockup são exemplo; as da página vêm do que o anunciante declarou (linhasPrivacidadePublica) |
 | privacidade | dados | Câmeras externas: portaria do condomínio | não | idem |
 | privacidade | dados | Acesso: chave | não | idem |
+| avaliacoes | dados | mar. 2026 | não | as avaliações do mockup são ilustração; as da página vêm do exemplo (exemplo-proprietarios), com o nome, a data e a estadia num cabeçalho à parte — grupo 6 |
+| avaliacoes | dados | Que bom que a mudança | não | idem |
+| avaliacoes | dados | out. 2025 | não | idem |
+| avaliacoes | regra | Ver todas as avaliações | sim | com duas avaliações não há outras para abrir: «Ver todas as avaliações» só aparece com mais de duas (maisRecentesPrimeiro) |
+| avaliacoes | regra | Avaliações de estadias verificadas | não | a página diz como se avalia: «Escrever avaliação» fica desativado até uma estadia verificada |
+| proprietario | dados | Uberlândia (MG) | não | o perfil do mockup é ilustração; o da página vem de proprietarioDoExemplo, no mesmo cartão da página de hoje |
+| proprietario | dados | 5 imóveis na Viva | não | idem |
+| proprietario | dados | E-mail confirmado | não | idem |
+| proprietario | dados | Tempo na Viva | não | idem |
+| proprietario | regra | Fazer uma pergunta | sim | o exemplo não tem botão de mensagem; «Fazer uma pergunta» com a CAF é uma promessa nova do mockup, que fica nas Dúvidas |
+| proprietario | regra | Só com sessão iniciada | não | idem |
+| outros | dados | Santa Mônica | sim | os cartões do mockup são exemplo; os da página vêm da busca (dados.similar), no mesmo cartão da busca |
+| outros | dados | Tibery | sim | idem |
+| barra | dados | R$ 4.100/mês | não | o preço do mockup partilha a caixa com a frase do pedido; o da página vem do cadastro (barraFixaImovel) |
+| barra | regra | Enviar o pedido | não | no anúncio de exemplo não se pede: a barra leva a faixa do exemplo e a saída para os imóveis reais (E694, E1294) |
+| barra | regra | Pedir para morar | não | idem |
 
 ### Zonas tapadas da página
 
@@ -191,9 +207,21 @@ vêm todas de `RAZOES_DA_PAGINA` (a trava não deixa escrever outra no component
 | regras | dados | as regras vêm do cadastro (regrasDaEstadia), uma vez só |
 | bomSaber | regra | os resumos da caução e da manutenção seguem as regras da casa: a Viva não toca no dinheiro do aluguel, e a manutenção tem as três etapas (4 h, 24 h e 72 h) |
 | privacidade | dados | as linhas vêm do que o anunciante declarou (linhasPrivacidadePublica), não do exemplo do mockup |
+| avaliacoes | dados | as avaliações e a média vêm das avaliações do exemplo (exemplo-proprietarios), não da ilustração do mockup |
+| avaliacoesExemplo | regra | o anúncio de exemplo leva sempre o selo e o aviso (prompt 9), o «Como funcionam as avaliações» (61-A) e o «Escrever avaliação» desativado até uma estadia verificada |
+| proprietario | dados | o perfil (nome, cidade, nota, selos, tempo na Viva, números e quem opera) vem de proprietarioDoExemplo ou do perfil, não da ilustração do mockup |
+| proprietarioExemplo | regra | o exemplo leva o selo e o aviso e não tem botão de mensagem: nos reais a conversa é pelo chat da Viva; telefone, e-mail e redes sociais nunca são trocados |
+| outros | dados | os imóveis parecidos vêm da busca (dados.similar), no mesmo cartão da busca |
+| barra | dados | o preço do mês, o total da estadia mínima e o link da caução vêm do cadastro (barraFixaImovel) |
+| barraExemplo | regra | no anúncio de exemplo não se pede: a barra leva a faixa do exemplo e a saída para os imóveis reais (E694, E1294) |
 
 A galeria tapa-se inteira (as fotos são dados), mas o contador de fotos continua a medir-se pela estrutura: uma zona que é
 o próprio bloco tapa os píxeis e não tira textos.
+
+Na barra de baixo do mockup, o preço («R$ 4.100/mês») é o texto da caixa que tem por baixo a frase do pedido; o centro da
+caixa cai na frase. Por isso o preço tapa-se como dados, e a barra do exemplo fica toda tapada: no exemplo não se pede,
+e a barra mede-se pelo lugar (o arranjo: 28 px depois do último cartão). No quadro do lab, a 390, a página reserva por
+baixo a altura da barra fixa e 18 px (`EA.prototipo390`), como o .scr do mockup, onde a .bb vem depois do conteúdo.
 
 Na medida pela estrutura (cerca 2), os textos cujo centro cai numa zona tapada saem da comparação, dos dois lados: os da
 referência pelas zonas da referência, os da página pelos `tapar` de dentro do bloco. O espaço antes do texto que vem

@@ -74,6 +74,8 @@ export function OwnerCard({
   onMensagem,
   taxaManutencao = null,
   documentoImovel = null,
+  zona,
+  zonaRegra,
 }: {
   property: Property;
   proprietario?: PerfilProprietario | null;
@@ -82,8 +84,14 @@ export function OwnerCard({
   taxaManutencao?: { taxa: number; resolvidos: number } | null;
   /** E1499: o documento vigente aprovado DESTE imóvel (tipo lido e data), para o selo "Documento do imóvel conferido". */
   documentoImovel?: FatosDosSelos["documentoImovel"];
+  /** Grupo 6 da página nova: o perfil tapa-se como dados na medida por bloco (a página de hoje não passa zona). */
+  zona?: { tipo: string; razao: string };
+  /** Grupo 6 da página nova: o selo, o aviso e a mensagem do exemplo tapam-se como regra. */
+  zonaRegra?: { tipo: string; razao: string };
 }) {
   const exemplo = isExemplo(property);
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
+  const taparRegra = zonaRegra ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zonaRegra.tipo, "data-fidelidade-razao": zonaRegra.razao } : {};
   // E1105/E1106 (ORDEM-478): um selo só de identidade do dono, de uma fonte só (estadoIdentidade): confirmada ou conferida pela equipa.
   const selo = seloDoDono(property, proprietario?.identidadeConfirmada);
   // E427: a página é estática (o HTML só leva o nome abreviado). Quem tem o aceite com este dono recebe o nome COMPLETO do
@@ -166,17 +174,17 @@ export function OwnerCard({
         <h2 id="proprietario-title" className="font-title text-2xl font-semibold text-ink">
           Sobre o proprietário
         </h2>
-        {exemplo && <SeloExemplo />}
+        {exemplo && <SeloExemplo zona={zonaRegra} />}
       </div>
       {exemplo && (
-        <p className="mt-2 text-sm text-muted" data-testid="proprietario-exemplo">
+        <p className="mt-2 text-sm text-muted" data-testid="proprietario-exemplo" {...taparRegra}>
           {AVISO_EXEMPLO}
         </p>
       )}
 
       <div className="mt-4 grid gap-4 rounded-xl border border-sage-200 p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Esquerda: o cartão. */}
-        <div className="flex flex-col items-center rounded-xl bg-surface-2 p-4 text-center">
+        <div className="flex flex-col items-center rounded-xl bg-surface-2 p-4 text-center" {...tapar}>
           <AvatarDono nome={nomeExibido} foto={d.foto} />
           <p className="mt-3 font-title text-lg font-semibold text-ink" data-testid="proprietario-nome">
             {nomeExibido}
@@ -226,7 +234,7 @@ export function OwnerCard({
         {/* Direita: tempo na Viva, fatos, frase e botões. */}
         <div className="min-w-0">
           {d.tempoNaViva && (
-            <div>
+            <div {...tapar}>
               <p className="text-xs font-semibold uppercase text-muted">Tempo na Viva</p>
               <p className="font-title text-lg font-semibold text-ink" data-testid="proprietario-tempo">
                 {d.tempoNaViva.replace(/^Na Viva há /, "")}
@@ -234,12 +242,12 @@ export function OwnerCard({
             </div>
           )}
           {d.resumo && (
-            <p className="mt-3 text-sm font-semibold text-ink" data-testid="proprietario-resumo">
+            <p className="mt-3 text-sm font-semibold text-ink" data-testid="proprietario-resumo" {...tapar}>
               {d.resumo}
             </p>
           )}
           {d.fatos.length > 0 && (
-            <ul className="mt-3 grid gap-2 text-sm text-ink">
+            <ul className="mt-3 grid gap-2 text-sm text-ink" {...tapar}>
               {d.fatos.map((f) => (
                 <li key={f.texto} className="flex items-start gap-2" data-testid={f.testid}>
                   <f.icone className="mt-1 h-4 w-4 shrink-0 text-sage" aria-hidden /> {f.texto}
@@ -247,12 +255,12 @@ export function OwnerCard({
               ))}
             </ul>
           )}
-          {d.bio && <p className="mt-4 text-sm leading-relaxed text-muted">{d.bio}</p>}
+          {d.bio && <p className="mt-4 text-sm leading-relaxed text-muted" data-testid="proprietario-bio">{d.bio}</p>}
 
           {(d.perfilHref || podeMensagem) && (
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <div className="mt-4 grid gap-2 sm:grid-cols-2" data-testid="proprietario-botoes">
               {d.perfilHref && (
-                <Link href={d.perfilHref} className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}>
+                <Link href={d.perfilHref} data-testid="proprietario-perfil" className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}>
                   Ver perfil completo
                 </Link>
               )}
@@ -268,7 +276,7 @@ export function OwnerCard({
             </div>
           )}
           {exemplo && (
-            <p role="status" data-testid="mensagem-demo" className="mt-3 rounded-xl bg-sage-100 p-3 text-sm text-ink">
+            <p role="status" data-testid="mensagem-demo" className="mt-3 rounded-xl bg-sage-100 p-3 text-sm text-ink" {...taparRegra}>
               Este é um anúncio de exemplo: aqui não há botão de mensagem. Nos anúncios reais, a conversa acontece
               pelo chat da Viva; telefone, e-mail e redes sociais nunca são trocados.
             </p>
@@ -278,7 +286,7 @@ export function OwnerCard({
 
       {/* Transparência do operador (sublocação autorizada) */}
       {property.ownershipType !== "own" && property.subleaseAuthorized && (
-        <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-sage-100 px-3 py-2 text-xs font-medium text-forest">
+        <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-sage-100 px-3 py-2 text-xs font-medium text-forest" {...tapar}>
           <Handshake className="h-3.5 w-3.5" />
           {property.ownershipType === "managed"
             ? "Administrado por gestor em nome do proprietário"

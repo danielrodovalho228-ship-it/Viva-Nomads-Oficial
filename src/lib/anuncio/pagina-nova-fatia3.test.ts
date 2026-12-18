@@ -114,9 +114,9 @@ test("Avaliações: a média só a partir de 5, também no bloco (a regra ganha 
 
 test("Sobre o proprietário: o selo do documento do imóvel e 'Fazer uma pergunta' pela mesma janela de hoje", () => {
   const nova = ler(`${PASTA_NOVA}/anuncio-novo.tsx`);
-  assert.match(nova, /<ProprietarioDoAnuncio proprietario=\{dados\.proprietario\} documentoImovel=\{dados\.documentoImovel\} taxaManutencao=\{dados\.exibicao59\?\.taxaManutencao \?\? null\} \/>/);
+  assert.match(nova, /<ProprietarioDoAnuncio proprietario=\{dados\.proprietario\} documentoImovel=\{dados\.documentoImovel\} taxaManutencao=\{dados\.exibicao59\?\.taxaManutencao \?\? null\} zona=\{RAZOES_DA_PAGINA\.proprietario\} zonaRegra=\{RAZOES_DA_PAGINA\.proprietarioExemplo\} \/>/);
   const reserva = ler(`${PASTA_NOVA}/reserva.tsx`);
-  assert.match(reserva, /<OwnerCard property=\{property\} proprietario=\{proprietario\} documentoImovel=\{documentoImovel\} taxaManutencao=\{taxaManutencao\} onMensagem=\{exemplo \? undefined : pedido\.abrirPergunta\} \/>/);
+  assert.match(reserva, /<OwnerCard property=\{property\} proprietario=\{proprietario\} documentoImovel=\{documentoImovel\} taxaManutencao=\{taxaManutencao\} onMensagem=\{exemplo \? undefined : pedido\.abrirPergunta\} zona=\{zona\} zonaRegra=\{zonaRegra\} \/>/);
   // A pergunta sai da property-detail para a peça partilhada, tal e qual (como a candidatura na fatia 2).
   const hook = ler("src/components/property/pedido-no-anuncio.tsx");
   assert.match(hook, /abrirPergunta/);
@@ -130,7 +130,7 @@ test("Sobre o proprietário: o selo do documento do imóvel e 'Fazer uma pergunt
 
 test("Outros imóveis e a barra de baixo do celular, pelas peças de hoje", () => {
   const nova = ler(`${PASTA_NOVA}/anuncio-novo.tsx`);
-  assert.match(nova, /<ImoveisParecidos imoveis=\{dados\.similar\} titulo=\{dados\.tituloOutros\} \/>/);
+  assert.match(nova, /<ImoveisParecidos imoveis=\{dados\.similar\} titulo=\{dados\.tituloOutros\} zona=\{RAZOES_DA_PAGINA\.outros\} \/>/);
   const reserva = ler(`${PASTA_NOVA}/reserva.tsx`);
   assert.match(reserva, /<BarraFixaCelular\b[^>]*onSolicitar=\{pedido\.abrirSolicitacao\}/);
   // Como no mockup, a barra da página nova fica com o preço e o "Pedir para morar": sem a função, nada de "Agendar visita"

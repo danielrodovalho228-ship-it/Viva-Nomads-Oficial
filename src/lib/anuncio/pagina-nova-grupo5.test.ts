@@ -95,7 +95,8 @@ test("G5-5: as zonas do grupo 5 (cerca 3), só a 390, e a aprovação (cerca 5);
       ["privacidade", "dados", "Acesso: chave", false, [390]],
     ],
   );
-  assert.deepEqual(BLOCOS_APROVADOS[390], [
+  // Os doze primeiros são os do grupo 5; os grupos seguintes juntam-se depois (o grupo 6 trava os seus).
+  assert.deepEqual(BLOCOS_APROVADOS[390].slice(0, 12), [
     "faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao", "caminho", "incluso", "trabalho", "regras", "bom-saber", "privacidade",
   ]);
   assert.ok(!BLOCOS_APROVADOS[390].includes("nivel"), "o Nível espera a decisão do coordenador");
