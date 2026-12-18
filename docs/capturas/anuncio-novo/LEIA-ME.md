@@ -130,7 +130,7 @@ tapado com ela.
 ### Zonas de dados (tipo 1) e de regra (tipo 2) — grupo 1, topo da 390
 
 Na referência tapa-se o elemento de texto que contém o trecho, procurado só dentro do seu bloco. Com «linha», tapa-se a
-linha inteira do custo (o rótulo e o valor). Lista em `ZONAS_DA_REFERENCIA` (`src/lib/anuncio/blocos-do-anuncio.ts`):
+linha inteira: o rótulo e o valor (custos e regras) ou o item com a sua explicação (trabalho, «Ver tudo o que tem»). Lista em `ZONAS_DA_REFERENCIA` (`src/lib/anuncio/blocos-do-anuncio.ts`):
 
 | Bloco | Tipo | Trecho | Linha | Porquê |
 |---|---|---|---|---|
@@ -149,6 +149,21 @@ linha inteira do custo (o rótulo e o valor). Lista em `ZONAS_DA_REFERENCIA` (`s
 | caminho | regra | combinam os detalhes | não | idem |
 | caminho | regra | Assinem o contrato | não | idem |
 | caminho | regra | Receba as chaves | não | idem |
+| incluso | dados | Mobiliada e equipada | não | as comodidades do mockup são ilustração; as da página vêm do cadastro (comodidades) — grupo 4 |
+| incluso | dados | Máquina de lavar e secar | não | idem |
+| incluso | dados | Cozinha equipada | não | idem |
+| incluso | dados | Ar-condicionado | não | idem |
+| incluso | dados | Churrasqueira e quintal | não | idem |
+| incluso | dados | Ver tudo o que tem | sim | o botão só aparece quando a lista passa das principais (LIMITE_PRINCIPAIS); a do exemplo não passa |
+| incluso | dados | Lava-louças · TV | não | o que não tem vem do cadastro (comodidadesQueNaoTem), não da ilustração do mockup |
+| trabalho | dados | Internet de 100 Mbps | sim | os itens de trabalho do mockup são exemplo (a nota do cartão o diz); os da página vêm do cadastro |
+| trabalho | dados | Mesa de trabalho dedicada | sim | idem |
+| trabalho | dados | Cadeira confortável | sim | idem |
+| trabalho | dados | Silêncio para trabalhar | sim | idem |
+| regras | dados | Duração | sim | as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia) |
+| regras | dados | Pets | sim | idem |
+| regras | dados | Crianças | sim | idem |
+| regras | dados | Silêncio | sim | idem |
 
 ### Zonas tapadas da página
 
@@ -166,6 +181,9 @@ vêm todas de `RAZOES_DA_PAGINA` (a trava não deixa escrever outra no component
 | destaques | dados | os destaques vêm do cadastro (destaquesDoImovel), não da ilustração do mockup |
 | local | dados | o lugar vem do cadastro (bairro e cidade), sem a UF do mockup |
 | caminho | regra | os passos vêm de PASSOS_MORADOR, a mesma fonte do Como funciona, com o link do passo a passo (E530) |
+| incluso | dados | o que tem e o que não tem vêm do cadastro (comodidades), não da ilustração do mockup |
+| trabalho | dados | a internet, os itens de trabalho e os espaços na região vêm do cadastro; os do mockup são exemplo |
+| regras | dados | as regras vêm do cadastro (regrasDaEstadia), uma vez só |
 
 A galeria tapa-se inteira (as fotos são dados), mas o contador de fotos continua a medir-se pela estrutura: uma zona que é
 o próprio bloco tapa os píxeis e não tira textos.

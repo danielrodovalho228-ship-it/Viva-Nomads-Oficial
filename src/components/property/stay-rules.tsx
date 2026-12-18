@@ -49,14 +49,16 @@ const ICONE: Record<ChaveRegraEstadia, React.ComponentType<{ className?: string;
  * declarou, uma vez só, com rótulo curto e valor (regrasDaEstadia). O "Bom saber" já não as repete; a caução e o
  * pagamento passaram a ser o primeiro tema do "Bom saber". A duração aparece sempre; o resto só com dado.
  */
-export function StayRules({ property }: { property: Property }) {
+export function StayRules({ property, zona }: { property: Property; zona?: { tipo: string; razao: string } }) {
+  /* Grupo 4 da página nova: com zona, as regras (dados do cadastro) tapam-se na medida. */
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
   const regras = regrasDaEstadia(property);
   return (
     <section id="regras-da-estadia" aria-labelledby="regras-title" data-testid="regras-da-estadia">
       <h2 id="regras-title" className="font-title text-2xl font-semibold text-ink">
         Regras da estadia
       </h2>
-      <ul className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2" data-testid="regras-casa-lista">
+      <ul className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2" data-testid="regras-casa-lista" {...tapar}>
         {regras.map((r) => {
           const Icone = ICONE[r.chave] ?? ListChecks;
           return (

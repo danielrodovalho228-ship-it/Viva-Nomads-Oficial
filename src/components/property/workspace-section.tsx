@@ -22,7 +22,9 @@ const WORKSPACE_LABEL: Record<WorkspaceType, string> = {
  * Internet/velocidade, mesa, ambiente e espaços de trabalho na região. Some por
  * completo se o imóvel não tem nenhum desses dados.
  */
-export function WorkspaceSection({ property }: { property: Property }) {
+export function WorkspaceSection({ property, zona }: { property: Property; zona?: { tipo: string; razao: string } }) {
+  /* Grupo 4 da página nova: com zona, a internet, os itens e os espaços na região (dados do cadastro) tapam-se. */
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
   // Prompt 57: medida no imóvel (vigente) > informada pelo dono > nada. Capacidade só com medição válida.
   const internet = textoInternet(property.internetMedida, property.internetMbps, new Date());
   const hasInternet = !!property.internetTier || !!internet;
@@ -37,7 +39,7 @@ export function WorkspaceSection({ property }: { property: Property }) {
       </h2>
 
       {hasInternet && (
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-champagne/40 bg-champagne/5 px-4 py-3 text-sm" data-testid="internet-imovel" data-tipo={internet?.tipo ?? "categoria"}>
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-champagne/40 bg-champagne/5 px-4 py-3 text-sm" data-testid="internet-imovel" data-tipo={internet?.tipo ?? "categoria"} {...tapar}>
           <Wifi className="mt-1 h-4 w-4 shrink-0 text-champagne-600" />
           <span className="text-ink">
             {internet?.tipo === "medida" ? (
@@ -60,7 +62,7 @@ export function WorkspaceSection({ property }: { property: Property }) {
       )}
 
       {hasFeatures && (
-        <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3" data-testid="trabalho-itens">
+        <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3" data-testid="trabalho-itens" {...tapar}>
           {property.workFeatures.map((f) => {
             const Icone = iconeDaComodidade(f);
             return (
@@ -73,7 +75,7 @@ export function WorkspaceSection({ property }: { property: Property }) {
       )}
 
       {hasNearby && (
-        <div className="mt-6">
+        <div className="mt-6" data-testid="trabalho-regiao" {...tapar}>
           <h3 className="text-sm font-semibold text-forest">Espaços de trabalho na região</h3>
           <ul className="mt-3 space-y-2">
             {property.nearbyWorkspaces.map((w) => {
