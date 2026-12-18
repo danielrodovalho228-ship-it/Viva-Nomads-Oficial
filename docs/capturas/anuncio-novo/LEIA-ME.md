@@ -211,6 +211,7 @@ Os `referencia-*.json` com as caixas dos blocos, os textos (com a caixa de cada 
 d3a72d2b8, grupo 1). As imagens dessa corrida saíram iguais byte a byte às desta pasta: a leitura dos blocos não mexe
 no mockup. O `referencia-390.json` com as zonas do grupo 2 (os destaques e o lugar) vem da corrida 50306639454
 (commit 0b0ccdd1f); a imagem saiu igual. Com as do grupo 4 (as comodidades, os itens de trabalho e as regras do mockup), vem da corrida
-50338979401 (commit 2d42e98ba); a imagem da 390 saiu igual. A geração anterior dos JSON, sem as zonas de dados e de regra, era da corrida 50266478343 (commit b9da77ecb).
+50338979401 (commit 2d42e98ba); a imagem da 390 saiu igual. Com as do grupo 5 (o Bom saber e a Privacidade), vem da corrida 50366873324 (commit
+88dfab5d5); a imagem da 390 saiu igual. A geração anterior dos JSON, sem as zonas de dados e de regra, era da corrida 50266478343 (commit b9da77ecb).
 
 A primeira geração, da corrida 50258049073, tinha a letra do mockup e a 1280 com as anotações. Foi substituída.
