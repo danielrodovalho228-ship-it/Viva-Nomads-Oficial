@@ -71,9 +71,10 @@ test.describe("T9611 — a rota da página nova do anúncio: cache de 60 s, meta
 
   test("fatia 3: as secções do mockup, uma vez cada e na ordem, no HTML em cache", async ({ request }) => {
     const html = await (await request.get(`/anuncio-novo/${ids.im}`)).text();
-    const posicoes = ORDEM_SECOES.map((id) => html.indexOf(`id="${id}"`));
+    // Só o atributo id (com espaço antes): data-testid="bom-saber", da peça de hoje, também contém o texto id="bom-saber".
+    const posicoes = ORDEM_SECOES.map((id) => html.indexOf(` id="${id}"`));
     console.log(`t9611: secções ${ORDEM_SECOES.map((id, i) => `${id}@${posicoes[i]}`).join(" ")}`);
-    for (const id of ORDEM_SECOES) expect(html.split(`id="${id}"`).length - 1, `id="${id}" uma vez`).toBe(1);
+    for (const id of ORDEM_SECOES) expect(html.split(` id="${id}"`).length - 1, `id="${id}" uma vez`).toBe(1);
     expect(posicoes.every((p, i) => p > 0 && (i === 0 || p > posicoes[i - 1]))).toBe(true);
   });
 

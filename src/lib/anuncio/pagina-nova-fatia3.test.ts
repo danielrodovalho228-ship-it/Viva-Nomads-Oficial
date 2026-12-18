@@ -45,9 +45,10 @@ test("as secções aparecem uma vez cada, na ordem do mockup", () => {
   const nova = ler(`${PASTA_NOVA}/anuncio-novo.tsx`);
   let antes = -1;
   for (const id of ORDEM_SECOES) {
-    const achados = nova.match(new RegExp(`id="${id}"`, "g")) ?? [];
+    // Só o atributo id (data-testid="…" também contém o texto id="…").
+    const achados = nova.match(new RegExp(` id="${id}"`, "g")) ?? [];
     assert.equal(achados.length, 1, `id="${id}" uma vez`);
-    const aqui = nova.indexOf(`id="${id}"`);
+    const aqui = nova.indexOf(` id="${id}"`);
     assert.ok(aqui > antes, `id="${id}" depois do anterior`);
     antes = aqui;
   }
