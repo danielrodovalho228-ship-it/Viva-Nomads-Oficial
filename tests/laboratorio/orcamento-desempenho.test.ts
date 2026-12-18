@@ -194,3 +194,27 @@ test("§40 (18/12): o /dashboard entra como dívida do JS com catraca, teto de 6
   // Rotas fora da dívida seguem o orçamento como antes.
   assert.deepEqual(estourosDeJs({ "/": 501 }, JS_KB_POR_ROTA, DIVIDA_JS), ["/: 501 KB > 500 KB"]);
 });
+
+test("reuso: o mesmo endereço é um download só; quem o mostra largo justifica-o, e as cópias pequenas não contam como pedido", () => {
+  const u = (w: number) => `${SITE}/_next/image?url=${encodeURIComponent("http://127.0.0.1:54321/storage/v1/object/public/property-photos/lab/sala.png")}&w=${w}&q=75`;
+  // A galeria (390 px, a toda a largura) pede 828 com razão; a miniatura de 97 px do mesmo arquivo reusa o 828 que já está na cache.
+  const comGaleria = [
+    { src: u(828), mostrada: 390, natural: 828 },
+    { src: u(828), mostrada: 97, natural: 828 },
+  ];
+  assert.deepEqual(casosDeFotos("/imoveis/[id]", comGaleria, SITE), []);
+  // Contraprova: sem ninguém que o justifique, o mesmo 828 numa foto de 97 px é caso, como antes.
+  const sozinha = [{ src: u(828), mostrada: 97, natural: 828 }];
+  assert.deepEqual(
+    casosDeFotos("/imoveis/[id]", sozinha, SITE).map((c) => chaveDoCaso(c)),
+    ["/imoveis/[id] · foto enviada · 97 px"],
+  );
+  // E duas fotos pequenas do mesmo endereço não se justificam uma à outra.
+  const duasPequenas = [
+    { src: u(828), mostrada: 97, natural: 828 },
+    { src: u(828), mostrada: 215, natural: 828 },
+  ];
+  assert.equal(casosDeFotos("/proprietario/[id]", duasPequenas, SITE).length, 2);
+  // Endereço com outro w é outro download: não justifica.
+  assert.equal(casosDeFotos("/x", [{ src: u(1080), mostrada: 500, natural: 1080 }, { src: u(828), mostrada: 97, natural: 828 }], SITE).length, 1);
+});

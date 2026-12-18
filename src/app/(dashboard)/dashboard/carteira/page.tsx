@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { imoveisAtivosDoDono } from "@/lib/data/menu-actions";
 import { isSupabaseConfigured } from "@/lib/env";

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
 import { estadoDosPapeis, usarPapel } from "@/lib/data/papel-actions";
 import { painelDoPapel, type Papel } from "@/lib/papel/papel-ativo";
+import { lerPapeisDaConta } from "@/lib/sessao/leituras-da-casca";
+import { aplicadorDePapeis } from "@/lib/sessao/moldura";
 
 /** Duração da animação curta de troca (decisão do Daniel, outubro): o selo esmaece e volta com o papel novo. */
 export const DURACAO_TROCA_MS = 250;
@@ -21,15 +23,14 @@ export function usePapeisDaConta(): Papel[] | null {
   useEffect(() => {
     if (!userId) return;
     let vivo = true;
-    const ler = () =>
-      estadoDosPapeis()
-        .then((e) => vivo && e && setPapeis(e.papeis))
-        .catch(() => {});
-    ler();
-    window.addEventListener(EVENTO_PAPEL, ler);
+    const aplicar = aplicadorDePapeis(() => vivo, setPapeis);
+    const reler = () => estadoDosPapeis().then(aplicar).catch(() => {});
+    // Desempenho, parte 2: a 1.ª leitura é partilhada (uma ida por tela, por quem pedir); a troca de papel relê na ação.
+    lerPapeisDaConta(userId).then(aplicar).catch(() => {});
+    window.addEventListener(EVENTO_PAPEL, reler);
     return () => {
       vivo = false;
-      window.removeEventListener(EVENTO_PAPEL, ler);
+      window.removeEventListener(EVENTO_PAPEL, reler);
     };
   }, [userId]);
   return papeis;

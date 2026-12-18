@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CascaConta } from "@/components/account/casca-conta";
 import { ButtonLink } from "@/components/ui/button";
 import { CartaoDoFim, COR_DO_FIM, LETRA_DO_FIM } from "@/components/menu-unico/tela-do-fim";

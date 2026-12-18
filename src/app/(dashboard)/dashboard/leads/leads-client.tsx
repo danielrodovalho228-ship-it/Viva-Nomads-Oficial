@@ -5,7 +5,7 @@ import { VazioOnboardingBloco } from "@/components/onboarding/vazio-onboarding";
 import { VAZIOS_ONBOARDING } from "@/lib/onboarding/vazios";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Lock, X, Check, Send, ArrowDownWideNarrow, MessageSquare, UserRound, BadgeCheck, Star, Dot } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";

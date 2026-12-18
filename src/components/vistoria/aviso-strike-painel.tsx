@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { vistoriaAtiva } from "@/lib/vistoria/chave";
 import { avisoStrike } from "@/lib/vistoria/telas-laudo";

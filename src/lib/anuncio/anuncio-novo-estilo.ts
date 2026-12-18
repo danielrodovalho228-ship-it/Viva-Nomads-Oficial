@@ -29,4 +29,25 @@ export const EA = {
   preco: "rounded-[14px] border-[1.5px] border-[#0e7c86] p-[20px] shadow-[0_8px_24px_rgba(10,50,60,.10)] md:sticky md:top-[18px]",
   /* .cta: margin-top 16px */
   cta: "mt-[16px] w-full",
+  /* Fatia 3: as medidas das peças que ficam para a fatia de fidelidade (4), regra a regra do mockup. */
+  /* .sub2 (computador) */
+  subtitulo: "mb-[2px] mt-[12px] text-[12px] font-[800] uppercase tracking-[.06em] text-[#0e7c86]",
+  /* .rule */
+  linha: "flex justify-between gap-[14px] border-b border-[#eef3f5] py-[9px] text-[14.5px] last:border-b-0",
+  /* .acc */
+  acordeao: "border-b border-[#eef3f5] py-[11px] text-[14.5px] font-[700] last:border-b-0",
+  /* .chip */
+  chip: "rounded-full border border-[#d7e4e7] bg-[#eef4f2] px-[11px] py-[5px] text-[12.5px] text-[#33545a]",
+  /* .stars */
+  estrelas: "text-[14px] text-[#b8860b]",
+  /* .qbtn */
+  pergunta: "mt-[14px] block rounded-[12px] border-[1.5px] border-[#0e7c86] p-[12px] text-center text-[14.5px] font-[800] text-[#0a5c63]",
+  /* .simc */
+  outro: "overflow-hidden rounded-[12px] border border-[#e0e9ec]",
+  /* .bb (celular) */
+  barra: "sticky bottom-0 z-30 flex items-center gap-[12px] border-t border-[#e0e9ec] bg-white px-[14px] pb-[18px] pt-[12px] md:hidden",
+  /* .bp */
+  barraPreco: "text-[16px] font-[800] leading-[1.2]",
+  /* .go */
+  barraBotao: "ml-auto whitespace-nowrap rounded-full bg-[#0e7c86] px-[18px] py-[13px] text-[14.5px] font-[800] text-white",
 } as const;

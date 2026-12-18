@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { conferirDescadastro } from "@/lib/notifications/proativos";
 import { desligarSugestoes } from "./acao";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { Property } from "@/lib/types";
 import { modeloDoCartao } from "@/lib/cartao-modelo";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";

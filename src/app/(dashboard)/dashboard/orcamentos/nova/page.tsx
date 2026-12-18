@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { dadosNovaProposta } from "@/lib/data/propostas-actions";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { MontagemProposta } from "./montagem-proposta";

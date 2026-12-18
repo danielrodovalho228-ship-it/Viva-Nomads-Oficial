@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { BedDouble, CalendarDays, ChevronLeft, ChevronRight, List, LogIn, LogOut, Lock, MapPin, Video } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Avatar } from "@/components/ui/avatar";

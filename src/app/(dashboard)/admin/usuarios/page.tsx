@@ -1,5 +1,5 @@
 import { NumeroDaFonte } from "@/components/admin/numero-da-fonte";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ListaNumeros, NumeroHeroi } from "@/components/admin/numeros";

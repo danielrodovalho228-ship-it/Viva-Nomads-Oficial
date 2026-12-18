@@ -15,7 +15,7 @@ import { EmitidosAdmin } from "./emitidos-client";
 import { listarEmitidos } from "@/lib/data/emitidos-actions";
 import { ABA_EMITIDOS, filtrosEmitidos } from "@/lib/fiscal/emitidos";
 import { PREFIXOS, type Prefixo } from "@/lib/fiscal/prefixos";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import { tituloDoAdmin } from "@/config/menu-admin";
 import { soLeituraNaTela } from "@/lib/qa/observador";

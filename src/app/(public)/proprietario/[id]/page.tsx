@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Building2, Clock, Handshake, Languages, MapPin, Star, UserRound } from "lucide-react";
 import { getAvaliacoesRecebidas, getPerfilProprietario, nomeCompletoParaQuemTemAceite } from "@/lib/data/perfil-proprietario";

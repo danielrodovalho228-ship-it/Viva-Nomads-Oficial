@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { Metadata } from "next";
 import { Search } from "lucide-react";
 import { JsonLd } from "@/components/seo/json-ld";

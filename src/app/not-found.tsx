@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { BuscaNaoEncontrada } from "@/components/layout/busca-nao-encontrada";
 import { SCRIPT_GUARDA_BUSCA_404 } from "@/lib/navegacao/busca-404";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";

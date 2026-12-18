@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DESTINO_VOLTAR_PAINEL, painelMostraVoltar, ROTULO_VOLTAR_PAINEL, voltarDoFim } from "@/lib/navegacao/voltar-painel";
 import { veioDeDentroDoSite } from "@/lib/navegacao/voltar";

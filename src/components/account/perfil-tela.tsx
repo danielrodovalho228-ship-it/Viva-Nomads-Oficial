@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, CheckCircle2, CircleDashed, Loader2, Trash2 } from "lucide-react";
 import { Button, EXTENSAO_TOQUE_COMPACTO } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";

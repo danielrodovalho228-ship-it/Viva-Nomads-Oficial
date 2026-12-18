@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import {
   LayoutDashboard, House, Search, Heart, Bookmark, Megaphone, FileText, KeyRound, Wrench,
   MessageSquare, Bell, Home, Users, MapPinned, FileSignature, Receipt, ShieldCheck, ClipboardCheck,

@@ -3,7 +3,7 @@
 import { urlEntrada } from "@/lib/auth/entrada";
 import { rolarParaVer } from "@/lib/rolar-para-ver";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Megaphone, ShieldCheck, Info, Loader2, Minus, Plus, Check, PawPrint, Baby, X } from "lucide-react";
 import { Button } from "@/components/ui/button";

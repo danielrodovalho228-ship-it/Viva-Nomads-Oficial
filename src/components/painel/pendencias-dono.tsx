@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronRight, ListChecks } from "lucide-react";
 import { GRUPOS_PENDENCIAS, type PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 

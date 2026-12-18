@@ -78,6 +78,7 @@ test("E620: a página do exemplo mostra o MESMO nível do cartão", () => {
     assert.equal(ex.confortoConfirmado, !!p.nivel, p.id);
     assert.equal(ex.nivel?.vistoriado ?? false, false);
   }
-  const pagina = ler("src/app/(public)/imoveis/[id]/page.tsx");
+  // Asserção alterada (página nova do anúncio, fatia 3): a leitura dos dados saiu da page.tsx para lib/data/dados-do-anuncio.ts, a função partilhada pelas duas páginas; a trava lê as duas.
+  const pagina = (ler("src/app/(public)/imoveis/[id]/page.tsx") + ler("src/lib/data/dados-do-anuncio.ts"));
   assert.match(pagina, /isExemplo\(property\) \? Promise\.resolve\(exibicaoDoExemplo\(property\)\) : exibicao59DoImovel\(/);
 });

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { carregarAgendaDoDono } from "@/lib/data/agenda-servidor";
 import { estadoDosPapeis } from "@/lib/data/papel-actions";
 import { agendaNoPapelMorador, TEXTOS_AGENDA_MORADOR } from "@/lib/painel/agenda-papel";

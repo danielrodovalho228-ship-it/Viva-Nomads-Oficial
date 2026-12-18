@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ERRO_LINK_CELULAR, ERRO_LINK_OUTRA_CONTA } from "@/lib/niveis/prova-camera";
 
 export const metadata = { title: "Fotografar pelo celular", robots: { index: false } };

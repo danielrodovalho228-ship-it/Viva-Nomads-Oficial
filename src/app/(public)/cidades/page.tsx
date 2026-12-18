@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MapPin } from "lucide-react";
 import { CITIES } from "@/lib/constants";
 import { listPropertiesByCity } from "@/lib/data/properties";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 
 /*
   Referências cruzadas entre as páginas internas (C4 do E2E): as páginas de

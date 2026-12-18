@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, Check, BadgeCheck, LogOut } from "lucide-react";
 import { useAuthStore } from "@/lib/store";

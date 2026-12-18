@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import { GRUPOS_PROXIMOS, type ProximosDoDono } from "@/lib/painel/proximos-30-dias";
 

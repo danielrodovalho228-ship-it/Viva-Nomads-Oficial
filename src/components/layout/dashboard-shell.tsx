@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MarcaNavInterna } from "@/components/ui/voltar-celular";
 import { VoltarAoSite } from "@/components/layout/voltar-ao-site";
 import { TELAS_DE_ABA } from "@/lib/navegacao/voltar-painel";

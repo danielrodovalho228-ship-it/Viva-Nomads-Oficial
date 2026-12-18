@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Bell, BellOff, Heart, Trash2 } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { VazioBuscasSalvas } from "@/components/busca/vazio-buscas-salvas";

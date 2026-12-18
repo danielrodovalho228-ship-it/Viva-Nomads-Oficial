@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Avatar } from "@/components/ui/avatar";
 import { MenuConta } from "@/components/layout/topo-dono";
 import { ROTULO_PAPEL, type PapelBarra } from "@/lib/nav-mobile";

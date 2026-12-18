@@ -11,7 +11,7 @@ import { CampoData } from "@/components/ui/campo-data";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
 import {
   ShieldCheck,

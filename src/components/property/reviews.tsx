@@ -7,6 +7,7 @@ import { ComoFuncionamAvaliacoes } from "@/components/avaliacoes/como-funcionam-
 import { linhaAutorAvaliacao } from "@/lib/avaliacoes-exibicao";
 import { AbreFecha } from "@/components/ui/abre-fecha";
 import { maisRecentesPrimeiro } from "@/lib/anuncio/abre-fecha";
+import { MINIMO_AVALIACOES_PARA_MEDIA } from "@/lib/anuncio/pagina-nova";
 
 /** "abr. 2026" a partir de uma data ISO. */
 const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
@@ -21,7 +22,17 @@ function reviewDate(iso?: string): string | null {
  * Avaliações reais dos inquilinos. Sem avaliações ainda: estado vazio honesto e
  * convidativo (ordem d943f893) — nada inventado; só avalia quem morou no imóvel.
  */
-export function Reviews({ property }: { property: Property }) {
+export function Reviews({
+  property,
+  notaPublica,
+}: {
+  property: Property;
+  /**
+   * Página nova do anúncio (fatia 3): o texto da nota pela regra da média só a partir de 5 avaliações
+   * (textoNotaPublica); abaixo disso, só a contagem, sem a estrela. Sem a prop, o bloco fica como na página de hoje.
+   */
+  notaPublica?: string | null;
+}) {
   const reviews: Review[] = property.reviews ?? [];
   if (reviews.length === 0)
     return (
@@ -56,9 +67,9 @@ export function Reviews({ property }: { property: Property }) {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 id="avaliacoes-title" className="flex items-center gap-2 font-title text-2xl font-semibold text-ink">
           Avaliações
-          <span className="inline-flex items-center gap-1 text-base font-semibold text-forest">
-            <Star className="h-4 w-4 fill-champagne text-champagne" />
-            {numBR(avg, 1)} · {reviews.length}
+          <span className="inline-flex items-center gap-1 text-base font-semibold text-forest" data-testid="avaliacoes-nota">
+            {(notaPublica === undefined || reviews.length >= MINIMO_AVALIACOES_PARA_MEDIA) && <Star className="h-4 w-4 fill-champagne text-champagne" />}
+            {notaPublica !== undefined ? notaPublica : `${numBR(avg, 1)} · ${reviews.length}`}
           </span>
         </h2>
         <ComoFuncionamAvaliacoes />

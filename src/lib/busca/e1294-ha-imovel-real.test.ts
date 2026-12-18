@@ -37,7 +37,8 @@ test("H2: a home calcula haReal sobre listProperties() sem incluirTeste e o entr
 });
 
 test("H2: a página do anúncio calcula haReal sobre listProperties() (antes de tirar o próprio anúncio) e o entrega ao PropertyDetail", () => {
-  const f = ler("app/(public)/imoveis/[id]/page.tsx");
+  // Asserção alterada (página nova do anúncio, fatia 3): a leitura dos dados saiu da page.tsx para lib/data/dados-do-anuncio.ts, a função partilhada pelas duas páginas; a trava lê as duas.
+  const f = (ler("app/(public)/imoveis/[id]/page.tsx") + ler("lib/data/dados-do-anuncio.ts"));
   assert.doesNotMatch(f, /incluirTeste/);
   assert.match(f, /Promise\.all\(\[\s*listProperties\(\),/);
   assert.match(f, /const haReal = haImovelReal\(similares, \(p\) => isExemplo\(p\.id\)\);/);

@@ -2,7 +2,7 @@
 
 import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Printer } from "lucide-react";
 import styles from "./financeiro.module.css";
 import { FAIXAS_COMISSAO_PADRAO, pctTexto } from "@/lib/cobranca/regra";

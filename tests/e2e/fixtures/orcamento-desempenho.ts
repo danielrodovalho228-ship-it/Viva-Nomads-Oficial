@@ -149,13 +149,29 @@ export function chaveDoCaso(c: Pick<CasoFoto, "superficie" | "foto" | "mostrada"
   return `${c.superficie} · ${c.foto} · ${c.mostrada} px`;
 }
 
+/**
+ * Resto da parte 3 (18/12): o mesmo endereço é UM download. O Chrome, quando o arquivo de um tamanho maior do mesmo
+ * `srcset` já está na cache, reusa-o numa foto pequena em vez de pedir o menor (provado com um `srcset` isolado: a foto
+ * de 97 px inserida depois de a de 100vw carregar fica com o 828). No laboratório todos os anúncios usam a mesma
+ * sala.png, e a galeria (a toda a largura, 828 com razão) fazia as miniaturas do mesmo arquivo parecerem pedir 828.
+ * Por isso o pedido de cada endereço julga-se pela MAIOR largura mostrada entre as fotos da página que o usam: se essa
+ * o justifica, as cópias pequenas não são pedido. Sem ninguém que o justifique, continua a ser caso, como antes.
+ */
+export function maiorMostradaPorEndereco(fotos: readonly FotoMedida[]): Map<string, number> {
+  const maior = new Map<string, number>();
+  for (const f of fotos) maior.set(f.src, Math.max(maior.get(f.src) ?? 0, Math.round(f.mostrada)));
+  return maior;
+}
+
 /** Os casos que estouram numa superfície, um por chave, com o maior pedido visto. */
 export function casosDeFotos(superficie: string, fotos: readonly FotoMedida[], origemDoSite: string): CasoFoto[] {
   const por = new Map<string, CasoFoto>();
+  const maior = maiorMostradaPorEndereco(fotos);
   for (const f of fotos) {
     const mostrada = Math.round(f.mostrada);
     const caso: CasoFoto = { superficie, foto: nomeDaFoto(f.src, origemDoSite), mostrada, pedida: larguraPedida(f), permitida: larguraPermitida(mostrada) };
     if (caso.pedida <= caso.permitida) continue;
+    if (caso.pedida <= larguraPermitida(maior.get(f.src) ?? mostrada)) continue; // reuso da cache, não pedido
     const k = chaveDoCaso(caso);
     const antes = por.get(k);
     if (!antes || caso.pedida > antes.pedida) por.set(k, caso);
@@ -203,15 +219,16 @@ export function dividaNaoVista(superficie: string, divida: Readonly<Record<strin
  * lista da Code 7 (comentário 7824113874 do #4854): 73 casos na main 08e419970. A cura da Code 7 (#4856, main
  * 16ded03c5) pôs 65 dentro do orçamento e a catraca tirou-os da lista (lab-critico do #4854, job 154766121344): 60
  * vistos a caber; os 5 atalhos da home não aparecem neste laboratório, mas são o mesmo componente do 6.º atalho
- * (cartao-hc-ufu), visto a caber, e o sizes novo dá 384 px a 167 px mostrados. Ficam 8, dona Code 7.
+ * (cartao-hc-ufu), visto a caber, e o sizes novo dá 384 px a 167 px mostrados. Ficavam 8, dona Code 7.
+ * Resto da parte 3 (pista temporária das Mensagens, 18/12): saem os 4 do /guia-fotos (o par passa pelo otimizador com o
+ * sizes da coluna, 750 px a 354 mostrados) e os 2 avatares de parceiro (pelo otimizador, 128 px a 56 e 256 px a 96).
+ * Ficavam 2, que a régua do `sizes` do código não explicava (dariam 256 e 640). O endereço anotado pelo laboratório
+ * (lab-critico do #4863, job 154838072286) mostrou que os dois são a mesma sala.png a 828, o tamanho que a galeria do
+ * anúncio pede a toda a largura: reuso da cache, não pedido (ver maiorMostradaPorEndereco). Sai o do /imoveis/[id],
+ * onde a galeria está na página (lab-critico do #4863, job 154853865248: 0 acima de 2×). O do /proprietario/[id] era o
+ * mesmo reuso, vindo da NAVEGAÇÃO da medida: o endereço resolvia-se a partir do anúncio, na mesma página, e a galeria
+ * deixava o 828 na cache (provado isolado: na mesma página o mosaico fica com o 828; num contexto novo pede o 256). A t9609
+ * passa a resolver o endereço noutro contexto, e o caso sai. A dívida das fotos fica vazia: a catraca acusa qualquer
+ * caso novo.
  */
-export const DIVIDA_FOTOS: Record<string, number> = {
-  "/guia-fotos · /guia-fotos/quarto_bom.webp · 354 px": 1200,
-  "/guia-fotos · /guia-fotos/quarto_ruim.webp · 354 px": 1200,
-  "/guia-fotos · /guia-fotos/sala_boa.webp · 354 px": 1200,
-  "/guia-fotos · /guia-fotos/sala_ruim.webp · 354 px": 1200,
-  "/imoveis/[id] · foto enviada · 97 px": 828,
-  "/parceiros/[slug] · foto enviada · 96 px": 640,
-  "/parceiros/buscar · foto enviada · 56 px": 640,
-  "/proprietario/[id] · foto enviada · 215 px": 828,
-};
+export const DIVIDA_FOTOS: Record<string, number> = {};

@@ -4,7 +4,7 @@
   as regras moram em src/lib/contrato/telas-contrato.ts e os dados chegam prontos de contrato-detalhe.tsx. A assinatura
   continua no serviço de hoje (AssinarContrato, o código por e-mail). Dúvidas entre as partes: a MESMA conversa.
 */
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Panel } from "@/components/dashboard/primitives";
 import { dataBR } from "@/lib/utils";
 import { formatBRLExato } from "@/lib/precos";

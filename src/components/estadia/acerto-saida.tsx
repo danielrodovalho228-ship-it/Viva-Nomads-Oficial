@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { EST } from "@/lib/estadia/tela5-estilo";
 import { E6 } from "@/lib/estadia/tela6-estilo";
 import type { VistaDoAcerto } from "@/lib/estadia/acerto-de-saida";

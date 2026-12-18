@@ -5,7 +5,7 @@ import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Clock, Download, Loader2, Repeat, X } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";

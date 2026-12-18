@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ShieldAlert } from "lucide-react";
 import { AVISO_ANTIGOLPE_LINHA, AVISO_ANTIGOLPE_TEXTO } from "@/lib/seguranca/antigolpe";
 

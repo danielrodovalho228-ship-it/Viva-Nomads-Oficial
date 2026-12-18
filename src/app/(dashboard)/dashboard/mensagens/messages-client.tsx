@@ -10,7 +10,7 @@ import { VISTA_DIVIDIDA, conversaNaTela } from "@/lib/mensagens/conversa-na-tela
 import { Send, ArrowLeft } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { AvisoAntigolpe } from "@/components/seguranca/aviso-antigolpe";
 import { AVISO_ANTIGOLPE_ALERTA, pareceDadoBancario } from "@/lib/seguranca/antigolpe";
 import { FileiraRolavel } from "@/components/ui/fileira-rolavel";

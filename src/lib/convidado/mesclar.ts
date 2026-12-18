@@ -32,7 +32,10 @@ export function mesclarGuardadosDoConvidado(userId: string | null | undefined): 
     .then(async (a) => {
       if (pendentes.length || carregarConta) {
         // Sem pendentes, só lê a lista da conta (nada é gravado): o coração, a lista e o contador da home batem.
-        const r = await a.mesclarFavoritosConvidado(pendentes);
+        // Desempenho, parte 2: essa leitura é a da moldura do painel (a mesma ida da parceria, dos papéis e da foto).
+        const r = await (pendentes.length
+          ? a.mesclarFavoritosConvidado(pendentes)
+          : (await import("@/lib/sessao/leituras-da-casca")).lerFavoritosDaConta(userId));
         if (r.ok) {
           useFavoritesStore.getState().concluirMescla(userId, r.ids);
           contaCarregada = userId;

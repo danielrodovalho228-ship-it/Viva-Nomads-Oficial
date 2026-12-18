@@ -24,6 +24,8 @@ export const NO_CELULAR = {
   atalhoDaHome: "calc(50vw - 28px)",
   /** Os cartões de categoria do formulário "Quero ser parceiro" (duas colunas). */
   categoriaDeParceiro: "calc(50vw - 55px)",
+  /** O par Evite × Assim do guia de fotos (/guia-fotos): a coluna toda, menos 16 px de margem e 2 px de borda de cada lado. */
+  guiaFotos: "calc(100vw - 36px)",
 } as const;
 
 /** A largura do CARTÃO do anúncio no celular, por superfície: a lista da busca, as grades de uma e de duas colunas. */

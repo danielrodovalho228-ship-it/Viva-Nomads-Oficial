@@ -1,7 +1,7 @@
 import { NumeroDaFonte } from "@/components/admin/numero-da-fonte";
 import { getChaveSmsAdmin, getMetricasPedidosAdmin } from "@/lib/data/pedidos-admin";
 import { colunasPedidosAdmin } from "@/lib/data/pedidos-admin-colunas";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { HREF_SISTEMA } from "@/config/chaves-ambiente";
 import { adminDaPagina, idsContasTeste, intervaloBRT, pedidosExpirandoSemResposta, pedidosMoradiaAdmin, pedidosParaMetrica } from "@/lib/data/admin-indicadores";
 import { periodoDaLista, recorteDaUrl, respostaPedidos, ROTULO_RECORTE_PEDIDOS, textoComCompativel } from "@/lib/admin/indicadores";

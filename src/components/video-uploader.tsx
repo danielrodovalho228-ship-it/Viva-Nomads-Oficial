@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, Trash2, Video } from "lucide-react";
 import { enviarVideoAnuncio, ErroEnvioVideo, removerVideoAnuncio, VIDEO_ACCEPT } from "@/lib/data/storage-video";

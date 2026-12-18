@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Megaphone, Home, Plus, Info, Check, Sparkles, EyeOff, Undo2, MessageCircle, UserRound, ShieldCheck, Mail, Phone } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";

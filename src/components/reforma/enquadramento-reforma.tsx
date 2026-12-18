@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Scale } from "lucide-react";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { TEXTO_AVISO, TEXTO_NAO_E_ORIENTACAO, enquadramento, linhasDoResultado } from "@/lib/reforma/enquadramento";

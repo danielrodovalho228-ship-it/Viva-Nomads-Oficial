@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { TextoComRemissoes } from "@/components/ajuda/texto-com-remissoes";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { KeyRound, Home } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { buttonClasses } from "@/components/ui/button";
