@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TEXTOS_FERRAMENTAS, SUBTITULO_SIMULADOR, ACOES_MENSAGENS_VAZIO, MODOS_DO_TEXTO, modoDoTexto, textoDoModo } from "./textos-por-modo.ts";
 import { DESTINOS_DO_MAPA } from "../menu-unico/menu-unico.ts";
-import { TEXTO_MENSAGENS_VAZIO } from "../mensagens-vazio.ts";
+import { REGRA_CONTATO_MENSAGENS_VAZIO, TEXTO_MENSAGENS_VAZIO } from "../mensagens-vazio.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 // O que só faz sentido para quem anuncia, dito como se fosse da pessoa.
@@ -130,7 +130,28 @@ test("§62: o corpo das Mensagens vazias nos três modos — Morador e Propriet�
   assert.equal(ACOES_MENSAGENS_VAZIO.owner.corpo, TEXTO_MENSAGENS_VAZIO);
   // O Avaliador: a conversa do pedido abre quando o pedido é criado (criarPedido / enviarAoParceiro gravam as boas-vindas
   // e a descrição na hora), não no aceite. Por isso o fim da frase é o do envio, como o coordenador mandou nesse caso.
-  assert.equal(ACOES_MENSAGENS_VAZIO.avaliador.corpo, "Suas conversas aparecem aqui quando um proprietário lhe envia um pedido de avaliação.");
+  // §64: a frase cobre o proprietário e o morador (os dois podem pedir: imovelDaPessoa), e a regra do contato entra
+  // também no Avaliador, da mesma constante e no mesmo lugar (no fim) dos outros dois modos.
+  assert.equal(
+    ACOES_MENSAGENS_VAZIO.avaliador.corpo,
+    "Suas conversas aparecem aqui quando o proprietário ou o morador de um imóvel lhe envia um pedido de avaliação. " + REGRA_CONTATO_MENSAGENS_VAZIO,
+  );
+  for (const m of MODOS_DO_TEXTO) assert.ok(ACOES_MENSAGENS_VAZIO[m].corpo.endsWith(` ${REGRA_CONTATO_MENSAGENS_VAZIO}`), `regra do contato fora do fim no modo ${m}`);
+  // A regra é a do E764, igual nos três modos (e o texto do Morador e do Proprietário não mudou uma letra).
+  assert.equal(
+    REGRA_CONTATO_MENSAGENS_VAZIO,
+    "Telefone e e-mail nunca são trocados na conversa: aparecem como “contato protegido”, em qualquer fase, inclusive depois do aceite. Em caso de emergência, fale com o telefone da Viva.",
+  );
+  assert.equal(
+    TEXTO_MENSAGENS_VAZIO,
+    "A conversa começa quando você pede um imóvel ou quando alguém pede o seu. Tudo fica aqui, com o imóvel e as datas no topo. Telefone e e-mail nunca são trocados na conversa: aparecem como “contato protegido”, em qualquer fase, inclusive depois do aceite. Em caso de emergência, fale com o telefone da Viva.",
+  );
+  // Não escrita à mão: as duas fontes usam a constante (nenhuma cópia da frase do contato).
+  for (const f of ["src/lib/mensagens-vazio.ts", "src/lib/painel/textos-por-modo.ts"]) {
+    const fonte = ler(f);
+    assert.equal((fonte.match(/nunca são trocados na conversa/g) ?? []).length, f.endsWith("mensagens-vazio.ts") ? 1 : 0, f);
+  }
+  assert.match(ler("src/lib/painel/textos-por-modo.ts"), /\$\{REGRA_CONTATO_MENSAGENS_VAZIO\}/);
   assert.doesNotMatch(ACOES_MENSAGENS_VAZIO.avaliador.corpo, /pede um imóvel|pede o seu|aceita o pedido/);
   for (const m of MODOS_DO_TEXTO) assert.ok(ACOES_MENSAGENS_VAZIO[m].corpo.trim().length > 0, `corpo vazio no modo ${m}`);
   // A tela lê o corpo do modo (nunca o texto único fixo para todos).

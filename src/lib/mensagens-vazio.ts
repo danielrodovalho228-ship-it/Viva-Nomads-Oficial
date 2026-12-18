@@ -4,5 +4,10 @@
   (emergência = telefone da Viva). Texto único, em lib, para a tela e o teste.
 */
 export const TITULO_MENSAGENS_VAZIO = "Nenhuma conversa ainda";
-export const TEXTO_MENSAGENS_VAZIO =
-  "A conversa começa quando você pede um imóvel ou quando alguém pede o seu. Tudo fica aqui, com o imóvel e as datas no topo. Telefone e e-mail nunca são trocados na conversa: aparecem como “contato protegido”, em qualquer fase, inclusive depois do aceite. Em caso de emergência, fale com o telefone da Viva.";
+/**
+ * §64 (coordenador, 18/12): a regra do contato, uma só, no fim do vazio dos três modos (Morador, Proprietário e Avaliador).
+ * O texto é o do E764, sem mudar uma letra.
+ */
+export const REGRA_CONTATO_MENSAGENS_VAZIO =
+  "Telefone e e-mail nunca são trocados na conversa: aparecem como “contato protegido”, em qualquer fase, inclusive depois do aceite. Em caso de emergência, fale com o telefone da Viva.";
+export const TEXTO_MENSAGENS_VAZIO = `A conversa começa quando você pede um imóvel ou quando alguém pede o seu. Tudo fica aqui, com o imóvel e as datas no topo. ${REGRA_CONTATO_MENSAGENS_VAZIO}`;

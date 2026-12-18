@@ -52,9 +52,10 @@ test("FONTE ÚNICA: as frases de contato vêm de textos-regulados e as telas as 
   assert.match(conversa, /from "\.\/textos-regulados\.ts"/);
   assert.doesNotMatch(conversa, /export const \w+ =/, "conversa-chat só reexporta");
   // E764 (main): o estado vazio das mensagens tem a própria fonte (lib/mensagens-vazio.ts); a tela só a usa, e o gate a varre.
+  // Asserção alterada (§64, 18/12): textos-por-modo importa também a regra do contato (REGRA_CONTATO_MENSAGENS_VAZIO).
   // Asserção alterada (§62, 18/12): a tela lê o corpo do modo, que vem do texto único (Morador e Proprietário) ou do texto do Avaliador.
   assert.match(readFileSync("src/app/(dashboard)/dashboard/mensagens/messages-client.tsx", "utf8"), /\{acoesVazio\.corpo\}/);
-  assert.match(readFileSync("src/lib/painel/textos-por-modo.ts", "utf8"), /import \{ TEXTO_MENSAGENS_VAZIO \} from "\.\.\/mensagens-vazio\.ts";/);
+  assert.match(readFileSync("src/lib/painel/textos-por-modo.ts", "utf8"), /import \{ REGRA_CONTATO_MENSAGENS_VAZIO, TEXTO_MENSAGENS_VAZIO \} from "\.\.\/mensagens-vazio\.ts";/);
   assert.match(readFileSync("src/app/(dashboard)/dashboard/visitas/page.tsx", "utf8"), /NOTA_VISITA_DONO/);
   // Caução e taxas: uma fonte só, reexportada.
   const regulados = readFileSync("src/config/textos-regulados.ts", "utf8");
