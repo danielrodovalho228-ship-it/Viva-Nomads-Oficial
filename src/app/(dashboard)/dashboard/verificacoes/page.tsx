@@ -6,6 +6,7 @@ import {
   HREF_DOCUMENTOS_DA_CONTA,
   HREF_VER_CONTA,
   ROTULO_VER_CONTA,
+  SUBTITULO_MINHAS_VERIFICACOES,
   TITULO_MINHAS_VERIFICACOES,
   notaDocumentos,
   type LinhaVerif,
@@ -25,7 +26,7 @@ export const metadata = { title: TITULO_MINHAS_VERIFICACOES, robots: { index: fa
 export default async function MinhasVerificacoesPage() {
   const v = await minhasVerificacoes();
   return (
-    <TelaDoFim titulo={TITULO_MINHAS_VERIFICACOES} testId="tela-verificacoes">
+    <TelaDoFim titulo={TITULO_MINHAS_VERIFICACOES} subtitulo={SUBTITULO_MINHAS_VERIFICACOES} testId="tela-verificacoes">
       {v && (
         <>
           <CartaoDoFim testId="verificacoes-lista">

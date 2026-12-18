@@ -57,7 +57,8 @@ export const SECOES_CONTA: readonly ItemSecao[] = [
   // fonte única do título da tela e do item do menu único (grupo Conta). A porta delas é o menu único: ficam fora da
   // lista da Conta do celular, que não muda.
   { id: "taxas-e-pagamentos", rotulo: "Taxas e pagamentos", href: "/dashboard/conta/taxas-e-pagamentos", icone: "CreditCard", descricao: "A taxa da Viva, como é paga e o que você recebe.", foraDoMenu: true },
-  { id: "documentos-e-verificacao", rotulo: "Documentos e verificação", href: "/dashboard/conta/documentos-e-verificacao", icone: "ShieldCheck", descricao: "A identidade e os documentos, com o estado de cada um.", foraDoMenu: true },
+  // §34 (PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"; o endereço fica (nada se apaga).
+  { id: "documentos-e-verificacao", rotulo: "Documentos", href: "/dashboard/conta/documentos-e-verificacao", icone: "ShieldCheck", descricao: "A identidade e os documentos, com o estado de cada um.", foraDoMenu: true },
   { id: "dados-fiscais", rotulo: "Dados fiscais", href: "/dashboard/conta/dados-fiscais", icone: "FileText", descricao: "Os dados que saem no recibo de locação de cada pagamento.", foraDoMenu: true },
 ] as const;
 

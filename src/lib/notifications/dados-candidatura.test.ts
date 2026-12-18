@@ -66,7 +66,9 @@ test("guarda: os três momentos da candidatura usam o corpo com dados (envio ao 
   // E581: a saída entra pelos campos únicos (só com entrada válida e depois dela), no insert e na candidatura repetida.
   assert.match(acoes, /camposDaCandidatura\(\{[\s\S]{0,300}fim: fimDesejado \?\? "",/);
   // Asserção alterada (E1454 fatia 3, 12/12): depois da saída vai a marca "Enviar meu motivo" (o motivo só com ela).
-  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /kind === "candidatura" && selecao\.saida \? selecao\.saida : undefined, kind === "candidatura" && enviarMotivo\)/);
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  assert.match((ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx")), /kind === "candidatura" && selecao\.saida \? selecao\.saida : undefined, kind === "candidatura" && enviarMotivo\)/);
   const leads = ler("src/lib/data/leads-actions.ts");
   assert.match(leads, /corpoDoEmailDaCandidatura\(admin, leadId, "aceita"\)/);
   // A confirmação é do morador na matriz.
@@ -87,7 +89,9 @@ test("(b) Fechamento abre com os meses do período da candidatura aceita (1 mês
 });
 
 test("(a) anúncio de teste: sem a faixa de visitante enquanto a sessão/perfil carregam", () => {
-  const tela = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const tela = (ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx"));
   assert.match(tela, /const aguardandoPerfil = modoTeste === "visitante" && \(!authChecked \|\| \(!!usuario && usuario\.isTeste === undefined\)\);/);
   assert.match(tela, /\{modoTeste && !aguardandoPerfil && \(/);
   assert.match(tela, /aguardando=\{aguardandoPerfil\}/);

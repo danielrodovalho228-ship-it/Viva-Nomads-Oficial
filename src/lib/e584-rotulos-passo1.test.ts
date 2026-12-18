@@ -51,7 +51,9 @@ test("E584: sem contas nem preparação no anúncio, nenhuma linha nova aparece"
 });
 
 test("E584: a página do anúncio passa as parcelas ao resumo e mostra as linhas marcadas no passo 1", () => {
-  const pagina = readFileSync(new URL("../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pagina = (readFileSync(new URL("../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../components/property/pedido-no-anuncio.tsx", import.meta.url), "utf8"));
   assert.match(pagina, /\.\.\.parcelasDoResumo\(calcularTotalMensal\(property\)\)/);
   assert.match(pagina, /l\.revisar \|\| LINHAS_REVISAR\.has\(l\.rotulo\)/);
   assert.match(pagina, /!l\.revisar && !LINHAS_REVISAR\.has\(l\.rotulo\)/);

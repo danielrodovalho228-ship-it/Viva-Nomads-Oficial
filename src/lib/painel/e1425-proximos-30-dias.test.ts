@@ -111,7 +111,8 @@ test("a terminar: o fim firme na janela abre a renovação do contrato; diz se h
   const pendente = pronto(
     proximos30Dias(entrada({ contratos: [contrato("c1", { blocos: [{ inicio: "2027-01-01", fim: "2027-01-30", status: "ativo" }, { inicio: "2027-01-31", fim: "2027-03-01", status: "pendente_aceite" }] })] }), HOJE),
   );
-  assert.equal(pendente.a_terminar[0].detalhe, "Renovação proposta, à espera do aceite das duas partes");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(pendente.a_terminar[0].detalhe, "Renovação proposta, aguardando o aceite das duas partes");
   const longe = pronto(proximos30Dias(entrada({ contratos: [contrato("c1", { blocos: [{ inicio: "2027-01-01", fim: "2027-05-01", status: "ativo" }] })] }), HOJE));
   assert.deepEqual(longe.a_terminar, [], "termina fora da janela");
 });
@@ -239,7 +240,8 @@ test("leitor: só o que é do dono, com os estados dos blocos e as assinaturas",
   const g = pronto(proximos30Dias(e, HOJE));
   assert.deepEqual(
     [g.chegadas.length, g.saidas.length, g.visitas.length, g.a_terminar.length, g.a_terminar[0]?.detalhe],
-    [1, 1, 2, 1, "Renovação proposta, à espera do aceite das duas partes"],
+    // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+    [1, 1, 2, 1, "Renovação proposta, aguardando o aceite das duas partes"],
   );
 });
 

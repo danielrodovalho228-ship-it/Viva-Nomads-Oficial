@@ -28,7 +28,7 @@ export function regraDevolucao(e: {
   const itens = e.regimeDosItens ?? null;
   if (itens) {
     // O texto do lote 30 (3): uma devolução de cada vez.
-    if (itens.aguardando) return { ok: false, error: "Já há uma devolução à espera da confirmação do morador. Registre a próxima depois da resposta dele." };
+    if (itens.aguardando) return { ok: false, error: "Já há uma devolução aguardando a confirmação do morador. Registre a próxima depois da resposta dele." };
     if (itens.devolvida) return { ok: false, error: "A devolução deste contrato já foi registrada." };
   } else if (e.jaTemAcerto) return { ok: false, error: "A devolução deste contrato já foi registrada." };
   if (itens && !(itens.devido > 0)) return { ok: false, error: msgSemValorADevolver(MOTIVOS_DO_ZERO[itens.motivo ?? "completo"]) };

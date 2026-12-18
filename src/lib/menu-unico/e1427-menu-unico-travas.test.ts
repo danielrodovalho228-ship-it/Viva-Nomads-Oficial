@@ -170,7 +170,7 @@ test("a Conta mora no menu e fica fora da barra; 5 abas por papel; visitante sem
     assert.deepEqual(conta.filhos!.map((f) => [f.rotulo, f.href]), [
       ["Taxas e pagamentos", "/dashboard/conta/taxas-e-pagamentos"], // asserção alterada (menu, tela 10): a página própria
       ["Notificações", "/dashboard/notificacoes"],
-      ["Documentos e verificação", "/dashboard/conta/documentos-e-verificacao"], // asserção alterada (menu, tela 12): a página própria
+      ["Documentos", "/dashboard/conta/documentos-e-verificacao"], // asserção alterada (menu, tela 12): a página própria; asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"
       ["Dados fiscais", "/dashboard/conta/dados-fiscais"], // asserção alterada (menu, tela 13): a página própria
       ["Configurações", "/dashboard/configuracoes"],
     ]);
@@ -200,13 +200,13 @@ test("E1487 (v3.1): a lista na ordem, com a marca de saída onde o mockup a tem,
   assert.deepEqual(paulo.itens.map(marca), ["Início", "Minha moradia", "Meus imóveis", "Contratos e dinheiro", "Mensagens e Ferramentas", "Conta", "Ajuda"]);
   const grupo = (id: string) => paulo.itens.find((i) => i.id === id)!.filhos!.map(marca);
   // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-  assert.deepEqual(grupo("moradia"), ["Meus pedidos", "A minha estadia", "Chamados", "Minhas verificações", "Imóveis favoritos", "Buscas salvas"]);
+  assert.deepEqual(grupo("moradia"), ["Meus pedidos", "A minha estadia", "Chamados", "Selos do perfil", "Imóveis favoritos", "Buscas salvas"]); // asserção alterada (§34, PR de textos, 17/12): "Minhas verificações" passa a "Selos do perfil"
   // ASSERÇÃO ALTERADA (E1488, coordenador 14/12: a 2.ª aba do dono chama-se "Anúncios"; "Meus imóveis" só no grupo do menu): o sub-item lê "Anúncios"; o grupo segue "Meus imóveis".
   assert.deepEqual(grupo("imoveis"), ["Pedidos de moradia ↗", "Anúncios", "Editar anúncio", "Anuncie o seu imóvel ↗"]);
   assert.deepEqual(grupo("dinheiro"), ["Contratos e blocos ↗", "Ganhos", "Recibos e documentos ↗"]);
   assert.deepEqual(grupo("mensagens-ferramentas"), ["Mensagens", "Todas as ferramentas", "Simulador do imóvel", "Análise da carteira", "Agenda e calendário"]);
   // Asserção alterada (menu, telas 10, 12 e 13): as folhas abrem as páginas próprias Taxas e pagamentos, Documentos e verificação e Dados fiscais, e levam o nome delas.
-  assert.deepEqual(grupo("conta"), ["Taxas e pagamentos ↗", "Notificações ↗", "Documentos e verificação", "Dados fiscais", "Configurações"]);
+  assert.deepEqual(grupo("conta"), ["Taxas e pagamentos ↗", "Notificações ↗", "Documentos", "Dados fiscais", "Configurações"]); // asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"
   assert.deepEqual(grupo("ajuda"), ["Fale com a Viva ↗", "Avalie o aplicativo ↗"]);
   assert.equal(paulo.sair.rotulo, "Sair");
   assert.equal(paulo.perfil, "/dashboard/conta/perfil");

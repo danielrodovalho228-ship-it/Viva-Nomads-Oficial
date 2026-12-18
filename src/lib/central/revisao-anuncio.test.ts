@@ -93,7 +93,7 @@ test("devolver sem motivo não é possível: o motivo segue as regras do registo
 });
 
 test("a confirmação da decisão sobrevive à fila que anda: vem do endereço, não da ficha que sai", () => {
-  // A ficha decidida sai da fila e a página abre a próxima (ou "Nenhum anúncio à espera"); a frase tem de ficar.
+  // A ficha decidida sai da fila e a página abre a próxima (ou "Nenhum anúncio aguardando"); a frase tem de ficar.
   assert.equal(fraseDoFeito("aprovado"), "Aprovado: o anúncio está no ar.");
   assert.equal(fraseDoFeito("devolvido"), "Devolvido: o dono vê o motivo no anúncio dele.");
   assert.equal(fraseDoFeito(undefined), null);

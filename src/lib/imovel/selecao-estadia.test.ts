@@ -70,7 +70,9 @@ test("uma fonte só: o calendário não guarda datas; caixa e diálogo usam os m
   const cal = ler("components/property/availability-calendar.tsx");
   assert.doesNotMatch(cal, /setCheckIn|setCheckOut/, "o calendário não tem estado próprio de entrada/saída");
   assert.match(cal, /onSelecao\(proximaSelecao\(selecao, iso\)\)/);
-  const pagina = ler("app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pagina = (ler("app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("components/property/pedido-no-anuncio.tsx"));
   assert.match(pagina, /useState<SelecaoEstadia>\(SELECAO_VAZIA\)/);
   assert.doesNotMatch(pagina, /setInicioDesejado|setPessoas/, "nenhum estado paralelo de data ou pessoas");
   // E1294: o calendário recebe também haReal (a saída "Ver imóveis reais" do exemplo).

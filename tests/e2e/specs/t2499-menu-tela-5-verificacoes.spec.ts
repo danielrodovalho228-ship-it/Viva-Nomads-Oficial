@@ -45,7 +45,7 @@ test.describe("T2499 — menu tela 5: Minhas verificações", () => {
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/verificacoes");
       // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-      await expect(p.getByRole("heading", { level: 1, name: "Minhas verificações" })).toBeVisible({ timeout: 20_000 });
+      await expect(p.getByRole("heading", { level: 1, name: "Selos do perfil" })).toBeVisible({ timeout: 20_000 }); // asserção alterada (§34, PR de textos, 17/12)
       await expect(p.getByTestId("verificacoes-identidade-estado")).toHaveText("Confirmada");
       // CD-6 (Pista 4): a .pill.ok do mockup — sem ícone, 11,5 px, borda contínua de 1,5 px, fundo #EEFAF1.
       const pilula = p.getByTestId("verificacoes-identidade-estado");
@@ -79,7 +79,7 @@ test.describe("T2499 — menu tela 5: Minhas verificações", () => {
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto("/dashboard/verificacoes");
     // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-    await expect(p.getByRole("heading", { level: 1, name: "Minhas verificações" })).toBeVisible({ timeout: 20_000 });
+    await expect(p.getByRole("heading", { level: 1, name: "Selos do perfil" })).toBeVisible({ timeout: 20_000 }); // asserção alterada (§34, PR de textos, 17/12)
     await expect(p.getByTestId("verificacoes-identidade-estado")).not.toHaveText("Confirmada");
     await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
     await semEstouro(p);

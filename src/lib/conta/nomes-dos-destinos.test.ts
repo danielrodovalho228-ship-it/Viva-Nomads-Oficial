@@ -19,10 +19,10 @@ import { HREF_MINHAS_VERIFICACOES, TITULO_MINHAS_VERIFICACOES } from "../verific
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 const DESTINOS = [
   { href: HREF_TAXAS_E_PAGAMENTOS, titulo: TITULO_TAXAS_E_PAGAMENTOS, nome: "Taxas e pagamentos" },
-  { href: HREF_DOCUMENTOS_E_VERIFICACAO, titulo: TITULO_DOCUMENTOS_E_VERIFICACAO, nome: "Documentos e verificação" },
+  { href: HREF_DOCUMENTOS_E_VERIFICACAO, titulo: TITULO_DOCUMENTOS_E_VERIFICACAO, nome: "Documentos" }, // asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"
   { href: HREF_DADOS_FISCAIS, titulo: TITULO_DADOS_FISCAIS, nome: "Dados fiscais" },
   // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-  { href: HREF_MINHAS_VERIFICACOES, titulo: TITULO_MINHAS_VERIFICACOES, nome: "Minhas verificações" },
+  { href: HREF_MINHAS_VERIFICACOES, titulo: TITULO_MINHAS_VERIFICACOES, nome: "Selos do perfil" }, // asserção alterada (§34, PR de textos, 17/12): "Minhas verificações" passa a "Selos do perfil"
 ] as const;
 
 test("ND-1: a barra do celular dá a cada destino o nome da fonte dele", () => {
@@ -41,7 +41,12 @@ test("ND-2: nav-mobile.ts não escreve à mão os nomes destes destinos; a faixa
     onde as TITULO_* também saem), sem linha da tabela para estas rotas, e a tela 5, fora da Conta, lê a sua constante.
   */
   const s = fonteSemComentarios(ler("src/lib/nav-mobile.ts"));
-  for (const d of DESTINOS) assert.doesNotMatch(s, new RegExp(`"${d.nome}"`), d.nome);
+  // Asserção alterada (§34, PR de textos, 17/12): o nome novo da tela 12, "Documentos", é também o título da página do
+  // admin (/admin/documentos), que é outro destino e já estava na tabela. Para esse nome, a trava olha só as linhas que
+  // não são do admin; para os outros, fica igual (nenhum "nome" em parte nenhuma do ficheiro).
+  const semAdmin = s.split("\n").filter((l) => !/\[\/\^\\\/admin\\\//.test(l)).join("\n");
+  for (const d of DESTINOS) assert.doesNotMatch(d.nome === "Documentos" ? semAdmin : s, new RegExp(`"${d.nome}"`), d.nome);
+  assert.match(s, /\[\/\^\\\/admin\\\/documentos\/, "Documentos"\]/, "a linha do admin que obriga ao recorte acima");
   assert.match(s, /\bsecaoDaRota\(/, "a faixa acha a secção da Conta pelo secoes.ts");
   assert.match(s, /\bitemDaSecao\(\s*secao\s*\)\.rotulo/, "a faixa lê o nome da secção do secoes.ts");
   for (const id of ["taxas-e-pagamentos", "documentos-e-verificacao", "dados-fiscais"]) {

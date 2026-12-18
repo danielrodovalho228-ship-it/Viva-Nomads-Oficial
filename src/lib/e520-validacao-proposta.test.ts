@@ -35,7 +35,9 @@ test("(i) o campo de data avisa a invalidez (computador e celular) e o diálogo 
   assert.match(campo, /const r = digitarData\(bruto\);[\s\S]{0,80}aoInvalido\?\.\(r\.invalido\)/);
   assert.match(readFileSync("src/lib/data-digitada.ts", "utf8"), /invalido: dataDigitadaInvalida\(m\)/);
   assert.match(campo, /aoInvalido\?\.\(!!e\.currentTarget\.validity\?\.badInput\)/);
-  const pd = readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pd = (readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8") + "\n" + readFileSync("src/components/property/pedido-no-anuncio.tsx", "utf8"));
   assert.match(pd, /entradaInvalida: datasInvalidas\.entrada, saidaInvalida: datasInvalidas\.saida/);
   assert.match(pd, /aoInvalido=\{\(inv\) => setDatasInvalidas\(\(d\) => \(\{ \.\.\.d, entrada: inv \}\)\)\}/);
   assert.match(pd, /aoInvalido=\{\(inv\) => setDatasInvalidas\(\(d\) => \(\{ \.\.\.d, saida: inv \}\)\)\}/);
@@ -44,7 +46,9 @@ test("(i) o campo de data avisa a invalidez (computador e celular) e o diálogo 
 test("(ii) a confirmação mostra a mensagem mascarada e avisa que o contato foi ocultado", () => {
   const v = validarApresentacao("Olá! Meu zap é (34) 99999-8888, me chama.");
   assert.ok(v.ok && v.mascarou && !/99999/.test(v.texto));
-  const pd = readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pd = (readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8") + "\n" + readFileSync("src/components/property/pedido-no-anuncio.tsx", "utf8"));
   assert.match(pd, /const previaMensagem = validarApresentacao\(apresentacao\);/);
   assert.match(pd, /\{previaMensagem\.ok \? previaMensagem\.texto\.slice\(0, 200\) : apresentacao\.trim\(\)\.slice\(0, 200\)\}/);
   assert.match(pd, /data-testid="candidatura-contato-ocultado"/);

@@ -11,13 +11,14 @@
 import type { StatusDocumento } from "../documento/vigente.ts";
 import { dataIdentidade, type EstadoIdentidade } from "../identidade/estado.ts";
 import { ETAPA } from "../anuncio/etapas-ids.ts";
-import { GRUPOS_DO_MENU } from "../../config/menu-por-papel.ts";
+import { GRUPOS_DO_MENU, NOME_SELOS_DO_PERFIL } from "../../config/menu-por-papel.ts";
 import { itemDaSecao } from "./secoes.ts";
 
 // Cura da casca da Conta (SEQ): o nome e o endereço vêm de secoes.ts, a fonte única (o título da tela e o item do menu).
 export const HREF_DOCUMENTOS_E_VERIFICACAO = itemDaSecao("documentos-e-verificacao").href;
 export const TITULO_DOCUMENTOS_E_VERIFICACAO = itemDaSecao("documentos-e-verificacao").rotulo;
-export const SUBTITULO_DOCUMENTOS_E_VERIFICACAO = "A identidade e os documentos da conta, com o estado de cada um.";
+// §34 (PR de textos, 17/12): a frase de topo da tela Documentos.
+export const SUBTITULO_DOCUMENTOS_E_VERIFICACAO = "Envie e acompanhe os seus documentos e os do imóvel. O que a Viva confere vira selo no seu perfil.";
 export const ROTULO_ENVIAR_QUE_FALTA = "Enviar o documento que falta";
 /**
  * E1492 (decisão do Gerente, 14/12): a frase de volta para a tela 5, espelho da NOTA_DOCUMENTOS de lá. Aqui ficam os
@@ -25,7 +26,7 @@ export const ROTULO_ENVIAR_QUE_FALTA = "Enviar o documento que falta";
  */
 // E1492, revisto com o E1487 (a v3.1 do menu): a folha "Minhas verificações" mora na Minha moradia; o nome do grupo
 // vem da lista única.
-export const NOTA_VERIFICACOES = `O telefone, o e-mail e o estado de todas as suas verificações ficam em ${GRUPOS_DO_MENU.moradia} › Minhas verificações.`;
+export const NOTA_VERIFICACOES = `O telefone, o e-mail e o estado de todas as suas verificações ficam em ${GRUPOS_DO_MENU.moradia} › ${NOME_SELOS_DO_PERFIL}.`;
 export const MSG_CASAS_FALHA = "Não foi possível ler os documentos das suas casas agora. Recarregue a página para tentar de novo.";
 
 export type TomLinha = "ok" | "atencao" | "neutro";
@@ -94,6 +95,14 @@ export function linhaDaIdentidade(e: EstadoIdentidade | null): LinhaDocumentoCon
       // em_breve: a confirmação com documento e selfie ainda não está aberta para contas reais (comoEmBreve: não trava nada).
       return { titulo, detalhe: "ainda sem a confirmação com documento e selfie; nada fica travado por isso", estado: "Por confirmar", tom: "neutro", href: e.acao?.href ?? null, casa: false };
   }
+}
+
+/**
+ * §34 (PR de textos, 17/12): a linha da identidade fica escondida atrás da chave IDENTIDADE_FORNECEDOR_CONTRATADO
+ * (lib/flags.ts) até haver fornecedor contratado. Nada se apaga: a linha continua calculada e volta com a chave ligada.
+ */
+export function identidadeNaLista(linha: LinhaDocumentoConta, fornecedorContratado: boolean): LinhaDocumentoConta | null {
+  return fornecedorContratado ? linha : null;
 }
 
 /** O primeiro documento de casa por enviar (falta ou reprovado), na ordem da lista; nada a enviar → null. */

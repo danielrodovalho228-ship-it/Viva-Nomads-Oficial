@@ -71,7 +71,8 @@ test("3 as acções da Central: admin com segundo fator, sem observador, porta c
   assert.match(quem, /const recusaQa = await recusaObservador\(user\.id\);\s*if \(recusaQa\) return \{ ok: false, erro: recusaQa \};/, "o observador da QA recebe a recusa e não decide");
   const aprovar = corpoDe(CENTRAL, "export async function aprovarAnuncioNaCentral(");
   // Sem revisão à espera, a frase (Pista 3, #4617, A8: sem a guarda, um TypeError).
-  assert.match(aprovar, /const revisao = await revisaoAEspera\(servico, propertyId\);\s*if \(!revisao\) return \{ ok: false, erro: "Este anúncio já não está à espera de revisão \(outra pessoa pode tê-lo decidido\)\." \};/);
+  // Asserção alterada (Gerente, 16/12, #4824: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.match(aprovar, /const revisao = await revisaoAEspera\(servico, propertyId\);\s*if \(!revisao\) return \{ ok: false, erro: "Este anúncio já não está aguardando revisão \(outra pessoa pode tê-lo decidido\)\." \};/);
   assert.match(aprovar, /const pr = await prontidaoDoImovel\(servico, revisao\.owner_id, propertyId\);/);
   assert.match(aprovar, /if \(!pr\?\.podePublicar\)/);
   assert.ok(aprovar.indexOf("prontidaoDoImovel(") < aprovar.indexOf("decidirRevisao("), "a porta confere antes de decidir");

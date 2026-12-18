@@ -26,7 +26,7 @@ const CONTA: ContaDoMenu = { morador: true, proprietario: true, avaliador: true,
 /** As três telas do menu da Conta com nome do mockup (10, 12 e 13): id, nome, endereço. */
 const TRES = [
   ["taxas-e-pagamentos", "Taxas e pagamentos", "/dashboard/conta/taxas-e-pagamentos"],
-  ["documentos-e-verificacao", "Documentos e verificação", "/dashboard/conta/documentos-e-verificacao"],
+  ["documentos-e-verificacao", "Documentos", "/dashboard/conta/documentos-e-verificacao"], // asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"
   ["dados-fiscais", "Dados fiscais", "/dashboard/conta/dados-fiscais"],
 ] as const;
 

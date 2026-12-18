@@ -184,7 +184,8 @@ test("fidelidade: as capturas da tela 6 refazem-se no laboratório (linhas-de-ba
   assert.match(passo, /npx playwright test t2488-checkin-tela6-capturas/);
   assert.match(passo, /GERAR_CAPTURAS_CHECKIN_TELA6: "1"/);
   assert.match(passo, /mcr\.microsoft\.com\/playwright:/);
-  assert.match(wf, /&& !inputs\.so_capturas_checkin_tela5 && !inputs\.so_capturas_checkin_tela6 \}\}/);
+  // Asserção alterada (página nova do anúncio, 17/12): o passo por omissão pode saltar mais entradas de captura a pedido.
+  assert.match(wf, /&& !inputs\.so_capturas_checkin_tela5 && !inputs\.so_capturas_checkin_tela6( && !inputs\.so_capturas_\w+)* \}\}/);
   assert.match(wf, /git ls-files -m -o --exclude-standard [^\n]*docs\/capturas\/checkin-tela6/);
   const t2488 = ler("tests/e2e/specs/t2488-checkin-tela6-capturas.spec.ts");
   assert.match(t2488, /test\.skip\(process\.env\.GERAR_CAPTURAS_CHECKIN_TELA6 !== "1"/);

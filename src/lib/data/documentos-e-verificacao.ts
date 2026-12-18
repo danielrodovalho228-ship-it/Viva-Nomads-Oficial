@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
 import { statusPorImovel } from "@/lib/documento/vigente";
-import { linhaDaIdentidade, linhaDoDocumentoDaCasa, type LinhaDocumentoConta } from "@/lib/conta/documentos-e-verificacao";
+import { identidadeNaLista, linhaDaIdentidade, linhaDoDocumentoDaCasa, type LinhaDocumentoConta } from "@/lib/conta/documentos-e-verificacao";
+import { IDENTIDADE_FORNECEDOR_CONTRATADO } from "@/lib/flags";
 
 /*
   Menu, tela 12: o que a Conta › Documentos e verificação mostra. A identidade pela fonte única (estadoIdentidade, com o
@@ -12,7 +13,8 @@ import { linhaDaIdentidade, linhaDoDocumentoDaCasa, type LinhaDocumentoConta } f
   estado: a identidade sai "Não foi possível ler agora" e as casas saem com o aviso de falha (casasFalhou).
 */
 export interface DocumentosDaConta {
-  identidade: LinhaDocumentoConta;
+  /** §34: null enquanto não há fornecedor de identidade contratado (a linha fica escondida, não apagada). */
+  identidade: LinhaDocumentoConta | null;
   casas: LinhaDocumentoConta[];
   casasFalhou: boolean;
 }
@@ -35,5 +37,5 @@ export async function documentosDaConta(): Promise<DocumentosDaConta | null> {
   const casas = casasFalhou
     ? []
     : ((imoveis.data ?? []) as { id: string; title: string | null }[]).map((c) => linhaDoDocumentoDaCasa({ id: c.id, titulo: c.title }, status.get(c.id)));
-  return { identidade: linhaDaIdentidade(ident), casas, casasFalhou };
+  return { identidade: identidadeNaLista(linhaDaIdentidade(ident), IDENTIDADE_FORNECEDOR_CONTRATADO), casas, casasFalhou };
 }

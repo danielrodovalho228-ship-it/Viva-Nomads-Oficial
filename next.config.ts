@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { foraDeProducaoNaVercel } from "./src/lib/integracoes.ts";
 import { chavePlanoGestor, destinoPlanoGestor } from "./src/config/plano-gestor-publico.ts";
+import { paginaNovaLigada } from "./src/lib/anuncio/sinalizacao-anuncio-novo.ts";
 
 // Laboratório de testes: o modo simulado (nada sai para a rede) NUNCA pode ir
 // para produção. Com a chave ligada num build de produção da Vercel, o build falha.
@@ -210,14 +211,21 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return [
+    // Página nova do anúncio (ordem do coordenador, 17/12): só com ANUNCIO_NOVO_ATIVO=on, /imoveis/:id serve a rota em
+    // cache /anuncio-novo/:id (o URL não muda). Desligada, nenhuma reescrita: /imoveis/:id é a página de hoje.
+    const anuncioNovo = paginaNovaLigada(process.env.ANUNCIO_NOVO_ATIVO) ? [{ source: "/imoveis/:id", destination: "/anuncio-novo/:id" }] : [];
+    return {
+      beforeFiles: anuncioNovo,
+      afterFiles: [
       // Apresentação (slideshow privado das telas). URL limpa /apresentacao.
       { source: "/apresentacao", destination: "/apresentacao.html" },
       // Verificação de domínio dos apps (links de e-mail abrindo o app). Rewrite,
       // não redirect: Apple e Google exigem resposta direta neste endereço.
       { source: "/.well-known/apple-app-site-association", destination: "/api/well-known/apple" },
       { source: "/.well-known/assetlinks.json", destination: "/api/well-known/android" },
-    ];
+      ],
+      fallback: [],
+    };
   },
   async headers() {
     return [

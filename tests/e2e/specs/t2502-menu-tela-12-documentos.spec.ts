@@ -18,7 +18,7 @@ async function semEstouro(p: Page) {
   expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 }
 
-test.describe("T2502 — menu tela 12: Documentos e verificação", () => {
+test.describe("T2502 — menu tela 12: Documentos", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
@@ -43,8 +43,11 @@ test.describe("T2502 — menu tela 12: Documentos e verificação", () => {
       const p = await entrar(browser, conta.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/conta/documentos-e-verificacao");
-      await expect(p.getByRole("heading", { level: 1, name: "Documentos e verificação" })).toBeVisible({ timeout: 20_000 });
-      await expect(p.getByTestId("documentos-identidade")).toContainText("Identidade");
+      await expect(p.getByRole("heading", { level: 1, name: "Documentos" })).toBeVisible({ timeout: 20_000 }); // asserção alterada (§34, PR de textos, 17/12)
+      // Asserção alterada (§34, PR de textos, 17/12): a linha da identidade fica escondida até haver fornecedor contratado
+      // (chave NEXT_PUBLIC_IDENTIDADE_FORNECEDOR_CONTRATADO, desligada na prévia).
+      await expect(p.getByTestId("documentos-identidade")).toHaveCount(0);
+      await expect(p.getByText("Envie e acompanhe os seus documentos e os do imóvel. O que a Viva confere vira selo no seu perfil.")).toBeVisible();
       const casa = (t: string) => p.getByTestId("documentos-casa").filter({ hasText: t });
       await expect(casa(`Casa do Tibery ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Em dia");
       await expect(casa(`Apto do Centro ${sufixo}`).getByTestId("documentos-casa-estado")).toHaveText("Em análise");
@@ -66,7 +69,7 @@ test.describe("T2502 — menu tela 12: Documentos e verificação", () => {
       await expect(p.getByTestId("documentos-por-que")).toContainText("sem ele aprovado, a casa não é publicada");
       // E1492: a frase de volta para a tela 5, pelo destino do menu (a tela 5, /dashboard/verificacoes).
       // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-      await expect(p.getByTestId("documentos-verificacoes")).toHaveText("O telefone, o e-mail e o estado de todas as suas verificações ficam em Minha moradia › Minhas verificações."); // asserção alterada (E1487: o item mora na Minha moradia)
+      await expect(p.getByTestId("documentos-verificacoes")).toHaveText("O telefone, o e-mail e o estado de todas as suas verificações ficam em Minha moradia › Selos do perfil."); // asserção alterada (E1487: o item mora na Minha moradia; §34: "Selos do perfil")
       // Asserção alterada (o #4777 entrou na main, a1a3c326b): o destino do mapa é a tela 5, /dashboard/verificacoes.
       await expect(p.getByTestId("documentos-verificacoes")).toHaveAttribute("href", "/dashboard/verificacoes");
       await expect(p.getByTestId("documentos-enviar")).toHaveAttribute("href", `/dashboard/imoveis/novo?draft=${ids.falta}&etapa=9`);

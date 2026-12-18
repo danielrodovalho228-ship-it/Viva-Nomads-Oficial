@@ -38,8 +38,9 @@ test("as quatro contagens do topo, com singular e plural", () => {
   assert.equal(rotuloDoResumo("documentos", 1), "documento por rever");
   assert.equal(rotuloDoResumo("fale", 5), "mensagens do Fale com a Viva");
   assert.equal(rotuloDoResumo("fale", 1), "mensagem do Fale com a Viva");
-  assert.equal(rotuloDoResumo("contestacoes", 1), "contestação à espera");
-  assert.equal(rotuloDoResumo("contestacoes", 0), "contestações à espera");
+  // Asserção alterada (Gerente, 16/12, #4824: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(rotuloDoResumo("contestacoes", 1), "contestação aguardando");
+  assert.equal(rotuloDoResumo("contestacoes", 0), "contestações aguardando");
 });
 
 test("as entradas da Central, na ordem do mockup, para as telas que existem", () => {
@@ -66,7 +67,8 @@ test("as entradas da Central, na ordem do mockup, para as telas que existem", ()
 test("a espera da fila e a nota do que fica fora do número", () => {
   const agora = new Date("2026-12-12T13:40:00Z");
   assert.equal(esperaDaFila("2026-12-12T09:40:00Z", agora), "O mais antigo espera há 4 horas");
-  assert.equal(esperaDaFila(null, agora), "Nada à espera");
+  // Asserção alterada (Gerente, 16/12, #4824: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(esperaDaFila(null, agora), "Nada aguardando");
   assert.equal(notaForaDoNumero(0), null);
   assert.equal(notaForaDoNumero(1), "+ 1 de teste ou da equipe, fora do número");
   assert.equal(notaForaDoNumero(3), "+ 3 de teste ou da equipe, fora do número");

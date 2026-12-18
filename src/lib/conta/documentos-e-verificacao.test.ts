@@ -89,7 +89,8 @@ test("DV-4: Por que pedimos — a casa só para quem tem casa", () => {
 test("DV-5: a tela 12 é a rota do mapa, sai das lacunas, e a folha do menu tem o nome da página", () => {
   const menu = ler("src/lib/menu-unico/menu-unico.ts");
   assert.equal(HREF_DOCUMENTOS_E_VERIFICACAO, "/dashboard/conta/documentos-e-verificacao");
-  assert.equal(TITULO_DOCUMENTOS_E_VERIFICACAO, "Documentos e verificação");
+  // Asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos".
+  assert.equal(TITULO_DOCUMENTOS_E_VERIFICACAO, "Documentos");
   assert.match(menu, /documentosEVerificacao: HREF_DOCUMENTOS_E_VERIFICACAO, \/\/ 12/);
   assert.doesNotMatch(menu, /\{ tela: 12,/);
   assert.match(menu, /\{ id: "documentos-e-verificacao", rotulo: TITULO_DOCUMENTOS_E_VERIFICACAO, href: D\.documentosEVerificacao \}/);
@@ -101,7 +102,8 @@ test("DV-6: a página lê pela regra única e mostra cada linha, o botão e o po
   // Asserção alterada (cura da casca da Conta, SEQ-1): a secção é a da própria tela, não a Segurança.
   assert.match(p, /<CascaConta ativo="documentos-e-verificacao" cabecaDoMenu titulo=\{TITULO_DOCUMENTOS_E_VERIFICACAO\}/);
   assert.match(p, /await documentosDaConta\(\)/);
-  assert.match(p, /<Linha linha=\{d\.identidade\} testid="documentos-identidade" \/>/);
+  // Asserção alterada (§34, PR de textos, 17/12): a linha da identidade só com o fornecedor contratado (chave).
+  assert.match(p, /\{d\.identidade && <Linha linha=\{d\.identidade\} testid="documentos-identidade" \/>\}/);
   assert.match(p, /<Linha key=\{`\$\{c\.titulo\}-\$\{i\}`\} linha=\{c\} testid="documentos-casa" \/>/);
   assert.match(p, /data-testid=\{testid\} data-tom=\{linha\.tom\}/);
   assert.match(p, /data-testid="documentos-enviar"/);
@@ -173,8 +175,9 @@ test("DV-11 (E1492): a tela 12 diz onde ficam as verificações da pessoa, pelo 
   // Ferramentas do morador (que saíram do menu) para a Minha moradia, grupo que toda a conta tem. O nome do grupo vem da
   // lista única (GRUPOS_DO_MENU), para a frase não envelhecer outra vez.
   // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-  assert.equal(NOTA_VERIFICACOES, "O telefone, o e-mail e o estado de todas as suas verificações ficam em Minha moradia › Minhas verificações.");
-  assert.match(ler("src/lib/conta/documentos-e-verificacao.ts"), /\$\{GRUPOS_DO_MENU\.moradia\} › Minhas verificações/);
+  // Asserção alterada (§34, PR de textos, 17/12): "Minhas verificações" passa a "Selos do perfil", lido da fonte única (NOME_SELOS_DO_PERFIL).
+  assert.equal(NOTA_VERIFICACOES, "O telefone, o e-mail e o estado de todas as suas verificações ficam em Minha moradia › Selos do perfil.");
+  assert.match(ler("src/lib/conta/documentos-e-verificacao.ts"), /\$\{GRUPOS_DO_MENU\.moradia\} › \$\{NOME_SELOS_DO_PERFIL\}/);
   // O caminho dito é o do menu: a folha "Minhas verificações" mora na Minha moradia.
   const menu = ler("src/lib/menu-unico/menu-unico.ts");
   const ini = menu.indexOf("function minhaMoradia(");
@@ -182,7 +185,8 @@ test("DV-11 (E1492): a tela 12 diz onde ficam as verificações da pessoa, pelo 
   const moradia = menu.slice(ini, menu.indexOf("\nfunction ", ini + 1));
   assert.match(moradia, /rotulo: G\.moradia,/);
   // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-  assert.match(moradia, /\{ id: "verificacoes", rotulo: "Minhas verificações", href: D\.verificacoes \}/);
+  // Asserção alterada (§34, PR de textos, 17/12): o menu lê o nome da tela (TITULO_MINHAS_VERIFICACOES = "Selos do perfil").
+  assert.match(moradia, /\{ id: "verificacoes", rotulo: TITULO_MINHAS_VERIFICACOES, href: D\.verificacoes \}/);
   assert.doesNotMatch(moradia, /\.\.\.\(c\.[a-zA-Z]+ \? \[\{ id: "verificacoes"/); // sem condição de papel: toda a conta a vê
   // O link vai ao destino do mapa (a tela 5, que entrou com o #4777), no cartão "Por que pedimos".
   const pag = ler("src/app/(dashboard)/dashboard/conta/documentos-e-verificacao/page.tsx");

@@ -13,9 +13,13 @@ import type { EstadoIdentidade } from "../identidade/estado.ts";
 import { CAF_VALIDADE_MESES } from "../caf/validade.ts";
 import { ROTA_CONFIRMAR_CONTATO } from "../pedidos/confirmacao.ts";
 import { TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
+import { NOME_SELOS_DO_PERFIL } from "../../config/menu-por-papel.ts";
 
 export const HREF_MINHAS_VERIFICACOES = "/dashboard/verificacoes";
-export const TITULO_MINHAS_VERIFICACOES = "Minhas verificações";
+// §34 (PR de textos, 17/12): "Minhas verificações" passa a "Selos do perfil", lido da fonte única (menu-por-papel.ts).
+export const TITULO_MINHAS_VERIFICACOES = NOME_SELOS_DO_PERFIL;
+/** §34: a frase de topo da tela. */
+export const SUBTITULO_MINHAS_VERIFICACOES = "Os selos que aparecem no seu perfil para quem vai alugar com você, e como conseguir cada um.";
 export const HREF_VER_CONTA = "/dashboard/conta";
 export const ROTULO_VER_CONTA = "Ver a minha conta";
 /**

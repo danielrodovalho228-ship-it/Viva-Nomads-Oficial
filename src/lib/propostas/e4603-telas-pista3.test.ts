@@ -49,7 +49,8 @@ const detalhe = (p: ReturnType<typeof view>) => texto(renderToStaticMarkup(creat
 
 test("T1 proposta fechada com a vez de quem vê: sem pílula, sem 'A oferta', sem a proposta anterior", () => {
   const t = detalhe(view({ papel: "owner", status: "aceita", vez: "owner", versoes: [v(1, "owner", 3000), v(2, "tenant", 2800)] }));
-  assert.doesNotMatch(t, /Responde em até|À espera da resposta/, t.slice(0, 400));
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.doesNotMatch(t, /Responde em até|Aguardando a resposta/, t.slice(0, 400));
   assert.doesNotMatch(t, /A oferta/);
   assert.ok(t.includes("O que foi proposto"));
   assert.doesNotMatch(t, /A sua proposta era/);

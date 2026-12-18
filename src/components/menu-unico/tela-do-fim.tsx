@@ -34,12 +34,15 @@ export const COR_DO_FIM = {
  */
 export function TelaDoFim({
   titulo,
+  subtitulo,
   centro = false,
   testId,
   topo,
   children,
 }: {
   titulo: string;
+  /** §34: a frase de topo, logo abaixo do título (Selos do perfil). */
+  subtitulo?: string;
   /** Título e texto centrados (Avalie e Sair, no mockup). */
   centro?: boolean;
   testId: string;
@@ -52,6 +55,7 @@ export function TelaDoFim({
       <div className={cn(centro && "px-2 pt-6 text-center")}>
         {topo}
         <h1 className={cn("font-title font-semibold", COR_DO_FIM.tinta, LETRA_DO_FIM.titulo)}>{titulo}</h1>
+        {subtitulo && <p className={cn("mt-1", COR_DO_FIM.apoio, LETRA_DO_FIM.texto)} data-testid="tela-do-fim-subtitulo">{subtitulo}</p>}
       </div>
       {children}
     </div>
