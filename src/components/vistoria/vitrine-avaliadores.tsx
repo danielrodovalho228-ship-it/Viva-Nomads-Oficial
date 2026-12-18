@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MapPin, Search, ShieldCheck, Star } from "lucide-react";
 import { PLACEHOLDER_BUSCA_CIDADE, ROTULO_VER_PERFIL, TEXTO_IDENTIDADE_VERIFICADA, TITULO_NOVO_NA_VIVA, TITULO_VITRINE, linhaDaCidade, novoNaViva, textoAvaliacoes, type CartaoAvaliador } from "@/lib/vistoria/vitrine-avaliadores";
 import { BuscaPropria } from "@/lib/busca-propria";

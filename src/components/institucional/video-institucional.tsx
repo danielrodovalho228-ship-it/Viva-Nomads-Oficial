@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Play } from "lucide-react";
 import { BOTOES_DO_FIM, INICIO_DO_CARTAO_FINAL } from "./video-dados";
 

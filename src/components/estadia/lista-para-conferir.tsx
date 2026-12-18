@@ -6,7 +6,7 @@
   (aceites, contestados, por conferir) e o prazo de hoje ficam no topo. Nada aqui é sugestão automática: só as notas e
   as respostas das partes.
 */
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { responderItemConferencia } from "@/lib/data/conferencia-actions";

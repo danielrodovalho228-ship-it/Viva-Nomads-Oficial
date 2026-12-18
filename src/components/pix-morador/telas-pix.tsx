@@ -5,7 +5,7 @@
   qual mostra é o estado do servidor (pagamento-pix.tsx, com a regra pura em src/lib/pix-morador/pix.ts).
   Cada tela: "Voltar", o título, a linha de contexto, um cartão, o primário (um só) e a nota de baixo.
 */
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";

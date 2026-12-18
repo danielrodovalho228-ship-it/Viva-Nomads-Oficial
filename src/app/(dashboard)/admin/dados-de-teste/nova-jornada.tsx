@@ -2,7 +2,7 @@
 
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { novaJornadaDeTeste, type ResultadoJornada } from "@/lib/data/jornada-teste-actions";
 

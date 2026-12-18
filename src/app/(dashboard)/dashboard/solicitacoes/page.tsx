@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Plus, Clock, CheckCircle2, Wrench, AlertTriangle } from "lucide-react";
 import { PageTitle, Panel, StatCard, EmptyState } from "@/components/dashboard/primitives";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";

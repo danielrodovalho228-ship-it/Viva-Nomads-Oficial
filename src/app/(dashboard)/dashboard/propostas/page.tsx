@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { StatusChip } from "@/components/propostas/status-chip";
 import { listarPropostas } from "@/lib/data/propostas-actions";

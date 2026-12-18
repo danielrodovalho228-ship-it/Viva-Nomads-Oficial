@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { headers } from "next/headers";
 import crypto from "node:crypto";
 import { CheckCircle2, FlaskConical, XCircle } from "lucide-react";

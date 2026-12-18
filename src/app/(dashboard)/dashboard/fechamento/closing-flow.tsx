@@ -8,7 +8,7 @@ import { contaDoPrimeiroPagamento, primeiroPagamentoDaEstadia } from "@/lib/paga
 import { FichaPetCandidatura } from "@/components/pets/ficha-pet-candidatura";
 import { CampoData } from "@/components/ui/campo-data";
 import { DocumentosInquilino } from "@/components/documentos-inquilino";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useMemo, useState } from "react";
 import {
   ShieldCheck,

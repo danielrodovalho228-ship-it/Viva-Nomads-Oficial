@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { ModoDoMenu } from "@/config/menu-por-papel";
 import { linhasDoConvite, type SeletorDeModo } from "@/lib/menu-unico/menu-unico";
 import { EST_SELETOR } from "@/lib/menu-unico/seletor-estilo";

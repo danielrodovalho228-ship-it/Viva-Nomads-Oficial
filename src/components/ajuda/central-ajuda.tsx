@@ -4,7 +4,7 @@ import { AVISO_CONTRATOS_INDISPONIVEIS } from "@/lib/atendimento/contratos-aviso
 import { ROTULO_QUEM_RESPONDEU } from "@/lib/atendimento/quem-respondeu";
 import { estadoDoChamado, rotuloDoChamado } from "@/lib/atendimento/estado-chamado";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, LifeBuoy, MessageSquare, Search, Send, UserRound } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn, dataBR } from "@/lib/utils";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { redirect } from "next/navigation";
 import { BookOpenText, FileText, MessageSquareText, ShieldCheck, Users } from "lucide-react";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";

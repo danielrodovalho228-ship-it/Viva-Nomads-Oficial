@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronDown } from "lucide-react";
 import { FileiraRolavel } from "@/components/ui/fileira-rolavel";
 import { Logo } from "@/components/ui/logo";

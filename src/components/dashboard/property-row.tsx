@@ -1,6 +1,6 @@
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { rotuloPreco } from "@/lib/cartao-preco";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import Image from "next/image";
 import { ChevronRight } from "lucide-react";
 import { coverPhoto } from "@/lib/media";

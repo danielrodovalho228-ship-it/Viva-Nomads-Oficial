@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, ChevronRight, Lock } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { BOTAO_CONTINUAR_VISITA, SOMBRA_CARTAO_AVALIADORES } from "@/lib/conta/visual-mockup";

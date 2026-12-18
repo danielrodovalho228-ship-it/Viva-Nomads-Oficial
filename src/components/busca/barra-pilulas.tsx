@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowLeft, ChevronDown, Map as IconeMapa, SlidersHorizontal } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { valorQuartos, type FiltrosPainel } from "@/lib/busca/painel-filtros";

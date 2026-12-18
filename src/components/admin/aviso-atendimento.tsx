@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chamadosEsperandoEquipe } from "@/lib/atendimento/escalonamento";
 import { avisoTopoAdmin, MSG_ATRASO_NAO_LIDO } from "@/lib/atendimento/aviso-topo-admin";

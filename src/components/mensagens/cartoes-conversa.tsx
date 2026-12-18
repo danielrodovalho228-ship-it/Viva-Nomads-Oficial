@@ -12,7 +12,7 @@
   - FichaSobreConversa (tela 13): a mesma ficha para os dois lados, só com o que passou pelos cartões.
 */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { cartoesDaConversa } from "@/lib/data/cartoes-conversa-actions";
 import { leSozinho, valorDoCartao, type Inicial, type Parte } from "@/lib/mensagens/lote-da-conversa";
 import { dadosDaConversaAtual, type CartaoProposta, type DadosDosCartoes, type FichaDaConversa, type PedidoFixo } from "@/lib/mensagens/cartoes-conversa";

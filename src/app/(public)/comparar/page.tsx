@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { listProperties } from "@/lib/data/properties";
 import { buscaComAnunciosDeTeste } from "@/lib/data/busca-teste";
 import { NotaNaCelula } from "@/components/property/nota-do-imovel";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CheckCircle2, Circle } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { meusPassosDoPerfil } from "@/lib/data/passos-do-perfil-actions";

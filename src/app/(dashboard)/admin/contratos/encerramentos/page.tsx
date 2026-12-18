@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { soLeituraNaTela } from "@/lib/qa/observador";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
 import { notFound } from "next/navigation";

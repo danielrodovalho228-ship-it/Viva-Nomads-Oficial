@@ -5,7 +5,7 @@ import { ConfirmarExcluirRascunho } from "@/components/anuncio/confirmar-excluir
 import { imovelPublicado } from "@/lib/anuncio/publicados";
 import { gruposRascunhosDuplicados, idsRascunhosDuplicados } from "@/lib/anuncio/rascunhos-duplicados";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Plus, Bath, BedDouble, Home, Handshake, Trash2 } from "lucide-react";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { SelosFoto } from "@/components/property/selos-foto";

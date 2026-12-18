@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { rotuloDoAdmin } from "@/config/menu-admin";
 import { TEXTO_CAIXA_RESTRITA_QA } from "@/lib/qa/observador-regras";

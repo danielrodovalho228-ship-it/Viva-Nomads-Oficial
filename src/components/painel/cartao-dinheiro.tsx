@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowRight, Wallet } from "lucide-react";
 import { formatBRL } from "@/lib/utils";
 import { ROTULOS_DINHEIRO, type CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";

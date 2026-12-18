@@ -1,7 +1,7 @@
 import { descricaoCidade } from "@/lib/cidades-meta";
 import { isExemplo } from "@/lib/demo-listing";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { listPropertiesByCity } from "@/lib/data/properties";
 import { cityFromSlug } from "@/lib/utils";

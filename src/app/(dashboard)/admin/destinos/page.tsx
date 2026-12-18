@@ -1,6 +1,6 @@
 import { soLeituraNaTela } from "@/lib/qa/observador";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { dataBRT } from "@/lib/datas-brasilia";
 import { ButtonLink } from "@/components/ui/button";
 import { Briefcase, MapPinned } from "lucide-react";

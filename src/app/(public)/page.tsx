@@ -1,7 +1,7 @@
 import { isExemplo } from "@/lib/demo-listing";
 import { PASSO_CONVERSE_TEXTO } from "@/config/conversa-chat";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import {
   Wifi,
   Building2,

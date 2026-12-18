@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Panel } from "@/components/dashboard/primitives";
 import { ESTADO_POR_GERAR, textoDoPeriodoDoFecho, type LinhaDoFecho } from "@/lib/fechamento/fechos-do-dono";
 

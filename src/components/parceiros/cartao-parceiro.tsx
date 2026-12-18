@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { BadgeCheck, MapPin, ReceiptText, Star } from "lucide-react";
 import { FAIXA_PARCEIRO_TESTE_EQUIPE, rotuloCategoria } from "@/lib/parceiros/regras";
 import { BRAND_BLUR } from "@/lib/media";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ServicosPainel } from "@/components/parceiros/servicos-painel";
 import { cidadeDosMeusServicos, meusPedidosDeServico } from "@/lib/parceiros/pedido-actions";

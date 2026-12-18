@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CATEGORIAS_CATALOGO } from "@/lib/parceiros/regras";
 import { fotoDaCategoria } from "@/config/fotos-categorias-parceiro";
 import { BRAND_BLUR } from "@/lib/media";

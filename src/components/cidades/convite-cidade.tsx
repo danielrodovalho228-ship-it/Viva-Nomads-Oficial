@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MUNICIPIOS } from "@/lib/municipios";
 import { lerCidadeUf } from "@/lib/pedidos/formulario";
 import type { PapelInteresse } from "@/lib/cidades-liberadas/regras";

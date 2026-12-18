@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { isExemplo } from "@/lib/demo-listing";
 import { PONTOS_REFERENCIA } from "@/config/pontos-referencia";
 import { CITIES } from "@/lib/constants";
