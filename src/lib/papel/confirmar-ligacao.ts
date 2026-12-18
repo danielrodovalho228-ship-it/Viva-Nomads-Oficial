@@ -59,6 +59,20 @@ export function temImovelDaLeitura(c: { temImovel: boolean; naoLidos?: readonly 
   return c.temImovel;
 }
 
+/**
+ * O estado da ligação no painel, pelo caminho do useViewMode: "tem imóvel" do servidor (se o leu) ou, se ele atrasou,
+ * o que a casca leu pela rota (store useLeituraDaCasca). Quando a casca escreve a leitura, "aguardar" passa a
+ * "confirmar" (dois papéis) ou a "livre" (um papel só, regra 4) — nunca fica na espera com a leitura feita.
+ */
+export function ligacaoDoPainel(c: {
+  area: ModoDaLigacao | null;
+  escolhido: ModoDaLigacao;
+  servidor: { temImovel: boolean; naoLidos?: readonly string[] } | null | undefined;
+  casca: boolean | null;
+}): EstadoDaLigacao {
+  return estadoDaLigacao({ area: c.area, escolhido: c.escolhido, temImovel: temImovelDaLeitura(c.servidor) ?? c.casca });
+}
+
 /** O texto do lugar da página enquanto a casca espera pela leitura dos contadores. */
 export const TEXTO_A_AGUARDAR = "Abrindo a página…";
 

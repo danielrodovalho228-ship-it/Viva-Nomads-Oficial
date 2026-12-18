@@ -13,8 +13,8 @@
 import { usePathname } from "next/navigation";
 import { useAuthStore, DEMO_USER, type SessionUser, type ViewMode } from "./store";
 import { modoDaRota } from "./papel/modo-da-rota";
-import { estadoDaLigacao, ligacaoPendente, modoComLigacao, temImovelDaLeitura, type EstadoDaLigacao } from "./papel/confirmar-ligacao";
-import { useLeituraDaCasca } from "./papel/leitura-da-casca";
+import { ligacaoDoPainel, ligacaoPendente, modoComLigacao, type EstadoDaLigacao } from "./papel/confirmar-ligacao";
+import { temImovelDaCasca, useLeituraDaCasca } from "./papel/leitura-da-casca";
 import { useContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import { useModoAtual, useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
 import { nomeParaAvatar, primeiroNome, usuarioDoEmail } from "./display-name";
@@ -128,9 +128,8 @@ export function useViewMode(): ViewModeState {
   // §67: "tem imóvel" só vale LIDO — o do servidor (1ª pintura) ou, se ele atrasou, o da leitura da casca pela rota. Até lá
   // é null e a ligação do dono fica aguardando: o modo nunca se decide a partir dos contadores por carregar.
   const doServidor = useContadoresIniciais();
-  const daCasca = useLeituraDaCasca((s) => s.temImovel);
-  const temImovel = temImovelDaLeitura(doServidor) ?? daCasca;
-  const ligacao: EstadoDaLigacao = estadoDaLigacao({ area: daArea, escolhido, temImovel });
+  const daCasca = useLeituraDaCasca(temImovelDaCasca);
+  const ligacao: EstadoDaLigacao = ligacaoDoPainel({ area: daArea, escolhido, servidor: doServidor, casca: daCasca });
   return {
     ligacaoPorConfirmar: ligacao.tipo === "confirmar" ? ligacao.alvo : null,
     ligacaoAguardando: ligacao.tipo === "aguardar" ? ligacao.alvo : null,

@@ -32,7 +32,7 @@ test("§44 regra 2: a ligação para o outro modo pede confirmação (e só a qu
 
   // O modo não muda sozinho: por confirmar, useViewMode fica no escolhido; a casca põe a tela no lugar da página.
   const roles = ler("src/lib/roles.ts");
-  assert.match(roles, /const ligacao: EstadoDaLigacao = estadoDaLigacao\(\{ area: daArea, escolhido, temImovel \}\);/);
+  assert.match(roles, /const ligacao: EstadoDaLigacao = ligacaoDoPainel\(\{ area: daArea, escolhido, servidor: doServidor, casca: daCasca \}\);/);
   assert.match(roles, /ligacaoPorConfirmar: ligacao\.tipo === "confirmar" \? ligacao\.alvo : null,/);
   assert.match(roles, /mode: modoComLigacao\(daArea, escolhido, ligacao\)/);
   const casca = ler("src/components/layout/dashboard-shell.tsx");
@@ -128,7 +128,8 @@ test("§67 — conta de dois papéis numa ligação lenta: com os contadores atr
   // "Não li" não é "não tem": o useViewMode não converte o null em false e a casca só escreve a leitura real.
   const roles = ler("src/lib/roles.ts");
   assert.doesNotMatch(roles, /!!useContadoresIniciais/);
-  assert.match(roles, /const temImovel = temImovelDaLeitura\(doServidor\) \?\? daCasca;/);
+  assert.match(roles, /const doServidor = useContadoresIniciais\(\);/);
+  assert.match(roles, /const daCasca = useLeituraDaCasca\(temImovelDaCasca\);/);
   assert.match(roles, /ligacaoAguardando: ligacao\.tipo === "aguardar" \? ligacao\.alvo : null,/);
   const casca = ler("src/components/layout/dashboard-shell.tsx");
   assert.match(casca, /const \[temImovelLido, setTemImovelLido\] = useState\(temImovelDaLeitura\(contadoresIniciais\) !== null\);/);
@@ -141,4 +142,35 @@ test("§67 — conta de dois papéis numa ligação lenta: com os contadores atr
   const aguardar = tela.slice(tela.indexOf("export function AguardarLigacao"));
   assert.doesNotMatch(aguardar, /salvarModo|setActiveMode|usarPapel|onClick/);
   assert.match(aguardar, /aria-busy="true"/);
+});
+
+test("§67 — a leitura da casca chega ao useViewMode: o store escrito tira a ligação da espera (E20 da Pista 3)", async () => {
+  const { useLeituraDaCasca, temImovelDaCasca } = await import("./leitura-da-casca.ts");
+  const { ligacaoDoPainel } = await import("./confirmar-ligacao.ts");
+  // O caminho do useViewMode: servidor (atrasou → null) ?? o que a casca leu, pelo MESMO seletor sobre o MESMO store.
+  const quadro = (escolhido: "owner" | "tenant", pathname: string) =>
+    ligacaoDoPainel({ area: modoDaRota(pathname), escolhido, servidor: null, casca: temImovelDaCasca(useLeituraDaCasca.getState()) });
+  try {
+    // A carga começa sem leitura: a ligação do dono aguarda.
+    useLeituraDaCasca.setState({ temImovel: null });
+    assert.equal(quadro("tenant", "/dashboard/leads").tipo, "aguardar");
+    // A casca escreve a leitura da rota (dois papéis): passa à pergunta da regra 2, sem trocar o modo.
+    useLeituraDaCasca.setState({ temImovel: true });
+    assert.deepEqual(quadro("tenant", "/dashboard/leads"), { tipo: "confirmar", alvo: "owner" });
+    // Um papel só (regra 4): a leitura abre a página — não fica em «Abrindo a página…».
+    useLeituraDaCasca.setState({ temImovel: false });
+    assert.deepEqual(quadro("tenant", "/dashboard/leads"), { tipo: "livre" });
+    // A leitura do servidor, quando a houve, vale antes da casca; com o campo em naoLidos, vale a casca.
+    useLeituraDaCasca.setState({ temImovel: true });
+    assert.equal(ligacaoDoPainel({ area: "owner", escolhido: "tenant", servidor: { temImovel: false }, casca: temImovelDaCasca(useLeituraDaCasca.getState()) }).tipo, "livre");
+    assert.equal(ligacaoDoPainel({ area: "owner", escolhido: "tenant", servidor: { temImovel: false, naoLidos: ["temImovel"] }, casca: temImovelDaCasca(useLeituraDaCasca.getState()) }).tipo, "confirmar");
+  } finally {
+    useLeituraDaCasca.setState({ temImovel: null });
+  }
+  // O useViewMode corre exatamente este caminho (a leitura e a decisão), e a casca escreve no mesmo store.
+  const roles = ler("src/lib/roles.ts");
+  assert.match(roles, /const daCasca = useLeituraDaCasca\(temImovelDaCasca\);/);
+  assert.match(roles, /ligacaoDoPainel\(\{ area: daArea, escolhido, servidor: doServidor, casca: daCasca \}\)/);
+  assert.match(roles, /import \{ temImovelDaCasca, useLeituraDaCasca \} from "\.\/papel\/leitura-da-casca";/);
+  assert.match(ler("src/components/layout/dashboard-shell.tsx"), /import \{ useLeituraDaCasca \} from "@\/lib\/papel\/leitura-da-casca";/);
 });

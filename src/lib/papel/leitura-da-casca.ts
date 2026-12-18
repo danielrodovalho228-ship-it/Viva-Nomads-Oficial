@@ -8,4 +8,9 @@ import { create } from "zustand";
   LIMITE_CASCA_MS e a leitura pela rota ainda corre, ou falhou e repete-se). A casca (DashboardShell) escreve; o
   useViewMode lê. Não persiste: cada carga começa sem saber.
 */
-export const useLeituraDaCasca = create<{ temImovel: boolean | null }>(() => ({ temImovel: null }));
+export type LeituraDaCasca = { temImovel: boolean | null };
+
+export const useLeituraDaCasca = create<LeituraDaCasca>(() => ({ temImovel: null }));
+
+/** O seletor que o useViewMode usa — o mesmo que o teste da regra 2 corre sobre o store (E20 da Pista 3). */
+export const temImovelDaCasca = (s: LeituraDaCasca): boolean | null => s.temImovel;
