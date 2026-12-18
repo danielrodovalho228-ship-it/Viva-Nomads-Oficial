@@ -164,6 +164,11 @@ linha inteira: o rótulo e o valor (custos e regras) ou o item com a sua explica
 | regras | dados | Pets | sim | idem |
 | regras | dados | Crianças | sim | idem |
 | regras | dados | Silêncio | sim | idem |
+| bom-saber | regra | O pagamento é feito dentro da Viva | não | a Viva não toca no dinheiro do aluguel: o valor do mês vai direto ao proprietário — grupo 5 |
+| bom-saber | regra | Urgente: resposta em até 4 h | não | o resumo da manutenção vem dos prazos da casa, com as três etapas; o mockup encurta-o |
+| privacidade | dados | Sem câmeras no interior | não | as linhas de privacidade do mockup são exemplo; as da página vêm do que o anunciante declarou (linhasPrivacidadePublica) |
+| privacidade | dados | Câmeras externas: portaria do condomínio | não | idem |
+| privacidade | dados | Acesso: chave | não | idem |
 
 ### Zonas tapadas da página
 
@@ -184,6 +189,8 @@ vêm todas de `RAZOES_DA_PAGINA` (a trava não deixa escrever outra no component
 | incluso | dados | o que tem e o que não tem vêm do cadastro (comodidades), não da ilustração do mockup |
 | trabalho | dados | a internet, os itens de trabalho e os espaços na região vêm do cadastro; os do mockup são exemplo |
 | regras | dados | as regras vêm do cadastro (regrasDaEstadia), uma vez só |
+| bomSaber | regra | os resumos da caução e da manutenção seguem as regras da casa: a Viva não toca no dinheiro do aluguel, e a manutenção tem as três etapas (4 h, 24 h e 72 h) |
+| privacidade | dados | as linhas vêm do que o anunciante declarou (linhasPrivacidadePublica), não do exemplo do mockup |
 
 A galeria tapa-se inteira (as fotos são dados), mas o contador de fotos continua a medir-se pela estrutura: uma zona que é
 o próprio bloco tapa os píxeis e não tira textos.
@@ -204,6 +211,7 @@ Os `referencia-*.json` com as caixas dos blocos, os textos (com a caixa de cada 
 d3a72d2b8, grupo 1). As imagens dessa corrida saíram iguais byte a byte às desta pasta: a leitura dos blocos não mexe
 no mockup. O `referencia-390.json` com as zonas do grupo 2 (os destaques e o lugar) vem da corrida 50306639454
 (commit 0b0ccdd1f); a imagem saiu igual. Com as do grupo 4 (as comodidades, os itens de trabalho e as regras do mockup), vem da corrida
-50338979401 (commit 2d42e98ba); a imagem da 390 saiu igual. A geração anterior dos JSON, sem as zonas de dados e de regra, era da corrida 50266478343 (commit b9da77ecb).
+50338979401 (commit 2d42e98ba); a imagem da 390 saiu igual. Com as do grupo 5 (o Bom saber e a Privacidade), vem da corrida 50366873324 (commit
+88dfab5d5); a imagem da 390 saiu igual. A geração anterior dos JSON, sem as zonas de dados e de regra, era da corrida 50266478343 (commit b9da77ecb).
 
 A primeira geração, da corrida 50258049073, tinha a letra do mockup e a 1280 com as anotações. Foi substituída.

@@ -3364,6 +3364,51 @@
       "y": 3616,
       "largura": 330,
       "altura": 32
+    },
+    {
+      "bloco": "bom-saber",
+      "tipo": "regra",
+      "trecho": "O pagamento é feito dentro da Viva",
+      "x": 30,
+      "y": 3877,
+      "largura": 211,
+      "altura": 15
+    },
+    {
+      "bloco": "bom-saber",
+      "tipo": "regra",
+      "trecho": "Urgente: resposta em até 4 h",
+      "x": 30,
+      "y": 4045,
+      "largura": 172,
+      "altura": 15
+    },
+    {
+      "bloco": "privacidade",
+      "tipo": "dados",
+      "trecho": "Sem câmeras no interior",
+      "x": 30,
+      "y": 4511,
+      "largura": 330,
+      "altura": 51
+    },
+    {
+      "bloco": "privacidade",
+      "tipo": "dados",
+      "trecho": "Câmeras externas: portaria do condomínio",
+      "x": 30,
+      "y": 4562,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "privacidade",
+      "tipo": "dados",
+      "trecho": "Acesso: chave",
+      "x": 30,
+      "y": 4600,
+      "largura": 330,
+      "altura": 37
     }
   ]
 }

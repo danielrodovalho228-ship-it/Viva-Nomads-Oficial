@@ -141,7 +141,9 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
 
           <section className={EA.cartao} id="bom-saber" data-bloco="bom-saber">
-            <BomSaber property={property} />
+            <div className={EA.bomSaber}>
+              <BomSaber property={property} zona={RAZOES_DA_PAGINA.bomSaber} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="nivel" data-bloco="nivel">
@@ -150,7 +152,9 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
 
           <section className={EA.cartao} id="privacidade" data-bloco="privacidade">
-            <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} />
+            <div className={EA.privacidade}>
+              <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} zona={RAZOES_DA_PAGINA.privacidade} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="avaliacoes" data-bloco="avaliacoes">
