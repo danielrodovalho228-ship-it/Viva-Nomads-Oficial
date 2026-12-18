@@ -32,7 +32,14 @@ import {
   REGRA_DA_FOTO_DA_SUGESTAO,
   fotoDaSugestao,
   type SugestaoNaResposta,
+  REGRA_DAS_PESSOAS,
+  REGRA_DO_CONTESTADO_EM,
+  pessoaNaResposta,
+  contestadoEmDoItem,
+  type ConferenciaNaResposta,
+  type RespostaDaVistoria,
 } from "./contrato-f2.ts";
+import { nomeCompleto } from "../perfil/perfil-publico.ts";
 
 const COORDENADAS = /^(lat|latitude|lon|lng|longitude|coord|coords|coordenadas?|geo|geolocalizacao|posicao_gps)$/i;
 
@@ -173,7 +180,8 @@ test("os envios: link de envio assinado, confirmação curta, leitura por URL as
 
 test("regra 1: um link, um arquivo; caminho escolhido pelo servidor; sem substituição; nada listável; o link nunca em erro", () => {
   // ASSERÇÃO ALTERADA (f2-servidor.3, 18/12): a versão sobe com o campo midiaId das sugestões; as cinco regras ficam.
-  assert.equal(CONTRATO_F2.versao, "f2-servidor.3");
+  // ASSERÇÃO ALTERADA (f2-servidor.4, §52 do coordenador): sobe com os campos pessoas e contestadoEm.
+  assert.equal(CONTRATO_F2.versao, "f2-servidor.4");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), "c1/entrada/captura/m1.jpg");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "saida", fase: "conferencia", midiaId: "m2", mime: "video/mp4" }), "c1/saida/conferencia/m2.mp4");
   assert.throws(() => caminhoDoArquivo({ contratoId: "../c", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), /contratoId/);
@@ -244,4 +252,40 @@ test("f2-servidor.3: a sugestão leva midiaId opcional; sem ele, sem foto; nunca
   assert.equal(fotoDaSugestao({ ...base, midiaId: lida }, midias), lida);
   assert.equal(fotoDaSugestao({ ...base, midiaId: "outra" }, midias), null, "uma mídia que não está na vistoria não vira foto");
   assert.notEqual(fotoDaSugestao({ ...base, midiaId: "outra" }, midias), midias[0].id, "nunca a primeira foto do cômodo");
+});
+
+// ── f2-servidor.4: pessoas (F) e contestadoEm (K) (§52 do coordenador, 18/12/2026) ──
+
+test("f2-servidor.4 (F): pessoas.captura e pessoas.conferencia levam o nome da fonte única do aceite (nomeCompleto)", () => {
+  assert.deepEqual(REGRA_DAS_PESSOAS, {
+    campo: "pessoas",
+    opcional: true,
+    fonte: "nomeCompleto",
+    soDepoisDoAceite: true,
+    formaCurtaNoApp: "primeiro nome",
+  });
+  for (const bruto of ["Marina Costa", "  Marina   Costa ", "marina@exemplo.com", "", null, undefined, "Ana Maria de Souza"]) {
+    assert.deepEqual(pessoaNaResposta(bruto), { nome: nomeCompleto(bruto) }, String(bruto));
+  }
+  assert.deepEqual(pessoaNaResposta("  Marina   Costa "), { nome: "Marina Costa" });
+  assert.deepEqual(pessoaNaResposta("marina@exemplo.com"), { nome: null }, "e-mail no lugar do nome nunca sai");
+  assert.deepEqual(EXEMPLO_DA_VISTORIA.pessoas, { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes" } });
+  const antiga: RespostaDaVistoria = { ...EXEMPLO_DA_VISTORIA, pessoas: undefined };
+  assert.equal(antiga.pessoas, undefined, "resposta antiga, sem o campo: válida");
+});
+
+test("f2-servidor.4 (K): contestadoEm é a hora da contestação do item; só existe em contestado", () => {
+  assert.deepEqual(REGRA_DO_CONTESTADO_EM, { campo: "contestadoEm", opcional: true, soEmContestado: true });
+  const em = "2026-12-12T14:03:00.000Z";
+  const contestado: ConferenciaNaResposta = { estado: "contestado", nota: "Mancha no sofá", fotoMidiaId: null, contestadoEm: em };
+  assert.equal(contestadoEmDoItem(contestado), em);
+  assert.equal(contestadoEmDoItem({ estado: "aceito", nota: null, fotoMidiaId: null, contestadoEm: em }), null, "fora de contestado não há hora");
+  const antiga: ConferenciaNaResposta = { estado: "contestado", nota: "Mancha", fotoMidiaId: null };
+  assert.equal(contestadoEmDoItem(antiga), null, "resposta antiga, sem o campo: válida e sem hora");
+  assert.equal(contestadoEmDoItem({ ...contestado, contestadoEm: "ontem" }), null, "hora que não é ISO não sai");
+});
+
+test("f2-servidor.4: o documento regista os dois campos (só eles) e a divergência de nome", () => {
+  const doc = readFileSync(new URL("../../../docs/vistoria-guiada/f2-contrato-servidor.md", import.meta.url), "utf8");
+  for (const t of ["`f2-servidor.4`", "## 10.", "`pessoas`", "`contestadoEm`", "nomeCompleto", "primeiro nome", "Nota de versão (.4)", "só estes dois campos"]) assert.ok(doc.includes(t), t);
 });

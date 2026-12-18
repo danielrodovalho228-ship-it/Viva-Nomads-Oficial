@@ -1,10 +1,10 @@
 # Vistoria guiada (E1387), F2: contrato do servidor
 
-**Versão `f2-servidor.3`, de 18/12/2026.** A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
+**Versão `f2-servidor.4`, de 18/12/2026.** A `.4` acrescenta só os campos opcionais `pessoas` e `contestadoEm` (§10). A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
 Code 5). A Code 5 constrói a F2.1 e a F2.2 do app contra este contrato, com um servidor falso nos testes. O PR da F2 do
 servidor (migração, regras de acesso por fase e armazenamento privado) implementa exatamente isto.
 
-**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.4`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
+**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.5`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
 
 **Fonte em código:** `src/lib/vistoria-guiada/contrato-f2.ts`, puro, com os tipos, as rotas, os códigos de erro, a
 matriz de permissões e uma resposta de exemplo. As travas estão em `contrato-f2.test.ts`. Se este texto e o ficheiro
@@ -164,7 +164,8 @@ O prazo da conferência e o efeito do silêncio continuam pendentes do P2, com a
 ### 5.3 `GET /vistorias/{vistoriaId}`
 - **Devolve 200** `RespostaDaVistoria`.
   - Os campos das telas 1 e 2 são os do validador da Code 5, com os mesmos nomes: `fase`, `momento`, `imovel { titulo, local, curto }`, `capa { ref }`, `contrato { codigo, entrada, estadia }`, `moradora`, `proprietario`, `minutosPrevistos`, `dentroDoRaio`, `primeiroComodo`, `comodos[]` e `resumo`.
-  - Os campos para as telas 3 a 8: `id`, `versaoDoEstado` (sobe a cada gravação), `papel`, `aAgir`, `comodos[].vagas`, `comodos[].midias`, `comodos[].itens[].incluidoNaLeitura`, `marcas[].nota`, `enviadaEm`, `prazoConferencia` (sempre `null`, P2), `sugestoes` (vazia até a F3; cada uma com `midiaId`, a foto lida, desde a `.3`), `conferencia` (vazia antes da fase `conferencia`), `divergencias` e `registro`.
+  - Os campos para as telas 3 a 8: `id`, `versaoDoEstado` (sobe a cada gravação), `papel`, `aAgir`, `comodos[].vagas`, `comodos[].midias`, `comodos[].itens[].incluidoNaLeitura`, `marcas[].nota`, `enviadaEm`, `prazoConferencia` (sempre `null`, P2), `sugestoes` (vazia até a F3; cada uma com `midiaId`, a foto lida, desde a `.3`), `conferencia` (vazia antes da fase `conferencia`; cada item com `contestadoEm`, a hora da contestação, desde a `.4`), `divergencias` e `registro`.
+  - Desde a `.4`: `pessoas { captura { nome }, conferencia { nome } }`, o nome de cada parte pela fonte única do aceite (§10).
   - `contrato.codigo` é o número público do contrato (`VN-CT-…`).
   - `capa.ref` e `comodos[].foto.ref` são URLs https das fotos do anúncio.
   - `dentroDoRaio` é o último registo de localização da conta da sessão nesta vistoria; sem registo, `false`.
@@ -293,3 +294,19 @@ Resposta ao ponto D das faltas da Code 5, transmitida pelo Gerente. No código: 
 - **Nunca a primeira foto do cômodo no lugar dela:** uma sugestão ao lado da foto errada engana. Um `midiaId` que não está entre as mídias da vistoria também não vira foto (`fotoDaSugestao`).
 
 **Nota de versão.** O coordenador chamou `f2-servidor.2` à versão com este campo, mas o contrato já estava em `f2-servidor.2` desde o registo das cinco regras (§8, commit `c915150a3`). Por ordem do Gerente, o campo fica registado como a versão seguinte, `f2-servidor.3`. É a mesma mudança: só o nome da versão diverge.
+
+## 10. Pessoas e hora da contestação (`f2-servidor.4`, §52 do coordenador de 18/12/2026)
+
+Decisão §52 do coordenador, transmitida pelo Gerente. No código: `pessoas` em `RespostaDaVistoria`, `PessoaNaResposta`, `REGRA_DAS_PESSOAS` e `pessoaNaResposta`; `ConferenciaNaResposta.contestadoEm`, `REGRA_DO_CONTESTADO_EM` e `contestadoEmDoItem`. Tudo preso em `contrato-f2.test.ts`.
+
+- **Campo F, `pessoas`:** `{ captura: { nome }, conferencia: { nome } }`.
+  - O nome vem da fonte única do nome mostrado à outra parte depois do aceite, a mesma do resto do site: `nomeCompleto` (`src/lib/perfil/perfil-publico.ts`), aplicado ao nome da conta.
+  - Sem nome, ou com um e-mail no lugar dele: `null`.
+  - O app tira o primeiro nome para a forma curta.
+  - O nome completo só aparece onde a regra do aceite já o permite. A vistoria só existe com o contrato assinado pelas duas partes (A21), que é o aceite.
+- **Campo K, `contestadoEm`:** a hora da contestação (ISO) na conferência de cada item.
+  - Só existe num item `contestado`; nos outros estados é `null` ou ausente (`contestadoEmDoItem`).
+- **Os dois campos são novos e opcionais.** As respostas antigas, sem eles, continuam válidas.
+- **A `.4` leva só estes dois campos.** A cerca da regra 5 já estava de pé desde a `.2`: `normalizarOrigem` lê `camera-da-app` como `camera-do-app` (§8), presa pelo teste da regra 5.
+
+**Nota de versão (.4).** O coordenador chamou `f2-servidor.2` à versão destes campos, mas o contrato já estava em `f2-servidor.3` desde o `midiaId` da D (§9). Por ordem do Gerente, os campos ficam registados como a versão seguinte, `f2-servidor.4`. É a mesma mudança: só o nome da versão diverge.
