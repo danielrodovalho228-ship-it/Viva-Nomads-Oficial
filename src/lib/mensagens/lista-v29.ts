@@ -93,15 +93,20 @@ export function notaDaLista(modo: "morador" | "proprietario" | "parceiro" | null
 }
 
 const FUSO = "America/Sao_Paulo";
-const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] as const;
+export const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] as const;
 
-function diaEm(d: Date): { ano: number; mes: number; dia: number; hora: number; minuto: number } {
+export function diaEm(d: Date): { ano: number; mes: number; dia: number; hora: number; minuto: number } {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { timeZone: FUSO, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
       .formatToParts(d)
       .map((x) => [x.type, x.value]),
   );
   return { ano: Number(p.year), mes: Number(p.month), dia: Number(p.day), hora: Number(p.hour), minuto: Number(p.minute) };
+}
+
+/** Dias de calendário em Brasília entre duas datas civis (sem horas de verão no meio). */
+export function diasAtras(m: { ano: number; mes: number; dia: number }, h: { ano: number; mes: number; dia: number }): number {
+  return Math.round((Date.UTC(h.ano, h.mes - 1, h.dia) - Date.UTC(m.ano, m.mes - 1, m.dia)) / 86_400_000);
 }
 
 /** "9:12" hoje; "ontem"; o dia curto até 6 dias antes ("seg"); depois "10/12" (e o ano, se for outro). */
@@ -111,8 +116,7 @@ export function horaDaLista(iso: string | null | undefined, agora: Date = new Da
   if (Number.isNaN(d.getTime())) return "";
   const m = diaEm(d);
   const h = diaEm(agora);
-  // Dias de calendário em Brasília, contados pela data civil (sem horas de verão no meio).
-  const dias = Math.round((Date.UTC(h.ano, h.mes - 1, h.dia) - Date.UTC(m.ano, m.mes - 1, m.dia)) / 86_400_000);
+  const dias = diasAtras(m, h);
   if (dias <= 0) return `${m.hora}:${String(m.minuto).padStart(2, "0")}`;
   if (dias === 1) return "ontem";
   if (dias < 7) return DIAS[new Date(Date.UTC(m.ano, m.mes - 1, m.dia)).getUTCDay()];

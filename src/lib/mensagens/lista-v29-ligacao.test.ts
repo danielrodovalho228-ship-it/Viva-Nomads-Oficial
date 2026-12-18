@@ -32,7 +32,8 @@ test("L29-LIG-4: a lista nova abre a conversa pelo mesmo caminho da antiga e man
 test("L29-LIG-5: as capturas da fatia 1 refazem-se no laboratório, na imagem oficial, sem saltar as imagens-base das outras", () => {
   const wf = readFileSync(".github/workflows/linhas-de-base.yml", "utf8");
   assert.match(wf, /so_capturas_mensagens_f1:/);
-  assert.match(wf, /&& !inputs\.so_capturas_mensagens_f1 \}\}/);
+  // Asserção alterada (fatia 2, 18/12): outras capturas podem vir depois na condição.
+  assert.match(wf, /&& !inputs\.so_capturas_mensagens_f1 (?:&& !inputs\.so_capturas_\w+ )*\}\}/);
   assert.match(wf, /if: \$\{\{ inputs\.so_capturas_mensagens_f1 \}\}/);
   assert.match(wf, /GERAR_CAPTURAS_MENSAGENS_F1: "1"/);
   assert.match(wf, /docs\/capturas\/mensagens-f1/);

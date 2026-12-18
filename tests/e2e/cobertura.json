@@ -3361,7 +3361,8 @@
         "publico"
       ],
       "specs": [
-        "t9729-mensagens-f1-fidelidade"
+        "t9729-mensagens-f1-fidelidade",
+        "t9731-mensagens-f2-fidelidade"
       ]
     },
     "/dashboard/estadia/[contratoId]/chamados": {

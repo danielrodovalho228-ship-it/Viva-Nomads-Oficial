@@ -221,6 +221,7 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // §29 Mensagens (ordem do Gerente de 17/12: o mockup mensagens-sequencia-completa é lei a 0,5% em 390 e 1280,
       // t9729). Mesmo regime da Conta, das telas 5 e 6 e da casca: as exceções da lista nova ficam todas neste arquivo.
       if (f === "lib/mensagens/lista-v29-estilo.ts") continue;
+      if (f === "lib/mensagens/conversa-v29-estilo.ts") continue; // §29, fatia 2 (t9731): o mesmo regime.
       const t = ler(f);
       for (const v of [...violacoesEstilo(t), ...violacoesAdendo(t, { heroAte40: HEROS.has(f) })]) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
     }
