@@ -39,6 +39,15 @@ test("o cabeçalho sai da linha do contrato, com o mesmo número público e o me
   assert.equal(semImovel.papel, "proprietario");
 });
 
+// Cura do #4885 (Pista 3, comentário 7849657831, P12): o estado do contrato passa tal como está na linha. O "Encerrar
+// contrato" decide por ele (e.status !== "ativo"): com um estado fixo, um contrato encerrado voltava a mostrar o formulário.
+test("P12 — o estado do cabeçalho é o da linha, qualquer que seja (nunca um 'ativo' fixo)", () => {
+  const c = { id: "88a55504-2162-40bf-a707-68705de8e39c", property_id: "p1", properties: null };
+  for (const status of ["encerrado", "cancelado", "pendente_assinatura", "ativo"]) {
+    assert.equal(cabecalhoDaLinha({ ...c, status }, "inquilino").status, status, status);
+  }
+});
+
 test("o pedido de encerramento tem a mesma forma da vista (ou null)", () => {
   assert.equal(encerramentoDaLinha(null), null);
   assert.deepEqual(encerramentoDaLinha({ id: "e1", motivo: "mudanca", status: "aberto", criado_em: "2026-12-01T10:00:00Z", texto: "saio em janeiro" }), {
@@ -58,6 +67,10 @@ test("cabecalhoDaEstadia confere quem é parte, falha como a estadia e só lê o
   assert.match(f, /if \("erro" in ctx && ctx\.falhou\) throw new Error\(MSG_ESTADIA_NAO_CARREGOU\);\n\s*if \("erro" in ctx\) return null;/);
   assert.match(f, /opcoes\.encerramento \? await pedidoDeEncerramento\(ctx\.admin, ctx\.c\) : null/);
   assert.match(f, /if \(enc\?\.error\) throw new Error\(MSG_ESTADIA_NAO_CARREGOU\);/);
+  // Cura do #4885 (Pista 3, P20): o pedido lido CHEGA ao resultado. Sem isto, com um pedido já aberto, o "Encerrar"
+  // voltava a mostrar o formulário e a pessoa podia pedir o encerramento duas vezes.
+  assert.match(f, /const linha = \(enc\?\.data \?\? null\) as \{ id: string; motivo: string; status: string; criado_em: string; texto: string \| null \} \| null;/);
+  assert.match(f, /return \{ \.\.\.cabecalhoDaLinha\(ctx\.c, ctx\.papel\), encerramento: encerramentoDaLinha\(linha\) \};/);
   assert.doesNotMatch(f, /\.from\(/, "nenhuma outra leitura além do contrato e do encerramento");
 });
 
@@ -68,7 +81,10 @@ test("o encerramento lê-se numa função só, a mesma do carregarEstadia, com o
   const carregar = fn(src, "export async function carregarEstadia");
   assert.match(carregar, /pedidoDeEncerramento\(admin, c\),/);
   assert.doesNotMatch(carregar, /from\("contrato_encerramento_pedidos"\)/);
-  assert.match(carregar, /encerramento: encerramentoDaLinha\(/);
+  // Cura do #4885 (Pista 3, P16): a vista leva o pedido lido no lote (lEnc → enc → e), não só uma chamada qualquer.
+  assert.match(carregar, /const \{ data: enc \} = lEnc;/);
+  assert.match(carregar, /const e = enc as \{ id: string; motivo: string; status: string; criado_em: string; texto: string \| null \} \| null;/);
+  assert.match(carregar, /encerramento: encerramentoDaLinha\(e\),/);
   assert.equal(src.match(/from\("contrato_encerramento_pedidos"\)/g)?.length, 1);
 });
 
