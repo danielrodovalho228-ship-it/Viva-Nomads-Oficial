@@ -87,6 +87,15 @@ export function conversasDoFiltro<T extends OrigemDaConversa>(cs: readonly T[], 
   return tipo ? cs.filter((c) => tipoDaConversa(c) === tipo) : [...cs];
 }
 
+/**
+ * §29, computador (fatia d1): a conversa aberta ao lado da lista. A pedida, se estiver na lista que se vê; senão a
+ * primeira (o mockup mensagens-sequencia-completa-desktop-17-12.html abre a primeira, a Marina); sem conversas, nenhuma.
+ */
+export function conversaAberta(itens: readonly { id: string }[], pedida: string | null | undefined): string | null {
+  if (pedida && itens.some((c) => c.id === pedida)) return pedida;
+  return itens[0]?.id ?? null;
+}
+
 /** A nota do fim da lista: a do proprietário só no modo proprietário (tela 8); senão a da moradora (tela 1). */
 export function notaDaLista(modo: "morador" | "proprietario" | "parceiro" | null | undefined): string {
   return modo === "proprietario" ? TEXTOS_LISTA_V29.notaProprietario : TEXTOS_LISTA_V29.notaMorador;

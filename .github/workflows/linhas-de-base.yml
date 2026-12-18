@@ -48,6 +48,12 @@ on:
         description: "Refazer só as capturas da fatia 1 das Mensagens (t9730, §29)"
         type: boolean
         default: false
+      so_capturas_mensagens_d1:
+        # §29, computador, fatia d1 das Mensagens: a coluna da lista do mockup do computador (t9734, a 1280), referência da
+        # t9733, na imagem oficial do Playwright, a mesma da prévia.
+        description: "Refazer só as capturas da fatia d1 (computador) das Mensagens (t9734, §29)"
+        type: boolean
+        default: false
       so_capturas_mensagens_f2:
         # §29, fatia 2 das Mensagens: as 3 capturas do mockup (t9732, telas 7, 9 e 14 a 390), referência da t9731, na imagem
         # oficial do Playwright, a mesma da prévia.
@@ -158,7 +164,7 @@ jobs:
       - name: Refazer as imagens-base (t245, t263, t271)
         # --update-snapshots reescreve TODAS as imagens dos 3 specs e nunca reprova por diferença de imagem;
         # erro de outra natureza (elemento não achado, timeout) continua aparecendo na saída.
-        if: ${{ !inputs.so_capturas_f1 && !inputs.so_capturas_e1427 && !inputs.so_capturas_cadastro_passo3 && !inputs.so_capturas_checkin_tela5 && !inputs.so_capturas_checkin_tela6 && !inputs.so_capturas_mensagens_f1 && !inputs.so_capturas_mensagens_f2 }}
+        if: ${{ !inputs.so_capturas_f1 && !inputs.so_capturas_e1427 && !inputs.so_capturas_cadastro_passo3 && !inputs.so_capturas_checkin_tela5 && !inputs.so_capturas_checkin_tela6 && !inputs.so_capturas_mensagens_f1 && !inputs.so_capturas_mensagens_d1 && !inputs.so_capturas_mensagens_f2 }}
         continue-on-error: true
         run: |
           # E1040: só `npx playwright …` corre na imagem oficial, com a rede do runner e como o utilizador do runner (os
@@ -322,17 +328,37 @@ jobs:
           TESTES_BASE_URL: http://localhost:3123
           GERAR_CAPTURAS_MENSAGENS_F2: "1"
 
+      - name: Refazer as capturas da fatia d1 das Mensagens, no computador (t9734, só a pedido)
+        # O mockup está no repositório (docs/mockups/mensagens-sequencia-completa-desktop-17-12.html). A t9734 grava as
+        # capturas; a seguir a t9733 corre contra elas no mesmo navegador, para a evidência trazer a conta da fidelidade.
+        if: ${{ inputs.so_capturas_mensagens_d1 }}
+        continue-on-error: true
+        run: |
+          npx() {
+            if [ "${1:-}" != playwright ]; then command npx "$@"; return; fi
+            shift
+            docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$PWD:$PWD" -w "$PWD" \
+              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|GERAR_CAPTURAS_MENSAGENS_D1$|CI$)' | sed 's/^/-e /') \
+              mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
+          }
+          npx playwright test t9734-mensagens-d1-capturas --project=chromium --trace off --reporter=list > tests/laboratorio/saida/linhas-de-base.txt 2>&1
+          npx playwright test t9733-mensagens-d1-fidelidade --project=chromium --trace off --retries=0 --reporter=list >> tests/laboratorio/saida/linhas-de-base.txt 2>&1 || true
+        env:
+          TESTES_BASE_URL: http://localhost:3123
+          GERAR_CAPTURAS_MENSAGENS_D1: "1"
+
       - name: Listar o que mudou em relação ao que está no repositório
         if: ${{ !cancelled() }}
         run: |
-          git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2
+          git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 docs/capturas/mensagens-d1
           {
             echo "## Imagens-base refeitas"
             echo
-            git diff --stat -- tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 | tail -n 80
+            git diff --stat -- tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 docs/capturas/mensagens-d1 | tail -n 80
           } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p linhas-de-base
-          git ls-files -m -o --exclude-standard tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 | xargs -r -I{} cp --parents {} linhas-de-base/
+          git ls-files -m -o --exclude-standard tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 docs/capturas/mensagens-d1 | xargs -r -I{} cp --parents {} linhas-de-base/
 
       - name: Guardar as imagens para revisão
         if: ${{ !cancelled() }}

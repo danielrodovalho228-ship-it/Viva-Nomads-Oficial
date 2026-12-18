@@ -62,6 +62,44 @@ export const EST_LISTA = {
   botao: "mt-[14px] block rounded-[14px] bg-[#0b5136] p-[15px] text-center text-[16.5px] font-[800] leading-[normal] text-white",
 } as const;
 
+/*
+  §29, computador (fatia d1) — a coluna da esquerda (.side) do mockup mensagens-sequencia-completa-desktop-17-12.html
+  (aprovado; fidelidade de 0,5% a 1280), regra a regra do <style> dele. As mesmas chaves do celular, para o componente
+  escolher um ou outro; mais conversaAberta (.conv.sel). O vazio (tela 2) não tem desenho no computador: usa o do
+  celular dentro desta coluna. Prova: t9733 e lista-conversas-v29.render.test.ts.
+*/
+export const EST_LISTA_COMPUTADOR = {
+  ...EST_LISTA,
+  /* .side: 360, branca, borda à direita, 18/16 */
+  moldura: "w-[360px] flex-none border-r border-solid border-r-[#e4eae6] bg-white px-[16px] py-[18px] text-[#1c2b26]",
+  /* .ttl (sem line-height no computador: normal) */
+  titulo: "pb-0 tracking-[normal] text-[22px] font-[800] leading-[normal] text-[#1c2b26]",
+  /* .chips e .chips span (sem fundo próprio) */
+  filtros: "mt-[12px] flex flex-wrap gap-[8px]",
+  filtro:
+    "relative rounded-full border-[1.6px] border-solid border-[#cfd9d3] px-[12px] py-[6px] text-[12.5px] font-[700] leading-[normal] text-[#33523f] before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-['']",
+  /* .conv e .conv.sel */
+  conversa: "mt-[10px] flex w-full cursor-pointer items-start gap-[11px] rounded-[14px] p-[12px] text-left",
+  conversaAberta: "border-[1.6px] border-solid border-[#0b5136] bg-[#eef6f1]",
+  /* .thumb */
+  capa: "flex h-[48px] w-[48px] flex-none items-center justify-center overflow-hidden rounded-[11px]",
+  /* .nm e .nm b */
+  linhaNome: "flex items-baseline gap-[7px] text-[16px] leading-[normal]",
+  nome: "text-[14.5px] font-[700]",
+  /* .tag (sem margem nem alinhamento próprios no computador) */
+  etiqueta: "inline-block rounded-full px-[8px] py-[2px] text-[10px] font-[800]",
+  /* .tm, .hs, .lm */
+  hora: `ml-auto whitespace-nowrap text-[11px] ${APOIO}`,
+  imovel: `mt-[1px] text-[12px] ${APOIO}`,
+  ultima: "mt-[3px] text-[13px] leading-[1.4] text-[#33523f]",
+  /* .bdg (sem a margem de cima do celular) */
+  naoLidas:
+    "flex h-[20px] min-w-[20px] flex-none items-center justify-center rounded-full bg-[#c0392b] px-[6px] text-[11px] font-[800] leading-[normal] text-white",
+} as const;
+
+/** O tamanho do ícone das capas sem foto: 26 no celular, 24 no computador (o svg de cada mockup). */
+export const ICONE_DA_CAPA = { celular: 26, computador: 24 } as const;
+
 /** Os fundos das capas sem foto (o .thumb do mockup), pela ordem da lista. */
 export const FUNDOS_DA_CAPA = [
   "linear-gradient(140deg,#7ba05b,#4a6741)",

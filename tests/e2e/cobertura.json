@@ -3362,7 +3362,8 @@
       ],
       "specs": [
         "t9729-mensagens-f1-fidelidade",
-        "t9731-mensagens-f2-fidelidade"
+        "t9731-mensagens-f2-fidelidade",
+        "t9733-mensagens-d1-fidelidade"
       ]
     },
     "/dashboard/estadia/[contratoId]/chamados": {

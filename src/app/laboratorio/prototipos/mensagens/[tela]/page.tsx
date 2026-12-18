@@ -20,6 +20,10 @@ export const dynamic = "force-dynamic";
  * §29, fatia 2 — as telas 7, 9 e 14 (a conversa da estadia, a encerrada e a pergunta sem resposta) com o componente REAL
  * da conversa (components/mensagens/conversa-v29.tsx) e o ensaio montado pelas regras (lib/mensagens/conversa-v29-ensaio.ts).
  * Prova: t9731. Endereços: /7, /9 e /14.
+ * §29, computador (fatia d1) — a coluna da esquerda do mockup mensagens-sequencia-completa-desktop-17-12.html com a mesma
+ * lista REAL (`computador`), dentro do .body do mockup (a lista à esquerda, a conversa à direita). A conversa da direita do
+ * mockup é a tela 3, que espera a Code 7 (#4612): aqui o lado direito fica vazio. Prova: t9733 (a 1280).
+ * Endereços: /computador-1, /computador-2 e /computador-8.
  */
 export default async function PrototipoMensagens({ params }: { params: Promise<{ tela: string }> }) {
   if (emProducaoVercel()) notFound();
@@ -30,6 +34,21 @@ export default async function PrototipoMensagens({ params }: { params: Promise<{
     : tela === "8" ? <PrototipoLista itens={ENSAIO_LISTA_PROPRIETARIO} nota={notaDaLista("proprietario")} />
     : tela === "7" || tela === "9" || tela === "14" ? <ConversaV29 {...ENSAIO_CONVERSAS[tela]()} />
     : null;
+  const doComputador =
+    tela === "computador-1" ? <PrototipoLista itens={ENSAIO_LISTA_MORADORA} nota={notaDaLista("morador")} computador />
+    : tela === "computador-2" ? <ListaVaziaV29 computador />
+    : tela === "computador-8" ? <PrototipoLista itens={ENSAIO_LISTA_PROPRIETARIO} nota={notaDaLista("proprietario")} computador />
+    : null;
+  if (doComputador) {
+    return (
+      <main id="conteudo" data-testid="mensagens-prototipo" data-tela={tela} className="mx-auto min-h-screen max-w-[1180px] bg-[#f6f7f6]">
+        <div className="flex min-h-[640px]">
+          {doComputador}
+          <div className="flex-1" data-testid="mensagens-prototipo-lado-direito" />
+        </div>
+      </main>
+    );
+  }
   if (!corpo) notFound();
   return (
     <main id="conteudo" data-testid="mensagens-prototipo" data-tela={tela} className="mx-auto min-h-screen max-w-[390px] bg-[#f6f7f6]">

@@ -94,3 +94,12 @@ test("L29-8: a conversa da caixa vira linha da lista (nome, origem, hora da últ
   assert.deepEqual(itemDaLista({ ...base, messages: [] }, agora), { id: "c1", nome: "Paulo Mendes", tipo: null, hora: "", imovel: "Casa 3 quartos · Tibery", ultima: "Aceita um casal?", naoLidas: 0 });
   assert.equal(itemDaLista({ ...base, contratoId: "k" }, agora).tipo, "estadia");
 });
+
+test("LD-1 (computador): a conversa aberta ao lado da lista é a pedida, se estiver na lista; senão a primeira; sem conversas, nenhuma", async () => {
+  const { conversaAberta } = await import("./lista-v29.ts");
+  const itens = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  assert.equal(conversaAberta(itens, "b"), "b");
+  assert.equal(conversaAberta(itens, null), "a", "o mockup do computador abre a primeira da lista (a Marina)");
+  assert.equal(conversaAberta(itens, "z"), "a", "a pedida saiu da lista (outro filtro): abre a primeira, nunca uma que não se vê");
+  assert.equal(conversaAberta([], "a"), null);
+});
