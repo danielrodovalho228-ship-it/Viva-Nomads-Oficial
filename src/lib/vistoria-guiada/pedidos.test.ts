@@ -1,0 +1,138 @@
+/**
+ * E1387 F2 — os corpos das gravações (contrato f2-servidor.2, §1 passo 5 e §4–§5): o que entra, o que é pedido_invalido
+ * e o que é cerca. Puro.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  chaveDeIdempotencia,
+  lerConferenciaDoItem,
+  lerCorpoVazio,
+  lerEnvioDeMidia,
+  lerLocalizacao,
+  lerMarca,
+  lerRespostaDaSugestao,
+  temCoordenada,
+} from "./pedidos.ts";
+
+const H = "2026-12-18T10:00:00.000Z";
+const SHA = "a".repeat(64);
+const FOTO = {
+  finalidade: "captura", tipo: "foto", origem: "camera-do-app", mime: "image/jpeg", bytes: 2048, sha256: SHA,
+  comodoId: "fachada", itemId: null, vaga: "Fachada inteira", divergenciaId: null, tiradaEm: H, dentroDoRaio: true,
+  precisaoM: 12, duracaoS: null, substitui: null,
+};
+const VIDEO = { ...FOTO, tipo: "video", som: false, mime: "video/mp4", bytes: 5_000_000, duracaoS: 12, vaga: null, itemId: "torneira" };
+
+test("Idempotency-Key: só UUID v4", () => {
+  assert.equal(chaveDeIdempotencia("3f2b8c1e-9d4a-4b7e-8f21-0c5d6e7f8a9b"), "3f2b8c1e-9d4a-4b7e-8f21-0c5d6e7f8a9b");
+  assert.equal(chaveDeIdempotencia("3F2B8C1E-9D4A-4B7E-8F21-0C5D6E7F8A9B"), "3f2b8c1e-9d4a-4b7e-8f21-0c5d6e7f8a9b");
+  assert.equal(chaveDeIdempotencia(null), null);
+  assert.equal(chaveDeIdempotencia(""), null);
+  assert.equal(chaveDeIdempotencia("3f2b8c1e-9d4a-1b7e-8f21-0c5d6e7f8a9b"), null, "v1 não");
+  assert.equal(chaveDeIdempotencia("3f2b8c1e-9d4a-4b7e-cf21-0c5d6e7f8a9b"), null, "variante errada");
+});
+
+test("cerca: coordenada em qualquer chave, a qualquer profundidade", () => {
+  assert.equal(temCoordenada({ dentroDoRaio: true }), false);
+  for (const k of ["lat", "lng", "lon", "latitude", "longitude", "coords", "coordenadas", "Latitude", "posicao", "position"]) {
+    assert.equal(temCoordenada({ a: { b: [{ [k]: 1 }] } }), true, k);
+  }
+  assert.equal(lerLocalizacao({ dentroDoRaio: true, precisaoM: 5, medidaEm: H, lat: -15.7 }).codigo, "cerca");
+  assert.equal(lerMarca({ modo: "observado", estado: "OK", nota: null, tocadoEm: H, local: { lng: 1 } }).codigo, "cerca");
+});
+
+test("localização: só dentro/fora, precisão inteira ≥ 0 ou null, hora ISO", () => {
+  assert.deepEqual(lerLocalizacao({ dentroDoRaio: false, precisaoM: null, medidaEm: H }), {
+    ok: true, valor: { dentroDoRaio: false, precisaoM: null, medidaEm: H },
+  });
+  for (const mau of [
+    {}, null, [], "x",
+    { dentroDoRaio: "sim", precisaoM: 1, medidaEm: H },
+    { dentroDoRaio: true, precisaoM: -1, medidaEm: H },
+    { dentroDoRaio: true, precisaoM: 1.5, medidaEm: H },
+    { dentroDoRaio: true, precisaoM: 1, medidaEm: "ontem" },
+    { dentroDoRaio: true, precisaoM: 1 },
+  ]) assert.equal(lerLocalizacao(mau).codigo, "pedido_invalido", JSON.stringify(mau));
+});
+
+test("envio de mídia: foto e vídeo válidos; a grafia antiga só se normaliza na leitura, nunca numa gravação nova (regra 5)", () => {
+  const f = lerEnvioDeMidia(FOTO);
+  assert.equal(f.ok, true);
+  assert.equal(f.ok && f.valor.origem, "camera-do-app");
+  const v = lerEnvioDeMidia(VIDEO);
+  assert.equal(v.ok && v.valor.som, false);
+  assert.equal(lerEnvioDeMidia({ ...FOTO, origem: "camera-da-app" }).codigo, "cerca");
+});
+
+test("envio de mídia: cercas (origem, som, coordenada)", () => {
+  assert.equal(lerEnvioDeMidia({ ...FOTO, origem: "galeria" }).codigo, "cerca");
+  assert.equal(lerEnvioDeMidia({ ...FOTO, origem: undefined }).codigo, "cerca");
+  assert.equal(lerEnvioDeMidia({ ...VIDEO, som: true }).codigo, "cerca");
+  assert.equal(lerEnvioDeMidia({ ...VIDEO, som: undefined }).codigo, "cerca");
+  assert.equal(lerEnvioDeMidia({ ...FOTO, latitude: 1 }).codigo, "cerca");
+});
+
+test("envio de mídia: tipo, tamanho e duração", () => {
+  assert.equal(lerEnvioDeMidia({ ...FOTO, mime: "image/png" }).codigo, "arquivo_invalido");
+  assert.equal(lerEnvioDeMidia({ ...FOTO, mime: "video/mp4" }).codigo, "arquivo_invalido");
+  assert.equal(lerEnvioDeMidia({ ...VIDEO, mime: "image/jpeg" }).codigo, "arquivo_invalido");
+  assert.equal(lerEnvioDeMidia({ ...FOTO, bytes: 15 * 1024 * 1024 }).ok, true);
+  assert.equal(lerEnvioDeMidia({ ...FOTO, bytes: 15 * 1024 * 1024 + 1 }).codigo, "arquivo_grande");
+  assert.equal(lerEnvioDeMidia({ ...VIDEO, bytes: 100 * 1024 * 1024 + 1 }).codigo, "arquivo_grande");
+  assert.equal(lerEnvioDeMidia({ ...VIDEO, duracaoS: 60 }).ok, true);
+  assert.equal(lerEnvioDeMidia({ ...VIDEO, duracaoS: 61 }).codigo, "arquivo_invalido");
+  assert.equal(lerEnvioDeMidia({ ...VIDEO, duracaoS: null }).codigo, "pedido_invalido");
+  assert.equal(lerEnvioDeMidia({ ...FOTO, duracaoS: 3 }).codigo, "pedido_invalido");
+  assert.equal(lerEnvioDeMidia({ ...FOTO, som: false }).codigo, "pedido_invalido");
+});
+
+test("envio de mídia: campos tortos são pedido_invalido", () => {
+  for (const [k, val] of [
+    ["finalidade", "outra"], ["tipo", "audio"], ["bytes", 0], ["bytes", 1.5], ["sha256", "A".repeat(64)], ["sha256", "a".repeat(63)],
+    ["comodoId", "../x"], ["comodoId", null], ["itemId", "a/b"], ["vaga", ""], ["vaga", "x".repeat(121)], ["divergenciaId", "nao-uuid"],
+    ["substitui", "nao-uuid"], ["tiradaEm", "x"], ["dentroDoRaio", null], ["precisaoM", -2],
+  ] as const) {
+    assert.equal(lerEnvioDeMidia({ ...FOTO, [k]: val }).codigo, "pedido_invalido", `${k}=${String(val)}`);
+  }
+});
+
+test("marca: estado null desfaz; nota até 280; modo e hora", () => {
+  assert.deepEqual(lerMarca({ modo: "testado", estado: null, nota: null, tocadoEm: H }), {
+    ok: true, valor: { modo: "testado", estado: null, nota: null, tocadoEm: H },
+  });
+  assert.equal(lerMarca({ modo: "observado", estado: "Dano", nota: "x".repeat(280), tocadoEm: H }).ok, true);
+  assert.equal(lerMarca({ modo: "observado", estado: "Dano", nota: "x".repeat(281), tocadoEm: H }).codigo, "pedido_invalido");
+  assert.equal(lerMarca({ modo: "observado", estado: "Quebrado", nota: null, tocadoEm: H }).codigo, "pedido_invalido");
+  assert.equal(lerMarca({ modo: "olhado", estado: "OK", nota: null, tocadoEm: H }).codigo, "pedido_invalido");
+  assert.equal(lerMarca({ modo: "observado", estado: "OK", nota: "   ", tocadoEm: H }).ok && "ok", "ok");
+  const vazia = lerMarca({ modo: "observado", estado: "OK", nota: "   ", tocadoEm: H });
+  assert.equal(vazia.ok && vazia.valor.nota, null, "nota só de espaços vira null");
+});
+
+test("resposta da sugestão: corrigir exige correcao", () => {
+  assert.equal(lerRespostaDaSugestao({ resposta: "confirmar", correcao: null, tocadoEm: H }).ok, true);
+  assert.equal(lerRespostaDaSugestao({ resposta: "corrigir", correcao: null, tocadoEm: H }).codigo, "pedido_invalido");
+  assert.equal(lerRespostaDaSugestao({ resposta: "corrigir", correcao: "Pia com mancha", tocadoEm: H }).ok, true);
+  assert.equal(lerRespostaDaSugestao({ resposta: "apagar", correcao: null, tocadoEm: H }).codigo, "pedido_invalido");
+});
+
+test("conferência do item: contestado exige nota; foto é UUID", () => {
+  assert.equal(lerConferenciaDoItem({ estado: "aceito", nota: null, fotoMidiaId: null, tocadoEm: H }).ok, true);
+  assert.equal(lerConferenciaDoItem({ estado: "contestado", nota: null, fotoMidiaId: null, tocadoEm: H }).codigo, "pedido_invalido");
+  assert.equal(
+    lerConferenciaDoItem({ estado: "contestado", nota: "Risco no tampo", fotoMidiaId: "3f2b8c1e-9d4a-4b7e-8f21-0c5d6e7f8a9b", tocadoEm: H }).ok,
+    true,
+  );
+  assert.equal(lerConferenciaDoItem({ estado: "contestado", nota: "x", fotoMidiaId: "foto", tocadoEm: H }).codigo, "pedido_invalido");
+  assert.equal(lerConferenciaDoItem({ estado: "talvez", nota: null, fotoMidiaId: null, tocadoEm: H }).codigo, "pedido_invalido");
+});
+
+test("corpo vazio: nada, {} ou só espaços", () => {
+  assert.equal(lerCorpoVazio("").ok, true);
+  assert.equal(lerCorpoVazio("  ").ok, true);
+  assert.equal(lerCorpoVazio("{}").ok, true);
+  assert.equal(lerCorpoVazio('{"x":1}').codigo, "pedido_invalido");
+  assert.equal(lerCorpoVazio('{"lat":1}').codigo, "cerca");
+  assert.equal(lerCorpoVazio("{").codigo, "pedido_invalido");
+});

@@ -22,8 +22,24 @@ function arquivos(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/** E1387 F2: as 13 rotas da vistoria guiada são chamadas pelo app nativo (outro repositório), pelo contrato f2-servidor. */
+const VISTORIA_GUIADA_APP = "vistoria guiada F2: quem chama é o app nativo (repositório viva-nomads-app), pelo contrato f2-servidor (docs/vistoria-guiada/f2-contrato-servidor.md)";
+
 /** Rotas que ninguém do app chama, de propósito. */
 const EXCECOES: Record<string, string> = {
+  "/api/vistoria-guiada/acesso": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/ponto-do-imovel": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/localizacao": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/midias": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/midias/[midiaId]/confirmar": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/itens/[itemId]/marca": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/sugestoes/[sugestaoId]/resposta": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-captura": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/itens/[itemId]/conferencia": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-conferencia": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/registro/[versao]/aceite": VISTORIA_GUIADA_APP,
   "/api/webhooks/asaas": "webhook: quem chama é o Asaas (URL cadastrada no painel do Asaas), não o app",
   "/api/lab/mensagens-programadas": "rota do laboratório: só os specs E2E a chamam, e ela recusa fora do lab",
   "/api/lab/pix": "rota do laboratório (E1458): o \"banco\" do Pix simulado; só os specs E2E a chamam, e ela recusa fora do lab",
