@@ -7,9 +7,12 @@
   desses contratos; (3) as fotos da vistoria (bucket "conferencia", pasta do contrato); (4) o imóvel — e com ele, em
   cascata, o contrato, o bloco, as instruções, os pagamentos, as vistorias e os itens, o acerto, o encerramento.
   No fim relê: se o imóvel marcado ainda existe, falha (nunca diz "limpo" sem conferir).
-  Fica (imutável por desenho): documentos_registro, o livro de registro, que não aceita delete (marcado is_teste).
-  documentos_fiscais também não aceita delete do service_role: a limpeza conta antes e, se houver nota fiscal da estadia,
-  para sem apagar o imóvel (a estadia semeada não emite nota).
+  Fica (imutável por desenho): documentos_registro, o livro de registro, que não aceita delete (marcado is_teste), e
+  documentos_fiscais — o exercício da saída emite nota (o acerto da caução) e a nota não aceita delete (0083
+  documentos_fiscais_sem_delete). A limpeza lê e relata as notas do contrato (tipo, número, valor, se são do
+  proprietario2 e se levam CPF/CNPJ, nunca o número do documento) e deixa o on delete set null desligá-las da estadia,
+  o que a 0376 permite (os ids só mudam para NULL). Relê depois: nota ainda ligada ao contrato é erro.
+  Passo único no fim do exercício (decisão do coordenador, 17/12).
 
   Uso (o workflow semear-teste.yml, com limpar_estadia_curta = true):
     TESTE_SUPABASE_URL=… TESTE_SUPABASE_SERVICE_ROLE_KEY=… TESTE_SENHA=… PRODUCAO_SUPABASE_HOST=… \
@@ -20,13 +23,23 @@ import { DONO, MARCA, portoSupabase as portoDaSemente, travaDaSementeCurta } fro
 
 /** As FKs para contratos com on delete set null (as outras 25 são cascade): apagadas à mão antes do imóvel. */
 export const TABELAS_SEM_CASCATA = [
-  { tabela: "documentos_fiscais", coluna: "contrato_id" },
-  { tabela: "documentos_fiscais", coluna: "encerramento_contrato_id" },
   { tabela: "service_orders", coluna: "contrato_id" },
   { tabela: "parceiro_pedidos", coluna: "contrato_id" },
   { tabela: "conforto_pendencias", coluna: "contrato_id" },
   { tabela: "avaliacoes", coluna: "contrato_id" },
 ];
+
+/** As notas fiscais: set null para contratos também, mas imutáveis e sem DELETE — ficam, desligadas da estadia. */
+export const DOCUMENTOS_QUE_FICAM = [
+  { tabela: "documentos_fiscais", coluna: "contrato_id" },
+  { tabela: "documentos_fiscais", coluna: "encerramento_contrato_id" },
+];
+
+/** PURO. O que se relata de cada nota: nunca o CPF/CNPJ, só se ele existe e se a nota é do proprietario2. */
+export function resumoDosDocumentos(docs, donoId) {
+  const temDoc = (v) => typeof v === "string" && v.trim() !== "";
+  return docs.map((d) => ({ id: d.id, tipo: d.tipo, numero: d.numero, valor: d.valor, do_proprietario: d.owner_id === donoId, doc_do_locador: temDoc(d.locador_doc) }));
+}
 
 /** PURO. Os ids a apagar; recusa (lança) tudo o que não seja exactamente a marca, do proprietario2. */
 export function alvoDaLimpeza({ donoId, imoveis }) {
@@ -41,16 +54,20 @@ export async function limparEstadiaCurta(porto) {
   const dono = await porto.acharConta(DONO);
   if (!dono) throw new Error(`a conta ${DONO} (proprietario2) não existe no banco de teste`);
   const alvo = alvoDaLimpeza({ donoId: dono.id, imoveis: await porto.imoveisMarcados() });
-  if (alvo.imoveis.length === 0) return { imoveis: 0, contratos: 0 };
+  if (alvo.imoveis.length === 0) return { imoveis: 0, contratos: 0, documentos: [], documentosAindaLigados: 0 };
   const contratos = await porto.contratosDosImoveis(alvo.imoveis);
+  let documentos = [];
   if (contratos.length) {
+    documentos = resumoDosDocumentos(await porto.documentosFiscais(contratos), dono.id);
     for (const { tabela, coluna } of TABELAS_SEM_CASCATA) await porto.apagarPor(tabela, coluna, contratos);
     await porto.apagarFotos(contratos);
   }
   await porto.apagarImoveis(alvo.imoveis);
   const resta = await porto.imoveisMarcados();
   if (resta.length) throw new Error(`o imóvel marcado ainda existe depois da limpeza (${resta.map((i) => i.id).join(", ")})`);
-  return { imoveis: alvo.imoveis.length, contratos: contratos.length };
+  const ligadas = contratos.length ? await porto.documentosFiscais(contratos) : [];
+  if (ligadas.length) throw new Error(`${ligadas.length} nota(s) fiscal(is) ainda ligada(s) ao contrato depois da limpeza`);
+  return { imoveis: alvo.imoveis.length, contratos: contratos.length, documentos, documentosAindaLigados: 0 };
 }
 
 export function portoSupabase(admin) {
@@ -65,6 +82,16 @@ export function portoSupabase(admin) {
       const { data, error } = await admin.from("contratos").select("id").in("property_id", ids);
       falha("contratos do imóvel", error);
       return (data ?? []).map((c) => c.id);
+    },
+    async documentosFiscais(contratoIds) {
+      // Só leitura: as notas ligadas ao contrato por qualquer das duas colunas (DOCUMENTOS_QUE_FICAM).
+      const lista = contratoIds.join(",");
+      const { data, error } = await admin
+        .from("documentos_fiscais")
+        .select("id, tipo, numero, valor, owner_id, locador_doc, contrato_id, encerramento_contrato_id")
+        .or(`contrato_id.in.(${lista}),encerramento_contrato_id.in.(${lista})`);
+      falha("ler as notas fiscais do contrato", error);
+      return data ?? [];
     },
     async apagarPor(tabela, coluna, ids) {
       // Conta antes: o service_role não tem DELETE em documentos_fiscais (imutável, corrida 50052668587); sem linhas,
@@ -97,7 +124,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const { createClient } = await import("@supabase/supabase-js");
     const admin = createClient(env.TESTE_SUPABASE_URL, env.TESTE_SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const r = await limparEstadiaCurta(portoSupabase(admin));
-    console.log(r.imoveis ? `✅ estadia curta apagada: ${r.imoveis} imóvel, ${r.contratos} contrato(s); a releitura acha 0` : "✓ nada com a marca: nada apagado");
+    for (const d of r.documentos)
+      console.log(`nota fiscal que fica (desligada): ${d.tipo} nº ${d.numero}, R$ ${d.valor}, do proprietario2: ${d.do_proprietario ? "sim" : "não"}, CPF/CNPJ do locador: ${d.doc_do_locador ? "presente" : "ausente"}`);
+    console.log(r.imoveis ? `✅ estadia curta apagada: ${r.imoveis} imóvel, ${r.contratos} contrato(s), ${r.documentos.length} nota(s) fiscal(is) desligada(s); a releitura acha 0 imóveis e 0 notas ligadas` : "✓ nada com a marca: nada apagado");
   } catch (e) {
     console.error(`::error::limpar estadia curta: ${e instanceof Error ? e.message : e}`);
     process.exit(1);

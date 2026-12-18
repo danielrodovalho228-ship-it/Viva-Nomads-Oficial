@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CONTAS_REGISTADAS, DONO, MARCA, MORADOR, datasDaEstadia, garantirEstadiaCurta, linhasDaEstadia, planoDaSemente, portoSupabase, travaDaSementeCurta } from "../../scripts/teste/semente-estadia-curta.mjs";
-import { TABELAS_SEM_CASCATA, alvoDaLimpeza, limparEstadiaCurta } from "../../scripts/teste/limpar-estadia-curta.mjs";
+import { DOCUMENTOS_QUE_FICAM, TABELAS_SEM_CASCATA, alvoDaLimpeza, limparEstadiaCurta, resumoDosDocumentos } from "../../scripts/teste/limpar-estadia-curta.mjs";
 
 const ENV_OK = {
   TESTE_SUPABASE_URL: "https://sslopjrgkqbpekvniakl.supabase.co",
@@ -160,7 +160,14 @@ test("C1 a limpeza só mira o que tem a marca, do proprietario2", () => {
 test("C2 a limpeza apaga primeiro o que fica órfão (on delete set null) e depois o imóvel; relê e confere zero", async () => {
   assert.deepEqual(
     TABELAS_SEM_CASCATA.map((t) => `${t.tabela}.${t.coluna}`),
-    ["documentos_fiscais.contrato_id", "documentos_fiscais.encerramento_contrato_id", "service_orders.contrato_id", "parceiro_pedidos.contrato_id", "conforto_pendencias.contrato_id", "avaliacoes.contrato_id"],
+    // ASSERÇÃO ALTERADA (decisão do coordenador 17/12, passo único de limpeza no fim do exercício): documentos_fiscais
+    // sai da lista do que se apaga — é imutável e sem DELETE (0083 documentos_fiscais_sem_delete); fica, desligada da
+    // estadia pelo on delete set null, que a 0376 deixa passar (os ids só mudam para NULL).
+    ["service_orders.contrato_id", "parceiro_pedidos.contrato_id", "conforto_pendencias.contrato_id", "avaliacoes.contrato_id"],
+  );
+  assert.deepEqual(
+    DOCUMENTOS_QUE_FICAM.map((t) => `${t.tabela}.${t.coluna}`),
+    ["documentos_fiscais.contrato_id", "documentos_fiscais.encerramento_contrato_id"],
   );
   const passos: string[] = [];
   let imoveis = [{ id: "p-1", owner_id: "d-1", title: MARCA }];
@@ -178,6 +185,10 @@ test("C2 a limpeza apaga primeiro o que fica órfão (on delete set null) e depo
     async apagarPor(tabela: string, coluna: string, ids: string[]) {
       passos.push(`apagar:${tabela}.${coluna}:${ids}`);
     },
+    async documentosFiscais(ids: string[]) {
+      passos.push(`ler-documentos:${ids}`);
+      return imoveis.length ? [{ id: "nf-1", tipo: "termo_devolucao_caucao", numero: "TDC-1", valor: 1353, owner_id: "d-1", locador_doc: "123", contrato_id: "c-1", encerramento_contrato_id: null }] : [];
+    },
     async apagarFotos(contratoIds: string[]) {
       passos.push(`fotos:${contratoIds}`);
     },
@@ -186,9 +197,19 @@ test("C2 a limpeza apaga primeiro o que fica órfão (on delete set null) e depo
       imoveis = [];
     },
   };
-  assert.deepEqual(await limparEstadiaCurta(porto), { imoveis: 1, contratos: 1 });
+  // ASSERÇÃO ALTERADA (decisão do coordenador 17/12): o resultado leva o resumo das notas que ficam, antes e depois.
+  const r = await limparEstadiaCurta(porto);
+  assert.equal(r.imoveis, 1);
+  assert.equal(r.contratos, 1);
+  assert.deepEqual(r.documentos, [{ id: "nf-1", tipo: "termo_devolucao_caucao", numero: "TDC-1", valor: 1353, do_proprietario: true, doc_do_locador: true }]);
+  assert.equal(r.documentosAindaLigados, 0);
+  assert.ok(!passos.some((p) => p.startsWith("apagar:documentos_fiscais")), "nunca tenta apagar nota fiscal");
+  assert.ok(passos.indexOf("ler-documentos:c-1") < passos.indexOf("imoveis:p-1"), "lê as notas antes de apagar");
   assert.equal(passos[0], "contratos:p-1");
-  assert.equal(passos.at(-1), "imoveis:p-1");
+  // ASSERÇÃO ALTERADA (decisão 17/12): o último passo passou a ser a releitura das notas (confere que ficaram desligadas);
+  // o último que apaga continua a ser o imóvel.
+  assert.equal(passos.at(-1), "ler-documentos:c-1");
+  assert.equal(passos.filter((p) => !p.startsWith("ler-documentos")).at(-1), "imoveis:p-1");
   assert.ok(passos.includes("fotos:c-1"), "apaga as fotos da vistoria");
   assert.ok(passos.indexOf("fotos:c-1") < passos.indexOf("imoveis:p-1"));
   for (const t of TABELAS_SEM_CASCATA) {
@@ -198,11 +219,22 @@ test("C2 a limpeza apaga primeiro o que fica órfão (on delete set null) e depo
   // Sem nada marcado: não apaga nada.
   const vazio = { ...porto, async imoveisMarcados() { return []; } };
   passos.length = 0;
-  assert.deepEqual(await limparEstadiaCurta(vazio), { imoveis: 0, contratos: 0 });
+  assert.deepEqual(await limparEstadiaCurta(vazio), { imoveis: 0, contratos: 0, documentos: [], documentosAindaLigados: 0 }); // ASSERÇÃO ALTERADA (decisão 17/12): o resultado ganhou o resumo das notas
   assert.deepEqual(passos, []);
   // Se a releitura ainda acha o imóvel, é erro (não "limpo").
   const teimoso = { ...porto, async imoveisMarcados() { return [{ id: "p-1", owner_id: "d-1", title: MARCA }]; }, async apagarImoveis() {} };
   await assert.rejects(limparEstadiaCurta(teimoso), /ainda/);
+  // Se uma nota fiscal continua ligada ao contrato depois de apagar o imóvel, é erro (o set null não correu).
+  const ligada = { ...porto, async documentosFiscais() { return [{ id: "nf-1", tipo: "recibo_aluguel", numero: "R-1", valor: 1, owner_id: "d-1", locador_doc: null, contrato_id: "c-1", encerramento_contrato_id: null }]; } };
+  imoveis = [{ id: "p-1", owner_id: "d-1", title: MARCA }];
+  await assert.rejects(limparEstadiaCurta(ligada), /ligada/);
+});
+
+test("C3 o resumo das notas nunca leva o CPF/CNPJ, só se ele existe e se a nota é do proprietario2", () => {
+  const r = resumoDosDocumentos([{ id: "nf-1", tipo: "comprovante_caucao", numero: "CC-9", valor: 1653, owner_id: "x-9", locador_doc: "12345678900", contrato_id: "c-1", encerramento_contrato_id: null }], "d-1");
+  assert.deepEqual(r, [{ id: "nf-1", tipo: "comprovante_caucao", numero: "CC-9", valor: 1653, do_proprietario: false, doc_do_locador: true }]);
+  assert.ok(!JSON.stringify(r).includes("12345678900"));
+  assert.equal(resumoDosDocumentos([{ id: "n", tipo: "t", numero: "1", valor: 0, owner_id: "d-1", locador_doc: "  ", contrato_id: null, encerramento_contrato_id: null }], "d-1")[0].doc_do_locador, false);
 });
 
 test("W1 o workflow: dois modos só à mão, cada um só com o seu passo, e a semente geral fica de fora", () => {
