@@ -30,7 +30,8 @@ test("puro: a área decide o modo pela URL; página comum não decide", () => {
 test("useViewMode usa o modo da área antes do modo guardado (1º render igual no servidor e no cliente)", () => {
   const r = ler("src/lib/roles.ts");
   assert.match(r, /const daArea = modoDaRota\(usePathname\(\)\);/);
-  assert.match(r, /mode: daArea \?\? resolveMode\(user, activeMode\)/);
+  // §44 regra 2 (asserção alterada): a área decide só quando não há ligação por confirmar; por confirmar, fica o escolhido.
+  assert.match(r, /mode: porConfirmar \? escolhido : daArea \?\? escolhido/);
 });
 
 test("contratos: o servidor manda o modo do perfil e o componente pinta esse lado até montar", () => {

@@ -13,6 +13,8 @@
 import { usePathname } from "next/navigation";
 import { useAuthStore, DEMO_USER, type SessionUser, type ViewMode } from "./store";
 import { modoDaRota } from "./papel/modo-da-rota";
+import { ligacaoPorConfirmar } from "./papel/confirmar-ligacao";
+import { useContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import { useModoAtual, useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
 import { nomeParaAvatar, primeiroNome, usuarioDoEmail } from "./display-name";
 
@@ -93,6 +95,8 @@ export interface ViewModeState {
   isOwner: boolean;
   isTenant: boolean;
   hasBoth: boolean;
+  /** §44 regra 2: o modo que a ligação aberta pede e ainda não foi confirmado (a casca mostra a confirmação). */
+  ligacaoPorConfirmar: ViewMode | null;
 }
 
 /**
@@ -113,8 +117,13 @@ export function useViewMode(): ViewModeState {
   // sem o menu/título trocarem depois da pintura quando o SincronizarPapel grava o papel da área.
   const daArea = modoDaRota(usePathname());
   const { isOwner, isTenant } = rolesOf(user);
+  // §44 regra 2: a URL só decide quando não há nada a confirmar. A ligação para o OUTRO modo (numa conta com os dois
+  // papéis) fica no modo escolhido até a pessoa confirmar na tela da casca (ConfirmarLigacao) — nunca troca em silêncio.
+  const escolhido = resolveMode(user, activeMode);
+  const porConfirmar = ligacaoPorConfirmar({ area: daArea, escolhido, temImovel: !!useContadoresIniciais()?.temImovel });
   return {
-    mode: daArea ?? resolveMode(user, activeMode),
+    ligacaoPorConfirmar: porConfirmar,
+    mode: porConfirmar ? escolhido : daArea ?? escolhido,
     isOwner,
     isTenant,
     hasBoth: isOwner && isTenant,

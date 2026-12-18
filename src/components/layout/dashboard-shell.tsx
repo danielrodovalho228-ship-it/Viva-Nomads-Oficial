@@ -15,6 +15,8 @@ import { lerFotoAvatar, gravarFotoAvatar } from "@/lib/foto-avatar-cache";
 import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
 import { FOTO_ATUALIZADA } from "@/components/account/foto-perfil";
 import { salvarModo } from "@/lib/salvar-modo";
+import { ConfirmarLigacao } from "@/components/papel/confirmar-ligacao";
+import { DESTINO_AO_FICAR } from "@/lib/papel/confirmar-ligacao";
 import { sairDaCasca } from "@/lib/sessao/sair-da-casca";
 import { EVENTO_AVISO_ASSINATURA } from "@/components/contrato/aviso-assinatura";
 import {
@@ -108,7 +110,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const router = useRouter();
   const { signOut, setActiveMode } = useAuthStore();
-  const { mode, isOwner, isTenant } = useViewMode();
+  const { mode, isOwner, isTenant, ligacaoPorConfirmar: porConfirmar } = useViewMode();
 
   // Identidade de EXIBIÇÃO (fronteira demo/real): o AuthGuard garante usuário na
   // casca; a persona demo ("Marcos") só entra quando o modo demo vale. Nunca um
@@ -243,6 +245,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
    */
   // E1487, emenda variante A (Daniel, 15/12): a troca abre o Início do modo DENTRO do site, sem recarregar — o modo vai
   // para o quadro (a barra, a faixa e o menu mudam na hora) e é gravado no perfil.
+  // §44 regra 2: "Mudar para …" na confirmação da ligação — a troca explícita (gravada como a do seletor), na mesma página.
+  async function confirmarLigacao(alvo: ViewMode) {
+    setActiveMode(alvo);
+    useAuthStore.setState({ papelConhecido: true });
+    await salvarModo(alvo).catch(() => {});
+  }
   async function irParaModo(alvo: ViewMode) {
     setActiveMode(alvo);
     useAuthStore.setState({ papelConhecido: true });
@@ -490,7 +498,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* E720: o "← Voltar" padrão de toda tela interna (menos as que já têm o próprio). */}
           <VoltarPainel />
           {/* E1404: a tela Conta mostra os atalhos do avatar (modo, Parceiro, Ajuda, Painel admin) — os mesmos da casca. */}
-          <ProvedorContaDaCasca value={{ itens: itensConta, onAcao: aoAcaoConta }}>{children}</ProvedorContaDaCasca>
+          {/* §44 regra 2: a ligação para o outro modo pergunta antes de trocar (a página só abre depois do "Mudar"). */}
+          {porConfirmar ? (
+            <ConfirmarLigacao alvo={porConfirmar} atual={mode} aoMudar={() => void confirmarLigacao(porConfirmar)} aoFicar={() => router.replace(DESTINO_AO_FICAR)} />
+          ) : (
+            <ProvedorContaDaCasca value={{ itens: itensConta, onAcao: aoAcaoConta }}>{children}</ProvedorContaDaCasca>
+          )}
           {/* Espaço para a barra inferior não cobrir o conteúdo (só mobile). */}
           <div className="vn-tabbar-spacer h-20 md:hidden print:hidden" aria-hidden />
         </main>
