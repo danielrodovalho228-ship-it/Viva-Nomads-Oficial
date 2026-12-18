@@ -58,6 +58,26 @@ export function camposNaoLidos(json: unknown): CampoDeContexto[] {
 }
 
 /**
+ * "Tem estadia ativa" (o menu do morador) a partir da contagem HEAD dos contratos ativos da conta como inquilina. A
+ * falha, ou a contagem ausente, vale "sem estadia" — como a lista vazia da leitura falhada de antes.
+ */
+export function estadiaAtivaDaContagem(r: { error: unknown; count: number | null }): boolean {
+  return !r.error && (r.count ?? 0) > 0;
+}
+
+/**
+ * A leitura de "tem estadia ativa": corre a contagem e trata QUALQUER falha como "sem estadia" — o erro devolvido, a
+ * promessa rejeitada e a exceção ao montar a leitura. Nunca mostra o menu de estadia a quem a leitura não confirmou.
+ */
+export async function lerEstadiaAtiva(contar: () => PromiseLike<{ error: unknown; count: number | null }>): Promise<boolean> {
+  try {
+    return estadiaAtivaDaContagem(await contar());
+  } catch {
+    return false;
+  }
+}
+
+/**
  * A casca dispensa a sua 1.ª leitura pela rota quando o layout acabou de ler os contadores no servidor (PROP-0): na
  * carga completa, a mesma leitura corria duas vezes (11 pedidos ao Supabase a mais, medidos no laboratório). Só com o
  * valor do servidor completo (nenhum campo "não lido", E1093) e só uma vez por carga (`jaConsumidos`).
