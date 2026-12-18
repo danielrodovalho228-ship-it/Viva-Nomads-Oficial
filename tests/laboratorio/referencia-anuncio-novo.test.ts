@@ -12,8 +12,12 @@ import {
   OPERACOES,
   TELAS_DA_PAGINA,
   LARGURA_DO_ECRA,
+  MEDIDAS,
+  impressaoNoNavegador,
   verificarSoMoldura,
 } from "../../docs/capturas/anuncio-novo/referencia-celular.mjs";
+import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../../src/lib/fonte-sem-comentarios.ts";
 
 type Entrada = { tag: string; classe: string; texto: string; estilo: string; imagem: string; medidas: Record<string, string> };
 const e = (texto: string, o: Partial<Entrada> = {}): Entrada => ({
@@ -160,4 +164,31 @@ test("1280: só tirar as anotações (e a letra como condição); não alarga ne
   assert.equal(verificarSoMoldura(antes(), d, CSS_PERMITIDO_COMPUTADOR).ok, true);
   const d2 = { ...depois(), estilosAcrescentados: [CSS_PERMITIDO[0], ...CSS_PERMITIDO_COMPUTADOR] };
   assert.match(verificarSoMoldura(antes(), d2, CSS_PERMITIDO_COMPUTADOR).problemas.join("\n"), /CSS/, "alargar a 1280 não é permitido");
+});
+
+// Defeito X9 da Pista 3 (#4873, comentário 7836873706): nada prendia a lista do que o script mede. Tirar "font-size"
+// (U9), ou as quatro medidas da letra (U9b), deixava a suíte verde, e um tamanho de letra mudado no conteúdo passava
+// calado. Estas três travas prendem a lista, a passagem dela ao navegador e a recusa de uma lista incompleta.
+const DA_LETRA = ["font-size", "line-height", "font-weight", "letter-spacing"];
+
+test("X9: a lista MEDIDAS do script tem as quatro medidas da letra (tamanho, altura da linha, peso, espaçamento)", () => {
+  for (const m of DA_LETRA) assert.ok(MEDIDAS.includes(m), `MEDIDAS perdeu ${m}`);
+  assert.ok(!MEDIDAS.includes("font-family"), "a família é a condição da captura e fica fora da comparação");
+  assert.equal(new Set(MEDIDAS).size, MEDIDAS.length);
+});
+
+test("X9: a impressão no navegador recusa correr sem a lista, ou com uma lista sem as medidas da letra", () => {
+  assert.throws(() => impressaoNoNavegador({ seletor: ".page" } as never), /medidas da letra/);
+  for (const m of DA_LETRA)
+    assert.throws(() => impressaoNoNavegador({ seletor: ".page", medidas: MEDIDAS.filter((x: string) => x !== m) } as never), new RegExp(m));
+});
+
+test("X9: as quatro capturas (antes e depois, a 390 e a 1280) passam a lista exportada, e o navegador mede por ela", () => {
+  const s = fonteSemComentarios(readFileSync(new URL("../../docs/capturas/anuncio-novo/referencia-celular.mjs", import.meta.url), "utf8"));
+  assert.equal(s.match(/page\.evaluate\(impressaoNoNavegador, \{[^}]*medidas: MEDIDAS \}\)/g)?.length, 4);
+  assert.equal(s.match(/page\.evaluate\(impressaoNoNavegador/g)?.length, 4);
+  const funcao = s.slice(s.indexOf("export function impressaoNoNavegador"), s.indexOf("\n}\n", s.indexOf("export function impressaoNoNavegador")));
+  assert.match(funcao, /^export function impressaoNoNavegador\(\{[^)]*medidas: lista \}\)/);
+  assert.match(funcao, /for \(const m of lista\) medidas\[m\] = String\(cm\.get\(m\)/, "o navegador mede pela lista recebida");
+  assert.doesNotMatch(funcao, /\[\s*"font-size"[^\]]*"padding-top"/, "sem uma segunda lista de medidas dentro da função");
 });

@@ -54,26 +54,33 @@ export function linhaDaLetraValida(linha) {
   return /^@font-face\{font-family:InterRef;font-weight:(400|500|600|700|800);src:url\("file:\/\/[^"]+\/inter-latin-\1-normal\.woff2"\) format\("woff2"\)\}$/.test(linha);
 }
 
+/** O que a impressão mede em cada elemento do conteúdo; tudo o que é do texto, menos a família (a condição da captura). */
+export const MEDIDAS = [
+  // Tudo o que é do texto, menos a família (a condição da captura): se mudar, falha.
+  "font-size", "font-weight", "line-height", "letter-spacing", "font-style", "font-stretch", "font-variant",
+  "word-spacing", "text-transform", "text-decoration-line", "white-space",
+  "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "margin-top", "margin-right", "margin-bottom", "margin-left",
+  "border-top-left-radius", "border-top-right-radius", "border-bottom-left-radius", "border-bottom-right-radius",
+  "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
+  "row-gap", "column-gap", "color", "background-color", "text-align", "display", "flex-direction", "position",
+];
+
 /**
  * A impressão do conteúdo dos ecrãs, pela ordem: cada elemento com o texto próprio, o estilo em linha, a imagem (o SVG
  * inteiro ou o src) e as medidas internas calculadas. A moldura (.island, .status, .hd, .bb) e as etiquetas (.tag) ficam
  * de fora do conteúdo; a moldura é conferida à parte. Corre no navegador.
- * @param {{ legendas?: string[] | null, seletor?: string }} arg legendas: os ecrãs pela legenda; seletor: uma raiz
- *   (o .page do computador); nenhum dos dois = o ecrã da referência (data-referencia).
+ * @param {{ legendas?: string[] | null, seletor?: string, medidas: string[] }} arg legendas: os ecrãs pela legenda;
+ *   seletor: uma raiz (o .page do computador); nenhum dos dois = o ecrã da referência (data-referencia); medidas: a
+ *   lista MEDIDAS, passada pelo chamador (a função corre no navegador e não vê o módulo).
  */
-export function impressaoNoNavegador({ legendas = null, seletor = null }) {
+export function impressaoNoNavegador({ legendas = null, seletor = null, medidas: lista }) {
+  // Defeito X9 da Pista 3: sem a lista, ou sem as medidas da letra, a impressão não corre (nada deixa de ser medido calado).
+  const faltaDaLetra = ["font-size", "line-height", "font-weight", "letter-spacing"].filter((m) => !(lista ?? []).includes(m));
+  if (faltaDaLetra.length) throw new Error(`a impressão precisa das medidas da letra; faltam: ${faltaDaLetra.join(", ")}`);
   // A moldura do telefone só existe no celular; a 1280 (seletor) o cabeçalho é conteúdo da página e é comparado.
   const MOLDURA = seletor ? [] : [".island", ".status", ".hd", ".bb"];
-  const MEDIDAS = [
-    // Tudo o que é do texto, menos a família (a condição da captura): se mudar, falha.
-    "font-size", "font-weight", "line-height", "letter-spacing", "font-style", "font-stretch", "font-variant",
-    "word-spacing", "text-transform", "text-decoration-line", "white-space",
-    "padding-top", "padding-right", "padding-bottom", "padding-left",
-    "margin-top", "margin-right", "margin-bottom", "margin-left",
-    "border-top-left-radius", "border-top-right-radius", "border-bottom-left-radius", "border-bottom-right-radius",
-    "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
-    "row-gap", "column-gap", "color", "background-color", "text-align", "display", "flex-direction", "position",
-  ];
+
   const ecrans = seletor
     ? [document.querySelector(seletor)]
     : legendas
@@ -102,7 +109,7 @@ export function impressaoNoNavegador({ legendas = null, seletor = null }) {
     // refluxo da largura (cerca 3) não conta como medida mudada, e uma medida fixa mexida conta.
     const cm = el.computedStyleMap();
     const medidas = {};
-    for (const m of MEDIDAS) medidas[m] = String(cm.get(m) ?? "");
+    for (const m of lista) medidas[m] = String(cm.get(m) ?? "");
     if (comAltura.has(el) || el.style.height || el.style.minHeight) medidas.height = `${el.getBoundingClientRect().height}px`;
     const fixa = comLargura.has(el) || /(^|;)\s*width\s*:/.test(el.getAttribute("style") ?? "");
     if (fixa) medidas.width = `${el.getBoundingClientRect().width}px`;
@@ -232,11 +239,11 @@ export async function gerarReferenciaCelular(page, ficheiro, opcoes = {}) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto(`file://${ficheiro}`);
   await page.evaluate(() => document.fonts.ready);
-  const antes = await page.evaluate(impressaoNoNavegador, { legendas: TELAS_DA_PAGINA });
+  const antes = await page.evaluate(impressaoNoNavegador, { legendas: TELAS_DA_PAGINA, medidas: MEDIDAS });
   const alterados = await page.evaluate(transformarNoNavegador, { legendas: TELAS_DA_PAGINA, css: CSS_PERMITIDO });
   alterados.push(...(await porALetra(page, opcoes.pastaFontes)));
   await page.evaluate(() => document.fonts.ready);
-  const depois = await page.evaluate(impressaoNoNavegador, {});
+  const depois = await page.evaluate(impressaoNoNavegador, { medidas: MEDIDAS });
   const r = verificarSoMoldura(antes, depois);
   if (!r.ok) throw new Error(`a referência mexeu em mais do que a moldura:\n${r.problemas.join("\n")}`);
   const recorte = await page.evaluate(() => {
@@ -257,7 +264,7 @@ export async function gerarReferenciaComputador(page, ficheiro, opcoes = {}) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto(`file://${ficheiro}`);
   await page.evaluate(() => document.fonts.ready);
-  const antes = await page.evaluate(impressaoNoNavegador, { seletor: ".page" });
+  const antes = await page.evaluate(impressaoNoNavegador, { seletor: ".page", medidas: MEDIDAS });
   const alterados = await page.evaluate((css) => {
     const e = document.createElement("style");
     e.setAttribute("data-referencia", "");
@@ -269,7 +276,7 @@ export async function gerarReferenciaComputador(page, ficheiro, opcoes = {}) {
     ];
   }, CSS_PERMITIDO_COMPUTADOR);
   alterados.push(...(await porALetra(page, opcoes.pastaFontes)));
-  const depois = await page.evaluate(impressaoNoNavegador, { seletor: ".page" });
+  const depois = await page.evaluate(impressaoNoNavegador, { seletor: ".page", medidas: MEDIDAS });
   const r = verificarSoMoldura(antes, depois, CSS_PERMITIDO_COMPUTADOR);
   // Não se alarga nada a 1280: a página de 1120 fica como está.
   if (antes.larguraDaRaiz !== depois.larguraDaRaiz) r.problemas.push(`a página de 1280 mudou de largura: ${antes.larguraDaRaiz} → ${depois.larguraDaRaiz}`);
