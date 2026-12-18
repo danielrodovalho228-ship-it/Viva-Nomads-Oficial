@@ -49,7 +49,7 @@ test("G6-1: a página nova passa as zonas às quatro peças, dentro do estilo de
   assert.match(RESERVA, /<OwnerCard property=\{property\} proprietario=\{proprietario\} documentoImovel=\{documentoImovel\} taxaManutencao=\{taxaManutencao\} onMensagem=\{exemplo \? undefined : pedido\.abrirPergunta\} zona=\{zona\} zonaRegra=\{zonaRegra\} \/>/);
   assert.match(
     RESERVA,
-    /<div className=\{EA\.barraCelular\}>\s*<BarraFixaCelular key=\{property\.id\} onSolicitar=\{pedido\.abrirSolicitacao\} haReal=\{haReal\} barra=\{barra\} pending=\{pedido\.pending !== null\} bloqueio=\{testeVisitante \? FAIXA_TESTE_VISITANTE : undefined\} aguardando=\{aguardandoPerfil\} zona=\{RAZOES_DA_PAGINA\.barra\} zonaRegra=\{RAZOES_DA_PAGINA\.barraExemplo\} \/>\s*<\/div>/,
+    /<div className=\{EA\.barraCelular\} data-bloco="barra">\s*<BarraFixaCelular key=\{property\.id\} onSolicitar=\{pedido\.abrirSolicitacao\} haReal=\{haReal\} barra=\{barra\} pending=\{pedido\.pending !== null\} bloqueio=\{testeVisitante \? FAIXA_TESTE_VISITANTE : undefined\} aguardando=\{aguardandoPerfil\} zona=\{RAZOES_DA_PAGINA\.barra\} zonaRegra=\{RAZOES_DA_PAGINA\.barraExemplo\} \/>\s*<\/div>/,
   );
   assert.doesNotMatch(ANTIGA, /<(AvaliacoesExemplo|OwnerCard|ImoveisParecidos|BarraFixaCelular)\b[^>]*\bzona(Regra)?=/);
 });

@@ -3409,6 +3409,150 @@
       "y": 4600,
       "largura": 330,
       "altura": 37
+    },
+    {
+      "bloco": "avaliacoes",
+      "tipo": "dados",
+      "trecho": "mar. 2026",
+      "x": 30,
+      "y": 4720,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "avaliacoes",
+      "tipo": "dados",
+      "trecho": "Que bom que a mudança",
+      "x": 30,
+      "y": 4817,
+      "largura": 330,
+      "altura": 65
+    },
+    {
+      "bloco": "avaliacoes",
+      "tipo": "dados",
+      "trecho": "out. 2025",
+      "x": 30,
+      "y": 4903,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "avaliacoes",
+      "tipo": "regra",
+      "trecho": "Ver todas as avaliações",
+      "x": 30,
+      "y": 5005,
+      "largura": 330,
+      "altura": 71
+    },
+    {
+      "bloco": "avaliacoes",
+      "tipo": "regra",
+      "trecho": "Avaliações de estadias verificadas",
+      "x": 30,
+      "y": 5076,
+      "largura": 330,
+      "altura": 25
+    },
+    {
+      "bloco": "proprietario",
+      "tipo": "dados",
+      "trecho": "Uberlândia (MG)",
+      "x": 30,
+      "y": 5173,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "proprietario",
+      "tipo": "dados",
+      "trecho": "5 imóveis na Viva",
+      "x": 30,
+      "y": 5199,
+      "largura": 330,
+      "altura": 43
+    },
+    {
+      "bloco": "proprietario",
+      "tipo": "dados",
+      "trecho": "E-mail confirmado",
+      "x": 30,
+      "y": 5248,
+      "largura": 330,
+      "altura": 43
+    },
+    {
+      "bloco": "proprietario",
+      "tipo": "dados",
+      "trecho": "Tempo na Viva",
+      "x": 30,
+      "y": 5297,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "proprietario",
+      "tipo": "regra",
+      "trecho": "Fazer uma pergunta",
+      "x": 30,
+      "y": 5417,
+      "largura": 330,
+      "altura": 55
+    },
+    {
+      "bloco": "proprietario",
+      "tipo": "regra",
+      "trecho": "Só com sessão iniciada",
+      "x": 30,
+      "y": 5472,
+      "largura": 330,
+      "altura": 41
+    },
+    {
+      "bloco": "outros",
+      "tipo": "dados",
+      "trecho": "Santa Mônica",
+      "x": 30,
+      "y": 5585,
+      "largura": 160,
+      "altura": 165
+    },
+    {
+      "bloco": "outros",
+      "tipo": "dados",
+      "trecho": "Tibery",
+      "x": 200,
+      "y": 5585,
+      "largura": 160,
+      "altura": 165
+    },
+    {
+      "bloco": "barra",
+      "tipo": "dados",
+      "trecho": "R$ 4.100/mês",
+      "x": 14,
+      "y": 5848,
+      "largura": 195,
+      "altura": 46
+    },
+    {
+      "bloco": "barra",
+      "tipo": "regra",
+      "trecho": "Enviar o pedido",
+      "x": 14,
+      "y": 5867,
+      "largura": 195,
+      "altura": 26
+    },
+    {
+      "bloco": "barra",
+      "tipo": "regra",
+      "trecho": "Pedir para morar",
+      "x": 221,
+      "y": 5849,
+      "largura": 155,
+      "altura": 43
     }
   ]
 }

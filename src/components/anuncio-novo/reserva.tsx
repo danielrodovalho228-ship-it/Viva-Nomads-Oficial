@@ -115,9 +115,11 @@ export function BarraDoAnuncio({ haReal }: { haReal: boolean }) {
   const { property, pedido, testeVisitante, aguardandoPerfil } = useReserva();
   const meses = mesesDoTotalDaPagina(pedido.selecao, property.minPeriodDays);
   const barra = barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: valorETotalDoAnuncio(property, meses, pedido.estadiaSelecao?.dias ?? null).valor.texto, exemplo: isExemplo(property), candidatouSe: pedido.candidatouSe });
-  // Grupo 6 da fidelidade: a barra partilhada, ajustada por fora só no celular, com as zonas da medida por bloco.
+  // Grupo 6 da fidelidade: a barra partilhada, ajustada por fora só no celular, com as zonas da medida por bloco. O
+  // data-bloco do invólucro liga as zonas da barra ao bloco «barra» (a t9612 procura o [data-bloco] mais próximo); a
+  // caixa do bloco continua a ser a da própria barra (seletorNaPagina).
   return (
-    <div className={EA.barraCelular}>
+    <div className={EA.barraCelular} data-bloco="barra">
       <BarraFixaCelular key={property.id} onSolicitar={pedido.abrirSolicitacao} haReal={haReal} barra={barra} pending={pedido.pending !== null} bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined} aguardando={aguardandoPerfil} zona={RAZOES_DA_PAGINA.barra} zonaRegra={RAZOES_DA_PAGINA.barraExemplo} />
     </div>
   );
