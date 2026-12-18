@@ -63,8 +63,9 @@ test("G3-4: as zonas do caminho (cerca 3) e a aprovação (cerca 5)", () => {
   assert.equal(RAZOES_DA_PAGINA.caminho.tipo, "regra");
   assert.match(RAZOES_DA_PAGINA.caminho.razao, /PASSOS_MORADOR/);
   assert.deepEqual(
-    ZONAS_DA_REFERENCIA.filter((z) => z.bloco === "caminho").map((z) => [z.tipo, z.trecho]),
-    [["regra", "Envie o pedido"], ["regra", "combinam os detalhes"], ["regra", "Assinem o contrato"], ["regra", "Receba as chaves"]],
+    // Só a 390 (como no grupo 2, mordida 7843146903): a referência da 1280 fica como estava.
+    ZONAS_DA_REFERENCIA.filter((z) => z.bloco === "caminho").map((z) => [z.tipo, z.trecho, z.larguras]),
+    [["regra", "Envie o pedido", [390]], ["regra", "combinam os detalhes", [390]], ["regra", "Assinem o contrato", [390]], ["regra", "Receba as chaves", [390]]],
   );
   assert.ok(BLOCOS_APROVADOS[390].includes("caminho"));
   for (const id of ["perto", "disponibilidade"]) assert.ok(!BLOCOS_APROVADOS[390].includes(id), `${id} fica por aprovar (Dúvidas)`);
