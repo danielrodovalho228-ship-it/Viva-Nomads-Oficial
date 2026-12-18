@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CheckCircle2, Clock, ShieldCheck, XCircle } from "lucide-react";
 import { travasDePublicacao, type EstadoDocumentoTrava, type ItemTrava } from "@/lib/anuncio/travas-publicacao";
 import { IdentidadeOpcional } from "@/components/anuncio/identidade-opcional";

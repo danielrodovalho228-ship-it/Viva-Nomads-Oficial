@@ -2,7 +2,7 @@
   Tela 14 do mockup menu-destinos-celular.html: a entrada do "Anuncie o seu imóvel". Só apresentação; o rascunho vem
   da página (getLatestDraft, com a prontidão única). O "← Voltar" é o do painel (voltar-painel.ts).
 */
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronRight } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";

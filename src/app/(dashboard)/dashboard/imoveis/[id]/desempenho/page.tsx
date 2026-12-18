@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { destinoNivel } from "@/lib/niveis/destino-nivel";
 import { ArrowLeft } from "lucide-react";
 import { painelDesempenho } from "@/lib/data/desempenho-anuncio";

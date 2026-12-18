@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel, EmptyState } from "@/components/dashboard/primitives";
 import { VazioOnboardingBloco } from "@/components/onboarding/vazio-onboarding";

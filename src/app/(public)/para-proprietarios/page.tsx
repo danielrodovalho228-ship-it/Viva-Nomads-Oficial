@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DESTINO_PEDIR_AJUDA } from "@/lib/anuncio/pedir-ajuda";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";

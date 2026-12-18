@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { LifeBuoy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";

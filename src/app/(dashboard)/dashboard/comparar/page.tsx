@@ -4,7 +4,7 @@ import { rotuloPrecoDoImovel } from "@/lib/cartao-estadia";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao } from "@/lib/cartao-preco";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, Minus, Award } from "lucide-react";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";

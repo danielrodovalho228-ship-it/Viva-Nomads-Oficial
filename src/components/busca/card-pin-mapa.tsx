@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { rotuloPrecoDoImovel } from "@/lib/cartao-estadia";
 import { Bath, BedDouble, PawPrint, X, type LucideIcon } from "lucide-react";
 import { ICONE_POR_CHAVE } from "@/lib/anuncio/comodidades-icones";

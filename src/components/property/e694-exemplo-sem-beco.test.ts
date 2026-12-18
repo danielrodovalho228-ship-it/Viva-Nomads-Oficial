@@ -13,8 +13,10 @@ import { test } from "node:test";
 const detalhe = (readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../../components/property/pedido-no-anuncio.tsx", import.meta.url), "utf8"));
 const i0 = detalhe.indexOf("const solicitacao = solicitacaoAberta");
 const modal = detalhe.slice(i0, detalhe.indexOf("// Total pela duração escolhida"));
-const c0 = detalhe.indexOf("const composer = composeKind");
-const composer = detalhe.slice(c0, detalhe.indexOf("// Candidatura em etapas", c0));
+// Asserção alterada (página nova do anúncio, fatia 3): a janela da dúvida saiu da property-detail.tsx para a peça
+// partilhada (pedido-no-anuncio.tsx), tal e qual, com o nome "pergunta"; a trava lê-a lá.
+const c0 = detalhe.indexOf("const pergunta = composeKind");
+const composer = detalhe.slice(c0, detalhe.indexOf("return { pending, sent", c0));
 
 test("candidatura: o aviso de exemplo vem logo sob o título, antes de qualquer campo", () => {
   const aviso = modal.indexOf('data-testid="solicitacao-demo"');

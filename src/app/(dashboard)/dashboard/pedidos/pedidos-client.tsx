@@ -6,7 +6,7 @@ import { VAZIOS_ONBOARDING } from "@/lib/onboarding/vazios";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { Plus, Check, X, Pause, Play, MessageSquare, Home, Pencil, Trash2, RefreshCw } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";

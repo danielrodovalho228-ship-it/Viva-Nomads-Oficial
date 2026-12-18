@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Users } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";

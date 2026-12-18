@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { denunciarAnuncio, minhaDenuncia } from "@/lib/saida/acoes";
 import { ROTULO_ESTADO_DENUNCIA, motivosDenunciaDoAnuncio, type EstadoDenuncia } from "@/lib/saida/regras";

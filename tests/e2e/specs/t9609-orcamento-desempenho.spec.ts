@@ -17,7 +17,8 @@ import {
   chaveDoCaso,
   estourosDeFotos,
   maiorMostradaPorEndereco,
-  estourosDeJs,
+  catracaJs,
+  DIVIDA_JS,
   mediana,
   ttfbEstoura,
   type FotoMedida,
@@ -347,7 +348,10 @@ test.describe("T9609 — orçamento de desempenho", () => {
         await ctx.close();
       }
       anotar(`JS (KB gzip): ${JSON.stringify(medido)}`);
-      expect(estourosDeJs(medido, JS_KB_POR_ROTA), "rotas acima do orçamento de JS").toEqual([]);
+      // §40: o /dashboard é a única dívida de JS (teto em DIVIDA_JS); as outras rotas falham à primeira violação.
+      const r = catracaJs(medido, JS_KB_POR_ROTA, DIVIDA_JS);
+      expect(r.estouros, "rotas acima do orçamento de JS (ou do teto da dívida)").toEqual([]);
+      expect(r.sairDaDivida, "dívida de JS que já cabe no orçamento: tirar da lista").toEqual([]);
     });
 
     test("contraprova: um script do site inchado em 600 KB estoura o orçamento da /", async ({ browser }) => {
@@ -366,7 +370,7 @@ test.describe("T9609 — orçamento de desempenho", () => {
       await ctx.close();
       anotar(`contraprova do JS: / com ${kb} KB`);
       expect(inchado, "um script do site passou pela rota").toBe(true);
-      expect(estourosDeJs({ "/": kb }, JS_KB_POR_ROTA), "o instrumento acusa o JS inchado").toHaveLength(1);
+      expect(catracaJs({ "/": kb }, JS_KB_POR_ROTA, DIVIDA_JS).estouros, "o instrumento acusa o JS inchado").toHaveLength(1);
     });
   });
 

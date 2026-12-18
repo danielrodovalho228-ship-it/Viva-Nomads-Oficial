@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowRight } from "lucide-react";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import type { NomeIlustracao } from "@/lib/ilustracoes/nomes";

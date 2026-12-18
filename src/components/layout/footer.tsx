@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PROMESSA_ESTADIA } from "@/config/textos-regulados";
 import { Logo } from "@/components/ui/logo";
 import { CITIES } from "@/lib/constants";

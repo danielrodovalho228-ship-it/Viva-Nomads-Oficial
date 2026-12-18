@@ -89,7 +89,8 @@ test("E1499: todos os sítios com selos passam por selosExplicados e o toque é 
     assert.match(ler(f), /<ComExplicacao (?:key=\{[^}]+\} )?frase=\{(?:frase|s\.frase)\}>/, f);
   }
   // O selo do documento do imóvel: a leitura do documento VIGENTE (a regra única) chega ao cartão pela página.
-  assert.match(ler("src/app/(public)/imoveis/[id]/page.tsx"), /documentoDoImovelParaSelo\(property\.id\)/);
+  // Asserção alterada (página nova do anúncio, fatia 3): a leitura dos dados saiu da page.tsx para lib/data/dados-do-anuncio.ts, a função partilhada pelas duas páginas; a trava lê as duas.
+  assert.match((ler("src/app/(public)/imoveis/[id]/page.tsx") + ler("src/lib/data/dados-do-anuncio.ts")), /documentoDoImovelParaSelo\(property\.id\)/);
   assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /documentoImovel=\{documentoImovel\}/);
   const servidor = ler("src/lib/data/confianca-do-perfil.ts");
   assert.match(servidor, /estadoDocumentos\(/);

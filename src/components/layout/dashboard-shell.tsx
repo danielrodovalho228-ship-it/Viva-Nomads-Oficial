@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MarcaNavInterna } from "@/components/ui/voltar-celular";
 import { VoltarAoSite } from "@/components/layout/voltar-ao-site";
 import { TELAS_DE_ABA } from "@/lib/navegacao/voltar-painel";
@@ -23,7 +23,7 @@ import {
   INTERVALO_CONTADORES_MS,
   ROTA_CONTADORES,
   badgeDaEquipe,
-  camposNaoLidos, normalizarContadores,
+  camposNaoLidos, normalizarContadores, portaDosIniciais,
   type ContadoresPainel,
 } from "@/lib/painel/contadores";
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
@@ -98,6 +98,10 @@ const TENANT_ONLY = [
   "/dashboard/candidaturas",
 ];
 
+// A 1.ª leitura dos contadores pela rota, numa carga completa, repetia a que o layout acabou de fazer no servidor
+// (PROP-0). A marca é da carga (do módulo), não da montagem: uma casca que volte a montar sem carga nova lê pela rota.
+const portaDaCarga = portaDosIniciais();
+
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -168,8 +172,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // E653: a falha seguida da leitura tenta de novo logo (esperas crescentes) — antes ficava "vazio" (selo do sino em 0, menu
   // de conta nova) até o próximo minuto ou foco.
   const falhasContadores = useRef(0);
+  const iniciaisDaCarga = useRef(contadoresIniciais);
   useEffect(() => {
     if (!displayUser?.id) return;
+    if (portaDaCarga.dispensar(iniciaisDaCarga.current)) return;
     const controle = new AbortController();
     let espera: ReturnType<typeof setTimeout> | undefined;
     const falhou = () => {

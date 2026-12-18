@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Bell, Wrench } from "lucide-react";
 import { Panel, StatCard } from "@/components/dashboard/primitives";
 import { CascaConta } from "@/components/account/casca-conta";

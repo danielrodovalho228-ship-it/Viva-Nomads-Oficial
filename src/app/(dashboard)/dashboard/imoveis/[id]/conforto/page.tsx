@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowLeft } from "lucide-react";
 import { confortoDoImovel } from "@/lib/data/conforto-actions";
 import { FormConforto } from "./form-conforto";

@@ -1,5 +1,5 @@
 import { NumeroDaFonte } from "@/components/admin/numero-da-fonte";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { FileSignature } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";

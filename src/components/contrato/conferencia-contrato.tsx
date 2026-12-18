@@ -40,7 +40,7 @@ import { SecaoConfortoEntrada } from "@/components/conforto/secao-conforto-entra
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { rotuloEstadoItem } from "@/lib/estadia/roteiro-conferencia";
 import { HREF_ABERTURA_CONFERENCIA } from "@/lib/estadia/abertura-conferencia";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { TEXTO_FOTOS_PROTEGIDAS } from "@/lib/protecao/visualizacao";
 import { TEXTO_FOTO_ENTRADA, TEXTO_FOTO_SAIDA, TEXTO_ITEM_SEM_FOTO } from "@/lib/caucao/parecer";
 import { AJUDA_CHAVES, ROTULO_CHAVES } from "@/lib/estadia/chaves";

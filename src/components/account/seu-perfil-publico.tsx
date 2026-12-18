@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Avatar } from "@/components/ui/avatar";
 import { NumerosDoModo } from "@/components/account/reputacao-do-modo";
 import { grafiaDaCidade } from "@/lib/cidades";

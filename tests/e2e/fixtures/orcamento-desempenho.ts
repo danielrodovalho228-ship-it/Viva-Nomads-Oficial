@@ -101,6 +101,49 @@ export function estourosDeJs(medidoKb: Readonly<Record<string, number>>, orcamen
   return fora;
 }
 
+// ── Catraca do JS (decisão do coordenador de 18/12, §40) ─────────────────────────────────────────────────────────────
+// O /dashboard é a ÚNICA dívida de JS. O portão só falha acima do teto; o teto só desce (quando a cura entrar); quando
+// a rota voltar ao orçamento (JS_KB_POR_ROTA), a catraca obriga a tirar a dívida da lista. As outras rotas não têm
+// dívida: falham à primeira violação, como antes.
+
+export interface DividaJs {
+  /** KB (gzip) acima dos quais o portão falha. Só desce. */
+  teto: number;
+  dono: string;
+  item: string;
+}
+
+/**
+ * A dívida de JS registada. §40: o /dashboard entrou com teto de 605 KB (a main dava 595 KB; o excesso é item novo, por
+ * decisão do Daniel, não do #4850). Na 1.ª corrida do portão com a t9609 crítica (lab-critico do #4872, job
+ * 155004131528, main d831aa7e4, igual nas duas tentativas) o /dashboard mediu 475 KB, dentro dos 540 do orçamento, e a
+ * catraca obrigou a tirá-lo. A dívida fica vazia: o /dashboard, como as outras rotas, falha à primeira violação.
+ */
+export const DIVIDA_JS: Record<string, DividaJs> = {};
+
+/**
+ * Julga o JS medido: rota sem orçamento é acusada; rota sem dívida estoura acima do orçamento; rota com dívida só
+ * estoura acima do teto, e a que já cabe no orçamento tem de sair da lista da dívida.
+ */
+export function catracaJs(
+  medidoKb: Readonly<Record<string, number>>,
+  orcamentoKb: Readonly<Record<string, number>>,
+  divida: Readonly<Record<string, Pick<DividaJs, "teto">>>,
+): { estouros: string[]; sairDaDivida: string[] } {
+  const estouros: string[] = [];
+  const sairDaDivida: string[] = [];
+  for (const [rota, kb] of Object.entries(medidoKb)) {
+    const limite = orcamentoKb[rota];
+    const d = divida[rota];
+    if (limite === undefined) estouros.push(`${rota}: sem orçamento (medido ${kb} KB)`);
+    else if (!d) {
+      if (kb > limite) estouros.push(`${rota}: ${kb} KB > ${limite} KB`);
+    } else if (kb > d.teto) estouros.push(`${rota}: ${kb} KB > teto da dívida ${d.teto} KB (orçamento ${limite} KB)`);
+    else if (kb <= limite) sairDaDivida.push(`${rota}: ${kb} KB cabe no orçamento de ${limite} KB: a dívida sai da lista`);
+  }
+  return { estouros, sairDaDivida };
+}
+
 // ── Catraca das fotos (decisão do coordenador de 17/12, §32) ─────────────────────────────────────────────────────────
 // A meta das fotos entrou com dívida registada. A catraca só aperta: falha um caso NOVO fora da lista, ou um caso da
 // lista que PIOROU (pede mais do que o tamanho registado); e um caso da lista que já cabe no orçamento (ou que já não

@@ -1,5 +1,5 @@
 import { plural } from "@/lib/plural";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FileCheck2 } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";

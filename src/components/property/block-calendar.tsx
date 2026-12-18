@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useHoje } from "@/lib/use-client-state";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CalendarDays, Loader2, Trash2, Ban } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { segmentosDaPilula, rotuloPilula } from "@/lib/calendario-estadias";

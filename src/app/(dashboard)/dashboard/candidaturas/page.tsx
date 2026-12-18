@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { dataBRT } from "@/lib/datas-brasilia";
 import { HREF_CONTRATO_DA_ESTADIA } from "@/lib/estadia/estadia";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MessageSquare } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";

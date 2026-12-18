@@ -5,7 +5,7 @@ import { AvisoPetCandidatura } from "@/components/property/aviso-pet-candidatura
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { usePedidoNoAnuncio } from "@/components/property/pedido-no-anuncio";
 import { hojeBR } from "@/lib/utils";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -138,10 +138,6 @@ export function PropertyDetail({
   const video = videoDoAnuncio(property);
   // E673: a primeira entrada possível (o calendário lê os períodos ocupados); o cartão de preço e a barra dizem a mesma data.
   const [disponivelDesde, setDisponivelDesde] = useState<string | null>(null);
-  // Composer de dúvida: o morador escreve a mensagem de verdade. A visita presencial (prompt 23) tem o próprio pedido,
-  // com até 3 horários em horário de Brasília, como a visita por vídeo.
-  const [composeKind, setComposeKind] = useState<"duvida" | null>(null);
-  const [composeText, setComposeText] = useState("");
   // QA do Muse (18/10): sem login, "Agendar visita" e "Visita por vídeo" levam ao login e voltam com a janela aberta.
   const usuario = useAuthStore((s) => s.user);
   const authChecked = useAuthStore((s) => s.authChecked);
@@ -170,7 +166,7 @@ export function PropertyDetail({
     return () => clearTimeout(t);
   }, []);
   // Fatia 2 da página nova (17/12): o pedido (candidatura em etapas, dúvida e período) é a peça partilhada usePedidoNoAnuncio.
-  const { pending, sent, selfNote, leadErro, candidatouSe, selecao, setSelecao, motivoEstadia, setMotivoEstadia, enviarMotivo, setEnviarMotivo, avisoDataBusca, handleLead, abaixoDoMinimo, diasSelecao, estadiaSelecao, abrirSolicitacao, camposPeriodo, solicitacao } = usePedidoNoAnuncio(property, { testeVisitante, aguardandoPerfil });
+  const { pending, sent, selfNote, leadErro, candidatouSe, selecao, setSelecao, motivoEstadia, setMotivoEstadia, enviarMotivo, setEnviarMotivo, avisoDataBusca, abaixoDoMinimo, diasSelecao, estadiaSelecao, abrirSolicitacao, camposPeriodo, solicitacao, abrirPergunta, pergunta } = usePedidoNoAnuncio(property, { testeVisitante, aguardandoPerfil });
 
   // Avaliações — FONTE ÚNICA (A2): usa o array real de reviews, igual à seção de
   // avaliações. `rating` só é usado como média quando há review real.
@@ -387,8 +383,7 @@ export function PropertyDetail({
         size="md"
         className="w-full"
         onClick={() => {
-          setComposeText("");
-          setComposeKind("duvida");
+          abrirPergunta();
         }}
         disabled={pending !== null || sent.duvida}
       >
@@ -436,63 +431,6 @@ export function PropertyDetail({
     </div>
   );
 
-  // Modal de composição da dúvida/visita — o morador escreve o que quer.
-  const composer = composeKind && (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-night/40 p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      onClick={() => setComposeKind(null)}
-    >
-      <div
-        className="w-full max-w-md rounded-t-xl bg-white p-4 sm:rounded-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="font-title text-lg font-semibold text-ink">
-          Tirar uma dúvida
-        </h3>
-        {/* E694: no exemplo o aviso vem ANTES da caixa de texto, e a caixa e o "Enviar" ficam desligados. */}
-        {exemplo && (
-          <p data-testid="mensagem-exemplo-aviso" className="mt-2 rounded-lg bg-sage-100 px-3 py-2 text-xs font-medium text-forest">
-            Este anúncio é de exemplo: nenhuma mensagem é enviada. A caixa abaixo só mostra como é.
-          </p>
-        )}
-        <p className="mt-1 text-sm text-muted">
-          Escreva sua pergunta sobre o imóvel. O proprietário responde pela plataforma.
-        </p>
-        <textarea
-          rows={4}
-          disabled={exemplo}
-          autoFocus
-          value={composeText}
-          onChange={(e) => setComposeText(e.target.value)}
-          placeholder="Ex.: O condomínio tem academia? Aceita 2 pessoas?"
-          className="mt-3 w-full rounded-xl border border-sage-200 px-4 py-3 text-sm outline-none focus:border-sage"
-        />
-        <p className="mt-1 flex items-center gap-1 text-xs text-muted">
-          <ShieldCheck className="h-3.5 w-3.5 text-sage" /> Não compartilhe telefone ou e-mail —
-          a conversa segue toda pela plataforma.
-        </p>
-        {leadErro && <p className="mt-2 text-sm text-red-600">{leadErro}</p>}
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setComposeKind(null)} disabled={pending !== null}>
-            {exemplo ? "Entendi" : "Cancelar"}
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={exemplo || pending !== null || composeText.trim().length < 3}
-            onClick={async () => {
-              const ok = await handleLead(composeKind, composeText);
-              if (ok) setComposeKind(null);
-            }}
-          >
-            {pending !== null ? "Enviando..." : "Enviar"}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
 
 
   // Total pela duração (Prompt 41 + E920): o período que a pessoa escolheu nas datas (E53) ou, sem escolha, o período de
@@ -536,7 +474,7 @@ export function PropertyDetail({
           {FAIXA_TESTE}
         </p>
       )}
-      {composer}
+      {pergunta}
       {solicitacao}
       <BarraFixaCelular
         key={property.id}
@@ -732,8 +670,7 @@ export function PropertyDetail({
                 exemplo
                   ? undefined
                   : () => {
-                      setComposeText("");
-                      setComposeKind("duvida");
+                      abrirPergunta();
                     }
               }
             />

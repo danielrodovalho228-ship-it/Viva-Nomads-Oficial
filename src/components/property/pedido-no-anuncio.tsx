@@ -7,10 +7,10 @@
 */
 import { ETAPAS_CANDIDATURA, TERMOS_CANDIDATURA, LIMITE_APRESENTACAO, etapaAnterior, proximaEtapa, progressoEtapa, validarApresentacao, type EtapaCandidatura } from "@/lib/candidatura-etapas";
 import { hojeBR } from "@/lib/utils";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CheckCircle2, MessageSquare, X } from "lucide-react";
+import { CheckCircle2, MessageSquare, ShieldCheck, X } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { ConviteFotoCandidatura } from "@/components/account/convite-foto-candidatura";
@@ -400,5 +400,73 @@ export function usePedidoNoAnuncio(property: Property, { testeVisitante, aguarda
     </div>
   );
 
-  return { pending, sent, setSent, selfNote, leadErro, setLeadErro, candidatouSe, selecao, setSelecao, inicioDesejado, motivoEstadia, setMotivoEstadia, enviarMotivo, setEnviarMotivo, pessoas, solicitacaoAberta, setSolicitacaoAberta, avisoDataBusca, setAvisoDataBusca, handleLead, diasEscolhidos, abaixoDoMinimo, diasSelecao, estadiaSelecao, resumo, abrirSolicitacao, camposPeriodo, solicitacao };
+  // Composer de dúvida: o morador escreve a mensagem de verdade. A visita presencial (prompt 23) tem o próprio pedido,
+  // com até 3 horários em horário de Brasília, como a visita por vídeo.
+  const [composeKind, setComposeKind] = useState<"duvida" | null>(null);
+  const [composeText, setComposeText] = useState("");
+  // "Fazer uma pergunta" (o cartão do proprietário) e "Enviar mensagem": a mesma janela, nas duas páginas.
+  const abrirPergunta = () => {
+    setComposeText("");
+    setComposeKind("duvida");
+  };
+
+  // Modal de composição da dúvida/visita — o morador escreve o que quer.
+  const pergunta = composeKind && (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-night/40 p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      onClick={() => setComposeKind(null)}
+    >
+      <div
+        className="w-full max-w-md rounded-t-xl bg-white p-4 sm:rounded-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="font-title text-lg font-semibold text-ink">
+          Tirar uma dúvida
+        </h3>
+        {/* E694: no exemplo o aviso vem ANTES da caixa de texto, e a caixa e o "Enviar" ficam desligados. */}
+        {exemplo && (
+          <p data-testid="mensagem-exemplo-aviso" className="mt-2 rounded-lg bg-sage-100 px-3 py-2 text-xs font-medium text-forest">
+            Este anúncio é de exemplo: nenhuma mensagem é enviada. A caixa abaixo só mostra como é.
+          </p>
+        )}
+        <p className="mt-1 text-sm text-muted">
+          Escreva sua pergunta sobre o imóvel. O proprietário responde pela plataforma.
+        </p>
+        <textarea
+          rows={4}
+          disabled={exemplo}
+          autoFocus
+          value={composeText}
+          onChange={(e) => setComposeText(e.target.value)}
+          placeholder="Ex.: O condomínio tem academia? Aceita 2 pessoas?"
+          className="mt-3 w-full rounded-xl border border-sage-200 px-4 py-3 text-sm outline-none focus:border-sage"
+        />
+        <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+          <ShieldCheck className="h-3.5 w-3.5 text-sage" /> Não compartilhe telefone ou e-mail —
+          a conversa segue toda pela plataforma.
+        </p>
+        {leadErro && <p className="mt-2 text-sm text-red-600">{leadErro}</p>}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setComposeKind(null)} disabled={pending !== null}>
+            {exemplo ? "Entendi" : "Cancelar"}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={exemplo || pending !== null || composeText.trim().length < 3}
+            onClick={async () => {
+              const ok = await handleLead(composeKind, composeText);
+              if (ok) setComposeKind(null);
+            }}
+          >
+            {pending !== null ? "Enviando..." : "Enviar"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return { pending, sent, setSent, selfNote, leadErro, setLeadErro, candidatouSe, selecao, setSelecao, inicioDesejado, motivoEstadia, setMotivoEstadia, enviarMotivo, setEnviarMotivo, pessoas, solicitacaoAberta, setSolicitacaoAberta, avisoDataBusca, setAvisoDataBusca, handleLead, diasEscolhidos, abaixoDoMinimo, diasSelecao, estadiaSelecao, resumo, abrirSolicitacao, camposPeriodo, solicitacao, abrirPergunta, pergunta };
 }

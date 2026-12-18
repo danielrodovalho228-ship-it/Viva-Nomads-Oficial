@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PaginaLegal } from "@/components/legal/pagina-legal";
 import { ancoraDaSecao } from "@/lib/ajuda/indice-legal";
 import { TEXTO_EXCLUSAO_CONTA } from "@/lib/conta/apagar-conta";

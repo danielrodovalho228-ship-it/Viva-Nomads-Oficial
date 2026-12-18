@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, Circle } from "lucide-react";
 import { ROTULO_PAPEL, type ChecklistAtivacao } from "@/lib/onboarding/ativacao";
 import { cn } from "@/lib/utils";

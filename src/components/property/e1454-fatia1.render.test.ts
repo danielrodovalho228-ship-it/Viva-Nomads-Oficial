@@ -32,7 +32,8 @@ type C = (p: Record<string, unknown>) => JSX.Element | null;
 const r = (C: unknown, p: Record<string, unknown>) => renderToStaticMarkup(h(C as C, p));
 const ler = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const PAGINA = ler("../../app/(public)/imoveis/[id]/property-detail.tsx");
-const ROTA = ler("../../app/(public)/imoveis/[id]/page.tsx");
+// Asserção alterada (página nova do anúncio, fatia 3): a leitura dos dados saiu da page.tsx para lib/data/dados-do-anuncio.ts, a função partilhada pelas duas páginas; a trava lê as duas.
+const ROTA = (ler("../../app/(public)/imoveis/[id]/page.tsx") + ler("../../lib/data/dados-do-anuncio.ts"));
 const ube003 = SAMPLE_PROPERTIES.find((p) => p.id === "ube-003")!;
 const com = (o: Partial<Property>): Property => ({ ...ube003, ...o }) as Property;
 const texto = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ");

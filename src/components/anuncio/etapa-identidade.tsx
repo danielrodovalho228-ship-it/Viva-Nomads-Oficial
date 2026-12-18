@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
 import { comoEmBreve } from "@/lib/identidade/estado";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { TEXTO_VALIDADE_CAF } from "@/lib/caf/validade";

@@ -120,7 +120,8 @@ test("E133 + E602 — a tela usa as regras: foto sinalizada trava o Continuar; a
   assert.match(up, /conferirFotos\(/);
   assert.match(up, /if \(!podeSerPrincipal\(item\.conteudo\)\) return;/);
   assert.match(ler("components/video-uploader.tsx"), /conferirVideo\(file\)/);
-  assert.match(ler("app/(public)/imoveis/[id]/page.tsx"), /linkDeVideoAprovado\(property\.id, property\.videoUrl\)/);
+  // Asserção alterada (página nova do anúncio, fatia 3): a leitura dos dados saiu da page.tsx para lib/data/dados-do-anuncio.ts, a função partilhada pelas duas páginas; a trava lê as duas.
+  assert.match((ler("app/(public)/imoveis/[id]/page.tsx") + ler("lib/data/dados-do-anuncio.ts")), /linkDeVideoAprovado\(property\.id, property\.videoUrl\)/);
   assert.match(ler("lib/data/actions.ts"), /verificarLinkVideo\(linkVideo\)/);
 });
 

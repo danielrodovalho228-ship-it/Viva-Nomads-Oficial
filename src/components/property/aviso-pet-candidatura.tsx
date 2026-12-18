@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PawPrint } from "lucide-react";
 import { meusPets, type PetSalvo } from "@/lib/data/pets-ficha-actions";
 import { linhaCompatibilidadePets, linhaValorPetCandidatura, ROTULO_ESPECIE, type RegrasPets } from "@/lib/anuncio/pets-regras";

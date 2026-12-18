@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, CircleAlert, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { passoDoTopo, tituloPassoTopo, type PassoTopo } from "@/lib/cadastro-v2/moldura";

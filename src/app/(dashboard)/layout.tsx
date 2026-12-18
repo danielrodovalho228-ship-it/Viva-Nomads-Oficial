@@ -14,6 +14,7 @@ import { ROTAS_DA_ONDA } from "@/lib/auth/painel-sessao-servidor";
 import { SessaoServidorProvider } from "@/components/auth/sessao-servidor-contexto";
 import { papelInicialDoServidor } from "@/lib/papel/papel-inicial-servidor";
 import { PapelInicialProvider } from "@/components/papel/papel-inicial-contexto";
+import { PreCarregarComIntencao } from "@/components/ui/link";
 
 // Área logada: nunca no índice de busca (/dashboard/*, /admin, /qualificar…).
 export const metadata: Metadata = {
@@ -47,6 +48,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const papelInicial = await papelInicialLendo;
   const painel = (
     <PapelInicialProvider valor={papelInicial}>
+      {/* §39: no painel logado, os links só pré-carregam com intenção (rato, toque, foco), não ao aparecer no ecrã. */}
+      <PreCarregarComIntencao>
       <AuthGuard>
         <ModeInitializer initialMode={modoLido.modo} indisponivel={modoLido.indisponivel} />
         {/* PAPEL-B: a página de outra área troca e grava o papel ativo (selo e menu batem com a página). */}
@@ -55,6 +58,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <DashboardShell>{children}</DashboardShell>
         </ContadoresIniciais>
       </AuthGuard>
+      </PreCarregarComIntencao>
     </PapelInicialProvider>
   );
   if (!usuarioServidor) return painel;

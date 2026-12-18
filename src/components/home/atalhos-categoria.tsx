@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { BedDouble, CarFront, Laptop, MapPin, PawPrint, Wallet, type LucideIcon } from "lucide-react";
 import { ATALHOS_CATEGORIA } from "@/config/atalhos-home";
 import { atalhosComContagem } from "@/lib/busca/atalhos-contagem";

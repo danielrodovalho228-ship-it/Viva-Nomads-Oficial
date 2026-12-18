@@ -19,7 +19,7 @@ import { PetsRegrasCampos, formDeRegras, type RegrasPetsForm } from "@/component
 import { ChegadaEPedidoCampos, formDeChegada, payloadDaChegada, type ChegadaEPedidoForm } from "@/components/anuncio/chegada-e-pedido-campos";
 import { avisoTipoEntradaNoPainel, tipoEntradaValido } from "@/lib/anuncio/chegada-e-pedido";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { DateFieldBR } from "@/components/ui/date-field-br";
 import {
   Camera,

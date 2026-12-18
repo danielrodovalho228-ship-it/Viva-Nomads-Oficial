@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowRight, CircleHelp, Mail } from "lucide-react";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { CentralAjuda } from "@/components/ajuda/central-ajuda";

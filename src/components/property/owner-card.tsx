@@ -3,7 +3,7 @@
 import { grafiaDaCidade } from "@/lib/cidades";
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Building2, Check, Clock, Handshake, Languages, MapPin, MessageSquare, Star, UserRound, Wrench } from "lucide-react";
 import { rotuloTaxaManutencao } from "@/lib/conforto/exibicao";
 import type { Property } from "@/lib/types";

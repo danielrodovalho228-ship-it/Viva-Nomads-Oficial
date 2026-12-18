@@ -24,7 +24,7 @@ import { CONTATO_NUNCA_TROCADO, FRASE_ESCADA_TAXAS } from "@/config/textos-regul
 import { JsonLd } from "@/components/seo/json-ld";
 import { paginaInstitucional } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { TEXTO_ASSISTENTE_AJUDA } from "@/config/atendimento";
 
 export const metadata: Metadata = {

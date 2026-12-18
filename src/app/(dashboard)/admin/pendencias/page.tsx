@@ -1,7 +1,7 @@
 import { soLeituraNaTela } from "@/lib/qa/observador";
 import { alvosDaCentral, chaveDaLinha } from "@/lib/qa/alvos-central";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ClipboardList } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";

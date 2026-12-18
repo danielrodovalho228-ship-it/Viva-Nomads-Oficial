@@ -2,7 +2,7 @@
 
 import { plural } from "@/lib/plural";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { TrendingUp, Home, Download, Info, Scale } from "lucide-react";
 import { imprimirSimulacao } from "@/lib/print-simulacao";
 import { PageTitle } from "@/components/dashboard/primitives";

@@ -6526,6 +6526,13 @@
         "t318-papel-ativo-fonte-unica"
       ]
     },
+    "src/lib/data/papel-actions.ts#lerMoldura": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/papel-actions.ts#usarPapel": {
       "personas": [
         "inquilino",

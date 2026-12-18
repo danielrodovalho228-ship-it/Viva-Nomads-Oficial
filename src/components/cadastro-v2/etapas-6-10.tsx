@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState } from "react";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { SimuladorBolso } from "@/components/precos/simulador-bolso";

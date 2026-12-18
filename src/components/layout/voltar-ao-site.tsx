@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { DESTINO_PADRAO_VOLTAR_AO_SITE, destinoVoltarAoSite, lerUltimaPublica } from "@/lib/navegacao/ultima-publica";

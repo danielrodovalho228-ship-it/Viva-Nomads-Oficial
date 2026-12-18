@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import { Logo } from "@/components/ui/logo";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { carregarAcerto } from "@/lib/data/acerto-dados";
 import { AcertoSaida } from "@/components/estadia/acerto-saida";
 import { vistaDoAcerto } from "@/lib/estadia/acerto-de-saida";

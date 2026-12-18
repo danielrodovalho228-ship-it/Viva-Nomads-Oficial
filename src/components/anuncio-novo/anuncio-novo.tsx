@@ -5,6 +5,8 @@
   As regras decididas ganham ao mockup: A21 (TEXTO_ENDERECO_EXATO), A20 (CaixaDoTotal), caução (REGRA_CAUCAO), média só a
   partir de 5 (textoNotaPublica) e a frase das Vistorias de entrada e de saída.
   Fica atrás da sinalização ANUNCIO_NOVO_ATIVO (lib/anuncio/pagina-nova); a página de hoje continua a ser a servida.
+  Fatia 3: as outras secções, na ordem do mockup, pelas peças da página de hoje (há uma versão só); os dados vêm da
+  mesma função das duas páginas (lib/data/dados-do-anuncio, sem sessão).
 */
 import type { Property } from "@/lib/types";
 import { PropertyGallery } from "@/components/property-gallery";
@@ -15,11 +17,28 @@ import { FRASE_VISTORIAS, textoNotaPublica } from "@/lib/anuncio/pagina-nova";
 import { quartosTexto, banheirosTexto } from "@/lib/anuncio/plural";
 import { isExemplo } from "@/lib/demo-listing";
 import { EA } from "@/lib/anuncio/anuncio-novo-estilo";
-import { CalendarioDoAnuncio, ReservaDoAnuncio, TotalDaReserva } from "./reserva";
+import { DestaquesImovel } from "@/components/property/destaques-imovel";
+import { LocationNearby } from "@/components/property/location-nearby";
+import { GoogleProximities } from "@/components/property/google-proximities";
+import { CaminhoReserva } from "@/components/property/caminho-reserva";
+import { AmenitiesGrid } from "@/components/property/amenities-grid";
+import { WorkspaceSection } from "@/components/property/workspace-section";
+import { StayRules } from "@/components/property/stay-rules";
+import { BomSaber } from "@/components/property/bom-saber";
+import { NivelImovel } from "@/components/niveis/nivel-imovel";
+import { PadraoMinimoImovel } from "@/components/conforto/padrao-minimo-imovel";
+import { PrivacidadeAcesso } from "@/components/property/privacidade-acesso";
+import { Reviews } from "@/components/property/reviews";
+import { AvaliacoesExemplo } from "@/components/property/avaliacoes-exemplo";
+import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
+import { avaliacoesDoExemplo, FAIXA_ANUNCIO_EXEMPLO } from "@/config/exemplo-proprietarios";
+import type { DadosDoAnuncio } from "@/lib/data/dados-do-anuncio";
+import { BarraDoAnuncio, CalendarioDoAnuncio, ProprietarioDoAnuncio, ReservaDoAnuncio, TotalDaReserva } from "./reserva";
 import { CandidaturaDoAnuncio, EnderecoExatoDoAnuncio, FavoritoDoAnuncio } from "./pessoal";
 
-export function AnuncioNovo({ property, donoTeste, haReal }: { property: Property; donoTeste: boolean; haReal: boolean }) {
+export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: Property; donoTeste: boolean; haReal: boolean; dados: DadosDoAnuncio }) {
   const exemplo = isExemplo(property);
+  const avaliacoesExemplo = exemplo ? avaliacoesDoExemplo(property.id) : [];
   const nota = textoNotaPublica(property);
   const local = [property.neighborhood, property.city].filter(Boolean).join(", ");
   const fatos = [property.propertyType, quartosTexto(property.bedrooms), banheirosTexto(property.bathrooms), property.maxGuests != null ? `até ${property.maxGuests} ${property.maxGuests === 1 ? "pessoa" : "pessoas"}` : null].filter(Boolean);
@@ -31,6 +50,11 @@ export function AnuncioNovo({ property, donoTeste, haReal }: { property: Propert
   );
   return (
     <main className={EA.moldura} data-testid="anuncio-novo">
+      {exemplo && (
+        <p className={EA.nota} data-testid="anuncio-novo-exemplo">
+          {FAIXA_ANUNCIO_EXEMPLO}
+        </p>
+      )}
       <h1 className={EA.titulo}>{property.title}</h1>
       <p className={EA.meta} data-testid="anuncio-novo-meta">
         {nota && <span data-testid="anuncio-novo-nota">{nota} · </span>}
@@ -45,9 +69,13 @@ export function AnuncioNovo({ property, donoTeste, haReal }: { property: Propert
       <ReservaDoAnuncio property={property} donoTeste={donoTeste}>
       <div className={EA.colunas}>
         <div>
-          <section className={EA.cartao}>
+          <section className={EA.cartao} id="sobre">
             <h2 className={EA.secao}>Sobre o imóvel</h2>
             <p className={EA.texto}>{property.description}</p>
+          </section>
+
+          <section className={EA.cartao} id="destaques">
+            <DestaquesImovel property={property} />
           </section>
 
           <section className={EA.cartao} id="localizacao">
@@ -57,13 +85,51 @@ export function AnuncioNovo({ property, donoTeste, haReal }: { property: Propert
             <EnderecoExatoDoAnuncio propertyId={property.id} />
           </section>
 
+          <section className={EA.cartao} id="perto">
+            <LocationNearby property={property} />
+            <GoogleProximities property={property} />
+          </section>
+
+          <section className={EA.cartao} id="caminho">
+            <CaminhoReserva />
+          </section>
+
           <section className={EA.cartao} id="disponibilidade">
             <CalendarioDoAnuncio haReal={haReal} />
           </section>
 
+          <section className={EA.cartao} id="incluso">
+            <AmenitiesGrid property={property} />
+          </section>
+
+          <section className={EA.cartao} id="trabalho">
+            <WorkspaceSection property={property} />
+          </section>
+
           <section className={EA.cartao} id="regras">
-            <h2 className={EA.secao}>Regras da estadia</h2>
+            <StayRules property={property} />
             <p className={EA.textoSeguinte}>{FRASE_VISTORIAS}</p>
+          </section>
+
+          <section className={EA.cartao} id="bom-saber">
+            <BomSaber property={property} />
+          </section>
+
+          <section className={EA.cartao} id="nivel">
+            <NivelImovel dados={dados.exibicao59?.nivel} comodidades={property.amenities} />
+            <PadraoMinimoImovel confirmado={!!dados.exibicao59?.confortoConfirmado} />
+          </section>
+
+          <section className={EA.cartao} id="privacidade">
+            <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} />
+          </section>
+
+          <section className={EA.cartao} id="avaliacoes">
+            {avaliacoesExemplo.length > 0 ? <AvaliacoesExemplo avaliacoes={avaliacoesExemplo} /> : <Reviews property={property} notaPublica={textoNotaPublica(property)} />}
+          </section>
+
+          <section className={EA.cartao} id="proprietario">
+            <ProprietarioDoAnuncio proprietario={dados.proprietario} documentoImovel={dados.documentoImovel} taxaManutencao={dados.exibicao59?.taxaManutencao ?? null} />
           </section>
         </div>
 
@@ -77,6 +143,11 @@ export function AnuncioNovo({ property, donoTeste, haReal }: { property: Propert
           </div>
         </aside>
       </div>
+
+      <section id="outros">
+        <ImoveisParecidos imoveis={dados.similar} titulo={dados.tituloOutros} />
+      </section>
+      <BarraDoAnuncio haReal={haReal} />
       </ReservaDoAnuncio>
     </main>
   );

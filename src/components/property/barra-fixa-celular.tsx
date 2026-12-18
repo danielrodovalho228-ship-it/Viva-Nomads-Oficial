@@ -1,12 +1,13 @@
 "use client";
 
 import { Check } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ButtonLink, buttonClasses, marcaCta } from "@/components/ui/button";
 import { FRASE_CTA_IMOVEL, ROTULO_CTA_IMOVEL } from "@/lib/imovel-cta";
 import type { BarraFixaImovel } from "@/lib/barra-fixa-imovel";
+import { FAIXA_ANUNCIO_EXEMPLO } from "@/config/exemplo-proprietarios";
 
 /**
  * Rodapé fixo do celular (< lg) da página do imóvel (Prompt 41, item 1): "R$ X/mês · R$ Y em N meses" (N = 1 → só
@@ -38,7 +39,8 @@ export function BarraFixaCelular({
   /** E1294: há imóvel real publicado? Sem nenhum, o exemplo fica só com o preço e a nota (sem "Ver imóveis reais"). */
   haReal: boolean;
   onSolicitar: () => void;
-  onAgendarVisita: () => void;
+  /** Página nova do anúncio (fatia 3): sem a função, a barra fica só com o preço e o "Pedir para morar", como no mockup. */
+  onAgendarVisita?: () => void;
 }) {
   const router = useRouter();
   useEffect(() => {
@@ -75,7 +77,7 @@ export function BarraFixaCelular({
       <div className="mx-auto max-w-xl">
         {barra.demonstracao && (
           <p data-testid="barra-demo" className="text-xs leading-snug text-muted">
-            Anúncio de exemplo: aqui não dá para pedir, escrever nem agendar. Veja como funciona e escolha um imóvel real.
+            {FAIXA_ANUNCIO_EXEMPLO}
           </p>
         )}
         <div className="flex items-center justify-between gap-2">
@@ -139,9 +141,11 @@ export function BarraFixaCelular({
               {bloqueio ? bloqueio : <>{pending ? "Enviando..." : ROTULO_CTA_IMOVEL}</>}
             </button>
           )}
-          <button type="button" onClick={onAgendarVisita} data-testid="barra-agendar-visita" className={buttonClasses({ variant: "tertiary", size: "sm" })}>
-            Agendar visita
-          </button>
+          {onAgendarVisita && (
+            <button type="button" onClick={onAgendarVisita} data-testid="barra-agendar-visita" className={buttonClasses({ variant: "tertiary", size: "sm" })}>
+              Agendar visita
+            </button>
+          )}
         </div>
         )}
         {/* IMÓVEL-CTA (adendo de 24/10): a frase de tranquilidade, em texto pequeno, sob o botão. */}
