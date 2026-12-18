@@ -182,16 +182,18 @@ test("a dívida registada só tem casos que estouram de facto e com chave bem fo
   }
 });
 
-test("§40 (18/12): o /dashboard entra como dívida do JS com catraca, teto de 605 KB", () => {
-  assert.deepEqual(DIVIDA_JS, { "/dashboard": 605 });
-  assert.ok(DIVIDA_JS["/dashboard"] > JS_KB_POR_ROTA["/dashboard"], "a dívida fica acima do orçamento (senão não é dívida)");
+test("§40 (18/12): o JS tem dívida com catraca; o /dashboard (teto 605 KB) já saiu, curado pela main (#4865)", () => {
+  // Asserção alterada (§40, 18/12): o /dashboard entrou com teto de 605 KB e o lab mediu 475 KB, por isso saiu.
+  assert.deepEqual(DIVIDA_JS, {});
+  const divida = { "/dashboard": 605 };
   // Dentro do teto: passa.
-  assert.deepEqual(estourosDeJs({ "/dashboard": 605 }, JS_KB_POR_ROTA, DIVIDA_JS), []);
+  assert.deepEqual(estourosDeJs({ "/dashboard": 605 }, JS_KB_POR_ROTA, divida), []);
   // Acima do teto: reprova, a dizer o teto.
-  assert.deepEqual(estourosDeJs({ "/dashboard": 606 }, JS_KB_POR_ROTA, DIVIDA_JS), ["/dashboard: 606 KB > 605 KB (teto da dívida)"]);
-  // Já cabe no orçamento: a catraca manda tirar a rota da dívida.
-  assert.deepEqual(estourosDeJs({ "/dashboard": 540 }, JS_KB_POR_ROTA, DIVIDA_JS), ["/dashboard: 540 KB já cabe no orçamento (540 KB): sai da dívida"]);
-  // Rotas fora da dívida seguem o orçamento como antes.
+  assert.deepEqual(estourosDeJs({ "/dashboard": 606 }, JS_KB_POR_ROTA, divida), ["/dashboard: 606 KB > 605 KB (teto da dívida)"]);
+  // Já cabe no orçamento: a catraca manda tirar a rota da dívida (foi o que aconteceu: 475 KB).
+  assert.deepEqual(estourosDeJs({ "/dashboard": 475 }, JS_KB_POR_ROTA, divida), ["/dashboard: 475 KB já cabe no orçamento (540 KB): sai da dívida"]);
+  // Sem dívida, o /dashboard volta ao orçamento de 540 KB.
+  assert.deepEqual(estourosDeJs({ "/dashboard": 541 }, JS_KB_POR_ROTA, DIVIDA_JS), ["/dashboard: 541 KB > 540 KB"]);
   assert.deepEqual(estourosDeJs({ "/": 501 }, JS_KB_POR_ROTA, DIVIDA_JS), ["/: 501 KB > 500 KB"]);
 });
 

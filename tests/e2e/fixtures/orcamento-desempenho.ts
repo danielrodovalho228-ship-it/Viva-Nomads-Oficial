@@ -95,12 +95,11 @@ export function estourosDeFotos(fotos: readonly FotoMedida[]): string[] {
  * Dívida do JS (decisão do coordenador de 18/12, §40): rotas que a main já passa do orçamento, com o teto medido. A
  * catraca só aperta, como a das fotos: acima do teto reprova; abaixo do teto e ainda acima do orçamento, passa; quando
  * já cabe no orçamento, a rota tem de sair daqui (a dívida curada não volta a abrir folga).
- *   /dashboard: a main sozinha dá 595 KB com o portão do #4850 (o Início pré-carrega o JS de /imoveis/[id]); 605 KB
- *   com a medição combinada. A cura é da Code 2 continuação.
+ * O /dashboard entrou com teto de 605 KB (a main sozinha dava 595 KB com o portão do #4850, porque o Início
+ * pré-carregava o JS de /imoveis/[id]). O Link da casa da main (#4865, pré-carrega só com intenção) curou-o: 475 KB no
+ * lab-critico do #4850 (job do run 50258430016), e a catraca tirou-o da lista. A dívida do JS fica vazia.
  */
-export const DIVIDA_JS: Record<string, number> = {
-  "/dashboard": 605,
-};
+export const DIVIDA_JS: Record<string, number> = {};
 
 export function estourosDeJs(
   medidoKb: Readonly<Record<string, number>>,
