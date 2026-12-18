@@ -2916,6 +2916,14 @@
         "t2371-f1-vistoria-guiada-fidelidade"
       ]
     },
+    "/laboratorio/prototipos/anuncio/[largura]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t9612-anuncio-novo-fidelidade"
+      ]
+    },
     "/laboratorio/prototipos/checkin/[tela]": {
       "personas": [
         "publico"
