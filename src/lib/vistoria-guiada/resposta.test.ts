@@ -23,6 +23,7 @@ const base = (): LeituraDaBase => ({
   imovel: { titulo: "Casa 3 quartos para famílias em transição", area: "Tibery", cidade: "Uberlândia" },
   morador: { nome: "Marina Costa" },
   proprietario: { nome: "Paulo Mendes" },
+  pessoas: { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes" } },
   comodos: E.comodos.map((c) => ({
     id: c.id,
     nome: c.nome,
@@ -69,6 +70,48 @@ test("na saída, a captura é do proprietário", () => {
   const r = montarResposta(b, assinadas(b));
   assert.match(r.proprietario.papel, /faz a captura/);
   assert.match(r.moradora.papel, /confere/);
+});
+
+// ── f2-servidor.4 (§57: o coordenador confere estes dois pontos e a nota C) ──
+
+test(".4 pessoas: o nome de quem captura e de quem confere, pela fonte única (nomeCompleto); e-mail no lugar do nome sai null", () => {
+  const b = { ...base(), pessoas: { captura: { nome: "  Marina   Costa " }, conferencia: { nome: "paulo@exemplo.com" } } };
+  const r = montarResposta(b, assinadas(b));
+  assert.deepEqual(r.pessoas, { captura: { nome: "Marina Costa" }, conferencia: { nome: null } });
+  // Os nomes de moradora e proprietário passam pela mesma fonte: nunca um e-mail no lugar do nome.
+  const c = { ...base(), morador: { nome: "marina@exemplo.com" }, proprietario: { nome: " Paulo  Mendes " } };
+  const rc = montarResposta(c, assinadas(c));
+  assert.equal(rc.moradora.nome, "");
+  assert.equal(rc.proprietario.nome, "Paulo Mendes");
+});
+
+test(".4 pessoas e papéis trocam na saída: a captura é do proprietário, a conferência da moradora (nota C)", () => {
+  // Na saída, a base dá as contas trocadas (criar: captura = dono); pessoas segue as contas, os textos seguem o momento.
+  const b = { ...base(), momento: "saida" as const, pessoas: { captura: { nome: "Paulo Mendes" }, conferencia: { nome: "Marina Costa" } } };
+  const r = montarResposta(b, assinadas(b));
+  assert.deepEqual(r.pessoas, { captura: { nome: "Paulo Mendes" }, conferencia: { nome: "Marina Costa" } });
+  assert.equal(r.proprietario.papel, "Proprietário · faz a captura, cômodo por cômodo");
+  assert.equal(r.moradora.papel, "Moradora · confere e aceita ou contesta cada item");
+  const e = montarResposta(base(), assinadas(base()));
+  assert.equal(e.moradora.papel, "Moradora · faz a captura, cômodo por cômodo");
+  assert.equal(e.proprietario.papel, "Proprietário · confere e aceita ou contesta cada item");
+});
+
+test(".4 contestadoEm: a hora da contestação só num item contestado; nos outros, null", () => {
+  const em = "2026-12-12T14:03:00.000Z";
+  const b = {
+    ...base(),
+    conferencia: {
+      portao: { estado: "contestado" as const, nota: "Não fecha", fotoMidiaId: null, contestadoEm: em },
+      campainha: { estado: "aceito" as const, nota: null, fotoMidiaId: null, contestadoEm: em },
+      torneira: { estado: "aberto" as const, nota: null, fotoMidiaId: null, contestadoEm: null },
+    },
+  };
+  const r = montarResposta(b, assinadas(b));
+  assert.equal(r.conferencia.portao.contestadoEm, em);
+  assert.equal(r.conferencia.campainha.contestadoEm, null);
+  assert.equal(r.conferencia.torneira.contestadoEm, null);
+  assert.deepEqual(r.conferencia.portao, { estado: "contestado", nota: "Não fecha", fotoMidiaId: null, contestadoEm: em });
 });
 
 test("capturado, resumo e vagas seguem as mídias e as marcas", () => {

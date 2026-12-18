@@ -158,3 +158,28 @@ test("f2-servidor.3: a sugestão guarda a foto lida, e a leitura só a devolve s
   assert.match(sql, /midia_id uuid references public\.vistoria_guiada_midias\(id\) on delete set null/);
   assert.match(sql, /'midiaId', \(select x\.id from public\.vistoria_guiada_midias x\s+where x\.id = s\.midia_id and x\.vistoria_id = v\.id and x\.confirmada_em is not null and x\.substituida_em is null\)/);
 });
+
+// ── f2-servidor.4 (§57): o coordenador confere dentroDoRaio (regra 2) e as pessoas/papéis entre entrada e saída ──
+
+test(".4 regra 2: a localização guarda só o resultado (dentro/fora), a precisão e as horas; nunca coordenadas", () => {
+  const sql = semComentarios(ler(MIG));
+  const t = /create table if not exists public\.vistoria_guiada_localizacoes \(([\s\S]*?)\n\);/.exec(sql);
+  assert.ok(t, "tabela das localizações");
+  const colunas = t[1].split("\n").map((l) => l.trim().split(/\s+/)[0]).filter(Boolean);
+  assert.deepEqual(colunas, ["id", "vistoria_id", "conta", "dentro_do_raio", "precisao_m", "medida_em", "recebida_em"]);
+  assert.match(sql, /create or replace function public\.vistoria_guiada_localizacao\(p_vistoria uuid, p_dentro boolean, p_precisao integer, p_medida timestamptz\)/);
+});
+
+test(".4 pessoas: a leitura dá o nome das CONTAS da captura e da conferência; a criação troca-as entre entrada e saída", () => {
+  const sql = semComentarios(ler(MIG));
+  assert.match(sql, /'pessoas', jsonb_build_object\(\s*'captura', jsonb_build_object\('nome', \(select pr\.full_name from public\.profiles pr where pr\.id = v\.conta_captura\)\),\s*'conferencia', jsonb_build_object\('nome', \(select pr\.full_name from public\.profiles pr where pr\.id = v\.conta_conferencia\)\)\)/);
+  assert.match(sql, /case when p_momento = 'entrada' then c\.tenant_id else v_dono end,\s*case when p_momento = 'entrada' then v_dono else c\.tenant_id end,/);
+});
+
+test(".4 contestadoEm: a hora do servidor quando o item passa a contestado; fica enquanto contestado; sai noutro estado", () => {
+  const sql = semComentarios(ler(MIG));
+  assert.match(sql, /\n  contestado_em timestamptz,\n/);
+  assert.match(sql, /constraint vistoria_guiada_conferencias_contestado_chk check \(\(estado = 'contestado'\) = \(contestado_em is not null\)\)/);
+  assert.match(sql, /contestado_em = case when excluded\.estado <> 'contestado' then null\s*when vistoria_guiada_conferencias\.estado = 'contestado' then vistoria_guiada_conferencias\.contestado_em\s*else now\(\) end/);
+  assert.match(sql, /jsonb_build_object\('estado', f\.estado, 'nota', f\.nota, 'fotoMidiaId', f\.foto_midia_id, 'contestadoEm', f\.contestado_em\)/);
+});

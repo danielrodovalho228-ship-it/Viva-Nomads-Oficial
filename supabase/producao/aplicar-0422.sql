@@ -147,9 +147,11 @@ create table if not exists public.vistoria_guiada_conferencias (
   foto_midia_id uuid references public.vistoria_guiada_midias(id) on delete set null,
   por uuid references auth.users(id) on delete restrict,
   tocado_em timestamptz,
+  contestado_em timestamptz,
   atualizado_em timestamptz not null default now(),
   primary key (vistoria_id, item_id),
   constraint vistoria_guiada_conferencias_nota_chk check (estado <> 'contestado' or nota is not null),
+  constraint vistoria_guiada_conferencias_contestado_chk check ((estado = 'contestado') = (contestado_em is not null)),
   foreign key (vistoria_id, item_id) references public.vistoria_guiada_itens(vistoria_id, id) on delete cascade
 );
 
@@ -420,6 +422,9 @@ begin
     'morador', (select jsonb_build_object('nome', pr.full_name) from public.contratos c left join public.profiles pr on pr.id = c.tenant_id where c.id = v.contrato_id),
     'proprietario', (select jsonb_build_object('nome', pr.full_name) from public.contratos c join public.properties p on p.id = c.property_id
                        left join public.profiles pr on pr.id = p.owner_id where c.id = v.contrato_id),
+    'pessoas', jsonb_build_object(
+      'captura', jsonb_build_object('nome', (select pr.full_name from public.profiles pr where pr.id = v.conta_captura)),
+      'conferencia', jsonb_build_object('nome', (select pr.full_name from public.profiles pr where pr.id = v.conta_conferencia))),
     'comodos', coalesce((select jsonb_agg(jsonb_build_object(
         'id', c.id, 'nome', c.nome, 'minutos', c.minutos, 'em', c.em, 'fotoRef', c.foto_ref, 'vagas', to_jsonb(c.vagas),
         'itens', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'nome', i.nome, 'modo', i.modo, 'como', i.como,
@@ -441,7 +446,7 @@ begin
                      where x.id = s.midia_id and x.vistoria_id = v.id and x.confirmada_em is not null and x.substituida_em is null)
       ) order by s.criada_em)
         from public.vistoria_guiada_sugestoes s where s.vistoria_id = v.id and s.status <> 'descartado'), '[]'::jsonb),
-    'conferencia', coalesce((select jsonb_object_agg(f.item_id, jsonb_build_object('estado', f.estado, 'nota', f.nota, 'fotoMidiaId', f.foto_midia_id))
+    'conferencia', coalesce((select jsonb_object_agg(f.item_id, jsonb_build_object('estado', f.estado, 'nota', f.nota, 'fotoMidiaId', f.foto_midia_id, 'contestadoEm', f.contestado_em))
         from public.vistoria_guiada_conferencias f where f.vistoria_id = v.id), '{}'::jsonb),
     'divergencias', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'itemId', d.item_id, 'etapa', d.etapa, 'tipo', d.tipo,
         'pedido', d.pedido, 'paraMim', d.pedido_para = auth.uid() and d.pedido is not null and d.etapa <> 'resolvida',
@@ -732,11 +737,15 @@ begin
        and x.autor = auth.uid() and x.finalidade = 'contestacao' and x.confirmada_em is not null and x.substituida_em is null) then
     perform public.vistoria_guiada_erro('nao_encontrada');
   end if;
-  insert into public.vistoria_guiada_conferencias (vistoria_id, item_id, estado, nota, foto_midia_id, por, tocado_em, atualizado_em)
+  insert into public.vistoria_guiada_conferencias (vistoria_id, item_id, estado, nota, foto_midia_id, por, tocado_em, contestado_em, atualizado_em)
     values (v.id, p_item, p_estado, case when p_estado = 'contestado' then p_nota end, case when p_estado = 'contestado' then p_foto end,
-            auth.uid(), p_tocado, now())
+            auth.uid(), p_tocado, case when p_estado = 'contestado' then now() end, now())
   on conflict (vistoria_id, item_id) do update set estado = excluded.estado, nota = excluded.nota, foto_midia_id = excluded.foto_midia_id,
-    por = excluded.por, tocado_em = excluded.tocado_em, atualizado_em = now();
+    por = excluded.por, tocado_em = excluded.tocado_em,
+    contestado_em = case when excluded.estado <> 'contestado' then null
+                         when vistoria_guiada_conferencias.estado = 'contestado' then vistoria_guiada_conferencias.contestado_em
+                         else now() end,
+    atualizado_em = now();
   v_versao := public.vistoria_guiada_tocar(v.id);
   return (select jsonb_build_object('itemId', f.item_id, 'estado', f.estado, 'nota', f.nota, 'fotoMidiaId', f.foto_midia_id, 'versaoDoEstado', v_versao)
             from public.vistoria_guiada_conferencias f where f.vistoria_id = v.id and f.item_id = p_item);

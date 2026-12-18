@@ -5,7 +5,9 @@
  */
 import { numeroPublicoContrato } from "../contrato-ref.ts";
 import {
+  contestadoEmDoItem,
   fotoDaSugestao,
+  pessoaNaResposta,
   ORIGEM_DA_MIDIA,
   type Achado,
   type ComodoNaResposta,
@@ -51,6 +53,8 @@ export interface LeituraDaBase {
   imovel: { titulo: string | null; area: string | null; cidade: string | null };
   morador: { nome: string | null };
   proprietario: { nome: string | null };
+  /** f2-servidor.4: o nome cru (profiles.full_name) das CONTAS da captura e da conferência desta vistoria. */
+  pessoas: { captura: { nome: string | null }; conferencia: { nome: string | null } };
   comodos: {
     id: string;
     nome: string;
@@ -63,7 +67,7 @@ export interface LeituraDaBase {
   marcas: Record<string, { modo: Modo; estado: Achado; nota: string | null }>;
   midias: MidiaDaBase[];
   sugestoes: (Omit<SugestaoNaResposta, "midiaId"> & { midiaId: string | null })[];
-  conferencia: RespostaDaVistoria["conferencia"];
+  conferencia: Record<string, { estado: "aceito" | "contestado" | "aberto"; nota: string | null; fotoMidiaId: string | null; contestadoEm: string | null }>;
   divergencias: DivergenciaNaResposta[];
   registro: RegistroNaResposta | null;
   dentroDoRaio: boolean;
@@ -177,8 +181,11 @@ export function montarResposta(b: LeituraDaBase, assinadas: Assinadas): Resposta
       entrada: diaMes(b.contrato.inicio),
       estadia: duracaoDaEstadia(b.contrato.inicio, b.contrato.fim),
     },
-    moradora: { nome: b.morador.nome ?? "", papel: `Moradora · ${capturaEhMorador ? PAPEL_CAPTURA : PAPEL_CONFERENCIA}` },
-    proprietario: { nome: b.proprietario.nome ?? "", papel: `Proprietário · ${capturaEhMorador ? PAPEL_CONFERENCIA : PAPEL_CAPTURA}` },
+    // f2-servidor.4: todos os nomes pela fonte única do aceite (nomeCompleto); nunca um e-mail no lugar do nome.
+    moradora: { nome: pessoaNaResposta(b.morador.nome).nome ?? "", papel: `Moradora · ${capturaEhMorador ? PAPEL_CAPTURA : PAPEL_CONFERENCIA}` },
+    proprietario: { nome: pessoaNaResposta(b.proprietario.nome).nome ?? "", papel: `Proprietário · ${capturaEhMorador ? PAPEL_CONFERENCIA : PAPEL_CAPTURA}` },
+    // f2-servidor.4 (F): pessoas segue as contas (na saída, a captura é do dono); os textos dos papéis seguem o momento.
+    pessoas: { captura: pessoaNaResposta(b.pessoas.captura.nome), conferencia: pessoaNaResposta(b.pessoas.conferencia.nome) },
     minutosPrevistos: b.minutosPrevistos,
     dentroDoRaio: b.dentroDoRaio,
     primeiroComodo: b.primeiroComodo,
@@ -195,7 +202,10 @@ export function montarResposta(b: LeituraDaBase, assinadas: Assinadas): Resposta
       id: s.id, comodoId: s.comodoId, itemId: s.itemId, item: s.item, leitura: s.leitura, status: s.status, correcao: s.correcao,
       midiaId: fotoDaSugestao(s, b.midias),
     })),
-    conferencia: b.conferencia,
+    // f2-servidor.4 (K): a hora da contestação só num item contestado.
+    conferencia: Object.fromEntries(
+      Object.entries(b.conferencia).map(([item, c]) => [item, { estado: c.estado, nota: c.nota, fotoMidiaId: c.fotoMidiaId, contestadoEm: contestadoEmDoItem(c) }]),
+    ),
     divergencias: b.divergencias.map((d) => ({
       id: d.id, itemId: d.itemId, etapa: d.etapa, tipo: d.tipo, pedido: d.pedido, paraMim: d.paraMim, estadoFinal: d.estadoFinal,
     })),
