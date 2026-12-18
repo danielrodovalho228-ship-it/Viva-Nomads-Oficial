@@ -18,6 +18,7 @@ export const CHAVES_AMBIENTE: readonly ChaveAmbiente[] = [
   { nome: "PLANO_FUNDADOR", rotulo: "Plano Fundador em /precos", variavel: "NEXT_PUBLIC_PLANO_FUNDADOR" },
   { nome: "KYC_PORTAO_RIGIDO", rotulo: "Verificação obrigatória no Fechamento", variavel: "NEXT_PUBLIC_KYC_PORTAO_RIGIDO" },
   { nome: "IDENTIDADE_FORNECEDOR_CONTRATADO", rotulo: "Linha da identidade em Conta › Documentos (só com fornecedor de verificação contratado)", variavel: "NEXT_PUBLIC_IDENTIDADE_FORNECEDOR_CONTRATADO" },
+  { nome: "PEDIDOS_LISTA_NOVA", rotulo: "Lista nova dos Pedidos do morador (§30, mockup e1422 de 17/12; só depois de o Daniel a ver na prévia)", variavel: "NEXT_PUBLIC_PEDIDOS_LISTA_NOVA" },
   { nome: "GERACAO_IA_ATIVA", rotulo: "Título e descrição do anúncio por IA", variavel: "NEXT_PUBLIC_GERACAO_IA" },
   { nome: "LOGIN_GOOGLE_ATIVO", rotulo: "Entrar com Google", variavel: "NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO" },
   { nome: "LOGIN_APPLE_ATIVO", rotulo: "Continuar com a Apple", variavel: "NEXT_PUBLIC_LOGIN_APPLE_ATIVO" },
