@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  semZonas,
   LIMIAR_DO_FUNDO,
   ehCorDoFundo,
   arranjoExigido,
@@ -146,4 +147,49 @@ test("cerca 1: a cor do fundo é estrita: o branco de um cartão não passa pelo
   assert.ok(ehCorDoFundo(242, 245, 247, [244, 247, 248]));
   assert.ok(!ehCorDoFundo(255, 255, 255, [244, 247, 248]));
   assert.equal(LIMIAR_DO_FUNDO, 6);
+});
+
+test("cerca 2 com as zonas: na estrutura, os textos tapados saem e o espaço através de uma zona não se compara", () => {
+  const it = (texto: string, y: number, altura = 20, espacoAntes = 0) => ({ texto, tamanho: 14, peso: 400, espacoAntes, caixa: { x: 0, y, largura: 100, altura } });
+  // título, três linhas de dados (tapadas), o total.
+  const ref = [it("título", 0), it("aluguel", 30, 20, 10), it("condomínio", 60, 20, 10), it("contas", 90, 20, 10), it("total", 120, 20, 10)];
+  const zonasRef = [{ x: 0, y: 28, largura: 100, altura: 84 }];
+  // na página há uma linha de dados só (tapada), e o total vem mais cedo.
+  const pag = [it("título", 0), it("valor mensal", 30, 20, 10), it("total", 60, 20, 10)];
+  const zonasPag = [{ x: 0, y: 28, largura: 100, altura: 24 }];
+  const r = semZonas(ref, zonasRef);
+  const p = semZonas(pag, zonasPag);
+  assert.deepEqual(r.map((x) => x.texto), ["título", "total"]);
+  assert.deepEqual(p.map((x) => x.texto), ["título", "total"]);
+  assert.equal(r[1].espacoAntes, null, "o espaço através da zona tapada não se compara");
+  assert.ok(medirEstrutura(r, p).ok);
+  // Sem zona entre eles, o espaço compara-se como antes.
+  const r2 = semZonas([it("a", 0), it("b", 30, 20, 10)], []);
+  assert.equal(r2[1].espacoAntes, 10);
+  assert.match(medirEstrutura(r2, semZonas([it("a", 0), it("b", 40, 20, 20)], [])).problemas.join("\n"), /espaço antes 20 px.*10 px/);
+  // Um texto que só toca a zona pela borda não sai: conta o centro.
+  assert.equal(semZonas([it("a", 0), it("b", 30)], [{ x: 0, y: 45, largura: 100, altura: 50 }]).length, 2);
+});
+
+test("cerca 2 com as zonas: o espaço não se compara quando só UM dos lados o tem nulo (zona só de um lado)", () => {
+  const it = (texto: string, espacoAntes: number | null) => ({ texto, tamanho: 14, peso: 400, espacoAntes });
+  // Só a referência tem uma zona antes do texto (espaço nulo); a página tem um número longe dos ±4 px.
+  assert.deepEqual(medirEstrutura([it("a", 0), it("b", null)], [it("a", 0), it("b", 90)]), { ok: true, problemas: [] }, "nulo só na referência");
+  // Só a página tem a zona antes do texto; a referência tem o número.
+  assert.deepEqual(medirEstrutura([it("a", 0), it("b", 90)], [it("a", 0), it("b", null)]), { ok: true, problemas: [] }, "nulo só na página");
+  // Pelo caminho real: a zona só na página tira um texto e anula o espaço do seguinte; a referência não tem zona.
+  const comCaixa = (texto: string, y: number, espacoAntes: number) => ({ texto, tamanho: 14, peso: 400, espacoAntes, caixa: { x: 0, y, largura: 100, altura: 20 } });
+  const ref = semZonas([comCaixa("título", 0, 0), comCaixa("total", 30, 10)], []);
+  const pag = semZonas([comCaixa("título", 0, 0), comCaixa("contas à parte", 30, 10), comCaixa("total", 80, 30)], [{ x: 0, y: 28, largura: 100, altura: 24 }]);
+  assert.deepEqual([ref[1].espacoAntes, pag[1].espacoAntes], [10, null]);
+  assert.ok(medirEstrutura(ref, pag).ok, "zona só na página");
+  assert.ok(medirEstrutura(pag, ref).ok, "zona só na referência");
+});
+
+test("cerca 2: só o peso da letra diferente (o mesmo tamanho) é problema da estrutura", () => {
+  const ref = [{ texto: "R$ 4.100", tamanho: 14, peso: 700, espacoAntes: 0 }];
+  const r = medirEstrutura(ref, [{ ...ref[0], peso: 400 }]);
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.problemas, ["#0 «R$ 4.100»: tamanho/peso 14/400 na página, 14/700 no mockup (ordem dos textos)"]);
+  assert.equal(medirEstrutura(ref, [{ ...ref[0], peso: 800 }]).ok, false, "mais pesado também falha");
 });

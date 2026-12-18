@@ -291,13 +291,15 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
   if ("erro" in ctx) return null;
   const { admin, c, papel, userId } = ctx;
   const blocos = blocosOrdenados(c).filter((b) => b.status !== "nao_aceito");
-  const periodo = await periodoComPrazos(admin, c, papel);
   const pagamentos = c.pagamentos_bloco ?? [];
   const primeiro = primeiroPagamentoConfirmado(pagamentos);
   const ambos = assinadoPelasDuas(c);
   const ownerId = c.properties?.owner_id ?? "";
 
-  const [foto, lConf, lOcup, lNota, lAdit, lEnc, lDocs, instr, lPerfil] = await Promise.all([
+  // §29, fatia 3: depois do contrato, um degrau só. A janela das conferências e a foto do morador correm no mesmo lote
+  // das leituras da tela (antes eram dois degraus à parte, cada um uma ida e volta ao banco).
+  const [periodo, foto, lConf, lOcup, lNota, lAdit, lEnc, lDocs, instr, lPerfil, caminhoFotoMorador] = await Promise.all([
+    periodoComPrazos(admin, c, papel),
     fotoDoImovel(admin, c.property_id),
     admin.from("conferencias").select("id, conferencia_respostas(parte, decisao, motivo)").eq("contrato_id", c.id).eq("tipo", "entrada").maybeSingle(),
     admin.from("contrato_ocupantes").select("id, nome, documento, parentesco_ou_relacao").eq("contrato_id", c.id).order("criado_em"),
@@ -311,6 +313,8 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
     admin.from("documentos_fiscais").select("id", { count: "exact", head: true }).eq("contrato_id", c.id).is("anulado_em", null),
     lerInstrucoes(admin, c),
     admin.from("profiles").select("full_name").eq("id", c.tenant_id).maybeSingle(),
+    // Achado 98: a foto que falha não derruba a tela (fica sem foto).
+    getAvatarPath(c.tenant_id).catch(() => null),
   ]);
   // Achado 44: uma leitura secundária que falha não pode sumir com o aditivo à espera de assinatura, o pedido de
   // encerramento ou os ocupantes, nem dizer "Nenhum recibo emitido" — lança e a tela mostra "Tentar de novo".
@@ -355,7 +359,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
   const liberadas = papel === "proprietario" || instrucoesLiberadas({ inicio: periodo.inicio, assinadoPelasDuas: ambos, primeiroPagamento: primeiro }, agora);
   // E427: na estadia (depois do aceite), o nome completo do morador — o mesmo das outras telas.
   const nomeMorador = nomeCompleto((perfil as { full_name?: string | null } | null)?.full_name ?? null) ?? "Morador";
-  const fotoMorador = await signAvatarPath(await getAvatarPath(c.tenant_id).catch(() => null), c.tenant_id);
+  const fotoMorador = await signAvatarPath(caminhoFotoMorador, c.tenant_id);
 
   type LinhaAditivo = {
     id: string;

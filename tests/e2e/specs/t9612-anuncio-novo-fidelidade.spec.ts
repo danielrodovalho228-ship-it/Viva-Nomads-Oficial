@@ -12,6 +12,7 @@ import {
   fracaoTapada,
   medirArranjo,
   medirEstrutura,
+  semZonas,
   modoDoBloco,
   type Bloco,
   type Caixa,
@@ -65,13 +66,16 @@ function ehFundo(img: Imagem, fundo: readonly [number, number, number]) {
   };
 }
 
-/** As zonas data-fidelidade="tapar" da página, com o bloco a que pertencem. */
-async function zonasDaPagina(page: Page): Promise<Zona[]> {
+/**
+ * As zonas data-fidelidade="tapar" da página, com o bloco a que pertencem. oBlocoTodo: a zona é o próprio bloco (a
+ * galeria: as fotos são dados); tapa os píxeis, mas os textos dele (o contador) continuam a medir-se pela estrutura.
+ */
+async function zonasDaPagina(page: Page): Promise<(Zona & { oBlocoTodo: boolean })[]> {
   return page.evaluate(() => {
     const m = document.querySelector('[data-testid="anuncio-prototipo"]')!.getBoundingClientRect();
     return [...document.querySelectorAll('[data-testid="anuncio-prototipo"] [data-fidelidade="tapar"]')].map((e) => {
       const r = e.getBoundingClientRect();
-      return { bloco: e.closest("[data-bloco]")?.getAttribute("data-bloco") ?? "", x: Math.floor(r.x - m.x), y: Math.floor(r.y - m.y), largura: Math.ceil(r.width) + 1, altura: Math.ceil(r.height) + 1 };
+      return { bloco: e.closest("[data-bloco]")?.getAttribute("data-bloco") ?? "", oBlocoTodo: e.hasAttribute("data-bloco"), x: Math.floor(r.x - m.x), y: Math.floor(r.y - m.y), largura: Math.ceil(r.width) + 1, altura: Math.ceil(r.height) + 1 };
     });
   });
 }
@@ -103,7 +107,8 @@ test.describe("t9612: página nova do anúncio × o mockup de 17/12, a 390 e 128
       const refTodos: BlocoMedido[] = json.blocos;
       const ref = refTodos.filter((b) => !moldura.includes(b.id));
       const zonasDaMoldura: Caixa[] = [...json.zonasDaMoldura, ...refTodos.filter((b) => moldura.includes(b.id)).map((b) => b.caixa)];
-      const notas: Zona[] = json.zonasDasNotas;
+      // As zonas da referência: as notas de desenho e as de dados e de regra (cerca 3), cada uma com o tipo.
+      const notas: Zona[] = json.zonasDaReferencia;
 
       const lidos = await page.evaluate(blocosNoNavegador, {
         raiz: '[data-testid="anuncio-prototipo"]',
@@ -125,7 +130,13 @@ test.describe("t9612: página nova do anúncio × o mockup de 17/12, a 390 e 128
         const tapado = fracaoTapada({ x: 0, y: 0, largura: r.caixa.largura, altura: r.caixa.altura }, zonas);
         const modo = modoDoBloco(tapado);
         if (modo === "estrutura") {
-          const e = medirEstrutura(r.textos, p.textos);
+          // Os textos que caem numa zona tapada não se comparam: os da referência pelas zonas da referência, os da página
+          // pelos data-fidelidade="tapar" que estão dentro do bloco (as duas em coordenadas do quadro, como as caixas dos
+          // textos).
+          const e = medirEstrutura(
+            semZonas(r.textos, notas.filter((z) => z.bloco === r.id)),
+            semZonas(p.textos, tapar.filter((z) => z.bloco === r.id && !z.oBlocoTodo)),
+          );
           return { id: r.id, modo, tapado, ok: e.ok, problemas: e.problemas };
         }
         if (p.caixa.largura !== r.caixa.largura || p.caixa.altura !== r.caixa.altura)

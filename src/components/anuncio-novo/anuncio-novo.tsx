@@ -31,7 +31,11 @@ import { PrivacidadeAcesso } from "@/components/property/privacidade-acesso";
 import { Reviews } from "@/components/property/reviews";
 import { AvaliacoesExemplo } from "@/components/property/avaliacoes-exemplo";
 import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
-import { avaliacoesDoExemplo, FAIXA_ANUNCIO_EXEMPLO } from "@/config/exemplo-proprietarios";
+import { avaliacoesDoExemplo, FAIXA_ANUNCIO_EXEMPLO, proprietarioDoExemplo, respostaExemploLabel } from "@/config/exemplo-proprietarios";
+import { linhaRespostaJuntoAoPreco } from "@/lib/anuncio/resposta-junto-preco";
+import { tituloNivel } from "@/lib/niveis/exibicao";
+import { RAZOES_DA_PAGINA } from "@/lib/anuncio/blocos-do-anuncio";
+import { CabecaDoAnuncio } from "./cabeca";
 import type { DadosDoAnuncio } from "@/lib/data/dados-do-anuncio";
 import { BarraDoAnuncio, CalendarioDoAnuncio, ProprietarioDoAnuncio, ReservaDoAnuncio, TotalDaReserva } from "./reserva";
 import { CandidaturaDoAnuncio, EnderecoExatoDoAnuncio, FavoritoDoAnuncio } from "./pessoal";
@@ -42,6 +46,10 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
   const nota = textoNotaPublica(property);
   const local = [property.neighborhood, property.city].filter(Boolean).join(", ");
   const fatos = [property.propertyType, quartosTexto(property.bedrooms), banheirosTexto(property.bathrooms), property.maxGuests != null ? `até ${property.maxGuests} ${property.maxGuests === 1 ? "pessoa" : "pessoas"}` : null].filter(Boolean);
+  const donoExemplo = exemplo ? proprietarioDoExemplo(property.id) : null;
+  const resposta = donoExemplo
+    ? linhaRespostaJuntoAoPreco(donoExemplo.nome, respostaExemploLabel(donoExemplo.respostaHoras))
+    : linhaRespostaJuntoAoPreco(dados.proprietario?.nome, dados.proprietario?.resposta?.tempo);
   const acoes = (
     <>
       <ShareButton icone title={property.title} text={`${property.title} — Viva Nomads`} />
@@ -50,20 +58,24 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
   );
   return (
     <main className={EA.moldura} data-testid="anuncio-novo">
-      {exemplo && (
-        <p className={EA.nota} data-testid="anuncio-novo-exemplo" data-bloco="faixa">
-          {FAIXA_ANUNCIO_EXEMPLO}
-        </p>
-      )}
-      <h1 className={EA.titulo} data-bloco="cabeca">{property.title}</h1>
-      <p className={EA.meta} data-testid="anuncio-novo-meta" data-bloco="cabeca">
-        {nota && <span data-testid="anuncio-novo-nota">{nota} · </span>}
-        {local}
-      </p>
-      <p className={EA.fatos} data-bloco="cabeca">{fatos.join(" · ")}</p>
-
-      <div className={EA.galeria} data-bloco="galeria">
-        <PropertyGallery photos={property.photos} title={property.title} readyToLive={property.readyToLiveBadge} acoes={acoes} />
+      <div className={EA.topo}>
+        {exemplo && (
+          <p className={EA.faixa} data-testid="anuncio-novo-exemplo" data-bloco="faixa">
+            {FAIXA_ANUNCIO_EXEMPLO}
+          </p>
+        )}
+        <CabecaDoAnuncio
+          titulo={property.title}
+          linhaDaNota={[nota, local].filter(Boolean).join(" · ")}
+          fatos={fatos.join(" · ")}
+          prontoParaMorar={Boolean(property.readyToLiveBadge)}
+          nivel={tituloNivel(dados.exibicao59?.nivel?.nivel, dados.exibicao59?.nivel?.vistoriado)}
+          property={property}
+          resposta={resposta}
+        />
+        <div className={EA.galeria} data-bloco="galeria" data-fidelidade="tapar" data-fidelidade-tipo={RAZOES_DA_PAGINA.fotos.tipo} data-fidelidade-razao={RAZOES_DA_PAGINA.fotos.razao}>
+          <PropertyGallery photos={property.photos} title={property.title} acoes={acoes} />
+        </div>
       </div>
 
       <ReservaDoAnuncio property={property} donoTeste={donoTeste}>
@@ -133,7 +145,7 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
         </div>
 
-        <aside>
+        <aside className={EA.precoColuna}>
           <div className={EA.preco} data-bloco="preco">
             <TotalDaReserva />
             <p className={EA.nota} data-testid="anuncio-novo-caucao">
