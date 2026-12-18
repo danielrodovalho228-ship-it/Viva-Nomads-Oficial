@@ -108,6 +108,8 @@ test("as funções: das pessoas leem auth.uid() e conferem a matriz; criar e lim
     "vistoria_guiada_midia_confirmar(uuid, uuid, numeric)",
     "vistoria_guiada_midia_recusar(uuid, uuid)",
     "vistoria_guiada_marca(uuid, text, text, text, text, timestamptz)",
+    // ASSERÇÃO ALTERADA (f2-servidor.5, §61): mais uma função das pessoas, a marca do cômodo não vistoriado.
+    "vistoria_guiada_nao_vistoriado(uuid, text, text)",
     "vistoria_guiada_sugestao(uuid, uuid, text, text, timestamptz)",
     "vistoria_guiada_enviar_captura(uuid)",
     "vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz)",
@@ -182,4 +184,56 @@ test(".4 contestadoEm: a hora do servidor quando o item passa a contestado; fica
   assert.match(sql, /constraint vistoria_guiada_conferencias_contestado_chk check \(\(estado = 'contestado'\) = \(contestado_em is not null\)\)/);
   assert.match(sql, /contestado_em = case when excluded\.estado <> 'contestado' then null\s*when vistoria_guiada_conferencias\.estado = 'contestado' then vistoria_guiada_conferencias\.contestado_em\s*else now\(\) end/);
   assert.match(sql, /jsonb_build_object\('estado', f\.estado, 'nota', f\.nota, 'fotoMidiaId', f\.foto_midia_id, 'contestadoEm', f\.contestado_em\)/);
+});
+
+// ── §61 do coordenador: B1 (o rollback não apaga a prova), B2 (prazo da localização) e a f2-servidor.5 ──
+
+test("§61 B1: o rollback recusa-se a correr se houver registro de estado ou mídia confirmada; sem dados, corre", () => {
+  const rb = semComentarios(ler(ROLLBACK));
+  const guarda = rb.indexOf("do $$");
+  assert.ok(guarda > 0, "falta a guarda");
+  const primeiroDrop = rb.indexOf("drop ");
+  assert.ok(guarda < primeiroDrop, "a guarda vem antes de qualquer drop");
+  const corpo = rb.slice(guarda, rb.indexOf("end $$;", guarda));
+  // Tabela ausente (rollback repetido): a guarda não falha; os exists ficam dentro do if da tabela.
+  assert.match(corpo, /if to_regclass\('public\.vistoria_guiada_registros'\) is not null then\s+if exists \(select 1 from public\.vistoria_guiada_registros\)/);
+  assert.match(corpo, /if to_regclass\('public\.vistoria_guiada_midias'\) is not null then\s+if exists \(select 1 from public\.vistoria_guiada_midias where confirmada_em is not null\)/);
+  assert.equal(corpo.match(/raise exception 'há vistorias guiadas registadas: exportar antes'/g)?.length, 2);
+  assert.match(rb, /drop function if exists public\.vistoria_guiada_nao_vistoriado\(uuid, text, text\);/);
+});
+
+test("§61 B2: a localização e os cômodos (com o motivo de não vistoriado) entram no inventário com o prazo da disputa", async () => {
+  const { INVENTARIO, SEM_DADO_PESSOAL } = await import("../../src/config/retencao.ts");
+  const midias = INVENTARIO.find((x) => x.id === "vistoria_guiada_midias");
+  assert.ok(midias);
+  for (const id of ["vistoria_guiada_localizacoes", "vistoria_guiada_comodos"]) {
+    const x = INVENTARIO.find((y) => y.id === id);
+    assert.ok(x, id);
+    assert.equal(x.origem, `public.${id}`);
+    for (const k of ["prazoDias", "gatilho", "modo", "base", "fase"] as const) assert.equal(x[k], midias[k], `${id}.${k}`);
+  }
+  assert.equal("vistoria_guiada_comodos" in SEM_DADO_PESSOAL, false, "o motivo é texto da pessoa: os cômodos saem da lista sem dado pessoal");
+});
+
+test(".5 o cômodo não vistoriado: a marca, a porta, a regra do envio, a marca que sai com a foto e o registro derivado", () => {
+  const sql = semComentarios(ler(MIG));
+  assert.match(sql, /\n  nao_vistoriado_motivo text check \(nao_vistoriado_motivo is null or char_length\(nao_vistoriado_motivo\) between 1 and 280\),\n  nao_vistoriado_em timestamptz,/);
+  assert.match(sql, /constraint vistoria_guiada_comodos_nao_vistoriado_chk check \(\(nao_vistoriado_motivo is null\) = \(nao_vistoriado_em is null\)\)/);
+  const f = sql.slice(sql.indexOf("create or replace function public.vistoria_guiada_nao_vistoriado("));
+  const fn = f.slice(0, f.indexOf("$f$;", f.indexOf("$f$") + 3));
+  assert.match(fn, /vistoria_guiada_exigir\(p_vistoria, 'naoVistoriado', true\)/);
+  assert.match(fn, /if exists \(select 1 from public\.vistoria_guiada_midias x where x\.vistoria_id = v\.id and x\.comodo_id = p_comodo\s+and x\.finalidade = 'captura' and x\.confirmada_em is not null and x\.substituida_em is null\) then\s+perform public\.vistoria_guiada_erro\('fase_nao_permite'\);/);
+  // enviar-captura: as vagas e as marcas dos itens só se pedem num cômodo não marcado.
+  const e = sql.slice(sql.indexOf("create or replace function public.vistoria_guiada_enviar_captura("));
+  const env = e.slice(0, e.indexOf("$f$;", e.indexOf("$f$") + 3));
+  assert.match(env, /where c\.vistoria_id = v\.id and c\.nao_vistoriado_motivo is null and not exists/);
+  assert.match(env, /where i\.vistoria_id = v\.id and m\.estado is null and k\.nao_vistoriado_motivo is null/);
+  // A mídia da captura confirmada tira a marca do cômodo.
+  const c = sql.slice(sql.indexOf("create or replace function public.vistoria_guiada_midia_confirmar("));
+  const conf = c.slice(0, c.indexOf("$f$;", c.indexOf("$f$") + 3));
+  assert.match(conf, /if m\.finalidade = 'captura' then\s+update public\.vistoria_guiada_comodos set nao_vistoriado_motivo = null, nao_vistoriado_em = null\s+where vistoria_id = v\.id and id = m\.comodo_id and nao_vistoriado_motivo is not null;/);
+  // O registro: os itens de um cômodo marcado ficam «Não verificado», por derivação (a decisão da divergência vem antes).
+  assert.match(sql, /'estado', coalesce\(d\.estado_final, case when c\.nao_vistoriado_motivo is not null then 'Não verificado' end, m\.estado\)/);
+  // A leitura dá a marca do cômodo.
+  assert.match(sql, /'naoVistoriado', case when c\.nao_vistoriado_motivo is null then null else jsonb_build_object\('motivo', c\.nao_vistoriado_motivo\) end/);
 });

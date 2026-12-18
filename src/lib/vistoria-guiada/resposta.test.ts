@@ -32,6 +32,7 @@ const base = (): LeituraDaBase => ({
     fotoRef: c.foto.ref,
     vagas: c.vagas.map((v) => v.nome),
     itens: c.itens.map((i) => ({ id: i.id, nome: i.nome, modo: i.modo ?? null, como: i.como ?? null, incluidoNaLeitura: i.incluidoNaLeitura })),
+    naoVistoriado: c.naoVistoriado ?? null,
   })),
   marcas: { portao: { modo: "testado", estado: "OK", nota: null }, campainha: { modo: "testado", estado: "OK", nota: null }, torneira: { modo: "testado", estado: "OK", nota: null } },
   midias: E.comodos.flatMap((c) =>
@@ -85,15 +86,16 @@ test(".4 pessoas: o nome de quem captura e de quem confere, pela fonte única (n
   assert.equal(rc.proprietario.nome, "Paulo Mendes");
 });
 
-test(".4 pessoas e papéis trocam na saída: a captura é do proprietário, a conferência da moradora (nota C)", () => {
+test(".4 pessoas e papéis trocam na saída: a captura é do proprietário, a conferência do morador (nota C)", () => {
+  // ASSERÇÃO ALTERADA (§61, C): «Moradora ·» passa a «Morador ·», o termo da casa, sem presumir o género.
   // Na saída, a base dá as contas trocadas (criar: captura = dono); pessoas segue as contas, os textos seguem o momento.
   const b = { ...base(), momento: "saida" as const, pessoas: { captura: { nome: "Paulo Mendes" }, conferencia: { nome: "Marina Costa" } } };
   const r = montarResposta(b, assinadas(b));
   assert.deepEqual(r.pessoas, { captura: { nome: "Paulo Mendes" }, conferencia: { nome: "Marina Costa" } });
   assert.equal(r.proprietario.papel, "Proprietário · faz a captura, cômodo por cômodo");
-  assert.equal(r.moradora.papel, "Moradora · confere e aceita ou contesta cada item");
+  assert.equal(r.moradora.papel, "Morador · confere e aceita ou contesta cada item");
   const e = montarResposta(base(), assinadas(base()));
-  assert.equal(e.moradora.papel, "Moradora · faz a captura, cômodo por cômodo");
+  assert.equal(e.moradora.papel, "Morador · faz a captura, cômodo por cômodo");
   assert.equal(e.proprietario.papel, "Proprietário · confere e aceita ou contesta cada item");
 });
 
@@ -151,4 +153,20 @@ test("f2-servidor.3: a sugestão leva a foto lida (midiaId) só se for uma mídi
   const r = montarResposta(b, assinadas(b));
   assert.deepEqual(r.sugestoes.map((s) => s.midiaId), [lida, null, null]);
   assert.notEqual(r.sugestoes[1].midiaId, r.comodos[0].midias[0].id);
+});
+
+// ── f2-servidor.5 (§61): o cômodo não vistoriado ──
+
+test(".5 naoVistoriado: a marca do cômodo passa como veio; sem marca, null; o cômodo marcado conta como feito", () => {
+  const b = base();
+  const r0 = montarResposta(b, assinadas(b));
+  for (const c of r0.comodos) assert.equal(c.naoVistoriado, null, c.id);
+  const coz = b.comodos.findIndex((c) => c.id === "cozinha");
+  b.comodos[coz] = { ...b.comodos[coz], naoVistoriado: { motivo: "Cozinha em obra" } };
+  const r = montarResposta(b, assinadas(b));
+  const c = r.comodos.find((x) => x.id === "cozinha");
+  assert.deepEqual(c?.naoVistoriado, { motivo: "Cozinha em obra" });
+  assert.equal(c?.capturado, true, "marcado: nada mais a fazer na captura");
+  assert.equal(r.resumo.minutosQueFaltam, 0, "o cômodo marcado não conta nos minutos que faltam");
+  assert.deepEqual(r.resumo.fotos, r0.resumo.fotos, "as fotos contam o que há, marcado ou não");
 });

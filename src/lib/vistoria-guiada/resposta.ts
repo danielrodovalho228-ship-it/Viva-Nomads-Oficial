@@ -63,6 +63,8 @@ export interface LeituraDaBase {
     fotoRef: string | null;
     vagas: string[];
     itens: { id: string; nome: string; modo: Modo | null; como: string | null; incluidoNaLeitura: boolean }[];
+    /** f2-servidor.5: a marca de não vistoriado do cômodo (o motivo já filtrado), ou null. */
+    naoVistoriado: { motivo: string } | null;
   }[];
   marcas: Record<string, { modo: Modo; estado: Achado; nota: string | null }>;
   midias: MidiaDaBase[];
@@ -154,10 +156,12 @@ export function montarResposta(b: LeituraDaBase, assinadas: Assinadas): Resposta
         ...(i.como ? { como: i.como } : {}),
         incluidoNaLeitura: i.incluidoNaLeitura,
       })),
-      capturado: vagas.every((v) => v.midiaId) && c.itens.every((i) => b.marcas[i.id]),
+      // f2-servidor.5: um cômodo marcado não vistoriado está feito na captura (o envio aceita-o, §56).
+      capturado: c.naoVistoriado !== null || (vagas.every((v) => v.midiaId) && c.itens.every((i) => b.marcas[i.id])),
       marcas,
       vagas,
       midias: midias.map(midia),
+      naoVistoriado: c.naoVistoriado ? { motivo: c.naoVistoriado.motivo } : null,
     };
   });
   const capturaEhMorador = b.momento === "entrada";
@@ -182,7 +186,8 @@ export function montarResposta(b: LeituraDaBase, assinadas: Assinadas): Resposta
       estadia: duracaoDaEstadia(b.contrato.inicio, b.contrato.fim),
     },
     // f2-servidor.4: todos os nomes pela fonte única do aceite (nomeCompleto); nunca um e-mail no lugar do nome.
-    moradora: { nome: pessoaNaResposta(b.morador.nome).nome ?? "", papel: `Moradora · ${capturaEhMorador ? PAPEL_CAPTURA : PAPEL_CONFERENCIA}` },
+    // §61 (C): «Morador ·», o termo da casa, sem presumir o género (a chave do campo continua moradora).
+    moradora: { nome: pessoaNaResposta(b.morador.nome).nome ?? "", papel: `Morador · ${capturaEhMorador ? PAPEL_CAPTURA : PAPEL_CONFERENCIA}` },
     proprietario: { nome: pessoaNaResposta(b.proprietario.nome).nome ?? "", papel: `Proprietário · ${capturaEhMorador ? PAPEL_CONFERENCIA : PAPEL_CAPTURA}` },
     // f2-servidor.4 (F): pessoas segue as contas (na saída, a captura é do dono); os textos dos papéis seguem o momento.
     pessoas: { captura: pessoaNaResposta(b.pessoas.captura.nome), conferencia: pessoaNaResposta(b.pessoas.conferencia.nome) },

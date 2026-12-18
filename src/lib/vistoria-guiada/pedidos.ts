@@ -15,8 +15,10 @@ import {
   type PedidoDeEnvioDeMidia,
   type PedidoDeLocalizacao,
   type PedidoDeMarca,
+  type PedidoDeNaoVistoriado,
   type PedidoDeRespostaDaSugestao,
 } from "./contrato-f2.ts";
+import { guardContactInfo } from "../messages/contact-guard.ts";
 
 export type Lido<T> = { ok: true; valor: T; codigo?: undefined } | { ok: false; codigo: CodigoDeErro };
 
@@ -153,6 +155,23 @@ export function lerConferenciaDoItem(corpo: unknown): Lido<PedidoDeConferenciaDo
       return falha("pedido_invalido");
     }
     return { ok: true, valor: { estado, nota, fotoMidiaId: foto === null ? null : foto.toLowerCase(), tocadoEm: c.tocadoEm } };
+  });
+}
+
+/**
+ * f2-servidor.5 (§61): o corpo da marca do cômodo não vistoriado. motivo null desfaz; uma string é o motivo, de 1 a 280
+ * caracteres DEPOIS dos filtros das mensagens (a outra parte lê-o): o contato sai mascarado, CPF e RG são recusados.
+ * Vazio, só espaços ou sem o campo: pedido_invalido (só null desfaz).
+ */
+export function lerNaoVistoriado(corpo: unknown): Lido<PedidoDeNaoVistoriado> {
+  return cercado<PedidoDeNaoVistoriado>(corpo, (c) => {
+    if (c.motivo === null) return { ok: true, valor: { motivo: null } };
+    if (typeof c.motivo !== "string") return falha("pedido_invalido");
+    const filtrado = guardContactInfo(c.motivo.trim());
+    if (filtrado.documento) return falha("pedido_invalido");
+    const motivo = filtrado.text.trim();
+    if (!motivo || motivo.length > LIMITES.notaMaximaCaracteres) return falha("pedido_invalido");
+    return { ok: true, valor: { motivo } };
   });
 }
 

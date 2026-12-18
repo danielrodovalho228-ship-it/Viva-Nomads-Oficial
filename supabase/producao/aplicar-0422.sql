@@ -33,6 +33,9 @@ create table if not exists public.vistoria_guiada_comodos (
   em text not null check (char_length(em) between 1 and 80),
   foto_ref text,
   vagas text[] not null check (cardinality(vagas) > 0),
+  nao_vistoriado_motivo text check (nao_vistoriado_motivo is null or char_length(nao_vistoriado_motivo) between 1 and 280),
+  nao_vistoriado_em timestamptz,
+  constraint vistoria_guiada_comodos_nao_vistoriado_chk check ((nao_vistoriado_motivo is null) = (nao_vistoriado_em is null)),
   primary key (vistoria_id, id)
 );
 
@@ -254,6 +257,7 @@ language sql immutable set search_path = public as $f$
     when 'marca' then case p_fase when 'captura' then '{captura}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'respostaDaSugestao' then case p_fase when 'captura' then '{captura}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'enviarCaptura' then case p_fase when 'captura' then '{captura}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
+    when 'naoVistoriado' then case p_fase when 'captura' then '{captura}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'conferenciaDoItem' then case p_fase when 'captura' then '{}' when 'conferencia' then '{conferencia}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'enviarConferencia' then case p_fase when 'captura' then '{}' when 'conferencia' then '{conferencia}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'aceiteDoRegistro' then case p_fase when 'captura' then '{}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{captura,conferencia}' when 'cancelada' then '{}' end
@@ -336,10 +340,13 @@ begin
   select jsonb_build_object(
     'itens', coalesce(jsonb_agg(jsonb_build_object(
       'comodoId', i.comodo_id, 'comodo', c.nome, 'itemId', i.id, 'nome', i.nome, 'modo', m.modo,
-      'estado', coalesce(d.estado_final, m.estado), 'nota', m.nota, 'conferencia', f.estado,
+      'estado', coalesce(d.estado_final, case when c.nao_vistoriado_motivo is not null then 'Não verificado' end, m.estado),
+      'nota', m.nota, 'conferencia', f.estado,
       'midias', coalesce((select jsonb_agg(x.id order by x.tirada_em) from public.vistoria_guiada_midias x
                            where x.vistoria_id = p_vistoria and x.item_id = i.id and x.confirmada_em is not null and x.substituida_em is null), '[]'::jsonb)
     ) order by c.ordem, i.ordem), '[]'::jsonb),
+    'naoVistoriados', coalesce((select jsonb_agg(jsonb_build_object('comodoId', k.id, 'comodo', k.nome, 'motivo', k.nao_vistoriado_motivo) order by k.ordem)
+                                  from public.vistoria_guiada_comodos k where k.vistoria_id = p_vistoria and k.nao_vistoriado_motivo is not null), '[]'::jsonb),
     'contagens', jsonb_build_object(
       'comodos', (select count(*) from public.vistoria_guiada_comodos where vistoria_id = p_vistoria),
       'fotos', (select count(*) from public.vistoria_guiada_midias where vistoria_id = p_vistoria and tipo = 'foto' and confirmada_em is not null and substituida_em is null),
@@ -427,6 +434,7 @@ begin
       'conferencia', jsonb_build_object('nome', (select pr.full_name from public.profiles pr where pr.id = v.conta_conferencia))),
     'comodos', coalesce((select jsonb_agg(jsonb_build_object(
         'id', c.id, 'nome', c.nome, 'minutos', c.minutos, 'em', c.em, 'fotoRef', c.foto_ref, 'vagas', to_jsonb(c.vagas),
+        'naoVistoriado', case when c.nao_vistoriado_motivo is null then null else jsonb_build_object('motivo', c.nao_vistoriado_motivo) end,
         'itens', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'nome', i.nome, 'modo', i.modo, 'como', i.como,
                                                                'incluidoNaLeitura', i.incluido_na_leitura) order by i.ordem)
                              from public.vistoria_guiada_itens i where i.vistoria_id = v.id and i.comodo_id = c.id), '[]'::jsonb)
@@ -607,6 +615,10 @@ begin
   update public.vistoria_guiada_midias set substituida_em = now()
    where vistoria_id = v.id and id <> m.id and confirmada_em is not null and substituida_em is null
      and (id = m.substitui or (m.vaga is not null and comodo_id = m.comodo_id and vaga = m.vaga));
+  if m.finalidade = 'captura' then
+    update public.vistoria_guiada_comodos set nao_vistoriado_motivo = null, nao_vistoriado_em = null
+     where vistoria_id = v.id and id = m.comodo_id and nao_vistoriado_motivo is not null;
+  end if;
   perform public.vistoria_guiada_tocar(v.id);
   select * into m from public.vistoria_guiada_midias where id = p_midia;
   return jsonb_build_object('id', m.id, 'tipo', m.tipo, 'finalidade', m.finalidade, 'comodoId', m.comodo_id, 'itemId', m.item_id,
@@ -697,14 +709,15 @@ begin
   select coalesce(jsonb_agg(f), '[]'::jsonb) into v_faltam from (
     select jsonb_build_object('tipo', 'vaga', 'comodoId', c.id, 'vaga', g.vaga) as f
       from public.vistoria_guiada_comodos c cross join lateral unnest(c.vagas) as g(vaga)
-     where c.vistoria_id = v.id and not exists (
+     where c.vistoria_id = v.id and c.nao_vistoriado_motivo is null and not exists (
        select 1 from public.vistoria_guiada_midias x where x.vistoria_id = v.id and x.comodo_id = c.id and x.vaga = g.vaga
           and x.finalidade = 'captura' and x.confirmada_em is not null and x.substituida_em is null)
     union all
     select jsonb_build_object('tipo', 'marca', 'comodoId', i.comodo_id, 'itemId', i.id)
       from public.vistoria_guiada_itens i
+      join public.vistoria_guiada_comodos k on k.vistoria_id = i.vistoria_id and k.id = i.comodo_id
       left join public.vistoria_guiada_marcas_atuais(v.id) m on m.item_id = i.id
-     where i.vistoria_id = v.id and m.estado is null
+     where i.vistoria_id = v.id and m.estado is null and k.nao_vistoriado_motivo is null
     union all
     select jsonb_build_object('tipo', 'sugestao', 'sugestaoId', s.id)
       from public.vistoria_guiada_sugestoes s where s.vistoria_id = v.id and s.status in ('aberto', 'novo')
@@ -717,6 +730,33 @@ begin
   v_versao := public.vistoria_guiada_tocar(v.id);
   return jsonb_build_object('fase', 'conferencia', 'enviadaEm', (select enviada_em from public.vistoria_guiada_vistorias where id = v.id),
                             'versaoDoEstado', v_versao);
+end;
+$f$;
+
+create or replace function public.vistoria_guiada_nao_vistoriado(p_vistoria uuid, p_comodo text, p_motivo text) returns jsonb
+language plpgsql security definer set search_path = public as $f$
+declare
+  v public.vistoria_guiada_vistorias;
+  v_motivo text := nullif(btrim(p_motivo), '');
+  v_versao integer;
+begin
+  v := public.vistoria_guiada_exigir(p_vistoria, 'naoVistoriado', true);
+  perform 1 from public.vistoria_guiada_comodos where vistoria_id = v.id and id = p_comodo for update;
+  if not found then perform public.vistoria_guiada_erro('nao_encontrada'); end if;
+  if p_motivo is not null then
+    if v_motivo is null or char_length(v_motivo) > 280 then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
+    if exists (select 1 from public.vistoria_guiada_midias x where x.vistoria_id = v.id and x.comodo_id = p_comodo
+                 and x.finalidade = 'captura' and x.confirmada_em is not null and x.substituida_em is null) then
+      perform public.vistoria_guiada_erro('fase_nao_permite');
+    end if;
+  end if;
+  update public.vistoria_guiada_comodos
+     set nao_vistoriado_motivo = v_motivo, nao_vistoriado_em = case when v_motivo is null then null else now() end
+   where vistoria_id = v.id and id = p_comodo;
+  v_versao := public.vistoria_guiada_tocar(v.id);
+  return jsonb_build_object('comodoId', p_comodo,
+    'naoVistoriado', case when v_motivo is null then null else jsonb_build_object('motivo', v_motivo) end,
+    'versaoDoEstado', v_versao);
 end;
 $f$;
 
@@ -929,6 +969,8 @@ revoke all on function public.vistoria_guiada_sugestao(uuid, uuid, text, text, t
 grant execute on function public.vistoria_guiada_sugestao(uuid, uuid, text, text, timestamptz) to authenticated;
 revoke all on function public.vistoria_guiada_enviar_captura(uuid) from public, anon;
 grant execute on function public.vistoria_guiada_enviar_captura(uuid) to authenticated;
+revoke all on function public.vistoria_guiada_nao_vistoriado(uuid, text, text) from public, anon;
+grant execute on function public.vistoria_guiada_nao_vistoriado(uuid, text, text) to authenticated;
 revoke all on function public.vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz) from public, anon;
 grant execute on function public.vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz) to authenticated;
 revoke all on function public.vistoria_guiada_enviar_conferencia(uuid) from public, anon;

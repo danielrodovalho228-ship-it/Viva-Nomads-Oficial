@@ -1,10 +1,10 @@
 # Vistoria guiada (E1387), F2: contrato do servidor
 
-**Versão `f2-servidor.4`, de 18/12/2026.** A `.4` acrescenta só os campos opcionais `pessoas` e `contestadoEm` (§10). A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
+**Versão `f2-servidor.5`, de 18/12/2026.** A `.5` acrescenta a marca do cômodo não vistoriado: o campo opcional `naoVistoriado`, uma célula da matriz e uma rota (§11). A `.4` acrescenta só os campos opcionais `pessoas` e `contestadoEm` (§10). A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
 Code 5). A Code 5 constrói a F2.1 e a F2.2 do app contra este contrato, com um servidor falso nos testes. O PR da F2 do
 servidor (migração, regras de acesso por fase e armazenamento privado) implementa exatamente isto.
 
-**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.5`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
+**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.6`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
 
 **Fonte em código:** `src/lib/vistoria-guiada/contrato-f2.ts`, puro, com os tipos, as rotas, os códigos de erro, a
 matriz de permissões e uma resposta de exemplo. As travas estão em `contrato-f2.test.ts`. Se este texto e o ficheiro
@@ -84,6 +84,7 @@ Papéis: **captura** é `conta_captura` (na entrada, a moradora; na saída, a pa
 | `marca` | captura | ninguém | ninguém | ninguém | ninguém |
 | `resposta` (sugestão) | captura | ninguém | ninguém | ninguém | ninguém |
 | `enviar-captura` | captura | ninguém | ninguém | ninguém | ninguém |
+| `nao-vistoriado` (cômodo, `.5`) | captura | ninguém | ninguém | ninguém | ninguém |
 | `conferencia` (item) | ninguém | conferência | ninguém | ninguém | ninguém |
 | `enviar-conferencia` | ninguém | conferência | ninguém | ninguém | ninguém |
 | `aceite` (registro) | ninguém | ninguém | ninguém | as duas | ninguém |
@@ -218,8 +219,8 @@ Ver a §4.
 ### 5.9 `POST /vistorias/{vistoriaId}/enviar-captura`
 - **Recebe:** corpo vazio.
 - **Exige:**
-  - todas as vagas de todos os cômodos com mídia confirmada;
-  - todos os itens marcados;
+  - em cada cômodo, todas as vagas com mídia confirmada, **ou** o cômodo marcado não vistoriado (`.5`, §11);
+  - todos os itens marcados, menos os de um cômodo marcado não vistoriado;
   - nenhuma sugestão `aberto` nem `novo`.
 - **Devolve 200** `{ fase: "conferencia", enviadaEm, versaoDoEstado }`.
 - **Erros:** `incompleta`, com `faltam: [{ tipo: "vaga"|"marca"|"sugestao", … }]`, mais os comuns.
@@ -310,3 +311,22 @@ Decisão §52 do coordenador, transmitida pelo Gerente. No código: `pessoas` em
 - **A `.4` leva só estes dois campos.** A cerca da regra 5 já estava de pé desde a `.2`: `normalizarOrigem` lê `camera-da-app` como `camera-do-app` (§8), presa pelo teste da regra 5.
 
 **Nota de versão (.4).** O coordenador chamou `f2-servidor.2` à versão destes campos, mas o contrato já estava em `f2-servidor.3` desde o `midiaId` da D (§9). Por ordem do Gerente, os campos ficam registados como a versão seguinte, `f2-servidor.4`. É a mesma mudança: só o nome da versão diverge.
+
+### 5.13 `PUT /vistorias/{vistoriaId}/comodos/{comodoId}/nao-vistoriado` (`.5`)
+- **Recebe** `{ motivo: string | null }`. `null` desfaz a marca.
+- **Devolve 200** `{ comodoId, naoVistoriado: { motivo } | null, versaoDoEstado }`.
+- **Erros:** os comuns; `nao_encontrada` se o cômodo não é do roteiro; `pedido_invalido` se o motivo está vazio, passa de 280 caracteres ou traz CPF ou RG; `fase_nao_permite` se o cômodo já tem mídia da captura confirmada.
+
+## 11. O cômodo não vistoriado (`f2-servidor.5`, §56 e §61 do coordenador de 18/12/2026)
+
+Decisão §61 do coordenador, transmitida pelo Gerente; o campo provisório da Code 5 (tela 6) fica com o nome e a forma que ela deu. No código: `ComodoNaResposta.naoVistoriado`, `PedidoDeNaoVistoriado`, a ação `naoVistoriado` em `ACOES` e `PERMISSOES`, a rota `naoVistoriado` em `ROTAS` e `REGRA_DO_NAO_VISTORIADO`. Tudo preso em `contrato-f2.test.ts`.
+
+- **Campo:** `comodos[].naoVistoriado: { motivo } | null`. É opcional: as respostas antigas, sem ele, continuam válidas.
+- **Matriz:** uma célula nova, `naoVistoriado`, só para a captura e só na fase captura.
+- **Uma marca no cômodo,** nunca marcas falsas nos itens. A função grava a marca do cômodo. No registro, os itens desse cômodo saem «Não verificado», por derivação; a decisão de uma divergência, se houver, vem antes.
+- **Quando se pode marcar:** só num cômodo sem mídia da captura confirmada. Se depois se confirmar uma mídia da captura nesse cômodo, a marca sai sozinha.
+- **Motivo:** de 1 a 280 caracteres, contados depois dos filtros das mensagens, porque a outra parte o lê. O contato sai mascarado; CPF e RG são recusados.
+- **Envio da captura:** cada cômodo tem todas as vagas com foto confirmada, **ou** está marcado (a regra da §56, agora no servidor).
+- **Na resposta (§5.3),** um cômodo marcado conta como `capturado` e sai dos `minutosQueFaltam`; as fotos contam o que há.
+
+**Nota de versão (.5).** A `.5` vive no PR do servidor (#4889). O PR do contrato (#4887) fica na `.4`.

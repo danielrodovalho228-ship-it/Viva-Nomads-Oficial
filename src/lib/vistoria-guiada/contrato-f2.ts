@@ -20,7 +20,7 @@ import { nomeCompleto } from "../perfil/perfil-publico.ts";
  * .1: entregue a 18/12. .2: as cinco regras do coordenador às dúvidas (18/12/2026, 11:21 CST), mais abaixo.
  * .3: midiaId da sugestão. .4 (§52 do coordenador): pessoas (F) e contestadoEm (K), ambos opcionais.
  */
-export const CONTRATO_F2 = { versao: "f2-servidor.4", data: "2026-12-18" } as const;
+export const CONTRATO_F2 = { versao: "f2-servidor.5", data: "2026-12-18" } as const;
 
 export const BASE = "/api/vistoria-guiada";
 
@@ -49,6 +49,8 @@ export const ACOES = [
   "marca",
   "respostaDaSugestao",
   "enviarCaptura",
+  // f2-servidor.5 (§61): a marca do cômodo não vistoriado.
+  "naoVistoriado",
   "conferenciaDoItem",
   "enviarConferencia",
   "aceiteDoRegistro",
@@ -84,6 +86,8 @@ export const PERMISSOES: Record<Acao, Record<Fase, readonly Papel[]>> = {
   marca: so({ captura: CAPTURA }),
   respostaDaSugestao: so({ captura: CAPTURA }),
   enviarCaptura: so({ captura: CAPTURA }),
+  // f2-servidor.5 (§61): uma célula só — a captura, na fase captura.
+  naoVistoriado: so({ captura: CAPTURA }),
   conferenciaDoItem: so({ conferencia: CONFERENCIA }),
   enviarConferencia: so({ conferencia: CONFERENCIA }),
   aceiteDoRegistro: so({ registro: AS_DUAS }),
@@ -117,6 +121,8 @@ export const ROTAS = {
   marca: r("PUT", "/vistorias/{vistoriaId}/itens/{itemId}/marca"),
   respostaDaSugestao: r("PUT", "/vistorias/{vistoriaId}/sugestoes/{sugestaoId}/resposta"),
   enviarCaptura: r("POST", "/vistorias/{vistoriaId}/enviar-captura"),
+  /** f2-servidor.5: marca (motivo) ou desfaz (motivo null) o cômodo não vistoriado. */
+  naoVistoriado: r("PUT", "/vistorias/{vistoriaId}/comodos/{comodoId}/nao-vistoriado"),
   conferenciaDoItem: r("PUT", "/vistorias/{vistoriaId}/itens/{itemId}/conferencia"),
   enviarConferencia: r("POST", "/vistorias/{vistoriaId}/enviar-conferencia"),
   aceiteDoRegistro: r("POST", "/vistorias/{vistoriaId}/registro/{versao}/aceite"),
@@ -335,6 +341,30 @@ export interface PedidoDeRespostaDaSugestao {
   tocadoEm: string;
 }
 
+/** f2-servidor.5 (§61): o corpo da marca do cômodo não vistoriado. null desfaz a marca. */
+export interface PedidoDeNaoVistoriado {
+  motivo: string | null;
+}
+
+/**
+ * f2-servidor.5 (§56 e §61 do coordenador): o cômodo não vistoriado. É uma marca NO CÔMODO, nunca marcas falsas nos
+ * itens: no registro, os itens desse cômodo saem «Não verificado», por derivação. Só a conta da captura, só na fase
+ * captura, e só num cômodo sem foto da captura confirmada; uma foto da captura confirmada depois no cômodo tira a marca
+ * sozinha. O motivo (1–280) passa pelos filtros das mensagens, porque a outra parte o lê: contato mascarado, CPF e RG
+ * recusados. O envio da captura aceita um cômodo com todas as vagas com foto confirmada, ou marcado (§56).
+ */
+export const REGRA_DO_NAO_VISTORIADO = {
+  campo: "naoVistoriado",
+  opcional: true,
+  marcaNoComodo: true,
+  itensNoRegistro: "Não verificado",
+  so: { papel: "captura", fase: "captura" },
+  soSemFotoDaCapturaConfirmada: true,
+  fotoConfirmadaTiraAMarca: true,
+  motivo: { min: 1, max: 280, filtros: "mensagens", contatoMascarado: true, cpfERgRecusados: true },
+  enviarCapturaAceitaComodo: "todas as vagas com foto confirmada, ou marcado",
+} as const;
+
 export interface PedidoDeConferenciaDoItem {
   estado: "aceito" | "contestado" | "aberto";
   /** Obrigatória em contestado. */
@@ -384,6 +414,8 @@ export interface ComodoNaResposta {
   marcas: Record<string, { modo: Modo; estado?: Achado; nota?: string }>;
   vagas: { nome: string; midiaId: string | null }[];
   midias: MidiaNaResposta[];
+  /** f2-servidor.5: a marca de não vistoriado, com o motivo; null sem marca. Opcional: as respostas sem o campo valem. */
+  naoVistoriado?: { motivo: string } | null;
 }
 
 export interface SugestaoNaResposta {
@@ -519,7 +551,7 @@ export const EXEMPLO_DA_VISTORIA: RespostaDaVistoria = {
   imovel: { titulo: "Casa 3 quartos para famílias em transição", local: "Tibery, Uberlândia", curto: "Casa 3 quartos · Tibery" },
   capa: { ref: "https://exemplo.invalid/imoveis/ube/ube-003-fachada.webp" },
   contrato: { codigo: "VN-CT-5D0C4C1E", entrada: "10/12", estadia: "4 meses" },
-  moradora: { nome: "Marina Costa", papel: "Moradora · faz a captura, cômodo por cômodo" },
+  moradora: { nome: "Marina Costa", papel: "Morador · faz a captura, cômodo por cômodo" },
   proprietario: { nome: "Paulo Mendes", papel: "Proprietário · confere e aceita ou contesta cada item" },
   pessoas: { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes" } },
   minutosPrevistos: 10,
@@ -558,6 +590,7 @@ export const EXEMPLO_DA_VISTORIA: RespostaDaVistoria = {
           urlExpiraEm: "2026-12-10T11:17:00.000Z",
         },
       ],
+      naoVistoriado: null,
     },
     {
       id: "cozinha",
@@ -595,6 +628,7 @@ export const EXEMPLO_DA_VISTORIA: RespostaDaVistoria = {
           urlExpiraEm: "2026-12-10T11:17:00.000Z",
         },
       ],
+      naoVistoriado: null,
     },
   ],
   resumo: { fotos: { feitas: 1, total: 3 }, minutosQueFaltam: 7, videoSegundos: 12 },

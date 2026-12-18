@@ -11,6 +11,7 @@ import {
   lerEnvioDeMidia,
   lerLocalizacao,
   lerMarca,
+  lerNaoVistoriado,
   lerRespostaDaSugestao,
   temCoordenada,
 } from "./pedidos.ts";
@@ -135,4 +136,25 @@ test("corpo vazio: nada, {} ou só espaços", () => {
   assert.equal(lerCorpoVazio('{"x":1}').codigo, "pedido_invalido");
   assert.equal(lerCorpoVazio('{"lat":1}').codigo, "cerca");
   assert.equal(lerCorpoVazio("{").codigo, "pedido_invalido");
+});
+
+// ── f2-servidor.5 (§61): o motivo do cômodo não vistoriado passa pelos filtros das mensagens ──
+
+test(".5 lerNaoVistoriado: motivo de 1 a 280; null desfaz; contato mascarado; CPF e RG recusados; coordenada é cerca", () => {
+  assert.deepEqual(lerNaoVistoriado({ motivo: "  Quarto trancado pelo dono  " }), { ok: true, valor: { motivo: "Quarto trancado pelo dono" } });
+  assert.deepEqual(lerNaoVistoriado({ motivo: null }), { ok: true, valor: { motivo: null } });
+  for (const mau of ["", "   ", 7, undefined, "x".repeat(281)]) {
+    assert.deepEqual(lerNaoVistoriado({ motivo: mau }), { ok: false, codigo: "pedido_invalido" }, String(mau));
+  }
+  assert.deepEqual(lerNaoVistoriado({}), { ok: false, codigo: "pedido_invalido" }, "sem motivo: inválido (null é que desfaz)");
+  assert.equal(lerNaoVistoriado({ motivo: "x".repeat(280) }).ok, true);
+  const contato = lerNaoVistoriado({ motivo: "Chave com o zelador, liga 34 99876-5432 ou zelador@exemplo.com" });
+  assert.ok(contato.ok);
+  assert.ok(contato.ok && contato.valor.motivo && !/99876|zelador@/.test(contato.valor.motivo), "o contato sai mascarado");
+  assert.ok(contato.ok && contato.valor.motivo?.includes("[contato protegido]"));
+  for (const doc of ["O dono, CPF 111.444.777-35, levou a chave", "RG 12.345.678-9 do zelador"]) {
+    assert.deepEqual(lerNaoVistoriado({ motivo: doc }), { ok: false, codigo: "pedido_invalido" }, doc);
+  }
+  assert.deepEqual(lerNaoVistoriado({ motivo: "Trancado", lat: -18.9 }), { ok: false, codigo: "cerca" });
+  assert.deepEqual(lerNaoVistoriado(["Trancado"]), { ok: false, codigo: "pedido_invalido" });
 });

@@ -4,6 +4,21 @@
 -- O bucket vistoria-guiada fica: os arquivos apagam-se pelo painel do armazenamento, nunca por SQL.
 begin;
 set local lock_timeout = '5s';
+-- §61 (B1): o rollback não apaga a prova. Com um registro de estado ou uma mídia confirmada, recusa-se: exportar antes.
+-- Sem dados (ou com as tabelas já fora), corre como antes. Os exists ficam dentro do if da tabela: tabela ausente não falha.
+do $$
+begin
+  if to_regclass('public.vistoria_guiada_registros') is not null then
+    if exists (select 1 from public.vistoria_guiada_registros) then
+      raise exception 'há vistorias guiadas registadas: exportar antes';
+    end if;
+  end if;
+  if to_regclass('public.vistoria_guiada_midias') is not null then
+    if exists (select 1 from public.vistoria_guiada_midias where confirmada_em is not null) then
+      raise exception 'há vistorias guiadas registadas: exportar antes';
+    end if;
+  end if;
+end $$;
 -- As duas funções que recebem a linha da vistoria saem antes da tabela, pelo nome (não pelo cascade).
 drop function if exists public.vistoria_guiada_a_agir(public.vistoria_guiada_vistorias);
 drop function if exists public.vistoria_guiada_papel(public.vistoria_guiada_vistorias);
@@ -28,6 +43,7 @@ drop function if exists public.vistoria_guiada_criar(uuid, text, jsonb, integer)
 drop function if exists public.vistoria_guiada_aceitar(uuid, integer);
 drop function if exists public.vistoria_guiada_enviar_conferencia(uuid);
 drop function if exists public.vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz);
+drop function if exists public.vistoria_guiada_nao_vistoriado(uuid, text, text);
 drop function if exists public.vistoria_guiada_enviar_captura(uuid);
 drop function if exists public.vistoria_guiada_sugestao(uuid, uuid, text, text, timestamptz);
 drop function if exists public.vistoria_guiada_marca(uuid, text, text, text, text, timestamptz);

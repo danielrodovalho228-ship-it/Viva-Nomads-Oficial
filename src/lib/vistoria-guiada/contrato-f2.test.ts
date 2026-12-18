@@ -38,6 +38,9 @@ import {
   contestadoEmDoItem,
   type ConferenciaNaResposta,
   type RespostaDaVistoria,
+  REGRA_DO_NAO_VISTORIADO,
+  type ComodoNaResposta,
+  type PedidoDeNaoVistoriado,
 } from "./contrato-f2.ts";
 import { nomeCompleto } from "../perfil/perfil-publico.ts";
 
@@ -181,7 +184,8 @@ test("os envios: link de envio assinado, confirmação curta, leitura por URL as
 test("regra 1: um link, um arquivo; caminho escolhido pelo servidor; sem substituição; nada listável; o link nunca em erro", () => {
   // ASSERÇÃO ALTERADA (f2-servidor.3, 18/12): a versão sobe com o campo midiaId das sugestões; as cinco regras ficam.
   // ASSERÇÃO ALTERADA (f2-servidor.4, §52 do coordenador): sobe com os campos pessoas e contestadoEm.
-  assert.equal(CONTRATO_F2.versao, "f2-servidor.4");
+  // ASSERÇÃO ALTERADA (f2-servidor.5, §61 do coordenador): sobe com a marca do cômodo não vistoriado.
+  assert.equal(CONTRATO_F2.versao, "f2-servidor.5");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), "c1/entrada/captura/m1.jpg");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "saida", fase: "conferencia", midiaId: "m2", mime: "video/mp4" }), "c1/saida/conferencia/m2.mp4");
   assert.throws(() => caminhoDoArquivo({ contratoId: "../c", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), /contratoId/);
@@ -288,4 +292,49 @@ test("f2-servidor.4 (K): contestadoEm é a hora da contestação do item; só ex
 test("f2-servidor.4: o documento regista os dois campos (só eles) e a divergência de nome", () => {
   const doc = readFileSync(new URL("../../../docs/vistoria-guiada/f2-contrato-servidor.md", import.meta.url), "utf8");
   for (const t of ["`f2-servidor.4`", "## 10.", "`pessoas`", "`contestadoEm`", "nomeCompleto", "primeiro nome", "Nota de versão (.4)", "só estes dois campos"]) assert.ok(doc.includes(t), t);
+});
+
+// ── f2-servidor.5: o cômodo não vistoriado (§56 e §61 do coordenador, 18/12/2026) ──
+
+test("f2-servidor.5: a marca é do cômodo, só da captura e só na fase captura (uma célula nova na matriz)", () => {
+  assert.ok((ACOES as readonly string[]).includes("naoVistoriado"));
+  for (const f of FASES) {
+    for (const p of ["captura", "conferencia"] as Papel[]) {
+      assert.equal(permite("naoVistoriado", f, p), f === "captura" && p === "captura", `${f}/${p}`);
+    }
+  }
+  assert.deepEqual(ROTAS.naoVistoriado, { metodo: "PUT", caminho: `${BASE}/vistorias/{vistoriaId}/comodos/{comodoId}/nao-vistoriado`, idempotencia: true });
+  assert.equal(caminhoDaRota("naoVistoriado", { vistoriaId: "v1", comodoId: "cozinha" }), "/api/vistoria-guiada/vistorias/v1/comodos/cozinha/nao-vistoriado");
+});
+
+test("f2-servidor.5: o campo naoVistoriado é opcional; motivo de 1 a 280, pelos filtros das mensagens; a regra do envio", () => {
+  assert.deepEqual(REGRA_DO_NAO_VISTORIADO, {
+    campo: "naoVistoriado",
+    opcional: true,
+    marcaNoComodo: true,
+    itensNoRegistro: "Não verificado",
+    so: { papel: "captura", fase: "captura" },
+    soSemFotoDaCapturaConfirmada: true,
+    fotoConfirmadaTiraAMarca: true,
+    motivo: { min: 1, max: 280, filtros: "mensagens", contatoMascarado: true, cpfERgRecusados: true },
+    enviarCapturaAceitaComodo: "todas as vagas com foto confirmada, ou marcado",
+  });
+  const c = EXEMPLO_DA_VISTORIA.comodos[0];
+  const antigo: ComodoNaResposta = { ...c };
+  delete antigo.naoVistoriado;
+  assert.equal(antigo.naoVistoriado, undefined, "resposta antiga, sem o campo: válida");
+  const marcado: ComodoNaResposta = { ...c, naoVistoriado: { motivo: "Quarto trancado pelo dono" } };
+  assert.equal(marcado.naoVistoriado?.motivo, "Quarto trancado pelo dono");
+  const desfazer: PedidoDeNaoVistoriado = { motivo: null };
+  assert.equal(desfazer.motivo, null, "motivo null desfaz a marca");
+  for (const k of EXEMPLO_DA_VISTORIA.comodos) assert.equal(k.naoVistoriado, null, k.id);
+});
+
+test("f2-servidor.5: o documento regista o campo, a célula, a rota e a regra do envio", () => {
+  const doc = readFileSync(new URL("../../../docs/vistoria-guiada/f2-contrato-servidor.md", import.meta.url), "utf8");
+  for (const t of ["`f2-servidor.5`", "## 11.", "`naoVistoriado`", "nao-vistoriado", "Não verificado", "Nota de versão (.5)"]) assert.ok(doc.includes(t), t);
+});
+
+test("os textos dos papéis não presumem o género: «Morador ·», como «Foto de Paulo» (§61, C)", () => {
+  assert.match(EXEMPLO_DA_VISTORIA.moradora.papel, /^Morador · /);
 });

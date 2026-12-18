@@ -4381,6 +4381,13 @@
       ],
       "specs": []
     },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/comodos/[comodoId]/nao-vistoriado": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-captura": {
       "personas": [
         "inquilino",
