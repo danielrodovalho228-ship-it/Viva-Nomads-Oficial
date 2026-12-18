@@ -5,7 +5,7 @@ import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { AnularRegistroCentral } from "./anular-registro-central";
 import { DecidirDevolucaoCentral, type DevolucaoNoChamado } from "./decidir-devolucao-central";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Bot, Clock, Lock, Pencil, Send, Sparkles, ThumbsUp } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";

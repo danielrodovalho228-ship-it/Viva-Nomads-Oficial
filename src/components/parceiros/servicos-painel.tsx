@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Wrench } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { CATEGORIAS_CATALOGO } from "@/lib/parceiros/regras";

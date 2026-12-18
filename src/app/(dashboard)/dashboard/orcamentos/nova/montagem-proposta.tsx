@@ -2,7 +2,7 @@
 
 import { CampoReais } from "@/components/ui/campo-reais";
 import { useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";

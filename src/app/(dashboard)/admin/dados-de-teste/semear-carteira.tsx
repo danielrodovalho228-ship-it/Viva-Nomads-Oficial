@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { limparCarteiraDeTeste, semearCarteiraDeTeste } from "@/lib/data/carteira-teste-actions";
 

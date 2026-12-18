@@ -1,5 +1,5 @@
 import "server-only";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowRight, DatabaseBackup } from "lucide-react";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { estadoBackup } from "@/lib/backup/cartao";

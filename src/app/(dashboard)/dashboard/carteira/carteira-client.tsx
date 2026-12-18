@@ -1,7 +1,7 @@
 "use client";
 
 import { ButtonLink } from "@/components/ui/button";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Building2, KeyRound, Wallet, AlertTriangle, CircleDot, CalendarClock, Hourglass } from "lucide-react";
 import { PageTitle, Panel, StatCard, EmptyState } from "@/components/dashboard/primitives";
 import { FORMULAS_CARTEIRA, indicadoresCarteira, type ItemCarteira, type SituacaoCarteira } from "@/lib/carteira-dono";

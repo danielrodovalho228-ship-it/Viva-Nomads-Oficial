@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { FAQ } from "@/lib/atendimento/faq";
 
 /** A primeira frase da resposta da Central de Ajuda (o texto curto da resposta rápida). */

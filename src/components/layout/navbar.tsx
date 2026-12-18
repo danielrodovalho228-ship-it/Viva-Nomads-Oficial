@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMontado } from "@/lib/use-client-state";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Menu, X } from "lucide-react";
 import { FALE_COM_A_VIVA, PUBLIC_NAV } from "@/lib/constants";
 import { Logo } from "@/components/ui/logo";

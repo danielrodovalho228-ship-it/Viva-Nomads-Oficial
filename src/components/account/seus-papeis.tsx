@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CheckCircle2, Circle } from "lucide-react";
 import { meusPapeis } from "@/lib/data/papeis-actions";
 import { ROTULO_PAPEL, type PapelDaConta } from "@/lib/onboarding/ativacao";

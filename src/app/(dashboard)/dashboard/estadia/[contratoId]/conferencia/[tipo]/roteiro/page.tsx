@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { ItensDoComodo, ItensNaEntrada, RoteiroConferencia } from "@/components/estadia/roteiro-conferencia";

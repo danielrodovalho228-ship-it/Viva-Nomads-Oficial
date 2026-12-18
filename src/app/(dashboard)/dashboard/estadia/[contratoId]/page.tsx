@@ -20,7 +20,7 @@ import { hrefVisaoConvidado, limiteConvidados } from "@/lib/anuncio/chegada-e-pe
 import { CalendarioMes, LegendaCalendario } from "@/components/calendario/calendario-mes";
 import { ValorDiretoAoProprietario } from "@/components/contexto/cabecalho-contexto";
 import { marcasDaEstadia, mesesDaEstadia } from "@/lib/calendario/grade";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { LinhaDoTempoEstadia } from "@/components/contrato/linha-do-tempo-estadia";
 import { LocalEstadia } from "@/components/estadia/local-estadia";
 import { AoChegar } from "@/components/estadia/ao-chegar";

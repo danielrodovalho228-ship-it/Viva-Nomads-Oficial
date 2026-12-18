@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check, MapPin } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";

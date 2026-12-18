@@ -5,7 +5,7 @@ import { useState } from "react";
 import { TEXTO_CAUCAO_CADASTRO } from "@/lib/anuncio/nada-nasce-decidido";
 import { BASE_DA_TAXA } from "@/lib/cobranca/bolso";
 import { formatBRL } from "@/lib/utils";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Check } from "lucide-react";
 import { fraseDaPendencia, type ItemProntidao } from "@/lib/anuncio/prontidao";
 import type { PendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MessageCircle } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { formatarDiaCurto, type EtapaEstadia } from "@/lib/estadia-linha-tempo";

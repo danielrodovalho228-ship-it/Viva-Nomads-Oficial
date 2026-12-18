@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CalendarClock, CalendarDays, ChevronRight, FileText, Sparkles, SprayCan, Wrench } from "lucide-react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { buttonClasses } from "@/components/ui/button";

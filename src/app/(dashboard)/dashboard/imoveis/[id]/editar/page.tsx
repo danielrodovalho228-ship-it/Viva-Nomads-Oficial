@@ -1,5 +1,5 @@
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { emCadastro, hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { getMyDocumentStatus, loadPropertyForEdit } from "@/lib/data/actions";
 import { instrucaoSaidaParaEditar } from "@/lib/data/estadia";

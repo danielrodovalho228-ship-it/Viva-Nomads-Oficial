@@ -5,7 +5,7 @@ import { AvisoPetCandidatura } from "@/components/property/aviso-pet-candidatura
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { usePedidoNoAnuncio } from "@/components/property/pedido-no-anuncio";
 import { hojeBR } from "@/lib/utils";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {

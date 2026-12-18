@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CornerUpLeft, Search, Star } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";

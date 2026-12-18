@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MessageSquareText } from "lucide-react";
 import { respostasDaConversaDoImovel } from "@/lib/data/respostas-actions";
 import type { RespostaRapida } from "@/lib/respostas/regras";

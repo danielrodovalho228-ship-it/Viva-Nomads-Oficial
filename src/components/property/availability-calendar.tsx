@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useHoje } from "@/lib/use-client-state";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CalendarDays, Check, Loader2, CircleAlert } from "lucide-react";
 import type { Property } from "@/lib/types";
 import {

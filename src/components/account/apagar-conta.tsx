@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { apagarMinhaConta, enviarCodigoParaApagar, situacaoParaApagar, type SituacaoApagar } from "@/lib/data/apagar-conta-actions";

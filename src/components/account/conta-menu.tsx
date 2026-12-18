@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowLeftRight, Bell, ChevronRight, CircleHelp, CreditCard, FileText, Handshake, LayoutDashboard, LogOut, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
 import { atalhosDaConta } from "@/lib/conta/atalhos-da-conta";
 import { useContaDaCasca } from "./conta-da-casca";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { AvisoHoraEntrada as Aviso } from "@/lib/data/aviso-hora-entrada";
 
 /** E1230, a cura da entrada: o aviso ao dono quando o contrato não tem hora de entrada e o anúncio tem. */

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Panel } from "@/components/dashboard/primitives";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { PERDI_CELULAR, RECUPERAR_ACESSO, TITULO_PORTAS_DIFICEIS } from "@/lib/seguranca/portas-dificeis";

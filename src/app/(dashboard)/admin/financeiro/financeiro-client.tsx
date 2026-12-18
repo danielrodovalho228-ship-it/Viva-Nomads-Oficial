@@ -3,7 +3,7 @@
 import { horaBRT } from "@/lib/datas-brasilia";
 import { createContext, useContext, useState } from "react";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Download, Info } from "lucide-react";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { FiltrosAdmin } from "@/components/admin/filtros";

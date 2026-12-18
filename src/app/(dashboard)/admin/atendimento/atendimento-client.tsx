@@ -4,7 +4,7 @@ import { plural } from "@/lib/plural";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { Check, Clock, Trash2, X } from "lucide-react";
 import { FilaVazia, PageTitle, Panel } from "@/components/dashboard/primitives";

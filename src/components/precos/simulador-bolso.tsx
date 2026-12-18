@@ -2,7 +2,7 @@
 
 import { CampoReais } from "@/components/ui/campo-reais";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { AVISO_VALORES_BRUTOS, BASE_DA_TAXA, blocosBolso, blocosBolsoPeriodo, calcularBolso, NOTA_BOLSO } from "@/lib/cobranca/bolso";
 import { contaDoPeriodo, type CamposTotalMes } from "@/lib/precos";
 import { formatBRL, cn } from "@/lib/utils";

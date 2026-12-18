@@ -3,7 +3,7 @@
 import { useAuthStore } from "@/lib/store";
 import { contaConfirmada, soDaConta } from "@/lib/sessao/lista-da-conta";
 import { useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { HREF_ESTADIA, HREF_CONTRATO_DA_ESTADIA } from "@/lib/estadia/estadia";
 import { CircleDollarSign } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";

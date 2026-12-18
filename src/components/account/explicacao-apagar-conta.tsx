@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { buttonClasses } from "@/components/ui/button";
 import { LISTAS, PRAZOS, TEXTO_EXCLUSAO_CONTA, textosQueImpedem } from "@/lib/conta/apagar-conta";
 

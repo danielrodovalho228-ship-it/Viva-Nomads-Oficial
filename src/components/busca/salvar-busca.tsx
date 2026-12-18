@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { Heart, Search } from "lucide-react";
 import { alternarBuscaSalva, buscaEstaSalva, definirAlertaBusca } from "@/lib/data/buscas-salvas-actions";

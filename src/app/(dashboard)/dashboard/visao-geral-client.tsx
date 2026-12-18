@@ -5,7 +5,7 @@ import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao } from "@/lib/cartao-preco";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import Image from "next/image";
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
 import { SkeletonGradeCartoes } from "@/components/ui/skeleton";

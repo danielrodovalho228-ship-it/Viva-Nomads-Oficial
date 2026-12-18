@@ -1,6 +1,6 @@
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { ButtonLink } from "@/components/ui/button";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { FlaskConical } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";

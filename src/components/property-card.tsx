@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Car, House, Moon, PawPrint, ReceiptText, WashingMachine, Wifi } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { cn, formatBRL } from "@/lib/utils";

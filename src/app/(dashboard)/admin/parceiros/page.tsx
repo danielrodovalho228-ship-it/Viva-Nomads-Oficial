@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { documentoDoParceiroAtivo } from "@/lib/documento-pessoa";
 import { SeloTeste } from "@/components/admin/selo-teste";
 import { Handshake } from "lucide-react";
