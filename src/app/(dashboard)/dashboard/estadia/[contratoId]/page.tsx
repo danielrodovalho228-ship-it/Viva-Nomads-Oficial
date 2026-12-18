@@ -29,7 +29,6 @@ import { hrefsDaVistoriaNaEstadia } from "@/lib/estadia/abertura-conferencia";
 import { montarLinhaDoTempo } from "@/lib/estadia-linha-tempo";
 import { HREF_CONFIRMADA } from "@/lib/estadia/confirmacao";
 import { aditivoEmTela } from "@/lib/estadia/aditivo-em-tela";
-import { localDaEstadia } from "@/lib/data/estadia-local";
 import { VoltarLista } from "@/components/ui/voltar-lista";
 import { AbrirVistoriaNoApp } from "@/components/estadia/abrir-vistoria-no-app";
 import { contaDoPilotoDaVistoriaNaSessao } from "@/lib/vistoria-guiada/ponte-app-servidor";
@@ -57,7 +56,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export default async function EstadiaPage({ params }: { params: Promise<{ contratoId: string }> }) {
   const { contratoId } = await params;
   if (!UUID_RE.test(contratoId)) notFound();
-  const e = await carregarEstadia(contratoId);
+  const e = await carregarEstadia(contratoId, new Date(), { local: true });
   if (!e) {
     // 61-B: o convidado do morador não é parte do contrato; abre a visão de leitura dele.
     if (await carregarVisaoConvidado(contratoId)) redirect(hrefVisaoConvidado(contratoId));
@@ -77,11 +76,11 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
   const aberto = aditivoEmTela(e.aditivos);
   const assinados = e.aditivos.filter((a) => a.status === "assinado");
   const admin = createAdminClient();
-  const [depois, sugestao, local, convidados, avisoHora] = await Promise.all([
+  // §29, fatia 4: o local já veio no lote do carregarEstadia (antes era mais um degrau, aqui, depois dele).
+  const local = e.local ?? null;
+  const [depois, sugestao, convidados, avisoHora] = await Promise.all([
     dono ? depoisDaSaida(e.id, e.imovel.id) : Promise.resolve(null),
     !dono && e.topo.fase !== "encerrada" ? sugestaoMorador(e.periodo, e.imovel.cidade) : Promise.resolve(null),
-    // Prompt 61-A: o endereço exato só com o contrato assinado pelas duas partes; antes, a região aproximada.
-    localDaEstadia(e.imovel.id, e.assinadoPorAmbos),
     // 61-B: só o morador vê e mexe nos convidados (sem a 0225, null e o bloco some).
     e.podeEditarOcupantes ? convidadosParaOMorador(e.id) : Promise.resolve(null),
     // E1230, a cura da entrada (decisão do Gerente, 23:52 CST): o contrato sem hora e o anúncio com hora → um aviso ao

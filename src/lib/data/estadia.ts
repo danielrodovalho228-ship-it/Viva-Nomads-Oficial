@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { usuarioDaLeitura } from "@/lib/supabase/usuario-da-leitura";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { localDaEstadia as localDoImovel, type LocalDaEstadia } from "@/lib/data/estadia-local";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { primeiroPagamentoConfirmado, primeiroPagamentoRegistrado } from "@/lib/contrato-estado";
 import { estadoConferencia, prazoDaJanela, type RespostaConferencia } from "@/lib/conferencia";
@@ -212,6 +213,8 @@ export interface EstadiaView {
   checklist: ItemChecklist[];
   /** Prompt 61-A: as duas partes assinaram (a tela "Estadia confirmada" só existe depois disso). */
   assinadoPorAmbos: boolean;
+  /** §29, fatia 4: o local do imóvel (mapa, proximidades, endereço), só quando a página o pede (`{ local: true }`). */
+  local?: LocalDaEstadia | null;
   /** Prompt 61-A: a Caução do 1º bloco — o mesmo estado do item "Caução" do checklist. */
   caucao: "pendente" | "recebida" | "dispensada";
   valores: LinhaValor[];
@@ -284,7 +287,7 @@ export function checklistDoContrato(
   );
 }
 
-export async function carregarEstadia(contratoId: string, agora: Date = new Date()): Promise<EstadiaView | null> {
+export async function carregarEstadia(contratoId: string, agora: Date = new Date(), opcoes: { local?: boolean } = {}): Promise<EstadiaView | null> {
   const ctx = await contextoDaEstadia(contratoId);
   // Falha do banco LANÇA: o painel mostra "Não conseguimos abrir esta tela" com "Tentar de novo", nunca a página 404.
   if ("erro" in ctx && ctx.falhou) throw new Error(MSG_ESTADIA_NAO_CARREGOU);
@@ -298,7 +301,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
 
   // §29, fatia 3: depois do contrato, um degrau só. A janela das conferências e a foto do morador correm no mesmo lote
   // das leituras da tela (antes eram dois degraus à parte, cada um uma ida e volta ao banco).
-  const [periodo, foto, lConf, lOcup, lNota, lAdit, lEnc, lDocs, instr, lPerfil, caminhoFotoMorador] = await Promise.all([
+  const [periodo, foto, lConf, lOcup, lNota, lAdit, lEnc, lDocs, instr, lPerfil, caminhoFotoMorador, local] = await Promise.all([
     periodoComPrazos(admin, c, papel),
     fotoDoImovel(admin, c.property_id),
     admin.from("conferencias").select("id, conferencia_respostas(parte, decisao, motivo)").eq("contrato_id", c.id).eq("tipo", "entrada").maybeSingle(),
@@ -315,6 +318,9 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
     admin.from("profiles").select("full_name").eq("id", c.tenant_id).maybeSingle(),
     // Achado 98: a foto que falha não derruba a tela (fica sem foto).
     getAvatarPath(c.tenant_id).catch(() => null),
+    // §29, fatia 4: o local do imóvel no mesmo lote, só para a página que o pede (as outras telas não leem nada a mais).
+    // Depois de conferir que quem pede é parte do contrato; o endereço exato só com as duas assinaturas, como na vista.
+    opcoes.local ? localDoImovel(c.property_id, !!c.assinado_proprietario_em && !!c.assinado_inquilino_em) : Promise.resolve(undefined),
   ]);
   // Achado 44: uma leitura secundária que falha não pode sumir com o aditivo à espera de assinatura, o pedido de
   // encerramento ou os ocupantes, nem dizer "Nenhum recibo emitido" — lança e a tela mostra "Tentar de novo".
@@ -405,6 +411,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
     topo: topoDaEstadia(periodo, c, agora),
     checklist,
     assinadoPorAmbos: !!c.assinado_proprietario_em && !!c.assinado_inquilino_em,
+    local,
     caucao: caucaoDoChecklist(estadoCaucaoUnico(entradaCaucaoDoContrato(c))),
     valores,
     morador: { nome: nomeMorador, foto: fotoMorador },
