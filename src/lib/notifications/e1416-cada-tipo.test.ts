@@ -19,14 +19,22 @@ import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
+import { register } from "node:module";
+import { pathToFileURL } from "node:url";
 import { emailComCodigo, emailRecuperacaoComCodigo } from "./templates-supabase.ts";
 import { PIONEIRAS, emailPioneira } from "./pioneiras-e287.ts";
 import { layoutEmail } from "./modelo-email.ts";
 import { processarAvisos, HORA_RESUMO, LIMITE_EMAILS_DIA, type Aviso } from "../agentes/avisos-daniel.ts";
 import { enviarEmailFinalPor, htmlDoTexto } from "../conta/apagar-conta-servidor.ts";
-import { emailAparelhoNovo } from "../seguranca/aparelho-novo.ts";
+import { comCascaUnica } from "./modelo-email.ts";
+import { SITE_URL } from "../site.ts";
 import { lerPorDentro } from "../../../scripts/lab/emails-por-dentro.mjs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+
+// Remordida da Pista 3 (#4859): o código de acesso e o aviso de entrada nova saem pela ROTINA REAL (só as bordas são
+// dublês: o cliente de serviço e a ligação do Auth). O modelo, o htmlDoTexto e o sendEmail são os de produção.
+register(pathToFileURL("src/lib/notifications/e1416-harness/loader.mjs"));
+const g = globalThis as { __e1416Admin?: unknown; __e1416Codigo?: string };
 
 const SITE = "https://vivanomads.com.br";
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -51,6 +59,28 @@ before(async () => {
   base = `http://127.0.0.1:${porta}`;
 });
 after(() => falso?.kill());
+
+/** Quantos e-mails o Resend falso já aceitou; e o html/text de cada um aceite depois disso. */
+async function quantosNoFalso(): Promise<number> {
+  return ((await (await fetch(`${base}/__emails`)).json()) as unknown[]).length;
+}
+async function recebidosDesde(n: number): Promise<{ html: string | null; text: string | null }[]> {
+  const lista = ((await (await fetch(`${base}/__emails`)).json()) as { id: string }[]).slice(n);
+  assert.ok(lista.length > 0, "nada chegou ao Resend falso");
+  return Promise.all(lista.map(async (e) => (await (await fetch(`${base}/emails/${e.id}`)).json()) as { html: string | null; text: string | null }));
+}
+
+/** Um cliente de serviço dublê para a entrada: a pessoa já entrou noutro aparelho, este é novo e o alerta nasce agora. */
+function adminDeEntradaNova() {
+  const tabela = (nome: string) => ({
+    select: () => ({ eq: async () => ({ data: nome === "aparelhos_conhecidos" ? [{ aparelho: "Safari no iPhone" }] : [], error: null }) }),
+    upsert: () => {
+      const r = Promise.resolve({ data: null, error: null });
+      return Object.assign(r, { select: async () => ({ data: nome === "alertas_aparelho" ? [{ id: 1 }] : [], error: null }) });
+    },
+  });
+  return { from: tabela };
+}
 
 /** Corre um processo filho sem bloquear (o Resend falso corre neste mesmo processo de teste). */
 function correr(cmd: string, args: string[], env: Record<string, string | undefined>): Promise<{ codigo: number | null; texto: string }> {
@@ -82,12 +112,18 @@ test("D7 cada tipo de fora do catálogo sai pelo sendEmail real e é lido por de
     };
     let enviados = 0;
 
-    // Código de acesso (conta nova / existente) e recuperação: codigo-por-email.ts e recuperar-senha.ts.
+    // Código de acesso (conta nova / existente): a rotina REAL enviarCodigoPorEmail (codigo-por-email.ts).
+    const { enviarCodigoPorEmail } = await import("../auth/codigo-por-email.ts");
+    g.__e1416Codigo = "123456";
     for (const novo of [true, false]) {
-      const c = emailComCodigo(novo, "123456");
-      await enviar({ to: "pessoa@exemplo.test", subject: c.assunto, html: c.html });
+      const desde = await quantosNoFalso();
+      assert.equal(await enviarCodigoPorEmail({} as never, "pessoa@exemplo.test", novo), true, `código (novo=${novo}) não saiu`);
+      // O que chegou ao Resend é o html do modelo, tal e qual (não um <p> solto que a casca embrulhou).
+      const [recebido] = await recebidosDesde(desde);
+      assert.equal(recebido.html, emailComCodigo(novo, "123456").html, `código (novo=${novo}): o html não é o do modelo`);
       enviados++;
     }
+    // A recuperação com código (recuperar-senha.ts): a montagem dela; o envio é preso pela trava D9.
     const rec = emailRecuperacaoComCodigo("123456");
     await enviar({ to: "pessoa@exemplo.test", subject: rec.assunto, html: rec.html });
     enviados++;
@@ -132,9 +168,19 @@ test("D7 cada tipo de fora do catálogo sai pelo sendEmail real e é lido por de
     assert.equal(await enviarEmailFinalPor((m) => sendEmail(m))("pessoa@exemplo.test"), true);
     enviados++;
 
-    // O aviso de entrada nova com o html REAL do envio (registrar-entrada-servidor.ts: htmlDoTexto).
-    const a = emailAparelhoNovo("Chrome no Windows", "18/12/2026 06:22");
-    await enviar({ to: "pessoa@exemplo.test", subject: a.assunto, html: htmlDoTexto(a.texto), text: a.texto });
+    // O aviso de entrada nova: a rotina REAL registrarEntradaDe (registrar-entrada-servidor.ts), num aparelho novo.
+    const { registrarEntradaDe } = await import("../seguranca/registrar-entrada-servidor.ts");
+    const desdeEntrada = await quantosNoFalso();
+    const entrada = await registrarEntradaDe(adminDeEntradaNova() as never, {
+      userId: "00000000-0000-4000-8000-000000000001",
+      email: "pessoa@exemplo.test",
+      sessaoId: "00000000-0000-4000-8000-000000000002",
+      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    });
+    assert.deepEqual(entrada, { ok: true, decisao: "novo" }, "o aviso de entrada nova não saiu");
+    const [aviso] = await recebidosDesde(desdeEntrada);
+    assert.ok(aviso.text && aviso.text.includes("\n\n"), "o aviso leva o texto em parágrafos");
+    assert.equal(aviso.html, comCascaUnica(htmlDoTexto(aviso.text), SITE_URL), "aviso de entrada nova: o html não é o htmlDoTexto do texto enviado");
     enviados++;
 
     // Os dois avisos internos das rotas, na forma da rota (a guarda e1416-avisos-internos prende essa forma).
