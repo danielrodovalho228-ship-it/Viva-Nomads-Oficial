@@ -43,7 +43,8 @@ export function PageTitle({
   action,
 }: {
   title: string;
-  subtitle?: string;
+  // Frente (c), PR 2: o subtítulo pode ser o texto do modo aberto (TextoDoModo).
+  subtitle?: React.ReactNode;
   action?: React.ReactNode;
 }) {
   return (

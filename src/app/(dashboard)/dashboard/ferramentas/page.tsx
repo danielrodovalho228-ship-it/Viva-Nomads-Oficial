@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { TextoDoModo } from "@/components/painel/texto-do-modo";
+import { TEXTOS_FERRAMENTAS } from "@/lib/painel/textos-por-modo";
 import Link from "@/components/ui/link";
 import {
   TrendingUp,
@@ -46,7 +48,6 @@ interface Ferramenta {
 interface Grupo {
   id: keyof typeof FOTOS_FERRAMENTAS;
   titulo: string;
-  texto: string;
   itens: [Ferramenta, Ferramenta, Ferramenta] | [Ferramenta, Ferramenta, Ferramenta, Ferramenta];
 }
 
@@ -54,7 +55,6 @@ const GRUPOS: Grupo[] = [
   {
     id: "analise",
     titulo: "Análise & cálculo",
-    texto: "Entenda o retorno antes de anunciar ou de investir em móveis.",
     itens: [
       {
         // E294: o Simulador de rentabilidade e a Calculadora de ROI viraram um cálculo só, com os números do dono.
@@ -92,7 +92,6 @@ const GRUPOS: Grupo[] = [
   {
     id: "fechamento",
     titulo: "Fechamento & documentos",
-    texto: "Do orçamento ao contrato assinado, com tudo registrado.",
     itens: [
       {
         href: "/dashboard/orcamentos",
@@ -124,7 +123,6 @@ const GRUPOS: Grupo[] = [
   {
     id: "protecao",
     titulo: "Proteção & garantias",
-    texto: "Coberturas, garantias e registros que dão segurança à locação.",
     itens: [
       {
         href: "/dashboard/garantias",
@@ -225,7 +223,8 @@ export default function FerramentasPage() {
     <div>
       <PageTitle
         title="Ferramentas"
-        subtitle="Tudo o que ajuda você a analisar, fechar e proteger a locação — em um só lugar."
+        // Frente (c), PR 2: o texto fala com o modo aberto (os cartões são os mesmos nos dois modos).
+        subtitle={<TextoDoModo textos={TEXTOS_FERRAMENTAS.subtitulo} />}
         // §44, troca silenciosa: ferramenta partilhada — abre no modo em uso (não troca) e diz que serve os dois papéis.
         action={
           <span className="inline-flex items-center rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-forest" data-testid="ferramenta-partilhada">
@@ -243,7 +242,9 @@ export default function FerramentasPage() {
                 <h2 id={`grupo-${g.id}`} className="font-title text-xl font-semibold text-ink">
                   {g.titulo}
                 </h2>
-                <p className="text-sm text-muted">{g.texto}</p>
+                <p className="text-sm text-muted" data-testid="ferramentas-grupo-texto">
+                  <TextoDoModo textos={TEXTOS_FERRAMENTAS[g.id]} />
+                </p>
               </div>
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-surface-2 lg:aspect-auto lg:min-h-full">
@@ -283,7 +284,9 @@ export default function FerramentasPage() {
             <h2 id="grupo-operar" className="font-title text-xl font-semibold text-ink">
               Para operar
             </h2>
-            <p className="text-sm text-muted">O dia a dia das conversas e das estadias, sem repetir a mesma resposta.</p>
+            <p className="text-sm text-muted">
+              <TextoDoModo textos={TEXTOS_FERRAMENTAS.operar} />
+            </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {OPERAR.map((f) => (

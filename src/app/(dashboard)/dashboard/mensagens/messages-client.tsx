@@ -28,6 +28,7 @@ import { AnexoNaMensagem, BotaoAnexar, PreviaAnexo, semLocalizacao } from "@/com
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import { useViewMode } from "@/lib/roles";
+import { ACOES_MENSAGENS_VAZIO } from "@/lib/painel/textos-por-modo";
 import { useAuthStore } from "@/lib/store";
 import { salvarModo } from "@/lib/salvar-modo";
 import { rotuloDoPapelDoItem, trocaAoAbrir } from "@/lib/menu-unico/modo-do-item";
@@ -380,6 +381,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   const ficha = cartoes && active && fichaDe === active.id ? montarFicha(cartoes, { nomeOutro: active.name, contratoFechado: !!active.contratoFechado }) : null;
 
   if (conversations.length === 0) {
+    // Frente (c), PR 2: o próximo passo é o do modo aberto (o morador busca; o dono vê os pedidos de moradia).
+    const acoesVazio = ACOES_MENSAGENS_VAZIO[modoDaCaixa];
     return (
       <>
         <PageTitle title="Mensagens" />
@@ -392,10 +395,10 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
             {TEXTO_MENSAGENS_VAZIO}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <ButtonLink href="/buscar" variant="secondary" size="sm">
-              Buscar imóveis
+            <ButtonLink href={acoesVazio.botao.href} variant="secondary" size="sm" data-testid="mensagens-vazio-botao">
+              {acoesVazio.botao.rotulo}
             </ButtonLink>
-            <Link href="/como-funciona#para-inquilinos" className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest">
+            <Link href={acoesVazio.comoFunciona} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest">
               Como funciona a conversa
             </Link>
           </div>
