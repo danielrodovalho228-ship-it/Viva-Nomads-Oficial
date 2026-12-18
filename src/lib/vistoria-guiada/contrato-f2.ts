@@ -14,7 +14,8 @@
   mudança. O documento final chama-se sempre "Registro de estado do imóvel".
 */
 
-export const CONTRATO_F2 = { versao: "f2-servidor.1", data: "2026-12-18" } as const;
+/** .1: entregue a 18/12. .2: as cinco regras do coordenador às dúvidas (18/12/2026, 11:21 CST), mais abaixo. */
+export const CONTRATO_F2 = { versao: "f2-servidor.2", data: "2026-12-18" } as const;
 
 export const BASE = "/api/vistoria-guiada";
 
@@ -208,6 +209,76 @@ export interface MidiaNaResposta {
 export const ACHADOS = ["OK", "Desgaste normal", "Sujeira", "Dano", "Falta", "Não verificado"] as const;
 export type Achado = (typeof ACHADOS)[number];
 export type Modo = "testado" | "observado";
+
+// ── As cinco regras do coordenador (18/12/2026, 11:21 CST) ──
+
+/** Regra 1, o link de envio: validade técnica de 2 h (armazenamento), o "curto" garantido pelo servidor. */
+export const REGRAS_DO_ENVIO = {
+  /** O link só serve para o objeto daquele caminho. */
+  umLinkUmArquivo: true,
+  /** O caminho é escolhido pelo servidor (contrato, momento, fase, id da mídia): caminhoDoArquivo. */
+  caminhoDoServidor: true,
+  /** Um segundo envio para o mesmo caminho falha. */
+  substituicao: false,
+  /** Nenhuma política deixa listar o bucket. */
+  listagem: false,
+  /** O que a confirmação confere; se alguma falha, apaga e recusa. */
+  confirmacaoConfere: ["tamanho", "primeiros-bytes", "fase-aberta", "sha256", "video-mudo"],
+  falhaApagaERecusa: true,
+  /** A rotina apaga o que não foi confirmado neste prazo. */
+  rotinaApagaNaoConfirmadosS: 900,
+  /** Até confirmado, ninguém lê o arquivo: nem URL de leitura, nem linha na resposta. */
+  naoConfirmadoLegivel: false,
+  /** O link nunca vai para registos nem para mensagens de erro. */
+  linkEmRegistosOuErros: false,
+} as const;
+
+const EXTENSAO: Record<string, string> = { "image/jpeg": "jpg", "video/mp4": "mp4", "video/quicktime": "mov" };
+
+/** O caminho do arquivo no bucket privado, escolhido pelo servidor. Parte torta ou tipo fora da lista: erro. */
+export function caminhoDoArquivo(p: { contratoId: string; momento: "entrada" | "saida"; fase: Fase; midiaId: string; mime: string }): string {
+  for (const k of ["contratoId", "midiaId"] as const) if (!ID.test(p[k])) throw new Error(`caminhoDoArquivo: ${k} inválido`);
+  const ext = EXTENSAO[p.mime];
+  if (!ext) throw new Error("caminhoDoArquivo: tipo fora da lista");
+  return `${p.contratoId}/${p.momento}/${p.fase}/${p.midiaId}.${ext}`;
+}
+
+/** A fase em que cada finalidade de mídia se envia e se confirma ("o arquivo pertence à fase aberta"). */
+export function faseDaFinalidade(f: Finalidade): Fase {
+  return f === "captura" ? "captura" : f === "contestacao" ? "conferencia" : "divergencia";
+}
+
+/**
+ * Regra 2, o ponto do imóvel: a coordenada do imóvel é o endereço exato, por isso a porta é a do A21 (as partes do
+ * contrato assinado pelas duas) e o avaliador designado desta vistoria, só nas fases em que a rota está aberta.
+ */
+export const REGRAS_DO_PONTO = {
+  porta: "A21",
+  contratoAssinadoPelasDuas: true,
+  avaliadorDesignado: true,
+  fases: ["captura", "conferencia", "divergencia"],
+  cache: "no-store",
+  coordenadaEmRegistos: false,
+  /** O app manda só "dentro ou fora do raio". */
+  localizacaoDaPessoaSaiDoAparelho: false,
+} as const;
+
+/**
+ * Regras 3 e 4: só a sessão do site. Se as chamadas nativas não levarem o cookie, a única saída aceite é a MESMA sessão
+ * do site passada de dentro do app e conferida pelo servidor como qualquer sessão, e só com o coordenador; nunca uma
+ * chave própria do app. A integridade do aparelho fica fora da F2 (proposta para depois do lançamento do app).
+ */
+export const REGRAS_DA_SESSAO = {
+  so: "sessao-do-site",
+  chaveDoApp: false,
+  alternativaSoComCoordenador: true,
+  integridadeDoAparelhoNaF2: false,
+} as const;
+
+/** Regra 5: a origem é "camera-do-app". Na leitura, a grafia antiga "camera-da-app" normaliza; o resto não é mídia aceite. */
+export function normalizarOrigem(o: unknown): typeof ORIGEM_DA_MIDIA | null {
+  return o === ORIGEM_DA_MIDIA || o === "camera-da-app" ? ORIGEM_DA_MIDIA : null;
+}
 
 export interface PedidoDeLocalizacao {
   dentroDoRaio: boolean;

@@ -19,7 +19,13 @@ import {
   PERMISSOES,
   ROTAS,
   caminhoDaRota,
+  caminhoDoArquivo,
+  faseDaFinalidade,
+  normalizarOrigem,
   permite,
+  REGRAS_DA_SESSAO,
+  REGRAS_DO_ENVIO,
+  REGRAS_DO_PONTO,
   type Acao,
   type Fase,
   type Papel,
@@ -158,4 +164,65 @@ test("os envios: link de envio assinado, confirmação curta, leitura por URL as
   assert.deepEqual([...LIMITES.foto.tipos], ["image/jpeg"]);
   assert.deepEqual([...LIMITES.video.tipos].sort(), ["video/mp4", "video/quicktime"]);
   assert.ok(LIMITES.video.duracaoMaximaS <= 60);
+});
+
+// ── f2-servidor.2: as cinco regras do coordenador (18/12/2026, 11:21 CST) ──
+
+test("regra 1: um link, um arquivo; caminho escolhido pelo servidor; sem substituição; nada listável; o link nunca em erro", () => {
+  assert.equal(CONTRATO_F2.versao, "f2-servidor.2");
+  assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), "c1/entrada/captura/m1.jpg");
+  assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "saida", fase: "conferencia", midiaId: "m2", mime: "video/mp4" }), "c1/saida/conferencia/m2.mp4");
+  assert.throws(() => caminhoDoArquivo({ contratoId: "../c", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), /contratoId/);
+  assert.throws(() => caminhoDoArquivo({ contratoId: "c1", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/png" }), /tipo/);
+  assert.deepEqual(REGRAS_DO_ENVIO, {
+    umLinkUmArquivo: true,
+    caminhoDoServidor: true,
+    substituicao: false,
+    listagem: false,
+    confirmacaoConfere: ["tamanho", "primeiros-bytes", "fase-aberta", "sha256", "video-mudo"],
+    falhaApagaERecusa: true,
+    rotinaApagaNaoConfirmadosS: 900,
+    naoConfirmadoLegivel: false,
+    linkEmRegistosOuErros: false,
+  });
+  // Nenhum texto de erro leva endereço nenhum (o link nunca vai para mensagens de erro).
+  for (const [c, e] of Object.entries(CODIGOS)) assert.doesNotMatch(e.texto, /https?:|\/\/|storage|token/i, c);
+});
+
+test("regra 1: a mídia só se confirma na fase em que foi pedida e que ainda está aberta", () => {
+  assert.equal(faseDaFinalidade("captura"), "captura");
+  assert.equal(faseDaFinalidade("contestacao"), "conferencia");
+  assert.equal(faseDaFinalidade("pedido-da-equipe"), "divergencia");
+});
+
+test("regra 2: o ponto do imóvel só para quem vê o endereço exato (A21) e para o avaliador designado, sem cache e sem registo", () => {
+  assert.deepEqual(REGRAS_DO_PONTO, {
+    porta: "A21",
+    contratoAssinadoPelasDuas: true,
+    avaliadorDesignado: true,
+    fases: ["captura", "conferencia", "divergencia"],
+    cache: "no-store",
+    coordenadaEmRegistos: false,
+    localizacaoDaPessoaSaiDoAparelho: false,
+  });
+  // As fases da regra são as mesmas em que a matriz abre a rota às partes.
+  assert.deepEqual(REGRAS_DO_PONTO.fases, FASES.filter((f) => PERMISSOES.pontoDoImovel[f].length > 0));
+});
+
+test("regra 3: a integridade do aparelho fica fora da F2; regra 4: só a sessão do site, nunca chave própria", () => {
+  assert.deepEqual(REGRAS_DA_SESSAO, { so: "sessao-do-site", chaveDoApp: false, alternativaSoComCoordenador: true, integridadeDoAparelhoNaF2: false });
+});
+
+test("regra 5: camera-do-app; a leitura normaliza camera-da-app e não recusa registos antigos", () => {
+  assert.equal(normalizarOrigem("camera-do-app"), "camera-do-app");
+  assert.equal(normalizarOrigem("camera-da-app"), "camera-do-app");
+  assert.equal(normalizarOrigem("galeria"), null);
+  assert.equal(normalizarOrigem(undefined), null);
+});
+
+test("o documento regista as cinco regras do coordenador", () => {
+  const doc = readFileSync(new URL("../../../docs/vistoria-guiada/f2-contrato-servidor.md", import.meta.url), "utf8");
+  assert.match(doc, /f2-servidor\.2/);
+  assert.match(doc, /11:21 CST/);
+  for (const t of ["Um link, um arquivo", "A21", "avaliador designado", "fora da F2", "nunca uma chave própria do app", "camera-da-app"]) assert.ok(doc.includes(t), t);
 });

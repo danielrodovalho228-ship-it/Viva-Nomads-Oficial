@@ -1,10 +1,10 @@
 # Vistoria guiada (E1387), F2: contrato do servidor
 
-**Versão `f2-servidor.1`, de 18/12/2026.** Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
+**Versão `f2-servidor.2`, de 18/12/2026.** A `.2` regista as cinco regras do coordenador às dúvidas da `.1` (§8). A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
 Code 5). A Code 5 constrói a F2.1 e a F2.2 do app contra este contrato, com um servidor falso nos testes. O PR da F2 do
 servidor (migração, regras de acesso por fase e armazenamento privado) implementa exatamente isto.
 
-**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.2`, …).
+**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.3`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
 
 **Fonte em código:** `src/lib/vistoria-guiada/contrato-f2.ts`, puro, com os tipos, as rotas, os códigos de erro, a
 matriz de permissões e uma resposta de exemplo. As travas estão em `contrato-f2.test.ts`. Se este texto e o ficheiro
@@ -15,6 +15,8 @@ discordarem, vale o ficheiro, e a discordância é um erro a corrigir pelo coord
 - **Sessão do site (Q2).** Cada pedido leva o cookie da sessão do site, como o resto do app (`fetch(..., { credentials: "include" })`, mesma origem do site).
   - Não há chave de serviço nem chave própria no app.
   - O servidor ignora o cabeçalho `Authorization` e qualquer `apikey`.
+  - Se as chamadas nativas não levarem o cookie, a única saída é a mesma sessão do site, passada de dentro do app e conferida pelo servidor como qualquer sessão. Essa saída só se adota com o coordenador, e nunca há chave própria do app (§8, regra 4).
+  - A integridade do aparelho fica fora da F2 (§8, regra 3).
 - **Base:** `https://<site>/api/vistoria-guiada`. Pedidos e respostas em JSON UTF-8; os envios de arquivo não, ver §4.
 - **Respostas** levam `Cache-Control: no-store`.
 - **Horas:** em ISO-8601 UTC (`2026-12-10T11:12:00.000Z`).
@@ -114,13 +116,23 @@ O prazo da conferência e o efeito do silêncio continuam pendentes do P2, com a
    - `substitui` serve o "Refazer": a mídia anterior fica guardada, fora do registro.
 2. **Resposta 201:** `{ midiaId, envio: { url, metodo: "PUT", cabecalhos, confirmarAte } }`.
    - O app faz `PUT` dos bytes para `url`, com os `cabecalhos` dados, sem cookie.
-   - O link é de um só caminho, num bucket privado, sem sobrescrita. O armazenamento fixa a validade técnica do link em 2 h.
+   - **Um link, um arquivo (regra 1).**
+     - O caminho é escolhido pelo servidor: `{contratoId}/{momento}/{fase}/{midiaId}.{jpg|mp4|mov}` (`caminhoDoArquivo`).
+     - O link só serve para esse objeto.
+     - Não há substituição: um segundo envio para o mesmo caminho falha.
+     - Nenhuma política deixa listar o bucket.
+   - O armazenamento fixa a validade técnica do link em 2 h; o coordenador aceitou-a, com o "curto" garantido pelo servidor.
    - **O servidor só aceita a confirmação até `confirmarAte`, 15 min depois de emitir o link.** Passado isso, responde `envio_expirado` e apaga o arquivo.
+   - **A rotina apaga o que não foi confirmado em 15 min.** Até à confirmação, ninguém lê o arquivo: não há URL de leitura nem linha na resposta.
+   - **O link nunca vai para registos nem para mensagens de erro.**
 3. **`POST /vistorias/{vistoriaId}/midias/{midiaId}/confirmar`** (sem corpo, com `Idempotency-Key`). O servidor confere:
    - que o objeto existe e que o tamanho é o declarado;
    - os primeiros bytes contra o tipo;
    - o sha-256;
+   - que o arquivo pertence à fase aberta: a fase da finalidade (`faseDaFinalidade`) tem de ser a fase atual da vistoria;
    - no vídeo: a duração (até 60 s) e que não há faixa de áudio.
+
+   **Se alguma conferência falhar, o servidor apaga o arquivo e recusa** (regra 1).
 
    Responde 200 `{ midia: MidiaNaResposta }`. Antes da confirmação, a mídia não conta para nada, nem para a vaga nem para o resumo.
 4. **Leitura:** as mídias chegam dentro de `GET /vistorias/{vistoriaId}` com `url` assinada de leitura, válida por 5 min (`urlExpiraEm`). Para renovar, o app relê a vistoria. Não há link público nem permanente.
@@ -169,7 +181,14 @@ O prazo da conferência e o efeito do silêncio continuam pendentes do P2, com a
 - **Devolve 200** `{ ponto: { lat, lng } }`, o ponto do anúncio (`properties.lat`, `properties.lng`).
   - Serve só para o aparelho calcular "dentro do raio" (`registroDeLocalizacao`).
   - Fica numa rota à parte para a resposta da vistoria continuar sem coordenadas, que é a cerca do validador.
-  - O aparelho nunca envia a posição dele.
+  - O aparelho nunca envia a posição dele: só o resultado, dentro ou fora do raio.
+- **Porta (regra 2).** A coordenada do imóvel é o endereço exato, por isso a porta é a regra do A21. A rota responde só:
+  - às partes do contrato assinado pelas duas;
+  - ao avaliador designado desta vistoria;
+  - durante as fases da vistoria em que a rota está aberta (`captura`, `conferencia`, `divergencia`).
+
+  A mais ninguém, nem com a vistoria noutra fase.
+- **A resposta leva `Cache-Control: no-store`, e a coordenada nunca vai para registos.**
 - **Erros:** os da §5.3, e `indisponivel` se o anúncio não tiver ponto.
 
 ### 5.5 `POST /vistorias/{vistoriaId}/localizacao`
@@ -240,11 +259,26 @@ Ver a §4.
 - **Ordem das verificações:** a da §1.
 - **Um teste por fase e papel** chega para provar o lado do app: o falso nega com `fase_nao_permite` o que a matriz nega.
 
-## 8. Dúvidas (para o coordenador)
+## 8. Regras do coordenador (18/12/2026, 11:21 CST)
 
-1. **O link de envio.** O armazenamento não deixa encurtar a validade técnica do link de envio, que fica em 2 h. O "curto" está garantido pelo servidor, que só confirma até 15 min e depois apaga o arquivo. Se o coordenador quiser um link com validade técnica curta, o envio tem de passar pelo servidor do site (como nos chamados), com o limite de tamanho do corpo da plataforma.
-2. **O ponto do imóvel.** O cálculo no aparelho (V3) precisa do ponto do imóvel, e o validador da Code 5 fecha a vistoria se houver coordenadas em qualquer lugar da resposta. Por isso o ponto tem uma rota própria (§5.4).
-3. **A verificação de integridade do aparelho** (condição de abertura do V3) não está neste contrato. O texto de 17/12 do V3 não a descreve. Fica para uma versão seguinte, com decisão do coordenador.
-4. **A sessão no app.** O contrato pede o cookie da sessão do site. Que o `fetch` nativo do app leve o mesmo cookie da página é do lado do app (Code 5): é preciso confirmar no aparelho, nos dois sistemas.
-5. **A palavra `origem` é só da mídia.** O validador da Code 5 fecha a vistoria quando encontra `origem` diferente de `camera-do-app` em qualquer objeto. Por isso, a origem de um item (do inventário ou incluído na leitura) chama-se `incluidoNaLeitura`.
-6. **A grafia da origem.** O app tem duas grafias: `camera-da-app` em `src/vistoria/captura.ts` e `camera-do-app` no validador da F2.0. O contrato fixa `camera-do-app`, a do validador e do modelo de dados.
+Respostas às dúvidas da `f2-servidor.1`, transmitidas pelo Gerente. No código: `REGRAS_DO_ENVIO`, `REGRAS_DO_PONTO`, `REGRAS_DA_SESSAO`, `caminhoDoArquivo`, `faseDaFinalidade` e `normalizarOrigem`, presos em `contrato-f2.test.ts`.
+
+1. **O link de envio.** Aceites as 2 h técnicas, com o "curto" garantido pelo servidor. Não se passa o envio pelo servidor do site só para encurtar o link.
+   - **Um link, um arquivo:** o caminho é escolhido pelo servidor (contrato, fase, identificador); o link só serve para esse objeto; não há substituição, porque um segundo envio para o mesmo caminho falha; nada pode ser listado.
+   - **Na confirmação,** dentro dos 15 min, o servidor confere o tamanho, o tipo pelos primeiros bytes (como no #4622) e que o arquivo pertence à fase aberta. Se alguma coisa falhar, apaga e recusa.
+   - **O que não for confirmado em 15 min** é apagado pela rotina, e até lá ninguém o lê.
+   - **O link nunca vai para registos nem para mensagens de erro.**
+2. **O ponto do imóvel numa rota própria,** com a regra do A21 como porta: a coordenada do imóvel é o endereço exato.
+   - Responde só a quem já pode ver o endereço exato pela regra do A21 (as partes do contrato assinado) e ao avaliador designado, durante a fase da vistoria. A mais ninguém.
+   - A resposta não fica em cache (`no-store`), e a coordenada nunca vai para registos.
+   - A localização da pessoa não sai do aparelho: o app manda só o resultado, dentro ou fora do raio.
+3. **A integridade do aparelho fica fora da F2.** O V3 de 17/12 não a pede, e acrescentá-la seria uma decisão nova, porque muda quem consegue usar o app. Fica registada como proposta para depois do lançamento do app; o coordenador leva-a ao Daniel se o risco de fraude na vistoria o justificar.
+4. **O cookie no app nativo** é tarefa da Code 5. A cerca, se falhar:
+   - se as chamadas nativas não levarem o cookie da sessão do site, a Code 5 não escolhe sozinha a alternativa e leva-a ao coordenador;
+   - a única saída aceite é a mesma sessão do site, passada de dentro do app para as chamadas nativas e conferida pelo servidor como qualquer sessão;
+   - nunca uma chave própria do app.
+5. **A grafia da origem fica `camera-do-app`.** A Code 5 corrige o outro uso no app (`camera-da-app` em `src/vistoria/captura.ts`).
+   - Se já houver dados guardados com `camera-da-app` (no banco de teste ou noutro lado), a leitura normaliza para `camera-do-app` e não recusa registos antigos (`normalizarOrigem`).
+   - As gravações novas continuam a exigir `camera-do-app`.
+
+**Nota do contrato.** A palavra `origem` é só da mídia: o validador da Code 5 fecha a vistoria quando a encontra com outro conteúdo em qualquer objeto. Por isso, a origem de um item chama-se `incluidoNaLeitura`.
