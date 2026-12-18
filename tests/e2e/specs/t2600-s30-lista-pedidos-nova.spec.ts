@@ -130,6 +130,8 @@ test.describe("T2600 — §30: a lista nova dos Pedidos (mockup e1422 de 17/12)"
         // A janela com a altura do conteúdo (o painel rola num contentor, não no documento): a barra de abas fixa fica no fundo, como no mockup.
         const altura = await pagina.evaluate(() => Math.max(...[...document.querySelectorAll("body, body *")].map((e) => e.scrollHeight)) + 120);
         await pagina.setViewportSize({ width: largura, height: altura });
+        // A entrada do painel tem animação: a captura só depois de ela acabar (senão a tela sai desbotada).
+        await pagina.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
         await pagina.waitForTimeout(300);
         await pagina.screenshot({ path: `docs/capturas/s30-lista-pedidos/lista-${largura}.png` });
       }
