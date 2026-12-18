@@ -27,6 +27,14 @@ export async function statusCidade(cidade: string, uf?: string): Promise<{ liber
   };
 }
 
+/** E1418 F1: as cidades activas, para o formulário do pedido as pôr primeiro. Leitura pública; erro → lista vazia. */
+export async function listarCidadesAtivas(): Promise<{ cidade: string; uf: string }[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const lista = await listarCidades(supabase).catch(() => null);
+  return (lista ?? []).filter((c) => c.liberada).map((c) => ({ cidade: c.cidade, uf: c.uf }));
+}
+
 /** Interesse numa cidade ainda não liberada. Quem pede vem da SESSÃO; o contato é o do perfil (nada vai no formulário). */
 export async function registrarInteresseCidade(entrada: { cidade: string; uf: string; papel: string }): Promise<ResultadoCidade> {
   const v = validarInteresse(entrada);

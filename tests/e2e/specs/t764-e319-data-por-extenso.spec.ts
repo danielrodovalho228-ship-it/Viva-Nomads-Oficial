@@ -23,7 +23,7 @@ test.describe("T764 — E319: data por extenso no pedido", () => {
     // expira_em (regra do E316); o spec lê o valor gravado em vez de supor.
     const { data, error } = await adm().from("pedidos_moradia").insert({
       inquilino_id: ids.morador, cidade: "Uberlândia", uf: "MG", data_inicio: "2027-03-01", prazo_meses: 2, orcamento_mensal: 3000,
-      qtd_ocupantes: 1, motivo: "trabalho_remoto", expira_em: "2027-03-02T02:59:59Z",
+      qtd_ocupantes: 1, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, expira_em: "2027-03-02T02:59:59Z",
     }).select("expira_em").single();
     expect(error).toBeNull();
     ids.expira = (data as { expira_em: string }).expira_em;

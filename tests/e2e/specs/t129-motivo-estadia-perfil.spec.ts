@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { irAoPassoDoPedido } from "../fixtures/pedido";
 import { createClient } from "@supabase/supabase-js";
 import { authFile } from "../fixtures/auth";
 import { account, hasAccount } from "../fixtures/accounts";
@@ -41,8 +42,18 @@ test.describe("T129 — Motivo da estadia no perfil", () => {
       await page.goto("/pedidos/novo", { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       // Asserção alterada (E1454 fatia 3, 12/12): o pedido novo já não vem com o motivo do perfil; a pessoa escolhe em
-      // cada pedido (adenda: nada de motivo enviado sem a escolha daquele pedido). O select continua lá, vazio.
-      await expect(page.getByTestId("pedido-motivo")).toHaveValue("");
+      // cada pedido. Asserção alterada (E1418 F1, refresh contra a main, 17/12): os motivos são botões no passo 3 e nenhum
+      // vem escolhido; a partilha continua desligada.
+      await irAoPassoDoPedido(page, 1);
+      await page.getByTestId("pedido-cidade").fill("uberl");
+      await page.getByRole("listbox", { name: "Cidades" }).getByRole("option", { name: "Uberlândia – MG" }).click();
+      await page.getByTestId("pedido-data").fill("2099-01-10");
+      await irAoPassoDoPedido(page, 2);
+      await page.getByTestId("pedido-orcamento").fill("2500");
+      await irAoPassoDoPedido(page, 3);
+      await expect(page.getByTestId(`pedido-motivo-${novo}`)).toHaveAttribute("aria-pressed", "false");
+      await expect(page.getByTestId("pedido-motivos").locator('button[aria-pressed="true"]')).toHaveCount(0);
+      await expect(page.getByTestId("pedido-partilhar")).toHaveAttribute("aria-checked", "false");
       if (page !== padrao) await page.context().close();
     });
   }

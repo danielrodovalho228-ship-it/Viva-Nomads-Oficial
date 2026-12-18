@@ -3397,6 +3397,22 @@
       "specs": [
         "t2512-e1487-seletor-modo-fidelidade"
       ]
+    },
+    "/dashboard/pedidos/[id]": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2463-e1418-f2-vida-do-pedido"
+      ]
+    },
+    "/interessados/sair": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
+      ]
     }
   },
   "rotas": {
@@ -4320,6 +4336,14 @@
       ],
       "specs": [
         "t2470-e1458-pix"
+      ]
+    },
+    "/api/interessados/sair": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
       ]
     }
   },
@@ -8735,6 +8759,46 @@
       ],
       "specs": [
         "t2470-e1458-pix"
+      ]
+    },
+    "src/lib/cidades-liberadas/actions.ts#listarCidadesAtivas": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2547-e1418-f1-pedido-em-passos"
+      ]
+    },
+    "src/lib/data/pedidos-actions.ts#vidaDoPedido": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2463-e1418-f2-vida-do-pedido"
+      ]
+    },
+    "src/lib/data/interessados-actions.ts#entrarNaListaDeInteressados": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
+      ]
+    },
+    "src/lib/data/interessados-actions.ts#sairDaListaPorLink": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
+      ]
+    },
+    "src/lib/data/interessados-actions.ts#sairDaListaDeInteressados": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
       ]
     }
   }

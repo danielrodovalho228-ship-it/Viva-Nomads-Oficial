@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
+import { abrirMaisDetalhes, escolherMotivosERever, irAoPassoDoPedido } from "../fixtures/pedido";
 import { irPeloMenu } from "../fixtures/menu-unico";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
@@ -36,7 +37,7 @@ async function chaveSms(ligada: boolean) {
 async function pedidoDireto(inquilinoId: string, extra: Record<string, unknown> = {}): Promise<string> {
   const { data, error } = await adm()
     .from("pedidos_moradia")
-    .insert({ inquilino_id: inquilinoId, cidade: "Uberlândia", uf: "MG", data_inicio: ENTRADA, prazo_meses: 3, orcamento_mensal: 3600, qtd_ocupantes: 1, motivo: "trabalho_remoto", bairros: ["Centro"], quartos_min: 1, ...extra })
+    .insert({ inquilino_id: inquilinoId, cidade: "Uberlândia", uf: "MG", data_inicio: ENTRADA, prazo_meses: 3, orcamento_mensal: 3600, qtd_ocupantes: 1, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, bairros: ["Centro"], quartos_min: 1, ...extra })
     .select("id")
     .single();
   expect(error).toBeNull();
@@ -92,20 +93,25 @@ test.describe("T232 — pedido de moradia completo", () => {
   test("1. chave desligada: o inquilino publica com os campos novos e o dono compatível vê em Novos, com selos e sino", async () => {
     const page = inquilino;
     await page.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${ENTRADA}&meses=3&orcamento=3500`, { waitUntil: "domcontentloaded" });
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): os mesmos campos, cada um no seu
+    // passo (bairros e validade no 1; quartos e o mínimo no 2, este em "Mais detalhes"; o aviso do e-mail na revisão).
+    await irAoPassoDoPedido(page, 1);
     await expect(page.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
-    // Desligada: o aviso não pede o telefone.
-    await expect(page.getByTestId("pedido-aviso-confirmacao")).toContainText("e-mail confirmado");
-    await expect(page.getByTestId("pedido-aviso-confirmacao")).not.toContainText(/telefone/i);
     await expect(page.getByTestId("pedido-validade")).toContainText("30 dias depois de publicar e nunca antes da data de entrada");
-    await page.getByTestId("pedido-motivo").selectOption("trabalho_remoto");
-    await page.getByTestId("pedido-orcamento-min").fill("2500");
     await page.getByTestId("pedido-bairro").fill("Centro");
     await page.getByTestId("pedido-bairro-adicionar").click();
     await expect(page.getByTestId("pedido-bairros")).toContainText("Centro");
+    await irAoPassoDoPedido(page, 2);
     await page.getByTestId("pedido-quartos-1").click();
+    await abrirMaisDetalhes(page);
+    await page.getByTestId("pedido-orcamento-min").fill("2500");
     await nasDuasLarguras(page, "formulario");
-    await page.getByRole("button", { name: "Publicar pedido" }).click();
-    await expect(page.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
+    await escolherMotivosERever(page, ["trabalho_remoto"]);
+    // Desligada: o aviso não pede o telefone.
+    await expect(page.getByTestId("pedido-aviso-confirmacao")).toContainText("e-mail confirmado");
+    await expect(page.getByTestId("pedido-aviso-confirmacao")).not.toContainText(/telefone/i);
+    await page.getByTestId("pedido-publicar").click();
+    await expect(page.getByRole("heading", { name: "Pedido no ar" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("pedido-falta-confirmar")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/confirm\w* (o |seu )?(e-mail e )?telefone/i);
 
@@ -148,10 +154,16 @@ test.describe("T232 — pedido de moradia completo", () => {
     await expect(meu).toContainText("R$ 2.500 a R$ 3.500");
     await expect(page.locator("main")).not.toContainText("WhatsApp");
     await meu.getByTestId("pedido-editar").click();
-    await expect(page.getByRole("heading", { name: "Editar seu pedido" })).toBeVisible();
+    // E1418 F1: "Editar seu pedido" é o rótulo por cima do título do passo (já não é heading). Pista 3, #4668.
+    await expect(page.getByText("Editar seu pedido", { exact: true })).toBeVisible();
     await expect(page.getByText("Carregando o pedido…")).toHaveCount(0, { timeout: 45_000 });
+    // E1418 F1 (Pista 3 continuação, #4668): a edição abre no passo 1; o orçamento está no passo 2 e o "Salvar
+    // alterações" só existe na revisão (passo 4).
+    await irAoPassoDoPedido(page, 2);
     await expect(page.getByTestId("pedido-orcamento")).toHaveValue("3.500", { timeout: 20_000 });
     await page.getByTestId("pedido-orcamento").fill("4000");
+    await irAoPassoDoPedido(page, 4);
+    await expect(page.getByTestId("pedido-revisao")).toContainText("4.000");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await page.waitForURL(/\/dashboard\/pedidos\?editado=1/, { timeout: 30_000 });
     await expect(page.getByTestId("pedidos-aviso")).toContainText("Pedido atualizado");

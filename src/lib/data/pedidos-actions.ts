@@ -22,12 +22,11 @@ import { avisarRenovacaoDosPedidos } from "@/lib/pedidos/aviso-renovar-servidor"
 import {
   contemContato,
   detectarContato,
-  isMotivo,
   CONTATO_AVISO,
-  MAX_PEDIDOS_ATIVOS,
   PRAZO_MAX_MESES,
 } from "@/lib/pedidos/pedidos";
 import { cidadeOficial } from "@/lib/municipios";
+import { motivoParaOsDonos, motivosParaOsDonos, validarMotivos, type MotivosValidos } from "@/lib/pedidos/motivos-pedido";
 import { APRESENTACAO_MAX } from "@/lib/pedidos/formulario";
 import { chaveCidade } from "@/lib/cidades";
 import { erroBancoPT } from "@/lib/erros-banco";
@@ -36,6 +35,7 @@ import { abaDoPedido, MENSAGEM_OFERTA_PADRAO, type AbaDono } from "@/lib/pedidos
 import { selosDoPedido, type SeloPedido } from "@/lib/pedidos/confirmacao";
 import { estadosIdentidade } from "@/lib/identidade/estado-servidor";
 import { primeiroNome } from "@/lib/display-name";
+import { TEXTO_LIMITE_CHEIO, faseDoPedido, medianaDoAluguel, podePublicarOutro, textoDoTravao, type FaseDoPedido } from "@/lib/pedidos/vida-pedido";
 import { lerChaveSms } from "@/lib/data/chave-sms";
 import { signAvatarPath } from "@/lib/data/avatar-url";
 import { COLUNAS_PEDIDO_EMAIL, corpoConfirmacaoPedido, pedidoDaLinha, type AcaoPedido } from "@/lib/pedidos/email-confirmacao";
@@ -126,7 +126,11 @@ export interface PedidoInput {
   prazoMeses: number;
   orcamentoMensal: number;
   qtdOcupantes: number;
-  motivo: string;
+  /** E1418 F1: até 3 motivos, pela ordem de importância (opcionais), a partilha (desligada por omissão) e a autorização
+   * expressa do motivo de saúde. */
+  motivos?: string[];
+  partilharMotivos?: boolean;
+  autorizoSaude?: boolean;
   apresentacao?: string;
   /** O pedido inclui pet / crianças (só compatível com anúncio que aceita). */
   pets?: boolean;
@@ -147,6 +151,7 @@ type CamposValidados = {
   cidade: string;
   uf: string;
   campos: CamposNovosValidos;
+  motivos: MotivosValidos;
 };
 
 /** Validação do SERVIDOR, a mesma para publicar e editar. */
@@ -159,14 +164,15 @@ function validarPedido(input: PedidoInput): { ok: true; v: CamposValidados } | {
     return { ok: false, error: `Prazo deve ser entre 1 e ${PRAZO_MAX_MESES} meses (30 a 180 dias).` };
   if (!(input.orcamentoMensal > 0)) return { ok: false, error: "Informe o valor mensal máximo." };
   if (!(input.qtdOcupantes >= 1)) return { ok: false, error: "Informe o número de ocupantes." };
-  if (!isMotivo(input.motivo)) return { ok: false, error: "Selecione um motivo válido." };
+  const motivos = validarMotivos({ motivos: input.motivos, partilhar: input.partilharMotivos, autorizoSaude: input.autorizoSaude });
+  if (!motivos.ok) return { ok: false, error: motivos.erro };
   if (input.apresentacao && contemContato(input.apresentacao)) return { ok: false, error: CONTATO_AVISO };
   if ((input.apresentacao ?? "").length > APRESENTACAO_MAX)
     return { ok: false, error: `A apresentação tem até ${APRESENTACAO_MAX} caracteres.` };
   if ((input.bairros ?? []).some((b) => contemContato(b))) return { ok: false, error: CONTATO_AVISO };
   const c = validarCamposNovos(input, { orcamentoMax: input.orcamentoMensal, pets: !!input.pets });
   if (!c.ok) return { ok: false, error: c.erro };
-  return { ok: true, v: { cidade: oficial.cidade, uf: oficial.uf, campos: c.valor } };
+  return { ok: true, v: { cidade: oficial.cidade, uf: oficial.uf, campos: c.valor, motivos: motivos.v } };
 }
 
 /** Colunas gravadas a partir do formulário (publicar e editar). */
@@ -179,7 +185,11 @@ function colunasDoPedido(input: PedidoInput, v: CamposValidados) {
     orcamento_mensal: input.orcamentoMensal,
     orcamento_min: v.campos.orcamentoMin,
     qtd_ocupantes: Math.round(input.qtdOcupantes),
-    motivo: input.motivo,
+    // E1418 F1: a escolha inteira fica em `motivos` (só a pessoa lê); `motivo`, o que o mural lê, só o partilhado.
+    motivos: v.motivos.motivos,
+    motivos_partilhados: v.motivos.partilhar,
+    saude_autorizada_em: v.motivos.saudeAutorizada ? new Date().toISOString() : null,
+    motivo: motivoParaOsDonos(v.motivos),
     apresentacao: input.apresentacao?.trim() || null,
     pets: !!input.pets,
     porte_pet: v.campos.portePet,
@@ -248,19 +258,11 @@ export async function criarPedido(
       error: `Você já publicou ${PEDIDOS_POR_DIA} pedidos hoje. Tente novamente amanhã.`,
     };
 
-  // Limite anti-abuso: no máximo 2 pedidos ativos por inquilino.
-  const { count, error: erroContagem } = await supabase
-    .from("pedidos_moradia")
-    .select("id", { count: "exact", head: true })
-    .eq("inquilino_id", user.id)
-    .eq("status", "ativo");
-  // Contagem ilegível não vira 0: o limite vale sempre.
-  if (erroContagem) return { ok: false, error: "Não foi possível conferir o limite agora. Tente de novo." };
-  if ((count ?? 0) >= MAX_PEDIDOS_ATIVOS)
-    return {
-      ok: false,
-      error: `Você já tem ${MAX_PEDIDOS_ATIVOS} pedidos ativos. Pause ou marque um como atendido para publicar outro.`,
-    };
+  // Limite anti-abuso: no máximo 2 pedidos ativos por inquilino (E1418 F2: o pausado conta nos primeiros 7 dias da pausa).
+  const vaga = await temVagaDePedido(supabase, user.id);
+  // Contagem ilegível não vira vaga: o limite vale sempre.
+  if (vaga === null) return { ok: false, error: "Não foi possível conferir o limite agora. Tente de novo." };
+  if (!vaga) return { ok: false, error: TEXTO_LIMITE_CHEIO };
 
   const destino = await destinoDoPedido(input);
   if (destino === "falhou") return { ok: false, error: "Não foi possível ler o local de trabalho agora. Tente de novo." };
@@ -300,6 +302,24 @@ export async function criarPedido(
   await confirmarAoMorador("publicado", user.id, data.id as string, compat.compativeis);
 
   return { ok: true, id: data?.id, ...compat };
+}
+
+/**
+ * E1418 F2: há vaga para mais um pedido ativo? Ativos contam; o pausado conta nos primeiros 7 dias da pausa. `exceto` tira
+ * da conta o próprio pedido (reativar ou renovar). null quando não deu para ler (quem chama recusa).
+ */
+async function temVagaDePedido(
+  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
+  userId: string,
+  exceto?: string,
+): Promise<boolean | null> {
+  const { data, error } = await supabase.from("pedidos_moradia").select("id, status, pausado_em").eq("inquilino_id", userId).in("status", ["ativo", "pausado"]);
+  if (error) return null;
+  const outros = ((data ?? []) as { id: string; status: string; pausado_em: string | null }[]).filter((p) => p.id !== exceto);
+  return podePublicarOutro(
+    outros.map((p) => ({ status: p.status, pausadoEm: p.pausado_em })),
+    new Date(),
+  );
 }
 
 /** Um pedido MEU, para editar (inquilino). null se não é meu ou não existe. */
@@ -427,6 +447,10 @@ export async function renovarPedido(pedidoId: string): Promise<ActionResult & { 
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Entre para renovar o pedido." };
+  // E1418 F2: renovar volta a ativo — sem furar o limite de 2 (o próprio pedido não conta).
+  const vaga = await temVagaDePedido(supabase, user.id, pedidoId);
+  if (vaga === null) return { ok: false, error: "Não foi possível conferir o limite agora. Tente de novo." };
+  if (!vaga) return { ok: false, error: TEXTO_LIMITE_CHEIO };
   const { data, error } = await supabase
     .from("pedidos_moradia")
     .update({ renovado_em: new Date().toISOString(), status: "ativo", aviso_renovar_em: null })
@@ -621,8 +645,19 @@ export async function marcarAtendido(pedidoId: string): Promise<ActionResult> {
   return setPedidoStatus(pedidoId, "atendido");
 }
 
-/** Inquilino pausa/reativa um pedido. */
+/** Inquilino pausa/reativa um pedido. E1418 F2: reativar não fura o limite de 2 (o próprio pedido não conta). */
 export async function pausarPedido(pedidoId: string, pausar: boolean): Promise<ActionResult> {
+  if (!pausar) {
+    const supabase = await createClient();
+    if (!supabase) return { ok: true, demo: true };
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { ok: false, error: "Entre para reativar o pedido." };
+    const vaga = await temVagaDePedido(supabase, user.id, pedidoId);
+    if (vaga === null) return { ok: false, error: "Não foi possível conferir o limite agora. Tente de novo." };
+    if (!vaga) return { ok: false, error: TEXTO_LIMITE_CHEIO };
+  }
   return setPedidoStatus(pedidoId, pausar ? "pausado" : "ativo");
 }
 
@@ -735,6 +770,8 @@ export interface PedidoParaDono {
   quartos_min: number | null;
   internet_min_mbps: number | null;
   necessidades: string[];
+  /** E1418 F3: os motivos que a pessoa partilhou (saúde só com autorização), pela ordem dela. Vazio = "Não partilhados". */
+  motivos_partilhados: string[];
   selos: SeloPedido[];
   situacao: "compativel" | "quase" | "demais";
   compat_imovel_id: string | null;
@@ -825,9 +862,14 @@ export async function getPedidosParaProprietario(opcoes: { exigir?: boolean } = 
 
   // Selos (identidade) e, depois do aceite, nome curto + foto — tudo pelo servidor; o id do inquilino nunca sai daqui.
   const inquilinoDe = new Map<string, string>();
+  // E1418 F3: os motivos lêem-se aqui, pelo servidor, e só os partilhados saem (a escolha inteira nunca vai ao dono).
+  const motivosDe = new Map<string, string[]>();
   if (admin && linhas.length) {
-    const { data } = await admin.from("pedidos_moradia").select("id, inquilino_id").in("id", linhas.map((p) => String(p.id)));
-    for (const r of (data ?? []) as { id: string; inquilino_id: string }[]) inquilinoDe.set(r.id, r.inquilino_id);
+    const { data } = await admin.from("pedidos_moradia").select("id, inquilino_id, motivos, motivos_partilhados, saude_autorizada_em").in("id", linhas.map((p) => String(p.id)));
+    for (const r of (data ?? []) as { id: string; inquilino_id: string; motivos: string[] | null; motivos_partilhados: boolean | null; saude_autorizada_em: string | null }[]) {
+      inquilinoDe.set(r.id, r.inquilino_id);
+      motivosDe.set(r.id, motivosParaOsDonos({ motivos: (r.motivos ?? []) as MotivosValidos["motivos"], partilhar: r.motivos_partilhados === true, saudeAutorizada: !!r.saude_autorizada_em }));
+    }
   }
   const identidades = admin ? await estadosIdentidade(admin, [...new Set(inquilinoDe.values())]).catch(() => new Map()) : new Map();
   const aceitos = [...minhas.entries()].filter(([, r]) => r.status === "aceita_para_conversa").map(([pid]) => pid);
@@ -869,6 +911,7 @@ export async function getPedidosParaProprietario(opcoes: { exigir?: boolean } = 
       quartos_min: p.quartos_min == null ? null : Number(p.quartos_min),
       internet_min_mbps: p.internet_min_mbps == null ? null : Number(p.internet_min_mbps),
       necessidades: (p.necessidades as string[] | null) ?? [],
+      motivos_partilhados: motivosDe.get(id) ?? [],
       selos: selosDoPedido({
         emailConfirmado: p.email_confirmado === true,
         telefoneConfirmado: p.telefone_confirmado === true,
@@ -1103,4 +1146,34 @@ export async function pedidosNovosCompativeis(opcoes: { exigir?: boolean } = {})
   const fora = new Set([...((resps ?? []) as { pedido_id: string }[]), ...((ign ?? []) as { pedido_id: string }[])].map((r) => r.pedido_id));
   const novos = ((ativos ?? []) as { id: string; cidade: string; criado_em: string }[]).filter((p) => !fora.has(p.id));
   return { total: novos.length, recentes: novos.slice(0, 5).map((p) => ({ id: p.id, cidade: p.cidade, criadoEm: p.criado_em })) };
+}
+
+// ── E1418 F2: a vida do pedido (o meu pedido, sem resposta, expirado) ──────────────────────────────────────────────
+export interface VidaDoPedido {
+  pedido: Record<string, unknown>;
+  respostas: number;
+  fase: FaseDoPedido;
+  /** Só na fase "sem_resposta": o que costuma travar, pelos números da cidade. */
+  travao: string | null;
+}
+
+/** Um pedido MEU com a fase da vida (respostas recebidas e, sem resposta, o que costuma travar). null se não é meu. */
+export async function vidaDoPedido(pedidoId: string): Promise<VidaDoPedido | null> {
+  const pedido = await getMeuPedido(pedidoId);
+  if (!pedido) return null;
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { count } = await supabase.from("respostas_pedido").select("id", { count: "exact", head: true }).eq("pedido_id", pedidoId);
+  const respostas = count ?? 0;
+  const fase = faseDoPedido({ status: String(pedido.status), criadoEm: String(pedido.criado_em), respostas }, new Date());
+  let travao: string | null = null;
+  if (fase === "sem_resposta") {
+    // Os números da cidade (só casas no ar): quantas e a mediana do aluguel. A leitura que falha cai no texto prudente.
+    const { data: casas } = await supabase.from("properties").select("monthly_price").eq("status", "active").eq("city", String(pedido.cidade)).limit(500);
+    const mediana = medianaDoAluguel(((casas ?? []) as { monthly_price: number | null }[]).map((c) => Number(c.monthly_price)));
+    // As casas contadas são as com preço válido (as mesmas da mediana).
+    const comPreco = ((casas ?? []) as { monthly_price: number | null }[]).filter((c) => Number(c.monthly_price) > 0).length;
+    travao = textoDoTravao({ cidade: String(pedido.cidade), casas: comPreco, mediana, orcamento: Number(pedido.orcamento_mensal) || 0 });
+  }
+  return { pedido, respostas, fase, travao };
 }

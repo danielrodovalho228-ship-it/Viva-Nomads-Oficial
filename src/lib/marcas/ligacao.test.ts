@@ -37,6 +37,7 @@ test("pedido novo lê a última busca (nº de pessoas) e o último motivo, e gua
   assert.match(d, /ultimaBuscaParaPedido\(/);
   // Asserção alterada (E1454 fatia 3, 12/12) — adenda: o último motivo já não pré-preenche (não vem marcado de outro pedido).
   assert.doesNotMatch(d, /ultimoMotivoParaPedido\(/);
-  assert.match(d, /setItem\(CHAVE_ULTIMO_MOTIVO, motivo\)/);
+  // Asserção alterada (E1418 F1, refresh contra a main, 17/12): até 3 motivos; guarda-se o primeiro (o mais importante), quando há.
+  assert.match(d, /if \(escolha\.motivos\[0\]\) window\.localStorage\.setItem\(CHAVE_ULTIMO_MOTIVO, escolha\.motivos\[0\]\)/);
   assert.match(src("src/app/(public)/buscar/search-client.tsx"), /pessoas: adults \+ children/);
 });
