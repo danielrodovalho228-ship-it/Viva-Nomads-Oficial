@@ -166,3 +166,12 @@ test("§62, condição de uma linha: a conversa do pedido abre no envio do pedid
   const auto = ler("src/lib/automacao/servidor.ts");
   assert.match(auto, /export async function enviarAoParceiro[\s\S]{0,200}await mensagem\(admin, p, p\.cliente_id, MENSAGENS_AUTOMATICAS\.boas_vindas\);/);
 });
+
+test("§66: as duas constantes do contato apontam uma para a outra (cada uma para o seu lugar)", () => {
+  const geral = ler("src/config/textos-regulados.ts");
+  const antes = geral.slice(0, geral.indexOf("export const CONTATO_NUNCA_TROCADO"));
+  assert.match(antes.slice(antes.lastIndexOf("/**")), /REGRA_CONTATO_MENSAGENS_VAZIO \(src\/lib\/mensagens-vazio\.ts\)/);
+  const msg = ler("src/lib/mensagens-vazio.ts");
+  const antesMsg = msg.slice(0, msg.indexOf("export const REGRA_CONTATO_MENSAGENS_VAZIO"));
+  assert.match(antesMsg.slice(antesMsg.lastIndexOf("/**")), /CONTATO_NUNCA_TROCADO \(src\/config\/textos-regulados\.ts\)/);
+});

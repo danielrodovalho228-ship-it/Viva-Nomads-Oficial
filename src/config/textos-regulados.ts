@@ -21,7 +21,12 @@ export { TEXTO_REGRA_UNICA } from "../lib/cobranca/regra.ts";
  */
 export const FRASE_ESCADA_TAXAS = `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${TEXTO_CARTEIRAS}`;
 
-/** Fragmento único sobre contato: entra em toda frase que fala de telefone, e-mail ou redes. */
+/**
+ * Fragmento único sobre contato: entra em toda frase que fala de telefone, e-mail ou redes. É a regra GERAL, para as
+ * páginas públicas. §66 (coordenador, 18/12): nas Mensagens vale a outra,
+ * REGRA_CONTATO_MENSAGENS_VAZIO (src/lib/mensagens-vazio.ts), que diz o comportamento da conversa ("contato protegido",
+ * telefone da Viva). São duas de propósito, cada uma no seu lugar: não as juntar nem as contradizer.
+ */
 export const CONTATO_NUNCA_TROCADO = "telefone, e-mail e redes sociais nunca são trocados";
 
 /** Frase única sobre com quem o morador conversa (a mesma da home, do como funciona e do anúncio). */
