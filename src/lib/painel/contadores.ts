@@ -65,6 +65,18 @@ export function estadiaAtivaDaContagem(r: { error: unknown; count: number | null
   return !r.error && (r.count ?? 0) > 0;
 }
 
+/**
+ * A leitura de "tem estadia ativa": corre a contagem e trata QUALQUER falha como "sem estadia" — o erro devolvido, a
+ * promessa rejeitada e a exceção ao montar a leitura. Nunca mostra o menu de estadia a quem a leitura não confirmou.
+ */
+export async function lerEstadiaAtiva(contar: () => PromiseLike<{ error: unknown; count: number | null }>): Promise<boolean> {
+  try {
+    return estadiaAtivaDaContagem(await contar());
+  } catch {
+    return false;
+  }
+}
+
 export const CONTADORES_VAZIOS: ContadoresPainel = Object.freeze({
   contratosParaAssinar: 0,
   propostasAguardando: 0,

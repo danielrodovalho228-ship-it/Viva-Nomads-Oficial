@@ -10,8 +10,8 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { estadiaAtivaDaContagem } from "./contadores.ts";
+import { readFileSync, readdirSync } from "node:fs";
+import { estadiaAtivaDaContagem, lerEstadiaAtiva } from "./contadores.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
@@ -33,12 +33,37 @@ test("os contadores contam os contratos ativos da conta como inquilina (HEAD) e 
     /supabase\.from\("contratos"\)\.select\("id", \{ count: "exact", head: true \}\)\.eq\("tenant_id", user\.id\)\.eq\("status", "ativo"\)/,
     "uma contagem, só os contratos da conta como inquilina, só os ativos",
   );
-  assert.match(corpo, /\.then\(estadiaAtivaDaContagem\)/);
+  assert.match(corpo, /lerEstadiaAtiva\(\(\) =>\s*supabase\.from\("contratos"\)/, "a contagem passa pela leitura que trata a falha");
   assert.match(corpo, /estadiaAtiva,\n/, "o campo vem da contagem");
   assert.doesNotMatch(corpo, /locacoes\.some/);
 });
 
-test("a schema garante a equivalência: contratos.status é NOT NULL", () => {
-  const m = ler("supabase/migrations/0176_contratos_sem_sobreposicao.sql");
-  assert.match(m, /status text not null/);
+test("B5 (mordida da Pista 3): a leitura que falha (promessa rejeitada ou exceção) dá estadiaAtiva false", async () => {
+  assert.equal(await lerEstadiaAtiva(() => Promise.reject(new Error("rede"))), false, "rejeição = sem estadia");
+  assert.equal(
+    await lerEstadiaAtiva(() => {
+      throw new Error("cliente");
+    }),
+    false,
+    "exceção ao montar a leitura = sem estadia",
+  );
+  assert.equal(await lerEstadiaAtiva(() => Promise.resolve({ error: { message: "rls" }, count: 4 })), false, "erro devolvido = sem estadia");
+  assert.equal(await lerEstadiaAtiva(() => Promise.resolve({ error: null, count: 1 })), true);
+  assert.equal(await lerEstadiaAtiva(() => Promise.resolve({ error: null, count: 0 })), false);
+});
+
+test("B7 (mordida da Pista 3): contratos.status é NOT NULL na definição da tabela (0026)", () => {
+  const m = ler("supabase/migrations/0026_contrato_fracionado.sql");
+  const ini = m.indexOf("create table if not exists contratos (");
+  assert.ok(ini >= 0, "a definição de contratos está na 0026");
+  const tabela = m.slice(ini, m.indexOf("\n);", ini));
+  assert.match(tabela, /^\s*status text not null default 'ativo'$/m, "a coluna status de contratos, não a de outra tabela");
+});
+
+test("B7: nenhuma migração tira o NOT NULL de contratos.status", () => {
+  const pasta = "supabase/migrations";
+  const ficheiros = readdirSync(new URL(`../../../${pasta}`, import.meta.url)).filter((f) => f.endsWith(".sql"));
+  assert.ok(ficheiros.length > 300, "a pasta das migrações foi lida");
+  const tira = /alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?contratos\s[^;]*alter\s+(?:column\s+)?status\s+drop\s+not\s+null/i;
+  for (const f of ficheiros) assert.doesNotMatch(ler(`${pasta}/${f}`), tira, f);
 });

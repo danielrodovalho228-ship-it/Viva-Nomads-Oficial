@@ -7,7 +7,7 @@ import { contarAprovacoesPendentes } from "@/lib/data/agentes-actions";
 import { imoveisAtivosDoDono, temImovelAnunciado } from "@/lib/data/menu-actions";
 import { temPapelParceiro } from "@/lib/parceiros/painel-actions";
 import { ehObservadorQa } from "@/lib/qa/observador";
-import { CONTADORES_VAZIOS, contadoresVisiveis, estadiaAtivaDaContagem, type CampoDeContexto, type ContadoresPainel } from "@/lib/painel/contadores";
+import { CONTADORES_VAZIOS, contadoresVisiveis, lerEstadiaAtiva, type CampoDeContexto, type ContadoresPainel } from "@/lib/painel/contadores";
 import { usuarioExigido } from "@/lib/supabase/usuario-da-leitura";
 
 /**
@@ -44,9 +44,7 @@ export async function contadoresDoPainel(): Promise<ContadoresPainel | "sem-sess
       contexto("parceiro", () => temPapelParceiro({ exigir: true }), false),
       // Parte 2 da camada de dados: só se há contrato ativo como inquilina — uma contagem (HEAD), em vez das locações
       // inteiras (imóvel, blocos, pagamentos, acertos e avaliações). contratos.status é NOT NULL: o resultado é o mesmo.
-      Promise.resolve(supabase.from("contratos").select("id", { count: "exact", head: true }).eq("tenant_id", user.id).eq("status", "ativo"))
-        .then(estadiaAtivaDaContagem)
-        .catch(() => false),
+      lerEstadiaAtiva(() => supabase.from("contratos").select("id", { count: "exact", head: true }).eq("tenant_id", user.id).eq("status", "ativo")),
       // E216: só faz sentido para admin (o observador da QA é admin).
       admin ? ehObservadorQa(user.id).catch(() => false) : Promise.resolve(false),
       // E445 item 6: só a contagem (head), nunca o conteúdo; a RLS já limita às mensagens da conta.
