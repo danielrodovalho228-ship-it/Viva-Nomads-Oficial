@@ -223,6 +223,12 @@ export const INVENTARIO: ItemInventario[] = [
   // E293 (05/11): tabelas criadas depois da auditoria. Prazo pendente (decisão do Daniel, item 13): só relatório simulado.
   i("avisos", "public.avisos", "avisos do sino por pessoa (evento, título, link e, no aviso de mensagem, prévia de até 140 caracteres do que a pessoa escreveu)", "mostrar e resolver o aviso na central", { prazoDias: null, gatilho: "exclusao_conta", modo: "apagar", base: "pendente", fase: 2 }, "nada (sai em cascata com a conta)"),
   i("moderacao_ofensas", "public.moderacao_ofensas", "registro de mensagem ofensiva enviada (autor, conversa e o termo)", "a moderação revisar o caso", { prazoDias: null, gatilho: "decisao_admin", modo: "apagar", base: "pendente", fase: 2 }, "a revisão (data e quem revisou)"),
+  // E1418 F3 (0409): a lista de interessados da cidade sem anúncios. O e-mail serve só para o aviso da primeira casa; a
+  // rotina diária apaga a linha logo depois do envio, e o link do próprio e-mail apaga antes. Não há conta ligada.
+  // §38 (coordenador, 18/12): numa cidade que nunca abre, o e-mail não fica para sempre. Prazo máximo de 12 meses desde a
+  // inscrição (PRAZO_INTERESSADO_DIAS, pedidos/interessados.ts); o mesmo cron diário (interessados-servidor.ts) apaga as
+  // linhas vencidas de verdade, antes de avisar. Aqui fica o prazo declarado (o relatório da eliminação conta-o).
+  i("interessados_cidade", "public.interessados_cidade", "e-mail, cidade e estado de quem pediu o aviso da primeira casa", "avisar uma vez quando a primeira casa da cidade entrar (no máximo 12 meses)", { prazoDias: 365, gatilho: "criacao", modo: "apagar", base: "proposta", fase: 2 }, "nada"),
   i("denuncias_anuncio", "public.denuncias_anuncio", "motivo e texto da denúncia de anúncio", "o atendimento analisar a denúncia", { prazoDias: 365, gatilho: "decisao_admin", modo: "apagar", base: "proposta", fase: 2 }, "o estado da denúncia no chamado"),
 ];
 

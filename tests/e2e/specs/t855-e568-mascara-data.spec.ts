@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
+import { irAoPassoDoPedido } from "../fixtures/pedido";
 import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -62,8 +63,11 @@ for (const largura of [1280, 390] as const) {
       const caixa = page.getByTestId("candidatura-inicio").filter({ visible: true }).first();
       if (await caixa.count()) await redigitar(page, caixa, "05/12/2026", "10/01/2027");
       await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
+      // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): a data de entrada está no passo 1.
+      await irAoPassoDoPedido(page, 1);
       const pedido = page.getByTestId("pedido-data").filter({ visible: true }).first();
-      if (await pedido.count()) await redigitar(page, pedido, "05/12/2026", "10/01/2027");
+      await expect(pedido).toBeVisible();
+      await redigitar(page, pedido, "05/12/2026", "10/01/2027");
     });
   });
 }

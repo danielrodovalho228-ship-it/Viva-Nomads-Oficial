@@ -183,7 +183,7 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   // Os pedidos.
   const ped = (id: string, inquilino: string, extra: Record<string, unknown> = {}) => ({
     id, inquilino_id: inquilino, status: "ativo", expira_em: "2099-01-01", cidade: "Uberlândia", uf: "MG",
-    data_inicio: ENTRADA, prazo_meses: 2, qtd_ocupantes: 2, orcamento_mensal: 3500, motivo: "outro", quartos_min: 3, ...extra,
+    data_inicio: ENTRADA, prazo_meses: 2, qtd_ocupantes: 2, orcamento_mensal: 3500, motivo: "outro", motivos: ["outro"], motivos_partilhados: true, quartos_min: 3, ...extra,
   });
   for (const p of [ped(PED.principal, P.morador), ped(PED.teste, P.moradorTeste), ped(PED.apagado, P.moradorApagado)])
     await db`insert into public.pedidos_moradia ${db(p as Record<string, postgres.ParameterOrJSON<never>>)}`;

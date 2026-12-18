@@ -21,6 +21,7 @@ const SEM_CONTAGEM: Record<string, string> = {
   push_adiados: "apagado ao enviar (rotina das 7h)",
   prova_capturas: "apagado pela rotina dos prazos do 59 ao vencer",
   prova_links_celular: "apagado pela rotina dos prazos do 59 ao vencer",
+  interessados_cidade: "apagado ao enviar o aviso da primeira casa (rotina diária de resumo-pedidos) ou pelo link de saída do e-mail",
   proprietario_strikes: "o cron da avaliação apaga pelo expira_em do strike (não pela criação); contar pela criação daria número errado",
 };
 

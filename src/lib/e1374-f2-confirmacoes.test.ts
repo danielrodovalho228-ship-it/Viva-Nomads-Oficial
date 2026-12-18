@@ -24,7 +24,7 @@ const IMPORT = 'import { IlustracaoViva } from "@/components/ilustracoes/ilustra
 const CONFIRMACOES: Record<string, [string, string, string, string | null]> = {
   "app/auth/pronto/page.tsx": ["confirmado", "mx-auto mt-12 h-24 w-32", "Pronto! E-mail confirmado", "CheckCircle2"],
   "app/auth/reset/page.tsx": ["seguranca", "mx-auto h-24 w-32", "Pronto! Senha redefinida", null],
-  "app/(public)/pedidos/novo/page.tsx": ["confirmado", "h-24 w-32", "Pedido publicado", null],
+  "app/(public)/pedidos/novo/page.tsx": ["confirmado", "h-24 w-32", "Pedido no ar", null],
   "app/(public)/empresas/empresas-form.tsx": ["confirmado", "h-15 w-20 shrink-0", "Recebemos seu contato.", "Check"],
   "components/parceiros/seja-parceiro-form.tsx": ["confirmado", "h-15 w-20 shrink-0", 'data-testid="seja-parceiro-confirmacao"', null],
   "app/(public)/alerta-busca/desligar/page.tsx": ["busca", "mt-4 h-24 w-32", 'data-testid="alerta-desligado"', null],

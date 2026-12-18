@@ -39,8 +39,11 @@ test.describe("T5 — Pedido de moradia", () => {
     });
     // Aviso de contato visível…
     await expect(page.locator("body")).toContainText(CONTATO_AVISO_RE);
-    // …e o botão de publicar fica desabilitado (publicação impedida).
-    await expect(page.getByRole("button", { name: /Publicar pedido/i })).toBeDisabled();
+    // …e a publicação fica impedida. Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): o
+    // "Continuar" do passo 2 não avança com contacto na apresentação, logo a revisão (e o botão de publicar) nunca chega.
+    await expect(page.getByTestId("pedido-formulario")).toHaveAttribute("data-passo", "2");
+    await expect(page.getByTestId("pedido-erro")).toContainText(CONTATO_AVISO_RE);
+    await expect(page.getByTestId("pedido-publicar")).toHaveCount(0);
   });
 
   test("sem contato → publica com sucesso e é encerrado ao final", async ({ page }) => {
@@ -50,7 +53,7 @@ test.describe("T5 — Pedido de moradia", () => {
       await preencherPedido(page, {
         apresentacao: `Profissional em mudança de cidade, perfil tranquilo, sem pets. ${marcador}`,
       });
-      // Sucesso: "Pedido publicado" → lista de pedidos com o recém-criado.
+      // Sucesso: "Pedido no ar" → O meu pedido → lista de pedidos com o recém-criado.
       await publicarPreenchido(page);
       await expect(page.locator("section", { hasText: marcador })).toBeVisible();
     } finally {
