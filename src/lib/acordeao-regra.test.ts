@@ -13,7 +13,9 @@ test("E186: /empresas sem acordeão — as Perguntas rápidas são blocos com a 
 });
 
 test("E186: na página do imóvel as SEÇÕES são blocos abertos (os <details> que restam são 'saiba mais' dentro de um bloco)", () => {
-  const f = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const f = (ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx"));
   for (const id of ["visao-geral", "comodidades", "disponibilidade", "localizacao", "avaliacoes"]) assert.match(f, new RegExp(`<div id="${id}"`), id);
   // Só o "Detalhes dos valores" do diálogo da candidatura; nenhuma seção da página em acordeão.
   assert.equal((f.match(/<details/g) ?? []).length, 1);

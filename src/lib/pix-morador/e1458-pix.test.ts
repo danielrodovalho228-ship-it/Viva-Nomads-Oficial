@@ -96,8 +96,10 @@ test("X6: os textos são os do mockup, palavra a palavra", () => {
   assert.equal(TEXTOS_PIX.codigo.copieECole, "Ou copie o código e cole no aplicativo do banco:");
   assert.equal(TEXTOS_PIX.codigo.copiar, "Copiar o código Pix");
   assert.equal(TEXTOS_PIX.codigo.mudaSozinha, "Assim que o banco confirmar, esta tela muda sozinha.");
-  assert.equal(TEXTOS_PIX.espera.titulo, "À espera do pagamento");
-  assert.equal(TEXTOS_PIX.espera.destaque, "Estamos à espera da confirmação do banco.");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(TEXTOS_PIX.espera.titulo, "Aguardando o pagamento");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(TEXTOS_PIX.espera.destaque, "Estamos aguardando a confirmação do banco.");
   assert.equal(
     TEXTOS_PIX.espera.texto,
     "Pode sair desta tela. Avisamos por WhatsApp e e-mail assim que cair. Se já pagou, não pague outra vez: a confirmação pode levar alguns minutos.",

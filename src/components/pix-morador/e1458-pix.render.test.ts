@@ -80,10 +80,12 @@ test("P2: A2 o código Pix, com o relógio, o QR do servidor e o copia-e-cola", 
 test("P3: A3 à espera", () => {
   const html = r(T.TelaEsperaPix, { voltarHref: ESTADIA, valor: 8450, contrato: "VN-2611-0087", contratoHref: `${ESTADIA}/contrato` });
   assert.match(html, /data-testid="pix-espera"/);
-  tem(html, "À espera do pagamento");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  tem(html, "Aguardando o pagamento");
   tem(html, "Pix de R$ 8.450 · contrato VN-2611-0087");
   assert.match(html, /data-testid="pix-girando"[^>]*aria-hidden="true"/);
-  assert.match(html, /<b>Estamos à espera da confirmação do banco\.<\/b>/);
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.match(html, /<b>Estamos aguardando a confirmação do banco\.<\/b>/);
   tem(html, TEXTOS_PIX.espera.texto);
   assert.match(html, new RegExp(`href="${ESTADIA}/contrato"[^>]*data-testid="pix-voltar-contrato"[^>]*>[\\s\\S]*?Voltar ao contrato`));
   assert.equal(primarios(html), 0);

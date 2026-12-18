@@ -58,7 +58,8 @@ test("a segunda devolução, no regime dos itens (PR 4, peça 2; lote 36, 1): o 
   assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 9999, regimeDosItens: itens(200) } as never), { ok: true, tipo: "desconto", valor: 200 }, "nada acima do devido agora");
   assert.deepEqual(regraDevolucao({ ...base, jaTemAcerto: false, valorDevolvido: 0, regimeDosItens: itens(1000) } as never), { ok: true, tipo: "devolucao_integral", valor: 1000 });
   // D7 (o texto do lote 30, 3): uma à espera do morador.
-  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: itens(200, { aguardando: true }) } as never), { ok: false, error: "Já há uma devolução à espera da confirmação do morador. Registre a próxima depois da resposta dele." });
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: itens(200, { aguardando: true }) } as never), { ok: false, error: "Já há uma devolução aguardando a confirmação do morador. Registre a próxima depois da resposta dele." });
   // A caução já devolvida nos prazos.
   assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: itens(0, { devolvida: true }) } as never), { ok: false, error: "A devolução deste contrato já foi registrada." });
   // O devido a zero: a recusa com o motivo (lote 37, dúvida 4).

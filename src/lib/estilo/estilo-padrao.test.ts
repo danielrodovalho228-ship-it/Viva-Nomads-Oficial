@@ -222,6 +222,9 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // t9729). Mesmo regime da Conta, das telas 5 e 6 e da casca: as exceções da lista nova ficam todas neste arquivo.
       if (f === "lib/mensagens/lista-v29-estilo.ts") continue;
       if (f === "lib/mensagens/conversa-v29-estilo.ts") continue; // §29, fatia 2 (t9731): o mesmo regime.
+      // Asserção alterada (página nova do anúncio — ordem do coordenador de 17/12/2026: o mockup pagina-anuncio-ube003-completa
+      // de 17/12 é lei a 0,5%, a 390 e a 1280). Mesmo regime das telas 5 e 6: as exceções desta página ficam todas neste arquivo.
+      if (f === "lib/anuncio/anuncio-novo-estilo.ts") continue;
       const t = ler(f);
       for (const v of [...violacoesEstilo(t), ...violacoesAdendo(t, { heroAte40: HEROS.has(f) })]) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
     }

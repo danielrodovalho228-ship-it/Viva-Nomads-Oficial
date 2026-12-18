@@ -108,7 +108,8 @@ test("o registo do dono, no regime dos itens (PR 4, peça 2): depois do acordo d
   assert.equal((await docs.registrarDevolucaoCaucao({ contratoId: C, valorDevolvido: 50, dataDevolucao: "2026-12-10", meio: "pix" })).ok, true);
   const nova = db.banco.caucao_acertos.find((a) => a.id !== "a1")!;
   assert.equal(Number(nova.valor_devolvido), 200, "o servidor calcula: 900 − 700");
-  assert.deepEqual(await docs.registrarDevolucaoCaucao({ contratoId: C, valorDevolvido: 100, dataDevolucao: "2026-12-11", meio: "pix" }), { ok: false, error: "Já há uma devolução à espera da confirmação do morador. Registre a próxima depois da resposta dele." }, "D7: uma de cada vez");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.deepEqual(await docs.registrarDevolucaoCaucao({ contratoId: C, valorDevolvido: 100, dataDevolucao: "2026-12-11", meio: "pix" }), { ok: false, error: "Já há uma devolução aguardando a confirmação do morador. Registre a próxima depois da resposta dele." }, "D7: uma de cada vez");
 });
 
 test("o registo do dono, no regime dos itens (PR 4, peça 2): a primeira devolução com os descontos valendo é a caução menos eles", async () => {

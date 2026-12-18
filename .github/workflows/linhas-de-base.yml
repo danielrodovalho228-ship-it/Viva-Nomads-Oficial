@@ -42,22 +42,28 @@ on:
         description: "Refazer só as capturas da tela 6 do check-in (t2488, E1387)"
         type: boolean
         default: false
+      so_capturas_anuncio_novo:
+        # Página nova do anúncio (ordem do coordenador, 17/12): build com ANUNCIO_NOVO_ATIVO=on e a t9610 (regras,
+        # candidatura em etapas, HTML e cache sem sessão, capturas da página e do mockup de 17/12 a 390 e a 1280).
+        description: "Refazer só as capturas da página nova do anúncio (t9610)"
+        type: boolean
+        default: false
       so_capturas_mensagens_f1:
         # §29, fatia 1 das Mensagens: as 3 capturas do mockup (t9730, telas 1, 2 e 8 a 390), referência da t9729, na imagem
         # oficial do Playwright, a mesma da prévia.
         description: "Refazer só as capturas da fatia 1 das Mensagens (t9730, §29)"
         type: boolean
         default: false
-      so_capturas_mensagens_d1:
-        # §29, computador, fatia d1 das Mensagens: a coluna da lista do mockup do computador (t9734, a 1280), referência da
-        # t9733, na imagem oficial do Playwright, a mesma da prévia.
-        description: "Refazer só as capturas da fatia d1 (computador) das Mensagens (t9734, §29)"
-        type: boolean
-        default: false
       so_capturas_mensagens_f2:
         # §29, fatia 2 das Mensagens: as 3 capturas do mockup (t9732, telas 7, 9 e 14 a 390), referência da t9731, na imagem
         # oficial do Playwright, a mesma da prévia.
         description: "Refazer só as capturas da fatia 2 das Mensagens (t9732, §29)"
+        type: boolean
+        default: false
+      so_capturas_mensagens_d1:
+        # §29, computador, fatia d1 das Mensagens: a coluna da lista do mockup do computador (t9734, a 1280), referência da
+        # t9733, na imagem oficial do Playwright, a mesma da prévia.
+        description: "Refazer só as capturas da fatia d1 (computador) das Mensagens (t9734, §29)"
         type: boolean
         default: false
   pull_request:
@@ -138,6 +144,9 @@ jobs:
 
       - name: Build do site (modo simulado)
         run: npm run build
+        env:
+          # Só a pedido (so_capturas_anuncio_novo): a página nova do anúncio ligada; em qualquer outra corrida, a de hoje.
+          ANUNCIO_NOVO_ATIVO: ${{ inputs.so_capturas_anuncio_novo && 'on' || '' }}
 
       - name: Subir o site em localhost:3123
         run: |
@@ -147,6 +156,9 @@ jobs:
           npx next start -p 3123 > tests/laboratorio/saida/servidor.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3123/ && break; sleep 2; done
           curl -sf -o /dev/null http://localhost:3123/ || (cat tests/laboratorio/saida/servidor.log; exit 1)
+        env:
+          # A rota nova lê a sinalização no render (ISR): ligada também no servidor, só a pedido.
+          ANUNCIO_NOVO_ATIVO: ${{ inputs.so_capturas_anuncio_novo && 'on' || '' }}
 
       - name: Baixar a imagem do Playwright (E1040, navegadores e dependências já vêm nela, nada de apt)
         # E1040 (ORDEM-DUET-216/229): o desenho do E1037 (#4034) neste workflow. A imagem OFICIAL do Playwright, na MESMA
@@ -164,7 +176,7 @@ jobs:
       - name: Refazer as imagens-base (t245, t263, t271)
         # --update-snapshots reescreve TODAS as imagens dos 3 specs e nunca reprova por diferença de imagem;
         # erro de outra natureza (elemento não achado, timeout) continua aparecendo na saída.
-        if: ${{ !inputs.so_capturas_f1 && !inputs.so_capturas_e1427 && !inputs.so_capturas_cadastro_passo3 && !inputs.so_capturas_checkin_tela5 && !inputs.so_capturas_checkin_tela6 && !inputs.so_capturas_mensagens_f1 && !inputs.so_capturas_mensagens_d1 && !inputs.so_capturas_mensagens_f2 }}
+        if: ${{ !inputs.so_capturas_f1 && !inputs.so_capturas_e1427 && !inputs.so_capturas_cadastro_passo3 && !inputs.so_capturas_checkin_tela5 && !inputs.so_capturas_checkin_tela6 && !inputs.so_capturas_anuncio_novo && !inputs.so_capturas_mensagens_f1 && !inputs.so_capturas_mensagens_d1 && !inputs.so_capturas_mensagens_f2 }}
         continue-on-error: true
         run: |
           # E1040: só `npx playwright …` corre na imagem oficial, com a rede do runner e como o utilizador do runner (os
@@ -288,6 +300,30 @@ jobs:
           GERAR_CAPTURAS_CHECKIN_TELA6: "1"
           MOCKUP_CHECKIN_TELA5: tests/laboratorio/saida/mockup-checkin
 
+      - name: Refazer as capturas da página nova do anúncio (t9610, só a pedido)
+        # O mockup de 17/12 fixado no ramo mockups (61b432542). A t9610 corre contra o build com a página nova ligada.
+        if: ${{ inputs.so_capturas_anuncio_novo }}
+        continue-on-error: true
+        run: |
+          git fetch --no-tags --depth=1 origin 61b432542b0207e65ab257cd05717871191c9c3f
+          mkdir -p tests/laboratorio/saida/mockup-anuncio
+          for f in celular desktop; do
+            git show "FETCH_HEAD:docs/mockups/pagina-anuncio-ube003-completa-$f-17-12.html" > "tests/laboratorio/saida/mockup-anuncio/$f-17-12.html"
+          done
+          npx() {
+            if [ "${1:-}" != playwright ]; then command npx "$@"; return; fi
+            shift
+            docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$PWD:$PWD" -w "$PWD" \
+              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|ANUNCIO_NOVO_ATIVO$|MOCKUP_ANUNCIO_NOVO$|CI$)' | sed 's/^/-e /') \
+              mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
+          }
+          npx playwright test t9610-anuncio-novo-capturas --project=chromium --trace off --retries=0 --reporter=list > tests/laboratorio/saida/linhas-de-base.txt 2>&1
+        env:
+          TESTES_BASE_URL: http://localhost:3123
+          ANUNCIO_NOVO_ATIVO: "on"
+          MOCKUP_ANUNCIO_NOVO: tests/laboratorio/saida/mockup-anuncio
+
       - name: Refazer as capturas da fatia 1 das Mensagens (t9730, só a pedido)
         # O mockup está no repositório (docs/mockups/mensagens-sequencia-completa-celular-17-12.html). A t9730 grava as 3
         # capturas; a seguir a t9729 corre contra elas no mesmo navegador, para a evidência trazer a conta da fidelidade.
@@ -351,14 +387,15 @@ jobs:
       - name: Listar o que mudou em relação ao que está no repositório
         if: ${{ !cancelled() }}
         run: |
-          git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 docs/capturas/mensagens-d1
+          mkdir -p docs/capturas/anuncio-novo
+          git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-d1 docs/capturas/mensagens-f2 docs/capturas/mensagens-f1 docs/capturas/anuncio-novo
           {
             echo "## Imagens-base refeitas"
             echo
-            git diff --stat -- tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 docs/capturas/mensagens-d1 | tail -n 80
+            git diff --stat -- tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-d1 docs/capturas/mensagens-f2 docs/capturas/mensagens-f1 docs/capturas/anuncio-novo | tail -n 80
           } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p linhas-de-base
-          git ls-files -m -o --exclude-standard tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-f1 docs/capturas/mensagens-f2 docs/capturas/mensagens-d1 | xargs -r -I{} cp --parents {} linhas-de-base/
+          git ls-files -m -o --exclude-standard tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico docs/capturas/e1328-cadastro-v2 docs/capturas/checkin-tela5 docs/capturas/checkin-tela6 docs/capturas/mensagens-d1 docs/capturas/mensagens-f2 docs/capturas/mensagens-f1 docs/capturas/anuncio-novo | xargs -r -I{} cp --parents {} linhas-de-base/
 
       - name: Guardar as imagens para revisão
         if: ${{ !cancelled() }}
