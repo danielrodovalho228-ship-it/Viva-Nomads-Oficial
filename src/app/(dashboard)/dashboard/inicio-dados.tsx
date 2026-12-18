@@ -28,8 +28,8 @@ import { carregarAgendaDoDono } from "@/lib/data/agenda-servidor";
 import { cartoesDeHoje } from "@/lib/painel/hoje-dono";
 import { hojeEmBrasilia } from "@/lib/checkin";
 import { listarBuscasSalvas } from "@/lib/data/buscas-salvas-actions";
-import { avisoInicioSemLeitura, type FonteDoInicio } from "@/lib/painel/sem-leitura";
-import { RelerInicio } from "@/components/painel/reler-inicio";
+import { avisoInicioSemLeitura, linhaDoRegistoSemLeitura, motivoDaFalhaInicio, type FonteDoInicio } from "@/lib/painel/sem-leitura";
+import { AvisoSemLeituraInicio } from "@/components/painel/reler-inicio";
 import { minhaParceria } from "@/lib/parceiros/solicitacao-actions";
 import { BOTAO_PARCERIA_APROVADA, HREF_ATIVAR_PARCERIA, TEXTO_PARCERIA_APROVADA, situacaoParceiro } from "@/lib/parceiros/situacao-conta";
 import { ButtonLink } from "@/components/ui/button";
@@ -141,12 +141,16 @@ function rascunhoDoDraft(d: Awaited<ReturnType<typeof getLatestDraft>>): Rascunh
  */
 export async function InicioDados() {
   const agora = new Date();
+  // E1425: o tempo desde o início desta carga, para o registo de cada leitura falhada.
+  const inicioDaCarga = agora.getTime();
   // Achado nº 24: cada lista lida com `exigir`; a que falha entra em `semLeitura` (aviso no topo, contador "—"), em vez
   // de virar lista vazia ("0 decisões", "0 mensagens") sem aviso.
   const semLeitura: FonteDoInicio[] = [];
   const ou = <T,>(fonte: FonteDoInicio, p: Promise<T>, vazio: T): Promise<T> =>
-    comLimite(p, LIMITE_LEITURA_INICIO_MS).catch(() => {
+    comLimite(p, LIMITE_LEITURA_INICIO_MS).catch((e: unknown) => {
       semLeitura.push(fonte);
+      // E1425: a falha deixa prova (fonte, motivo, tempo) — antes era silenciosa e a produção não guardava a causa.
+      console.warn(linhaDoRegistoSemLeitura(fonte, motivoDaFalhaInicio(e), Date.now() - inicioDaCarga));
       return vazio;
     });
   const [imoveisDono, cidadePerfil, interessados, propostas, estadias, draft, dados, candidaturas, visualizacoes, conversas, buscasSalvas] = await Promise.all([
@@ -277,13 +281,9 @@ export async function InicioDados() {
           </ButtonLink>
         </section>
       )}
-      {avisoInicioSemLeitura(semLeitura) && (
-        <p role="alert" data-testid="inicio-sem-leitura" className="mb-4 rounded-xl border border-line bg-white px-4 py-3 text-sm text-amber-800">
-          {avisoInicioSemLeitura(semLeitura)}
-        </p>
-      )}
-      {/* E1093: com leitura falhada, o Início pede a si mesmo uma carga nova, uma vez (as secções voltam sozinhas). */}
-      {semLeitura.length > 0 && <RelerInicio />}
+      {/* E1093: com leitura falhada, o Início pede a si mesmo uma carga nova, uma vez (as secções voltam sozinhas).
+          E1425: enquanto ela vai a caminho, a linha calma; a faixa de erro só se a falha continuar. Uma key por carga. */}
+      {semLeitura.length > 0 && <AvisoSemLeituraInicio key={agora.getTime()} texto={avisoInicioSemLeitura(semLeitura) ?? ""} />}
       <VisaoGeral
       imoveisDono={imoveisDono}
       interessados={interessados}
