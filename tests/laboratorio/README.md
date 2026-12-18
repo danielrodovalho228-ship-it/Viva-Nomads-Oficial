@@ -57,7 +57,7 @@ Resultado: resumo na própria execução do Actions (tabela passou/falhou por sp
 ## Rodar na sua máquina
 
 ```bash
-npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit,realtime
+npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,realtime
 psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/lab/alinhar-producao.sql
 # exporte NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321, as chaves de `npx supabase status -o env`,
 # INTEGRACOES_SIMULADAS=on e LAB_SENHA=<16+ caracteres>, depois:
