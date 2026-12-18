@@ -141,6 +141,10 @@ linha inteira do custo (o rótulo e o valor). Lista em `ZONAS_DA_REFERENCIA` (`s
 | cabeca | dados | Limpeza de preparo | sim | as limpezas únicas do mockup são ilustração; as da página vêm do cadastro |
 | cabeca | regra | Caução (devolvida na saída) | sim | a caução segue a REGRA_CAUCAO, não um valor |
 | cabeca | regra | Guardada na Viva durante a estadia | não | a caução segue a REGRA_CAUCAO; a página não afirma onde fica guardada |
+| destaques | dados | Quintal amplo | não | os destaques do mockup são ilustração; os da página vêm do cadastro (destaquesDoImovel) — grupo 2 |
+| destaques | dados | Vaga de garagem | não | idem |
+| destaques | dados | Ar-condicionado | não | idem |
+| localizacao | dados | Tibery, Uberlândia (MG) | não | o lugar vem do cadastro (bairro e cidade), sem a UF — grupo 2 |
 
 ### Zonas tapadas da página
 
@@ -155,6 +159,8 @@ vêm todas de `RAZOES_DA_PAGINA` (a trava não deixa escrever outra no component
 | contas | dados | as contas medidas à parte são dado do cadastro, que o mockup não tem |
 | caucao | regra | a caução segue a REGRA_CAUCAO, não um valor |
 | nota | nota | par da nota de desenho do mockup, que partilha o parágrafo |
+| destaques | dados | os destaques vêm do cadastro (destaquesDoImovel), não da ilustração do mockup |
+| local | dados | o lugar vem do cadastro (bairro e cidade), sem a UF do mockup |
 
 A galeria tapa-se inteira (as fotos são dados), mas o contador de fotos continua a medir-se pela estrutura: uma zona que é
 o próprio bloco tapa os píxeis e não tira textos.
@@ -173,6 +179,7 @@ passar, com a Inter e com a 1280 sem as anotações:
 Os `referencia-*.json` com as caixas dos blocos, os textos (com a caixa de cada um) e as zonas (`blocos`,
 `zonasDaReferencia`: as notas de desenho e as zonas de dados e de regra) saíram da corrida 50279295807 (commit
 d3a72d2b8, grupo 1). As imagens dessa corrida saíram iguais byte a byte às desta pasta: a leitura dos blocos não mexe
-no mockup. A geração anterior dos JSON, sem as zonas de dados e de regra, era da corrida 50266478343 (commit b9da77ecb).
+no mockup. O `referencia-390.json` com as zonas do grupo 2 (os destaques e o lugar) vem da corrida 50306639454
+(commit 0b0ccdd1f); a imagem saiu igual. A geração anterior dos JSON, sem as zonas de dados e de regra, era da corrida 50266478343 (commit b9da77ecb).
 
 A primeira geração, da corrida 50258049073, tinha a letra do mockup e a 1280 com as anotações. Foi substituída.

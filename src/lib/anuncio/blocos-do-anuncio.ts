@@ -104,6 +104,10 @@ export const ZONAS_DA_REFERENCIA: readonly (RazaoDeZona & { trecho: string; linh
   { bloco: "cabeca", tipo: "dados", trecho: "Contas (valor fixo por mês)", linha: true, razao: "a divisão do mês do mockup é ilustração; a da página vem do cadastro (composicaoDeCustos)", larguras: [390] },
   { bloco: "cabeca", tipo: "dados", trecho: "Limpeza de preparo", linha: true, razao: "as limpezas únicas do mockup são ilustração; as da página vêm do cadastro", larguras: [390] },
   { bloco: "cabeca", tipo: "regra", trecho: "Caução (devolvida na saída)", linha: true, razao: "a caução segue a REGRA_CAUCAO, não um valor", larguras: [390] },
+  { bloco: "destaques", tipo: "dados", trecho: "Quintal amplo", razao: "os destaques do mockup são ilustração; os da página vêm do cadastro (destaquesDoImovel)", larguras: [390] },
+  { bloco: "destaques", tipo: "dados", trecho: "Vaga de garagem", razao: "os destaques do mockup são ilustração; os da página vêm do cadastro (destaquesDoImovel)", larguras: [390] },
+  { bloco: "destaques", tipo: "dados", trecho: "Ar-condicionado", razao: "os destaques do mockup são ilustração; os da página vêm do cadastro (destaquesDoImovel)", larguras: [390] },
+  { bloco: "localizacao", tipo: "dados", trecho: "Tibery, Uberlândia (MG)", razao: "o lugar vem do cadastro (bairro e cidade), sem a UF", larguras: [390] },
   { bloco: "cabeca", tipo: "regra", trecho: "Guardada na Viva durante a estadia", razao: "a caução segue a REGRA_CAUCAO; a página não afirma onde fica guardada", larguras: [390] },
 ];
 
@@ -118,6 +122,8 @@ export const RAZOES_DA_PAGINA = {
   contas: { tipo: "dados", razao: "as contas medidas à parte são dado do cadastro, que o mockup não tem" },
   caucao: { tipo: "regra", razao: "a caução segue a REGRA_CAUCAO, não um valor" },
   nota: { tipo: "nota", razao: "par da nota de desenho do mockup, que partilha o parágrafo" },
+  destaques: { tipo: "dados", razao: "os destaques vêm do cadastro (destaquesDoImovel), não da ilustração do mockup" },
+  local: { tipo: "dados", razao: "o lugar vem do cadastro (bairro e cidade), sem a UF do mockup" },
 } as const satisfies Record<string, { tipo: TipoDeZona; razao: string }>;
 
 /**
@@ -129,6 +135,7 @@ export const FUNDO: Record<Largura, readonly [number, number, number]> = { 390: 
 /** Cerca 5: os blocos aprovados (≤ 0,5% por píxeis, ou pela estrutura acima de 25% tapado), presos pela t9612. */
 export const BLOCOS_APROVADOS: Record<Largura, readonly string[]> = {
   // Grupo 1 (topo da 390): a faixa por píxeis; a galeria e a cabeça pela estrutura (lab 50279295807).
-  390: ["faixa", "galeria", "cabeca"],
+  // Grupo 2: Sobre, Destaques e Localização.
+  390: ["faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao"],
   1280: [],
 };

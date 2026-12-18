@@ -55,14 +55,25 @@ export const EA = {
   /* .cols */
   colunas: "mt-[12px] md:mt-[24px] grid gap-[34px] md:grid-cols-[1fr_360px]",
   /* .card */
-  cartao: "mb-[16px] rounded-[14px] border border-[#e0e9ec] p-[18px]",
+  /* Grupo 2: a 390 é o .card do celular (branco, canto 18, margem interna 15, sombra, 12 entre cartões, linha normal);
+     a partir de md, o .card do computador, como antes. */
+  cartao:
+    "mb-[12px] rounded-[18px] border border-[#e0e9ec] bg-white p-[15px] leading-[normal] shadow-[0_2px_8px_rgba(23,50,63,.05)] md:mb-[16px] md:rounded-[14px] md:p-[18px] md:leading-[inherit] md:shadow-none",
   /* .sec */
-  secao: "mb-[8px] text-[16.5px] font-[800]",
+  /* Grupo 2: a 390, o .sec do celular é linha normal, sem o respiro nem o aperto de letras da base dos h2 (globals.css). */
+  secao: "mb-[8px] text-[16.5px] font-[800] max-md:pb-0 max-md:leading-[normal] max-md:tracking-normal",
   /* .txt */
-  texto: "text-[14.5px] leading-[1.55] text-[#33545a]",
-  textoSeguinte: "mt-[6px] text-[14.5px] leading-[1.55] text-[#33545a]",
+  texto: "text-[14px] leading-[1.55] text-[#3d5563] md:text-[14.5px] md:text-[#33545a]",
+  textoSeguinte: "mt-[6px] text-[14px] leading-[1.55] text-[#3d5563] md:text-[14.5px] md:text-[#33545a]",
   /* .no */
-  nota: "mt-[6px] text-[12.5px] leading-[1.5] text-[#5d7280]",
+  /* .no: a 390 o do celular (13 px, 9 px por cima, linha normal); a partir de md, o do computador */
+  nota: "pt-[9px] text-[13px] leading-[normal] text-[#5d7280] md:mt-[6px] md:pt-0 md:text-[12.5px] md:leading-[1.5]",
+  /* Grupo 2: as linhas .inc dos Destaques a 390 (a lista é partilhada com a página de hoje: ajusta-se por fora). */
+  destaquesLista:
+    "max-md:[&_[data-testid=destaques-imovel]]:gap-0 max-md:[&_[data-testid=destaques-imovel]>li]:items-center max-md:[&_[data-testid=destaques-imovel]>li]:gap-[11px] max-md:[&_[data-testid=destaques-imovel]>li]:border-b max-md:[&_[data-testid=destaques-imovel]>li]:border-[#eef3f4] max-md:[&_[data-testid=destaques-imovel]>li]:py-[8px] max-md:[&_[data-testid=destaques-imovel]>li:last-child]:border-b-0",
+  /* Grupo 2: o MapaZona (E1454) na Localização, só no celular: o svg a 8 px, canto 10, em linha como o do mockup (o espaço
+     da linha fica por baixo); a legenda é o .no com 6 px. */
+  mapa: "md:hidden [&_[data-testid=mapa-zona]]:mt-[8px] [&_[data-testid=mapa-zona]_svg]:inline [&_[data-testid=mapa-zona]_svg]:align-baseline [&_[data-testid=mapa-zona]_svg]:rounded-[10px] [&_[data-testid=mapa-zona-legenda]]:mt-[6px] [&_[data-testid=mapa-zona-legenda]]:pt-[9px] [&_[data-testid=mapa-zona-legenda]]:text-[13px] [&_[data-testid=mapa-zona-legenda]]:leading-[normal] [&_[data-testid=mapa-zona-legenda]]:text-[#5d7280]",
   /* .price + .sticky */
   preco: "rounded-[14px] border-[1.5px] border-[#0e7c86] p-[20px] shadow-[0_8px_24px_rgba(10,50,60,.10)] md:sticky md:top-[18px]",
   /* .cta: margin-top 16px */
