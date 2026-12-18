@@ -39,24 +39,12 @@ test("G3-2: só os passos e o link se tapam (o resumo, o título, mede-se); sem 
 test("G3-3: a 390 o resumo é o .sec e os passos o .txt (só max-md:, a 1280 não muda)", () => {
   const c = EA.caminho.split(/\s+/);
   assert.ok(c.every((k) => k.startsWith("max-md:")), "a 1280 não muda");
-  for (const k of [
-    "max-md:[&_[data-testid=caminho-reserva]]:border-0",
-    "max-md:[&_[data-testid=caminho-reserva]]:px-0",
-    "max-md:[&_[data-testid=caminho-reserva]]:mb-0",
-    "max-md:[&_summary]:list-none",
-    "max-md:[&_summary::-webkit-details-marker]:hidden",
-    "max-md:[&_summary]:text-[16.5px]",
-    "max-md:[&_summary]:font-[800]",
-    "max-md:[&_summary]:no-underline",
-    "max-md:[&_summary]:mb-[8px]",
-    "max-md:[&_summary]:py-0",
-    "max-md:[&_summary]:min-h-0",
-    "max-md:[&_li]:text-[14px]",
-    "max-md:[&_li]:leading-[1.55]",
-    "max-md:[&_li]:text-[#3d5563]",
-    "max-md:[&_li]:marker:font-[700]",
-  ])
-    assert.ok(c.includes(k), k);
+  // Inteiro (mordida 7844299011, K18 a K24): a cor, a entrelinha do título e o espaço entre passos não entram na medida,
+  // porque os passos estão tapados; só esta trava os guarda.
+  assert.equal(
+    EA.caminho,
+    "max-md:[&_[data-testid=caminho-reserva]]:mb-0 max-md:[&_[data-testid=caminho-reserva]]:rounded-none max-md:[&_[data-testid=caminho-reserva]]:border-0 max-md:[&_[data-testid=caminho-reserva]]:bg-transparent max-md:[&_[data-testid=caminho-reserva]]:px-0 max-md:[&_[data-testid=caminho-reserva]]:text-[14px] max-md:[&_summary]:list-none max-md:[&_summary::-webkit-details-marker]:hidden max-md:[&_summary]:mb-[8px] max-md:[&_summary]:min-h-0 max-md:[&_summary]:py-0 max-md:[&_summary]:text-[16.5px] max-md:[&_summary]:font-[800] max-md:[&_summary]:leading-[normal] max-md:[&_summary]:text-[#17323f] max-md:[&_summary]:no-underline max-md:[&_ol]:space-y-[6px] max-md:[&_li]:text-[14px] max-md:[&_li]:leading-[1.55] max-md:[&_li]:text-[#3d5563] max-md:[&_li]:marker:font-[700]",
+  );
 });
 
 test("G3-4: as zonas do caminho (cerca 3) e a aprovação (cerca 5)", () => {
