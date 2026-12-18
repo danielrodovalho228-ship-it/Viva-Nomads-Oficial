@@ -125,13 +125,15 @@ test.describe("t2513 — o seletor de modo na casca real (proprietário) @E1487"
 test.describe("t2513 — a conta só de morador (inquilino) @E1487", () => {
   test.use({ storageState: authFile("inquilino") });
 
-  test("vê 'Anunciar meu imóvel', que leva ao cadastro; o modo guardado não muda", async ({ page }) => {
+  test("§44 regra 4: sem pílula, vê só 'Anunciar meu imóvel', que leva ao cadastro; o modo guardado não muda", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
     await abrirMenu(page);
     const sel = seletorDeModo(page);
-    await expect(sel.getByTestId("mu-seletor-morador")).toHaveAttribute("aria-checked", "true");
+    // §44 regra 4: um papel só (morador) → sem pílula; fica só o convite do cadastro.
+    await expect(sel).toHaveAttribute("data-pilula", "nao");
+    await expect(sel.getByTestId("mu-seletor-morador")).toHaveCount(0);
     await expect(sel.getByTestId("mu-seletor-proprietario")).toHaveCount(0);
     const anunciar = sel.getByTestId("mu-seletor-anunciar");
     await expect(anunciar).toHaveText("Anunciar meu imóvel");

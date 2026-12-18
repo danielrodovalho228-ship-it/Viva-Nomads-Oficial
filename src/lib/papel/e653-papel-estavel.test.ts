@@ -71,11 +71,13 @@ test("F2: a releitura só aplica o modo se a pessoa não trocou nem tem troca pe
 
 test("F2: o servidor lança em vez de virar 'conta nova', a casca marca indisponivel e o ModeInitializer relê", () => {
   const m = ler("src/lib/data/mode-actions.ts");
-  const corpo = m.slice(m.indexOf("export async function resolveInitialMode"));
+  // §44 (regras 1 e 3): o corpo mudou para resolverModoInicial (resolveInitialMode é o embrulho); toda leitura que falha
+  // continua a LANÇAR — o perfil, o anúncio mais novo e a atividade de morador.
+  const corpo = m.slice(m.indexOf("export async function resolverModoInicial"));
   assert.match(corpo, /const \{ data: profile, error: erroPerfil \}/);
   assert.match(corpo, /if \(erroPerfil\) throw new Error\("Não foi possível ler o modo agora\."\)/);
-  assert.match(corpo, /const \{ count, error: erroImoveis \}/);
-  assert.match(corpo, /if \(erroImoveis\) throw new Error/);
+  assert.match(corpo, /if \(imovel\.error \|\| interesse\.error \|\| pedido\.error\) throw new Error/);
+  assert.match(m, /export async function resolveInitialMode\(\)[^{]*\{\s*return \(await resolverModoInicial\(\)\)\.modo;/);
   const l = ler("src/app/(dashboard)/layout.tsx");
   assert.match(l, /indisponivel: true/);
   assert.match(l, /<ModeInitializer initialMode=\{[^}]*\} indisponivel=\{[^}]*\} \/>/);

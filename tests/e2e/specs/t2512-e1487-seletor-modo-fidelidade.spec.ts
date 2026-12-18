@@ -162,34 +162,26 @@ test.describe("t2512 — o seletor de modo × o mockup A (0,5%, 390 e 1280) @E14
 });
 
 /*
-  O convite "Anunciar meu imóvel" da conta só de morador (o mockup não o desenha; Pista 4, SM-3): centrado na metade livre
-  da pílula, com folga ≥ 8 px ao polegar e à borda, a 360 e a 390. O painel do laboratório (322 px, a largura do mockup)
-  é posto na largura do painel REAL do menu (w-5/6 max-w-sm: 5/6 do ecrã, até 384 px) antes de medir.
+  §44 regra 4 (fecho do menu, 18/12): a conta só de morador tem UM papel, por isso NÃO vê a pílula. A antiga medida do
+  convite "na metade livre da pílula" (SM-3) deixou de existir; fica o convite sozinho, como link de 46 px de altura
+  (o alvo de toque da casa), com o nome inteiro, a 360 e a 390.
 */
-test.describe("t2512 — o convite cabe na metade livre da pílula (360 e 390) @E1487", () => {
+test.describe("t2512 — §44 regra 4: a conta de um papel só não vê a pílula; o convite cabe sozinho (360 e 390) @E1487", () => {
   for (const largura of [360, 390] as const) {
-    test(`${largura} px — folga ≥ 8 px dos dois lados, centrado`, async ({ page }) => {
+    test(`${largura} px — sem pílula, convite inteiro e com 44 px ou mais de altura`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto("/laboratorio/prototipos/seletor-de-modo?modo=morador&conta=morador");
+      const bloco = page.getByTestId("mu-seletor-modo");
+      await expect(bloco).toHaveAttribute("data-pilula", "nao", { timeout: 30_000 });
+      await expect(page.getByTestId("mu-seletor-pilula")).toHaveCount(0);
+      await expect(page.getByRole("radiogroup")).toHaveCount(0);
       const anunciar = page.getByTestId("mu-seletor-anunciar");
       await expect(anunciar).toHaveText("Anunciar meu imóvel");
       const painel = Math.min(Math.floor((largura * 5) / 6), 384);
       await page.getByTestId("prototipo-seletor-painel").evaluate((el, w) => ((el as HTMLElement).style.width = `${w}px`), painel);
-      const m = await anunciar.evaluate((a) => {
-        const faixa = document.createRange();
-        faixa.selectNodeContents(a);
-        const t = faixa.getBoundingClientRect();
-        const pol = document.querySelector('[data-testid="mu-seletor-polegar"]')!.getBoundingClientRect();
-        const pil = document.querySelector('[data-testid="mu-seletor-pilula"]')!;
-        const cs = getComputedStyle(pil);
-        const r = pil.getBoundingClientRect();
-        const borda = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
-        return { esquerda: t.left - pol.right, direita: borda - t.right, altura: t.height, alturaPolegar: pol.height };
-      });
-      expect(m.esquerda, `folga ao polegar: ${m.esquerda.toFixed(1)} px`).toBeGreaterThanOrEqual(8);
-      expect(m.direita, `folga à borda: ${m.direita.toFixed(1)} px`).toBeGreaterThanOrEqual(8);
-      expect(Math.abs(m.esquerda - m.direita), "centrado na metade livre").toBeLessThanOrEqual(1);
-      expect(m.altura, "as duas linhas cabem na altura do polegar").toBeLessThanOrEqual(m.alturaPolegar);
+      const caixa = (await anunciar.boundingBox())!;
+      expect(caixa.height, "alvo de toque").toBeGreaterThanOrEqual(44);
+      expect(await anunciar.evaluate((a) => a.scrollWidth <= a.clientWidth), "o nome inteiro cabe").toBe(true);
     });
   }
 });
