@@ -15,7 +15,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { EA } from "./anuncio-novo-estilo.ts";
-import { BLOCOS_APROVADOS, RAZOES_DA_PAGINA, ZONAS_DA_REFERENCIA } from "./blocos-do-anuncio.ts";
+import { BLOCOS_APROVADOS, NOTAS_DE_DESENHO, RAZOES_DA_PAGINA, ZONAS_DA_REFERENCIA } from "./blocos-do-anuncio.ts";
+import { CAUCAO_PAGAMENTO_RESUMO, linhasBomSaber } from "./resumos-imovel.ts";
+import { SAMPLE_PROPERTIES } from "../properties.ts";
 
 const ler = (f: string) => fonteSemComentarios(readFileSync(new URL(f, import.meta.url), "utf8"));
 const PAGINA = ler("../../components/anuncio-novo/anuncio-novo.tsx");
@@ -98,4 +100,30 @@ test("G5-5: as zonas do grupo 5 (cerca 3), só a 390, e a aprovação (cerca 5);
   ]);
   assert.ok(!BLOCOS_APROVADOS[390].includes("nivel"), "o Nível espera a decisão do coordenador");
   assert.deepEqual(BLOCOS_APROVADOS[1280], []);
+});
+
+test("G5-6: a cerca do dinheiro — o resumo da caução é o literal da página, e nunca a frase do mockup (mordida 7851664278, T34)", () => {
+  // O resumo fica tapado na medida do lab (regra): só este teste guarda o texto.
+  assert.equal(CAUCAO_PAGAMENTO_RESUMO, "O valor mensal vai direto ao proprietário");
+  for (const p of SAMPLE_PROPERTIES) {
+    const caucao = linhasBomSaber(p).find((l) => l.chave === "caucao");
+    assert.ok(caucao, p.id);
+    assert.equal(caucao.resumo, "O valor mensal vai direto ao proprietário", p.id);
+    for (const t of [caucao.resumo, ...caucao.detalhe]) {
+      assert.doesNotMatch(t, /dentro da Viva/i, `${p.id}: a Viva não toca no dinheiro do aluguel`);
+      assert.doesNotMatch(t, /pagamento é feito/i, `${p.id}: a frase do mockup não entra na página`);
+    }
+  }
+});
+
+test("G5-7: as zonas gravadas no referencia-390.json batem com o código para o Bom saber e a Privacidade (mordida 7851664278, T35)", () => {
+  // A geometria (x, y, largura, altura) é da t9613 e só o lab a vê; aqui confere-se o que o código decide.
+  const json = JSON.parse(readFileSync(new URL("../../../docs/capturas/anuncio-novo/referencia-390.json", import.meta.url), "utf8")) as {
+    zonasDaReferencia: { bloco: string; tipo: string; trecho: string }[];
+  };
+  const dos = (b: string) => b === "bom-saber" || b === "privacidade";
+  assert.deepEqual(
+    json.zonasDaReferencia.filter((z) => dos(z.bloco)).map((z) => [z.bloco, z.tipo, z.trecho]),
+    [...NOTAS_DE_DESENHO, ...ZONAS_DA_REFERENCIA].filter((z) => dos(z.bloco) && z.larguras.includes(390)).map((z) => [z.bloco, z.tipo, z.trecho]),
+  );
 });
