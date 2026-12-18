@@ -38,7 +38,12 @@ test("Z1: o Início lê o prazo da vistoria pelo período com os prazos do servi
   // Todas as leituras do prazo no módulo usam um período com os prazos do servidor.
   for (const m of fonte.matchAll(/prazoDaConferencia\((\w+)\)/g)) {
     const nome = m[1];
-    assert.match(fonte, new RegExp(`const ${nome} = await periodoComPrazos\\(`), `${nome} vem de periodoComPrazos`);
+    // §29, fatia 3: ou à parte, ou como 1.º elemento do lote (`const [periodo, …] = await Promise.all([periodoComPrazos(…`).
+    assert.match(
+      fonte,
+      new RegExp(`const ${nome} = await periodoComPrazos\\(|const \\[${nome}, [^\\]]*\\] = await Promise\\.all\\(\\[\\s*periodoComPrazos\\(`),
+      `${nome} vem de periodoComPrazos`,
+    );
   }
 });
 
