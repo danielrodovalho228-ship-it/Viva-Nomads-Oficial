@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { usuarioDaLeitura } from "@/lib/supabase/usuario-da-leitura";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { localDaEstadia as localDoImovel, type LocalDaEstadia } from "@/lib/data/estadia-local";
+import { cabecalhoDaLinha, encerramentoDaLinha, type CabecalhoDaEstadia, type EncerramentoView } from "@/lib/estadia/cabecalho";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { primeiroPagamentoConfirmado, primeiroPagamentoRegistrado } from "@/lib/contrato-estado";
 import { estadoConferencia, prazoDaJanela, type RespostaConferencia } from "@/lib/conferencia";
@@ -287,6 +288,27 @@ export function checklistDoContrato(
   );
 }
 
+/** O pedido de encerramento mais recente que ainda conta (aberto, em condução ou concluído): uma leitura só, a da vista
+ * da Estadia e a do cabeçalho do "Encerrar contrato". */
+export function pedidoDeEncerramento(admin: SupabaseClient, c: { id: string }) {
+  return admin.from("contrato_encerramento_pedidos").select("id, motivo, status, criado_em, texto").eq("contrato_id", c.id).in("status", ["aberto", "em_conducao", "concluido"]).order("criado_em", { ascending: false }).limit(1).maybeSingle();
+}
+
+/**
+ * §29, fatia 5: só o cabeçalho da estadia (imóvel · contrato, papel e estado) e, a pedido, o pedido de encerramento —
+ * para as subtelas que não mostram mais nada. A mesma conferência de quem é parte (contextoDaEstadia), a mesma falha
+ * ("Tentar de novo") e o mesmo "não encontrado" do carregarEstadia, sem o lote inteiro da página da Estadia.
+ */
+export async function cabecalhoDaEstadia(contratoId: string, opcoes: { encerramento?: boolean } = {}): Promise<(CabecalhoDaEstadia & { encerramento: EncerramentoView | null }) | null> {
+  const ctx = await contextoDaEstadia(contratoId);
+  if ("erro" in ctx && ctx.falhou) throw new Error(MSG_ESTADIA_NAO_CARREGOU);
+  if ("erro" in ctx) return null;
+  const enc = opcoes.encerramento ? await pedidoDeEncerramento(ctx.admin, ctx.c) : null;
+  if (enc?.error) throw new Error(MSG_ESTADIA_NAO_CARREGOU);
+  const linha = (enc?.data ?? null) as { id: string; motivo: string; status: string; criado_em: string; texto: string | null } | null;
+  return { ...cabecalhoDaLinha(ctx.c, ctx.papel), encerramento: encerramentoDaLinha(linha) };
+}
+
 export async function carregarEstadia(contratoId: string, agora: Date = new Date(), opcoes: { local?: boolean } = {}): Promise<EstadiaView | null> {
   const ctx = await contextoDaEstadia(contratoId);
   // Falha do banco LANÇA: o painel mostra "Não conseguimos abrir esta tela" com "Tentar de novo", nunca a página 404.
@@ -312,7 +334,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
       .select("id, numero, status, resumo, mudancas, proposto_por, papel_proponente, expira_em, criado_em, assinado_em, contrato_aditivo_assinaturas(papel), contrato_aditivo_taxa(valor, base_texto)")
       .eq("contrato_id", c.id)
       .order("numero", { ascending: false }),
-    admin.from("contrato_encerramento_pedidos").select("id, motivo, status, criado_em, texto").eq("contrato_id", c.id).in("status", ["aberto", "em_conducao", "concluido"]).order("criado_em", { ascending: false }).limit(1).maybeSingle(),
+    pedidoDeEncerramento(admin, c),
     admin.from("documentos_fiscais").select("id", { count: "exact", head: true }).eq("contrato_id", c.id).is("anulado_em", null),
     lerInstrucoes(admin, c),
     admin.from("profiles").select("full_name").eq("id", c.tenant_id).maybeSingle(),
@@ -430,7 +452,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
     },
     nota: (nota as { texto?: string } | null)?.texto ?? "",
     aditivos,
-    encerramento: e ? { id: e.id, motivo: e.motivo, status: e.status, criadoEm: e.criado_em, texto: e.texto } : null,
+    encerramento: encerramentoDaLinha(e),
     documentos: docs ?? 0,
     assinadoPelasDuas: ambos,
     primeiroPagamento: primeiro,
