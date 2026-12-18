@@ -285,7 +285,7 @@ test("f2-servidor.4 (K): contestadoEm é a hora da contestação do item; só ex
   assert.equal(contestadoEmDoItem({ ...contestado, contestadoEm: "ontem" }), null, "hora que não é ISO não sai");
 });
 
-test("f2-servidor.4: o documento regista os dois campos, a divergência de nome e a cerca da regra 5 na mesma versão", () => {
+test("f2-servidor.4: o documento regista os dois campos (só eles) e a divergência de nome", () => {
   const doc = readFileSync(new URL("../../../docs/vistoria-guiada/f2-contrato-servidor.md", import.meta.url), "utf8");
-  for (const t of ["`f2-servidor.4`", "## 10.", "`pessoas`", "`contestadoEm`", "nomeCompleto", "primeiro nome", "Nota de versão (.4)", "camera-da-app"]) assert.ok(doc.includes(t), t);
+  for (const t of ["`f2-servidor.4`", "## 10.", "`pessoas`", "`contestadoEm`", "nomeCompleto", "primeiro nome", "Nota de versão (.4)", "só estes dois campos"]) assert.ok(doc.includes(t), t);
 });
