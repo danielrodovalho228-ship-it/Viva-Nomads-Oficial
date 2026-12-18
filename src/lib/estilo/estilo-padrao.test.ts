@@ -218,6 +218,9 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // Asserção alterada (seguimento da casca da Conta, ordem do coordenador de 16/12; decisão do Gerente na mesma ronda: a casca do menu único fiel aos mockups menus-laterais, fidelidade de 0,5% a 390 e
       // 1280, t2530). Mesmo regime da Conta e das telas 5 e 6: as exceções da casca ficam todas neste arquivo.
       if (f === "lib/menu-unico/casca-estilo.ts") continue;
+      // §29 Mensagens (ordem do Gerente de 17/12: o mockup mensagens-sequencia-completa é lei a 0,5% em 390 e 1280,
+      // t9729). Mesmo regime da Conta, das telas 5 e 6 e da casca: as exceções da lista nova ficam todas neste arquivo.
+      if (f === "lib/mensagens/lista-v29-estilo.ts") continue;
       const t = ler(f);
       for (const v of [...violacoesEstilo(t), ...violacoesAdendo(t, { heroAte40: HEROS.has(f) })]) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
     }
