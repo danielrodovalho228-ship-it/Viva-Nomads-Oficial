@@ -8,6 +8,7 @@ import { relacaoAceitaEntreServidor } from "@/lib/data/avatar-url";
 import { nomeNaConversa } from "@/lib/perfil/perfil-publico";
 import { contratoAssinadoEntrePartes, type ContratoParaAlerta } from "@/lib/seguranca/antigolpe";
 import { papelDaConversa, formatarPeriodo, type PapelConversa } from "@/lib/mensagens-filtros";
+import type { TipoConversa } from "@/lib/mensagens/lista-v29";
 import { guardContactInfo } from "@/lib/messages/contact-guard";
 import { urlMidiaParceiro } from "@/lib/data/parceiros-publico";
 import { conversasDeContratos, type ContratoParaConversa } from "@/lib/mensagens/conversa-pedida";
@@ -59,6 +60,11 @@ export interface Conversation {
   /** E721: a pessoa adiou esta conversa (ISO). Só a visão dela; vence em `adiadaAte` ou quando a outra parte escreve. */
   adiadaEm?: string | null;
   adiadaAte?: string | null;
+  /**
+   * §29: a ORIGEM da conversa (pergunta, pedido, estadia, suporte), para os filtros e a etiqueta da lista nova. Fica a
+   * cargo da camada de dados; sem ela, a lista só diz o que é certo (contrato → estadia, a Viva → suporte).
+   */
+  tipo?: TipoConversa | null;
   messages: ChatMessage[];
 }
 
