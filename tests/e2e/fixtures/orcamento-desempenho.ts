@@ -131,13 +131,29 @@ export function chaveDoCaso(c: Pick<CasoFoto, "superficie" | "foto" | "mostrada"
   return `${c.superficie} · ${c.foto} · ${c.mostrada} px`;
 }
 
+/**
+ * Resto da parte 3 (18/12): o mesmo endereço é UM download. O Chrome, quando o arquivo de um tamanho maior do mesmo
+ * `srcset` já está na cache, reusa-o numa foto pequena em vez de pedir o menor (provado com um `srcset` isolado: a foto
+ * de 97 px inserida depois de a de 100vw carregar fica com o 828). No laboratório todos os anúncios usam a mesma
+ * sala.png, e a galeria (a toda a largura, 828 com razão) fazia as miniaturas do mesmo arquivo parecerem pedir 828.
+ * Por isso o pedido de cada endereço julga-se pela MAIOR largura mostrada entre as fotos da página que o usam: se essa
+ * o justifica, as cópias pequenas não são pedido. Sem ninguém que o justifique, continua a ser caso, como antes.
+ */
+export function maiorMostradaPorEndereco(fotos: readonly FotoMedida[]): Map<string, number> {
+  const maior = new Map<string, number>();
+  for (const f of fotos) maior.set(f.src, Math.max(maior.get(f.src) ?? 0, Math.round(f.mostrada)));
+  return maior;
+}
+
 /** Os casos que estouram numa superfície, um por chave, com o maior pedido visto. */
 export function casosDeFotos(superficie: string, fotos: readonly FotoMedida[], origemDoSite: string): CasoFoto[] {
   const por = new Map<string, CasoFoto>();
+  const maior = maiorMostradaPorEndereco(fotos);
   for (const f of fotos) {
     const mostrada = Math.round(f.mostrada);
     const caso: CasoFoto = { superficie, foto: nomeDaFoto(f.src, origemDoSite), mostrada, pedida: larguraPedida(f), permitida: larguraPermitida(mostrada) };
     if (caso.pedida <= caso.permitida) continue;
+    if (caso.pedida <= larguraPermitida(maior.get(f.src) ?? mostrada)) continue; // reuso da cache, não pedido
     const k = chaveDoCaso(caso);
     const antes = por.get(k);
     if (!antes || caso.pedida > antes.pedida) por.set(k, caso);
@@ -188,10 +204,11 @@ export function dividaNaoVista(superficie: string, divida: Readonly<Record<strin
  * (cartao-hc-ufu), visto a caber, e o sizes novo dá 384 px a 167 px mostrados. Ficavam 8, dona Code 7.
  * Resto da parte 3 (pista temporária das Mensagens, 18/12): saem os 4 do /guia-fotos (o par passa pelo otimizador com o
  * sizes da coluna, 750 px a 354 mostrados) e os 2 avatares de parceiro (pelo otimizador, 128 px a 56 e 256 px a 96).
- * Ficam 2, que a régua do `sizes` do código não explica (dariam 256 e 640): o laboratório anota o endereço de cada
- * estouro para os achar.
+ * Ficavam 2, que a régua do `sizes` do código não explicava (dariam 256 e 640). O endereço anotado pelo laboratório
+ * (lab-critico do #4863, job 154838072286) mostrou que os dois são a mesma sala.png a 828, o tamanho que a galeria do
+ * anúncio pede a toda a largura: reuso da cache, não pedido (ver maiorMostradaPorEndereco). Sai o do /imoveis/[id],
+ * onde a galeria está na página; o do /proprietario/[id] fica até o laboratório anotar quem lá mostra o mesmo endereço.
  */
 export const DIVIDA_FOTOS: Record<string, number> = {
-  "/imoveis/[id] · foto enviada · 97 px": 828,
   "/proprietario/[id] · foto enviada · 215 px": 828,
 };

@@ -16,6 +16,7 @@ import {
   dividaNaoVista,
   chaveDoCaso,
   estourosDeFotos,
+  maiorMostradaPorEndereco,
   estourosDeJs,
   mediana,
   ttfbEstoura,
@@ -395,7 +396,8 @@ test.describe("T9609 — orçamento de desempenho", () => {
           anotar(`fotos ${sup.nome} (${destino}): ${fotos.length} medidas, ${casos.length} acima de ${ORCAMENTO.fatorFoto}×`);
           for (const c of casos) anotar(`caso "${chaveDoCaso(c)}": ${c.pedida},`);
           // Resto da parte 3 (18/12): o endereço de cada estouro, para achar a foto que a régua do código não explica.
-          for (const e of estourosDeFotos(fotos)) anotar(`  estouro: ${e}`);
+          const maior = maiorMostradaPorEndereco(fotos);
+          for (const e of estourosDeFotos(fotos)) anotar(`  estouro: ${e} (o mesmo endereço mostrado até ${maior.get(e.slice(0, e.indexOf(": pediu"))) ?? "?"} px)`);
           const vistas = chavesVistas(sup.nome, fotos, BASE);
           for (const k of dividaNaoVista(sup.nome, DIVIDA_FOTOS, vistas)) anotar(`não visto (depende dos dados): "${k}"`);
           expect(catraca(sup.nome, casos, DIVIDA_FOTOS, vistas), `${sup.nome}: catraca das fotos`).toEqual({ novos: [], pioraram: [], sairDaLista: [] });
