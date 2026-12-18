@@ -170,3 +170,26 @@ test("cerca 2 com as zonas: na estrutura, os textos tapados saem e o espaço atr
   // Um texto que só toca a zona pela borda não sai: conta o centro.
   assert.equal(semZonas([it("a", 0), it("b", 30)], [{ x: 0, y: 45, largura: 100, altura: 50 }]).length, 2);
 });
+
+test("cerca 2 com as zonas: o espaço não se compara quando só UM dos lados o tem nulo (zona só de um lado)", () => {
+  const it = (texto: string, espacoAntes: number | null) => ({ texto, tamanho: 14, peso: 400, espacoAntes });
+  // Só a referência tem uma zona antes do texto (espaço nulo); a página tem um número longe dos ±4 px.
+  assert.deepEqual(medirEstrutura([it("a", 0), it("b", null)], [it("a", 0), it("b", 90)]), { ok: true, problemas: [] }, "nulo só na referência");
+  // Só a página tem a zona antes do texto; a referência tem o número.
+  assert.deepEqual(medirEstrutura([it("a", 0), it("b", 90)], [it("a", 0), it("b", null)]), { ok: true, problemas: [] }, "nulo só na página");
+  // Pelo caminho real: a zona só na página tira um texto e anula o espaço do seguinte; a referência não tem zona.
+  const comCaixa = (texto: string, y: number, espacoAntes: number) => ({ texto, tamanho: 14, peso: 400, espacoAntes, caixa: { x: 0, y, largura: 100, altura: 20 } });
+  const ref = semZonas([comCaixa("título", 0, 0), comCaixa("total", 30, 10)], []);
+  const pag = semZonas([comCaixa("título", 0, 0), comCaixa("contas à parte", 30, 10), comCaixa("total", 80, 30)], [{ x: 0, y: 28, largura: 100, altura: 24 }]);
+  assert.deepEqual([ref[1].espacoAntes, pag[1].espacoAntes], [10, null]);
+  assert.ok(medirEstrutura(ref, pag).ok, "zona só na página");
+  assert.ok(medirEstrutura(pag, ref).ok, "zona só na referência");
+});
+
+test("cerca 2: só o peso da letra diferente (o mesmo tamanho) é problema da estrutura", () => {
+  const ref = [{ texto: "R$ 4.100", tamanho: 14, peso: 700, espacoAntes: 0 }];
+  const r = medirEstrutura(ref, [{ ...ref[0], peso: 400 }]);
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.problemas, ["#0 «R$ 4.100»: tamanho/peso 14/400 na página, 14/700 no mockup (ordem dos textos)"]);
+  assert.equal(medirEstrutura(ref, [{ ...ref[0], peso: 800 }]).ok, false, "mais pesado também falha");
+});
