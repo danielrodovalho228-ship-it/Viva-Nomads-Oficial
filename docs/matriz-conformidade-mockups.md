@@ -2915,3 +2915,17 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Na `main` `71168ef59`: `formas-proibidas` e `contrato-assinado-intacto` dão 6/6.
 - Mutantes M1 («à espera» num texto do site), M2 (o termo sai do verificador) e M3 (sem a flag `i`): todos morrem.
 - Comentário de registo: ver o #4824.
+
+## #4890 — mordida na cabeça 862a6abc4 (fecho do menu b, PR 3: LG-1, o logótipo é só «Viva Nomads»): PRONTO
+
+- Cabeça `862a6abc4896dd2d8956c644de86dc66b010b63a`, conferida na fonte. O pedido falava em «fatia 3 Meu perfil + Perfil público»; na cabeça está o LG-1.
+- CI:
+  - verify: 14538/14536/0.
+  - lab-crítico: 161 passed, com t2492, t815, t2369 e t847.
+  - E2E da prévia: 38 passed.
+- Testes escopados: 11/11. Mutantes: N1–N6 morrem; N7 (a cor de «Nomads») sobrevive.
+- Medida a 390 e a 1280, no painel e no público: «Viva Nomads» com espaço, 0 imagens, alvo de 44 px, sem estouro.
+- Notas:
+  - N7: a cor sem trava.
+  - O `vn-mark` segue nas imagens OG e nos cartões (LG-3, fora do PR).
+- NÃO PROVADO: a faixa com sessão real; a versão `light`; `/auth` ao vivo.
