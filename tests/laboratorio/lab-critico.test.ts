@@ -171,3 +171,11 @@ test("a imagem do Playwright, rodando o passo de verdade: baixa na 2.ª tentativ
   assert.equal(nunca.log.filter((l) => l === "sleep 30").length, 2);
   assert.match(nunca.texto, /tentativa 3 do pull falhou/);
 });
+
+test("§39 (18/12): a t9609, o orçamento de desempenho, está na lista crítica e corre em paralelo com os outros", () => {
+  const lista = Object.values(fluxos).flat();
+  assert.ok(lista.includes("t9609-orcamento-desempenho"), "a t9609 fora da lista crítica");
+  // Em paralelo: sem as etiquetas que a mandam correr sozinha, com 1 worker (os ~6 min não se somam ao tempo total).
+  const spec = readFileSync("tests/e2e/specs/t9609-orcamento-desempenho.spec.ts", "utf8");
+  assert.doesNotMatch(spec, /@sensivel-carga|@processo-proprio/);
+});

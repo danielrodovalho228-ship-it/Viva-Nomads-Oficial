@@ -28,6 +28,7 @@ import { processarAvisos, HORA_RESUMO, LIMITE_EMAILS_DIA, type Aviso } from "../
 import { enviarEmailFinalPor, htmlDoTexto } from "../conta/apagar-conta-servidor.ts";
 import { comCascaUnica } from "./modelo-email.ts";
 import { SITE_URL } from "../site.ts";
+import { emailDoAvisoDaCidade } from "../pedidos/interessados.ts";
 import { lerPorDentro } from "../../../scripts/lab/emails-por-dentro.mjs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
@@ -164,6 +165,12 @@ test("D7 cada tipo de fora do catálogo sai pelo sendEmail real e é lido por de
     assert.deepEqual([r.enviados, r.resumidos], [LIMITE_EMAILS_DIA, 1], "os avisos e o resumo do dia saíram");
     enviados += LIMITE_EMAILS_DIA + 1;
 
+    // O aviso aos interessados da cidade (E1418 F3, interessados-servidor.ts): a montagem dela, pelo sendEmail real; o
+    // envio do ficheiro é preso pela trava D9 (manda o html de emailDoAvisoDaCidade).
+    const avisoCidade = emailDoAvisoDaCidade({ cidade: "Uberlândia", uf: "MG", linkCidade: `${SITE}/cidades/uberlandia`, linkSair: `${SITE}/interessados/sair?i=x&t=y` });
+    await enviar({ to: "pessoa@exemplo.test", subject: avisoCidade.subject, html: avisoCidade.html, text: avisoCidade.text });
+    enviados++;
+
     // O e-mail final da conta apagada (apagar-conta-actions.ts → enviarEmailFinalPor(sendEmail)).
     assert.equal(await enviarEmailFinalPor((m) => sendEmail(m))("pessoa@exemplo.test"), true);
     enviados++;
@@ -235,6 +242,7 @@ const REMETENTES: Record<string, { classe: Classe; html?: RegExp; monta?: RegExp
   "src/lib/seguranca/registrar-entrada-servidor.ts": { classe: "D7", html: /\bhtml: htmlDoTexto\(m\.texto\), text: m\.texto \}/, monta: /const m = emailAparelhoNovo\(aparelho, / },
   "src/app/api/plano-gestor/route.ts": { classe: "D7", html: /\bhtml: layoutEmail\(\s*`<h2>Novo pedido de contato sobre carteiras<\/h2>/ },
   "src/app/api/empresas/route.ts": { classe: "D7", html: /\bhtml: layoutEmail\(\s*`<h2>Novo contato corporativo<\/h2>/ },
+  "src/lib/data/interessados-servidor.ts": { classe: "D7", html: /\bhtml: e\.html,/, monta: /const e = emailDoAvisoDaCidade\(\{/ },
   "scripts/backup/alarme.ts": { classe: "D7", html: /\bhtml: alarme\.html, text: alarme\.texto \}/, monta: /const alarme = montarAlarme\(/ },
   "src/app/api/test-email/route.ts": { classe: "ferramenta" }, // reenvia o catálogo com a faixa de teste
   "src/lib/notifications/email.ts": { classe: "ferramenta" }, // o próprio sendEmail
