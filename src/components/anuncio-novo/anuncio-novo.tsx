@@ -112,7 +112,9 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
 
           <section className={EA.cartao} id="caminho" data-bloco="caminho">
-            <CaminhoReserva />
+            <div className={EA.caminho}>
+              <CaminhoReserva aberto zona={RAZOES_DA_PAGINA.caminho} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="disponibilidade" data-bloco="disponibilidade">
