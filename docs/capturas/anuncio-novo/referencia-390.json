@@ -3229,6 +3229,141 @@
       "y": 785,
       "largura": 362,
       "altura": 41
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "dados",
+      "trecho": "Mobiliada e equipada",
+      "x": 30,
+      "y": 2769,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "dados",
+      "trecho": "Máquina de lavar e secar",
+      "x": 30,
+      "y": 2807,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "dados",
+      "trecho": "Cozinha equipada",
+      "x": 30,
+      "y": 2845,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "dados",
+      "trecho": "Ar-condicionado",
+      "x": 30,
+      "y": 2883,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "dados",
+      "trecho": "Churrasqueira e quintal",
+      "x": 30,
+      "y": 2921,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "dados",
+      "trecho": "Ver tudo o que tem",
+      "x": 30,
+      "y": 2959,
+      "largura": 330,
+      "altura": 71
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "dados",
+      "trecho": "Lava-louças · TV",
+      "x": 30,
+      "y": 3063,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "trabalho",
+      "tipo": "dados",
+      "trecho": "Internet de 100 Mbps",
+      "x": 30,
+      "y": 3197,
+      "largura": 330,
+      "altura": 64
+    },
+    {
+      "bloco": "trabalho",
+      "tipo": "dados",
+      "trecho": "Mesa de trabalho dedicada",
+      "x": 30,
+      "y": 3261,
+      "largura": 330,
+      "altura": 49
+    },
+    {
+      "bloco": "trabalho",
+      "tipo": "dados",
+      "trecho": "Cadeira confortável",
+      "x": 30,
+      "y": 3310,
+      "largura": 330,
+      "altura": 49
+    },
+    {
+      "bloco": "trabalho",
+      "tipo": "dados",
+      "trecho": "Silêncio para trabalhar",
+      "x": 30,
+      "y": 3359,
+      "largura": 330,
+      "altura": 64
+    },
+    {
+      "bloco": "regras",
+      "tipo": "dados",
+      "trecho": "Duração",
+      "x": 30,
+      "y": 3520,
+      "largura": 330,
+      "altura": 32
+    },
+    {
+      "bloco": "regras",
+      "tipo": "dados",
+      "trecho": "Pets",
+      "x": 30,
+      "y": 3552,
+      "largura": 330,
+      "altura": 32
+    },
+    {
+      "bloco": "regras",
+      "tipo": "dados",
+      "trecho": "Crianças",
+      "x": 30,
+      "y": 3584,
+      "largura": 330,
+      "altura": 32
+    },
+    {
+      "bloco": "regras",
+      "tipo": "dados",
+      "trecho": "Silêncio",
+      "x": 30,
+      "y": 3616,
+      "largura": 330,
+      "altura": 32
     }
   ]
 }
