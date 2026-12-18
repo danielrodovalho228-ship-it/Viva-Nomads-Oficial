@@ -248,7 +248,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // §44 regra 2: "Mudar para …" na confirmação da ligação — a troca explícita (gravada como a do seletor), na mesma página.
   async function confirmarLigacao(alvo: ViewMode) {
     setActiveMode(alvo);
-    useAuthStore.setState({ papelConhecido: true });
+    useAuthStore.setState({ papelConhecido: true }); // E1026: o «Mudar» é papel conhecido (vence o parceiro que o servidor leu)
     await salvarModo(alvo).catch(() => {});
   }
   async function irParaModo(alvo: ViewMode) {

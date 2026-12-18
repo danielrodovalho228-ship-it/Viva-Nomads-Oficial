@@ -66,3 +66,30 @@ test("§44 regra 2 — com a ligação por confirmar, a barra, o topo e a conta 
   assert.match(casca, /preferenciaParceiro, pathname: caminhoPapel, temImovel \}\);/);
   assert.match(ler("src/components/account/link-manutencao.tsx"), /pathname: caminhoDoPapel\(pathname, ligacaoPorConfirmar\) \}\);/);
 });
+
+test("§44 regra 2 — o «Mudar» marca o papel como conhecido: a conta parceira passa ao modo escolhido (C26 da Pista 3)", async () => {
+  const { preferenciaParceiroEfetiva } = await import("./papel-inicial.ts");
+  const { papelDaBarra } = await import("../nav-mobile.ts");
+  // A conta que apanha a linha: parceira aprovada, com os dois papéis, que o SERVIDOR leu como "parceiro" (E1026).
+  // Está como Morador numa ligação do dono e toca em «Mudar para Proprietário». O setActiveMode põe parceiroAtivo: false
+  // (store.ts). Na página do dono a área decide; ao seguir para uma página sem área (o Início, as Mensagens), o papel da
+  // barra e do topo depende de o «Mudar» ter marcado papelConhecido: true.
+  const servidor = { conta: "conta-parceira", parceiro: true, parceriaAtiva: true };
+  const papelDepoisDoMudar = (papelConhecido: boolean, pathname: string) =>
+    papelDaBarra({
+      admin: false,
+      modo: "owner",
+      parceiroAprovado: true,
+      preferenciaParceiro: preferenciaParceiroEfetiva({ guardado: false, papelConhecido, conta: "conta-parceira", servidor }),
+      pathname: caminhoDoPapel(pathname, null),
+    });
+  assert.equal(papelDepoisDoMudar(true, "/dashboard"), "proprietario", "com o papel conhecido, a troca da pessoa vence o que o servidor leu");
+  assert.equal(papelDepoisDoMudar(true, "/dashboard/mensagens"), "proprietario");
+  assert.equal(papelDepoisDoMudar(false, "/dashboard"), "parceiro", "sem ele, a barra voltaria ao parceiro do servidor — a troca não pegava");
+  assert.equal(papelDepoisDoMudar(true, "/dashboard/leads"), "proprietario");
+
+  // A trava da linha: o «Mudar» da casca faz as três coisas, nesta ordem.
+  const casca = ler("src/components/layout/dashboard-shell.tsx");
+  const troca = casca.slice(casca.indexOf("async function confirmarLigacao"), casca.indexOf("async function irParaModo"));
+  assert.match(troca, /setActiveMode\(alvo\);\s*useAuthStore\.setState\(\{ papelConhecido: true \}\);[^\n]*\n\s*await salvarModo\(alvo\)/);
+});
