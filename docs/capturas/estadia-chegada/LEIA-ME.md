@@ -28,3 +28,10 @@ esta pasta num commit. Não se geram na máquina de quem constrói.
 
 A prova é a t2540: a rota do laboratório `/laboratorio/prototipos/checkin/1`, que usa o componente real com os dados de
 `src/lib/estadia/tela1-ensaio.ts`, comparada com estas capturas, com tolerância de 0,5%.
+
+As capturas desta pasta saíram da corrida 50204329066 do laboratório (commit 6f82bd3b, ramo
+`claude/brave-hypatia-m5bcwo`): 390 × 667 e 1120 × 415. Na mesma corrida a t2540 passou a 390 e a 1280.
+
+`lado-a-lado-390.png` e `lado-a-lado-1280.png` são só para quem revê: à esquerda (ou em cima) a captura do mockup, à
+direita (ou em baixo) o protótipo. O protótipo foi tirado fora da imagem oficial, por isso a letra pode render um pouco
+diferente; a prova é a t2540 na imagem oficial.
