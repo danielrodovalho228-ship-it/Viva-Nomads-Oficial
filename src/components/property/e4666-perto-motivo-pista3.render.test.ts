@@ -100,7 +100,9 @@ test("P3-S1 o perfil grava também o motivo antigo e recusa sem sessão", () => 
 });
 
 test("P3-S2 a confirmação do pedido só mostra o motivo se a marca 'Enviar meu motivo' estiver marcada", () => {
-  assert.match(ler("../../app/(public)/imoveis/[id]/property-detail.tsx"), /motivoEstadia: enviarMotivo \? motivoEstadia : ""/);
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  assert.match((ler("../../app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("../../components/property/pedido-no-anuncio.tsx")), /motivoEstadia: enviarMotivo \? motivoEstadia : ""/);
 });
 
 test("P3-S3 a linha do motivo aparece no 'O que tem por perto' quando o motivo foi lido", () => {

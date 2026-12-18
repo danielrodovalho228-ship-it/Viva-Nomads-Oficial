@@ -8,7 +8,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const s = readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8");
+// Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+// components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+const s = (readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8") + "\n" + readFileSync("src/components/property/pedido-no-anuncio.tsx", "utf8"));
 const dialogo = s.slice(s.indexOf("const solicitacao = solicitacaoAberta && ("), s.indexOf("// Total pela duração escolhida"));
 
 test("todos os passos têm o X de fechar (rótulo acessível)", () => {

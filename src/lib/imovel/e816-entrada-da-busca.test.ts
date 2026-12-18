@@ -31,7 +31,9 @@ test("limpar a data volta ao estado sem escolha (as pessoas ficam)", () => {
 });
 
 test("a página marca a entrada da busca e o calendário usa o texto e o botão de limpar", () => {
-  const pagina = readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pagina = (readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../../components/property/pedido-no-anuncio.tsx", import.meta.url), "utf8"));
   assert.match(pagina, /comEntradaDaBusca\(atual, daBusca\.entrada\)/);
   const cal = readFileSync(new URL("../../components/property/availability-calendar.tsx", import.meta.url), "utf8");
   assert.match(cal, /\{textoDaSelecao\(selecao\)\}/);

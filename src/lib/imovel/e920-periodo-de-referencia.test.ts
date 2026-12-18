@@ -55,7 +55,9 @@ test("E920: o período do total só muda quando quem lê escolhe as datas (entra
 });
 
 test("E920 (estático): a página do imóvel não troca o período do total com a duração guardada da última busca", () => {
-  const pagina = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pagina = (ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx"));
   assert.match(pagina, /const meses = mesesDoTotalDaPagina\(selecao, property\.minPeriodDays\);/);
   assert.doesNotMatch(pagina, /mesesBusca|setMesesBusca/, "nenhum estado guarda os meses da última busca");
   // A leitura do aparelho segue só para a data de entrada sugerida (E816/E517), nunca para os meses.

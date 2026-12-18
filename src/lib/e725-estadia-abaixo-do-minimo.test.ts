@@ -31,7 +31,9 @@ test("o aviso da reserva e o corte do total usam o mesmo mínimo (uma fonte só)
 });
 
 test("a página do imóvel não precifica abaixo do mínimo: cartão, barra do celular e resumo recebem 'sem duração'", () => {
-  const pg = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pg = (ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx"));
   assert.match(pg, /const abaixoDoMinimo = abaixoDaEstadiaMinima\(diasEscolhidos, property\.minPeriodDays\)/);
   assert.match(pg, /const diasSelecao = abaixoDoMinimo \? null : diasEscolhidos/);
   assert.match(pg, /<PriceCard [^>]*dias=\{diasSelecao\} estadiaMinimaAviso=\{abaixoDoMinimo \? estadiaMinimaDias\(property\.minPeriodDays\) : null\}/);

@@ -204,7 +204,11 @@ test(".well-known: JSON com content-type certo; Apple 404 sem configuração; An
 });
 
 test(".well-known: servido por rewrite (sem redirecionamento)", async () => {
-  const rewrites = (await nextConfig.rewrites!()) as { source: string; destination: string }[];
+  // Asserção alterada (página nova do anúncio, 17/12): as reescritas passam à forma com fases (beforeFiles para a
+  // reescrita da página nova); o .well-known continua nas de sempre (afterFiles).
+  type Reescrita = { source: string; destination: string };
+  const fases = (await nextConfig.rewrites!()) as unknown as { beforeFiles: Reescrita[]; afterFiles: Reescrita[]; fallback: Reescrita[] };
+  const rewrites = fases.afterFiles;
   assert.ok(rewrites.some((r) => r.source === "/.well-known/apple-app-site-association" && r.destination === "/api/well-known/apple"));
   assert.ok(rewrites.some((r) => r.source === "/.well-known/assetlinks.json" && r.destination === "/api/well-known/android"));
   // Nenhum redirect casa com /.well-known/* (o www → ápice tem a exceção; ver www-well-known.test.ts).

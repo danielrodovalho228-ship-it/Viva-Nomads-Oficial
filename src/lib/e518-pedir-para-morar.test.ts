@@ -31,7 +31,9 @@ test("AuthProvider: sem linha de perfil ou sem leitura depois das tentativas, is
 });
 
 test("anúncio: o botão só espera enquanto isTeste é undefined (a regra que o AuthProvider agora sempre resolve)", () => {
-  const d = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const d = (ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx"));
   assert.match(d, /const aguardandoPerfil = modoTeste === "visitante" && \(!authChecked \|\| \(!!usuario && usuario\.isTeste === undefined\)\);/);
   assert.match(d, /Enviar candidatura/);
 });

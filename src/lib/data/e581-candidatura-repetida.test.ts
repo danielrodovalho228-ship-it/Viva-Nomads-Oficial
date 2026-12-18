@@ -49,6 +49,8 @@ test("o insert e a atualização usam os MESMOS campos validados", () => {
 });
 
 test("a tela mostra a razão do servidor (ex.: candidatura já respondida), não só o erro genérico de rede", () => {
-  const tela = readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const tela = (readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../../components/property/pedido-no-anuncio.tsx", import.meta.url), "utf8"));
   assert.match(tela, /setLeadErro\(r\?\.error \?\? "Não foi possível enviar agora\. Verifique a conexão e tente novamente\."\);/);
 });

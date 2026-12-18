@@ -120,7 +120,9 @@ test("conta só no momento de valor: o porquê vem de texto fixo (nunca da URL) 
   assert.equal(destinoDepoisDaEntrada("/imoveis/1", false), "/imoveis/1");
   assert.equal(destinoDepoisDaEntrada("/imoveis/1", true), "/auth/intencao?redirect=%2Fimoveis%2F1");
   assert.match(ler("src/app/(public)/pedidos/novo/page.tsx"), /urlEntrada\("pedido", volta\)/);
-  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /urlEntrada\(kind === "candidatura" \? "candidatura" : "mensagem"/);
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  assert.match((ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx")), /urlEntrada\(kind === "candidatura" \? "candidatura" : "mensagem"/);
   assert.match(ler("src/proxy.ts"), /searchParams\.set\("motivo", "anunciar"\)/);
 });
 
