@@ -65,6 +65,16 @@ export function SeletorDeModoDoMenu({
   /** O link do cadastro fecha o menu (como qualquer folha). */
   aoAnunciar?: () => void;
 }) {
+  // §44 regra 4: um papel só → sem pílula; fica a porta do cadastro, como link simples.
+  if (!seletor.pilula) {
+    return seletor.anunciar ? (
+      <div className={EST_SELETOR.bloco} data-testid="mu-seletor-modo" data-pilula="nao">
+        <Link href={seletor.anunciar.href} onClick={aoAnunciar} className={EST_SELETOR.anunciarSozinho} data-testid="mu-seletor-anunciar">
+          {seletor.anunciar.rotulo}
+        </Link>
+      </div>
+    ) : null;
+  }
   const vagas = seletor.opcoes.length + (seletor.anunciar ? 1 : 0);
   const indice = Math.max(0, seletor.opcoes.findIndex((o) => o.ativo));
   const ativo = seletor.opcoes[indice];

@@ -1,0 +1,107 @@
+/*
+  §44 (fecho do menu, frente (a), regras 1, 3 e 4) e a cura da troca silenciosa nas ferramentas partilhadas. PURO
+  (node --test): o servidor (mode-actions), a casca e o menu leem daqui.
+
+  Regra 1 — o modo da PRIMEIRA entrada (sem modo guardado): a intenção do cadastro; se ela não decide (as duas ou
+            nenhuma), a atividade mais recente de cada lado; sem nada disso, Morador.
+  Regra 3 — o modo guardado cujo papel a conta não tem (ex.: "proprietário" sem imóvel) cai para o papel que ela tem,
+            com um aviso, uma vez.
+  Regra 4 — quem tem um só papel não vê o seletor de modo.
+  Troca silenciosa — o modo nunca muda sozinho nem em silêncio: as ferramentas partilhadas (o grupo "Mensagens e
+            Ferramentas" do menu, comum aos dois modos) não pertencem à área de nenhum papel, abrem no modo em uso e
+            mostram os dois papéis.
+*/
+export type ModoDaConta = "owner" | "tenant";
+
+/** Regra 1, a intenção: só "anunciar" → proprietário; só "morar" → morador; as duas, nenhuma ou outra → não decide. */
+export function modoDaIntencao(intencao: unknown): ModoDaConta | null {
+  if (!Array.isArray(intencao)) return null;
+  const anunciar = intencao.includes("anunciar");
+  const morar = intencao.includes("morar");
+  if (anunciar && !morar) return "owner";
+  if (morar && !anunciar) return "tenant";
+  return null;
+}
+
+const instante = (v: unknown): number | null => {
+  if (typeof v !== "string" || !v) return null;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? t : null;
+};
+
+/** O instante mais recente de uma lista (ISO); nenhum válido → null. */
+export function maisRecente(lista: readonly unknown[]): string | null {
+  let melhor: { t: number; v: string } | null = null;
+  for (const v of lista) {
+    const t = instante(v);
+    if (t != null && (!melhor || t > melhor.t)) melhor = { t, v: v as string };
+  }
+  return melhor?.v ?? null;
+}
+
+/** Regra 1, a atividade: o lado com a atividade mais recente; empate ou nenhuma → não decide. */
+export function modoDaAtividade(a: { dono: unknown; morador: unknown }): ModoDaConta | null {
+  const d = instante(a.dono);
+  const m = instante(a.morador);
+  if (d == null && m == null) return null;
+  if (m == null) return "owner";
+  if (d == null) return "tenant";
+  return d > m ? "owner" : m > d ? "tenant" : null;
+}
+
+/** Regra 1 inteira: intenção do cadastro → atividade mais recente → Morador. */
+export function modoDaPrimeiraEntrada(e: { intencao: unknown; atividadeDono: unknown; atividadeMorador: unknown }): ModoDaConta {
+  return modoDaIntencao(e.intencao) ?? modoDaAtividade({ dono: e.atividadeDono, morador: e.atividadeMorador }) ?? "tenant";
+}
+
+/**
+ * Regra 3: o modo guardado vale se a conta tem o papel dele (toda conta mora: "tenant" vale sempre). Proprietário sem o
+ * papel → Morador, com `caiu` (a casca mostra o aviso uma vez).
+ */
+export function modoGuardadoComPapel(guardado: unknown, temPapelDono: boolean): { modo: ModoDaConta | null; caiu: boolean } {
+  if (guardado === "tenant") return { modo: "tenant", caiu: false };
+  if (guardado === "owner") return temPapelDono ? { modo: "owner", caiu: false } : { modo: "tenant", caiu: true };
+  return { modo: null, caiu: false };
+}
+
+/** Regra 3, o texto do aviso (um só, dito uma vez). */
+export const AVISO_MODO_SEM_PAPEL =
+  "Você estava no modo Proprietário, mas esta conta ainda não tem imóvel anunciado. Abrimos no modo Morador.";
+
+/** Regra 3, "uma vez": a chave local por conta e por modo que caiu. */
+export function chaveDoAvisoSemPapel(userId: string, guardado: string): string {
+  return `viva:aviso-modo-sem-papel:${userId}:${guardado}`;
+}
+
+/** Regra 4: quantos papéis a conta tem (todo mundo mora; mais proprietário e avaliador, quando os tem). */
+export function papeisDaConta(c: { morador?: boolean; proprietario: boolean; avaliador: boolean }): number {
+  return (c.morador === false ? 0 : 1) + (c.proprietario ? 1 : 0) + (c.avaliador ? 1 : 0);
+}
+
+/** Regra 4: o seletor só aparece com dois papéis ou mais. */
+export function mostraSeletorDeModo(c: { morador?: boolean; proprietario: boolean; avaliador: boolean }): boolean {
+  return papeisDaConta(c) > 1;
+}
+
+/**
+ * Troca silenciosa: as ferramentas partilhadas (as folhas do grupo comum "Mensagens e Ferramentas" e os endereços antigos
+ * que redirecionam para elas). Nenhuma está na área de um papel: abri-las nunca muda o modo.
+ */
+export const FERRAMENTAS_PARTILHADAS = [
+  "/dashboard/ferramentas",
+  "/dashboard/simulador",
+  "/dashboard/carteira",
+  "/dashboard/roi-imovel",
+  "/dashboard/viabilidade",
+  "/dashboard/tributacao",
+  "/dashboard/agenda",
+  "/dashboard/indicacoes",
+] as const;
+
+export function ehFerramentaPartilhada(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return FERRAMENTAS_PARTILHADAS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+}
+
+/** Os dois papéis que a ferramenta partilhada mostra (o rótulo da página, igual em qualquer modo). */
+export const ROTULO_FERRAMENTA_PARTILHADA = "Para morador e proprietário";

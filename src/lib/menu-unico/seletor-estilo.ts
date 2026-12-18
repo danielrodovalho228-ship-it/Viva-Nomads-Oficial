@@ -28,6 +28,8 @@ export const EST_SELETOR = {
   // A nota do que aguarda: a letra da linha de apoio, na cor da tinta, com o mesmo ponto à frente da primeira linha.
   nota: "mx-[2px] mt-1 flex items-start gap-1.5 text-[11.8px] font-semibold leading-[1.45] text-ink",
   pontoDaNota: "mt-[5px] h-2 w-2 shrink-0 rounded-full bg-forest",
+  // §44 regra 4: conta com um papel só, sem pílula — a porta do cadastro sozinha, na mesma moldura de 46 px da pílula.
+  anunciarSozinho: "flex h-[46px] items-center justify-center rounded-full border border-[#dce5e2] bg-[#eef4f2] px-4 text-[13.5px] font-extrabold text-[#0b5136]",
   ativa: "text-white",
   outra: "text-[#5d7280]",
 } as const;

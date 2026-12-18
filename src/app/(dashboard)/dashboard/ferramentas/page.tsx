@@ -24,6 +24,7 @@ import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
+import { ROTULO_FERRAMENTA_PARTILHADA } from "@/lib/papel/modo-da-entrada";
 
 /*
   Central de Ferramentas (ampliação da ordem 9f3085d8). Três grupos, quatro
@@ -225,6 +226,12 @@ export default function FerramentasPage() {
       <PageTitle
         title="Ferramentas"
         subtitle="Tudo o que ajuda você a analisar, fechar e proteger a locação — em um só lugar."
+        // §44, troca silenciosa: ferramenta partilhada — abre no modo em uso (não troca) e diz que serve os dois papéis.
+        action={
+          <span className="inline-flex items-center rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-forest" data-testid="ferramenta-partilhada">
+            {ROTULO_FERRAMENTA_PARTILHADA}
+          </span>
+        }
       />
 
       <div className="space-y-12">
