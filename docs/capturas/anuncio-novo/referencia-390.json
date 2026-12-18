@@ -3150,6 +3150,78 @@
       "altura": 32
     },
     {
+      "bloco": "destaques",
+      "tipo": "dados",
+      "trecho": "Quintal amplo",
+      "x": 30,
+      "y": 1134,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "destaques",
+      "tipo": "dados",
+      "trecho": "Vaga de garagem",
+      "x": 30,
+      "y": 1172,
+      "largura": 330,
+      "altura": 38
+    },
+    {
+      "bloco": "destaques",
+      "tipo": "dados",
+      "trecho": "Ar-condicionado",
+      "x": 30,
+      "y": 1210,
+      "largura": 330,
+      "altura": 37
+    },
+    {
+      "bloco": "localizacao",
+      "tipo": "dados",
+      "trecho": "Tibery, Uberlândia (MG)",
+      "x": 30,
+      "y": 1319,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "Envie o pedido",
+      "x": 30,
+      "y": 2061,
+      "largura": 330,
+      "altura": 43
+    },
+    {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "combinam os detalhes",
+      "x": 30,
+      "y": 2111,
+      "largura": 330,
+      "altura": 43
+    },
+    {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "Assinem o contrato",
+      "x": 30,
+      "y": 2160,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "Receba as chaves",
+      "x": 30,
+      "y": 2188,
+      "largura": 330,
+      "altura": 43
+    },
+    {
       "bloco": "cabeca",
       "tipo": "regra",
       "trecho": "Guardada na Viva durante a estadia",

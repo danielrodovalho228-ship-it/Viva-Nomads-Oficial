@@ -54,6 +54,7 @@ test("G3-3: a 390 o resumo é o .sec e os passos o .txt (só max-md:, a 1280 nã
     "max-md:[&_li]:text-[14px]",
     "max-md:[&_li]:leading-[1.55]",
     "max-md:[&_li]:text-[#3d5563]",
+    "max-md:[&_li]:marker:font-[700]",
   ])
     assert.ok(c.includes(k), k);
 });
