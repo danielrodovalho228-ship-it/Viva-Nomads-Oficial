@@ -178,7 +178,9 @@ test("D10 o resumo do Pedir para morar: total da página → limpezas (uma vez) 
     assert.doesNotMatch(r.linhas[iTot].valor, /cau[cç][aã]o/i);
   }
   // A página passa ao resumo as linhas da função única (a mesma de totalDaPagina e limpezasUnicasDoAnuncio).
-  const det = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const det = (ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx"));
   assert.match(det, /totalDaProposta:\s*diasSelecao\s*\?\s*linhasDoTotalDaProposta\(property,\s*diasSelecao\)/);
   const fonte = ler("src/lib/cartao-modelo.ts");
   const corpo = fonte.slice(fonte.indexOf("export function linhasDoTotalDaProposta"));

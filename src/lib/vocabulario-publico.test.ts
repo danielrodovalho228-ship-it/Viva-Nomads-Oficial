@@ -104,6 +104,8 @@ test("#142 (t118 no lab 4f5a) + Prompt 41: o primário do anúncio é 'Solicitar
     assert.doesNotMatch(src, /"Solicitar reserva"/, arq);
     assert.match(src, /"Solicitar"/, arq);
   }
-  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /"Enviar candidatura"/);
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  assert.match((ler("app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("components/property/pedido-no-anuncio.tsx")), /"Enviar candidatura"/);
   assert.deepEqual(achadosNoTexto("Solicitar Agendar visita Enviar candidatura Mensagem Viva", { vocabulario: true }), []);
 });

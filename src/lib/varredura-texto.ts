@@ -81,6 +81,12 @@ const TERMOS_PROIBIDOS: Array<[string, RegExp]> = [
     "aceites",
     /\b(?:j[áa]|foram|s[ãa]o|sejam|ficam|est[ãa]o|estejam|ser|serem|sido|forem)\s+aceites\b|\b(?:propostas?|candidaturas?|condi[çc][õo]es|valores|termos|pedidos|ofertas?|contrapropostas?)\s+(?:j[áa]\s+)?aceites\b/i,
   ],
+  // Coordenador (15/12, textos fechados do Perfil, ponto 5): formas de Portugal que o site não usa. "Confirmámos" →
+  // "Confirmamos"; "à espera" → "aguardando"; "O seu perfil" → "Seu perfil" (só a forma escrita assim; "o seu perfil"
+  // no meio da frase fica). A fonte também é travada: src/lib/formas-proibidas.test.ts.
+  ["Confirmámos", /\bconfirmámos\b/iu],
+  ["à espera", /(?<![\p{L}])à\s+espera\b/iu],
+  ["O seu perfil", /\bO seu perfil\b/u],
 ];
 
 /** Vocabulário de hospedagem/reserva que não vale nas páginas públicas (ordem 8652162e): somos locação mobiliada. */

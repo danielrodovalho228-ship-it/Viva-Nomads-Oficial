@@ -47,11 +47,15 @@ test("E1175: a linha soma os dois estados e diz cada um, no singular e no plural
   assert.equal(os2.texto, `3 ${TEXTO_ESPERA_DO_MORADOR.varios} · 1 ${TEXTO_RECUSADO_PELO_MORADOR.um}`);
   assert.equal(os2.maisAntigoEm, "2026-11-22T12:00:00Z", "o detalhe é o mais antigo dos dois estados");
   // Os textos aprovados (ORDENS 780 e 782).
-  assert.equal(TEXTO_ESPERA_DO_MORADOR.um, "pedido de avaliação à espera da concordância do morador");
-  assert.equal(TEXTO_RECUSADO_PELO_MORADOR.um, "pedido de avaliação recusado pelo morador — à espera de nova data");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(TEXTO_ESPERA_DO_MORADOR.um, "pedido de avaliação aguardando a concordância do morador");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(TEXTO_RECUSADO_PELO_MORADOR.um, "pedido de avaliação recusado pelo morador — aguardando nova data");
   // O título do painel e a frase sem pedidos (ORDEM-DUET-785).
-  assert.equal(TITULO_ESPERA_DO_MORADOR, "Avaliações à espera do morador");
-  assert.equal(VAZIO_ESPERA_DO_MORADOR, "Nenhum pedido de avaliação à espera do morador.");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(TITULO_ESPERA_DO_MORADOR, "Avaliações aguardando o morador");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(VAZIO_ESPERA_DO_MORADOR, "Nenhum pedido de avaliação aguardando o morador.");
 });
 
 test("E1175: a linha da Central usa o texto dos dois estados; as outras filas não mudam", () => {

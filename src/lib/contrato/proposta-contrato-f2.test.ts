@@ -26,13 +26,15 @@ test("C1: o estado das assinaturas — quem assinou (data e hora de Brasília), 
   assert.equal(morador[0].estado, "sua_vez");
   assert.equal(morador[0].texto, "A sua vez de assinar");
   const ninguem = assinaturasDoContrato({ ...base, assinadoProprietarioEm: null, papel: "proprietario" });
-  assert.equal(ninguem[0].texto, "À espera");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(ninguem[0].texto, "Aguardando");
   const fechada = assinaturasDoContrato({ ...base, fechada: true, papel: "proprietario" });
   assert.equal(fechada[0].estado, "nao_assinou");
   assert.equal(tituloDasAssinaturas(base), "Falta uma assinatura");
   assert.equal(tituloDasAssinaturas({ ...base, assinadoInquilinoEm: "2026-12-12T13:00:00Z" }), "Assinado pelos dois lados");
   assert.equal(tituloDasAssinaturas({ ...base, fechada: true }), "A assinatura fechou");
-  assert.equal(tituloDasAssinaturas({ ...base, assinadoProprietarioEm: null }), "À espera das assinaturas");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(tituloDasAssinaturas({ ...base, assinadoProprietarioEm: null }), "Aguardando as assinaturas");
 });
 
 test("C2: o prazo da assinatura é a data de entrada (E1283) — horas até 48 h, dias depois; some quando passa", async () => {

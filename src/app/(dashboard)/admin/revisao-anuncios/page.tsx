@@ -49,7 +49,7 @@ export default async function RevisaoDeAnunciosPage({ searchParams }: { searchPa
       ) : !aberto ? (
         <EmptyState
           icon={ClipboardCheck}
-          title="Nenhum anúncio à espera"
+          title="Nenhum anúncio aguardando"
           text="Quando um proprietário publicar um anúncio novo, ele aparece aqui para a revisão."
           action={<ButtonLink href="/admin/registo" variant="outline">Ver o registo de acções</ButtonLink>}
         />

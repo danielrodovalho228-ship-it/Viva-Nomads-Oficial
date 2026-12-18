@@ -47,7 +47,9 @@ test("lista do proprietário lê o motivo pelo servidor e nunca expõe a chave c
 });
 
 test("tela do anúncio pré-preenche do perfil e usa a lista única", () => {
-  const p = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const p = (ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx"));
   assert.match(p, /getMeusDados/);
   assert.match(p, /data-testid="candidatura-motivo"/);
   assert.match(p, /MOTIVOS\.map/);
