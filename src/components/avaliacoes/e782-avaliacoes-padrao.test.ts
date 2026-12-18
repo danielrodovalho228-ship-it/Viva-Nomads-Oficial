@@ -33,5 +33,6 @@ test("abas sublinhadas como Favoritos, sem pílulas preenchidas", () => {
 test("o título da seção não repete o da aba ativa ('Para avaliar' e 'Feitas' saem do corpo)", () => {
   assert.doesNotMatch(f, /<h2[^>]*>Para avaliar<\/h2>/);
   assert.doesNotMatch(f, /<h2[^>]*>Feitas<\/h2>/);
-  assert.match(f, /<h2[^>]*>Recebidas recentes<\/h2>/); // título próprio de outra lista, não duplica
+  // Asserção alterada (E1494, 14/12): a região "Recebidas recentes" sai da aba Para avaliar (as recebidas moram na aba delas).
+  assert.doesNotMatch(f, /Recebidas recentes/);
 });

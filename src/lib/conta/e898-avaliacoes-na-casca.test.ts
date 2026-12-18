@@ -24,7 +24,8 @@ test("E898: o painel não traz mais cabeçalho, voltar e largura próprios (vêm
   assert.doesNotMatch(painel, /VoltarCelular/);
   assert.doesNotMatch(painel, /max-w-3xl/);
   assert.doesNotMatch(painel, /mx-auto/);
-  for (const t of ["painel-abas", "painel-para-avaliar", "painel-sigilo", "painel-feitas", "painel-sem-recebidas", "AvaliacoesRecebidasLista"]) {
+  // Asserção alterada (E1494, 14/12): sai o "painel-sem-recebidas" (a região "Recebidas recentes" deixou a aba Para avaliar).
+  for (const t of ["painel-abas", "painel-para-avaliar", "painel-sigilo", "painel-feitas", "AvaliacoesRecebidasLista"]) {
     assert.ok(painel.includes(t), t);
   }
 });
