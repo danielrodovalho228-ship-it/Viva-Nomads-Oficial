@@ -23,7 +23,7 @@ import {
   INTERVALO_CONTADORES_MS,
   ROTA_CONTADORES,
   badgeDaEquipe,
-  camposNaoLidos, normalizarContadores,
+  camposNaoLidos, dispensaPrimeiraLeitura, normalizarContadores,
   type ContadoresPainel,
 } from "@/lib/painel/contadores";
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
@@ -98,6 +98,10 @@ const TENANT_ONLY = [
   "/dashboard/candidaturas",
 ];
 
+// A 1.ª leitura dos contadores pela rota, numa carga completa, repetia a que o layout acabou de fazer no servidor
+// (PROP-0). A marca é da carga (do módulo), não da montagem: uma casca que volte a montar sem carga nova lê pela rota.
+let iniciaisConsumidos = false;
+
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -168,8 +172,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // E653: a falha seguida da leitura tenta de novo logo (esperas crescentes) — antes ficava "vazio" (selo do sino em 0, menu
   // de conta nova) até o próximo minuto ou foco.
   const falhasContadores = useRef(0);
+  const iniciaisDaCarga = useRef(contadoresIniciais);
   useEffect(() => {
     if (!displayUser?.id) return;
+    const dispensar = dispensaPrimeiraLeitura(iniciaisDaCarga.current, iniciaisConsumidos);
+    iniciaisConsumidos = true;
+    if (dispensar) return;
     const controle = new AbortController();
     let espera: ReturnType<typeof setTimeout> | undefined;
     const falhou = () => {

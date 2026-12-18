@@ -57,6 +57,15 @@ export function camposNaoLidos(json: unknown): CampoDeContexto[] {
   return CAMPOS_DE_CONTEXTO.filter((c) => lista.includes(c));
 }
 
+/**
+ * A casca dispensa a sua 1.ª leitura pela rota quando o layout acabou de ler os contadores no servidor (PROP-0): na
+ * carga completa, a mesma leitura corria duas vezes (11 pedidos ao Supabase a mais, medidos no laboratório). Só com o
+ * valor do servidor completo (nenhum campo "não lido", E1093) e só uma vez por carga (`jaConsumidos`).
+ */
+export function dispensaPrimeiraLeitura(iniciais: unknown, jaConsumidos: boolean): boolean {
+  return !jaConsumidos && iniciais != null && typeof iniciais === "object" && camposNaoLidos(iniciais).length === 0;
+}
+
 export const CONTADORES_VAZIOS: ContadoresPainel = Object.freeze({
   contratosParaAssinar: 0,
   propostasAguardando: 0,
