@@ -124,8 +124,6 @@ jobs:
 
       - name: Rodar os fluxos críticos
         id: e2e
-        env:
-          ANUNCIO_NOVO_ATIVO: "on"
         # Limite próprio: é a folga que os testes já tinham (os 40 min antigos do job menos a preparação e a instalação).
         # O job cresceu para caber a instalação lenta; um teste travado não fica pendurado por mais tempo por isso.
         timeout-minutes: 35
@@ -164,6 +162,7 @@ jobs:
           echo "processo próprio (1 worker): saída $PROPRIO · resto dos specs: saída $RESTO · sensíveis à carga (1 worker): saída $CARGA"
           [ "$PROPRIO" -eq 0 ] && [ "$RESTO" -eq 0 ] && [ "$CARGA" -eq 0 ] || exit 1
         env:
+          ANUNCIO_NOVO_ATIVO: "on"
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
 

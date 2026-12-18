@@ -164,6 +164,11 @@ test("mordida da Pista 3: a t9611 corre e reprova no lab-critico, sem a reescrit
   assert.match(passo("Rodar os fluxos críticos"), /env:\n\s+ANUNCIO_NOVO_ATIVO: "on"/);
   assert.match(passo("Rodar os fluxos críticos"), /\|CI\$\|ANUNCIO_NOVO_ATIVO\$\)'/, "a sinalização chega ao contentor do Playwright");
   assert.equal(yml.match(/ANUNCIO_NOVO_ATIVO: "on"/g)?.length, 2, "só nesses dois passos");
+  // Uma chave repetida no mesmo passo (dois env:) invalida o workflow no GitHub, e o YAML local aceita-a calado.
+  for (const bloco of yml.slice(yml.indexOf("\n    steps:")).split("\n      - ").slice(1)) {
+    const chaves = [...bloco.matchAll(/^ {8}([a-z-]+):/gm)].map((m) => m[1]);
+    assert.equal(new Set(chaves).size, chaves.length, `chave repetida no passo: ${bloco.split("\n")[0]}`);
+  }
   const build = passo("Build do site (modo simulado)");
   assert.doesNotMatch(build, /ANUNCIO_NOVO_ATIVO/, "o build sem a sinalização: sem a reescrita de /imoveis/:id");
   assert.doesNotMatch(passo("Rodar os fluxos críticos"), /continue-on-error/);
