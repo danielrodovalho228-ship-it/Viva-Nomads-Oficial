@@ -13,7 +13,7 @@ for (const papel of ["inquilino", "proprietario"] as const) {
     test("o logo do topo do painel tem 44 px e a área de toque real", async ({ page }) => {
       // Asserção alterada (E1427, Daniel 11/12, e SEQ-1, 16/12): a 390 a faixa do /dashboard não desenha o logo (sino ·
       // nome da tela · foto · ≡); o logo do painel no celular vive nas telas com cabeça própria (a Conta e as telas do
-      // menu, lib/menu-unico/faixa-com-logo.ts). Mede-se lá, com a mesma regra: 44 px na âncora e área de toque 44×44.
+      // menu; desde o §45 (b), todas as telas do painel). Mede-se lá, com a mesma regra: 44 px na âncora e área de toque 44×44.
       await page.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
       const logo = page.getByTestId("mu-faixa").locator("a[data-logo]:visible").first();
       await expect(logo).toBeVisible({ timeout: 30_000 });
