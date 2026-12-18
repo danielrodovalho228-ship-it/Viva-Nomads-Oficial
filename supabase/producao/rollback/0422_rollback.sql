@@ -4,6 +4,9 @@
 -- O bucket vistoria-guiada fica: os arquivos apagam-se pelo painel do armazenamento, nunca por SQL.
 begin;
 set local lock_timeout = '5s';
+-- As duas funções que recebem a linha da vistoria saem antes da tabela, pelo nome (não pelo cascade).
+drop function if exists public.vistoria_guiada_a_agir(public.vistoria_guiada_vistorias);
+drop function if exists public.vistoria_guiada_papel(public.vistoria_guiada_vistorias);
 drop table if exists public.vistoria_guiada_aceites;
 drop table if exists public.vistoria_guiada_registros;
 drop table if exists public.vistoria_guiada_conferencias;

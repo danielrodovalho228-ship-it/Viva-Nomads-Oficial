@@ -4353,6 +4353,104 @@
       "specs": [
         "t2464-e1418-f3-os-lados"
       ]
+    },
+    "/api/cron/vistoria-guiada-pendentes": {
+      "personas": [
+        "sistema"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/acesso": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-captura": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-conferencia": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/itens/[itemId]/conferencia": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/itens/[itemId]/marca": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/localizacao": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/midias": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/midias/[midiaId]/confirmar": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/ponto-do-imovel": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "parceiro"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/registro/[versao]/aceite": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/sugestoes/[sugestaoId]/resposta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
     }
   },
   "actions": {

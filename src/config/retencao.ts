@@ -122,6 +122,11 @@ export const INVENTARIO: ItemInventario[] = [
   i("vistoria_fotos", "public.vistoria_fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria-fotos", "bucket:vistoria-fotos", "fotos da vistoria (antiga)", "prova da vistoria", DISPUTA),
   i("vistoria_itens", "public.vistoria_itens", "observação da vistoria", "prova da vistoria", DISPUTA),
+  // E1387 F2 (0422): a vistoria guiada pelo app. Fotos e vídeos só da câmara do app, bucket privado sem política (só o
+  // servidor emite link assinado: 2 h para enviar, 300 s para ler); o que não se confirma em 15 min sai pela rotina.
+  i("vistoria-guiada", "bucket:vistoria-guiada", "fotos e vídeos da vistoria guiada, tirados pela câmara do app", "prova da vistoria de entrada e saída", DISPUTA),
+  i("vistoria_guiada_midias", "public.vistoria_guiada_midias", "caminho, tipo, tamanho, hash e hora da foto ou do vídeo da vistoria guiada e quem a enviou", "ligar o arquivo ao item da vistoria", DISPUTA),
+  i("vistoria_guiada_registros", "public.vistoria_guiada_registros", "o retrato imutável da vistoria guiada (cômodos, itens, estados, mídias) e o motivo de uma nova versão", "o registro aceito pelas duas partes", DISPUTA),
   i("contrato_ficha_resumo", "public.contrato_ficha_resumo", "dia de vencimento e, da conta de recebimento, o nome do titular, o final do documento e da conta/Pix, e o registro da autorização expressa quando a conta é de terceiro (nunca o documento nem a conta inteiros)", "ficha-resumo do contrato (E634; atrás da chave FICHA_RESUMO_ATIVA)", DISPUTA),
   i("fotos_repetidas_alertas", "public.fotos_repetidas_alertas", "as duas fotos (caminhos), as duas contas, a distância do hash e o estado do alerta de foto igual à de outro anúncio (só o admin lê)", "travar a publicação até conferir a matrícula (E640 b)", DISPUTA),
   i("cobranca_mensal_parcelas", "public.cobranca_mensal_parcelas", "cronograma mensal do contrato longo: vencimento, valor da parcela, taxa e o registro do pagamento (morador) e da confirmação (dono)", "livro de pagamentos mensais (E641; atrás da chave COBRANCA_MENSAL_ATIVA)", DISPUTA),
@@ -299,6 +304,8 @@ export const JSONB_PROPRIO: Record<string, string> = {
   "vistoria_laudos.ressalvas": "ressalvas escritas pelo avaliador",
   "vistoria_laudos.resumo": "resumo calculado por nós",
   "vistoria_pedidos.ruido_respostas": "respostas do dono sobre ruído",
+  "vistoria_guiada_registros.retrato": "retrato do registro da vistoria guiada montado por nós (cômodos, itens, estados e ids das mídias); imutável (E1387 F2, 0422)",
+  "vistoria_guiada_idempotencia.resposta": "resposta de uma escrita da vistoria guiada guardada para a repetição (estados e ids; na confirmação de uma mídia, o caminho privado para refazer a URL de leitura; nunca um link nem uma URL); a rotina apaga em 24 h (E1387 F2, 0422)",
 };
 
 /** Tabelas que a varredura acha por nome de coluna mas não guardam dado pessoal (com o porquê). */
@@ -338,6 +345,9 @@ export const SEM_DADO_PESSOAL: Record<string, string> = {
   properties: "coordenadas do IMÓVEL (não de pessoa)",
   property_workspaces: "coordenadas de coworking/café públicos",
   proximidades_cep: "coordenadas de CEP (cache público)",
+  vistoria_guiada_comodos: "nome do cômodo da vistoria guiada (Sala, Quarto 1…), do modelo da vistoria, sem pessoa (E1387 F2, 0422)",
+  vistoria_guiada_itens: "nome do item do cômodo (Sofá, Janela…), do modelo da vistoria, sem pessoa (E1387 F2, 0422)",
+  vistoria_guiada_idempotencia: "chave de idempotência (UUID do aparelho), a rota, o hash do corpo e a resposta guardada (sem link; o caminho privado da mídia já está no inventário em vistoria_guiada_midias); a rotina apaga em 24 h (E1387 F2, 0422)",
 };
 
 /** Buckets: os que existem nas migrações (a guarda compara). */
