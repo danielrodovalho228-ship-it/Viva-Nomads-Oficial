@@ -43,7 +43,7 @@ export function AvisoModoSemPapel() {
     <div
       role="status"
       data-testid="aviso-modo-sem-papel"
-      className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-line bg-white p-4 text-sm text-ink shadow-flutuante"
+      className="mx-4 mt-3 flex items-start gap-3 rounded-xl border border-line bg-white p-4 text-sm text-ink sm:mx-auto sm:max-w-2xl"
     >
       <p className="flex-1">{AVISO_MODO_SEM_PAPEL}</p>
       <button type="button" onClick={() => setAberto(false)} className="min-h-11 shrink-0 rounded-full px-3 font-semibold text-forest" data-testid="aviso-modo-sem-papel-ok">

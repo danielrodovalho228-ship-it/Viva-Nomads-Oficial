@@ -66,15 +66,7 @@ export function SeletorDeModoDoMenu({
   aoAnunciar?: () => void;
 }) {
   // §44 regra 4: um papel só → sem pílula; fica a porta do cadastro, como link simples.
-  if (!seletor.pilula) {
-    return seletor.anunciar ? (
-      <div className={EST_SELETOR.bloco} data-testid="mu-seletor-modo" data-pilula="nao">
-        <Link href={seletor.anunciar.href} onClick={aoAnunciar} className={EST_SELETOR.anunciarSozinho} data-testid="mu-seletor-anunciar">
-          {seletor.anunciar.rotulo}
-        </Link>
-      </div>
-    ) : null;
-  }
+  if (!seletor.pilula) return seletor.anunciar ? <ConviteSemPilula anunciar={seletor.anunciar} aoAnunciar={aoAnunciar} /> : null;
   const vagas = seletor.opcoes.length + (seletor.anunciar ? 1 : 0);
   const indice = Math.max(0, seletor.opcoes.findIndex((o) => o.ativo));
   const ativo = seletor.opcoes[indice];
@@ -147,6 +139,17 @@ export function SeletorDeModoDoMenu({
           {n}
         </p>
       ))}
+    </div>
+  );
+}
+
+/** §44 regra 4: a conta de um papel só — sem pílula; o convite do cadastro sozinho, como link simples. */
+function ConviteSemPilula({ anunciar, aoAnunciar }: { anunciar: { rotulo: string; href: string }; aoAnunciar?: () => void }) {
+  return (
+    <div className={EST_SELETOR.bloco} data-testid="mu-seletor-modo" data-pilula="nao">
+      <Link href={anunciar.href} onClick={aoAnunciar} className={EST_SELETOR.anunciarSozinho} data-testid="mu-seletor-anunciar">
+        {anunciar.rotulo}
+      </Link>
     </div>
   );
 }
