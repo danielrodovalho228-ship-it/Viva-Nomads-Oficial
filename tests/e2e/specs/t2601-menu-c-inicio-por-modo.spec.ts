@@ -34,8 +34,12 @@ async function capturar(page: Page, nome: string) {
   const ctx = await page.context().browser()!.newContext({ storageState: estado, viewport: vp, deviceScaleFactor: 2 });
   const p2 = await ctx.newPage();
   await p2.goto(page.url(), { waitUntil: "networkidle" });
-  await p2.waitForTimeout(800);
-  await p2.screenshot({ path: `${SAIDA}/t2601-${nome}.png`, fullPage: true });
+  // Janela da altura da página inteira: a barra fixa fica no fim e nada fica por desenhar.
+  const altura = await p2.evaluate(() => document.documentElement.scrollHeight);
+  await p2.setViewportSize({ width: vp.width, height: Math.max(vp.height, altura) });
+  await p2.evaluate(() => Promise.all(Array.from(document.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; })))));
+  await p2.waitForTimeout(1200);
+  await p2.screenshot({ path: `${SAIDA}/t2601-${nome}.png` });
   await ctx.close();
 }
 
