@@ -281,3 +281,74 @@ export async function gerarReferenciaComputador(page, ficheiro, opcoes = {}) {
   });
   return { alterados, recorte, elementos: depois.conteudo.length };
 }
+
+/*
+  Medida por bloco (decisão do coordenador de 18/12): as caixas dos blocos, os textos de cada bloco (para a medida da
+  estrutura) e as caixas das notas de desenho, em coordenadas da raiz recortada. SÓ LÊ: corre depois da captura e não
+  mexe no DOM. Serve às duas pontas: a t9613 lê o mockup, a t9612 lê a página.
+  blocos: [{ id, seletor } | { id, cartao }]. Um seletor pode achar vários elementos (o título, a nota e os factos da
+  cabeça; na página, os elementos com o mesmo data-bloco): medem-se pela caixa que os junta. Um cartão é um só.
+  notas: [{ bloco, trecho }], tapa-se o elemento de texto que contém o trecho.
+  Falha se um bloco ou uma nota não se encontra: o mapa nunca fica com um bloco por medir. Na página (opcional: true),
+  um bloco que falta não falha aqui: a t9612 relata-o no arranjo e a cobertura apanha o que ficar sem bloco.
+*/
+/**
+ * @param {{ raiz: string, blocos: ({ id: string, seletor: string } | { id: string, cartao: string })[], notas?: { bloco: string, trecho: string }[], opcional?: boolean }} opcoes
+ */
+export function blocosNoNavegador({ raiz, blocos, notas = [], opcional = false }) {
+  const r = document.querySelector(raiz);
+  if (!r) throw new Error(`raiz ${raiz} não encontrada`);
+  const o = r.getBoundingClientRect();
+  const visivel = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  const caixaDe = (els) => {
+    const bs = els.map((e) => e.getBoundingClientRect());
+    const x0 = Math.min(...bs.map((b) => b.left));
+    const y0 = Math.min(...bs.map((b) => b.top));
+    const x1 = Math.max(...bs.map((b) => b.right));
+    const y1 = Math.max(...bs.map((b) => b.bottom));
+    return { x: Math.round(x0 - o.x), y: Math.round(y0 - o.y), largura: Math.round(x1 - x0), altura: Math.round(y1 - y0) };
+  };
+  const titulo = (el) => (el.querySelector(":scope > .sec")?.firstChild?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const proprio = (e) =>
+    [...e.childNodes]
+      .filter((c) => c.nodeType === 3)
+      .map((c) => c.textContent)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+  // Os textos do bloco, pela ordem do documento: o tamanho e o peso da letra e o espaço desde o texto anterior.
+  const textos = (els) => {
+    const itens = [];
+    let fundoAnterior = null;
+    for (const raizDoBloco of els)
+      for (const e of [raizDoBloco, ...raizDoBloco.querySelectorAll("*")]) {
+        if (!visivel(e) || e.closest(".tag")) continue;
+        const texto = proprio(e);
+        if (!texto) continue;
+        const b = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        itens.push({ texto, tamanho: parseFloat(s.fontSize), peso: Number(s.fontWeight), espacoAntes: fundoAnterior === null ? 0 : Math.round(b.top - fundoAnterior) });
+        fundoAnterior = b.bottom;
+      }
+    return itens;
+  };
+  const faltam = [];
+  const saida = [];
+  for (const b of blocos) {
+    const achados =
+      "cartao" in b
+        ? [...r.querySelectorAll(".card")].filter((c) => visivel(c) && titulo(c).startsWith(b.cartao))
+        : [...r.querySelectorAll(b.seletor)].filter(visivel);
+    if (achados.length === 0 && opcional) continue;
+    if (achados.length === 0 || ("cartao" in b && achados.length !== 1)) faltam.push(`${b.id}: ${achados.length} elementos`);
+    else saida.push({ id: b.id, caixa: caixaDe(achados), textos: textos(achados) });
+  }
+  const zonas = [];
+  for (const n of notas) {
+    const els = [...r.querySelectorAll("*")].filter((e) => visivel(e) && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.includes(n.trecho)));
+    if (els.length !== 1) faltam.push(`nota «${n.trecho}»: ${els.length} elementos`);
+    else zonas.push({ bloco: n.bloco, tipo: "nota", trecho: n.trecho, ...caixaDe(els) });
+  }
+  if (faltam.length) throw new Error(`blocos ou notas por achar:\n${faltam.join("\n")}`);
+  return { blocos: saida, zonas };
+}

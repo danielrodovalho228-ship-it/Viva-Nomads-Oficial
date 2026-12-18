@@ -79,6 +79,53 @@ variantes, não a página, por isso não entram:
 - **O que diverge por regra decidida:** a A21, o selo do documento, a média só a partir de 5 avaliações, a A20, a
   REGRA_CAUCAO e a ausência de «Agendar visita». Cada zona fica registada aqui quando entrar.
 
+## Medida por bloco (decisão do coordenador de 18/12, opção A)
+
+O mapa dos blocos está em `src/lib/anuncio/blocos-do-anuncio.ts`. Cada bloco tem o mesmo id na página (`data-bloco`)
+e no mockup (um seletor, ou o cartão pelo título). A medida está em `src/lib/anuncio/fidelidade-por-bloco.ts`. As
+cercas:
+1. Os blocos cobrem a página inteira: a soma é pelo menos 95% da área.
+2. Em cada bloco, a zona tapada é no máximo 25% da área. Acima disso, o bloco mede-se pela estrutura (ordem dos
+   elementos, espaços, tamanhos de letra), e esta secção diz porquê.
+3. Cada zona tapada tem uma razão de um destes três tipos: dados do exemplo, regra decidida ou nota de desenho.
+4. A ordem dos blocos de cima para baixo é a do mockup. O espaço entre blocos vizinhos fica a ±4 px do mockup.
+5. Cada bloco aprovado fica preso por teste (`BLOCOS_APROVADOS`). A aproximação vai em PRs por grupos de blocos, cada um
+   com mordida da Pista 3.
+
+**A cobertura conta o fundo limpo.** As caixas dos blocos deixam de fora as margens e os intervalos entre blocos. No
+mockup, só as caixas cobrem 89% da área a 390 e 70% a 1280. Esse resto é fundo, e conta como coberto píxel a píxel, só
+onde tem a cor do fundo (`FUNDO`: #f4f7f8 a 390, branco a 1280). Conteúdo sem `data-bloco` fora dos blocos não é fundo:
+baixa a cobertura e a t9612 falha. Com o fundo, as referências ficam a 99,8% (390) e 99,7% (1280). Esta leitura está
+nas Dúvidas do PR.
+
+**Os blocos ainda não aprovados medem-se e relatam-se.** A t9612 anota o resultado de cada bloco e do arranjo. Com
+`GUARDAR_QUADRO_ANUNCIO_NOVO=1`, guarda também `medida-<largura>.json`. Só os blocos de `BLOCOS_APROVADOS`, e o arranjo
+entre eles, fazem a t9612 falhar.
+
+Os dados do exemplo UBE-003 não mudam: os dados do produto estão certos, e os números do mockup eram ilustração.
+
+**O cabeçalho é moldura, nas duas larguras.** É comum a todas as páginas e não é do anúncio. A resposta do
+coordenador falou da 390. A 1280 segue a leitura mais conservadora, o mesmo cabeçalho do site, e está nas Dúvidas do PR.
+
+### Notas de desenho (tipo 3)
+
+São texto do designer escrito como se fosse página. Na referência tapa-se o elemento de texto que contém o trecho. A
+lista vai para quem desenha os mockups:
+
+| Bloco | Larguras | Trecho | Porquê |
+|---|---|---|---|
+| regras | 390, 1280 | Acaba a contradição | explica a melhoria do mockup |
+| bom-saber | 390 | Fechado, cada tema resume-se | descreve o comportamento e as outras telas |
+| nivel | 390 | Fechado, o bloco fica curto | descreve o comportamento e as outras telas |
+| incluso | 390, 1280 | A lista completa abre aqui | comenta o tamanho da lista num imóvel completo |
+| perto | 1280 | Neste imóvel é só isto | remete para a página e explica a regra |
+| trabalho | 390, 1280 | Mesa, cadeira e silêncio são exemplo | diz que o conteúdo do cartão é exemplo |
+| cabeca (390), preco (1280) | 390, 1280 | A divisão é exemplo neste anúncio | diz que a divisão dos custos é exemplo |
+| outros | 390, 1280 | Cartões de exemplo | diz que os cartões são de exemplo |
+
+A nota «A divisão é exemplo…» partilha o parágrafo com texto da página («Todos os custos à vista…»). Esse texto fica
+tapado com ela.
+
 ## As imagens desta pasta
 
 Saíram da corrida 50260946213 do laboratório (commit 9b92d4ec6, ramo `claude/anuncio-novo-fatia4`), com a t9613 a

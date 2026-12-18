@@ -37,13 +37,21 @@ test("F4-2: as capturas de referência do mockup e o LEIA-ME", () => {
   assert.match(leia, /melhoria/, "diz que as etiquetas e os contornos \"melhoria\" saem da referência");
 });
 
-test("F4-3: a t9612 mede as duas larguras com a tolerância da casa e falha acima dela", () => {
+test("F4-3: a t9612 mede bloco a bloco nas duas larguras, com a tolerância da casa e as cinco cercas", () => {
   assert.ok(existsSync(caminho(SPEC)), `falta ${SPEC}`);
   const s = fonteSemComentarios(ler(SPEC));
   assert.match(s, /import \{[^}]*TOLERANCIA_FIDELIDADE[^}]*diferencaDePixels[^}]*\} from "[^"]*src\/lib\/cadastro-v2\/fidelidade"/);
   assert.match(s, /for \(const largura of \[390, 1280\]/);
   assert.match(s, /\/laboratorio\/prototipos\/anuncio\//);
-  assert.match(s, /toBeLessThanOrEqual\(TOLERANCIA_FIDELIDADE\)/);
+  // Cerca 2: píxeis do bloco com a tolerância da casa, e a estrutura acima de 25% tapado.
+  assert.match(s, /d\.fracao <= TOLERANCIA_FIDELIDADE/);
+  assert.match(s, /modoDoBloco\(/);
+  assert.match(s, /medirEstrutura\(r\.textos, p\.textos\)/);
+  // Cerca 1: a cobertura na referência e na página.
+  assert.equal(s.match(/toBeGreaterThanOrEqual\(COBERTURA_MINIMA\)/g)?.length, 2);
+  // Cercas 4 e 5: os aprovados e o arranjo entre eles fazem a t9612 falhar.
+  assert.match(s, /aprovados\.includes\(b\.id\) && !b\.ok[\s\S]*\.toEqual\(\[\]\)/);
+  assert.match(s, /expect\(exigido[^)]*\)\.toEqual\(\[\]\)/);
   assert.doesNotMatch(s, /test\.skip\(\s*(true|\))/, "sem skip incondicional");
   assert.doesNotMatch(s, /test\.fixme|\.only\(/);
 });

@@ -1,7 +1,8 @@
-import { test } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { gerarReferenciaCelular, gerarReferenciaComputador, OPERACOES, OPERACOES_COMPUTADOR } from "../../../docs/capturas/anuncio-novo/referencia-celular.mjs";
+import { blocosNoNavegador, gerarReferenciaCelular, gerarReferenciaComputador, OPERACOES, OPERACOES_COMPUTADOR } from "../../../docs/capturas/anuncio-novo/referencia-celular.mjs";
+import { BLOCOS, NOTAS_DE_DESENHO, type Largura } from "../../../src/lib/anuncio/blocos-do-anuncio";
 
 /*
   t9613: as referências da fidelidade da página nova do anúncio (t9612), tiradas do mockup pagina-anuncio-ube003-completa
@@ -14,6 +15,9 @@ import { gerarReferenciaCelular, gerarReferenciaComputador, OPERACOES, OPERACOES
   muda); o recorte começa num píxel inteiro (como na t2488).
   Zonas da moldura (resposta à dúvida 4), registadas em referencia-390.json e tapadas na t9612: a barra de estado (9:41)
   e os quatro cantos redondos do ecrã.
+  Medida por bloco (decisão de 18/12): depois da captura, regista só a ler as caixas dos blocos do mapa
+  (src/lib/anuncio/blocos-do-anuncio.ts), os textos de cada bloco (para a medida da estrutura) e as caixas das notas de
+  desenho; falha se algum não se acha no mockup.
   Só escreve a pedido, no workflow das linhas de base (so_capturas_anuncio_novo), na imagem oficial do Playwright, a
   mesma da prévia. Numa corrida normal salta. Não se gera na máquina de quem constrói.
 */
@@ -25,6 +29,15 @@ const MOCKUP = () => resolve(process.env.MOCKUP_ANUNCIO_NOVO ?? "");
 const FONTES = resolve("src/app/fonts");
 
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
+
+/** Os blocos e as notas da referência, lidos depois da captura (não mexe no DOM). */
+function lerBlocos(page: Page, largura: Largura, raiz: string) {
+  return page.evaluate(blocosNoNavegador, {
+    raiz,
+    blocos: BLOCOS[largura].map((b) => ({ id: b.id, ...b.mockup })),
+    notas: NOTAS_DE_DESENHO.filter((n) => n.larguras.includes(largura)).map(({ bloco, trecho }) => ({ bloco, trecho })),
+  });
+}
 
 test("t9613: referencia-390.png, pelo script das cercas", async ({ page }) => {
   const r = await gerarReferenciaCelular(page, `${MOCKUP()}/celular-17-12.html`, { pastaFontes: FONTES });
@@ -50,9 +63,10 @@ test("t9613: referencia-390.png, pelo script das cercas", async ({ page }) => {
     ];
   });
   await page.screenshot({ path: `${PASTA}/referencia-390.png`, clip: recorte, fullPage: true });
+  const { blocos, zonas: zonasDasNotas } = await lerBlocos(page, 390, ".phone[data-referencia] > .scr");
   writeFileSync(
     `${PASTA}/referencia-390.json`,
-    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html", operacoes: OPERACOES, alterados: r.alterados, larguraFixa: r.fixas, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura }, null, 2)}\n`,
+    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html", operacoes: OPERACOES, alterados: r.alterados, larguraFixa: r.fixas, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura, blocos, zonasDasNotas }, null, 2)}\n`,
   );
   test.info().annotations.push({ type: "referencia-390", description: `${recorte.width}×${recorte.height}; ${r.alterados.join(" | ")}; largura fixa: ${r.fixas.join(", ") || "nenhuma"}` });
 });
@@ -66,9 +80,10 @@ test("t9613: referencia-1280.png, o .page do mockup pelo mesmo script, só sem a
     return { x: s.x + scrollX, y: s.y + scrollY, width: s.width, height: Math.floor(s.height) };
   });
   await page.screenshot({ path: `${PASTA}/referencia-1280.png`, clip: recorte, fullPage: true });
+  const { blocos, zonas: zonasDasNotas } = await lerBlocos(page, 1280, ".page");
   writeFileSync(
     `${PASTA}/referencia-1280.json`,
-    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-desktop-17-12.html", operacoes: OPERACOES_COMPUTADOR, alterados: r.alterados, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura: [] }, null, 2)}\n`,
+    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-desktop-17-12.html", operacoes: OPERACOES_COMPUTADOR, alterados: r.alterados, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura: [], blocos, zonasDasNotas }, null, 2)}\n`,
   );
   test.info().annotations.push({ type: "referencia-1280", description: `${recorte.width}×${recorte.height}; ${r.alterados.join(" | ")}` });
 });

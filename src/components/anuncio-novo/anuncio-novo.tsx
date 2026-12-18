@@ -51,90 +51,90 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
   return (
     <main className={EA.moldura} data-testid="anuncio-novo">
       {exemplo && (
-        <p className={EA.nota} data-testid="anuncio-novo-exemplo">
+        <p className={EA.nota} data-testid="anuncio-novo-exemplo" data-bloco="faixa">
           {FAIXA_ANUNCIO_EXEMPLO}
         </p>
       )}
-      <h1 className={EA.titulo}>{property.title}</h1>
-      <p className={EA.meta} data-testid="anuncio-novo-meta">
+      <h1 className={EA.titulo} data-bloco="cabeca">{property.title}</h1>
+      <p className={EA.meta} data-testid="anuncio-novo-meta" data-bloco="cabeca">
         {nota && <span data-testid="anuncio-novo-nota">{nota} · </span>}
         {local}
       </p>
-      <p className={EA.fatos}>{fatos.join(" · ")}</p>
+      <p className={EA.fatos} data-bloco="cabeca">{fatos.join(" · ")}</p>
 
-      <div className={EA.galeria}>
+      <div className={EA.galeria} data-bloco="galeria">
         <PropertyGallery photos={property.photos} title={property.title} readyToLive={property.readyToLiveBadge} acoes={acoes} />
       </div>
 
       <ReservaDoAnuncio property={property} donoTeste={donoTeste}>
       <div className={EA.colunas}>
         <div>
-          <section className={EA.cartao} id="sobre">
+          <section className={EA.cartao} id="sobre" data-bloco="sobre">
             <h2 className={EA.secao}>Sobre o imóvel</h2>
             <p className={EA.texto}>{property.description}</p>
           </section>
 
-          <section className={EA.cartao} id="destaques">
+          <section className={EA.cartao} id="destaques" data-bloco="destaques">
             <DestaquesImovel property={property} />
           </section>
 
-          <section className={EA.cartao} id="localizacao">
+          <section className={EA.cartao} id="localizacao" data-bloco="localizacao">
             <h2 className={EA.secao}>Localização</h2>
             <p className={EA.texto}>{local}</p>
             <p className={EA.nota}>{TEXTO_ENDERECO_EXATO}</p>
             <EnderecoExatoDoAnuncio propertyId={property.id} />
           </section>
 
-          <section className={EA.cartao} id="perto">
+          <section className={EA.cartao} id="perto" data-bloco="perto">
             <LocationNearby property={property} />
             <GoogleProximities property={property} />
           </section>
 
-          <section className={EA.cartao} id="caminho">
+          <section className={EA.cartao} id="caminho" data-bloco="caminho">
             <CaminhoReserva />
           </section>
 
-          <section className={EA.cartao} id="disponibilidade">
+          <section className={EA.cartao} id="disponibilidade" data-bloco="disponibilidade">
             <CalendarioDoAnuncio haReal={haReal} />
           </section>
 
-          <section className={EA.cartao} id="incluso">
+          <section className={EA.cartao} id="incluso" data-bloco="incluso">
             <AmenitiesGrid property={property} />
           </section>
 
-          <section className={EA.cartao} id="trabalho">
+          <section className={EA.cartao} id="trabalho" data-bloco="trabalho">
             <WorkspaceSection property={property} />
           </section>
 
-          <section className={EA.cartao} id="regras">
+          <section className={EA.cartao} id="regras" data-bloco="regras">
             <StayRules property={property} />
             <p className={EA.textoSeguinte}>{FRASE_VISTORIAS}</p>
           </section>
 
-          <section className={EA.cartao} id="bom-saber">
+          <section className={EA.cartao} id="bom-saber" data-bloco="bom-saber">
             <BomSaber property={property} />
           </section>
 
-          <section className={EA.cartao} id="nivel">
+          <section className={EA.cartao} id="nivel" data-bloco="nivel">
             <NivelImovel dados={dados.exibicao59?.nivel} comodidades={property.amenities} />
             <PadraoMinimoImovel confirmado={!!dados.exibicao59?.confortoConfirmado} />
           </section>
 
-          <section className={EA.cartao} id="privacidade">
+          <section className={EA.cartao} id="privacidade" data-bloco="privacidade">
             <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} />
           </section>
 
-          <section className={EA.cartao} id="avaliacoes">
+          <section className={EA.cartao} id="avaliacoes" data-bloco="avaliacoes">
             {avaliacoesExemplo.length > 0 ? <AvaliacoesExemplo avaliacoes={avaliacoesExemplo} /> : <Reviews property={property} notaPublica={textoNotaPublica(property)} />}
           </section>
 
-          <section className={EA.cartao} id="proprietario">
+          <section className={EA.cartao} id="proprietario" data-bloco="proprietario">
             <ProprietarioDoAnuncio proprietario={dados.proprietario} documentoImovel={dados.documentoImovel} taxaManutencao={dados.exibicao59?.taxaManutencao ?? null} />
           </section>
         </div>
 
         <aside>
-          <div className={EA.preco}>
+          <div className={EA.preco} data-bloco="preco">
             <TotalDaReserva />
             <p className={EA.nota} data-testid="anuncio-novo-caucao">
               Caução: {REGRA_CAUCAO}.
@@ -144,7 +144,7 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
         </aside>
       </div>
 
-      <section id="outros">
+      <section id="outros" data-bloco="outros">
         <ImoveisParecidos imoveis={dados.similar} titulo={dados.tituloOutros} />
       </section>
       <BarraDoAnuncio haReal={haReal} />
