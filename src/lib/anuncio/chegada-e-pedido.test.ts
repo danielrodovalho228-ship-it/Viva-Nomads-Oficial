@@ -138,6 +138,9 @@ test("GUARDA: tipo_entrada é público; como_entrar só nos leitores da estadia 
     "src/app/api/cron/checkin-lembretes/route.ts",
     "src/config/retencao.ts",
     "src/lib/anuncio/chegada-e-pedido.ts",
+    // §29, fatia 1: "A sua chegada" lê o "Como entrar" da leitura da estadia (carregarEstadia), só para o morador, com as
+    // duas assinaturas e as instruções liberadas (a regra dos 7 dias, em chegada-tela.ts).
+    "src/app/(dashboard)/dashboard/estadia/[contratoId]/chegada/page.tsx",
   ]);
   const fora = arquivos.filter((a) => !LEITORES.has(a) && /como_entrar|imovel_instrucoes_chegada/.test(readFileSync(join(raiz, a), "utf8")));
   assert.deepEqual(fora, [], "como_entrar lido fora da página da estadia");
