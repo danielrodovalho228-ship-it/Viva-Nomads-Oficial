@@ -38,8 +38,10 @@ test("o Início lê cada lista com exigir, registra a falha e mostra o aviso no 
     assert.match(pg, new RegExp(`ou\\("${fonte}", ${chamada}`), fonte);
   }
   assert.doesNotMatch(pg, /listarPropostas\(\)\.catch\(\(\) => \[\]\)|listConversations\(\)\.catch\(\(\) => \[\]\)/);
-  assert.match(pg, /data-testid="inicio-sem-leitura"/);
+  // Asserção alterada (frente (c) do menu, 18/12): o aviso mora em AvisoSemLeituraDoModo (só as fontes do modo).
+  assert.match(pg, /<AvisoSemLeituraDoModo fontes=\{semLeitura\} \/>/);
   const vg = ler("src/app/(dashboard)/dashboard/visao-geral-client.tsx");
+  assert.match(vg, /data-testid="inicio-sem-leitura"/);
   assert.doesNotMatch(vg, /String\(totalConversas\)|String\(totalCandidaturas\)|String\(totalBuscasSalvas\)/);
   assert.match(ler("src/lib/data/estadia.ts"), /if \(error && opcoes\.exigir\) throw new Error\("Não foi possível ler as suas estadias agora\."\)/);
 });
