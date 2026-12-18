@@ -46,17 +46,17 @@ export function textoDasContasDeTeste(n: number): string {
 
 /** E1175: os textos da linha da Central (aprovados nas ORDENS-DUET 780 e 782), no singular e no plural. */
 export const TEXTO_ESPERA_DO_MORADOR = {
-  um: "pedido de avaliação à espera da concordância do morador",
-  varios: "pedidos de avaliação à espera da concordância do morador",
+  um: "pedido de avaliação aguardando a concordância do morador",
+  varios: "pedidos de avaliação aguardando a concordância do morador",
 } as const;
 export const TEXTO_RECUSADO_PELO_MORADOR = {
-  um: "pedido de avaliação recusado pelo morador — à espera de nova data",
-  varios: "pedidos de avaliação recusados pelo morador — à espera de nova data",
+  um: "pedido de avaliação recusado pelo morador — aguardando nova data",
+  varios: "pedidos de avaliação recusados pelo morador — aguardando nova data",
 } as const;
 
 /** E1175: o título do painel na página dos avaliadores e a frase sem pedidos (aprovados na ORDEM-DUET-785). */
-export const TITULO_ESPERA_DO_MORADOR = "Avaliações à espera do morador";
-export const VAZIO_ESPERA_DO_MORADOR = "Nenhum pedido de avaliação à espera do morador.";
+export const TITULO_ESPERA_DO_MORADOR = "Avaliações aguardando o morador";
+export const VAZIO_ESPERA_DO_MORADOR = "Nenhum pedido de avaliação aguardando o morador.";
 
 type Contagem = { n: number; maisAntigoEm: string | null };
 

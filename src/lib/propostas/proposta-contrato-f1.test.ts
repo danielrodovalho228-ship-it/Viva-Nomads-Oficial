@@ -49,8 +49,10 @@ test("P1 o prazo da resposta: horas para cima até 48 h, depois dias; passado ou
   assert.equal(T.prazoDaResposta(em(0), AGORA), null);
   assert.equal(T.prazoDaResposta("lixo", AGORA), null);
   assert.equal(T.prazoDaResposta(null, AGORA), null);
-  assert.equal(T.pilulaDoPrazo({ validaAte: em(23), agoraMs: AGORA, minhaVez: false }), "À espera da resposta · faltam 23 horas");
-  assert.equal(T.pilulaDoPrazo({ validaAte: em(0.5), agoraMs: AGORA, minhaVez: false }), "À espera da resposta · falta 1 hora");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(T.pilulaDoPrazo({ validaAte: em(23), agoraMs: AGORA, minhaVez: false }), "Aguardando a resposta · faltam 23 horas");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(T.pilulaDoPrazo({ validaAte: em(0.5), agoraMs: AGORA, minhaVez: false }), "Aguardando a resposta · falta 1 hora");
   assert.equal(T.pilulaDoPrazo({ validaAte: em(23), agoraMs: AGORA, minhaVez: true }), "Responde em até 23 horas");
   assert.equal(T.pilulaDoPrazo({ validaAte: em(-2), agoraMs: AGORA, minhaVez: true }), null);
 });
@@ -58,7 +60,8 @@ test("P1 o prazo da resposta: horas para cima até 48 h, depois dias; passado ou
 test("P2 proposta enviada (tela 2): título, prazo de quem espera, 'O que foi proposto' e a conversa", () => {
   const t = textoDe(renderizar({ ...proposta({ papel: "owner", status: "enviada" }), validaAte: emHoras(22.5), conversaUrl: CONVERSA } as never));
   assert.ok(t.includes("Proposta enviada"), t.slice(0, 300));
-  assert.ok(t.includes("À espera da resposta · faltam 23 horas"), t.slice(0, 400));
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.ok(t.includes("Aguardando a resposta · faltam 23 horas"), t.slice(0, 400));
   assert.ok(t.includes("O que foi proposto"));
   const html = renderizar({ ...proposta({ papel: "owner", status: "enviada" }), validaAte: emHoras(22.5), conversaUrl: CONVERSA } as never);
   assert.match(html, new RegExp(`href="${CONVERSA.replace(/[?]/g, "\\?")}"[^>]*data-testid="proposta-ver-conversa"[^>]*>Ver na conversa`));
@@ -114,7 +117,8 @@ test("P6 a proposta expirada (tela 12): o dono vê o que aconteceu e reenviar; a
   const href = T.hrefReenviar({ leadId: view.leadId, propostaId: view.id }).replace(/&/g, "&amp;");
   assert.ok(html.includes(`href="${href}" data-testid="proposta-reenviar">Reenviar a proposta`), html.slice(html.indexOf("proposta-reenviar") - 200, html.indexOf("proposta-reenviar") + 80));
   assert.ok(t.includes("Falar com Morador Teste"));
-  assert.doesNotMatch(t, /Proposta enviada|À espera da resposta/, "fechada: sem título nem prazo de quem espera");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.doesNotMatch(t, /Proposta enviada|Aguardando a resposta/, "fechada: sem título nem prazo de quem espera");
   const morador = textoDe(renderizar({ ...proposta({ papel: "tenant", status: "expirada" }), conversaUrl: CONVERSA } as never));
   assert.doesNotMatch(morador, /Reenviar a proposta/);
   assert.equal(T.hrefReenviar({ leadId: "l 1", propostaId: "p&2" }), "/dashboard/orcamentos/nova?interessado=l%201&de=p%262");

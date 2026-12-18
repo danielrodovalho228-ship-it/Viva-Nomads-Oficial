@@ -56,7 +56,9 @@ const BARRAS: Record<string, number> = {
   "app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx": 1,
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): a barra da contagem das Fotos saiu (contador em texto).
   "app/(dashboard)/dashboard/imoveis/novo/rodape-assistente.tsx": 1,
-  "app/(public)/imoveis/[id]/property-detail.tsx": 1,
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): a barra da candidatura saiu da property-detail.tsx, tal e
+  // qual, para a peça partilhada do pedido.
+  "components/property/pedido-no-anuncio.tsx": 1,
 };
 
 /** As classes do elemento JSX que carrega o style={escalaDaBarra(...)} na posição i (a etiqueta que o contém). */

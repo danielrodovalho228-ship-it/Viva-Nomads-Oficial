@@ -28,9 +28,9 @@ Princípios de desenho que atravessam o código:
 
 ## 2. Descritivo funcional hierárquico
 
-### 2.1 Área pública (sem login): `src/app/(public)`, 43 páginas †
+### 2.1 Área pública (sem login): `src/app/(public)`, 44 páginas †
 1. **Descoberta:** a home (`/`), `/buscar` (lista com mapa, filtros facetados e contagens), `/cidades/[cidade]` e `/imoveis-perto-de/[slug]`.
-2. **Anúncio:** `/imoveis/[id]`, com galeria, nível e selos, composição do valor mensal, calendário, tempo de deslocamento, avaliações e o caminho para morar.
+2. **Anúncio:** `/imoveis/[id]`, com galeria, nível e selos, composição do valor mensal, calendário, tempo de deslocamento, avaliações e o caminho para morar. A página nova do anúncio (`/anuncio-novo/[id]`, em cache) só é servida em `/imoveis/[id]` com `ANUNCIO_NOVO_ATIVO=on`; desligada, responde 404.
 3. **Institucional e captação:** `/como-funciona`, `/para-proprietarios`, `/empresas`, `/parceiros`, `/avaliadores`, `/seguranca` (com `/seguranca/codigo`, a página "A Viva nunca pede o seu código"), `/sobre` (E851) e `/precos`. Esta última fica suspensa enquanto `PRECOS_VISIVEL` estiver desligada.
 4. **Ajuda e conteúdo:** `/ajuda` (central e fale com a Viva), `/guias` e `/guia-fotos`.
 5. **Confiança e legal:** `/conferir`, que valida um documento pelo hash, mais `/termos`, `/privacidade`, `/privacidade/apagar-conta` (E1349: como apagar a conta) e `/excluir-conta`.

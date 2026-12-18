@@ -112,9 +112,9 @@ export const TEXTOS_PIX = {
     mudaSozinha: "Assim que o banco confirmar, esta tela muda sozinha.",
   },
   espera: {
-    titulo: "À espera do pagamento",
+    titulo: "Aguardando o pagamento",
     sub: (valor: number, contrato: string) => `Pix de ${brlPix(valor)} · contrato ${contrato}`,
-    destaque: "Estamos à espera da confirmação do banco.",
+    destaque: "Estamos aguardando a confirmação do banco.",
     texto:
       "Pode sair desta tela. Avisamos por WhatsApp e e-mail assim que cair. Se já pagou, não pague outra vez: a confirmação pode levar alguns minutos.",
     voltar: "Voltar ao contrato",

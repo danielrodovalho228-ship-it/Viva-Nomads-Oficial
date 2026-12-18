@@ -108,15 +108,18 @@ test.describe("T1777 — E1175: a Central conta os pedidos que esperam o morador
       await p.goto("/admin/pendencias", { waitUntil: "domcontentloaded" });
       const linha = p.locator('[data-testid="central-linha-decisao"][data-decisao="avaliacao_espera_moradora"]');
       await expect(linha, `a ${w} px: a linha da fila está na Central`).toBeVisible({ timeout: 30_000 });
-      await expect(linha).toContainText("à espera da concordância do morador");
-      await expect(linha).toContainText("recusado pelo morador — à espera de nova data");
+      // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+      await expect(linha).toContainText("aguardando a concordância do morador");
+      // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+      await expect(linha).toContainText("recusado pelo morador — aguardando nova data");
       expect(Number(await linha.getAttribute("data-n"))).toBeGreaterThanOrEqual(2);
       await expect(linha.getByRole("link", { name: "Ver" })).toHaveAttribute("href", "/admin/avaliadores#espera-moradora");
 
       await p.goto("/admin/avaliadores#espera-moradora", { waitUntil: "domcontentloaded" });
       const painel = p.getByTestId("avaliacoes-espera-moradora");
       await expect(painel).toBeVisible({ timeout: 30_000 });
-      await expect(painel.getByRole("heading", { name: "Avaliações à espera do morador" })).toBeVisible();
+      // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+      await expect(painel.getByRole("heading", { name: "Avaliações aguardando o morador" })).toBeVisible();
       const espera = painel.locator('[data-testid="espera-moradora-estado"][data-estado="espera"]');
       const recusado = painel.locator('[data-testid="espera-moradora-estado"][data-estado="recusado"]');
       await expect(espera.locator(`[data-testid="espera-moradora-item"][data-pedido="${ids.a}"][data-conta-teste="nao"]`)).toHaveCount(1);

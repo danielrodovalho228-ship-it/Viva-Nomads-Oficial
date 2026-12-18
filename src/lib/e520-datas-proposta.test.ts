@@ -52,7 +52,9 @@ test("período certo passa", () => {
 });
 
 test("a tela passa a janela do anúncio e tira o '(opcional)' das datas", () => {
-  const pd = readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const pd = (readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8") + "\n" + readFileSync("src/components/property/pedido-no-anuncio.tsx", "utf8"));
   assert.match(pd, /janela: \{ availableFrom: property\.availableFrom, availableUntil: property\.availableUntil, minDias: property\.minPeriodDays, maxDias: property\.maxPeriodDays \}/);
   assert.doesNotMatch(pd, /Quando quer entrar\? \(opcional\)/);
   assert.doesNotMatch(pd, /Até quando\? \(opcional\)/);

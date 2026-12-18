@@ -78,7 +78,8 @@ test("V3 decidirRevisao: as recusas do banco viram frase; sem o id do registo n�
   const d = { autorId: "x", propertyId: A, decisao: "aprovar" as const };
   assert.deepEqual(await decidirRevisao(com({ code: "P0002", message: "não há revisão à espera deste anúncio" }), d), {
     ok: false,
-    erro: "Este anúncio já não está à espera de revisão (outra pessoa pode tê-lo decidido).",
+    // Asserção alterada (Gerente, 16/12, #4824: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+    erro: "Este anúncio já não está aguardando revisão (outra pessoa pode tê-lo decidido).",
   });
   assert.deepEqual(await decidirRevisao(com({ code: "P0001", message: "O anúncio precisa de pelo menos 8 fotos para ser publicado." }), d), {
     ok: false,

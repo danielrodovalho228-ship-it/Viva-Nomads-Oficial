@@ -41,7 +41,7 @@ export function pilulaDoPrazo(o: { validaAte: string | null | undefined; agoraMs
   const p = prazoDaResposta(o.validaAte, o.agoraMs);
   if (!p) return null;
   if (o.minhaVez) return `Responde em até ${p.texto}`;
-  return `À espera da resposta · ${p.horas === 1 ? "falta" : "faltam"} ${p.texto}`;
+  return `Aguardando a resposta · ${p.horas === 1 ? "falta" : "faltam"} ${p.texto}`;
 }
 
 /** O título do detalhe para quem enviou e espera (tela 2) e para quem recebe uma contraproposta (tela 11). */
