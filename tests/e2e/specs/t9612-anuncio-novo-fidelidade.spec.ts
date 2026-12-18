@@ -42,6 +42,10 @@ test.describe("t9612: página nova do anúncio × o mockup de 17/12, a 390 e 128
       await page.evaluate(() => document.fonts.ready);
       await page.addStyleTag({ content: "nextjs-portal{display:none !important}" });
 
+      // A barra de baixo é sticky: com um ecrã mais baixo que o quadro, a captura apanha-a a meio. Com o ecrã da altura do
+      // quadro, fica no fim, como no mockup (onde o ecrã juntado mostra a barra uma vez, no fim).
+      const altura = await quadro.evaluate((e) => Math.ceil(e.getBoundingClientRect().height));
+      await page.setViewportSize({ width: largura, height: altura + 40 });
       const captura = await quadro.screenshot({ animations: "disabled" });
       // Guardado antes de qualquer verificação, para a comparação lado a lado mesmo quando o tamanho ainda difere.
       if (process.env.GUARDAR_QUADRO_ANUNCIO_NOVO === "1") writeFileSync(`${PASTA}/quadro-${largura}.png`, captura);
