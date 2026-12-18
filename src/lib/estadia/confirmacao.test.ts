@@ -75,7 +75,9 @@ test("página da estadia: a hora de entrada das instruções do contrato na linh
 
 test("página da estadia: endereço exato só com o contrato assinado pelas duas partes; antes, região aproximada", () => {
   const estadia = ler("app/(dashboard)/dashboard/estadia/[contratoId]/page.tsx");
-  assert.match(estadia, /localDaEstadia\(e\.imovel\.id, e\.assinadoPorAmbos\)/);
+  // §29, fatia 4: o local lê-se no lote do carregarEstadia, a pedido da página, com a mesma regra das duas assinaturas.
+  assert.match(estadia, /await carregarEstadia\(contratoId, new Date\(\), \{ local: true \}\)/);
+  assert.match(ler("lib/data/estadia.ts"), /localDoImovel\(c\.property_id, !!c\.assinado_proprietario_em && !!c\.assinado_inquilino_em\)/);
   assert.match(ler("lib/data/estadia-local.ts"), /endereco: contratada \? enderecoDaVisita\(\{ \.\.\.p, exact_address: exato \}\) : null/);
   assert.match(ler("lib/data/estadia-local.ts"), /const exato = contratada\s*\?/, "o endereço exato só é lido com as duas assinaturas");
   const bloco = ler("components/estadia/local-estadia.tsx");
