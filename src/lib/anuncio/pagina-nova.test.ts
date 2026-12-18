@@ -87,6 +87,41 @@ test("cache: a rota nova vai para cache (ISR) e nunca lê a sessão no servidor"
   assert.ok(!readdirSync(join(RAIZ, ROTA_NOVA)).includes("loading.tsx"), "sem loading.tsx: o 404 da sinalização desligada é 404 de verdade");
 });
 
+/** O corpo de uma função de nível de topo (da assinatura até ao "}" na coluna 0). */
+function corpoDe(fonte: string, nome: string): string {
+  const i = fonte.search(new RegExp(`(?:export )?async function ${nome}\\(`));
+  assert.ok(i >= 0, `função ${nome} encontrada`);
+  const fim = fonte.indexOf("\n}\n", i);
+  return fonte.slice(i, fim);
+}
+
+/** As funções de dados que a rota nova pode chamar: todas sem sessão (cliente anónimo ou de serviço). */
+const DADOS_PERMITIDOS = ["donoEhContaTeste", "getProperty", "listProperties"];
+
+test("mordida da Pista 3 (P3, P4, P5, P6, P14): a rota nova guarda o cache, os metadados, o 404, os dados estruturados e lê só dados sem sessão", () => {
+  const rota = ler(`${ROTA_NOVA}/page.tsx`);
+  // P3: o cache do anúncio é de 60 s (revalidate = 0 desligava-o sem ninguém dar por isso).
+  assert.match(rota, /export const revalidate = 60;/);
+  // P4: os metadados (título, canonical /imoveis/:id, robots, partilha) são os da página de hoje.
+  assert.match(rota, /export \{ generateMetadata \} from "\.\.\/\.\.\/imoveis\/\[id\]\/page";/);
+  assert.match(ler(`${ROTA}/page.tsx`), /export async function generateMetadata\(/);
+  // P5: anúncio inexistente é 404.
+  assert.match(rota, /const property = await getProperty\(id\);\s*if \(!property\) notFound\(\);/);
+  // P14: os dados estruturados do anúncio.
+  assert.match(rota, /<PropertyJsonLd property=\{property\} donoTeste=\{donoTeste\} \/>/);
+  // P6: só as funções de dados permitidas, e nenhuma delas alcança a sessão.
+  const importadas = [...rota.matchAll(/import \{([^}]+)\} from "@\/lib\/data\/[^"]+";/g)].flatMap((m) => m[1].split(",").map((s) => s.trim())).sort();
+  assert.deepEqual(importadas, DADOS_PERMITIDOS, "a rota nova só importa as funções de dados sem sessão");
+  const props = ler("src/lib/data/properties.ts");
+  assert.match(props, /export const getProperty = cache\(getPropertySemCache\);/);
+  for (const nome of ["getPropertySemCache", "listProperties"]) {
+    const corpo = corpoDe(props, nome);
+    assert.match(corpo, /createPublicClient\(\)/, `${nome}: cliente anónimo`);
+    assert.doesNotMatch(corpo, /\bcreateClient\(|usuarioDaLeitura|cookies\(|headers\(/, `${nome}: nada de sessão`);
+  }
+  assert.doesNotMatch(ler("src/lib/data/dono-conta-teste.ts"), /@\/lib\/supabase\/server"|cookies\(|getUser\(/, "donoEhContaTeste: nada de sessão");
+});
+
 test("cache: o pessoal (favorito, candidatura, endereço exato) só no navegador", () => {
   const nova = ler(`${PASTA_NOVA}/anuncio-novo.tsx`);
   const pessoal = readFileSync(join(RAIZ, PASTA_NOVA, "pessoal.tsx"), "utf8");
@@ -119,4 +154,24 @@ test("fatia 2: a candidatura e o calendário são os da página de hoje (uma ver
   assert.match(nova, /<CalendarioDoAnuncio haReal=\{haReal\} \/>/);
   // O calendário de hoje já traz o título «Disponibilidade»: a secção não repete outro (a captura de 17/12 mostrava os dois).
   assert.doesNotMatch(fonteSemComentarios(nova), />Disponibilidade</, "um só título Disponibilidade");
+});
+
+test("mordida da Pista 3: a t9611 corre e reprova no lab-critico, sem a reescrita nos fluxos críticos", () => {
+  const yml = readFileSync(join(RAIZ, ".github/workflows/lab-critico.yml"), "utf8");
+  // Ligada em execução, no passo que sobe o site e no passo dos testes; nunca no nível do job nem no build.
+  const passo = (nome: string) => yml.slice(yml.indexOf(`- name: ${nome}`), yml.indexOf("\n      - name:", yml.indexOf(`- name: ${nome}`) + 1));
+  assert.match(passo("Subir o site em localhost:3123"), /env:\n\s+ANUNCIO_NOVO_ATIVO: "on"/);
+  assert.match(passo("Rodar os fluxos críticos"), /env:\n\s+ANUNCIO_NOVO_ATIVO: "on"/);
+  assert.match(passo("Rodar os fluxos críticos"), /\|CI\$\|ANUNCIO_NOVO_ATIVO\$\)'/, "a sinalização chega ao contentor do Playwright");
+  assert.equal(yml.match(/ANUNCIO_NOVO_ATIVO: "on"/g)?.length, 2, "só nesses dois passos");
+  const build = passo("Build do site (modo simulado)");
+  assert.doesNotMatch(build, /ANUNCIO_NOVO_ATIVO/, "o build sem a sinalização: sem a reescrita de /imoveis/:id");
+  assert.doesNotMatch(passo("Rodar os fluxos críticos"), /continue-on-error/);
+  // A t9611 só salta fora do laboratório ou sem a sinalização; a t9610 fica para o passo das capturas.
+  const t9611 = readFileSync(join(RAIZ, "tests/e2e/specs/t9611-anuncio-novo-rota.spec.ts"), "utf8");
+  assert.match(t9611, /test\.skip\(!NO_LABORATORIO \|\| process\.env\.ANUNCIO_NOVO_ATIVO !== "on", /);
+  for (const pedaco of [/toMatch\(\/\(\^\|\[ ,\]\)s-maxage=60/, /toContain\(titulo\)/, /\/imoveis\/\$\{ids\.im\}\$/, /application\\\/ld\\\+json/, /randomUUID\(\)\}`\);\n[^\n]*\n\s*expect\(r\.status\(\)\)\.toBe\(404\)/]) {
+    assert.match(t9611, pedaco);
+  }
+  assert.match(readFileSync(join(RAIZ, "tests/e2e/specs/t9610-anuncio-novo-capturas.spec.ts"), "utf8"), /!process\.env\.MOCKUP_ANUNCIO_NOVO, /);
 });

@@ -96,6 +96,11 @@ jobs:
         run: npm run build
 
       - name: Subir o site em localhost:3123
+        # Mordida da Pista 3 ao #4857: a página nova do anúncio lê a sinalização no render. Ligada SÓ aqui, em execução
+        # (o build acima corre sem ela), a reescrita de /imoveis/:id não existe neste site e os fluxos críticos veem a
+        # página de hoje; a rota /anuncio-novo/:id responde e a t9611 prova-a (cache, metadados, JSON-LD, 404).
+        env:
+          ANUNCIO_NOVO_ATIVO: "on"
         run: |
           node scripts/lab/resend-falso.mjs 3999 > tests/laboratorio/saida/resend-falso.log 2>&1 &
           node scripts/lab/linkedin-falso.mjs 3997 > tests/laboratorio/saida/linkedin-falso.log 2>&1 &
@@ -119,6 +124,8 @@ jobs:
 
       - name: Rodar os fluxos críticos
         id: e2e
+        env:
+          ANUNCIO_NOVO_ATIVO: "on"
         # Limite próprio: é a folga que os testes já tinham (os 40 min antigos do job menos a preparação e a instalação).
         # O job cresceu para caber a instalação lenta; um teste travado não fica pendurado por mais tempo por isso.
         timeout-minutes: 35
@@ -130,7 +137,7 @@ jobs:
             shift
             docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
               -v "$PWD:$PWD" -w "$PWD" \
-              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$)' | sed 's/^/-e /') \
+              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$|ANUNCIO_NOVO_ATIVO$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
           if [ -n "$BASE_SHA" ]; then

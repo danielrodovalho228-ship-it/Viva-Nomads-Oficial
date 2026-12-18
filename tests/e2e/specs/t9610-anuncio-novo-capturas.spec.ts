@@ -27,7 +27,9 @@ const dono = { email: `dono.t9610.${sufixo}@lab.vivanomads.test`, nome: "Lúcia 
 const ids: Record<string, string> = {};
 
 test.describe("T9610 — página nova do anúncio: regras, candidatura em etapas, cache e capturas", () => {
-  test.skip(!NO_LABORATORIO || process.env.ANUNCIO_NOVO_ATIVO !== "on", "Só no laboratório, com a página nova ligada no build.");
+  // Só no passo das capturas das linhas de base (a reescrita ligada no BUILD; MOCKUP_ANUNCIO_NOVO vem desse passo). No
+  // lab-critico a sinalização só liga em execução, sem a reescrita: ali corre a t9611, sobre a rota /anuncio-novo/:id.
+  test.skip(!NO_LABORATORIO || process.env.ANUNCIO_NOVO_ATIVO !== "on" || !process.env.MOCKUP_ANUNCIO_NOVO, "Só no passo das capturas das linhas de base, com a página nova ligada no build.");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 
   test.beforeAll(async () => {

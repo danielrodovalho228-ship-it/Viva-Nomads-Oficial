@@ -2809,7 +2809,8 @@
         "publico"
       ],
       "specs": [
-        "t9610-anuncio-novo-capturas"
+        "t9610-anuncio-novo-capturas",
+        "t9611-anuncio-novo-rota"
       ]
     },
     "/imoveis/[id]": {
