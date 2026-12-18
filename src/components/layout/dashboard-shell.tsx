@@ -74,19 +74,13 @@ import { GravarLarguraDaTela } from "@/components/account/largura-e-ancora";
 const OWNER_ONLY = [
   "/qualificar",
   "/dashboard/imoveis",
-  "/dashboard/carteira",
   "/dashboard/ganhos",
-  "/dashboard/viabilidade",
   "/dashboard/leads",
   "/dashboard/orcamentos",
   "/dashboard/fechamento",
-  "/dashboard/ferramentas",
   "/dashboard/reembolsos",
   "/dashboard/assinatura",
   "/dashboard/pedidos-cidade",
-  "/dashboard/simulador",
-  "/dashboard/roi-imovel",
-  "/dashboard/tributacao",
   "/dashboard/garantias",
 ];
 const TENANT_ONLY = [

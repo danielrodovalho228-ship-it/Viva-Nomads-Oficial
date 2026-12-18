@@ -4,6 +4,7 @@ import { AuthGuard } from "@/components/layout/auth-guard";
 import { ModeInitializer } from "@/components/layout/mode-initializer";
 import { resolveInitialMode } from "@/lib/data/mode-actions";
 import { SincronizarPapel } from "@/components/papel/sincronizar-papel";
+import { AvisoModoSemPapel } from "@/components/papel/aviso-modo-sem-papel";
 import { ContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import { contadoresIniciaisDoPainel } from "@/lib/painel/contadores-servidor";
 import { comLimite, LIMITE_CASCA_MS } from "@/lib/painel/com-limite";
@@ -54,6 +55,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <ModeInitializer initialMode={modoLido.modo} indisponivel={modoLido.indisponivel} />
         {/* PAPEL-B: a página de outra área troca e grava o papel ativo (selo e menu batem com a página). */}
         <SincronizarPapel />
+        {/* §44 regra 3: o modo guardado sem o papel cai para o papel ativo, com um aviso, uma vez. */}
+        <AvisoModoSemPapel />
         <ContadoresIniciais valor={contadoresIniciais}>
           <DashboardShell>{children}</DashboardShell>
         </ContadoresIniciais>

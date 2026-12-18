@@ -18,13 +18,14 @@ const alvo = async (p: Page, sel: string) => (await areaDeToque(p.locator(sel).f
   toque. Por isso o caso do logo passava com a âncora a 32 px, e em produção o Gerente mediu 153 × 32 px.
   Daqui em diante mede-se o retângulo da PRÓPRIA âncora do logo do cabeçalho público (o elemento que se clica).
 */
-const ancoraDoLogo = (p: Page) => p.getByTestId("topo-publico").getByRole("link", { name: "VivaNomads — página inicial" });
+// Asserção alterada (LG-1, 18/12): o nome acessível é «Viva Nomads — página inicial» (antes, colado).
+const ancoraDoLogo = (p: Page) => p.getByTestId("topo-publico").getByRole("link", { name: "Viva Nomads — página inicial" });
 const medirAncoraDoLogo = (p: Page) =>
   ancoraDoLogo(p).evaluate((e) => {
     const r = e.getBoundingClientRect();
-    const i = e.querySelector("img")!.getBoundingClientRect();
+    const i = e.querySelector("[data-logo-nome]")!.getBoundingClientRect();
     const n = e.closest("nav")!.getBoundingClientRect();
-    return { tag: e.tagName, href: e.getAttribute("href"), altura: r.height, topo: r.top, base: r.bottom, simbolo: i.height, meioDaAncora: r.top + r.height / 2, meioDoSimbolo: i.top + i.height / 2, barraTopo: n.top, barraBase: n.bottom };
+    return { tag: e.tagName, href: e.getAttribute("href"), altura: r.height, topo: r.top, base: r.bottom, nome: i.height, meioDaAncora: r.top + r.height / 2, meioDoNome: i.top + i.height / 2, barraTopo: n.top, barraBase: n.bottom };
   });
 
 test.describe("T815 — toque a 390 px", () => {
@@ -74,15 +75,17 @@ for (const [nome, opcoes] of [
   test.describe(`T815 — E960: âncora do logo do cabeçalho público a ${nome}`, () => {
     test.use(opcoes);
     for (const [tela, rota] of [["página inicial", "/"], ["404", "/pagina-que-nao-existe-t815"]] as const) {
-      test(`${tela}: o retângulo da âncora tem 44 px de altura e o símbolo fica onde estava`, async ({ page }) => {
+      test(`${tela}: o retângulo da âncora tem 44 px de altura e o nome do logótipo fica centrado nela`, async ({ page }) => {
         await page.goto(rota, { waitUntil: "domcontentloaded" });
         await expect(ancoraDoLogo(page)).toBeVisible({ timeout: 30_000 });
         const m = await medirAncoraDoLogo(page);
         expect(m.tag, "o que se mede é o link").toBe("A");
         expect(m.href).toBe("/");
         expect(m.altura, "altura do retângulo da âncora do logo").toBeGreaterThanOrEqual(44);
-        expect(m.simbolo, "o símbolo continua com 32 px").toBe(32);
-        expect(Math.abs(m.meioDaAncora - m.meioDoSimbolo), "o símbolo fica centrado na âncora").toBeLessThanOrEqual(1);
+        // Asserção alterada (LG-1, 18/12: o logótipo é só o nome, sem o símbolo de 32 px): o nome tem altura (está desenhado)
+        // e fica centrado na âncora de 44 px, com a mesma tolerância de 1 px que o símbolo tinha.
+        expect(m.nome, "o nome do logótipo está desenhado à altura da letra (1,2 rem)").toBeGreaterThanOrEqual(16);
+        expect(Math.abs(m.meioDaAncora - m.meioDoNome), "o nome fica centrado na âncora").toBeLessThanOrEqual(1);
         expect(m.topo, "a âncora não sai por cima da barra").toBeGreaterThanOrEqual(m.barraTopo);
         expect(m.base, "a âncora não sai por baixo da barra").toBeLessThanOrEqual(m.barraBase);
       });

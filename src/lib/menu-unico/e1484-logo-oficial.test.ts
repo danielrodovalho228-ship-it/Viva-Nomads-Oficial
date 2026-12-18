@@ -1,7 +1,9 @@
 /**
  * E1484 (Daniel, uso real de 14/12): em produção o cabeçalho do painel perdeu o LOGO OFICIAL e mostra só o nome
  * "Viva Nomads" em texto verde. A faixa do menu único (E1427, `FaixaMenuUnico` em pecas.tsx) escrevia o nome num <Link>
- * com `text-forest`, em vez de usar o componente oficial `Logo` (símbolo "N" + "VivaNomads" azul e verde).
+ * com `text-forest`, em vez de usar o componente oficial `Logo`.
+ * LG-1 (18/12): o `Logo` oficial passou a ser só o nome «Viva Nomads», com espaço, sem símbolo (lg1-logo-so-nome.test.ts).
+ * As asserções daqui não mudam: a faixa continua a usar o `Logo` oficial, e não um nome solto.
  * Trava: na casca real, o logo da faixa é o `Logo` oficial, com o `data-testid="mu-logo"`, e não há nome solto em verde.
  */
 import { test } from "node:test";

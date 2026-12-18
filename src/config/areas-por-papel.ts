@@ -4,22 +4,22 @@
  * conta, ajuda, verificação…) e não muda o papel. A casca (DashboardShell, Pista A) tem cópias destas listas no guarda de
  * rota; o teste papel-ativo.test.ts confere que continuam iguais.
  */
+/**
+ * §44, cura da troca silenciosa: as ferramentas partilhadas (Todas as ferramentas, Simulador, Análise da carteira e os
+ * endereços antigos que redirecionam para elas) saíram desta lista. Moram no grupo comum do menu ("Mensagens e
+ * Ferramentas"); abri-las no modo Morador mudava o modo para Proprietário sem toque nem aviso. A lista delas:
+ * FERRAMENTAS_PARTILHADAS (lib/papel/modo-da-entrada.ts); o teste e44-regras-do-modo.test.ts confere que nenhuma volta.
+ */
 export const AREA_PROPRIETARIO = [
   "/qualificar",
   "/dashboard/imoveis",
-  "/dashboard/carteira",
   "/dashboard/ganhos",
-  "/dashboard/viabilidade",
   "/dashboard/leads",
   "/dashboard/orcamentos",
   "/dashboard/fechamento",
-  "/dashboard/ferramentas",
   "/dashboard/reembolsos",
   "/dashboard/assinatura",
   "/dashboard/pedidos-cidade",
-  "/dashboard/simulador",
-  "/dashboard/roi-imovel",
-  "/dashboard/tributacao",
   "/dashboard/garantias",
 ] as const;
 

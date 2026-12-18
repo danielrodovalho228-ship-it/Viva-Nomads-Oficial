@@ -19,7 +19,7 @@ export function CascaCentral({ children }: { children: React.ReactNode }) {
       <PularParaConteudo />
       <header className="sticky top-0 z-30 border-b border-[#e7e9e2] bg-white print:hidden" data-testid="central-cabecalho">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:h-16 sm:gap-3 sm:px-6">
-          <Logo href={HREF_INICIO_CENTRAL} rotulo="VivaNomads — início da Central" prefetch={false} className="min-h-11 min-w-0 shrink" />
+          <Logo href={HREF_INICIO_CENTRAL} rotulo="Viva Nomads — início da Central" prefetch={false} className="min-h-11 min-w-0 shrink" />
           <span data-testid="central-pilula" className="ml-auto shrink-0 rounded-full bg-[#fdf3d8] px-2 py-1 text-[11px] font-semibold text-[#7a5b12] sm:ml-0">
             {TEXTO_PILULA_CENTRAL}
           </span>

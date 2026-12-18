@@ -6404,6 +6404,15 @@
       ],
       "specs": []
     },
+    "src/lib/data/mode-actions.ts#resolverModoInicial": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t9622-e44-regras-do-modo"
+      ]
+    },
     "src/lib/data/mode-actions.ts#setPreferredMode": {
       "personas": [
         "inquilino",

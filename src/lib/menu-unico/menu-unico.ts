@@ -48,6 +48,7 @@ import { HREF_MINHAS_VERIFICACOES, TITULO_MINHAS_VERIFICACOES } from "../verific
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 import { GRUPOS_DO_MENU, grupoNoModo, type ModoDoMenu } from "../../config/menu-por-papel.ts";
 import { notaDoPapelInativo, type AguardandoPorPapel } from "../perfil/reputacao-do-modo.ts";
+import { mostraSeletorDeModo } from "../papel/modo-da-entrada.ts";
 
 export type IconeMenuUnico =
   | "pedidosMoradia" | "ferramentas" | "editar" | "imoveis" | "favoritos" | "buscas" | "conta" | "anunciar" | "fale"
@@ -121,6 +122,11 @@ export interface SeletorDeModo {
   dica: string;
   /** E1487-A (o trio, ponto 3): a nota do que aguarda nos papéis inativos (os números do sino); vazia, nenhuma. */
   notas: string[];
+  /**
+   * §44 regra 4: a pílula (o seletor) só com dois papéis ou mais. Com um papel só, nada de "Você está como": fica apenas a
+   * porta do cadastro ("Anunciar meu imóvel"), a única entrada de anunciar do painel (SM-4).
+   */
+  pilula: boolean;
 }
 
 export interface MenuUnico {
@@ -423,7 +429,7 @@ export function seletorDeModo(c: ContaDoMenu, modo: ModoDoMenu = modoDoMenu(c), 
     notas.push(nota);
     return { ...o, ponto: true };
   });
-  return { opcoes, anunciar: c.proprietario ? null : { ...ANUNCIAR_DO_SELETOR }, dica: DICAS_DO_MODO[modo], notas };
+  return { opcoes, anunciar: c.proprietario ? null : { ...ANUNCIAR_DO_SELETOR }, dica: DICAS_DO_MODO[modo], notas, pilula: mostraSeletorDeModo(c) };
 }
 
 /** O endereço sem a consulta, a âncora e a barra final. */

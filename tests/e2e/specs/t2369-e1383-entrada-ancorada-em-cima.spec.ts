@@ -28,7 +28,8 @@ async function medidas(page: Page) {
       const r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     };
-    const logo = [...document.querySelectorAll('main a[aria-label*="VivaNomads"]')].filter(vis)[0]!.getBoundingClientRect();
+    // Asserção alterada (LG-1, 18/12): o nome acessível do logótipo é «Viva Nomads …», com espaço (antes, colado).
+    const logo = [...document.querySelectorAll('main a[aria-label*="Viva Nomads"]')].filter(vis)[0]!.getBoundingClientRect();
     const h1 = [...document.querySelectorAll("main h1")].filter(vis)[0]!.getBoundingClientRect();
     return { logo: Math.round(logo.top), logoTitulo: Math.round(h1.top - logo.bottom), doc: document.documentElement.scrollHeight, lado: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });

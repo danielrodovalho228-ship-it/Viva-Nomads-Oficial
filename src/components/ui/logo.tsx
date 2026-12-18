@@ -1,21 +1,19 @@
-import Image from "next/image";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 
 /**
- * Logo Viva Nomads (oficial, 2026): símbolo "N" azul e verde + wordmark
- * "VivaNomads" ("Viva" azul #0A4FD6, "Nomads" verde #5DBB1E).
- *
- * O símbolo é o arquivo oficial (PNG com fundo transparente) em
- * public/brand/novo/ — vn-mark-128.png até 64 px, vn-mark-512.png acima.
- * Na versão `light` (barra lateral escura), o símbolo ganha um quadrado branco
- * de cantos 8 px para o azul continuar legível, e o wordmark fica branco/verde.
+ * Logótipo Viva Nomads. LG-1 (definição guardada do Daniel, relayada pelo Gerente em 18/12/2026): o logótipo oficial é
+ * SÓ o nome «Viva Nomads», com espaço, intacto e igual em todo o site. Nunca leva símbolo, nunca é redesenhado e nunca
+ * aparece colado como «VivaNomads». Antes, o símbolo «N» (vn-mark) vinha à frente do nome colado.
+ * `align-top`: sem o símbolo de 32 px, o nome é mais baixo que a linha de texto; num bloco de texto (as telas simples de /auth),
+ * a linha de base empurrava-o 2 px para baixo dos 56 px do topo (E1383, t2369). Num contentor flex, não muda nada.
+ * Cores de sempre: «Viva» azul e «Nomads» verde (na versão `light`, para fundo escuro, branco e verde claro).
  */
 export function Logo({
   href = "/",
   light = false,
   className,
-  rotulo = "VivaNomads — página inicial",
+  rotulo = "Viva Nomads — página inicial",
   prefetch,
   testId,
 }: {
@@ -23,7 +21,7 @@ export function Logo({
   href?: string | null;
   light?: boolean;
   className?: string;
-  /** Nome acessível do link (sempre contendo "VivaNomads", o texto visível). */
+  /** Nome acessível do link (sempre contendo «Viva Nomads», o texto visível). */
   rotulo?: string;
   /** E1025: `false` no painel — a página inicial é a saída dele e não é pré-carregada a cada tela. Sem valor, o padrão do Next. */
   prefetch?: boolean;
@@ -32,43 +30,24 @@ export function Logo({
 }) {
   if (href === null)
     return (
-      <span className={cn("inline-flex items-center gap-2", className)} aria-label="VivaNomads" role="img" data-logo data-testid={testId}>
-        <BrandMark onDark={light} />
+      <span className={cn("inline-flex items-center gap-2 align-top", className)} aria-label="Viva Nomads" role="img" data-logo data-testid={testId}>
         <Wordmark light={light} />
       </span>
     );
   return (
-    // O nome acessível CONTÉM o texto visível ("VivaNomads"): axe label-content-name-mismatch (t251).
-    <Link href={href} prefetch={prefetch} className={cn("inline-flex items-center gap-2", className)} aria-label={rotulo} data-logo data-testid={testId}>
-      <BrandMark onDark={light} />
+    // O nome acessível CONTÉM o texto visível («Viva Nomads»): axe label-content-name-mismatch (t251).
+    <Link href={href} prefetch={prefetch} className={cn("inline-flex items-center gap-2 align-top", className)} aria-label={rotulo} data-logo data-testid={testId}>
       <Wordmark light={light} />
     </Link>
   );
 }
 
-/** Símbolo "N" — o mesmo do favicon e dos ícones do app. */
-export function BrandMark({ size = 32, onDark = false }: { size?: number; onDark?: boolean }) {
-  const src = size > 64 ? "/brand/novo/vn-mark-512.png" : "/brand/novo/vn-mark-128.png";
-  const img = <Image src={src} width={size} height={size} alt="" priority aria-hidden />;
-  if (!onDark) return img;
-  // Fundo escuro: placa branca atrás do símbolo (o azul some sobre o verde-escuro).
-  return (
-    <span
-      className="inline-grid shrink-0 place-items-center rounded-lg bg-white"
-      style={{ width: size + 8, height: size + 8 }}
-    >
-      {img}
-    </span>
-  );
-}
-
 function Wordmark({ light }: { light?: boolean }) {
   return (
-    <span className="font-title text-[1.2rem] font-semibold tracking-tight leading-none">
+    <span className="font-title text-[1.2rem] font-semibold tracking-tight leading-none" data-logo-nome>
       {/* Auditoria anti-IA (item 2): só tokens do tema. Fundo escuro: branco e green-300. Fundo claro: o azul oficial e o verde de
           contraste (o verde da marca tem só 2,4:1 sobre branco; este passa de 4,5:1), com token próprio e a mesma cor de antes. */}
-      <span className={light ? "text-white" : "text-marca-azul"}>Viva</span>
-      <span className={light ? "text-green-300" : "text-marca-verde-sobre-claro"}>Nomads</span>
+      <span className={light ? "text-white" : "text-marca-azul"}>Viva</span>{" "}<span className={light ? "text-green-300" : "text-marca-verde-sobre-claro"}>Nomads</span>
     </span>
   );
 }
