@@ -6,6 +6,8 @@
     "candidatura-contrato-assinatura": ["t225-candidatura-etapas", "t57-contrato-assinar"],
     "abrir-chamado": ["t63-chamado-identificacao"],
     "upload-de-foto": ["t54-upload-foto-seguro"],
-    "jornada-piloto": ["t2157-jornada-piloto"]
+    "jornada-piloto": ["t2157-jornada-piloto"],
+    "orcamento-desempenho": ["t9609-orcamento-desempenho"],
+    "anuncio-novo": ["t9611-anuncio-novo-rota"]
   }
 }
