@@ -35,5 +35,8 @@ test("E960 (devolução): a âncora do logo do Navbar tem 44 px de altura mínim
   assert.ok(logo, "o Navbar desenha o <Logo />");
   assert.match(logo![0], /className="[^"]*\bmin-h-11\b[^"]*"/, "min-h-11 = 44 px, na própria âncora");
   const fonteDoLogo = readFileSync("src/components/ui/logo.tsx", "utf8");
-  assert.match(fonteDoLogo, /<Link href=\{href\}[^>]*className=\{cn\("inline-flex items-center gap-2", className\)\}/, "a âncora centra o símbolo e o nome na vertical");
+  // Asserção alterada (LG-1, 18/12): o logótipo é só o nome e a raiz ganhou `align-top` (o nome, mais baixo que o símbolo de
+  // antes, não desce da linha de texto nas telas simples de /auth). A mesma força: a âncora continua inline-flex e centra
+  // o conteúdo na vertical, agora só o nome.
+  assert.match(fonteDoLogo, /<Link href=\{href\}[^>]*className=\{cn\("inline-flex items-center gap-2 align-top", className\)\}/, "a âncora centra o nome na vertical");
 });

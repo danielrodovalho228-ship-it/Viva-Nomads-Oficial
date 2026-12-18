@@ -7,7 +7,8 @@ import { comServicos } from "../fixtures/servicos-publicos";
   1) NA TELA: dois textos vizinhos de elementos diferentes, na mesma linha, sem espaço entre eles (letra encostada em
      letra, ≤ 1,5 px) — o "Vivaem Uberlândia" / "©2026Viva" do E405/E369;
   2) NO LEITOR DE TELA: a árvore de acessibilidade não lê minúscula+Maiúscula nem número+palavra grudados.
-  O wordmark "VivaNomads" (logo oficial, escrito junto de propósito) e marcas de terceiros ficam de fora.
+  As marcas de terceiros ficam de fora. "VivaNomads" também fica, mas o logótipo já não o escreve assim: desde o LG-1 (18/12) é
+  «Viva Nomads», com espaço. A exceção continua só pelos textos que ainda o colam (LG-2, registado no PR do LG-1).
 */
 const ROTAS = ["/", "/buscar", "/imoveis/ube-001", "/como-funciona", "/ajuda", ...comPrecos("/precos"), "/para-proprietarios", ...comServicos("/parceiros")];
 const MARCAS = /^(VivaNomads|QuintoAndar|ZapSign|WhatsApp|LinkedIn|YouTube|TikTok|iPhone|GitHub|OpenStreetMap)/;
