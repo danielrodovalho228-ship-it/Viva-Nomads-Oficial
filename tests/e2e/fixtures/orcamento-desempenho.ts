@@ -114,16 +114,12 @@ export interface DividaJs {
 }
 
 /**
- * A dívida de JS registada. §40: a main sozinha dá 595 KB no /dashboard; os 10 KB acima disso vistos no #4850 (605) são
- * efeito da medição combinada. O excesso é item novo (decisão do Daniel), não é do #4850.
+ * A dívida de JS registada. §40: o /dashboard entrou com teto de 605 KB (a main dava 595 KB; o excesso é item novo, por
+ * decisão do Daniel, não do #4850). Na 1.ª corrida do portão com a t9609 crítica (lab-critico do #4872, job
+ * 155004131528, main d831aa7e4, igual nas duas tentativas) o /dashboard mediu 475 KB, dentro dos 540 do orçamento, e a
+ * catraca obrigou a tirá-lo. A dívida fica vazia: o /dashboard, como as outras rotas, falha à primeira violação.
  */
-export const DIVIDA_JS: Record<string, DividaJs> = {
-  "/dashboard": {
-    teto: 605,
-    dono: "por nomear pelo Gerente (§40)",
-    item: "excesso de JS do Início do painel, item novo por decisão do Daniel (§40)",
-  },
-};
+export const DIVIDA_JS: Record<string, DividaJs> = {};
 
 /**
  * Julga o JS medido: rota sem orçamento é acusada; rota sem dívida estoura acima do orçamento; rota com dívida só

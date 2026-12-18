@@ -41,14 +41,21 @@ test("catraca do JS: rota sem dívida falha à primeira violação; rota sem or�
   assert.equal(catracaJs({ "/": 600 }, ORC, DIV).estouros.length, 1);
 });
 
-test("§40: o /dashboard é a ÚNICA dívida de JS, com teto de 605 KB no máximo, acima do orçamento de 540", () => {
-  assert.deepEqual(Object.keys(DIVIDA_JS), ["/dashboard"]);
-  const d = DIVIDA_JS["/dashboard"];
-  // Catraca: o teto só desce. Subir acima de 605 obriga a mudar esta trava (decisão do coordenador).
-  assert.ok(d.teto <= 605, `teto ${d.teto} acima do decidido no §40`);
-  assert.ok(d.teto > JS_KB_POR_ROTA["/dashboard"], "um teto que já cabe no orçamento não é dívida");
+test("§40: só o /dashboard pode ter dívida de JS, com teto de 605 KB no máximo, acima do orçamento de 540", () => {
+  for (const [rota, d] of Object.entries(DIVIDA_JS)) {
+    assert.equal(rota, "/dashboard", "nenhuma outra rota tem dívida de JS (§40)");
+    // Catraca: o teto só desce. Subir acima de 605 obriga a mudar esta trava (decisão do coordenador).
+    assert.ok(d.teto <= 605, `teto ${d.teto} acima do decidido no §40`);
+    assert.ok(d.teto > JS_KB_POR_ROTA[rota], "um teto que já cabe no orçamento não é dívida");
+    assert.ok(d.dono.trim().length > 0 && d.item.trim().length > 0, "a dívida tem dono e item nomeados");
+  }
   assert.equal(JS_KB_POR_ROTA["/dashboard"], 540, "o orçamento do /dashboard não se mexe por causa da dívida");
-  assert.ok(d.dono.trim().length > 0 && d.item.trim().length > 0, "a dívida tem dono e item nomeados");
+});
+
+test("§40: a dívida do /dashboard já saiu — a main d831aa7e4 mediu 475 KB, dentro dos 540 (lab-critico do #4872)", () => {
+  // A catraca obrigou: job 155004131528, JS {"/":451,"/buscar":598,"/imoveis/[id]":506,"/dashboard":475}, nas duas
+  // tentativas. Voltar a ter dívida é decisão do coordenador e muda esta trava.
+  assert.deepEqual(DIVIDA_JS, {});
 });
 
 test("§40: o spec da t9609 julga o JS pela catraca (estouros e dívida a sair), e a contraprova continua", () => {
