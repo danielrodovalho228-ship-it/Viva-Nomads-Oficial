@@ -2,6 +2,7 @@ import { isExemplo } from "@/lib/demo-listing";
 import { PASSO_CONVERSE_TEXTO } from "@/config/conversa-chat";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { prefetchDoLink } from "@/lib/auth/pedido-novo-no-painel";
 import {
   Wifi,
   Building2,
@@ -87,7 +88,9 @@ export default async function HomePage() {
             <BuscaPrincipal />
           </div>
           {/* Prompt 30, item 6: a porta do pedido de moradia na home. */}
-          <Link href="/pedidos/novo" data-testid="home-publicar-pedido" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-white underline underline-offset-4 hover:text-white/80">
+          {/* Pedido pendurado (Pista 3): sem pré-carregamento. Com sessão, o proxy redireciona /pedidos/novo para o painel
+              (E1391 D4) e o pré-carregamento desse redirecionamento ficava pendurado; o clique real segue para o painel. */}
+          <Link href="/pedidos/novo" prefetch={prefetchDoLink("/pedidos/novo")} data-testid="home-publicar-pedido" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-white underline underline-offset-4 hover:text-white/80">
             Não achou? Publicar pedido de moradia
           </Link>
         </div>

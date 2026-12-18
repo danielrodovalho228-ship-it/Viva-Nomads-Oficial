@@ -8,7 +8,10 @@ const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 
 test("rodapé: link de 44 px no celular, como era no computador", () => {
   const r = ler("components/layout/footer.tsx");
-  assert.match(r, /<Link href=\{href\} className="inline-flex min-h-11 items-center [^"]*md:inline md:min-h-0">/);
+  // ASSERÇÃO ALTERADA (pedido pendurado na página inicial, diagnóstico da Pista 3, 12/12): o link ganhou
+  // prefetch={prefetchDoLink(href)} (o destino que o proxy redireciona com sessão, /pedidos/novo da E1391 D4, não pré-carrega).
+  // Os 44 px no celular seguem cobrados como antes.
+  assert.match(r, /<Link href=\{href\} prefetch=\{prefetchDoLink\(href\)\} className="inline-flex min-h-11 items-center [^"]*md:inline md:min-h-0">/);
   assert.match(r, /<ul className="text-sm md:space-y-3">/);
 });
 
