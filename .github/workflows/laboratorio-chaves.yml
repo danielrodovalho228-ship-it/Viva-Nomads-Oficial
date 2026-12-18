@@ -87,7 +87,7 @@ jobs:
         run: |
           git fetch --depth=1 origin 0c573e66e10b16f8dc99342895fec90032a66016
           git worktree add ../antes 0c573e66e10b16f8dc99342895fec90032a66016
-          ln -s "$PWD/node_modules" ../antes/node_modules
+          (cd ../antes && npm ci --no-audit --no-fund) > tests/laboratorio/saida/npm-antes.log 2>&1 || (tail -30 tests/laboratorio/saida/npm-antes.log; exit 1)
           (cd ../antes && npm run build) > tests/laboratorio/saida/build-antes.log 2>&1 || (tail -50 tests/laboratorio/saida/build-antes.log; exit 1)
 
       - name: Construir o depois (cabeça do #4867)
