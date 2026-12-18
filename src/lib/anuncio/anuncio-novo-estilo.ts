@@ -5,6 +5,13 @@
   fidelidade) e pagina-nova.test.ts.
 */
 export const EA = {
+  /* Fatia 4, o quadro do protótipo de laboratório (/laboratorio/prototipos/anuncio/[largura]) na moldura do mockup:
+     a 390, o .scr do telefone (#f4f7f8) alargado para 390 pelo script da referência; a 1280, o .page de 1120 (branco,
+     raio 18) sobre o fundo do body do mockup do computador. */
+  prototipoFundo390: "min-h-screen bg-[#f4f7f8]",
+  prototipo390: "mx-auto w-[390px] bg-[#f4f7f8]",
+  prototipoFundo1280: "min-h-screen bg-[#e8edef] pt-[26px]",
+  prototipo1280: "mx-auto w-[1120px] overflow-hidden rounded-[18px] bg-white",
   /* .wrap */
   moldura: "mx-auto max-w-[1120px] px-[16px] pb-[30px] pt-[22px] text-[#173a3d] md:px-[26px]",
   /* .ttl */

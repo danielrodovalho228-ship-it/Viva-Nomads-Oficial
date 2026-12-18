@@ -1,0 +1,1821 @@
+{
+  "mockup": "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html",
+  "operacoes": [
+    "alargar o ecrã para 390 px",
+    "juntar os ecrãs da página numa só coluna",
+    "deixar o cabeçalho e a barra de baixo uma vez cada",
+    "tirar as etiquetas e os contornos «melhoria»"
+  ],
+  "alterados": [
+    "«A página, parte 1»: o telefone marcado (data-referencia) e o ecrã alargado de 356 para 390 px",
+    "«A página, parte 2»: 2 elementos levados para o fim do ecrã «A página, parte 1»; a barra de estado e o cabeçalho deste ecrã ficaram de fora",
+    "CSS acrescentado: .phone[data-referencia]{width:412px !important} .tag{display:none !important} .mark{outline:none !important}",
+    "12 etiqueta(s) «melhoria» escondida(s); 6 contorno(s) tirado(s)",
+    "letra: a família trocada pela Inter da casa (condição da captura); nada mais do texto"
+  ],
+  "larguraFixa": [
+    "span. 34 px",
+    "span.fav 34 px"
+  ],
+  "elementosDoConteudo": 340,
+  "recorte": {
+    "x": 41,
+    "y": 136,
+    "width": 390,
+    "height": 5911
+  },
+  "zonasDaMoldura": [
+    {
+      "nome": "barra de estado",
+      "x": 0,
+      "y": 0,
+      "largura": 390,
+      "altura": 33
+    },
+    {
+      "nome": "canto de cima à esquerda",
+      "x": 0,
+      "y": 0,
+      "largura": 42,
+      "altura": 42
+    },
+    {
+      "nome": "canto de cima à direita",
+      "x": 348,
+      "y": 0,
+      "largura": 42,
+      "altura": 42
+    },
+    {
+      "nome": "canto de baixo à esquerda",
+      "x": 0,
+      "y": 5869,
+      "largura": 42,
+      "altura": 42
+    },
+    {
+      "nome": "canto de baixo à direita",
+      "x": 348,
+      "y": 5869,
+      "largura": 42,
+      "altura": 42
+    }
+  ],
+  "blocos": [
+    {
+      "id": "cabecalho",
+      "caixa": {
+        "x": 0,
+        "y": 33,
+        "largura": 390,
+        "altura": 54
+      },
+      "textos": [
+        {
+          "texto": "Viva",
+          "tamanho": 19,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Nomads",
+          "tamanho": 19,
+          "peso": 900,
+          "espacoAntes": -23
+        },
+        {
+          "texto": "Entrar",
+          "tamanho": 13,
+          "peso": 700,
+          "espacoAntes": -27
+        }
+      ]
+    },
+    {
+      "id": "faixa",
+      "caixa": {
+        "x": 14,
+        "y": 99,
+        "largura": 362,
+        "altura": 76
+      },
+      "textos": [
+        {
+          "texto": "Anúncio de exemplo: aqui não dá para pedir, escrever nem agendar. Veja como funciona e escolha um imóvel real.",
+          "tamanho": 12.5,
+          "peso": 600,
+          "espacoAntes": 0
+        }
+      ]
+    },
+    {
+      "id": "galeria",
+      "caixa": {
+        "x": 0,
+        "y": 187,
+        "largura": 390,
+        "altura": 230
+      },
+      "textos": [
+        {
+          "texto": "♡",
+          "tamanho": 16,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "1/8",
+          "tamanho": 11.5,
+          "peso": 700,
+          "espacoAntes": 152
+        }
+      ]
+    },
+    {
+      "id": "cabeca",
+      "caixa": {
+        "x": 0,
+        "y": 417,
+        "largura": 390,
+        "altura": 524
+      },
+      "textos": [
+        {
+          "texto": "Casa 3 quartos para famílias em transição",
+          "tamanho": 20,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "· 2 avaliações · Tibery, Uberlândia",
+          "tamanho": 13.5,
+          "peso": 400,
+          "espacoAntes": 7
+        },
+        {
+          "texto": "★",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": -18
+        },
+        {
+          "texto": "4,5",
+          "tamanho": 13.5,
+          "peso": 700,
+          "espacoAntes": -16
+        },
+        {
+          "texto": "Casa · 3 quartos · 2 banheiros · até 6 pessoas",
+          "tamanho": 13.5,
+          "peso": 400,
+          "espacoAntes": 5
+        },
+        {
+          "texto": "Pronto para Morar",
+          "tamanho": 11.5,
+          "peso": 800,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Nível Essencial",
+          "tamanho": 11.5,
+          "peso": 800,
+          "espacoAntes": -22
+        },
+        {
+          "texto": "Aluguel",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 7
+        },
+        {
+          "texto": "R$ 3.600",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "Condomínio",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 15
+        },
+        {
+          "texto": "R$ 300",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "Contas (valor fixo por mês)",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 15
+        },
+        {
+          "texto": "R$ 200",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "R$ 4.100",
+          "tamanho": 23,
+          "peso": 800,
+          "espacoAntes": 14
+        },
+        {
+          "texto": "/mês, o total",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": -20
+        },
+        {
+          "texto": "Limpeza de preparo (uma vez só, fora do mês)",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 10
+        },
+        {
+          "texto": "R$ 250",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -34
+        },
+        {
+          "texto": "Total da estadia, com as limpezas:",
+          "tamanho": 13.5,
+          "peso": 400,
+          "espacoAntes": 11
+        },
+        {
+          "texto": "R$ 8.450",
+          "tamanho": 13.5,
+          "peso": 700,
+          "espacoAntes": -16
+        },
+        {
+          "texto": "Caução (devolvida na saída)",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 7
+        },
+        {
+          "texto": "R$ 4.100",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "Guardada na Viva durante a estadia. Volta no check-out, no acerto de saída.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Taxa da Viva",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 7
+        },
+        {
+          "texto": "Paga pelo proprietário",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "Todos os custos à vista na hora de contratar. O que não está aqui não pode ser cobrado depois. A divisão é exemplo neste anúncio, os valores reais vêm do cadastro.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Lúcia costuma responder em até 12 horas",
+          "tamanho": 13.5,
+          "peso": 700,
+          "espacoAntes": 10
+        }
+      ]
+    },
+    {
+      "id": "sobre",
+      "caixa": {
+        "x": 14,
+        "y": 953,
+        "largura": 362,
+        "altura": 125
+      },
+      "textos": [
+        {
+          "texto": "Sobre o imóvel",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Casa espaçosa e mobiliada, garagem e quintal. Ideal para famílias em mudança, reforma ou espera pelo imóvel próprio.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 8
+        }
+      ]
+    },
+    {
+      "id": "destaques",
+      "caixa": {
+        "x": 14,
+        "y": 1090,
+        "largura": 362,
+        "altura": 173
+      },
+      "textos": [
+        {
+          "texto": "Destaques",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Quintal amplo",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Vaga de garagem",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Ar-condicionado",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        }
+      ]
+    },
+    {
+      "id": "localizacao",
+      "caixa": {
+        "x": 14,
+        "y": 1275,
+        "largura": 362,
+        "altura": 353
+      },
+      "textos": [
+        {
+          "texto": "Localização",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Tibery, Uberlândia (MG)",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "O círculo é a zona aproximada. O ponto exato nunca aparece.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 142
+        },
+        {
+          "texto": "O endereço exato só aparece depois que o contrato é assinado pelas duas partes. Com uma visita presencial confirmada, o morador dessa visita vê o endereço desde a confirmação até 3 horas depois do horário marcado.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 0
+        }
+      ]
+    },
+    {
+      "id": "perto",
+      "caixa": {
+        "x": 14,
+        "y": 1641,
+        "largura": 362,
+        "altura": 364
+      },
+      "textos": [
+        {
+          "texto": "O que tem por perto",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Os seus motivos, até 3: · Trabalho remoto · Mudança familiar",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 18
+        },
+        {
+          "texto": "Relocação corporativa",
+          "tamanho": 14.5,
+          "peso": 900,
+          "espacoAntes": -82
+        },
+        {
+          "texto": "Os motivos vivem no seu perfil e nos seus pedidos. Tocar num motivo muda o bloco.",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": 18
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -51
+        },
+        {
+          "texto": "Para o seu motivo: relocação corporativa",
+          "tamanho": 14,
+          "peso": 800,
+          "espacoAntes": 53
+        },
+        {
+          "texto": "Estação de metrô a 600 m · Supermercado a 450 m · Ponto de ônibus a 200 m",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 4
+        },
+        {
+          "texto": "Ver perto dos outros motivos",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 11
+        },
+        {
+          "texto": "Trabalho remoto e Mudança familiar, cada um com o seu grupo por cima",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -30
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -34
+        },
+        {
+          "texto": "Ver tudo o que tem por perto",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 37
+        },
+        {
+          "texto": "O resto das categorias, por distância",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -26
+        }
+      ]
+    },
+    {
+      "id": "caminho",
+      "caixa": {
+        "x": 14,
+        "y": 2017,
+        "largura": 362,
+        "altura": 230
+      },
+      "textos": [
+        {
+          "texto": "Ver o caminho para morar",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Envie o pedido. Não custa nada e não é contrato.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "1.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -41
+        },
+        {
+          "texto": "A Lúcia confirma e vocês combinam os detalhes.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 30
+        },
+        {
+          "texto": "2.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -41
+        },
+        {
+          "texto": "Assinem o contrato pela plataforma.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 30
+        },
+        {
+          "texto": "3.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -20
+        },
+        {
+          "texto": "Receba as chaves e confira o imóvel na entrada.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 9
+        },
+        {
+          "texto": "4.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -41
+        }
+      ]
+    },
+    {
+      "id": "disponibilidade",
+      "caixa": {
+        "x": 14,
+        "y": 2259,
+        "largura": 362,
+        "altura": 429
+      },
+      "textos": [
+        {
+          "texto": "Disponibilidade",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Disponível a partir de .",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "11 de dezembro",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -20
+        },
+        {
+          "texto": "Dezembro 2026",
+          "tamanho": 13,
+          "peso": 700,
+          "espacoAntes": 13
+        },
+        {
+          "texto": "S",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 4
+        },
+        {
+          "texto": "T",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "Q",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "Q",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "S",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "S",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "D",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "1",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "2",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "3",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "4",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "5",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "6",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "7",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "8",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "9",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "10",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "11",
+          "tamanho": 10.5,
+          "peso": 700,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "12",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "13",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "14",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "15",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "16",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "17",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "18",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "19",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "20",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "21",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "22",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "23",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "24",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "25",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "26",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "27",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "28",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "29",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "30",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "31",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "Fevereiro 2027",
+          "tamanho": 13,
+          "peso": 700,
+          "espacoAntes": -107
+        },
+        {
+          "texto": "S",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 4
+        },
+        {
+          "texto": "T",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "Q",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "Q",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "S",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "S",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "D",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "1",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "2",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "3",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "4",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "5",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "6",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "7",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "8",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "9",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "10",
+          "tamanho": 10.5,
+          "peso": 700,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "11",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "12",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "13",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "14",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "15",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "16",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "17",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "18",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "19",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "20",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "21",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "22",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "23",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "24",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "25",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "26",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "27",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "28",
+          "tamanho": 10.5,
+          "peso": 400,
+          "espacoAntes": -13
+        },
+        {
+          "texto": "Dentro da trava da Viva, de 30 a 180 dias, e do mínimo deste imóvel, 60 dias. Fora disso, o calendário não deixa escolher e diz o porquê. Este é um anúncio de exemplo. Num anúncio real, você escolhe o período aqui e envia o pedido ao proprietário.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 21
+        },
+        {
+          "texto": "11 de dezembro a 10 de fevereiro: 62 dias.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -150
+        },
+        {
+          "texto": "Ver mais meses",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 144
+        },
+        {
+          "texto": "O calendário abre a época toda. Dois meses ficam à vista.",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -30
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -34
+        }
+      ]
+    },
+    {
+      "id": "incluso",
+      "caixa": {
+        "x": 14,
+        "y": 2700,
+        "largura": 362,
+        "altura": 442
+      },
+      "textos": [
+        {
+          "texto": "O imóvel e o que está incluso",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Tem",
+          "tamanho": 14,
+          "peso": 800,
+          "espacoAntes": 12
+        },
+        {
+          "texto": "Mobiliada e equipada",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 4
+        },
+        {
+          "texto": "Máquina de lavar e secar",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Cozinha equipada",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Ar-condicionado",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Churrasqueira e quintal",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Ver tudo o que tem",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 11
+        },
+        {
+          "texto": "A lista completa abre aqui. Num imóvel completo ela é longa.",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -30
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -34
+        },
+        {
+          "texto": "Não tem",
+          "tamanho": 14,
+          "peso": 800,
+          "espacoAntes": 38
+        },
+        {
+          "texto": "Lava-louças · TV",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 4
+        },
+        {
+          "texto": "Precisa de algo da lista? Pergunte ao proprietário antes de pedir.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 0
+        }
+      ]
+    },
+    {
+      "id": "trabalho",
+      "caixa": {
+        "x": 14,
+        "y": 3153,
+        "largura": 362,
+        "altura": 311
+      },
+      "textos": [
+        {
+          "texto": "Espaço de trabalho",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Internet de 100 Mbps",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 16
+        },
+        {
+          "texto": "Informada pelo proprietário, não medida. Dá para videochamada e trabalho remoto.",
+          "tamanho": 12,
+          "peso": 500,
+          "espacoAntes": -30
+        },
+        {
+          "texto": "Mesa de trabalho dedicada",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 17
+        },
+        {
+          "texto": "Num canto calmo da casa, com tomada ao lado.",
+          "tamanho": 12,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "Cadeira confortável",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 17
+        },
+        {
+          "texto": "Para trabalhar o dia todo.",
+          "tamanho": 12,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "Silêncio para trabalhar",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 17
+        },
+        {
+          "texto": "Rua calma. O ruído entra no nível do imóvel e você confere na entrada.",
+          "tamanho": 12,
+          "peso": 500,
+          "espacoAntes": -30
+        },
+        {
+          "texto": "Mesa, cadeira e silêncio são exemplo neste anúncio.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 9
+        }
+      ]
+    },
+    {
+      "id": "regras",
+      "caixa": {
+        "x": 14,
+        "y": 3476,
+        "largura": 362,
+        "altura": 316
+      },
+      "textos": [
+        {
+          "texto": "Regras da estadia",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Duração",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 15
+        },
+        {
+          "texto": "De 60 a 180 dias",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "Pets",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 15
+        },
+        {
+          "texto": "Aceita",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "Crianças",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 15
+        },
+        {
+          "texto": "Aceita",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "Silêncio",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 15
+        },
+        {
+          "texto": "Das 22h às 7h",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "A entrada faz-se com a Vistoria de entrada e a saída com a Vistoria de saída, cada uma conferida pela outra parte.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 14
+        },
+        {
+          "texto": "Acaba a contradição com o \"Sem regras informadas ainda\" do Bom saber: as regras vivem aqui, uma vez só.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 0
+        }
+      ]
+    },
+    {
+      "id": "bom-saber",
+      "caixa": {
+        "x": 14,
+        "y": 3804,
+        "largura": 362,
+        "altura": 341
+      },
+      "textos": [
+        {
+          "texto": "Bom saber",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Caução e pagamento",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 19
+        },
+        {
+          "texto": "O pagamento é feito dentro da Viva",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -26
+        },
+        {
+          "texto": "Cancelamento",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 30
+        },
+        {
+          "texto": "Nada é cobrado antes da assinatura",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -26
+        },
+        {
+          "texto": "Segurança",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 30
+        },
+        {
+          "texto": "Conversa registrada, pelo chat da Viva",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -26
+        },
+        {
+          "texto": "Manutenção",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 30
+        },
+        {
+          "texto": "Urgente: resposta em até 4 h",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -26
+        },
+        {
+          "texto": "Fechado, cada tema resume-se numa frase. Quem quer o detalhe toca e abre. A última tela mostra um deles aberto.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 19
+        }
+      ]
+    },
+    {
+      "id": "nivel",
+      "caixa": {
+        "x": 14,
+        "y": 4177,
+        "largura": 362,
+        "altura": 278
+      },
+      "textos": [
+        {
+          "texto": "Nível Essencial",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Os 12 itens do padrão mínimo da Viva, confirmados pelo proprietário. Você confere cada um na entrada.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Como funcionam os níveis",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 11
+        },
+        {
+          "texto": "Essencial, Conforto e Premium em três frases",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -26
+        },
+        {
+          "texto": "Os 12 itens do padrão mínimo",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 30
+        },
+        {
+          "texto": "Os nomes de cada item, sem o texto corrido",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -15
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -26
+        },
+        {
+          "texto": "Fechado, o bloco fica curto. A última tela mostra os dois abertos.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 19
+        }
+      ]
+    },
+    {
+      "id": "privacidade",
+      "caixa": {
+        "x": 14,
+        "y": 4467,
+        "largura": 362,
+        "altura": 186
+      },
+      "textos": [
+        {
+          "texto": "Privacidade",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Sem câmeras no interior (declarado pelo anunciante)",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Câmeras externas: portaria do condomínio",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Acesso: chave",
+          "tamanho": 14,
+          "peso": 600,
+          "espacoAntes": 0
+        }
+      ]
+    },
+    {
+      "id": "avaliacoes",
+      "caixa": {
+        "x": 14,
+        "y": 4665,
+        "largura": 362,
+        "altura": 452
+      },
+      "textos": [
+        {
+          "texto": "Avaliações 4,5 · 2",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "★★★★★",
+          "tamanho": 13,
+          "peso": 800,
+          "espacoAntes": -18
+        },
+        {
+          "texto": "· mar. 2026 · Estadia de 5 meses",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 20
+        },
+        {
+          "texto": "Renata G.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -20
+        },
+        {
+          "texto": "Mudamos de cidade com dois filhos e a casa já estava pronta para o primeiro dia. Quintal ótimo para as crianças.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 7
+        },
+        {
+          "texto": "Que bom que a mudança foi tranquila, Renata. Abraço para a família!",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 6
+        },
+        {
+          "texto": "Resposta do proprietário:",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -63
+        },
+        {
+          "texto": "· out. 2025 · Estadia de 6 meses",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 67
+        },
+        {
+          "texto": "Jorge A.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -20
+        },
+        {
+          "texto": "Casa espaçosa e bem equipada. A garagem é um pouco apertada para carro grande, de resto tudo certo.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 7
+        },
+        {
+          "texto": "Ver todas as avaliações",
+          "tamanho": 14.5,
+          "peso": 700,
+          "espacoAntes": 22
+        },
+        {
+          "texto": "As duas mais recentes ficam à vista. As outras abrem aqui.",
+          "tamanho": 12.5,
+          "peso": 500,
+          "espacoAntes": -30
+        },
+        {
+          "texto": "⌄",
+          "tamanho": 17,
+          "peso": 800,
+          "espacoAntes": -34
+        },
+        {
+          "texto": "Avaliações de estadias verificadas.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 26
+        }
+      ]
+    },
+    {
+      "id": "proprietario",
+      "caixa": {
+        "x": 14,
+        "y": 5129,
+        "largura": 362,
+        "altura": 400
+      },
+      "textos": [
+        {
+          "texto": "Sobre o proprietário",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "(exemplo) · Uberlândia (MG)",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Lúcia B.",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -20
+        },
+        {
+          "texto": "· 5 imóveis na Viva · 21 estadias concluídas",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 7
+        },
+        {
+          "texto": "★",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": -40
+        },
+        {
+          "texto": "4,7 · 12 avaliações",
+          "tamanho": 14,
+          "peso": 700,
+          "espacoAntes": -17
+        },
+        {
+          "texto": "E-mail confirmado · Telefone verificado · Conferida pela equipe da Viva",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 30
+        },
+        {
+          "texto": "Tempo na Viva: 2 anos e 1 mês. Fala Português.",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 6
+        },
+        {
+          "texto": "\"Tenho casas e imóveis maiores para famílias em mudança de cidade. Gosto de deixar tudo pronto para o primeiro dia, com a cozinha equipada.\"",
+          "tamanho": 14,
+          "peso": 400,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Ver perfil completo ›",
+          "tamanho": 13.5,
+          "peso": 800,
+          "espacoAntes": 9
+        },
+        {
+          "texto": "Fazer uma pergunta",
+          "tamanho": 14.5,
+          "peso": 800,
+          "espacoAntes": 8
+        },
+        {
+          "texto": "Só com sessão iniciada e identidade confirmada pela CAF, dos dois lados.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 2
+        }
+      ]
+    },
+    {
+      "id": "outros",
+      "caixa": {
+        "x": 14,
+        "y": 5541,
+        "largura": 362,
+        "altura": 266
+      },
+      "textos": [
+        {
+          "texto": "Outros imóveis em Uberlândia",
+          "tamanho": 16.5,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Santa Mônica /mês",
+          "tamanho": 12.5,
+          "peso": 400,
+          "espacoAntes": 83
+        },
+        {
+          "texto": "Apartamento 2 quartos",
+          "tamanho": 13,
+          "peso": 700,
+          "espacoAntes": -80
+        },
+        {
+          "texto": "R$ 2.900",
+          "tamanho": 13,
+          "peso": 700,
+          "espacoAntes": 20
+        },
+        {
+          "texto": "Tibery /mês",
+          "tamanho": 12.5,
+          "peso": 400,
+          "espacoAntes": -79
+        },
+        {
+          "texto": "Casa 2 quartos",
+          "tamanho": 13,
+          "peso": 700,
+          "espacoAntes": -61
+        },
+        {
+          "texto": "R$ 3.400",
+          "tamanho": 13,
+          "peso": 700,
+          "espacoAntes": 20
+        },
+        {
+          "texto": "Cartões de exemplo. Se este imóvel não serve, a busca continua aqui.",
+          "tamanho": 13,
+          "peso": 400,
+          "espacoAntes": 29
+        }
+      ]
+    },
+    {
+      "id": "barra",
+      "caixa": {
+        "x": 0,
+        "y": 5835,
+        "largura": 390,
+        "altura": 77
+      },
+      "textos": [
+        {
+          "texto": "R$ 4.100/mês",
+          "tamanho": 16,
+          "peso": 800,
+          "espacoAntes": 0
+        },
+        {
+          "texto": "Enviar o pedido não custa nada e não é contrato",
+          "tamanho": 11,
+          "peso": 600,
+          "espacoAntes": -26
+        },
+        {
+          "texto": "Pedir para morar",
+          "tamanho": 14.5,
+          "peso": 800,
+          "espacoAntes": -44
+        }
+      ]
+    }
+  ],
+  "zonasDasNotas": [
+    {
+      "bloco": "regras",
+      "tipo": "nota",
+      "trecho": "Acaba a contradição",
+      "x": 30,
+      "y": 3719,
+      "largura": 330,
+      "altura": 57
+    },
+    {
+      "bloco": "bom-saber",
+      "tipo": "nota",
+      "trecho": "Fechado, cada tema resume-se",
+      "x": 30,
+      "y": 4072,
+      "largura": 330,
+      "altura": 57
+    },
+    {
+      "bloco": "nivel",
+      "tipo": "nota",
+      "trecho": "Fechado, o bloco fica curto",
+      "x": 30,
+      "y": 4398,
+      "largura": 330,
+      "altura": 41
+    },
+    {
+      "bloco": "incluso",
+      "tipo": "nota",
+      "trecho": "A lista completa abre aqui",
+      "x": 30,
+      "y": 2988,
+      "largura": 311,
+      "altura": 30
+    },
+    {
+      "bloco": "trabalho",
+      "tipo": "nota",
+      "trecho": "Mesa, cadeira e silêncio são exemplo",
+      "x": 30,
+      "y": 3423,
+      "largura": 330,
+      "altura": 25
+    },
+    {
+      "bloco": "cabeca",
+      "tipo": "nota",
+      "trecho": "A divisão é exemplo neste anúncio",
+      "x": 14,
+      "y": 858,
+      "largura": 362,
+      "altura": 54
+    },
+    {
+      "bloco": "outros",
+      "tipo": "nota",
+      "trecho": "Cartões de exemplo",
+      "x": 30,
+      "y": 5750,
+      "largura": 330,
+      "altura": 41
+    }
+  ]
+}
