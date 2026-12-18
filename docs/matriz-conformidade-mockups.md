@@ -2908,3 +2908,10 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Notas: não há metade vermelha (verde por desenho); os achados 14 e 7 e o nome do cartão estão provados por leitura e pela CI.
 - NÃO PROVADO: o t2563 local; mutantes dos achados 14 e 7; as capturas da CI.
 - Comentário 7849468703, para a Code 7.
+
+## #4824 — conferência pós-fusão na `main` 71168ef59 (verificador de português: «Confirmámos», «à espera», «O seu perfil»)
+
+- O #4824 já estava fundido quando chegou a ordem de mordida: 18/12, 03:22 UTC, cabeça `0c4d94509`, merge `217fa0613`, depois do PRONTO da Pista 3 (7828840111). Não houve veredito de porta.
+- Na `main` `71168ef59`: `formas-proibidas` e `contrato-assinado-intacto` dão 6/6.
+- Mutantes M1 («à espera» num texto do site), M2 (o termo sai do verificador) e M3 (sem a flag `i`): todos morrem.
+- Comentário de registo: ver o #4824.
