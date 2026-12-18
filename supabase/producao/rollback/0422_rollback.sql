@@ -24,6 +24,7 @@ drop function if exists public.vistoria_guiada_a_agir(public.vistoria_guiada_vis
 drop function if exists public.vistoria_guiada_papel(public.vistoria_guiada_vistorias);
 drop table if exists public.vistoria_guiada_aceites;
 drop table if exists public.vistoria_guiada_registros;
+drop table if exists public.vistoria_guiada_conferencias_comodos;
 drop table if exists public.vistoria_guiada_conferencias;
 drop table if exists public.vistoria_guiada_sugestoes;
 drop table if exists public.vistoria_guiada_midias;
@@ -41,6 +42,7 @@ drop function if exists public.vistoria_guiada_idem_gravar(uuid, integer, jsonb)
 drop function if exists public.vistoria_guiada_idem_reservar(uuid, text, text);
 drop function if exists public.vistoria_guiada_criar(uuid, text, jsonb, integer);
 drop function if exists public.vistoria_guiada_aceitar(uuid, integer);
+drop function if exists public.vistoria_guiada_responder_comodo(uuid, text, text, text, timestamptz);
 drop function if exists public.vistoria_guiada_enviar_conferencia(uuid);
 drop function if exists public.vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz);
 drop function if exists public.vistoria_guiada_nao_vistoriado(uuid, text, text);

@@ -4388,6 +4388,13 @@
       ],
       "specs": []
     },
+    "/api/vistoria-guiada/vistorias/[vistoriaId]/comodos/[comodoId]/resposta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-captura": {
       "personas": [
         "inquilino",

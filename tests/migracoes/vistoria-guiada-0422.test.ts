@@ -33,6 +33,8 @@ const TABELAS = [
   "vistoria_guiada_midias",
   "vistoria_guiada_sugestoes",
   "vistoria_guiada_conferencias",
+  // ASSERÇÃO ALTERADA (f2-servidor.6, §63): mais uma tabela, a resposta da conferência ao cômodo marcado.
+  "vistoria_guiada_conferencias_comodos",
   "vistoria_guiada_divergencias",
   "vistoria_guiada_registros",
   "vistoria_guiada_aceites",
@@ -110,6 +112,8 @@ test("as funções: das pessoas leem auth.uid() e conferem a matriz; criar e lim
     "vistoria_guiada_marca(uuid, text, text, text, text, timestamptz)",
     // ASSERÇÃO ALTERADA (f2-servidor.5, §61): mais uma função das pessoas, a marca do cômodo não vistoriado.
     "vistoria_guiada_nao_vistoriado(uuid, text, text)",
+    // ASSERÇÃO ALTERADA (f2-servidor.6, §63): e a resposta da conferência ao cômodo marcado.
+    "vistoria_guiada_responder_comodo(uuid, text, text, text, timestamptz)",
     "vistoria_guiada_sugestao(uuid, uuid, text, text, timestamptz)",
     "vistoria_guiada_enviar_captura(uuid)",
     "vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz)",
@@ -236,4 +240,66 @@ test(".5 o cômodo não vistoriado: a marca, a porta, a regra do envio, a marca 
   assert.match(sql, /'estado', coalesce\(d\.estado_final, case when c\.nao_vistoriado_motivo is not null then 'Não verificado' end, m\.estado\)/);
   // A leitura dá a marca do cômodo.
   assert.match(sql, /'naoVistoriado', case when c\.nao_vistoriado_motivo is null then null else jsonb_build_object\('motivo', c\.nao_vistoriado_motivo\) end/);
+});
+
+// ── f2-servidor.6 (§63): a resposta da conferência por cômodo marcado ──
+
+const corpoDe = (sql: string, nome: string) => {
+  const i = sql.indexOf(`create or replace function public.${nome}(`);
+  assert.ok(i >= 0, nome);
+  return sql.slice(i, sql.indexOf("$f$;", sql.indexOf("$f$", i) + 3));
+};
+
+test(".6 a resposta guarda-se ligada ao cômodo, nunca como item; contestado exige motivo e a hora do servidor", () => {
+  const sql = semComentarios(ler(MIG));
+  const t = /create table if not exists public\.vistoria_guiada_conferencias_comodos \(([\s\S]*?)\n\);/.exec(sql);
+  assert.ok(t, "tabela da resposta por cômodo");
+  assert.match(t[1], /comodo_id text not null/);
+  assert.doesNotMatch(t[1], /item_id/);
+  assert.match(t[1], /estado text not null check \(estado in \('aceito', 'contestado'\)\)/);
+  assert.match(t[1], /motivo text check \(motivo is null or char_length\(motivo\) between 1 and 280\)/);
+  assert.match(t[1], /check \(\(estado = 'contestado'\) = \(motivo is not null\)\)/);
+  assert.match(t[1], /check \(\(estado = 'contestado'\) = \(contestado_em is not null\)\)/);
+  assert.match(t[1], /foreign key \(vistoria_id, comodo_id\) references public\.vistoria_guiada_comodos\(vistoria_id, id\) on delete cascade/);
+  assert.match(sql, /alter table public\.vistoria_guiada_conferencias_comodos enable row level security;/);
+  // A divergência do cômodo: item ou cômodo, nunca os dois.
+  assert.match(sql, /constraint vistoria_guiada_divergencias_alvo_chk check \(\(item_id is null\) <> \(comodo_id is null\)\)/);
+  assert.match(sql, /unique \(vistoria_id, comodo_id\)/);
+});
+
+test(".6 responder ao cômodo: só a conferência na conferência, só um cômodo marcado; item a item num cômodo marcado é recusado", () => {
+  const sql = semComentarios(ler(MIG));
+  const f = corpoDe(sql, "vistoria_guiada_responder_comodo");
+  assert.match(f, /vistoria_guiada_exigir\(p_vistoria, 'respostaDoComodo', true\)/);
+  assert.match(f, /and nao_vistoriado_motivo is not null/);
+  assert.match(f, /p_estado = 'contestado' and v_motivo is null/);
+  const c = corpoDe(sql, "vistoria_guiada_conferir");
+  assert.match(c, /k\.nao_vistoriado_motivo is not null\) then\s+perform public\.vistoria_guiada_erro\('fase_nao_permite'\);/);
+});
+
+test(".6 envios: a captura não abre conferência de item num cômodo marcado; a conferência exige a resposta de cada cômodo marcado e abre a divergência pendente", () => {
+  const sql = semComentarios(ler(MIG));
+  const cap = corpoDe(sql, "vistoria_guiada_enviar_captura");
+  assert.match(cap, /insert into public\.vistoria_guiada_conferencias \(vistoria_id, item_id\)\s+select v\.id, i\.id from public\.vistoria_guiada_itens i\s+join public\.vistoria_guiada_comodos k on k\.vistoria_id = i\.vistoria_id and k\.id = i\.comodo_id\s+where i\.vistoria_id = v\.id and k\.nao_vistoriado_motivo is null/);
+  const conf = corpoDe(sql, "vistoria_guiada_enviar_conferencia");
+  assert.match(conf, /coalesce\(f\.estado, 'aberto'\) = 'aberto' and k\.nao_vistoriado_motivo is null/);
+  assert.match(conf, /jsonb_build_object\('tipo', 'comodo', 'comodoId', k\.id\)/);
+  assert.match(conf, /insert into public\.vistoria_guiada_divergencias \(vistoria_id, comodo_id, tipo\)\s+select v\.id, r\.comodo_id, 'pendente' from public\.vistoria_guiada_conferencias_comodos r/);
+});
+
+test(".6 a leitura dá conferenciaDosComodos e o comodoId da divergência; o retrato leva a resposta do cômodo", () => {
+  const sql = semComentarios(ler(MIG));
+  assert.match(sql, /'conferenciaDosComodos', coalesce\(\(select jsonb_object_agg\(r\.comodo_id, jsonb_build_object\('estado', r\.estado, 'motivo', r\.motivo, 'contestadoEm', r\.contestado_em\)\)/);
+  assert.match(sql, /'divergencias', coalesce\(\(select jsonb_agg\(jsonb_build_object\('id', d\.id, 'itemId', d\.item_id, 'comodoId', d\.comodo_id,/);
+  assert.match(sql, /'conferencia', \(select r\.estado from public\.vistoria_guiada_conferencias_comodos r where r\.vistoria_id = p_vistoria and r\.comodo_id = k\.id\)/);
+  const rb = semComentarios(ler(ROLLBACK));
+  assert.match(rb, /drop function if exists public\.vistoria_guiada_responder_comodo\(uuid, text, text, text, timestamptz\);/);
+});
+
+test(".6 retenção: a resposta por cômodo (com o motivo) tem o prazo da disputa", async () => {
+  const { INVENTARIO } = await import("../../src/config/retencao.ts");
+  const midias = INVENTARIO.find((x) => x.id === "vistoria_guiada_midias");
+  const x = INVENTARIO.find((y) => y.id === "vistoria_guiada_conferencias_comodos");
+  assert.ok(midias && x);
+  for (const k of ["prazoDias", "gatilho", "modo", "base", "fase"] as const) assert.equal(x[k], midias[k], k);
 });

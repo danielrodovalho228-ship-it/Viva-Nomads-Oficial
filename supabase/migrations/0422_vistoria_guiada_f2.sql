@@ -86,7 +86,9 @@ create index if not exists vistoria_guiada_localizacoes_ultima on public.vistori
 create table if not exists public.vistoria_guiada_divergencias (
   id uuid primary key default gen_random_uuid(),
   vistoria_id uuid not null,
-  item_id text not null,
+  -- f2-servidor.6 (§63): a divergência é de um item OU de um cômodo marcado não vistoriado, nunca dos dois.
+  item_id text,
+  comodo_id text,
   etapa text not null default 'contestacao' check (etapa in ('contestacao', 'analise', 'avaliador', 'resolvida')),
   tipo text not null default 'comparacao' check (tipo in ('comparacao', 'pendente')),
   pedido text check (pedido is null or char_length(pedido) between 1 and 280),
@@ -96,7 +98,10 @@ create table if not exists public.vistoria_guiada_divergencias (
   resolvida_em timestamptz,
   criada_em timestamptz not null default now(),
   unique (vistoria_id, item_id),
-  foreign key (vistoria_id, item_id) references public.vistoria_guiada_itens(vistoria_id, id) on delete cascade
+  unique (vistoria_id, comodo_id),
+  constraint vistoria_guiada_divergencias_alvo_chk check ((item_id is null) <> (comodo_id is null)),
+  foreign key (vistoria_id, item_id) references public.vistoria_guiada_itens(vistoria_id, id) on delete cascade,
+  foreign key (vistoria_id, comodo_id) references public.vistoria_guiada_comodos(vistoria_id, id) on delete cascade
 );
 
 create table if not exists public.vistoria_guiada_midias (
@@ -165,6 +170,23 @@ create table if not exists public.vistoria_guiada_conferencias (
   foreign key (vistoria_id, item_id) references public.vistoria_guiada_itens(vistoria_id, id) on delete cascade
 );
 
+-- f2-servidor.6 (§63): a resposta da conferência a um cômodo marcado não vistoriado. Ligada ao cômodo, nunca a um
+-- item: os itens desse cômodo ficam fora da conferência item a item.
+create table if not exists public.vistoria_guiada_conferencias_comodos (
+  vistoria_id uuid not null,
+  comodo_id text not null,
+  estado text not null check (estado in ('aceito', 'contestado')),
+  motivo text check (motivo is null or char_length(motivo) between 1 and 280),
+  por uuid not null references auth.users(id) on delete restrict,
+  tocado_em timestamptz not null,
+  contestado_em timestamptz,
+  atualizado_em timestamptz not null default now(),
+  primary key (vistoria_id, comodo_id),
+  constraint vistoria_guiada_conferencias_comodos_motivo_chk check ((estado = 'contestado') = (motivo is not null)),
+  constraint vistoria_guiada_conferencias_comodos_contestado_chk check ((estado = 'contestado') = (contestado_em is not null)),
+  foreign key (vistoria_id, comodo_id) references public.vistoria_guiada_comodos(vistoria_id, id) on delete cascade
+);
+
 create table if not exists public.vistoria_guiada_registros (
   vistoria_id uuid not null references public.vistoria_guiada_vistorias(id) on delete restrict,
   versao integer not null check (versao >= 1),
@@ -209,6 +231,7 @@ alter table public.vistoria_guiada_localizacoes enable row level security;
 alter table public.vistoria_guiada_midias enable row level security;
 alter table public.vistoria_guiada_sugestoes enable row level security;
 alter table public.vistoria_guiada_conferencias enable row level security;
+alter table public.vistoria_guiada_conferencias_comodos enable row level security;
 alter table public.vistoria_guiada_divergencias enable row level security;
 alter table public.vistoria_guiada_registros enable row level security;
 alter table public.vistoria_guiada_aceites enable row level security;
@@ -222,6 +245,7 @@ revoke all on public.vistoria_guiada_localizacoes from public, anon, authenticat
 revoke all on public.vistoria_guiada_midias from public, anon, authenticated;
 revoke all on public.vistoria_guiada_sugestoes from public, anon, authenticated;
 revoke all on public.vistoria_guiada_conferencias from public, anon, authenticated;
+revoke all on public.vistoria_guiada_conferencias_comodos from public, anon, authenticated;
 revoke all on public.vistoria_guiada_divergencias from public, anon, authenticated;
 revoke all on public.vistoria_guiada_registros from public, anon, authenticated;
 revoke all on public.vistoria_guiada_aceites from public, anon, authenticated;
@@ -273,6 +297,7 @@ language sql immutable set search_path = public as $f$
     when 'enviarCaptura' then case p_fase when 'captura' then '{captura}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'naoVistoriado' then case p_fase when 'captura' then '{captura}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'conferenciaDoItem' then case p_fase when 'captura' then '{}' when 'conferencia' then '{conferencia}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
+    when 'respostaDoComodo' then case p_fase when 'captura' then '{}' when 'conferencia' then '{conferencia}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'enviarConferencia' then case p_fase when 'captura' then '{}' when 'conferencia' then '{conferencia}' when 'divergencia' then '{}' when 'registro' then '{}' when 'cancelada' then '{}' end
     when 'aceiteDoRegistro' then case p_fase when 'captura' then '{}' when 'conferencia' then '{}' when 'divergencia' then '{}' when 'registro' then '{captura,conferencia}' when 'cancelada' then '{}' end
   end)::text[];
@@ -366,7 +391,8 @@ begin
       'midias', coalesce((select jsonb_agg(x.id order by x.tirada_em) from public.vistoria_guiada_midias x
                            where x.vistoria_id = p_vistoria and x.item_id = i.id and x.confirmada_em is not null and x.substituida_em is null), '[]'::jsonb)
     ) order by c.ordem, i.ordem), '[]'::jsonb),
-    'naoVistoriados', coalesce((select jsonb_agg(jsonb_build_object('comodoId', k.id, 'comodo', k.nome, 'motivo', k.nao_vistoriado_motivo) order by k.ordem)
+    'naoVistoriados', coalesce((select jsonb_agg(jsonb_build_object('comodoId', k.id, 'comodo', k.nome, 'motivo', k.nao_vistoriado_motivo,
+                                  'conferencia', (select r.estado from public.vistoria_guiada_conferencias_comodos r where r.vistoria_id = p_vistoria and r.comodo_id = k.id)) order by k.ordem)
                                   from public.vistoria_guiada_comodos k where k.vistoria_id = p_vistoria and k.nao_vistoriado_motivo is not null), '[]'::jsonb),
     'contagens', jsonb_build_object(
       'comodos', (select count(*) from public.vistoria_guiada_comodos where vistoria_id = p_vistoria),
@@ -483,7 +509,9 @@ begin
         from public.vistoria_guiada_sugestoes s where s.vistoria_id = v.id and s.status <> 'descartado'), '[]'::jsonb),
     'conferencia', coalesce((select jsonb_object_agg(f.item_id, jsonb_build_object('estado', f.estado, 'nota', f.nota, 'fotoMidiaId', f.foto_midia_id, 'contestadoEm', f.contestado_em))
         from public.vistoria_guiada_conferencias f where f.vistoria_id = v.id), '{}'::jsonb),
-    'divergencias', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'itemId', d.item_id, 'etapa', d.etapa, 'tipo', d.tipo,
+    'conferenciaDosComodos', coalesce((select jsonb_object_agg(r.comodo_id, jsonb_build_object('estado', r.estado, 'motivo', r.motivo, 'contestadoEm', r.contestado_em))
+        from public.vistoria_guiada_conferencias_comodos r where r.vistoria_id = v.id), '{}'::jsonb),
+    'divergencias', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'itemId', d.item_id, 'comodoId', d.comodo_id, 'etapa', d.etapa, 'tipo', d.tipo,
         'pedido', d.pedido, 'paraMim', d.pedido_para = auth.uid() and d.pedido is not null and d.etapa <> 'resolvida',
         'estadoFinal', d.estado_final) order by d.criada_em)
         from public.vistoria_guiada_divergencias d where d.vistoria_id = v.id), '[]'::jsonb),
@@ -761,8 +789,11 @@ begin
   ) q;
   if jsonb_array_length(v_faltam) > 0 then perform public.vistoria_guiada_erro('incompleta', v_faltam); end if;
   update public.vistoria_guiada_vistorias set fase = 'conferencia', enviada_em = now() where id = v.id;
+  -- f2-servidor.6: os itens de um cômodo marcado não vistoriado ficam fora da conferência item a item.
   insert into public.vistoria_guiada_conferencias (vistoria_id, item_id)
-    select v.id, i.id from public.vistoria_guiada_itens i where i.vistoria_id = v.id
+    select v.id, i.id from public.vistoria_guiada_itens i
+      join public.vistoria_guiada_comodos k on k.vistoria_id = i.vistoria_id and k.id = i.comodo_id
+     where i.vistoria_id = v.id and k.nao_vistoriado_motivo is null
   on conflict do nothing;
   v_versao := public.vistoria_guiada_tocar(v.id);
   return jsonb_build_object('fase', 'conferencia', 'enviadaEm', (select enviada_em from public.vistoria_guiada_vistorias where id = v.id),
@@ -810,6 +841,11 @@ begin
   if not exists (select 1 from public.vistoria_guiada_itens where vistoria_id = v.id and id = p_item) then
     perform public.vistoria_guiada_erro('nao_encontrada');
   end if;
+  -- f2-servidor.6 (§63): o item de um cômodo marcado não vistoriado não se confere item a item; responde-se ao cômodo.
+  if exists (select 1 from public.vistoria_guiada_itens i join public.vistoria_guiada_comodos k on k.vistoria_id = i.vistoria_id and k.id = i.comodo_id
+              where i.vistoria_id = v.id and i.id = p_item and k.nao_vistoriado_motivo is not null) then
+    perform public.vistoria_guiada_erro('fase_nao_permite');
+  end if;
   if p_estado not in ('aberto', 'aceito', 'contestado') or (p_estado = 'contestado' and (p_nota is null or char_length(p_nota) = 0)) then
     perform public.vistoria_guiada_erro('pedido_invalido');
   end if;
@@ -836,6 +872,38 @@ exception
 end;
 $f$;
 
+-- f2-servidor.6 (§63): a resposta da conferência a um cômodo marcado. aceito: os itens ficam «Não verificado»;
+-- contestado: motivo obrigatório (já filtrado pela rota) e a hora do servidor, que fica enquanto contestado.
+create or replace function public.vistoria_guiada_responder_comodo(p_vistoria uuid, p_comodo text, p_estado text, p_motivo text, p_tocado timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $f$
+declare
+  v public.vistoria_guiada_vistorias;
+  v_motivo text := case when p_estado = 'contestado' then nullif(btrim(p_motivo), '') end;
+  v_versao integer;
+begin
+  v := public.vistoria_guiada_exigir(p_vistoria, 'respostaDoComodo', true);
+  if not exists (select 1 from public.vistoria_guiada_comodos where vistoria_id = v.id and id = p_comodo
+                   and nao_vistoriado_motivo is not null) then
+    perform public.vistoria_guiada_erro('nao_encontrada');
+  end if;
+  if p_estado is null or p_estado not in ('aceito', 'contestado') or p_tocado is null
+     or (p_estado = 'contestado' and v_motivo is null) or char_length(v_motivo) > 280 then
+    perform public.vistoria_guiada_erro('pedido_invalido');
+  end if;
+  insert into public.vistoria_guiada_conferencias_comodos (vistoria_id, comodo_id, estado, motivo, por, tocado_em, contestado_em, atualizado_em)
+    values (v.id, p_comodo, p_estado, v_motivo, auth.uid(), p_tocado, case when p_estado = 'contestado' then now() end, now())
+  on conflict (vistoria_id, comodo_id) do update set estado = excluded.estado, motivo = excluded.motivo, por = excluded.por,
+    tocado_em = excluded.tocado_em,
+    contestado_em = case when excluded.estado <> 'contestado' then null
+                         when vistoria_guiada_conferencias_comodos.estado = 'contestado' then vistoria_guiada_conferencias_comodos.contestado_em
+                         else now() end,
+    atualizado_em = now();
+  v_versao := public.vistoria_guiada_tocar(v.id);
+  return (select jsonb_build_object('comodoId', r.comodo_id, 'estado', r.estado, 'motivo', r.motivo, 'contestadoEm', r.contestado_em, 'versaoDoEstado', v_versao)
+            from public.vistoria_guiada_conferencias_comodos r where r.vistoria_id = v.id and r.comodo_id = p_comodo);
+end;
+$f$;
+
 create or replace function public.vistoria_guiada_enviar_conferencia(p_vistoria uuid) returns jsonb
 language plpgsql security definer set search_path = public as $f$
 declare
@@ -846,14 +914,28 @@ declare
   v_versao integer;
 begin
   v := public.vistoria_guiada_exigir(p_vistoria, 'enviarConferencia', true);
-  select coalesce(jsonb_agg(jsonb_build_object('tipo', 'conferencia', 'itemId', i.id)), '[]'::jsonb) into v_faltam
-    from public.vistoria_guiada_itens i
-    left join public.vistoria_guiada_conferencias f on f.vistoria_id = i.vistoria_id and f.item_id = i.id
-   where i.vistoria_id = v.id and coalesce(f.estado, 'aberto') = 'aberto';
+  -- f2-servidor.6 (§63): os itens dos cômodos marcados não contam; cada cômodo marcado precisa da sua resposta.
+  select coalesce(jsonb_agg(q.f), '[]'::jsonb) into v_faltam from (
+    select jsonb_build_object('tipo', 'conferencia', 'itemId', i.id) as f
+      from public.vistoria_guiada_itens i
+      join public.vistoria_guiada_comodos k on k.vistoria_id = i.vistoria_id and k.id = i.comodo_id
+      left join public.vistoria_guiada_conferencias f on f.vistoria_id = i.vistoria_id and f.item_id = i.id
+     where i.vistoria_id = v.id and coalesce(f.estado, 'aberto') = 'aberto' and k.nao_vistoriado_motivo is null
+    union all
+    select jsonb_build_object('tipo', 'comodo', 'comodoId', k.id)
+      from public.vistoria_guiada_comodos k
+     where k.vistoria_id = v.id and k.nao_vistoriado_motivo is not null
+       and not exists (select 1 from public.vistoria_guiada_conferencias_comodos r where r.vistoria_id = v.id and r.comodo_id = k.id)
+  ) q;
   if jsonb_array_length(v_faltam) > 0 then perform public.vistoria_guiada_erro('incompleta', v_faltam); end if;
-  if exists (select 1 from public.vistoria_guiada_conferencias where vistoria_id = v.id and estado = 'contestado') then
+  if exists (select 1 from public.vistoria_guiada_conferencias where vistoria_id = v.id and estado = 'contestado')
+     or exists (select 1 from public.vistoria_guiada_conferencias_comodos where vistoria_id = v.id and estado = 'contestado') then
     insert into public.vistoria_guiada_divergencias (vistoria_id, item_id)
       select v.id, f.item_id from public.vistoria_guiada_conferencias f where f.vistoria_id = v.id and f.estado = 'contestado'
+    on conflict do nothing;
+    -- Cada cômodo contestado abre uma divergência DESSE cômodo, do tipo pendente.
+    insert into public.vistoria_guiada_divergencias (vistoria_id, comodo_id, tipo)
+      select v.id, r.comodo_id, 'pendente' from public.vistoria_guiada_conferencias_comodos r where r.vistoria_id = v.id and r.estado = 'contestado'
     on conflict do nothing;
     v_fase := 'divergencia';
   else
@@ -1027,6 +1109,8 @@ revoke all on function public.vistoria_guiada_conferir(uuid, text, text, text, u
 grant execute on function public.vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz) to authenticated;
 revoke all on function public.vistoria_guiada_enviar_conferencia(uuid) from public, anon;
 grant execute on function public.vistoria_guiada_enviar_conferencia(uuid) to authenticated;
+revoke all on function public.vistoria_guiada_responder_comodo(uuid, text, text, text, timestamptz) from public, anon;
+grant execute on function public.vistoria_guiada_responder_comodo(uuid, text, text, text, timestamptz) to authenticated;
 revoke all on function public.vistoria_guiada_aceitar(uuid, integer) from public, anon;
 grant execute on function public.vistoria_guiada_aceitar(uuid, integer) to authenticated;
 

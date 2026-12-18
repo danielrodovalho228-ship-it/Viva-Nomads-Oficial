@@ -41,6 +41,11 @@ import {
   REGRA_DO_NAO_VISTORIADO,
   type ComodoNaResposta,
   type PedidoDeNaoVistoriado,
+  REGRA_DA_RESPOSTA_DO_COMODO,
+  type ConferenciaDoComodoNaResposta,
+  type DivergenciaNaResposta,
+  type FaltaParaEnviar,
+  type PedidoDeRespostaDoComodo,
 } from "./contrato-f2.ts";
 import { nomeCompleto } from "../perfil/perfil-publico.ts";
 
@@ -185,7 +190,8 @@ test("regra 1: um link, um arquivo; caminho escolhido pelo servidor; sem substit
   // ASSERÇÃO ALTERADA (f2-servidor.3, 18/12): a versão sobe com o campo midiaId das sugestões; as cinco regras ficam.
   // ASSERÇÃO ALTERADA (f2-servidor.4, §52 do coordenador): sobe com os campos pessoas e contestadoEm.
   // ASSERÇÃO ALTERADA (f2-servidor.5, §61 do coordenador): sobe com a marca do cômodo não vistoriado.
-  assert.equal(CONTRATO_F2.versao, "f2-servidor.5");
+  // ASSERÇÃO ALTERADA (f2-servidor.6, §63 do coordenador): sobe com a resposta da conferência por cômodo marcado.
+  assert.equal(CONTRATO_F2.versao, "f2-servidor.6");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), "c1/entrada/captura/m1.jpg");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "saida", fase: "conferencia", midiaId: "m2", mime: "video/mp4" }), "c1/saida/conferencia/m2.mp4");
   assert.throws(() => caminhoDoArquivo({ contratoId: "../c", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), /contratoId/);
@@ -337,4 +343,53 @@ test("f2-servidor.5: o documento regista o campo, a célula, a rota e a regra do
 
 test("os textos dos papéis não presumem o género: «Morador ·», como «Foto de Paulo» (§61, C)", () => {
   assert.match(EXEMPLO_DA_VISTORIA.moradora.papel, /^Morador · /);
+});
+
+// ── f2-servidor.6: a resposta da conferência por cômodo marcado (§63 do coordenador, 18/12/2026) ──
+
+test("f2-servidor.6: a resposta do cômodo marcado é só da conferência, só na fase conferência (uma célula nova)", () => {
+  assert.ok((ACOES as readonly string[]).includes("respostaDoComodo"));
+  for (const f of FASES) {
+    for (const p of ["captura", "conferencia"] as Papel[]) {
+      assert.equal(permite("respostaDoComodo", f, p), f === "conferencia" && p === "conferencia", `${f}/${p}`);
+    }
+  }
+  assert.deepEqual(ROTAS.respostaDoComodo, { metodo: "PUT", caminho: `${BASE}/vistorias/{vistoriaId}/comodos/{comodoId}/resposta`, idempotencia: true });
+  assert.equal(caminhoDaRota("respostaDoComodo", { vistoriaId: "v1", comodoId: "quarto" }), "/api/vistoria-guiada/vistorias/v1/comodos/quarto/resposta");
+});
+
+test("f2-servidor.6: a regra — uma resposta por cômodo marcado; contestar exige motivo filtrado e abre divergência pendente do cômodo", () => {
+  assert.deepEqual(REGRA_DA_RESPOSTA_DO_COMODO, {
+    campo: "conferenciaDosComodos",
+    opcional: true,
+    umaPorComodoMarcado: true,
+    so: { papel: "conferencia", fase: "conferencia" },
+    respostas: ["aceito", "contestado"],
+    aceitoDeixaItens: "Não verificado",
+    motivo: { soEmContestado: true, min: 1, max: 280, filtros: "mensagens", contatoMascarado: true, cpfERgRecusados: true },
+    contestadoAbre: { divergencia: "do cômodo", tipo: "pendente", fotosPeloPedidoDaEquipe: true },
+    itensSoSaemPelaDecisaoDaDivergencia: true,
+    itensDoComodoMarcadoNaConferenciaItemAItem: false,
+    enviarConferenciaExigeRespostaDeCadaComodoMarcado: true,
+    guardadaNoComodo: true,
+  });
+  const pedido: PedidoDeRespostaDoComodo = { resposta: "contestado", motivo: "O quarto não estava trancado", tocadoEm: "2026-12-12T14:03:00.000Z" };
+  assert.equal(pedido.resposta, "contestado");
+  const lida: ConferenciaDoComodoNaResposta = { estado: "contestado", motivo: "O quarto não estava trancado", contestadoEm: "2026-12-12T14:03:00.000Z" };
+  const antiga: RespostaDaVistoria = { ...EXEMPLO_DA_VISTORIA };
+  delete antiga.conferenciaDosComodos;
+  assert.equal(antiga.conferenciaDosComodos, undefined, "resposta antiga, sem o campo: válida");
+  const nova: RespostaDaVistoria = { ...EXEMPLO_DA_VISTORIA, conferenciaDosComodos: { quarto: lida } };
+  assert.equal(nova.conferenciaDosComodos?.quarto.estado, "contestado");
+  assert.deepEqual(EXEMPLO_DA_VISTORIA.conferenciaDosComodos, {});
+  // A divergência do cômodo é do cômodo: itemId null e comodoId; nunca disfarçada de item.
+  const d: DivergenciaNaResposta = { id: "d1", itemId: null, comodoId: "quarto", etapa: "contestacao", tipo: "pendente", pedido: null, paraMim: false, estadoFinal: null };
+  assert.equal(d.itemId, null);
+  const falta: FaltaParaEnviar = { tipo: "comodo", comodoId: "quarto" };
+  assert.equal(falta.tipo, "comodo");
+});
+
+test("f2-servidor.6: o documento regista a resposta por cômodo, a rota, a divergência do cômodo e o envio da conferência", () => {
+  const doc = readFileSync(new URL("../../../docs/vistoria-guiada/f2-contrato-servidor.md", import.meta.url), "utf8");
+  for (const t of ["`f2-servidor.6`", "## 12.", "`conferenciaDosComodos`", "comodos/{comodoId}/resposta", "pendente", "Nota de versão (.6)", "`tipo: \"comodo\"`"]) assert.ok(doc.includes(t), t);
 });

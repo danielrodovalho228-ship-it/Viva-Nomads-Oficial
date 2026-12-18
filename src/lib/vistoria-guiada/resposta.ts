@@ -11,6 +11,7 @@ import {
   ORIGEM_DA_MIDIA,
   type Achado,
   type ComodoNaResposta,
+  type ConferenciaDoComodoNaResposta,
   type DivergenciaNaResposta,
   type Fase,
   type Finalidade,
@@ -71,6 +72,8 @@ export interface LeituraDaBase {
   sugestoes: (Omit<SugestaoNaResposta, "midiaId"> & { midiaId: string | null })[];
   conferencia: Record<string, { estado: "aceito" | "contestado" | "aberto"; nota: string | null; fotoMidiaId: string | null; contestadoEm: string | null }>;
   divergencias: DivergenciaNaResposta[];
+  /** f2-servidor.6: a resposta da conferência a cada cômodo marcado. */
+  conferenciaDosComodos: Record<string, ConferenciaDoComodoNaResposta>;
   registro: RegistroNaResposta | null;
   dentroDoRaio: boolean;
 }
@@ -211,8 +214,14 @@ export function montarResposta(b: LeituraDaBase, assinadas: Assinadas): Resposta
     conferencia: Object.fromEntries(
       Object.entries(b.conferencia).map(([item, c]) => [item, { estado: c.estado, nota: c.nota, fotoMidiaId: c.fotoMidiaId, contestadoEm: contestadoEmDoItem(c) }]),
     ),
+    // f2-servidor.6: a resposta por cômodo marcado; a hora da contestação só em contestado.
+    conferenciaDosComodos: Object.fromEntries(
+      Object.entries(b.conferenciaDosComodos ?? {}).map(([comodo, c]) => [
+        comodo, { estado: c.estado, motivo: c.estado === "contestado" ? c.motivo : null, contestadoEm: contestadoEmDoItem({ estado: c.estado, nota: null, fotoMidiaId: null, contestadoEm: c.contestadoEm }) },
+      ]),
+    ),
     divergencias: b.divergencias.map((d) => ({
-      id: d.id, itemId: d.itemId, etapa: d.etapa, tipo: d.tipo, pedido: d.pedido, paraMim: d.paraMim, estadoFinal: d.estadoFinal,
+      id: d.id, itemId: d.itemId ?? null, comodoId: d.comodoId ?? null, etapa: d.etapa, tipo: d.tipo, pedido: d.pedido, paraMim: d.paraMim, estadoFinal: d.estadoFinal,
     })),
     registro: b.registro,
   };

@@ -20,7 +20,7 @@ import { nomeCompleto } from "../perfil/perfil-publico.ts";
  * .1: entregue a 18/12. .2: as cinco regras do coordenador às dúvidas (18/12/2026, 11:21 CST), mais abaixo.
  * .3: midiaId da sugestão. .4 (§52 do coordenador): pessoas (F) e contestadoEm (K), ambos opcionais.
  */
-export const CONTRATO_F2 = { versao: "f2-servidor.5", data: "2026-12-18" } as const;
+export const CONTRATO_F2 = { versao: "f2-servidor.6", data: "2026-12-18" } as const;
 
 export const BASE = "/api/vistoria-guiada";
 
@@ -52,6 +52,8 @@ export const ACOES = [
   // f2-servidor.5 (§61): a marca do cômodo não vistoriado.
   "naoVistoriado",
   "conferenciaDoItem",
+  // f2-servidor.6 (§63): a resposta da conferência ao cômodo marcado não vistoriado.
+  "respostaDoComodo",
   "enviarConferencia",
   "aceiteDoRegistro",
 ] as const;
@@ -89,6 +91,8 @@ export const PERMISSOES: Record<Acao, Record<Fase, readonly Papel[]>> = {
   // f2-servidor.5 (§61): uma célula só — a captura, na fase captura.
   naoVistoriado: so({ captura: CAPTURA }),
   conferenciaDoItem: so({ conferencia: CONFERENCIA }),
+  // f2-servidor.6 (§63): uma célula só — a conferência, na fase conferência.
+  respostaDoComodo: so({ conferencia: CONFERENCIA }),
   enviarConferencia: so({ conferencia: CONFERENCIA }),
   aceiteDoRegistro: so({ registro: AS_DUAS }),
 };
@@ -124,6 +128,8 @@ export const ROTAS = {
   /** f2-servidor.5: marca (motivo) ou desfaz (motivo null) o cômodo não vistoriado. */
   naoVistoriado: r("PUT", "/vistorias/{vistoriaId}/comodos/{comodoId}/nao-vistoriado"),
   conferenciaDoItem: r("PUT", "/vistorias/{vistoriaId}/itens/{itemId}/conferencia"),
+  /** f2-servidor.6: aceita ou contesta (com motivo) um cômodo marcado não vistoriado. */
+  respostaDoComodo: r("PUT", "/vistorias/{vistoriaId}/comodos/{comodoId}/resposta"),
   enviarConferencia: r("POST", "/vistorias/{vistoriaId}/enviar-conferencia"),
   aceiteDoRegistro: r("POST", "/vistorias/{vistoriaId}/registro/{versao}/aceite"),
 } as const satisfies Record<string, Rota>;
@@ -167,7 +173,9 @@ export type FaltaParaEnviar =
   | { tipo: "vaga"; comodoId: string; vaga: string }
   | { tipo: "marca"; comodoId: string; itemId: string }
   | { tipo: "sugestao"; sugestaoId: string }
-  | { tipo: "conferencia"; itemId: string };
+  | { tipo: "conferencia"; itemId: string }
+  /** f2-servidor.6: um cômodo marcado não vistoriado ainda sem a resposta da conferência. */
+  | { tipo: "comodo"; comodoId: string };
 
 export interface RespostaDeErro {
   error: string;
@@ -365,6 +373,45 @@ export const REGRA_DO_NAO_VISTORIADO = {
   enviarCapturaAceitaComodo: "todas as vagas com foto confirmada, ou marcado",
 } as const;
 
+/** f2-servidor.6 (§63): o corpo da resposta da conferência a um cômodo marcado. O motivo só em contestado. */
+export interface PedidoDeRespostaDoComodo {
+  resposta: "aceito" | "contestado";
+  /** Obrigatório em contestado (1–280, pelos filtros das mensagens); ignorado em aceito. */
+  motivo: string | null;
+  tocadoEm: string;
+}
+
+/**
+ * f2-servidor.6 (§63 do coordenador): os itens de um cômodo marcado não vistoriado ficam FORA da conferência item a
+ * item. A conferência responde uma vez ao cômodo: aceita (os itens ficam «Não verificado» no registro) ou contesta, com
+ * motivo obrigatório, pelos filtros das mensagens. A contestação abre uma divergência DO CÔMODO, do tipo pendente; a
+ * equipe pode pedir fotos à captura pelo pedido da equipe, como já existe. Os itens só saem de «Não verificado» pela
+ * decisão da divergência. O envio da conferência exige a resposta de cada cômodo marcado; os itens desses cômodos não
+ * contam nos itens por conferir. A resposta guarda-se ligada ao cômodo, nunca disfarçada de item.
+ */
+export const REGRA_DA_RESPOSTA_DO_COMODO = {
+  campo: "conferenciaDosComodos",
+  opcional: true,
+  umaPorComodoMarcado: true,
+  so: { papel: "conferencia", fase: "conferencia" },
+  respostas: ["aceito", "contestado"],
+  aceitoDeixaItens: "Não verificado",
+  motivo: { soEmContestado: true, min: 1, max: 280, filtros: "mensagens", contatoMascarado: true, cpfERgRecusados: true },
+  contestadoAbre: { divergencia: "do cômodo", tipo: "pendente", fotosPeloPedidoDaEquipe: true },
+  itensSoSaemPelaDecisaoDaDivergencia: true,
+  itensDoComodoMarcadoNaConferenciaItemAItem: false,
+  enviarConferenciaExigeRespostaDeCadaComodoMarcado: true,
+  guardadaNoComodo: true,
+} as const;
+
+/** f2-servidor.6: a resposta da conferência a um cômodo marcado, como o servidor a devolve. */
+export interface ConferenciaDoComodoNaResposta {
+  estado: "aceito" | "contestado";
+  motivo: string | null;
+  /** A hora da contestação (ISO), só em contestado. */
+  contestadoEm: string | null;
+}
+
 export interface PedidoDeConferenciaDoItem {
   estado: "aceito" | "contestado" | "aberto";
   /** Obrigatória em contestado. */
@@ -449,7 +496,10 @@ export function fotoDaSugestao(s: Pick<SugestaoNaResposta, "midiaId">, midias: r
 
 export interface DivergenciaNaResposta {
   id: string;
-  itemId: string;
+  /** f2-servidor.6: null numa divergência de cômodo (aí vem comodoId); nunca os dois. */
+  itemId: string | null;
+  /** f2-servidor.6: o cômodo marcado cuja resposta foi contestada; null ou ausente numa divergência de item. */
+  comodoId?: string | null;
   etapa: "contestacao" | "analise" | "avaliador" | "resolvida";
   tipo: "comparacao" | "pendente";
   pedido: string | null;
@@ -534,6 +584,8 @@ export interface RespostaDaVistoria {
   sugestoes: SugestaoNaResposta[];
   /** Desde a fase conferencia; vazio antes. */
   conferencia: Record<string, ConferenciaNaResposta>;
+  /** f2-servidor.6: a resposta da conferência a cada cômodo marcado, por id do cômodo. Opcional: as respostas sem o campo valem. */
+  conferenciaDosComodos?: Record<string, ConferenciaDoComodoNaResposta>;
   divergencias: DivergenciaNaResposta[];
   registro: RegistroNaResposta | null;
 }
@@ -636,6 +688,7 @@ export const EXEMPLO_DA_VISTORIA: RespostaDaVistoria = {
   prazoConferencia: null,
   sugestoes: [],
   conferencia: {},
+  conferenciaDosComodos: {},
   divergencias: [],
   registro: null,
 };

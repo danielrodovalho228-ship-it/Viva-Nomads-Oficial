@@ -16,6 +16,7 @@ import {
   type PedidoDeLocalizacao,
   type PedidoDeMarca,
   type PedidoDeNaoVistoriado,
+  type PedidoDeRespostaDoComodo,
   type PedidoDeRespostaDaSugestao,
 } from "./contrato-f2.ts";
 import { guardContactInfo } from "../messages/contact-guard.ts";
@@ -172,6 +173,29 @@ export function lerNaoVistoriado(corpo: unknown): Lido<PedidoDeNaoVistoriado> {
     const motivo = filtrado.text.trim();
     if (!motivo || motivo.length > LIMITES.notaMaximaCaracteres) return falha("pedido_invalido");
     return { ok: true, valor: { motivo } };
+  });
+}
+
+/** O texto da outra parte pelos filtros das mensagens: contato mascarado; CPF ou RG, null de recusa; 1–280 depois. */
+function filtrado(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const g = guardContactInfo(v.trim());
+  if (g.documento) return null;
+  const t = g.text.trim();
+  return t && t.length <= LIMITES.notaMaximaCaracteres ? t : null;
+}
+
+/**
+ * f2-servidor.6 (§63): a resposta da conferência a um cômodo marcado. aceito: sem motivo (o que vier é ignorado).
+ * contestado: motivo obrigatório, de 1 a 280 DEPOIS dos filtros das mensagens; CPF e RG recusados.
+ */
+export function lerRespostaDoComodo(corpo: unknown): Lido<PedidoDeRespostaDoComodo> {
+  return cercado<PedidoDeRespostaDoComodo>(corpo, (c) => {
+    if ((c.resposta !== "aceito" && c.resposta !== "contestado") || !hora(c.tocadoEm)) return falha("pedido_invalido");
+    if (c.resposta === "aceito") return { ok: true, valor: { resposta: "aceito", motivo: null, tocadoEm: c.tocadoEm } };
+    const motivo = filtrado(c.motivo);
+    if (!motivo) return falha("pedido_invalido");
+    return { ok: true, valor: { resposta: "contestado", motivo, tocadoEm: c.tocadoEm } };
   });
 }
 

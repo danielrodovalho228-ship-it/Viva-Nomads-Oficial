@@ -12,6 +12,7 @@ import {
   lerLocalizacao,
   lerMarca,
   lerNaoVistoriado,
+  lerRespostaDoComodo,
   lerRespostaDaSugestao,
   temCoordenada,
 } from "./pedidos.ts";
@@ -157,4 +158,25 @@ test(".5 lerNaoVistoriado: motivo de 1 a 280; null desfaz; contato mascarado; CP
   }
   assert.deepEqual(lerNaoVistoriado({ motivo: "Trancado", lat: -18.9 }), { ok: false, codigo: "cerca" });
   assert.deepEqual(lerNaoVistoriado(["Trancado"]), { ok: false, codigo: "pedido_invalido" });
+});
+
+// ── f2-servidor.6 (§63): a resposta da conferência ao cômodo marcado ──
+
+test(".6 lerRespostaDoComodo: aceito sem motivo; contestado exige motivo (1–280, filtros das mensagens); coordenada é cerca", () => {
+  assert.deepEqual(lerRespostaDoComodo({ resposta: "aceito", motivo: null, tocadoEm: H }), { ok: true, valor: { resposta: "aceito", motivo: null, tocadoEm: H } });
+  assert.deepEqual(lerRespostaDoComodo({ resposta: "aceito", motivo: "ignorado", tocadoEm: H }), { ok: true, valor: { resposta: "aceito", motivo: null, tocadoEm: H } }, "aceito não guarda motivo");
+  assert.deepEqual(lerRespostaDoComodo({ resposta: "contestado", motivo: " Não estava trancado ", tocadoEm: H }), { ok: true, valor: { resposta: "contestado", motivo: "Não estava trancado", tocadoEm: H } });
+  for (const mau of [null, "", "   ", 3, "x".repeat(281)]) {
+    assert.deepEqual(lerRespostaDoComodo({ resposta: "contestado", motivo: mau, tocadoEm: H }), { ok: false, codigo: "pedido_invalido" }, `contestar sem motivo válido: ${String(mau)}`);
+  }
+  assert.deepEqual(lerRespostaDoComodo({ resposta: "contestado", motivo: "CPF 111.444.777-35 do dono", tocadoEm: H }), { ok: false, codigo: "pedido_invalido" });
+  const c = lerRespostaDoComodo({ resposta: "contestado", motivo: "Liga 34 99876-5432", tocadoEm: H });
+  assert.ok(c.ok && c.valor.motivo?.includes("[contato protegido]") && !c.valor.motivo.includes("99876"));
+  for (const mau of ["aberto", "OK", null]) {
+    for (const motivo of [null, "Não estava trancado"]) {
+      assert.deepEqual(lerRespostaDoComodo({ resposta: mau, motivo, tocadoEm: H }), { ok: false, codigo: "pedido_invalido" }, `${String(mau)} / ${String(motivo)}`);
+    }
+  }
+  assert.deepEqual(lerRespostaDoComodo({ resposta: "aceito", motivo: null, tocadoEm: "ontem" }), { ok: false, codigo: "pedido_invalido" });
+  assert.deepEqual(lerRespostaDoComodo({ resposta: "aceito", motivo: null, tocadoEm: H, lng: 1 }), { ok: false, codigo: "cerca" });
 });

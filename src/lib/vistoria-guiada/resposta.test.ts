@@ -45,6 +45,7 @@ const base = (): LeituraDaBase => ({
   sugestoes: [],
   conferencia: {},
   divergencias: [],
+  conferenciaDosComodos: {},
   registro: null,
   dentroDoRaio: true,
 });
@@ -169,4 +170,19 @@ test(".5 naoVistoriado: a marca do cômodo passa como veio; sem marca, null; o c
   assert.equal(c?.capturado, true, "marcado: nada mais a fazer na captura");
   assert.equal(r.resumo.minutosQueFaltam, 0, "o cômodo marcado não conta nos minutos que faltam");
   assert.deepEqual(r.resumo.fotos, r0.resumo.fotos, "as fotos contam o que há, marcado ou não");
+});
+
+// ── f2-servidor.6 (§63): a resposta da conferência por cômodo e a divergência do cômodo ──
+
+test(".6 conferenciaDosComodos passa como veio (contestadoEm só em contestado); a divergência do cômodo leva comodoId e itemId null", () => {
+  const b = base();
+  const em = "2026-12-12T14:03:00.000Z";
+  b.conferenciaDosComodos = { cozinha: { estado: "contestado", motivo: "Não estava em obra", contestadoEm: em }, quarto: { estado: "aceito", motivo: null, contestadoEm: em } };
+  b.divergencias = [
+    { id: "d1", itemId: null, comodoId: "cozinha", etapa: "contestacao", tipo: "pendente", pedido: null, paraMim: false, estadoFinal: null },
+    { id: "d2", itemId: "pia", comodoId: null, etapa: "contestacao", tipo: "comparacao", pedido: null, paraMim: false, estadoFinal: null },
+  ];
+  const r = montarResposta(b, assinadas(b));
+  assert.deepEqual(r.conferenciaDosComodos, { cozinha: { estado: "contestado", motivo: "Não estava em obra", contestadoEm: em }, quarto: { estado: "aceito", motivo: null, contestadoEm: null } });
+  assert.deepEqual(r.divergencias.map((d) => [d.itemId, d.comodoId]), [[null, "cozinha"], ["pia", null]]);
 });

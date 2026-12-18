@@ -37,6 +37,7 @@ const EXCECOES: Record<string, string> = {
   "/api/vistoria-guiada/vistorias/[vistoriaId]/itens/[itemId]/marca": VISTORIA_GUIADA_APP,
   "/api/vistoria-guiada/vistorias/[vistoriaId]/sugestoes/[sugestaoId]/resposta": VISTORIA_GUIADA_APP,
   "/api/vistoria-guiada/vistorias/[vistoriaId]/comodos/[comodoId]/nao-vistoriado": VISTORIA_GUIADA_APP,
+  "/api/vistoria-guiada/vistorias/[vistoriaId]/comodos/[comodoId]/resposta": VISTORIA_GUIADA_APP,
   "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-captura": VISTORIA_GUIADA_APP,
   "/api/vistoria-guiada/vistorias/[vistoriaId]/itens/[itemId]/conferencia": VISTORIA_GUIADA_APP,
   "/api/vistoria-guiada/vistorias/[vistoriaId]/enviar-conferencia": VISTORIA_GUIADA_APP,

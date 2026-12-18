@@ -1,10 +1,10 @@
 # Vistoria guiada (E1387), F2: contrato do servidor
 
-**Versão `f2-servidor.5`, de 18/12/2026.** A `.5` acrescenta a marca do cômodo não vistoriado: o campo opcional `naoVistoriado`, uma célula da matriz e uma rota (§11). A `.4` acrescenta só os campos opcionais `pessoas` e `contestadoEm` (§10). A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
+**Versão `f2-servidor.6`, de 18/12/2026.** A `.6` acrescenta a resposta da conferência por cômodo marcado: o campo opcional `conferenciaDosComodos`, uma célula da matriz, uma rota e a divergência do cômodo (§12). A `.5` acrescenta a marca do cômodo não vistoriado: o campo opcional `naoVistoriado`, uma célula da matriz e uma rota (§11). A `.4` acrescenta só os campos opcionais `pessoas` e `contestadoEm` (§10). A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
 Code 5). A Code 5 constrói a F2.1 e a F2.2 do app contra este contrato, com um servidor falso nos testes. O PR da F2 do
 servidor (migração, regras de acesso por fase e armazenamento privado) implementa exatamente isto.
 
-**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.6`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
+**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.7`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
 
 **Fonte em código:** `src/lib/vistoria-guiada/contrato-f2.ts`, puro, com os tipos, as rotas, os códigos de erro, a
 matriz de permissões e uma resposta de exemplo. As travas estão em `contrato-f2.test.ts`. Se este texto e o ficheiro
@@ -86,6 +86,7 @@ Papéis: **captura** é `conta_captura` (na entrada, a moradora; na saída, a pa
 | `enviar-captura` | captura | ninguém | ninguém | ninguém | ninguém |
 | `nao-vistoriado` (cômodo, `.5`) | captura | ninguém | ninguém | ninguém | ninguém |
 | `conferencia` (item) | ninguém | conferência | ninguém | ninguém | ninguém |
+| `resposta` (cômodo marcado, `.6`) | ninguém | conferência | ninguém | ninguém | ninguém |
 | `enviar-conferencia` | ninguém | conferência | ninguém | ninguém | ninguém |
 | `aceite` (registro) | ninguém | ninguém | ninguém | as duas | ninguém |
 
@@ -230,14 +231,16 @@ Ver a §4.
   - `contestado` exige `nota`, até 280 caracteres.
   - `fotoMidiaId`, opcional, tem de ser uma mídia `contestacao` já confirmada, da própria conta.
   - Pode mudar até `enviar-conferencia`.
+  - Um item de um cômodo marcado não vistoriado não se confere item a item (`.6`): `fase_nao_permite`. Responde-se ao cômodo (§5.14).
 - **Devolve 200** `{ itemId, estado, nota, fotoMidiaId, versaoDoEstado }`.
 
 ### 5.11 `POST /vistorias/{vistoriaId}/enviar-conferencia`
 - **Recebe:** corpo vazio.
-- **Exige:** nenhum item `aberto`.
+- **Exige:** nenhum item `aberto` fora dos cômodos marcados, e a resposta de cada cômodo marcado (`.6`).
 - **Devolve 200** `{ fase: "divergencia" | "registro", versaoDoEstado, registro: RegistroNaResposta | null }`.
-  - Sem contestações, o servidor cria a versão 1 do "Registro de estado do imóvel".
-- **Erros:** `incompleta`, com `faltam: [{ tipo: "conferencia", itemId }]`.
+  - Sem contestações (de item nem de cômodo), o servidor cria a versão 1 do "Registro de estado do imóvel".
+  - Cada cômodo contestado abre uma divergência desse cômodo, do tipo `pendente` (`.6`).
+- **Erros:** `incompleta`, com `faltam: [{ tipo: "conferencia", itemId } | { tipo: "comodo", comodoId }]`.
 
 ### 5.12 `POST /vistorias/{vistoriaId}/registro/{versao}/aceite`
 - **Recebe:** corpo vazio. A conta da sessão aceita aquela versão.
@@ -330,3 +333,25 @@ Decisão §61 do coordenador, transmitida pelo Gerente; o campo provisório da C
 - **Na resposta (§5.3),** um cômodo marcado conta como `capturado` e sai dos `minutosQueFaltam`; as fotos contam o que há.
 
 **Nota de versão (.5).** A `.5` vive no PR do servidor (#4889). O PR do contrato (#4887) fica na `.4`.
+
+### 5.14 `PUT /vistorias/{vistoriaId}/comodos/{comodoId}/resposta` (`.6`)
+- **Recebe** `{ resposta: "aceito"|"contestado", motivo: string | null, tocadoEm }`.
+  - `contestado` exige `motivo`, de 1 a 280 caracteres depois dos filtros das mensagens; em `aceito` o motivo é ignorado.
+  - Pode mudar até `enviar-conferencia`.
+- **Devolve 200** `{ comodoId, estado, motivo, contestadoEm, versaoDoEstado }`.
+- **Erros:** os comuns; `nao_encontrada` se o cômodo não é do roteiro ou não está marcado não vistoriado; `pedido_invalido` se contesta sem motivo válido ou com CPF ou RG.
+
+## 12. A resposta da conferência por cômodo marcado (`f2-servidor.6`, §63 do coordenador de 18/12/2026)
+
+Decisão §63 do coordenador, transmitida pelo Gerente. No código: `RespostaDaVistoria.conferenciaDosComodos`, `ConferenciaDoComodoNaResposta`, `PedidoDeRespostaDoComodo`, a ação `respostaDoComodo` em `ACOES` e `PERMISSOES`, a rota `respostaDoComodo` em `ROTAS`, `REGRA_DA_RESPOSTA_DO_COMODO`, `DivergenciaNaResposta.comodoId` e a falta `tipo: "comodo"` (`{ tipo: "comodo", comodoId }`) do envio da conferência. Tudo preso em `contrato-f2.test.ts`.
+
+- **Os itens de um cômodo marcado ficam fora da conferência item a item.** Ninguém os viu e não têm foto; o que se pode aceitar ou contestar é o motivo.
+- **Uma resposta por cômodo marcado,** só da conferência e só na fase conferência.
+  - `aceito`: os itens ficam «Não verificado» no registro.
+  - `contestado`: o motivo é obrigatório, de 1 a 280 caracteres, pelos filtros das mensagens (contato mascarado, CPF e RG recusados).
+- **A contestação abre uma divergência do cômodo,** do tipo `pendente`: `itemId: null` e `comodoId`. A equipe pode pedir fotos à captura pelo pedido da equipe, como já existe. Os itens só saem de «Não verificado» pela decisão da divergência.
+- **O envio da conferência** só aceita quando cada cômodo marcado tem a sua resposta; os itens desses cômodos não contam nos itens por conferir.
+- **Onde se guarda:** numa tabela própria, ligada ao cômodo (`vistoria_guiada_conferencias_comodos`), nunca disfarçada de item.
+- **Os campos são novos e opcionais.** As respostas antigas, sem `conferenciaDosComodos` e sem `comodoId`, continuam válidas.
+
+**Nota de versão (.6).** A `.6` muda a forma da conferência, por isso sobe a versão. Vive, como a `.5`, só no PR do servidor (#4889).
