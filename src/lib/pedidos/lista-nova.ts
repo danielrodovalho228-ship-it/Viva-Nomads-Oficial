@@ -73,6 +73,9 @@ export function fotoDoPedido(id: string): (typeof FOTOS_DO_PEDIDO)[number] {
   return FOTOS_DO_PEDIDO[((h ^ (h >>> 16)) >>> 0) % FOTOS_DO_PEDIDO.length];
 }
 
+/** Um limiar só para a pílula, o resumo e a ação principal (mordida da Pista 3, L4): as três nunca divergem. */
+export const temRespostas = (n: number) => n > 0;
+
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export function contagemDePedidos(pedidos: readonly Pick<PedidoDaLista, "status">[]): string {
@@ -87,7 +90,7 @@ export function contagemDePedidos(pedidos: readonly Pick<PedidoDaLista, "status"
 }
 
 export function estadoDoCartao(status: string, respostas: number): { rotulo: string; tom: Tom; fechado: boolean } {
-  if (status === "ativo") return respostas > 0 ? { rotulo: "Com respostas", tom: "respostas", fechado: false } : { rotulo: "Aberto", tom: "aberto", fechado: false };
+  if (status === "ativo") return temRespostas(respostas) ? { rotulo: "Com respostas", tom: "respostas", fechado: false } : { rotulo: "Aberto", tom: "aberto", fechado: false };
   if (status === "pausado") return { rotulo: "Pausado", tom: "pausado", fechado: false };
   if (status === "atendido") return { rotulo: "Fechado", tom: "fechado", fechado: true };
   return { rotulo: PEDIDO_STATUS_LABEL[status] ?? status, tom: "fechado", fechado: true };
@@ -136,17 +139,17 @@ export function resumoDoCartao(p: Pick<PedidoDaLista, "status" | "compativeis_ao
   if (p.status === "atendido") return { destaque: "", texto: T.resumoAtendido };
   if (p.status === "expirado") return { destaque: "", texto: T.resumoExpirado };
   if (p.status === "removido_admin") return { destaque: "", texto: T.resumoRemovido };
-  if (respostas > 0) return { destaque: respostas === 1 ? "1 proprietário respondeu." : `${respostas} proprietários responderam.`, texto: T.resumoRespostas };
+  if (temRespostas(respostas)) return { destaque: respostas === 1 ? "1 proprietário respondeu." : `${respostas} proprietários responderam.`, texto: T.resumoRespostas };
   const n = Number(p.compativeis_ao_publicar ?? 0);
   if (n <= 0) return { destaque: "", texto: T.resumoSemCompativeis };
   return { destaque: plural(n, "imóvel compatível", "imóveis compatíveis"), texto: T.resumoCompativeis };
 }
 
 export function acoesDoCartao(status: string, respostas: number): Acao[] {
-  if (status === "ativo") return [respostas > 0 ? "respostas" : "compativeis", "editar", "encerrar"];
+  if (status === "ativo") return [temRespostas(respostas) ? "respostas" : "compativeis", "editar", "encerrar"];
   if (status === "pausado") return ["reativar", "editar", "encerrar"];
   if (status === "expirado") return ["renovar"];
-  if (status === "atendido") return respostas > 0 ? ["respostas"] : [];
+  if (status === "atendido") return temRespostas(respostas) ? ["respostas"] : [];
   return [];
 }
 

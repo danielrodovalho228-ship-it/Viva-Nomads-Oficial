@@ -62,6 +62,24 @@ test("as regras decididas continuam na lista nova", () => {
   assert.doesNotMatch(s, /from "next\/link"/);
 });
 
+// Cura da mordida da Pista 3 (#4876, 7840645068), L16: depois de cada ação a lista volta a ler o servidor
+// (router.refresh), senão reativar, renovar, aceitar ou recusar deixam o cartão no estado antigo até recarregar.
+test("cada ação da lista nova passa por run(), e run() refaz a leitura do servidor depois da ação", () => {
+  const s = ler(NOVA);
+  const corpo = s.match(/async function run\([^)]*\)[^{]*\{([\s\S]*?)\n  \}/)?.[1] ?? "";
+  assert.ok(corpo, "a função run existe");
+  const iFn = corpo.indexOf("await fn()");
+  const iRefresh = corpo.indexOf("router.refresh()");
+  assert.ok(iFn >= 0 && iRefresh > iFn, "router.refresh() depois de await fn()");
+  assert.doesNotMatch(corpo.slice(iFn, iRefresh), /return\b/, "nenhum return antes do refresh");
+  assert.match(s, /const router = useRouter\(\)/);
+  for (const acao of ["renovarPedido(p.id)", "pausarPedido(p.id, false)", "aceitarResposta(r.id)", "recusarResposta(r.id)", "excluirPedido(p.id)"]) {
+    const n = s.split(acao).length - 1;
+    const viaRun = s.split(`() => ${acao})`).length - 1;
+    assert.ok(n > 0 && n === viaRun, `${acao}: ${n} chamada(s), ${viaRun} por run()`);
+  }
+});
+
 test("a confirmação de encerrar tem um texto só, nas duas telas", () => {
   assert.match(ler("src/lib/pedidos/vida-pedido.ts"), /export const TEXTO_ENCERRAR_CONFIRMA =\s*"Encerrar tira o pedido do mural\. As conversas que ele abriu ficam em Mensagens\.";/);
   assert.match(ler("src/app/(dashboard)/dashboard/pedidos/[id]/meu-pedido-client.tsx"), /\{TEXTO_ENCERRAR_CONFIRMA\}/);

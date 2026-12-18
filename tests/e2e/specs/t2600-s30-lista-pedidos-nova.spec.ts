@@ -163,4 +163,21 @@ test.describe("T2600 — §30: a lista nova dos Pedidos (mockup e1422 de 17/12)"
     // Nada foi encerrado: o pedido A continua ativo.
     expect((await adm().from("pedidos_moradia").select("status").eq("id", ids.a!).single()).data?.status).toBe("ativo");
   });
+
+  // Cura da mordida da Pista 3 (#4876, 7840645068), L16: depois de uma ação, o cartão muda SEM recarregar a página
+  // (a lista volta a ler o servidor com router.refresh).
+  test("Reativar um pedido pausado muda o cartão na hora, sem recarregar a página", async () => {
+    await adm().from("pedidos_moradia").update({ status: "pausado", pausado_em: new Date().toISOString() }).eq("id", ids.a!);
+    await abrir(pagina, 390);
+    const a = pagina.locator(`[data-testid="meu-pedido"][data-pedido="${ids.a}"]`);
+    await expect(a.getByTestId("pedido-estado")).toHaveText("Pausado");
+    await expect(a.getByTestId("pedido-situacao")).toHaveText("Pausado: os proprietários não veem este pedido até você reativar.");
+    await pagina.evaluate(() => ((window as unknown as { __semRecarregar?: boolean }).__semRecarregar = true));
+    await a.getByTestId("pedido-reativar").click();
+    await expect(a.getByTestId("pedido-estado")).toHaveText("Aberto", { timeout: 15_000 });
+    await expect(a.getByTestId("pedido-acoes")).toHaveText("Ver imóveis compatíveisEditarEncerrar");
+    await expect(pagina.getByTestId("pedidos-contagem")).toHaveText("Você tem 2 pedidos abertos e 1 fechado.");
+    expect(await pagina.evaluate(() => (window as unknown as { __semRecarregar?: boolean }).__semRecarregar), "a página não recarregou").toBe(true);
+    expect((await adm().from("pedidos_moradia").select("status").eq("id", ids.a!).single()).data?.status).toBe("ativo");
+  });
 });

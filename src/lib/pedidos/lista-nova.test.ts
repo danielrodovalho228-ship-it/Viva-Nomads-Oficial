@@ -15,6 +15,7 @@ import {
   fotoDoPedido,
   linhasDoCartao,
   resumoDoCartao,
+  tituloDoCartao,
   type PedidoDaLista,
 } from "./lista-nova.ts";
 
@@ -121,4 +122,29 @@ test("a foto do cartão é uma das fotos da casa, sempre a mesma para o mesmo pe
   assert.ok(FOTOS_DO_PEDIDO.includes(a));
   const vistas = new Set(["a", "b", "c", "d", "e", "f"].map((c) => fotoDoPedido(c.repeat(8) + base.id.slice(8))));
   assert.ok(vistas.size >= 2, "pedidos diferentes não ficam todos com a mesma foto");
+});
+
+// Cura da mordida da Pista 3 (#4876, 7840645068), L4: com UMA resposta, pílula, resumo e ação principal concordam.
+// E para qualquer número de respostas: as três regras nunca divergem.
+test("com uma resposta só, a pílula diz Com respostas, o resumo conta 1 e a ação principal é Ver respostas", () => {
+  assert.deepEqual(estadoDoCartao("ativo", 1), { rotulo: "Com respostas", tom: "respostas", fechado: false });
+  assert.deepEqual(resumoDoCartao(base, 1), { destaque: "1 proprietário respondeu.", texto: T.resumoRespostas });
+  assert.deepEqual(acoesDoCartao("ativo", 1), ["respostas", "editar", "encerrar"]);
+  assert.equal(T.verRespostas(1), "Ver respostas (1)");
+  // As três regras leem um limiar só (temRespostas): nenhuma comparação de respostas à parte.
+  const src = readFileSync(new URL("./lista-nova.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /respostas\s*(>|>=|<|<=|!==)\s*\d/);
+  for (const n of [0, 1, 2, 3, 7]) {
+    const pilula = estadoDoCartao("ativo", n).tom === "respostas";
+    const resumo = resumoDoCartao(base, n).texto === T.resumoRespostas;
+    const acao = acoesDoCartao("ativo", n)[0] === "respostas";
+    assert.ok(pilula === resumo && resumo === acao && acao === n > 0, `${n} resposta(s): pílula ${pilula}, resumo ${resumo}, ação ${acao}`);
+  }
+});
+
+// L7: o título é o primeiro dos motivos do morador (motivos[0]), não o motivo partilhado com os donos (motivo).
+test("o título do cartão é o primeiro motivo do pedido, mesmo quando o motivo partilhado é outro", () => {
+  assert.equal(tituloDoCartao({ motivos: ["mudanca_familiar", "relocacao_corporativa"], motivo: "relocacao_corporativa" }), "Mudança familiar");
+  assert.equal(tituloDoCartao({ motivos: ["trabalho_remoto"], motivo: null }), "Trabalho remoto");
+  assert.equal(tituloDoCartao({ motivos: [], motivo: null }), "Pedido de moradia");
 });
