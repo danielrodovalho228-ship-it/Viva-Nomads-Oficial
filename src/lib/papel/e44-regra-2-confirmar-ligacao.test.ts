@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DESTINO_AO_FICAR, caminhoDoPapel, ligacaoPorConfirmar, textosDaConfirmacao } from "./confirmar-ligacao.ts";
+import { DESTINO_AO_FICAR, TEXTO_A_AGUARDAR, caminhoDoPapel, estadoDaLigacao, ligacaoPendente, ligacaoPorConfirmar, modoComLigacao, temImovelDaLeitura, textosDaConfirmacao } from "./confirmar-ligacao.ts";
 import { modoDaRota } from "./modo-da-rota.ts";
 
 const ler = (f: string) => readFileSync(new URL(`../../../${f}`, import.meta.url), "utf8");
@@ -32,8 +32,9 @@ test("§44 regra 2: a ligação para o outro modo pede confirmação (e só a qu
 
   // O modo não muda sozinho: por confirmar, useViewMode fica no escolhido; a casca põe a tela no lugar da página.
   const roles = ler("src/lib/roles.ts");
-  assert.match(roles, /const porConfirmar = ligacaoPorConfirmar\(\{ area: daArea, escolhido, temImovel: !!useContadoresIniciais\(\)\?\.temImovel \}\);/);
-  assert.match(roles, /mode: porConfirmar \? escolhido : daArea \?\? escolhido/);
+  assert.match(roles, /const ligacao: EstadoDaLigacao = estadoDaLigacao\(\{ area: daArea, escolhido, temImovel \}\);/);
+  assert.match(roles, /ligacaoPorConfirmar: ligacao\.tipo === "confirmar" \? ligacao\.alvo : null,/);
+  assert.match(roles, /mode: modoComLigacao\(daArea, escolhido, ligacao\)/);
   const casca = ler("src/components/layout/dashboard-shell.tsx");
   assert.match(casca, /\{porConfirmar \? \(\s*<ConfirmarLigacao alvo=\{porConfirmar\} atual=\{mode\} aoMudar=\{\(\) => void confirmarLigacao\(porConfirmar\)\} aoFicar=\{\(\) => router\.replace\(DESTINO_AO_FICAR\)\} \/>/);
   const troca = casca.slice(casca.indexOf("async function confirmarLigacao"), casca.indexOf("async function irParaModo"));
@@ -58,13 +59,13 @@ test("§44 regra 2 — com a ligação por confirmar, a barra, o topo e a conta 
 
   // Os três lugares que desenham o papel passam pelo caminhoDoPapel.
   const usoBarra = ler("src/components/layout/use-barra-do-papel.ts");
-  assert.match(usoBarra, /const \{ ligacaoPorConfirmar \} = useViewMode\(\);/);
-  assert.match(usoBarra, /pathname: caminhoDoPapel\(pathname, ligacaoPorConfirmar\) \}\);/);
+  assert.match(usoBarra, /const \{ ligacaoPendente \} = useViewMode\(\);/);
+  assert.match(usoBarra, /pathname: caminhoDoPapel\(pathname, ligacaoPendente\) \}\);/);
   const casca = ler("src/components/layout/dashboard-shell.tsx");
-  assert.match(casca, /const caminhoPapel = caminhoDoPapel\(pathname, porConfirmar\);/);
+  assert.match(casca, /const caminhoPapel = caminhoDoPapel\(pathname, pendente\);/);
   assert.match(casca, /preferenciaParceiro, pathname: caminhoPapel \}\);/);
   assert.match(casca, /preferenciaParceiro, pathname: caminhoPapel, temImovel \}\);/);
-  assert.match(ler("src/components/account/link-manutencao.tsx"), /pathname: caminhoDoPapel\(pathname, ligacaoPorConfirmar\) \}\);/);
+  assert.match(ler("src/components/account/link-manutencao.tsx"), /pathname: caminhoDoPapel\(pathname, ligacaoPendente\) \}\);/);
 });
 
 test("§44 regra 2 — o «Mudar» marca o papel como conhecido: a conta parceira passa ao modo escolhido (C26 da Pista 3)", async () => {
@@ -92,4 +93,52 @@ test("§44 regra 2 — o «Mudar» marca o papel como conhecido: a conta parceir
   const casca = ler("src/components/layout/dashboard-shell.tsx");
   const troca = casca.slice(casca.indexOf("async function confirmarLigacao"), casca.indexOf("async function irParaModo"));
   assert.match(troca, /setActiveMode\(alvo\);\s*useAuthStore\.setState\(\{ papelConhecido: true \}\);[^\n]*\n\s*await salvarModo\(alvo\)/);
+});
+
+test("§67 — conta de dois papéis numa ligação lenta: com os contadores atrasados o modo fica o guardado e nada se grava", async () => {
+  const { papelDaBarra } = await import("../nav-mobile.ts");
+  // A conta: dois papéis (já anunciou), está como Morador e abre uma ligação do dono. O servidor passou o LIMITE_CASCA_MS
+  // (contadores iniciais null) e a leitura da casca pela rota demora: a linha do tempo de "tem imóvel" é null, null, true.
+  const area = modoDaRota("/dashboard/leads");
+  const linhaDoTempo: (boolean | null)[] = [null, null, true];
+  const quadros = linhaDoTempo.map((temImovel) => {
+    const e = estadoDaLigacao({ area, escolhido: "tenant", temImovel });
+    const modo = modoComLigacao(area, "tenant", e);
+    const barra = papelDaBarra({ admin: false, modo, parceiroAprovado: false, pathname: caminhoDoPapel("/dashboard/leads", ligacaoPendente(e)) });
+    return { tipo: e.tipo, modo, barra };
+  });
+  // Enquanto não chega: aguardando, o modo e a barra ficam Morador (antes: temImovel=false → "livre" → a URL trocava o
+  // modo para Proprietário em silêncio, o E497 que a regra 2 cura).
+  assert.deepEqual(quadros[0], { tipo: "aguardar", modo: "tenant", barra: "morador" });
+  assert.deepEqual(quadros[1], { tipo: "aguardar", modo: "tenant", barra: "morador" });
+  // Quando a leitura chega: a pergunta (regra 2) — o modo continua o guardado até ao «Mudar».
+  assert.deepEqual(quadros[2], { tipo: "confirmar", modo: "tenant", barra: "morador" });
+  assert.ok(quadros.every((q) => q.modo === "tenant"), "o modo nunca muda sozinho ao longo da carga");
+  // Lida e sem imóvel (um papel só, regra 4): sem modos para trocar, a página abre como antes.
+  assert.equal(estadoDaLigacao({ area, escolhido: "tenant", temImovel: false }).tipo, "livre");
+  // A ligação do morador não depende dos contadores (toda conta mora): pergunta logo, mesmo sem leitura.
+  assert.equal(estadoDaLigacao({ area: modoDaRota("/dashboard/favoritos"), escolhido: "owner", temImovel: null }).tipo, "confirmar");
+  assert.equal(TEXTO_A_AGUARDAR, "Abrindo a página…");
+  // A leitura do servidor que não leu o campo (naoLidos, E1093) também é "por ler": o false é só o vazio.
+  assert.equal(temImovelDaLeitura(null), null);
+  assert.equal(temImovelDaLeitura({ temImovel: false, naoLidos: ["temImovel"] }), null);
+  assert.equal(temImovelDaLeitura({ temImovel: false, naoLidos: ["parceiro"] }), false);
+  assert.equal(temImovelDaLeitura({ temImovel: true }), true);
+
+  // "Não li" não é "não tem": o useViewMode não converte o null em false e a casca só escreve a leitura real.
+  const roles = ler("src/lib/roles.ts");
+  assert.doesNotMatch(roles, /!!useContadoresIniciais/);
+  assert.match(roles, /const temImovel = temImovelDaLeitura\(doServidor\) \?\? daCasca;/);
+  assert.match(roles, /ligacaoAguardando: ligacao\.tipo === "aguardar" \? ligacao\.alvo : null,/);
+  const casca = ler("src/components/layout/dashboard-shell.tsx");
+  assert.match(casca, /const \[temImovelLido, setTemImovelLido\] = useState\(temImovelDaLeitura\(contadoresIniciais\) !== null\);/);
+  assert.match(casca, /if \(!camposNaoLidos\(json\)\.includes\("temImovel"\)\) setTemImovelLido\(true\);/);
+  assert.match(casca, /useLeituraDaCasca\.setState\(\{ temImovel: temImovelLido \? temImovel : null \}\);/);
+  // Aguardando: no lugar da página, só o aviso de carga — sem troca e sem gravação. A única gravação da ligação é o «Mudar».
+  assert.match(casca, /\) : aguardando \? \([\s\S]{0,200}<AguardarLigacao \/>/);
+  assert.equal(casca.match(/confirmarLigacao\(/g)?.length, 2, "definida uma vez e chamada só no aoMudar");
+  const tela = ler("src/components/papel/confirmar-ligacao.tsx");
+  const aguardar = tela.slice(tela.indexOf("export function AguardarLigacao"));
+  assert.doesNotMatch(aguardar, /salvarModo|setActiveMode|usarPapel|onClick/);
+  assert.match(aguardar, /aria-busy="true"/);
 });

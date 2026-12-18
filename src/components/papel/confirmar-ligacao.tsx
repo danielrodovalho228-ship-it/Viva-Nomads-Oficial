@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { textosDaConfirmacao, type ModoDaLigacao } from "@/lib/papel/confirmar-ligacao";
+import { TEXTO_A_AGUARDAR, textosDaConfirmacao, type ModoDaLigacao } from "@/lib/papel/confirmar-ligacao";
 
 /**
  * §44 regra 2: a tela de confirmação da ligação que nomeia o outro modo. Aparece no lugar da página; a troca só acontece
@@ -23,6 +23,18 @@ export function ConfirmarLigacao({ alvo, atual, aoMudar, aoFicar }: { alvo: Modo
           {t.ficar}
         </Button>
       </div>
+    </section>
+  );
+}
+
+/**
+ * §67: a ligação pede o modo de dono e a casca ainda não leu se a conta anunciou (contadores atrasados). No lugar da
+ * página, um aviso de carga — sem trocar o modo nem gravar nada; quando a leitura chega, vira a confirmação ou a página.
+ */
+export function AguardarLigacao() {
+  return (
+    <section className="mx-auto my-8 max-w-lg rounded-xl border border-line bg-white p-6" data-testid="aguardar-ligacao" aria-busy="true" role="status">
+      <p className="text-sm text-muted">{TEXTO_A_AGUARDAR}</p>
     </section>
   );
 }

@@ -169,7 +169,7 @@ test("E1487-A 3b. as abas de baixo e a faixa trocam pela área da tela e pelo mo
   const hook = fonte("src/components/layout/use-barra-do-papel.ts");
   // §44 regra 2 (asserção alterada): a área da tela decide a barra, salvo com a ligação para o outro modo por confirmar
   // (caminhoDoPapel, lib/papel/confirmar-ligacao.ts) — aí a barra fica no modo escolhido até a pessoa tocar em "Mudar".
-  assert.match(hook, /papelDaBarra\(\{ admin: user\?\.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname: caminhoDoPapel\(pathname, ligacaoPorConfirmar\) \}\)/);
+  assert.match(hook, /papelDaBarra\(\{ admin: user\?\.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname: caminhoDoPapel\(pathname, ligacaoPendente\) \}\)/);
   assert.doesNotMatch(hook, /papelDasAbasDaConta/);
   const abas = (modo: "owner" | "tenant", pathname: string) => abasDoPapelPainel(papelDaBarra({ admin: false, modo, parceiroAprovado: false, pathname }));
   assert.equal(abas("owner", "/dashboard"), ABAS_PROPRIETARIO, "o modo dono no Início: as abas do dono");
@@ -185,7 +185,7 @@ test("E1487-A 4. modo de entrada: o contexto primeiro (a tela de um papel), depo
   const roles = fonte("src/lib/roles.ts");
   // §44 regra 2 (asserção alterada): o contexto vale quando não há ligação por confirmar; a ligação para o OUTRO modo,
   // numa conta com os dois papéis, pergunta primeiro (lib/papel/confirmar-ligacao.ts) e fica no modo escolhido até lá.
-  assert.match(roles, /mode: porConfirmar \? escolhido : daArea \?\? escolhido/, "contexto (confirmado), senão o modo guardado");
+  assert.match(roles, /mode: modoComLigacao\(daArea, escolhido, ligacao\)/, "contexto (livre ou confirmado), senão o modo guardado");
 });
 
 test("E1487-A 5. o interruptor antigo está estacionado (existe, nada o desenha) e o endereço antigo abre o modo pedido", () => {

@@ -15,8 +15,9 @@ import { lerFotoAvatar, gravarFotoAvatar } from "@/lib/foto-avatar-cache";
 import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
 import { FOTO_ATUALIZADA } from "@/components/account/foto-perfil";
 import { salvarModo } from "@/lib/salvar-modo";
-import { ConfirmarLigacao } from "@/components/papel/confirmar-ligacao";
-import { DESTINO_AO_FICAR, caminhoDoPapel } from "@/lib/papel/confirmar-ligacao";
+import { AguardarLigacao, ConfirmarLigacao } from "@/components/papel/confirmar-ligacao";
+import { DESTINO_AO_FICAR, caminhoDoPapel, temImovelDaLeitura } from "@/lib/papel/confirmar-ligacao";
+import { useLeituraDaCasca } from "@/lib/papel/leitura-da-casca";
 import { sairDaCasca } from "@/lib/sessao/sair-da-casca";
 import { EVENTO_AVISO_ASSINATURA } from "@/components/contrato/aviso-assinatura";
 import {
@@ -110,7 +111,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const router = useRouter();
   const { signOut, setActiveMode } = useAuthStore();
-  const { mode, isOwner, isTenant, ligacaoPorConfirmar: porConfirmar } = useViewMode();
+  const { mode, isOwner, isTenant, ligacaoPorConfirmar: porConfirmar, ligacaoAguardando: aguardando, ligacaoPendente: pendente } = useViewMode();
 
   // Identidade de EXIBIÇÃO (fronteira demo/real): o AuthGuard garante usuário na
   // casca; a persona demo ("Marcos") só entra quando o modo demo vale. Nunca um
@@ -163,6 +164,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [releitura, setReleitura] = useState(0);
   // E445 item 6: o som só compara leituras REAIS (a do servidor na 1ª pintura ou a da rota) — nunca o vazio inicial.
   const [lido, setLido] = useState(contadoresIniciais !== null);
+  // §67: "tem imóvel" LIDO de verdade (o servidor na 1ª pintura, ou a rota sem o campo em naoLidos) — até lá o modo não se
+  // decide pela ligação do dono (useViewMode → estadoDaLigacao "aguardar"). Só a casca escreve; não se grava nada.
+  const [temImovelLido, setTemImovelLido] = useState(temImovelDaLeitura(contadoresIniciais) !== null);
   useSomDeMensagemNova(lido ? contadores.mensagensRecebidas : null);
   const naAreaDeImoveis = pathname.startsWith("/dashboard/imoveis");
   // E653: a falha seguida da leitura tenta de novo logo (esperas crescentes) — antes ficava "vazio" (selo do sino em 0, menu
@@ -186,6 +190,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         // e a leitura repete-se logo, com as mesmas esperas da falha.
         setContadores((antes) => normalizarContadores(json, antes));
         setLido(true);
+        if (!camposNaoLidos(json).includes("temImovel")) setTemImovelLido(true);
         if (camposNaoLidos(json).length) falhou();
         else falhasContadores.current = 0;
       })
@@ -232,6 +237,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     estadiaAtiva,
   } = contadores;
 
+  useEffect(() => {
+    useLeituraDaCasca.setState({ temImovel: temImovelLido ? temImovel : null });
+  }, [temImovelLido, temImovel]);
+  useEffect(() => () => useLeituraDaCasca.setState({ temImovel: null }), []);
   const menu = menuDoPainel({ temImovel, admin: display.role === "admin", estadiaAtiva, plano: plan, imoveisAtivos, parceiro, modo: mode === "owner" ? "owner" : "tenant" });
   // ADMIN-1: em /admin* a barra mostra SÓ o admin (grupos da barra-alvo), com "Minha conta →" no rodapé; em
   // /dashboard* o admin vê as áreas de usuário e um item "Painel admin".
@@ -331,7 +340,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const parceiroAprovado = useParceiroAprovado();
   const preferenciaParceiro = usePreferenciaParceiro();
   // §44 regra 2: com a ligação por confirmar, o papel do topo e da conta não segue a área da URL.
-  const caminhoPapel = caminhoDoPapel(pathname, porConfirmar);
+  const caminhoPapel = caminhoDoPapel(pathname, pendente);
   const papelAtivo = papelDaBarra({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname: caminhoPapel });
   // Mockup perfil-01 (decisão de 24/10: nestas telas vale o desenho): o cabeçalho mostra a foto também na Conta.
   // E783 (Daniel, 09/11): a foto do cabeçalho aparece em TODAS as telas, inclusive Conta e Perfil. O E55 (24/10) trocava a miniatura
@@ -503,6 +512,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* §44 regra 2: a ligação para o outro modo pergunta antes de trocar (a página só abre depois do "Mudar"). */}
           {porConfirmar ? (
             <ConfirmarLigacao alvo={porConfirmar} atual={mode} aoMudar={() => void confirmarLigacao(porConfirmar)} aoFicar={() => router.replace(DESTINO_AO_FICAR)} />
+          ) : aguardando ? (
+            // §67: a ligação do dono com os contadores por chegar — o modo fica o guardado e nada se grava até à leitura.
+            <AguardarLigacao />
           ) : (
             <ProvedorContaDaCasca value={{ itens: itensConta, onAcao: aoAcaoConta }}>{children}</ProvedorContaDaCasca>
           )}

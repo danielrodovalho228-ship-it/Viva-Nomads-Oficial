@@ -13,7 +13,8 @@
 import { usePathname } from "next/navigation";
 import { useAuthStore, DEMO_USER, type SessionUser, type ViewMode } from "./store";
 import { modoDaRota } from "./papel/modo-da-rota";
-import { ligacaoPorConfirmar } from "./papel/confirmar-ligacao";
+import { estadoDaLigacao, ligacaoPendente, modoComLigacao, temImovelDaLeitura, type EstadoDaLigacao } from "./papel/confirmar-ligacao";
+import { useLeituraDaCasca } from "./papel/leitura-da-casca";
 import { useContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import { useModoAtual, useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
 import { nomeParaAvatar, primeiroNome, usuarioDoEmail } from "./display-name";
@@ -97,6 +98,10 @@ export interface ViewModeState {
   hasBoth: boolean;
   /** §44 regra 2: o modo que a ligação aberta pede e ainda não foi confirmado (a casca mostra a confirmação). */
   ligacaoPorConfirmar: ViewMode | null;
+  /** §67: a ligação pede o modo de dono e os contadores ainda não chegaram — a casca espera (o modo fica o guardado). */
+  ligacaoAguardando: ViewMode | null;
+  /** O modo pendente (por confirmar ou aguardando a leitura): a barra, o topo e a conta não seguem a URL. */
+  ligacaoPendente: ViewMode | null;
 }
 
 /**
@@ -120,10 +125,17 @@ export function useViewMode(): ViewModeState {
   // §44 regra 2: a URL só decide quando não há nada a confirmar. A ligação para o OUTRO modo (numa conta com os dois
   // papéis) fica no modo escolhido até a pessoa confirmar na tela da casca (ConfirmarLigacao) — nunca troca em silêncio.
   const escolhido = resolveMode(user, activeMode);
-  const porConfirmar = ligacaoPorConfirmar({ area: daArea, escolhido, temImovel: !!useContadoresIniciais()?.temImovel });
+  // §67: "tem imóvel" só vale LIDO — o do servidor (1ª pintura) ou, se ele atrasou, o da leitura da casca pela rota. Até lá
+  // é null e a ligação do dono fica aguardando: o modo nunca se decide a partir dos contadores por carregar.
+  const doServidor = useContadoresIniciais();
+  const daCasca = useLeituraDaCasca((s) => s.temImovel);
+  const temImovel = temImovelDaLeitura(doServidor) ?? daCasca;
+  const ligacao: EstadoDaLigacao = estadoDaLigacao({ area: daArea, escolhido, temImovel });
   return {
-    ligacaoPorConfirmar: porConfirmar,
-    mode: porConfirmar ? escolhido : daArea ?? escolhido,
+    ligacaoPorConfirmar: ligacao.tipo === "confirmar" ? ligacao.alvo : null,
+    ligacaoAguardando: ligacao.tipo === "aguardar" ? ligacao.alvo : null,
+    ligacaoPendente: ligacaoPendente(ligacao),
+    mode: modoComLigacao(daArea, escolhido, ligacao),
     isOwner,
     isTenant,
     hasBoth: isOwner && isTenant,

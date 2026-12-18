@@ -12,11 +12,11 @@ import { destinoManutencao } from "@/lib/conta/manutencao-papel";
 /** E468: o papel ativo, pela MESMA regra do cabeçalho do painel (papelDaBarra). */
 function usePapelDoCabecalho() {
   const user = useAuthStore((s) => s.user);
-  const { mode, ligacaoPorConfirmar } = useViewMode();
+  const { mode, ligacaoPendente } = useViewMode();
   const parceiroAprovado = useParceiroAprovado();
   const preferenciaParceiro = usePreferenciaParceiro();
   const pathname = usePathname();
-  return papelDaBarra({ admin: user?.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname: caminhoDoPapel(pathname, ligacaoPorConfirmar) });
+  return papelDaBarra({ admin: user?.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname: caminhoDoPapel(pathname, ligacaoPendente) });
 }
 
 /** E468: o vazio do bloco "Atualizações de manutenção", com o texto e o destino do papel ativo. */

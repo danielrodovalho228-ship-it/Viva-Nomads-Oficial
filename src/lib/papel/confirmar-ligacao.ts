@@ -14,12 +14,53 @@ export type ModoDaLigacao = "owner" | "tenant";
 
 export const ROTULO_DO_MODO: Record<ModoDaLigacao, string> = { owner: "Proprietário", tenant: "Morador" };
 
-/** O modo que a ligação pede e ainda não foi confirmado, ou null (nada a perguntar). */
-export function ligacaoPorConfirmar(c: { area: ModoDaLigacao | null; escolhido: ModoDaLigacao; temImovel: boolean }): ModoDaLigacao | null {
-  if (!c.area || c.area === c.escolhido) return null;
-  if (c.area === "owner" && !c.temImovel) return null;
-  return c.area;
+/**
+ * O estado da ligação aberta (§67, decisão do coordenador sobre a mordida do #4893):
+ * - "livre": nada a perguntar — a página decide o modo como antes (E497) ou é do modo em uso;
+ * - "confirmar": a ligação pede o OUTRO modo, numa conta com os dois papéis — a casca mostra a confirmação;
+ * - "aguardar": a ligação pede o modo de dono e ainda não se sabe se a conta anunciou (os contadores da casca não
+ *   chegaram — o servidor passou o LIMITE_CASCA_MS ou a leitura da rota ainda corre). O modo NUNCA se decide a partir de
+ *   dados por carregar: fica o modo guardado, nada se grava, e a casca espera pela leitura.
+ * `temImovel` = null enquanto os contadores não foram lidos ("não li" não é "não tem", E1093).
+ */
+export type EstadoDaLigacao = { tipo: "livre" } | { tipo: "confirmar"; alvo: ModoDaLigacao } | { tipo: "aguardar"; alvo: ModoDaLigacao };
+
+export function estadoDaLigacao(c: { area: ModoDaLigacao | null; escolhido: ModoDaLigacao; temImovel: boolean | null }): EstadoDaLigacao {
+  if (!c.area || c.area === c.escolhido) return { tipo: "livre" };
+  if (c.area === "owner") {
+    if (c.temImovel === null) return { tipo: "aguardar", alvo: c.area };
+    if (!c.temImovel) return { tipo: "livre" };
+  }
+  return { tipo: "confirmar", alvo: c.area };
 }
+
+/** O modo que a ligação pede e ainda não foi confirmado, ou null (nada a perguntar, ou ainda aguardando a leitura). */
+export function ligacaoPorConfirmar(c: { area: ModoDaLigacao | null; escolhido: ModoDaLigacao; temImovel: boolean | null }): ModoDaLigacao | null {
+  const e = estadoDaLigacao(c);
+  return e.tipo === "confirmar" ? e.alvo : null;
+}
+
+/** O modo pendente (por confirmar ou aguardando a leitura), ou null. Enquanto houver um, o modo fica o escolhido. */
+export function ligacaoPendente(e: EstadoDaLigacao): ModoDaLigacao | null {
+  return e.tipo === "livre" ? null : e.alvo;
+}
+
+/** O modo efetivo: a área da URL só decide com a ligação "livre"; pendente, fica o modo escolhido (guardado). */
+export function modoComLigacao(daArea: ModoDaLigacao | null, escolhido: ModoDaLigacao, e: EstadoDaLigacao): ModoDaLigacao {
+  return ligacaoPendente(e) ? escolhido : daArea ?? escolhido;
+}
+
+/**
+ * "Tem imóvel" de uma leitura dos contadores, ou null se ela não o leu: sem leitura, ou com o campo em `naoLidos` (E1093 —
+ * a consulta falhou e o false é só o vazio).
+ */
+export function temImovelDaLeitura(c: { temImovel: boolean; naoLidos?: readonly string[] } | null | undefined): boolean | null {
+  if (!c || (c.naoLidos ?? []).includes("temImovel")) return null;
+  return c.temImovel;
+}
+
+/** O texto do lugar da página enquanto a casca espera pela leitura dos contadores. */
+export const TEXTO_A_AGUARDAR = "Abrindo a página…";
 
 /** Os textos da tela (sem formas proibidas pelo verificador de português). */
 export function textosDaConfirmacao(alvo: ModoDaLigacao, atual: ModoDaLigacao) {
@@ -35,9 +76,10 @@ export function textosDaConfirmacao(alvo: ModoDaLigacao, atual: ModoDaLigacao) {
 export const DESTINO_AO_FICAR = "/dashboard";
 
 /**
- * O caminho que decide o papel da barra, do topo e do menu da conta. Com uma ligação por confirmar, a área da URL NÃO conta
+ * O caminho que decide o papel da barra, do topo e do menu da conta. Com uma ligação pendente (por confirmar ou aguardando
+ * da leitura dos contadores), a área da URL NÃO conta
  * (o papel fica o escolhido até a pessoa tocar em "Mudar"): usa-se o Início, que não tem área. Sem nada a confirmar, a URL.
  */
-export function caminhoDoPapel(pathname: string, porConfirmar: ModoDaLigacao | null): string {
-  return porConfirmar ? DESTINO_AO_FICAR : pathname;
+export function caminhoDoPapel(pathname: string, pendente: ModoDaLigacao | null): string {
+  return pendente ? DESTINO_AO_FICAR : pathname;
 }
