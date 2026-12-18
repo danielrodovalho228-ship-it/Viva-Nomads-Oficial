@@ -50,7 +50,7 @@ test("G2-4: Localização: o lugar é dado; o MapaZona só no celular; o aviso A
     /<p className=\{EA\.texto\} data-fidelidade="tapar" data-fidelidade-tipo=\{RAZOES_DA_PAGINA\.local\.tipo\} data-fidelidade-razao=\{RAZOES_DA_PAGINA\.local\.razao\}>\s*\{local\}\s*<\/p>\s*<div className=\{EA\.mapa\}>\s*<MapaZona bairro=\{property\.neighborhood\} \/>\s*<\/div>\s*<p className=\{EA\.nota\}>\{TEXTO_ENDERECO_EXATO\}<\/p>/,
   );
   assert.ok(classes(EA.mapa).includes("md:hidden"), "a 1280 fica sem mapa, como antes");
-  for (const k of ["[&_[data-testid=mapa-zona]]:mt-[8px]", "[&_[data-testid=mapa-zona]_svg]:inline", "[&_[data-testid=mapa-zona-legenda]]:mt-[6px]", "[&_[data-testid=mapa-zona-legenda]]:pt-[9px]", "[&_[data-testid=mapa-zona-legenda]]:text-[13px]"])
+  for (const k of ["[&_[data-testid=mapa-zona]]:mt-[8px]", "[&_[data-testid=mapa-zona]_svg]:inline", "[&_[data-testid=mapa-zona]_svg]:align-baseline", "[&_[data-testid=mapa-zona-legenda]]:mt-[6px]", "[&_[data-testid=mapa-zona-legenda]]:pt-[9px]", "[&_[data-testid=mapa-zona-legenda]]:text-[13px]"])
     assert.ok(classes(EA.mapa).includes(k), k);
 });
 

@@ -73,7 +73,7 @@ export const EA = {
     "max-md:[&_[data-testid=destaques-imovel]]:gap-0 max-md:[&_[data-testid=destaques-imovel]>li]:items-center max-md:[&_[data-testid=destaques-imovel]>li]:gap-[11px] max-md:[&_[data-testid=destaques-imovel]>li]:border-b max-md:[&_[data-testid=destaques-imovel]>li]:border-[#eef3f4] max-md:[&_[data-testid=destaques-imovel]>li]:py-[8px] max-md:[&_[data-testid=destaques-imovel]>li:last-child]:border-b-0",
   /* Grupo 2: o MapaZona (E1454) na Localização, só no celular: o svg a 8 px, canto 10, em linha como o do mockup (o espaço
      da linha fica por baixo); a legenda é o .no com 6 px. */
-  mapa: "md:hidden [&_[data-testid=mapa-zona]]:mt-[8px] [&_[data-testid=mapa-zona]_svg]:inline [&_[data-testid=mapa-zona]_svg]:rounded-[10px] [&_[data-testid=mapa-zona-legenda]]:mt-[6px] [&_[data-testid=mapa-zona-legenda]]:pt-[9px] [&_[data-testid=mapa-zona-legenda]]:text-[13px] [&_[data-testid=mapa-zona-legenda]]:leading-[normal] [&_[data-testid=mapa-zona-legenda]]:text-[#5d7280]",
+  mapa: "md:hidden [&_[data-testid=mapa-zona]]:mt-[8px] [&_[data-testid=mapa-zona]_svg]:inline [&_[data-testid=mapa-zona]_svg]:align-baseline [&_[data-testid=mapa-zona]_svg]:rounded-[10px] [&_[data-testid=mapa-zona-legenda]]:mt-[6px] [&_[data-testid=mapa-zona-legenda]]:pt-[9px] [&_[data-testid=mapa-zona-legenda]]:text-[13px] [&_[data-testid=mapa-zona-legenda]]:leading-[normal] [&_[data-testid=mapa-zona-legenda]]:text-[#5d7280]",
   /* .price + .sticky */
   preco: "rounded-[14px] border-[1.5px] border-[#0e7c86] p-[20px] shadow-[0_8px_24px_rgba(10,50,60,.10)] md:sticky md:top-[18px]",
   /* .cta: margin-top 16px */
