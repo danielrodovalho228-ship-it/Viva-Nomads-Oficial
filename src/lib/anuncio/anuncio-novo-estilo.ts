@@ -13,16 +13,47 @@ export const EA = {
   prototipoFundo1280: "min-h-screen bg-[#e8edef] pt-[26px]",
   prototipo1280: "mx-auto w-[1120px] overflow-hidden rounded-[18px] bg-white",
   /* .wrap */
-  moldura: "mx-auto max-w-[1120px] px-[16px] pb-[30px] pt-[22px] text-[#173a3d] md:px-[26px]",
-  /* .ttl */
-  titulo: "text-[22px] font-[800] leading-[1.25] md:text-[25px]",
-  /* .meta */
-  meta: "mt-[6px] text-[14.5px] text-[#33545a]",
-  fatos: "text-[14.5px] text-[#33545a]",
-  /* .gal: margin-top 16px */
-  galeria: "mt-[16px]",
+  /* .wrap; a 390, o recuo dos cartões do celular (margin 0 14px) */
+  moldura: "mx-auto max-w-[1120px] px-[14px] pb-[30px] pt-[22px] text-[#173a3d] md:px-[26px]",
+  /* Grupo 1 da fidelidade (topo da 390). A 390 a ordem do mockup é faixa, galeria, cabeça (título, nota, factos, pílulas,
+     custos e resposta); a 1280 fica faixa, cabeça, galeria. A ordem no HTML é a da 1280 (o título antes das fotos);
+     a 390 a galeria e a faixa sobem por `order`. */
+  topo: "flex flex-col",
+  /* .banner do celular (margin 12px 14px 0) e do computador (margin-bottom 16px) */
+  faixa:
+    "order-[-2] rounded-[12px] border border-[#f0ddae] bg-[#fdf3e0] px-[14px] py-[10px] text-[12.5px] font-[600] leading-[1.45] text-[#7a5b12] md:order-none md:mb-[16px] md:rounded-[10px] md:border-[#ecd9a8] md:py-[9px] md:text-[13px] md:font-[400] md:leading-[normal]",
+  /* .ttl do celular (padding 14px 14px 0, de ponta a ponta); a 1280, o título e as linhas sem caixa */
+  cabeca: "-mx-[14px] px-[14px] pt-[14px] leading-[normal] md:mx-0 md:px-0 md:pt-0",
+  /* h2 do celular (20px) e .ttl do computador (25px) */
+  titulo: "text-[20px] font-[800] leading-[1.25] md:text-[25px]",
+  /* .pline do celular (a primeira com margin-top 7px); .meta do computador */
+  meta: "mt-[7px] text-[13.5px] text-[#3d5563] md:mt-[6px] md:text-[14.5px] md:text-[#33545a]",
+  fatos: "mt-[3px] text-[13.5px] text-[#3d5563] md:mt-0 md:text-[14.5px] md:text-[#33545a]",
+  /* .pill do celular (margin 8px 6px 0); .pills e .pill do computador */
+  pilulas: "md:mt-[10px] md:flex md:gap-[8px]",
+  pilula: "mr-[6px] mt-[8px] inline-block rounded-full bg-[#e2f2f4] px-[10px] py-[4px] text-[11.5px] font-[800] text-[#0a5c63] md:m-0 md:px-[12px] md:py-[6px] md:text-[12.5px]",
+  pilulaVerde: "mr-[6px] mt-[8px] inline-block rounded-full bg-[#e7f4ec] px-[10px] py-[4px] text-[11.5px] font-[800] text-[#14532d] md:m-0 md:px-[12px] md:py-[6px] md:text-[12.5px]",
+  /* Os custos na cabeça, só no celular (a 1280 estão na caixa do preço): .rule, .price, .pline, .no e .resp */
+  custos: "md:hidden",
+  custoLinha: "flex justify-between gap-[12px] border-b border-[#eef3f4] py-[7px] text-[14px]",
+  custoRotulo: "text-[#5d7280]",
+  custoValor: "text-right font-[700]",
+  custoPreco: "mt-[6px] text-[23px] font-[800]",
+  custoPrecoRotulo: "text-[14px] font-[600] text-[#5d7280]",
+  custoTotal: "mt-[3px] text-[13.5px] text-[#3d5563]",
+  custoTotalValor: "font-[700] text-[#17323f]",
+  custoNota: "pt-[9px] text-[13px] text-[#5d7280]",
+  custoNotaFinal: "pt-[6px] text-[13px] text-[#5d7280]",
+  resposta: "mt-[10px] flex items-center gap-[8px] text-[13.5px] font-[700] text-[#0a5c63]",
+  respostaIcone: "h-[19px] w-[19px] shrink-0 text-[#0e7c86]",
+  /* .gal do celular: de ponta a ponta, 230 de altura, 12 abaixo da faixa; o indicador .cnt. A galeria é peça
+     partilhada com a página de hoje (e as suas travas): ajusta-se por fora, sem lhe mexer. A 1280, margin-top 16px. */
+  galeria:
+    "order-[-1] -mx-[14px] mt-[12px] md:order-none md:mx-0 md:mt-[16px] [&_[data-testid=galeria-celular]]:mx-0 [&_[data-testid=galeria-celular]]:mt-0 [&_[data-testid=galeria-celular]>div:first-child>div]:aspect-auto [&_[data-testid=galeria-celular]>div:first-child>div]:h-[230px] [&_[data-testid=galeria-indicador]]:bottom-[12px] [&_[data-testid=galeria-indicador]]:right-[12px] [&_[data-testid=galeria-indicador]]:bg-[rgba(11,15,18,.72)] [&_[data-testid=galeria-indicador]]:px-[10px] [&_[data-testid=galeria-indicador]]:py-[3px] [&_[data-testid=galeria-indicador]]:text-[11.5px] [&_[data-testid=galeria-indicador]]:font-[700] [&_[data-testid=galeria-indicador]]:leading-[normal]",
+  /* A caixa do preço: a 390 os custos estão na cabeça, como no mockup, e o pedido na barra de baixo. */
+  precoColuna: "hidden md:block",
   /* .cols */
-  colunas: "mt-[24px] grid gap-[34px] md:grid-cols-[1fr_360px]",
+  colunas: "mt-[12px] md:mt-[24px] grid gap-[34px] md:grid-cols-[1fr_360px]",
   /* .card */
   cartao: "mb-[16px] rounded-[14px] border border-[#e0e9ec] p-[18px]",
   /* .sec */
