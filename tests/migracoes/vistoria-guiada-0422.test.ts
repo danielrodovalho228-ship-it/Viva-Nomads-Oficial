@@ -303,3 +303,41 @@ test(".6 retenção: a resposta por cômodo (com o motivo) tem o prazo da disput
   assert.ok(midias && x);
   for (const k of ["prazoDias", "gatilho", "modo", "base", "fase"] as const) assert.equal(x[k], midias[k], k);
 });
+
+// ── §68, cura B: os filtros de texto também na base (a chamada direta à função, sem a rota) ──
+
+test("§68 B: vistoria_guiada_texto_ok recusa telefone, e-mail, CPF e RG, pelas regras das mensagens (contem_documento e os padrões do mask_contact)", () => {
+  const sql = semComentarios(ler(MIG));
+  const f = corpoDe(sql, "vistoria_guiada_texto_ok");
+  assert.match(f, /^create or replace function public\.vistoria_guiada_texto_ok\(t text\) returns boolean\s+language plpgsql immutable set search_path = public/);
+  // Os ids e o número de um documento da plataforma (6 dígitos) não são contato, como no contact-guard.ts.
+  assert.match(f, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}/);
+  assert.match(f, /\(REC\|CAU\|DEV\|PRV\|CND\|PRT\|ENC\|INF\|RPG\|RSV\|REG\|VIS\|DOS\)-\(20\\d\{2\}\)-/);
+  assert.match(f, /if public\.contem_documento\(r\) then return false; end if;/);
+  assert.match(f, /\[\[:alnum:\]_\.\+-\]\+@\[\[:alnum:\]_-\]\+\\\.\[\[:alnum:\]_\.-\]\{2,\}/);
+  assert.match(f, /\\\+\?\\d\[\[:digit:\]\[:space:\]\(\)\.-\]\{7,\}\\d/);
+  assert.match(f, /between 10 and 13 then return false;/);
+  // Recusa, nunca mascara: devolve só verdadeiro ou falso, e nenhuma pessoa a chama de fora.
+  assert.doesNotMatch(f, /protegido/);
+  assert.match(sql, /revoke all on function public\.vistoria_guiada_texto_ok\(text\) from public, anon, authenticated;/);
+});
+
+test("§68 B: as cinco funções que gravam texto livre chamam vistoria_guiada_texto_ok antes de gravar (pedido_invalido)", () => {
+  const sql = semComentarios(ler(MIG));
+  for (const [fn, campo] of [
+    ["vistoria_guiada_marca", "p_nota"],
+    ["vistoria_guiada_conferir", "p_nota"],
+    ["vistoria_guiada_sugestao", "p_correcao"],
+    ["vistoria_guiada_nao_vistoriado", "v_motivo"],
+    ["vistoria_guiada_responder_comodo", "v_motivo"],
+  ]) {
+    const f = corpoDe(sql, fn);
+    const guarda = `if not public.vistoria_guiada_texto_ok(${campo}) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;`;
+    const i = f.indexOf(guarda);
+    assert.ok(i > 0, `${fn}: falta a guarda de ${campo}`);
+    const escrita = f.search(/\b(insert into|update) public\.vistoria_guiada_/);
+    assert.ok(escrita > i, `${fn}: a guarda vem depois da escrita`);
+  }
+  const rb = semComentarios(ler(ROLLBACK));
+  assert.match(rb, /drop function if exists public\.vistoria_guiada_texto_ok\(text\);/);
+});

@@ -311,6 +311,32 @@ begin
 end;
 $f$;
 
+-- §68 (cura B): os filtros de texto também na base. As funções das pessoas são security definer e têm execute para
+-- authenticated, por isso podem ser chamadas sem a rota; a rota mascara primeiro (guardContactInfo), e aqui RECUSA-SE
+-- (nunca se mascara) o texto que ainda traga telefone, e-mail, CPF ou RG, pelas regras das mensagens: o CPF e o RG pela
+-- contem_documento (0354, o espelho das regras de documento do contact-guard.ts); o e-mail e o telefone (10 a 13
+-- dígitos) pelos padrões do mask_contact (0378). Como no contact-guard.ts, os ids (UUID) e o número de um documento da
+-- plataforma (prefixo-20xx-6 dígitos) não são contato; com uma cauda de 10 a 13 dígitos é um telefone disfarçado.
+-- Um texto que veio pela rota já não traz nada disto e passa; só a chamada direta com um contato é recusada.
+create or replace function public.vistoria_guiada_texto_ok(t text) returns boolean
+language plpgsql immutable set search_path = public as $f$
+declare
+  r text;
+  m text;
+begin
+  if t is null then return true; end if;
+  r := regexp_replace(t, '\y[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\y', '§', 'gi');
+  if r ~ '\m(REC|CAU|DEV|PRV|CND|PRT|ENC|INF|RPG|RSV|REG|VIS|DOS)-(20\d{2})-\d{10,13}\M' then return false; end if;
+  r := regexp_replace(r, '\m(REC|CAU|DEV|PRV|CND|PRT|ENC|INF|RPG|RSV|REG|VIS|DOS)-(20\d{2})-\d{6}\M', '§', 'g');
+  if public.contem_documento(r) then return false; end if;
+  if r ~ '[[:alnum:]_.+-]+@[[:alnum:]_-]+\.[[:alnum:]_.-]{2,}' then return false; end if;
+  for m in select (regexp_matches(r, '\+?\d[[:digit:][:space:]().-]{7,}\d', 'g'))[1] loop
+    if length(regexp_replace(m, '\D', '', 'g')) between 10 and 13 then return false; end if;
+  end loop;
+  return true;
+end;
+$f$;
+
 create or replace function public.vistoria_guiada_papel(v public.vistoria_guiada_vistorias) returns text
 language sql stable set search_path = public as $f$
   select case when auth.uid() = v.conta_captura then 'captura' when auth.uid() = v.conta_conferencia then 'conferencia' end;
@@ -714,6 +740,7 @@ begin
   if not exists (select 1 from public.vistoria_guiada_itens where vistoria_id = v.id and id = p_item) then
     perform public.vistoria_guiada_erro('nao_encontrada');
   end if;
+  if not public.vistoria_guiada_texto_ok(p_nota) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
   insert into public.vistoria_guiada_marcas (vistoria_id, item_id, modo, estado, nota, marcado_por, tocado_em)
     values (v.id, p_item, p_modo, p_estado, case when p_estado is null then null else p_nota end, auth.uid(), p_tocado);
   v_versao := public.vistoria_guiada_tocar(v.id);
@@ -737,6 +764,7 @@ begin
   select * into s from public.vistoria_guiada_sugestoes where id = p_sugestao and vistoria_id = v.id and status <> 'descartado' for update;
   if not found then perform public.vistoria_guiada_erro('nao_encontrada'); end if;
   if p_resposta = 'corrigir' and (p_correcao is null or char_length(p_correcao) = 0) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
+  if not public.vistoria_guiada_texto_ok(p_correcao) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
   if p_resposta = 'incluir' and (s.status <> 'novo' or s.item_id is not null) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
   if p_resposta = 'confirmar' and s.item_id is null then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
   if p_resposta = 'incluir' then
@@ -803,7 +831,7 @@ $f$;
 
 -- f2-servidor.5 (§56 e §61): o cômodo não vistoriado. Uma marca NO CÔMODO, só da captura e só na fase captura, e só
 -- num cômodo sem mídia da captura confirmada (a confirmação de uma tira a marca). p_motivo null desfaz. O motivo chega
--- já pelos filtros das mensagens (a rota); aqui confere-se de novo o tamanho.
+-- já pelos filtros das mensagens (a rota); aqui confere-se de novo o tamanho e recusa-se um contato (§68, texto_ok).
 create or replace function public.vistoria_guiada_nao_vistoriado(p_vistoria uuid, p_comodo text, p_motivo text) returns jsonb
 language plpgsql security definer set search_path = public as $f$
 declare
@@ -816,6 +844,7 @@ begin
   if not found then perform public.vistoria_guiada_erro('nao_encontrada'); end if;
   if p_motivo is not null then
     if v_motivo is null or char_length(v_motivo) > 280 then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
+    if not public.vistoria_guiada_texto_ok(v_motivo) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
     if exists (select 1 from public.vistoria_guiada_midias x where x.vistoria_id = v.id and x.comodo_id = p_comodo
                  and x.finalidade = 'captura' and x.confirmada_em is not null and x.substituida_em is null) then
       perform public.vistoria_guiada_erro('fase_nao_permite');
@@ -849,6 +878,7 @@ begin
   if p_estado not in ('aberto', 'aceito', 'contestado') or (p_estado = 'contestado' and (p_nota is null or char_length(p_nota) = 0)) then
     perform public.vistoria_guiada_erro('pedido_invalido');
   end if;
+  if not public.vistoria_guiada_texto_ok(p_nota) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
   if p_foto is not null and not exists (select 1 from public.vistoria_guiada_midias x where x.id = p_foto and x.vistoria_id = v.id
        and x.autor = auth.uid() and x.finalidade = 'contestacao' and x.confirmada_em is not null and x.substituida_em is null) then
     perform public.vistoria_guiada_erro('nao_encontrada');
@@ -890,6 +920,7 @@ begin
      or (p_estado = 'contestado' and v_motivo is null) or char_length(v_motivo) > 280 then
     perform public.vistoria_guiada_erro('pedido_invalido');
   end if;
+  if not public.vistoria_guiada_texto_ok(v_motivo) then perform public.vistoria_guiada_erro('pedido_invalido'); end if;
   insert into public.vistoria_guiada_conferencias_comodos (vistoria_id, comodo_id, estado, motivo, por, tocado_em, contestado_em, atualizado_em)
     values (v.id, p_comodo, p_estado, v_motivo, auth.uid(), p_tocado, case when p_estado = 'contestado' then now() end, now())
   on conflict (vistoria_id, comodo_id) do update set estado = excluded.estado, motivo = excluded.motivo, por = excluded.por,
@@ -1069,6 +1100,7 @@ $f$;
 
 revoke all on function public.vistoria_guiada_permite(text, text) from public, anon;
 grant execute on function public.vistoria_guiada_permite(text, text) to authenticated, service_role;
+revoke all on function public.vistoria_guiada_texto_ok(text) from public, anon, authenticated;
 revoke all on function public.vistoria_guiada_erro(text, jsonb) from public, anon, authenticated;
 revoke all on function public.vistoria_guiada_papel(public.vistoria_guiada_vistorias) from public, anon, authenticated;
 revoke all on function public.vistoria_guiada_exigir(uuid, text, boolean) from public, anon, authenticated;

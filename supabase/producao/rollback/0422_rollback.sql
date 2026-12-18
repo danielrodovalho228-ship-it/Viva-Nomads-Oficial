@@ -43,6 +43,7 @@ drop function if exists public.vistoria_guiada_idem_reservar(uuid, text, text);
 drop function if exists public.vistoria_guiada_criar(uuid, text, jsonb, integer);
 drop function if exists public.vistoria_guiada_aceitar(uuid, integer);
 drop function if exists public.vistoria_guiada_responder_comodo(uuid, text, text, text, timestamptz);
+drop function if exists public.vistoria_guiada_texto_ok(text);
 drop function if exists public.vistoria_guiada_enviar_conferencia(uuid);
 drop function if exists public.vistoria_guiada_conferir(uuid, text, text, text, uuid, timestamptz);
 drop function if exists public.vistoria_guiada_nao_vistoriado(uuid, text, text);

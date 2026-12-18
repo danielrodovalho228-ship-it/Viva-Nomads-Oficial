@@ -180,3 +180,26 @@ test(".6 lerRespostaDoComodo: aceito sem motivo; contestado exige motivo (1–28
   assert.deepEqual(lerRespostaDoComodo({ resposta: "aceito", motivo: null, tocadoEm: "ontem" }), { ok: false, codigo: "pedido_invalido" });
   assert.deepEqual(lerRespostaDoComodo({ resposta: "aceito", motivo: null, tocadoEm: H, lng: 1 }), { ok: false, codigo: "cerca" });
 });
+
+test("§68 B: a nota da marca, a nota da conferência e a correção da sugestão passam pelos filtros das mensagens na rota (contato mascarado, CPF e RG recusados)", () => {
+  const FONE = "Chave com o zelador 34 99876-5432";
+  const CPF = "O dono, CPF 111.444.777-35, tem a chave";
+  const sem = (t: string | null | undefined) => typeof t === "string" && t.includes("[contato protegido]") && !t.includes("99876");
+  const m = lerMarca({ modo: "observado", estado: "Dano", nota: FONE, tocadoEm: H });
+  assert.ok(m.ok && sem(m.valor.nota), "marca: contato mascarado");
+  assert.deepEqual(lerMarca({ modo: "observado", estado: "Dano", nota: CPF, tocadoEm: H }), { ok: false, codigo: "pedido_invalido" });
+  const c = lerConferenciaDoItem({ estado: "contestado", nota: FONE, fotoMidiaId: null, tocadoEm: H });
+  assert.ok(c.ok && sem(c.valor.nota), "conferência: contato mascarado");
+  assert.deepEqual(lerConferenciaDoItem({ estado: "contestado", nota: CPF, fotoMidiaId: null, tocadoEm: H }), { ok: false, codigo: "pedido_invalido" });
+  const s = lerRespostaDaSugestao({ resposta: "corrigir", correcao: FONE, tocadoEm: H });
+  assert.ok(s.ok && sem(s.valor.correcao), "sugestão: contato mascarado");
+  assert.deepEqual(lerRespostaDaSugestao({ resposta: "corrigir", correcao: CPF, tocadoEm: H }), { ok: false, codigo: "pedido_invalido" });
+  // O tamanho conta depois do filtro; o texto limpo passa igual; vazio continua a ser null.
+  const longo = `${"x".repeat(265)} 34 99876-5432`; // 279 antes do filtro, 285 depois: recusado, como a base exige
+  assert.equal(longo.length, 279);
+  assert.deepEqual(lerMarca({ modo: "observado", estado: "Dano", nota: longo, tocadoEm: H }), { ok: false, codigo: "pedido_invalido" });
+  const limpo = lerMarca({ modo: "observado", estado: "OK", nota: " Risco no canto, CEP 38400-000 ", tocadoEm: H });
+  assert.ok(limpo.ok && limpo.valor.nota === "Risco no canto, CEP 38400-000");
+  const vazio = lerMarca({ modo: "observado", estado: "OK", nota: "   ", tocadoEm: H });
+  assert.ok(vazio.ok && vazio.valor.nota === null);
+});

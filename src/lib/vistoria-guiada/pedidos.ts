@@ -52,11 +52,18 @@ const idOuNull = (v: unknown): v is string | null => v === null || (typeof v ===
 const uuidOuNull = (v: unknown): v is string | null => v === null || (typeof v === "string" && UUID.test(v));
 
 /** Texto livre opcional (nota, correção): até 280 caracteres; só espaços conta como ausente. undefined: inválido. */
+/**
+ * A nota da marca, a nota da conferência e a correção da sugestão: a outra parte lê-as, por isso passam pelos filtros das
+ * mensagens (§68, cura B): contato mascarado; CPF ou RG, undefined de recusa; 1–280 contados depois do filtro. Vazio,
+ * só espaços ou sem o campo: null. A base volta a recusar um contato (vistoria_guiada_texto_ok) na chamada direta.
+ */
 function textoCurto(v: unknown): string | null | undefined {
   if (v === null || v === undefined) return null;
   if (typeof v !== "string") return undefined;
-  const t = v.trim();
-  if (!t) return null;
+  if (!v.trim()) return null;
+  const g = guardContactInfo(v.trim());
+  if (g.documento) return undefined;
+  const t = g.text.trim();
   return t.length <= LIMITES.notaMaximaCaracteres ? t : undefined;
 }
 

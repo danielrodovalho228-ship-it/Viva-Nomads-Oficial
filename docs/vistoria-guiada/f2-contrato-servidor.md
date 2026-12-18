@@ -354,4 +354,22 @@ Decisão §63 do coordenador, transmitida pelo Gerente. No código: `RespostaDaV
 - **Onde se guarda:** numa tabela própria, ligada ao cômodo (`vistoria_guiada_conferencias_comodos`), nunca disfarçada de item.
 - **Os campos são novos e opcionais.** As respostas antigas, sem `conferenciaDosComodos` e sem `comodoId`, continuam válidas.
 
-**Nota de versão (.6).** A `.6` muda a forma da conferência, por isso sobe a versão. Vive, como a `.5`, só no PR do servidor (#4889).
+**Nota de versão (.6).** A `.6` muda a forma da conferência, por isso sobe a versão. Vive, como a `.5`, só no PR do servidor (#4889), que desde o §68 é a única fonte do contrato (o #4887 fechou sem fusão).
+
+## 13. Os filtros de texto também na base (§68, cura B, sem mudança de forma)
+
+Decisão §68 do coordenador. As funções das pessoas são `security definer` e têm `execute` para `authenticated`; por isso, uma conta com sessão pode chamá-las sem passar pela rota. Os filtros das mensagens já não ficam só na rota.
+
+- **Na base, `vistoria_guiada_texto_ok(text)`** recusa, sem mascarar, o texto que traga telefone, e-mail, CPF ou RG, pelas regras das mensagens:
+  - CPF e RG pela `contem_documento`;
+  - e-mail e telefone (10 a 13 dígitos) pelos padrões do `mask_contact`;
+  - os ids e o número de um documento da plataforma não contam como contato.
+- **Chamam-na as cinco funções que gravam texto livre,** antes de gravar, e recusam com `pedido_invalido`:
+  - a nota da marca;
+  - a nota da conferência;
+  - a correção da sugestão;
+  - o motivo do cômodo não vistoriado;
+  - o motivo da resposta ao cômodo.
+- **A rota mascara primeiro, nos cinco campos.** Até ao §68, a nota da marca, a nota da conferência e a correção da sugestão só eram aparadas e medidas na rota. Agora passam pelos filtros das mensagens, como os motivos: o contato sai mascarado, CPF e RG dão `pedido_invalido`, e os 1 a 280 caracteres contam depois do filtro.
+- **Um texto que veio pela rota já não traz contato e passa.** Só a chamada direta com um contato é recusada.
+- **A forma do contrato não muda,** por isso a versão fica na `.6`.
