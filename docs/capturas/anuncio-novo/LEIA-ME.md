@@ -94,9 +94,10 @@ cercas:
 
 **A cobertura conta o fundo limpo.** As caixas dos blocos deixam de fora as margens e os intervalos entre blocos. No
 mockup, só as caixas cobrem 89% da área a 390 e 70% a 1280. Esse resto é fundo, e conta como coberto píxel a píxel, só
-onde tem a cor do fundo (`FUNDO`: #f4f7f8 a 390, branco a 1280). Conteúdo sem `data-bloco` fora dos blocos não é fundo:
-baixa a cobertura e a t9612 falha. Com o fundo, as referências ficam a 99,8% (390) e 99,7% (1280). Esta leitura está
-nas Dúvidas do PR.
+onde tem a cor do fundo (`FUNDO`: #f4f7f8 a 390, branco a 1280), com um limiar estrito (`LIMIAR_DO_FUNDO` = 6, a soma
+das diferenças dos três canais). Conteúdo sem `data-bloco` fora dos blocos não é fundo: baixa a cobertura e a t9612
+falha. Com 30, o branco de um cartão (26 de #f4f7f8) passava por fundo, e a medida de base da corrida 50266478343
+mostrou-o. Com 6, as referências ficam a 97,5% (390) e 99,6% (1280). Esta leitura está nas Dúvidas do PR.
 
 **Os blocos ainda não aprovados medem-se e relatam-se.** A t9612 anota o resultado de cada bloco e do arranjo. Com
 `GUARDAR_QUADRO_ANUNCIO_NOVO=1`, guarda também `medida-<largura>.json`. Só os blocos de `BLOCOS_APROVADOS`, e o arranjo
@@ -132,5 +133,9 @@ Saíram da corrida 50260946213 do laboratório (commit 9b92d4ec6, ramo `claude/a
 passar, com a Inter e com a 1280 sem as anotações:
 - `referencia-390.png`: 390 × 5911;
 - `referencia-1280.png`: 1120 × 4542.
+
+Os `referencia-*.json` com as caixas dos blocos, os textos e as notas (`blocos`, `zonasDasNotas`) saíram da corrida
+50266478343 (commit b9da77ecb). As imagens dessa corrida saíram iguais byte a byte às desta pasta, e o resto do JSON
+também ficou igual: a leitura dos blocos não mexe no mockup.
 
 A primeira geração, da corrida 50258049073, tinha a letra do mockup e a 1280 com as anotações. Foi substituída.

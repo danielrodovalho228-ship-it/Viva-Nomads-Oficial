@@ -49,6 +49,7 @@ test("F4-3: a t9612 mede bloco a bloco nas duas larguras, com a tolerância da c
   assert.match(s, /medirEstrutura\(r\.textos, p\.textos\)/);
   // Cerca 1: a cobertura na referência e na página.
   assert.equal(s.match(/toBeGreaterThanOrEqual\(COBERTURA_MINIMA\)/g)?.length, 2);
+  assert.match(s, /return ehCorDoFundo\(img\.data\[i\], img\.data\[i \+ 1\], img\.data\[i \+ 2\], fundo\)/, "o fundo usa a cor estrita");
   // Cercas 4 e 5: os aprovados e o arranjo entre eles fazem a t9612 falhar.
   assert.match(s, /aprovados\.includes\(b\.id\) && !b\.ok[\s\S]*\.toEqual\(\[\]\)/);
   assert.match(s, /expect\(exigido[^)]*\)\.toEqual\(\[\]\)/);

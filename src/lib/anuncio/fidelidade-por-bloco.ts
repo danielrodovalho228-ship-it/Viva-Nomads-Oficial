@@ -14,6 +14,15 @@
 export const COBERTURA_MINIMA = 0.95;
 export const LIMITE_TAPADO = 0.25;
 export const FOLGA_ENTRE_BLOCOS = 4;
+/**
+ * O fundo é estrito: a soma das diferenças dos três canais até 6. Com 30, o branco de um cartão (26 de #f4f7f8) passava
+ * por fundo e a cobertura não mordia (medida de base da corrida 50266478343).
+ */
+export const LIMIAR_DO_FUNDO = 6;
+
+export function ehCorDoFundo(r: number, g: number, b: number, fundo: readonly [number, number, number]): boolean {
+  return Math.abs(r - fundo[0]) + Math.abs(g - fundo[1]) + Math.abs(b - fundo[2]) <= LIMIAR_DO_FUNDO;
+}
 /** dados do exemplo · regra decidida · nota de desenho · moldura (o telefone e o cabeçalho comum a todas as páginas). */
 export const TIPOS_DE_ZONA = ["dados", "regra", "nota", "moldura"] as const;
 export type TipoDeZona = (typeof TIPOS_DE_ZONA)[number];
@@ -103,11 +112,17 @@ export function zonaValida(z: { tipo: string; razao: string }): boolean {
   return (TIPOS_DE_ZONA as readonly string[]).includes(z.tipo) && z.razao.trim().length > 0;
 }
 
-/** As colunas: os blocos que começam à mesma distância da esquerda (±8 px) são da mesma coluna. */
+/**
+ * As colunas: um bloco junta-se à primeira coluna (da esquerda) com que se sobrepõe em mais de metade da largura do mais
+ * largo dos dois. A 390, a galeria de ponta a ponta e os cartões com margem são uma coluna; a 1280, a caixa do preço
+ * (à direita) é outra, e os blocos de ponta a ponta ficam na da esquerda.
+ */
 function porColuna(blocos: readonly Bloco[]): Bloco[][] {
   const colunas: Bloco[][] = [];
-  for (const b of [...blocos].sort((a, c) => a.caixa.x - c.caixa.x)) {
-    const col = colunas.find((c) => Math.abs(c[0].caixa.x - b.caixa.x) <= 8);
+  const sobrepoe = (a: Caixa, c: Caixa) =>
+    Math.min(a.x + a.largura, c.x + c.largura) - Math.max(a.x, c.x) > Math.max(a.largura, c.largura) / 2;
+  for (const b of [...blocos].sort((a, c) => a.caixa.x - c.caixa.x || c.caixa.largura - a.caixa.largura)) {
+    const col = colunas.find((c) => c.some((x) => sobrepoe(x.caixa, b.caixa)));
     if (col) col.push(b);
     else colunas.push([b]);
   }

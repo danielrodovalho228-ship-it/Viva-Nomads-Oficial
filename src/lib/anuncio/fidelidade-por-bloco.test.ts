@@ -11,6 +11,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  LIMIAR_DO_FUNDO,
+  ehCorDoFundo,
   arranjoExigido,
   coberturaComFundo,
   COBERTURA_MINIMA,
@@ -125,4 +127,23 @@ test("cerca 4 e 5: o arranjo exigido só fala dos blocos aprovados (falta, ordem
   // a ordem dos aprovados troca: falha.
   const trocada = [b("a", 0, 200, 100, 50), b("b", 0, 62, 100, 50), b("c", 0, 0, 100, 50)];
   assert.match(arranjoExigido(ref, trocada, ["a", "c"]).join("\n"), /ordem/);
+});
+
+test("cerca 4: as colunas juntam os blocos que se sobrepõem na largura (a galeria de ponta a ponta e os cartões a 390)", () => {
+  // 390: a galeria começa em x=0 e os cartões em x=14; é tudo uma coluna.
+  const ref = [b("galeria", 0, 0, 390, 230), b("sobre", 14, 242, 362, 100), b("barra", 0, 400, 390, 77)];
+  const r = medirArranjo(ref, ref);
+  assert.ok(r.ok, r.problemas.join("\n"));
+  assert.match(medirArranjo(ref, [ref[0], b("sobre", 14, 260, 362, 100), ref[2]]).problemas.join("\n"), /galeria → sobre: 30 px.*12 px/);
+  // 1280: a caixa do preço (360 de largura, à direita) é outra coluna; a faixa de ponta a ponta fica na da esquerda.
+  const largo = [b("faixa", 26, 0, 1068, 36), b("sobre", 26, 60, 674, 100), b("preco", 734, 60, 360, 500), b("avaliacoes", 26, 172, 674, 100)];
+  assert.ok(medirArranjo(largo, largo).ok);
+  assert.match(medirArranjo(largo, [largo[0], largo[1], largo[2], b("avaliacoes", 26, 200, 674, 100)]).problemas.join("\n"), /sobre → avaliacoes: 40 px/);
+});
+
+test("cerca 1: a cor do fundo é estrita: o branco de um cartão não passa pelo fundo #f4f7f8", () => {
+  assert.ok(ehCorDoFundo(244, 247, 248, [244, 247, 248]));
+  assert.ok(ehCorDoFundo(242, 245, 247, [244, 247, 248]));
+  assert.ok(!ehCorDoFundo(255, 255, 255, [244, 247, 248]));
+  assert.equal(LIMIAR_DO_FUNDO, 6);
 });

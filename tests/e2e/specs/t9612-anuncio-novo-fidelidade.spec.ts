@@ -8,6 +8,7 @@ import {
   COBERTURA_MINIMA,
   arranjoExigido,
   coberturaComFundo,
+  ehCorDoFundo,
   fracaoTapada,
   medirArranjo,
   medirEstrutura,
@@ -57,10 +58,10 @@ function recortar(img: Imagem, c: Caixa): Imagem {
   return { data, largura, altura };
 }
 
-function ehFundo(img: Imagem, [r, g, b]: readonly [number, number, number]) {
+function ehFundo(img: Imagem, fundo: readonly [number, number, number]) {
   return (x: number, y: number) => {
     const i = (y * img.largura + x) * 4;
-    return Math.abs(img.data[i] - r) + Math.abs(img.data[i + 1] - g) + Math.abs(img.data[i + 2] - b) <= 30;
+    return ehCorDoFundo(img.data[i], img.data[i + 1], img.data[i + 2], fundo);
   };
 }
 
@@ -139,7 +140,7 @@ test.describe("t9612: página nova do anúncio × o mockup de 17/12, a 390 e 128
       const aprovados = BLOCOS_APROVADOS[largura];
       const exigido = arranjoExigido(ref, pag, aprovados);
 
-      const medida = { largura, cobertura: { referencia: cobRef, pagina: cobPag }, porBloco, arranjo: arranjo.problemas, aprovados, exigido };
+      const medida = { largura, cobertura: { referencia: cobRef, pagina: cobPag }, caixasNaPagina: pag.map(({ id, caixa }) => ({ id, caixa })), porBloco, arranjo: arranjo.problemas, aprovados, exigido };
       if (guardar) writeFileSync(`${PASTA}/medida-${largura}.json`, `${JSON.stringify(medida, null, 2)}\n`);
       for (const b of porBloco)
         test.info().annotations.push({ type: `bloco ${largura}`, description: `${b.id} (${b.modo}, ${(b.tapado * 100).toFixed(1)}% tapado): ${b.ok ? "passa" : b.problemas.slice(0, 3).join("; ")}` });
