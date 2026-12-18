@@ -62,7 +62,8 @@ import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
 import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
 import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
-import { valorContador } from "@/lib/painel/sem-leitura";
+import { valorContador, type FonteDoInicio } from "@/lib/painel/sem-leitura";
+import { avisoSemLeituraDoModo, checklistsDoModo } from "@/lib/painel/inicio-por-modo";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { TITULO_CARTAO_DECISAO, TITULO_JORNADA, cartaoDaDecisao, estadiasDoModo, jornadaDoMorador, rotuloDoResto } from "@/lib/painel/inicio-morador";
 
@@ -147,7 +148,8 @@ export function VisaoGeral({
   // decisões ou checklist do dono (o dono os vê no modo proprietário, que a Conta troca).
   if (mode !== "owner" && !demo) {
     const doMorador = decisoesMorador; // sem o rótulo "Morador" em cada linha: aqui tudo é do morador
-    const blocosMorador = checklists.filter((c) => c.papel !== "proprietario");
+    // Frente (c) do menu: no Início do morador, só o guia do morador (o do parceiro e o do dono ficam fora).
+    const blocosMorador = checklistsDoModo(checklists, "tenant");
     return (
       <div key="tenant" className="vn-troca-de-modo-esmaece" data-testid="inicio-so-morador">
         {/* E1467: sem o título grande do mockup antigo — o h1 da tela (varredura t48) fica para o leitor de ecrã. */}
@@ -938,4 +940,29 @@ export function InicioFixo() {
   const demo = useDashDemo();
   if (mode !== "owner" || demo) return null;
   return <InicioDonoFixo />;
+}
+
+/**
+ * Frente (c) do fecho do menu (§45/§46): o que o servidor do Início desenha só no modo proprietário (ex.: os anúncios fora
+ * da busca). No modo morador e na demonstração, nada.
+ */
+export function SoNoModoDono({ children }: { children: React.ReactNode }) {
+  const { mode } = useViewMode();
+  const demo = useDashDemo();
+  return mode === "owner" && !demo ? <>{children}</> : null;
+}
+
+/**
+ * Frente (c): o aviso "Não foi possível ler agora" do Início nomeia só as leituras do modo aberto (achado nº 24). Falhou
+ * só o que é do outro modo: nenhum aviso aqui (o Início desse modo avisa quando for aberto).
+ */
+export function AvisoSemLeituraDoModo({ fontes }: { fontes: FonteDoInicio[] }) {
+  const { mode } = useViewMode();
+  const aviso = avisoSemLeituraDoModo(fontes, mode);
+  if (!aviso) return null;
+  return (
+    <p role="alert" data-testid="inicio-sem-leitura" className="mb-4 rounded-xl border border-line bg-white px-4 py-3 text-sm text-amber-800">
+      {aviso}
+    </p>
+  );
 }

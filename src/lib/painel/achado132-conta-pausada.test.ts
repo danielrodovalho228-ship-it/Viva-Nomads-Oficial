@@ -23,5 +23,6 @@ test("Início: a leitura da conta pausada lança na falha e entra em semLeitura"
   assert.match(fn, /if \(error\) throw new Error\(/);
   assert.match(pg, /ou\("conta", contaPausadaEm\(\), null\)/);
   // O aviso do topo é calculado depois das duas leituras (a da conta vem na 2ª rodada).
-  assert.ok(pg.indexOf('ou("conta"') < pg.indexOf("avisoInicioSemLeitura(semLeitura)"));
+  // Asserção alterada (frente (c) do menu, 18/12): o aviso passou para AvisoSemLeituraDoModo, que só nomeia as fontes do modo.
+  assert.ok(pg.indexOf('ou("conta"') < pg.indexOf("<AvisoSemLeituraDoModo fontes={semLeitura} />"));
 });
