@@ -2895,3 +2895,16 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Nota: a Dúvida 1 (as telas sem h1) foi verificada por amostra de 5 rotas; uma trava global fecharia a questão.
 - NÃO PROVADO: o nome longo no cartão ao vivo, porque o demo não tem nome.
 - Comentário 7845297803, para a Code 7.
+
+## #4888 — mordida na cabeça 496c07961 (fecho do menu b, PR 2: spec t2563 dos achados 9, 14, 7 e 12): PRONTO
+
+- Cabeça `496c079615bdd08ea4b22bdd2d4625be4545b3c8`, conferida na fonte. O PR é só o spec novo, sem código de produção.
+- CI:
+  - verify: 14525/14523/0.
+  - lab-crítico: 142 passed, com o t2563 8/8 e sem retry.
+  - E2E da prévia: 38 passed.
+- Réplica das asserções do achado 12 e do cabeçalho do achado 9 na bancada demo, a 390 e a 1280: a ordem do Tab é exatamente a do `toEqual`, e o anel do foco é discriminante.
+- Mutantes de produção: K1b (logo fora do Tab), K2 (sem anel) e K3 (logo fora da tela) morrem.
+- Notas: não há metade vermelha (verde por desenho); os achados 14 e 7 e o nome do cartão estão provados por leitura e pela CI.
+- NÃO PROVADO: o t2563 local; mutantes dos achados 14 e 7; as capturas da CI.
+- Comentário 7849468703, para a Code 7.
