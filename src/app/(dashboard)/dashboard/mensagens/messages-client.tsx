@@ -29,6 +29,7 @@ import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import { useViewMode } from "@/lib/roles";
 import { ACOES_MENSAGENS_VAZIO } from "@/lib/painel/textos-por-modo";
+import { useModoDoTexto } from "@/components/painel/texto-do-modo";
 import { useAuthStore } from "@/lib/store";
 import { salvarModo } from "@/lib/salvar-modo";
 import { rotuloDoPapelDoItem, trocaAoAbrir } from "@/lib/menu-unico/modo-do-item";
@@ -136,6 +137,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   const contagem = contarPorFiltro(ativas);
   // E1391 (D12): no modo morador, sem conversa de proprietário, o chip "Como proprietário" não aparece.
   const { mode: modoDaCaixa, isOwner: contaDona } = useViewMode();
+  // Frente (c), PR 2 / §60 B: o texto das Mensagens vazias segue o papel ativo (Morador, Proprietário ou Avaliador).
+  const modoDoTextoVazio = useModoDoTexto();
   const visiveis = filtro === "adiadas" ? adiadas : filtrarConversas(ativas, filtro);
   // A conversa aberta acompanha o chip: se ela saiu do filtro, abre a primeira que sobrou. E168: filtro sem conversa =
   // painel da direita vazio (nunca a conversa de outro filtro).
@@ -382,7 +385,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
 
   if (conversations.length === 0) {
     // Frente (c), PR 2: o próximo passo é o do modo aberto (o morador busca; o dono vê os pedidos de moradia).
-    const acoesVazio = ACOES_MENSAGENS_VAZIO[modoDaCaixa];
+    const acoesVazio = ACOES_MENSAGENS_VAZIO[modoDoTextoVazio];
     return (
       <>
         <PageTitle title="Mensagens" />
@@ -394,14 +397,21 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
           <p className="mt-2 max-w-md text-sm text-muted" data-testid="mensagens-vazio-texto">
             {TEXTO_MENSAGENS_VAZIO}
           </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <ButtonLink href={acoesVazio.botao.href} variant="secondary" size="sm" data-testid="mensagens-vazio-botao">
-              {acoesVazio.botao.rotulo}
-            </ButtonLink>
-            <Link href={acoesVazio.comoFunciona} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest">
-              Como funciona a conversa
-            </Link>
-          </div>
+          {/* §60 B: no Avaliador não há botão nem "Como funciona" (sem destino no mapa): nada de botão sem destino. */}
+          {(acoesVazio.botao || acoesVazio.comoFunciona) && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              {acoesVazio.botao && (
+                <ButtonLink href={acoesVazio.botao.href} variant="secondary" size="sm" data-testid="mensagens-vazio-botao">
+                  {acoesVazio.botao.rotulo}
+                </ButtonLink>
+              )}
+              {acoesVazio.comoFunciona && (
+                <Link href={acoesVazio.comoFunciona} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest">
+                  Como funciona a conversa
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </>
     );

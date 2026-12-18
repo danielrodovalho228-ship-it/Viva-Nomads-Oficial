@@ -31,7 +31,7 @@ import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "@/lib/campos-valor";
 import { buttonClasses } from "@/components/ui/button";
 import { IndicesReferencia } from "@/components/simulador/indices-referencia";
 import type { Indice } from "@/lib/indices/bcb";
-import { useViewMode } from "@/lib/roles";
+import { useModoDoTexto } from "@/components/painel/texto-do-modo";
 import { SUBTITULO_SIMULADOR, textoDoModo } from "@/lib/painel/textos-por-modo";
 
 const PRAZOS = [2, 3, 4, 6];
@@ -65,7 +65,7 @@ const COMO_CALCULAMOS = [
 
 export default function SimuladorPage() {
   // Frente (c), PR 2: ferramenta partilhada — o subtítulo fala com o modo aberto (a conta é a mesma).
-  const { mode } = useViewMode();
+  const mode = useModoDoTexto();
   const [imoveisAtivos, setImoveisAtivos] = useState(1);
   // E1361 (desenho): a tela abre com o exemplo preenchido e editável, com o aviso; nunca sai desta tela (nem para o anúncio).
   const [e, setE] = useState<EntradaImovel>(entradaDoExemplo);

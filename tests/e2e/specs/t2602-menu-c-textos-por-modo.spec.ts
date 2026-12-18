@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T2602 — Frente (c) do fecho do menu, PR 2 (§45/§46, 18/12): os textos das páginas partilhadas falam com o modo aberto.
@@ -7,24 +7,28 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
    - no modo morador: o texto do morador (nada que fale só a quem anuncia; o vazio das Mensagens manda buscar imóvel);
    - no modo proprietário: o texto do dono (o de antes; o vazio das Mensagens leva aos pedidos de moradia).
   Abrir a página partilhada não troca o modo (§44). Nasce vermelho na main: o morador lia os textos do dono.
+  §60 (coordenador, 18/12): os textos do morador fechados por ele, e o ponto B — no modo Avaliador, Ferramentas e Simulador
+  com o texto do Proprietário; as Mensagens vazias sem botão nem "Como funciona" (a lista do avaliador não está no mapa).
+  Asserção alterada (§60, 18/12): o subtítulo do morador nas Ferramentas passou ao texto do coordenador.
   Capturas a 390 e 1280 em tests/laboratorio/saida.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const conta = { email: `dois.t2602.${sufixo}@lab.vivanomads.test`, nome: "Rita Dois Papeis", role: "tenant" as const };
 const ids: Record<string, string> = {};
+const avaliador = { email: `aval.t2602.${sufixo}@lab.vivanomads.test`, nome: "Beto Avaliador", role: "tenant" as const };
 const SAIDA = "tests/laboratorio/saida";
 
 const SUB_FERR_DONO = "Tudo o que ajuda você a analisar, fechar e proteger a locação — em um só lugar.";
-const SUB_FERR_MORADOR = "As ferramentas da Viva num só lugar: as que protegem a sua estadia e as de quem pensa em anunciar um imóvel.";
+const SUB_FERR_MORADOR = "As ferramentas da Viva em um só lugar: as que acompanham sua estadia e as de quem pensa em anunciar um imóvel.";
 const SUB_SIM_MORADOR = /^Para quem pensa em anunciar um imóvel:/;
 const SUB_SIM_DONO = "Rentabilidade, comparação com o contrato tradicional e retorno da mobília numa conta só, com os seus números.";
 
 const modo = (preferred_mode: "tenant" | "owner", papel_ativo: "morador" | "proprietario") =>
   adm().from("profiles").update({ preferred_mode, papel_ativo, papel_ativo_escolhido_em: new Date().toISOString() }).eq("id", ids.conta);
 
-async function abrir(browser: Browser, w: 390 | 1280, rota: string): Promise<Page> {
-  const page = await entrar(browser, conta.email, senha);
+async function abrir(browser: Browser, w: 390 | 1280, rota: string, email = conta.email): Promise<Page> {
+  const page = await entrar(browser, email, senha);
   await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
   await page.goto(rota, { waitUntil: "domcontentloaded" });
   return page;
@@ -53,9 +57,28 @@ test.describe("T2602 — frente (c), PR 2: os textos das páginas partilhadas ac
   test.beforeAll(async () => {
     ids.conta = await criarConta(conta, senha);
     ids.imovel = await criarImovelPronto(ids.conta, `Apto da Rita t2602 ${sufixo}`);
+    // §60 B: a conta do avaliador (parceria publicada, papel ativo Avaliador).
+    ids.avaliador = await criarConta(avaliador, senha);
+    const { error } = await adm()
+      .from("parceiros")
+      .insert({
+        user_id: ids.avaliador,
+        tipo_pessoa: "pj",
+        documento: cnpjAleatorio(),
+        nome_publico: `Avaliações Beto ${sufixo}`,
+        slug: `avaliacoes-beto-${sufixo}`,
+        categorias: ["limpeza"],
+        cidades: ["Uberlândia"],
+        descricao_curta: "Avaliação de imóveis para a Viva.",
+        status: "publicado",
+        publicado_em: new Date().toISOString(),
+      });
+    if (error) throw error;
+    const papel = await adm().from("profiles").update({ papel_ativo: "parceiro", papel_ativo_escolhido_em: new Date().toISOString() }).eq("id", ids.avaliador);
+    if (papel.error) throw papel.error;
   });
   test.afterAll(async () => {
-    await apagarContas([ids.conta]);
+    await apagarContas([ids.conta, ids.avaliador]);
   });
 
   for (const w of [390, 1280] as const) {
@@ -95,6 +118,25 @@ test.describe("T2602 — frente (c), PR 2: os textos das páginas partilhadas ac
       await expect(page.getByTestId("mensagens-vazio-botao")).not.toHaveAttribute("href", "/buscar");
       await expect(page.locator('a[href="/como-funciona#para-proprietarios"]')).toBeVisible();
       await capturar(page, `mensagens-proprietario-${w}`);
+      await page.context().close();
+    });
+
+    test(`${w} px — §60 B, modo avaliador: Ferramentas e Simulador com o texto do dono; Mensagens vazias sem botão`, async ({ browser }) => {
+      const page = await abrir(browser, w, "/dashboard/ferramentas", avaliador.email);
+      await expect(subtitulo(page)).toHaveText(SUB_FERR_DONO, { timeout: 30_000 });
+      await expect(page.getByTestId("ferramentas-grupo-texto").first()).toHaveText("Entenda o retorno antes de anunciar ou de investir em móveis.");
+      await expect(page.getByText("sua estadia")).toHaveCount(0);
+      await capturar(page, `ferramentas-avaliador-${w}`);
+      await page.goto("/dashboard/simulador", { waitUntil: "domcontentloaded" });
+      await expect(subtitulo(page)).toHaveText(SUB_SIM_DONO, { timeout: 30_000 });
+      await page.goto("/dashboard/mensagens", { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("mensagens-vazio")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("mensagens-vazio-botao")).toHaveCount(0);
+      await expect(page.getByTestId("mensagens-vazio").getByRole("link", { name: "Como funciona a conversa" })).toHaveCount(0);
+      await capturar(page, `mensagens-avaliador-${w}`);
+      // A página partilhada não trocou o papel (§44).
+      const { data } = await adm().from("profiles").select("papel_ativo").eq("id", ids.avaliador).single();
+      expect(data?.papel_ativo).toBe("parceiro");
       await page.context().close();
     });
   }
