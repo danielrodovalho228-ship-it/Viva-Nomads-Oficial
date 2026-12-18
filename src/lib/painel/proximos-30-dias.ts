@@ -26,7 +26,7 @@ export const GRUPOS_PROXIMOS = [
 export type GrupoProximos = (typeof GRUPOS_PROXIMOS)[number]["id"];
 
 export const SEM_RENOVACAO = "Sem renovação marcada";
-export const RENOVACAO_A_ESPERA = "Renovação proposta, à espera do aceite das duas partes";
+export const RENOVACAO_A_ESPERA = "Renovação proposta, aguardando o aceite das duas partes";
 const ROTULO_MODALIDADE = { video: "Visita por vídeo", presencial: "Visita presencial" } as const;
 
 export interface BlocoProximos {

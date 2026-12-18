@@ -63,7 +63,8 @@ test.describe("T2445 — Central, fatia 1a: o Início da Central @central-f1a", 
         ["revisao", /^anúncios? por rever$/],
         ["documentos", /^documentos? por rever$/],
         ["fale", /^mensage(m|ns) do Fale com a Viva$/],
-        ["contestacoes", /^contestaç(ão|ões) à espera$/],
+        // Asserção alterada (Gerente, 16/12, #4824: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+        ["contestacoes", /^contestaç(ão|ões) aguardando$/],
       ] as const) {
         const tile = dia.getByTestId(`central-resumo-${k}`);
         await expect(tile.getByTestId("central-resumo-numero")).toHaveText(/^\d+$/);

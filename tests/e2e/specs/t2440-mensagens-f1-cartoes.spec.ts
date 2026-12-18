@@ -111,7 +111,8 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
       await expect(cartao.locator('[data-linha="Período"]')).toContainText("· 6 meses");
       await expect(cartao).toHaveAttribute("data-contraproposta", "1");
       await expect(cartao).not.toHaveAttribute("data-minha-vez", "1");
-      await expect(page.getByTestId("conversa-cartao-proposta-nota")).toContainText("À espera da resposta de");
+      // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+      await expect(page.getByTestId("conversa-cartao-proposta-nota")).toContainText("Aguardando a resposta de");
       await expect(cartao.getByTestId("cartao-proposta")).toHaveAttribute("href", `/dashboard/propostas/${ids.proposta}`);
       await page.screenshot({ path: `tests/laboratorio/saida/t2440-moradora-${largura}.png`, fullPage: false });
 
@@ -136,7 +137,8 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
       const cartao = page.getByTestId("conversa-cartao-proposta");
       await expect(page.getByTestId("conversa-cartao-proposta-rotulo")).toContainText("Contraproposta · oferta de ");
       await expect(cartao).toHaveAttribute("data-minha-vez", "1");
-      await expect(page.getByTestId("conversa-cartao-proposta-nota")).toHaveText("À espera da sua resposta.");
+      // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+      await expect(page.getByTestId("conversa-cartao-proposta-nota")).toHaveText("Aguardando a sua resposta.");
       // Retirar é só de quem fez a contraproposta.
       await expect(page.getByTestId("conversa-retirar-contraproposta")).toHaveCount(0);
       await page.getByTestId("conversa-sobre").click();
@@ -227,7 +229,8 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
     // O dono vê o mesmo estado: a proposta dele, à espera da moradora.
     const dono1 = await abrirConversa(browser, dono.email, 390);
     await expect(dono1.getByTestId("conversa-cartao-proposta-rotulo")).toHaveText(/^Proposta · /, { timeout: 20_000 });
-    await expect(dono1.getByTestId("conversa-cartao-proposta-nota")).toContainText("À espera da resposta de");
+    // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+    await expect(dono1.getByTestId("conversa-cartao-proposta-nota")).toContainText("Aguardando a resposta de");
     await dono1.context().close();
 
     // O sino não mexe: nenhum aviso nem e-mail novo para as duas partes.

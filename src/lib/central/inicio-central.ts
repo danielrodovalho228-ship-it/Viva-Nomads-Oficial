@@ -27,7 +27,7 @@ const ROTULOS_RESUMO: Record<ChaveResumo, [string, string]> = {
   revisao: ["anúncio por rever", "anúncios por rever"],
   documentos: ["documento por rever", "documentos por rever"],
   fale: ["mensagem do Fale com a Viva", "mensagens do Fale com a Viva"],
-  contestacoes: ["contestação à espera", "contestações à espera"],
+  contestacoes: ["contestação aguardando", "contestações aguardando"],
 };
 
 export function rotuloDoResumo(chave: ChaveResumo, n: number): string {
@@ -58,9 +58,9 @@ export const ENTRADAS_CENTRAL: readonly EntradaCentral[] = [
   { chave: "saude", rotulo: "Saúde e alertas", sub: "Cópias, sonda de saúde e erros", href: "/admin/sistema" },
 ];
 
-/** "O mais antigo espera há 4 horas"; sem nada à espera, "Nada à espera". */
+/** "O mais antigo espera há 4 horas"; sem nada aguardando, "Nada aguardando". */
 export function esperaDaFila(maisAntigoEm: string | null, agora: Date): string {
-  return maisAntigoEm ? `O mais antigo espera ${esperaHa(maisAntigoEm, agora)}` : "Nada à espera";
+  return maisAntigoEm ? `O mais antigo espera ${esperaHa(maisAntigoEm, agora)}` : "Nada aguardando";
 }
 
 /** O que ficou fora do número (contas de teste e da equipe), dito à parte. */
