@@ -194,7 +194,8 @@ test("E1487-T4. as outras fontes: avaliações por papel e imóveis da página p
 
 test("E1487-T5. a etiqueta e o espelho leem o MESMO modo do menu; o espelho mostra as linhas do modo", () => {
   const c = fonte("src/components/account/reputacao-do-modo.tsx");
-  assert.match(c, /useBarraDoPapel\("tenant", false\)\.papel \?\? "morador"/, "o papel da barra, o mesmo de modoDaBarra no menu");
+  // Asserção alterada (decisão do coordenador, 16/12: um modo só): o world é o da casca (useMundoDaCasca), não um "tenant" fixo.
+  assert.match(c, /useBarraDoPapel\(useMundoDaCasca\(\), false\)\.papel \?\? "morador"/, "o papel da barra, o mesmo de modoDaBarra no menu");
   assert.match(c, /reputacaoDoModo\(modo, fatos\)/);
   assert.match(c, /\{ETIQUETA_DO_MODO\[modo\]\}/);
   assert.match(c, /<ComExplicacao frase=\{n\.detalhe\} testid="numero-explicado">/, "os números abrem os dias ao toque (o mesmo botão do espelho)");

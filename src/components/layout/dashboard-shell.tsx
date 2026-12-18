@@ -28,6 +28,9 @@ import {
 } from "@/lib/painel/contadores";
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { useMundoDaCasca } from "@/components/layout/use-barra-do-papel";
+import { ProvedorContaDoMenu } from "@/components/menu-unico/conta-do-menu-da-casca";
+import type { ContaDoMenu } from "@/lib/menu-unico/menu-unico";
 import { MolduraAssistente, ehAssistenteCadastro } from "@/components/layout/moldura-assistente";
 import { CascaCentral } from "@/components/layout/casca-central";
 import { ehTelaDaCentral } from "@/lib/central/casca-central";
@@ -109,6 +112,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { signOut, setActiveMode } = useAuthStore();
   const { mode, isOwner, isTenant } = useViewMode();
+  // A mesma conta do world que o Perfil usa (useMundoDaCasca): o seletor do menu e a etiqueta do Perfil nunca divergem.
+  const mundo = useMundoDaCasca();
 
   // Identidade de EXIBIÇÃO (fronteira demo/real): o AuthGuard garante usuário na
   // casca; a persona demo ("Marcos") só entra quando o modo demo vale. Nunca um
@@ -349,14 +354,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   ) : (
     <SeloEquipe nome={nomeAvatar} foto={fotoNav} itens={itensDaEquipe()} onAcao={aoAcaoConta} />
   );
+  // MU-1: a MESMA conta vai ao menu (o seletor mostra modoDoMenu dela) e ao conteúdo (o Perfil mostra o mesmo modo).
+  const contaDoMenu: ContaDoMenu = { morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO };
   const menuUnico = papelTopo ? (
     <MenuUnicoDaCasca
       nome={nomeAvatar}
       foto={fotoNav}
-      conta={{ morador: true, proprietario: temImovel, avaliador: parceiroAprovado, equipe: display.role === "admin", estadiaAtiva, imoveisAtivos, indicacoes: PROGRAMA_INDICACAO }}
+      conta={contaDoMenu}
       titulo={tituloDaTelaApp(pathname, abasTopo)}
       contagens={{ propostas: propostasAguardando, contratos: contratosParaAssinar }}
-      world={mode === "owner" ? "owner" : "tenant"}
+      world={mundo}
       comContrato={comContrato}
       badges={{ equipe: badgeDaEquipe(contadores) }}
     />
@@ -490,7 +497,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* E720: o "← Voltar" padrão de toda tela interna (menos as que já têm o próprio). */}
           <VoltarPainel />
           {/* E1404: a tela Conta mostra os atalhos do avatar (modo, Parceiro, Ajuda, Painel admin) — os mesmos da casca. */}
-          <ProvedorContaDaCasca value={{ itens: itensConta, onAcao: aoAcaoConta }}>{children}</ProvedorContaDaCasca>
+          <ProvedorContaDoMenu value={papelTopo ? contaDoMenu : null}>
+            <ProvedorContaDaCasca value={{ itens: itensConta, onAcao: aoAcaoConta }}>{children}</ProvedorContaDaCasca>
+          </ProvedorContaDoMenu>
           {/* Espaço para a barra inferior não cobrir o conteúdo (só mobile). */}
           <div className="vn-tabbar-spacer h-20 md:hidden print:hidden" aria-hidden />
         </main>
@@ -500,7 +509,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           telas de fluxo. Verde = inquilino, âmbar = proprietário. */}
       {/* E798: a largura da tela vai num cookie (o proxy decide /dashboard/conta no servidor). */}
       <GravarLarguraDaTela />
-      <MobileTabBar world={mode === "owner" ? "owner" : "tenant"} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
+      <MobileTabBar world={mundo} badges={{ equipe: badgeDaEquipe(contadores) }} comContrato={comContrato} />
     </div>
   );
 }

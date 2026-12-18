@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
+import { useViewMode } from "@/lib/roles";
 import { useModoAtual, useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
 import { abasDoPapel, papelDaBarra, rotuloDaAba, type MobileTab, type PapelBarra } from "@/lib/nav-mobile";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
@@ -14,6 +15,15 @@ import type { AbaDaBarra } from "@/components/menu-unico/pecas";
 const ANCORAS_PARCEIRO = ancorasDasAbas(abasDoPapel("parceiro", { comContrato: false }));
 
 type Contagens = Partial<Record<NonNullable<MobileTab["badge"]>, number>>;
+
+/**
+ * O `world` da casca: o modo efetivo da conta (useViewMode), UMA conta só para a casca (a barra de baixo e o menu único
+ * com o seletor) e para o Perfil (a etiqueta "Perfil · X" e os números do cartão). Decisão do coordenador (16/12): a
+ * etiqueta e os números leem o MESMO valor do modo ativo que o seletor; nenhuma outra leitura do papel.
+ */
+export function useMundoDaCasca(): "tenant" | "owner" {
+  return useViewMode().mode === "owner" ? "owner" : "tenant";
+}
 
 /**
  * E1488 (coordenador, 14/12) — a lista das abas de trabalho do papel ativo, UMA fonte para os dois lugares que a mostram:
