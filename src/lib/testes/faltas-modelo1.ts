@@ -19,3 +19,16 @@ export function faltasDoModelo1(html: string): string[] {
   if ((h.match(/<!--vn:conteudo-->/g) ?? []).length !== 1) faltas.push("uma só casca (marca vn:conteudo uma vez)");
   return faltas;
 }
+
+/**
+ * O e-mail que o PRÓPRIO Supabase envia (os 6 modelos de conta), lido como chegou: o GoTrue renderiza o modelo com o
+ * html/template do Go, que tira os comentários HTML, por isso a marca <!--vn:conteudo--> não chega à caixa. Aqui "uma só
+ * casca" é um <body> e um só cartão vn-card; e nenhuma variável {{ }} pode ficar por preencher.
+ */
+export function faltasDoModelo1Supabase(html: string): string[] {
+  const faltas = faltasDoModelo1(html).filter((f) => f !== "uma só casca (marca vn:conteudo uma vez)");
+  if ((html.match(/<body\b/gi) ?? []).length !== 1) faltas.push("um só <body>");
+  if ((html.match(/class="vn-card"/g) ?? []).length !== 1) faltas.push("um só cartão vn-card");
+  if (/\{\{/.test(html)) faltas.push("variável do modelo por preencher");
+  return faltas;
+}

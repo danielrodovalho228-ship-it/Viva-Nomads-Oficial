@@ -94,7 +94,9 @@ test("candidatura de 43 dias → proposta: o mesmo total, a taxa e a caução pe
 });
 
 test("as telas usam os dias, não os meses arredondados", () => {
-  const detalhe = ler("app/(public)/imoveis/[id]/property-detail.tsx");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const detalhe = (ler("app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("components/property/pedido-no-anuncio.tsx"));
   assert.match(detalhe, /estadiaDoImovelEmDias\(property, diasSelecao\)/);
   assert.doesNotMatch(detalhe, /estadia: mesesSelecao \? estadiaDoImovel/);
   // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): com datas, a caixa do total usa os dias pela mesma função do cartão

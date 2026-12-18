@@ -6,7 +6,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, liberarLimiteCodigo, nov
  * O t170 só confere que a opção abre. Aqui: pedir o código, digitar o código REAL e entrar; código errado;
  * 5 erros travam a tela; reenvio só depois de 60 s.
  *
- * O laboratório não tem caixa de e-mail (mailpit desligado): com INTEGRACOES_SIMULADAS a rota /api/auth/codigo não
+ * O código não se lê numa caixa de e-mail: com INTEGRACOES_SIMULADAS a rota /api/auth/codigo não
  * envia nada, e o código vem do próprio Supabase local (admin.generateLink → email_otp), o mesmo que o e-mail traria.
  * Prompt 49: /auth já abre na entrada única (e-mail + "Continuar").
  */

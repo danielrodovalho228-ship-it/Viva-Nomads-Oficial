@@ -86,14 +86,16 @@ test("CC-4: o cartão da proposta (v1, do dono): número, período, total por m�
       ["Caução", "R$ 7.000"],
     ],
   );
-  assert.equal(c.nota, "À espera da resposta de Marina.");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(c.nota, "Aguardando a resposta de Marina.");
   assert.equal(c.href, "/dashboard/propostas/prop-1");
   assert.equal(c.minhaVez, false);
 });
 
 test("CC-5: a moradora vê a mesma proposta com a vez dela", () => {
   const c = cartaoDe(PROPOSTA, "morador", "Paulo");
-  assert.equal(c.nota, "À espera da sua resposta.");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(c.nota, "Aguardando a sua resposta.");
   assert.equal(c.minhaVez, true);
 });
 
@@ -113,10 +115,12 @@ test("CC-6: a contraproposta da moradora DENTRO do cartão: a oferta vigente com
       ["Caução", "R$ 9.900"],
     ],
   );
-  assert.equal(minha.nota, "À espera da resposta de Paulo. Pode aceitar ou fazer outra contraproposta.");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(minha.nota, "Aguardando a resposta de Paulo. Pode aceitar ou fazer outra contraproposta.");
   const doDono = cartaoDe(p, "dono", "Marina");
   assert.equal(doDono.rotulo, "Contraproposta · oferta de Marina");
-  assert.equal(doDono.nota, "À espera da sua resposta.");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(doDono.nota, "Aguardando a sua resposta.");
   assert.equal(doDono.minhaVez, true);
 });
 
@@ -124,7 +128,8 @@ test("CC-7: na última rodada a nota diz que é aceitar ou recusar; proposta fec
   const v2 = { versao: 2, autor: "tenant" as const, termos: termos({ valorBase: 3300 }), pessoas: 3 };
   const v3 = { versao: 3, autor: "owner" as const, termos: termos({ valorBase: 3400 }), pessoas: 3 };
   const ultima = cartaoDe({ ...PROPOSTA, status: "contraproposta", versoes: [V1, v2, v3] }, "dono", "Marina");
-  assert.equal(ultima.nota, "À espera da resposta de Marina. Agora é aceitar ou recusar.");
+  // Asserção alterada (coordenador, 15/12: o verificador de português proíbe "à espera"; o texto diz "aguardando").
+  assert.equal(ultima.nota, "Aguardando a resposta de Marina. Agora é aceitar ou recusar.");
   for (const [status, nota] of [
     ["aceita", "Proposta aceita."],
     ["recusada", "Proposta recusada."],

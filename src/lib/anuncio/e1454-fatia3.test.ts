@@ -195,7 +195,9 @@ test("M5: servidor — a candidatura leva o motivo só com a marca; acabou a lei
 });
 
 test("M5: tela — a marca 'Enviar o meu motivo' começa desmarcada e só ela manda o motivo", () => {
-  const p = semComentarios(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"));
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const p = semComentarios((ler("src/app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("src/components/property/pedido-no-anuncio.tsx")));
   assert.match(p, /const \[enviarMotivo, setEnviarMotivo\] = useState\(false\)/);
   assert.match(p, /data-testid="candidatura-enviar-motivo"/);
   assert.match(p, /type="checkbox"[\s\S]{0,200}checked=\{enviarMotivo\}/);

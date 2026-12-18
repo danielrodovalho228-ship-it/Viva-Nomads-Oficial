@@ -39,7 +39,7 @@ export async function chamadosEsperandoEquipe(
     .order("criado_em")
     .limit(100);
   // Achado 28: quem mostra o aviso pede "exigir" — falha de leitura não pode virar "nenhum atrasado".
-  if (error && opcoes.exigir) throw new Error("Não foi possível ler os chamados à espera da equipe.");
+  if (error && opcoes.exigir) throw new Error("Não foi possível ler os chamados aguardando a equipe.");
   const lista = data ?? [];
   if (!lista.length) return [];
   const { data: respostas, error: erroRespostas } = await admin

@@ -37,7 +37,9 @@ test("data vazia ou estranha: nada a pré-selecionar, sem aviso", () => {
 });
 
 test("página do imóvel: a busca passa pela regra e o aviso aparece acima do calendário", () => {
-  const p = readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8");
+  // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
+  // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
+  const p = (readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../../components/property/pedido-no-anuncio.tsx", import.meta.url), "utf8"));
   assert.match(p, /entradaDaBusca\(inicio, \{ availableFrom: property\.availableFrom, availableUntil: property\.availableUntil, minDias: property\.minPeriodDays, hoje: hojeBR\(\) \}\)/);
   assert.doesNotMatch(p, /comEntrada\(atual, inicio\)/, "a data crua da busca não entra mais direto");
   assert.match(p, /data-testid="aviso-data-busca"/);

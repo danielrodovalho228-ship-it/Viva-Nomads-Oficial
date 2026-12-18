@@ -96,6 +96,11 @@ jobs:
         run: npm run build
 
       - name: Subir o site em localhost:3123
+        # Mordida da Pista 3 ao #4857: a página nova do anúncio lê a sinalização no render. Ligada SÓ aqui, em execução
+        # (o build acima corre sem ela), a reescrita de /imoveis/:id não existe neste site e os fluxos críticos veem a
+        # página de hoje; a rota /anuncio-novo/:id responde e a t9611 prova-a (cache, metadados, JSON-LD, 404).
+        env:
+          ANUNCIO_NOVO_ATIVO: "on"
         run: |
           node scripts/lab/resend-falso.mjs 3999 > tests/laboratorio/saida/resend-falso.log 2>&1 &
           node scripts/lab/linkedin-falso.mjs 3997 > tests/laboratorio/saida/linkedin-falso.log 2>&1 &
@@ -130,7 +135,7 @@ jobs:
             shift
             docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
               -v "$PWD:$PWD" -w "$PWD" \
-              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$)' | sed 's/^/-e /') \
+              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$|ANUNCIO_NOVO_ATIVO$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
           if [ -n "$BASE_SHA" ]; then
@@ -157,6 +162,7 @@ jobs:
           echo "processo próprio (1 worker): saída $PROPRIO · resto dos specs: saída $RESTO · sensíveis à carga (1 worker): saída $CARGA"
           [ "$PROPRIO" -eq 0 ] && [ "$RESTO" -eq 0 ] && [ "$CARGA" -eq 0 ] || exit 1
         env:
+          ANUNCIO_NOVO_ATIVO: "on"
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
@@ -165,6 +171,12 @@ jobs:
         run: node scripts/lab/emails-por-dentro.mjs http://127.0.0.1:3999 tests/laboratorio/saida/emails-por-dentro.md
         # Cada e-mail aceite pelo Resend falso nesta corrida é lido por dentro (GET /emails/:id, o html que foi pelo fio)
         # e tem de estar na casca única do Modelo 1; não basta ter chegado. O relatório leva só o assunto e o que falta.
+
+      - name: Ler por dentro os e-mails do Supabase (E1416)
+        if: ${{ !cancelled() }}
+        run: node scripts/lab/emails-supabase-por-dentro.mjs http://127.0.0.1:54321 http://127.0.0.1:54324 tests/laboratorio/saida/emails-supabase-por-dentro.md
+        # Os 6 modelos de conta que o próprio Supabase envia (não passam pelo sendEmail): o Supabase local usa os ficheiros
+        # da casa e o Mailpit recebe-os. Cada um é pedido, lido por dentro e tem de estar no Modelo 1; falta algum, falha.
 
       - name: Resultado (cole no corpo do PR)
         if: ${{ !cancelled() }}
