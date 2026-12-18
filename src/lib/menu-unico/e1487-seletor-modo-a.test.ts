@@ -167,7 +167,9 @@ test("E1487-A 3. a troca grava o papel (usarPapel), fecha o menu e abre o Iníci
 
 test("E1487-A 3b. as abas de baixo e a faixa trocam pela área da tela e pelo modo (papelDaBarra), não pela conta", () => {
   const hook = fonte("src/components/layout/use-barra-do-papel.ts");
-  assert.match(hook, /papelDaBarra\(\{ admin: user\?\.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname \}\)/);
+  // §44 regra 2 (asserção alterada): a área da tela decide a barra, salvo com a ligação para o outro modo por confirmar
+  // (caminhoDoPapel, lib/papel/confirmar-ligacao.ts) — aí a barra fica no modo escolhido até a pessoa tocar em "Mudar".
+  assert.match(hook, /papelDaBarra\(\{ admin: user\?\.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname: caminhoDoPapel\(pathname, ligacaoPorConfirmar\) \}\)/);
   assert.doesNotMatch(hook, /papelDasAbasDaConta/);
   const abas = (modo: "owner" | "tenant", pathname: string) => abasDoPapelPainel(papelDaBarra({ admin: false, modo, parceiroAprovado: false, pathname }));
   assert.equal(abas("owner", "/dashboard"), ABAS_PROPRIETARIO, "o modo dono no Início: as abas do dono");

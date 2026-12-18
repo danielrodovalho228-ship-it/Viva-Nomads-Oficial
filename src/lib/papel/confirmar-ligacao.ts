@@ -33,3 +33,11 @@ export function textosDaConfirmacao(alvo: ModoDaLigacao, atual: ModoDaLigacao) {
 
 /** "Ficar" volta ao Início do modo em uso. */
 export const DESTINO_AO_FICAR = "/dashboard";
+
+/**
+ * O caminho que decide o papel da barra, do topo e do menu da conta. Com uma ligação por confirmar, a área da URL NÃO conta
+ * (o papel fica o escolhido até a pessoa tocar em "Mudar"): usa-se o Início, que não tem área. Sem nada a confirmar, a URL.
+ */
+export function caminhoDoPapel(pathname: string, porConfirmar: ModoDaLigacao | null): string {
+  return porConfirmar ? DESTINO_AO_FICAR : pathname;
+}

@@ -16,7 +16,7 @@ import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
 import { FOTO_ATUALIZADA } from "@/components/account/foto-perfil";
 import { salvarModo } from "@/lib/salvar-modo";
 import { ConfirmarLigacao } from "@/components/papel/confirmar-ligacao";
-import { DESTINO_AO_FICAR } from "@/lib/papel/confirmar-ligacao";
+import { DESTINO_AO_FICAR, caminhoDoPapel } from "@/lib/papel/confirmar-ligacao";
 import { sairDaCasca } from "@/lib/sessao/sair-da-casca";
 import { EVENTO_AVISO_ASSINATURA } from "@/components/contrato/aviso-assinatura";
 import {
@@ -330,7 +330,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // Prompt 41: cabeçalho com foto pequena + papel ativo (o mesmo da barra inferior), sem faixa extra; leva ao Perfil.
   const parceiroAprovado = useParceiroAprovado();
   const preferenciaParceiro = usePreferenciaParceiro();
-  const papelAtivo = papelDaBarra({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname });
+  // §44 regra 2: com a ligação por confirmar, o papel do topo e da conta não segue a área da URL.
+  const caminhoPapel = caminhoDoPapel(pathname, porConfirmar);
+  const papelAtivo = papelDaBarra({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname: caminhoPapel });
   // Mockup perfil-01 (decisão de 24/10: nestas telas vale o desenho): o cabeçalho mostra a foto também na Conta.
   // E783 (Daniel, 09/11): a foto do cabeçalho aparece em TODAS as telas, inclusive Conta e Perfil. O E55 (24/10) trocava a miniatura
   // por iniciais na tela Perfil e fazia a foto "sumir" ao entrar na Conta; a iniciais ficam só para quem não tem foto.
@@ -341,7 +343,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // que abre a mesma Conta. Nada do dono no modo morador e vice-versa (E167). A barra lateral fica só no /admin.
   // E1371: o papel do topo e o menu da Conta saem de uma rotina só (lib/conta/menu-conta-casca), que põe o caminho para o
   // painel do parceiro em todas as páginas das contas de parceiro aprovado.
-  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel });
+  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname: caminhoPapel, temImovel });
   const comContrato = estadiaAtiva || contratosParaAssinar > 0;
   // E1427 (Daniel, 11/12 — menu único): fora do /admin, a faixa curta (sino · nome da tela · foto · ≡) fica em TODAS as
   // telas, no celular e no computador, e o ≡ abre o painel pela direita com tudo o que a conta tem (a Conta incluída). A

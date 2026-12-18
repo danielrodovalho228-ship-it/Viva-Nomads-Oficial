@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DESTINO_AO_FICAR, ligacaoPorConfirmar, textosDaConfirmacao } from "./confirmar-ligacao.ts";
+import { DESTINO_AO_FICAR, caminhoDoPapel, ligacaoPorConfirmar, textosDaConfirmacao } from "./confirmar-ligacao.ts";
 import { modoDaRota } from "./modo-da-rota.ts";
 
 const ler = (f: string) => readFileSync(new URL(`../../../${f}`, import.meta.url), "utf8");
@@ -40,4 +40,29 @@ test("§44 regra 2: a ligação para o outro modo pede confirmação (e só a qu
   assert.match(troca, /setActiveMode\(alvo\);/);
   assert.match(troca, /await salvarModo\(alvo\)/);
   assert.equal(DESTINO_AO_FICAR, "/dashboard");
+});
+
+test("§44 regra 2 — com a ligação por confirmar, a barra, o topo e a conta ficam no papel escolhido (não seguem a URL)", async () => {
+  const { papelDaBarra } = await import("../nav-mobile.ts");
+  // Por confirmar: a área da URL não conta.
+  assert.equal(caminhoDoPapel("/dashboard/leads", "owner"), "/dashboard");
+  assert.equal(caminhoDoPapel("/dashboard/favoritos", "tenant"), "/dashboard");
+  // Nada a confirmar: a URL decide, como antes (E497).
+  assert.equal(caminhoDoPapel("/dashboard/leads", null), "/dashboard/leads");
+  // O efeito na barra: Morador na página do dono por confirmar → barra de morador; sem confirmação → a da área.
+  const barra = (modo: "owner" | "tenant", pathname: string, por: "owner" | "tenant" | null) =>
+    papelDaBarra({ admin: false, modo, parceiroAprovado: false, pathname: caminhoDoPapel(pathname, por) });
+  assert.equal(barra("tenant", "/dashboard/leads", "owner"), "morador");
+  assert.equal(barra("owner", "/dashboard/favoritos", "tenant"), "proprietario");
+  assert.equal(barra("owner", "/dashboard/leads", null), "proprietario");
+
+  // Os três lugares que desenham o papel passam pelo caminhoDoPapel.
+  const usoBarra = ler("src/components/layout/use-barra-do-papel.ts");
+  assert.match(usoBarra, /const \{ ligacaoPorConfirmar \} = useViewMode\(\);/);
+  assert.match(usoBarra, /pathname: caminhoDoPapel\(pathname, ligacaoPorConfirmar\) \}\);/);
+  const casca = ler("src/components/layout/dashboard-shell.tsx");
+  assert.match(casca, /const caminhoPapel = caminhoDoPapel\(pathname, porConfirmar\);/);
+  assert.match(casca, /preferenciaParceiro, pathname: caminhoPapel \}\);/);
+  assert.match(casca, /preferenciaParceiro, pathname: caminhoPapel, temImovel \}\);/);
+  assert.match(ler("src/components/account/link-manutencao.tsx"), /pathname: caminhoDoPapel\(pathname, ligacaoPorConfirmar\) \}\);/);
 });
