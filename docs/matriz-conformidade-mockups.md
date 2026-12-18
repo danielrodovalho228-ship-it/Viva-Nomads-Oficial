@@ -2882,3 +2882,16 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - O PR nasce assim: a Pista 3 dá o veredito do #4857, o #4857 é fundido, e a Code 6 aplica o `0f9b372fd` num ramo novo saído da `main` e abre o PR da fatia 3.
 - Pista 4: aguarda esse número. Não abre PR nem começa a fatia 3 por conta própria.
 - A mordida pedida como «fatia 3» foi feita ao #4856, que é a parte 3 do desempenho (comentário 7824238303).
+
+## #4883 — mordida na cabeça 5a71ddcf9 (§45/§46 frente b: logo no cabeçalho, nome do cartão sem corte): PRONTO
+
+- Cabeça `5a71ddcf9b444bae2512692640ef0822903dc723`, conferida na fonte.
+- CI:
+  - verify: 14509/14507/0.
+  - lab-crítico: 147 passed.
+  - E2E da prévia: a 1.ª corrida saiu cancelled; a nova corrida deu 38 passed.
+- Testes escopados: 28/28. Mutantes: os 7 morrem.
+- Mockup `menus-laterais-celular-01`, a 390 e a 1280: logo à esquerda com 44 px, sem `mu-titulo`, `aria-label` e h1 «Ferramentas», sem estouro.
+- Nota: a Dúvida 1 (as telas sem h1) foi verificada por amostra de 5 rotas; uma trava global fecharia a questão.
+- NÃO PROVADO: o nome longo no cartão ao vivo, porque o demo não tem nome.
+- Comentário 7845297803, para a Code 7.
