@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { fatosDaConta } from "@/lib/data/ativacao";
 import { papeisDaConta } from "@/lib/onboarding/ativacao";
 import { ehParceiroAprovado } from "@/lib/parceiros/painel-actions";
+import { getMyAvatarUrl } from "@/lib/data/avatar-actions";
+import { mesclarFavoritosConvidado } from "@/lib/data/convidado-actions";
+import { montarMoldura, type EstadoDosPapeis, type Moldura } from "@/lib/sessao/moldura";
 import { contaNoPrimeiroAcesso, gravacaoPorArea, modoDoPapel, papelGravadoEfetivo, papelValido, type Papel } from "@/lib/papel/papel-ativo";
 
 /**
@@ -13,7 +16,7 @@ import { contaNoPrimeiroAcesso, gravacaoPorArea, modoDoPapel, papelGravadoEfetiv
  */
 
 /** Os papéis que a conta TEM (o menu de troca só mostra estes) e o papel gravado (null = derivar do modo). */
-export async function estadoDosPapeis(): Promise<{ papeis: Papel[]; gravado: Papel | null } | null> {
+export async function estadoDosPapeis(): Promise<EstadoDosPapeis> {
   const supabase = await createClient();
   if (!supabase) return null;
   const {
@@ -35,6 +38,21 @@ export async function estadoDosPapeis(): Promise<{ papeis: Papel[]; gravado: Pap
     if (!esc.error) escolhidoEm = (esc.data as { papel_ativo_escolhido_em?: unknown } | null)?.papel_ativo_escolhido_em ?? null;
   }
   return { papeis, gravado: papelGravadoEfetivo(g, escolhidoEm) };
+}
+
+/**
+ * Desempenho, parte 2 — a moldura do painel (parceria, minha foto, favoritos da conta) numa ida só ao servidor, com as
+ * regras das ações de sempre. Os favoritos só são lidos ([] = nada do aparelho a gravar). Os papéis não entram (são
+ * caros e as páginas públicas também pedem a moldura): ver lib/sessao/moldura.ts. Parte que falhou não vem: o cliente
+ * lê-a pela ação própria.
+ */
+export async function lerMoldura(): Promise<Moldura> {
+  const [p, a, f] = await Promise.allSettled([
+    ehParceiroAprovado(),
+    getMyAvatarUrl(),
+    mesclarFavoritosConvidado([]),
+  ]);
+  return montarMoldura(p, a, f);
 }
 
 /**
