@@ -2,12 +2,14 @@
   E1418 F3 — o aviso da lista de interessados (só o servidor, chamado pelo cron diário de resumo-pedidos).
   Para cada inscrição cuja cidade (com o MESMO estado) já tem anúncio ativo: um e-mail, com a saída de um clique, e a
   linha é apagada logo depois — o e-mail não serve para mais nada. Falhou o envio, a linha fica para o dia seguinte.
+  Retenção (§38, 18/12): a inscrição que passa de 12 meses sem aviso sai aqui, antes de tudo.
 */
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/notifications/email";
 import { SITE_URL } from "@/lib/site";
 import { slugDaCidade } from "@/lib/indice-cidades";
 import {
+  corteDoPrazoDeInteressado,
   emailDoAvisoDaCidade,
   interessadosParaAvisar,
 } from "@/lib/pedidos/interessados";
@@ -31,6 +33,13 @@ export async function avisarInteressadosDasCidades(): Promise<{
   const admin = createAdminClient();
   const segredo = process.env.CRON_SECRET ?? "";
   if (!admin || !segredo) return { avisados: 0, falhas: 0 };
+  // §38 (retenção, 18/12): o e-mail espera no máximo 12 meses. Passado o prazo sem aviso, a linha sai aqui, antes de
+  // ler a lista (quem venceu já não é avisado). Falhou, tenta outra vez amanhã; o aviso segue na mesma.
+  await admin
+    .from("interessados_cidade")
+    .delete()
+    .lt("criado_em", corteDoPrazoDeInteressado(new Date()))
+    .then(undefined, () => null);
   // Pista 3 (#4670): a lista INTEIRA, página a página, e só depois o filtro das cidades abertas. Antes, as 200
   // inscrições mais antigas (em cidades ainda fechadas) tapavam as mais novas, de cidades que já abriram. O teto da
   // rodada é de envios, não de leitura.

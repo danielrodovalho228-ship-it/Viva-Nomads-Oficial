@@ -7,6 +7,7 @@ import { entrarNaListaDeInteressados } from "@/lib/data/interessados-actions";
 import {
   textoAvisoDaCidade,
   TEXTO_LISTA_PARA_ISTO,
+  TEXTO_LISTA_PRAZO,
   TEXTO_LISTA_TITULO,
 } from "@/lib/pedidos/interessados";
 
@@ -66,6 +67,8 @@ export function ListaDeInteressados({
       </h2>
       <p className="mt-1 text-sm text-muted">{textoAvisoDaCidade(cidade)}</p>
       <p className="mt-1 text-sm text-muted">{TEXTO_LISTA_PARA_ISTO}</p>
+      {/* §38 (18/12): o prazo de 12 meses, dito a quem entra. PROPOSTA DE TEXTO para o Daniel. */}
+      <p className="mt-1 text-sm text-muted">{TEXTO_LISTA_PRAZO}</p>
       {ufs.length > 1 && (
         <label className="mt-3 block text-sm">
           <span className="font-medium text-ink">Estado</span>

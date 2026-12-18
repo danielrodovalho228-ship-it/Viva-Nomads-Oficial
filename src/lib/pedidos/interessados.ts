@@ -15,6 +15,26 @@ export const TEXTO_LISTA_DENTRO =
   "Pronto. Quando a primeira casa entrar, avisamos por e-mail.";
 export const TEXTO_LISTA_ENQUANTO =
   "Pode publicar o pedido na mesma. Ele fica guardado e, quando a cidade abrir, os primeiros proprietários veem os pedidos que já existem.";
+/** PROPOSTA DE TEXTO (coordenador, §38, 18/12/2026): o prazo dito no formulário. Texto novo: o Daniel aprova. */
+export const TEXTO_LISTA_PRAZO =
+  "Avisamos uma vez, quando a primeira casa da cidade entrar. Se em 12 meses não houver nenhuma, apagamos o seu e-mail.";
+
+/** Retenção (§38): o e-mail espera o aviso no máximo 12 meses; passado isso, sem aviso, a linha sai na rotina diária. */
+export const PRAZO_INTERESSADO_DIAS = 365;
+const DIA_MS = 86_400_000;
+
+/** O instante antes do qual a inscrição já passou do prazo (apaga-se o que é mais antigo do que isto). */
+export function corteDoPrazoDeInteressado(agora: Date): string {
+  return new Date(agora.getTime() - PRAZO_INTERESSADO_DIAS * DIA_MS).toISOString();
+}
+
+/** Passou do prazo? Só quando passaram MAIS de 365 dias desde a inscrição. */
+export function interessadoVencido(criadoEm: string | Date, agora: Date): boolean {
+  const t = new Date(criadoEm).getTime();
+  if (Number.isNaN(t)) return false;
+  return agora.getTime() - t > PRAZO_INTERESSADO_DIAS * DIA_MS;
+}
+
 export const TEXTO_SEM_CONTATOS =
   "Sem telefone, sem e-mail e sem redes sociais. A conversa abre dentro da Viva, protegida para os dois lados.";
 

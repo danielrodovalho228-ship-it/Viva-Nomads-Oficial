@@ -12,13 +12,15 @@ create table if not exists public.interessados_cidade (
   unique (email, uf, cidade)
 );
 create index if not exists interessados_cidade_uf_cidade on public.interessados_cidade (uf, cidade);
+-- Retenção (coordenador, §38, 18/12): no máximo 12 meses à espera; a rotina diária apaga pela data da inscrição.
+create index if not exists interessados_cidade_criado_em on public.interessados_cidade (criado_em);
 
 -- Fechada: só o servidor (service role) lê e escreve. Ninguém de fora vê e-mails.
 alter table public.interessados_cidade enable row level security;
 revoke all on public.interessados_cidade from public, anon, authenticated;
 grant all on public.interessados_cidade to service_role;
 
-comment on table public.interessados_cidade is 'E1418 F3 (0409): a lista de interessados da cidade sem anúncios. O e-mail serve só para o aviso da primeira casa: sai o aviso, sai a linha. Sair antes: link assinado do próprio e-mail.';
+comment on table public.interessados_cidade is 'E1418 F3 (0409): a lista de interessados da cidade sem anúncios. O e-mail serve só para o aviso da primeira casa: sai o aviso, sai a linha. Sair antes: link assinado do próprio e-mail. Fica no máximo 12 meses: sem aviso nesse prazo, a rotina diária apaga a linha.';
 
 insert into supabase_migrations.schema_migrations (version, name)
 select '20261212000409', '0409_interessados_cidade_e1418'
