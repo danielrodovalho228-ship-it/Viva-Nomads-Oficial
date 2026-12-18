@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CONTADORES_VAZIOS, dispensaPrimeiraLeitura } from "./contadores.ts";
+import { CONTADORES_VAZIOS, dispensaPrimeiraLeitura, portaDosIniciais } from "./contadores.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
@@ -36,19 +36,40 @@ test("só uma vez por carga: depois da 1.ª montagem, a casca lê sempre pela ro
   assert.equal(dispensaPrimeiraLeitura(DONA, true), false);
 });
 
-test("a casca consulta a regra antes do GET, consome-a uma vez e só depois de haver conta", () => {
+test("A5 (mordida da Pista 3): depois de uma montagem dispensada, a 1.ª releitura faz o GET", () => {
+  const porta = portaDosIniciais();
+  assert.equal(porta.dispensar(DONA), true, "1.ª montagem da carga, valor completo: dispensa");
+  assert.equal(porta.dispensar(DONA), false, "a releitura seguinte (foco, minuto, aviso, imóveis) faz o GET");
+  assert.equal(porta.dispensar(DONA), false, "e as seguintes também");
+});
+
+test("a porta consome-se na 1.ª chamada, dispense ou não (valor incompleto ou ausente)", () => {
+  const incompleto = portaDosIniciais();
+  assert.equal(incompleto.dispensar({ ...DONA, naoLidos: ["temImovel"] }), false);
+  assert.equal(incompleto.dispensar(DONA), false, "o valor da 1.ª pintura já não é 'desta montagem'");
+  const ausente = portaDosIniciais();
+  assert.equal(ausente.dispensar(null), false);
+  assert.equal(ausente.dispensar(DONA), false);
+});
+
+test("cada carga tem a sua porta (portas independentes)", () => {
+  const a = portaDosIniciais();
+  const b = portaDosIniciais();
+  assert.equal(a.dispensar(DONA), true);
+  assert.equal(b.dispensar(DONA), true);
+});
+
+test("a casca pergunta à porta da carga, depois de haver conta e antes do GET", () => {
   const f = fonteSemComentarios(ler("src/components/layout/dashboard-shell.tsx"));
   const i = f.indexOf("fetch(ROTA_CONTADORES");
   assert.ok(i > 0, "o GET dos contadores continua na casca");
   const efeito = f.slice(f.lastIndexOf("useEffect(", i), i);
   const conta = efeito.indexOf("if (!displayUser?.id) return;");
-  const regra = efeito.search(/dispensaPrimeiraLeitura\(\s*iniciaisDaCarga\.current\s*,\s*iniciaisConsumidos\s*\)/);
-  const consome = efeito.indexOf("iniciaisConsumidos = true");
-  assert.ok(conta >= 0 && regra > conta, "a regra só corre depois de haver conta");
-  assert.ok(consome > conta, "o valor do servidor é consumido no 1.º efeito com conta");
-  assert.match(efeito, /if\s*\(\s*dispensar\s*\)\s*return\s*;/, "dispensada, não há GET nesta montagem");
-  assert.match(f, /^let iniciaisConsumidos = false;$/m, "a marca é da carga (módulo), não da montagem");
-  assert.match(f, /const iniciaisDaCarga = useRef\(contadoresIniciais\);/, "o valor que a regra lê é o que o layout entregou");
+  const porta = efeito.search(/if \(portaDaCarga\.dispensar\(iniciaisDaCarga\.current\)\) return;/);
+  assert.ok(conta >= 0 && porta > conta, "a porta só é perguntada depois de haver conta");
+  assert.match(f, /^const portaDaCarga = portaDosIniciais\(\);$/m, "uma porta por carga (módulo), não por montagem");
+  assert.match(f, /const iniciaisDaCarga = useRef\(contadoresIniciais\);/, "o valor que a porta lê é o que o layout entregou");
+  assert.doesNotMatch(f, /iniciaisConsumidos/, "o consumo mora só na porta");
 });
 
 test("as outras releituras ficam: foco, minuto, avisos e área de imóveis", () => {

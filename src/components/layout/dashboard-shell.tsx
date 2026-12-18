@@ -23,7 +23,7 @@ import {
   INTERVALO_CONTADORES_MS,
   ROTA_CONTADORES,
   badgeDaEquipe,
-  camposNaoLidos, dispensaPrimeiraLeitura, normalizarContadores,
+  camposNaoLidos, normalizarContadores, portaDosIniciais,
   type ContadoresPainel,
 } from "@/lib/painel/contadores";
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
@@ -100,7 +100,7 @@ const TENANT_ONLY = [
 
 // A 1.ª leitura dos contadores pela rota, numa carga completa, repetia a que o layout acabou de fazer no servidor
 // (PROP-0). A marca é da carga (do módulo), não da montagem: uma casca que volte a montar sem carga nova lê pela rota.
-let iniciaisConsumidos = false;
+const portaDaCarga = portaDosIniciais();
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -175,9 +175,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const iniciaisDaCarga = useRef(contadoresIniciais);
   useEffect(() => {
     if (!displayUser?.id) return;
-    const dispensar = dispensaPrimeiraLeitura(iniciaisDaCarga.current, iniciaisConsumidos);
-    iniciaisConsumidos = true;
-    if (dispensar) return;
+    if (portaDaCarga.dispensar(iniciaisDaCarga.current)) return;
     const controle = new AbortController();
     let espera: ReturnType<typeof setTimeout> | undefined;
     const falhou = () => {

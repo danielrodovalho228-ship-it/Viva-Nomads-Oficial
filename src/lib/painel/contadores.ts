@@ -66,6 +66,22 @@ export function dispensaPrimeiraLeitura(iniciais: unknown, jaConsumidos: boolean
   return !jaConsumidos && iniciais != null && typeof iniciais === "object" && camposNaoLidos(iniciais).length === 0;
 }
 
+/**
+ * A porta da carga: a casca pergunta-lhe, em cada leitura pela rota, se pode dispensá-la. Só a 1.ª pergunta pode
+ * dispensar (com o valor do servidor completo), e a 1.ª pergunta consome a porta SEMPRE — dispense ou não. Assim a
+ * 1.ª releitura depois de uma montagem dispensada (foco, minuto, aviso de uma tela, área de imóveis) faz o GET.
+ */
+export function portaDosIniciais(): { dispensar(iniciais: unknown): boolean } {
+  let consumida = false;
+  return {
+    dispensar(iniciais) {
+      const dispensa = dispensaPrimeiraLeitura(iniciais, consumida);
+      consumida = true;
+      return dispensa;
+    },
+  };
+}
+
 export const CONTADORES_VAZIOS: ContadoresPainel = Object.freeze({
   contratosParaAssinar: 0,
   propostasAguardando: 0,
