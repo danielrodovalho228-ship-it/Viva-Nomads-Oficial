@@ -49,7 +49,7 @@ test("G5-2: Bom saber — o resumo dentro do título (como o .acc); só os resum
     /titulo=\{\s*deRegra \? \(\s*l\.titulo\s*\) : \(\s*<>\s*\{l\.titulo\}\s*\{l\.resumo && <small className="mt-1 block text-sm font-normal text-muted">\{l\.resumo\}<\/small>\}\s*<\/>\s*\)\s*\}/,
   );
   // Os de regra: à parte, tapados (dentro do título, o tapado de duas linhas levava o título com ele na medida).
-  assert.match(BOM, /resumo=\{deRegra && l\.resumo \? <span \{\.\.\.tapar\}>\{l\.resumo\}<\/span> : undefined\}/);
+  assert.match(BOM, /resumo=\{deRegra && l\.resumo \? <span className="block" \{\.\.\.tapar\}>\{l\.resumo\}<\/span> : undefined\}/);
   assert.equal((BOM.match(/\{\.\.\.tapar\}/g) ?? []).length, 1, "o tapar só se usa no resumo de regra");
 });
 

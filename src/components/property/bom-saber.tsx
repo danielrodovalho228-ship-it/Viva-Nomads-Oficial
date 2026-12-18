@@ -43,7 +43,7 @@ export function BomSaber({ property, zona }: { property: Property; zona?: { tipo
                     </>
                   )
                 }
-                resumo={deRegra && l.resumo ? <span {...tapar}>{l.resumo}</span> : undefined}
+                resumo={deRegra && l.resumo ? <span className="block" {...tapar}>{l.resumo}</span> : undefined}
                 testidBotao={`bom-saber-${l.chave}-botao`}
               >
                 <ul className="space-y-1 text-sm text-muted">
