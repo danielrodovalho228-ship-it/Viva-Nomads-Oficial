@@ -15,7 +15,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
@@ -26,6 +26,7 @@ import { processarAvisos, HORA_RESUMO, LIMITE_EMAILS_DIA, type Aviso } from "../
 import { enviarEmailFinalPor, htmlDoTexto } from "../conta/apagar-conta-servidor.ts";
 import { emailAparelhoNovo } from "../seguranca/aparelho-novo.ts";
 import { lerPorDentro } from "../../../scripts/lab/emails-por-dentro.mjs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const SITE = "https://vivanomads.com.br";
 const RAIZ = new URL("../../../", import.meta.url).pathname;
@@ -50,6 +51,17 @@ before(async () => {
   base = `http://127.0.0.1:${porta}`;
 });
 after(() => falso?.kill());
+
+/** Corre um processo filho sem bloquear (o Resend falso corre neste mesmo processo de teste). */
+function correr(cmd: string, args: string[], env: Record<string, string | undefined>): Promise<{ codigo: number | null; texto: string }> {
+  return new Promise((ok) => {
+    const f = spawn(cmd, args, { env: env as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] });
+    let texto = "";
+    f.stdout!.on("data", (d) => (texto += d));
+    f.stderr!.on("data", (d) => (texto += d));
+    f.on("close", (codigo) => ok({ codigo, texto }));
+  });
+}
 
 test("D7 cada tipo de fora do catálogo sai pelo sendEmail real e é lido por dentro no Modelo 1", async () => {
   await fetch(`${base}/__limpar`, { method: "POST" });
@@ -130,6 +142,20 @@ test("D7 cada tipo de fora do catálogo sai pelo sendEmail real e é lido por de
     await enviar({ interno: true, to: "equipe@exemplo.test", subject: "Lead B2B — Empresa Teste", html: layoutEmail("<h2>Novo contato corporativo</h2><p>Nome: Ana<br>Empresa: Empresa Teste</p>", { siteUrl: SITE }) });
     enviados += 2;
 
+    // O alarme do backup (scripts/backup/alarme.ts): envia direto pelo Resend, fora do sendEmail. Corre o PRÓPRIO script,
+    // como o finalizar.sh o chama, com o desvio do laboratório (o mesmo do sendEmail) até ao Resend falso.
+    const trab = mkdtempSync(join(tmpdir(), "e1416-alarme-"));
+    writeFileSync(join(trab, "alarme_motivos.json"), JSON.stringify(["A cópia do banco falhou: teste do laboratório."]));
+    const saida = await correr(process.execPath, ["scripts/backup/alarme.ts", "enviar", "copia", trab], {
+      ...process.env,
+      AVISO_DANIEL_EMAIL: "equipe@exemplo.test",
+      RESEND_API_KEY: "",
+      GITHUB_ACTIONS: "",
+    });
+    assert.equal(saida.codigo, 0, `o alarme não saiu: ${saida.texto}`);
+    assert.match(saida.texto, /Alarme enviado por e-mail a 1 destinatário/);
+    enviados++;
+
     const lido = await ler(base);
     assert.equal(lido.lidos, enviados, "todos os enviados foram lidos, um a um");
     assert.ok(enviados >= 15, `só ${enviados} enviados`);
@@ -139,27 +165,33 @@ test("D7 cada tipo de fora do catálogo sai pelo sendEmail real e é lido por de
   }
 });
 
-/** Cada remetente do código de produção e onde o seu tipo é lido por dentro. */
-const REMETENTES: Record<string, "catálogo" | "D7" | "catálogo+D7" | "ferramenta"> = {
-  "src/lib/notifications/index.ts": "catálogo", // montarNotificacao (todos os eventos do catálogo)
-  "src/lib/fiscal/emitir.ts": "catálogo", // emailDocumentoFiscal
-  "src/lib/seguranca/recuperacao-actions.ts": "catálogo", // emailCodigo2fa
-  "src/lib/data/estadia-actions.ts": "catálogo", // emailCodigoAssinatura
-  "src/lib/data/contrato-assinar-actions.ts": "catálogo", // emailCodigoAssinatura
-  "src/lib/vinculo/actions.ts": "catálogo", // emailCodigoVinculo
-  "src/lib/data/account-delete.ts": "catálogo", // emailExclusaoConta
-  "src/lib/parceiros/admin-actions.ts": "catálogo", // emailParceriaAprovada
-  "src/lib/auth/codigo-por-email.ts": "D7", // emailComCodigo
-  "src/lib/auth/recuperar-senha.ts": "D7", // emailRecuperacaoComCodigo
-  "src/lib/notifications/pioneiras-e287-envio.ts": "D7", // emailPioneira
-  "src/app/api/admin/pioneiras-e287/route.ts": "D7", // emailPioneira (enviarPioneiraReal)
-  "src/lib/agentes/avisos-daniel-servidor.ts": "D7", // processarAvisos
-  "src/lib/data/apagar-conta-actions.ts": "D7", // enviarEmailFinalPor
-  "src/lib/seguranca/registrar-entrada-servidor.ts": "D7", // emailAparelhoNovo + htmlDoTexto
-  "src/app/api/plano-gestor/route.ts": "D7",
-  "src/app/api/empresas/route.ts": "D7",
-  "src/app/api/test-email/route.ts": "ferramenta", // reenvia o catálogo com a faixa de teste
-  "src/lib/notifications/email.ts": "ferramenta", // o próprio sendEmail
+/**
+ * Cada remetente do código (src e scripts) e onde o seu tipo é lido por dentro.
+ * `html`: o que a chamada de envio do ficheiro manda como html (a mesma expressão que o D7 lê); `monta`: de onde ela vem.
+ * Pista 3 (#4859): o D7 monta pela função de montar; sem estas travas, o remetente podia deixar de a usar (Y1, Y2).
+ */
+type Classe = "catálogo" | "D7" | "ferramenta";
+const REMETENTES: Record<string, { classe: Classe; html?: RegExp; monta?: RegExp; alem?: [string, RegExp] }> = {
+  "src/lib/notifications/index.ts": { classe: "catálogo" }, // montarNotificacao (todos os eventos do catálogo)
+  "src/lib/fiscal/emitir.ts": { classe: "catálogo" }, // emailDocumentoFiscal
+  "src/lib/seguranca/recuperacao-actions.ts": { classe: "catálogo" }, // emailCodigo2fa
+  "src/lib/data/estadia-actions.ts": { classe: "catálogo" }, // emailCodigoAssinatura
+  "src/lib/data/contrato-assinar-actions.ts": { classe: "catálogo" }, // emailCodigoAssinatura
+  "src/lib/vinculo/actions.ts": { classe: "catálogo" }, // emailCodigoVinculo
+  "src/lib/data/account-delete.ts": { classe: "catálogo" }, // emailExclusaoConta
+  "src/lib/parceiros/admin-actions.ts": { classe: "catálogo" }, // emailParceriaAprovada
+  "src/lib/auth/codigo-por-email.ts": { classe: "D7", html: /^\(\{ to: email, subject: assunto, html, /, monta: /const \{ assunto, html \} = emailComCodigo\(novo, codigo\);/ },
+  "src/lib/auth/recuperar-senha.ts": { classe: "D7", html: /^\(\{ to: email, subject: assunto, html, /, monta: /const \{ assunto, html \} = emailRecuperacaoComCodigo\(codigo\);/ },
+  "src/lib/notifications/pioneiras-e287-envio.ts": { classe: "D7", html: /\bhtml: e\.html,/, monta: /const e = emailPioneira\(p\);/ },
+  "src/app/api/admin/pioneiras-e287/route.ts": { classe: "D7", html: /^\(p\)$/, monta: /enviar: \(p\) => sendEmail\(p\),[\s\S]*enviarPioneiraReal\(deps, / },
+  "src/lib/agentes/avisos-daniel-servidor.ts": { classe: "D7", html: /\bhtml: m\.html,/, monta: /async enviar\(m\) \{\s*const r = await sendEmail\(/ },
+  "src/lib/data/apagar-conta-actions.ts": { classe: "D7", html: /^\(m\)$/, monta: /depsDoServidor\(admin, \{[\s\S]{0,200}enviarEmail: \(m\) => sendEmail\(m\),/, alem: ["src/lib/conta/apagar-conta-servidor.ts", /enviarEmailFinal: enviarEmailFinalPor\(x\.enviarEmail\),/] },
+  "src/lib/seguranca/registrar-entrada-servidor.ts": { classe: "D7", html: /\bhtml: htmlDoTexto\(m\.texto\), text: m\.texto \}/, monta: /const m = emailAparelhoNovo\(aparelho, / },
+  "src/app/api/plano-gestor/route.ts": { classe: "D7", html: /\bhtml: layoutEmail\(\s*`<h2>Novo pedido de contato sobre carteiras<\/h2>/ },
+  "src/app/api/empresas/route.ts": { classe: "D7", html: /\bhtml: layoutEmail\(\s*`<h2>Novo contato corporativo<\/h2>/ },
+  "scripts/backup/alarme.ts": { classe: "D7", html: /\bhtml: alarme\.html, text: alarme\.texto \}/, monta: /const alarme = montarAlarme\(/ },
+  "src/app/api/test-email/route.ts": { classe: "ferramenta" }, // reenvia o catálogo com a faixa de teste
+  "src/lib/notifications/email.ts": { classe: "ferramenta" }, // o próprio sendEmail
 };
 
 function fontes(dir: string): string[] {
@@ -167,17 +199,127 @@ function fontes(dir: string): string[] {
   for (const n of readdirSync(join(RAIZ, dir))) {
     const p = `${dir}/${n}`;
     if (statSync(join(RAIZ, p)).isDirectory()) {
-      if (!/harness$/.test(n)) out.push(...fontes(p));
-    } else if (/\.(ts|tsx|mjs)$/.test(n) && !/\.test\.(ts|tsx|mjs)$/.test(n)) out.push(p);
+      if (!/harness$/.test(n) && n !== "node_modules") out.push(...fontes(p));
+    } else if (/\.(ts|tsx|mjs|js)$/.test(n) && !/\.(test|spec)\.(ts|tsx|mjs|js)$/.test(n)) out.push(p);
   }
   return out;
 }
 
-test("D8 censo: cada remetente de e-mail do código está classificado (catálogo, D7 ou ferramenta)", () => {
-  const achados = fontes("src").filter((f) => /\bsendEmail\(/.test(readFileSync(join(RAIZ, f), "utf8")));
-  assert.ok(achados.length >= 15, `só ${achados.length} remetentes`);
-  const sem = achados.filter((f) => !(f in REMETENTES));
+/** Qualquer saída de e-mail para o Resend: o sendEmail (com qualquer nome), o fetch direto à API e o SDK. */
+const SAIDAS_RESEND: [string, RegExp][] = [
+  ["sendEmail(", /\bsendEmail\s*\(/],
+  ["import do sendEmail (com outro nome)", /\bsendEmail\s+as\s+\w+|\bsendEmail\s*:\s*\w+/],
+  ["import do módulo de envio", /(?:from|import\()\s*["'][^"']*(?:notifications\/email|^\.\/email)(?:\.ts)?["']/m],
+  ["import relativo do módulo de envio", /(?:from|import\()\s*["']\.\/email(?:\.ts)?["']/],
+  ["API do Resend", /api\.resend\.com/],
+  ["SDK do Resend", /new\s+Resend\s*\(|from\s+["']resend["']/],
+];
+
+/** O código sem comentários (o ajudante da casa) e sem imports só de tipo: um comentário que fala do sendEmail não envia. */
+function soCodigo(src: string): string {
+  return fonteSemComentarios(src).replace(/^\s*import\s+type\b[^;]*;?$/gm, "");
+}
+
+function saidasDe(src: string): string[] {
+  const codigo = soCodigo(src);
+  return SAIDAS_RESEND.filter(([, re]) => re.test(codigo)).map(([n]) => n);
+}
+
+/** O nome com que o ficheiro chama o envio (sendEmail ou o apelido do import) e o texto de cada chamada. */
+function chamadasDeEnvio(src: string): string[] {
+  const nomes = new Set(["sendEmail"]);
+  for (const m of src.matchAll(/\bsendEmail\s+as\s+(\w+)|\bsendEmail\s*:\s*(\w+)/g)) nomes.add(m[1] ?? m[2]);
+  const out: string[] = [];
+  const re = new RegExp(`\\b(?:${[...nomes].join("|")})\\s*\\(|\\bfetch\\(\\s*(?:url|"https://api\\.resend\\.com/emails")\\s*,`, "g");
+  for (const m of src.matchAll(re)) {
+    let i = m.index! + m[0].length - 1;
+    if (src[i] === ",") {
+      // fetch(url, { … }): a chamada é o objecto de opções, que leva o body com o html.
+      i = src.indexOf("{", i);
+      let d = 0;
+      const ini = i;
+      for (; i < src.length; i++) if (src[i] === "{") d++; else if (src[i] === "}" && --d === 0) break;
+      out.push(src.slice(ini, i + 1));
+      continue;
+    }
+    let d = 0;
+    const ini = i;
+    for (; i < src.length; i++) if (src[i] === "(") d++; else if (src[i] === ")" && --d === 0) break;
+    out.push(src.slice(ini, i + 1));
+  }
+  return out.filter((c) => !/^\(\s*\w+\s*:\s*\w+[^)]*\)\s*$/.test(c) || /html/.test(c)).filter((c) => !/^\(\s*(params|p)\s*:\s*EmailParams/.test(c));
+}
+
+test("D8 censo: toda saída de e-mail para o Resend (src e scripts) está classificada (catálogo, D7 ou ferramenta)", () => {
+  const todos = [...fontes("src"), ...fontes("scripts")];
+  const achados = todos.filter((f) => saidasDe(readFileSync(join(RAIZ, f), "utf8")).length > 0);
+  assert.ok(achados.length >= 16, `só ${achados.length} remetentes`);
+  const sem = achados.filter((f) => !(f in REMETENTES)).map((f) => `${f} (${saidasDe(readFileSync(join(RAIZ, f), "utf8")).join(", ")})`);
   assert.deepEqual(sem, [], "remetente novo: o tipo dele tem de ser lido por dentro (catálogo/D2 ou D7) antes de entrar aqui");
   const fantasmas = Object.keys(REMETENTES).filter((f) => !achados.includes(f));
   assert.deepEqual(fantasmas, [], "a lista leva um remetente que já não envia");
+});
+
+test("D8 o censo vê o sendEmail com outro nome, o fetch direto à API do Resend e o SDK", () => {
+  assert.deepEqual(saidasDe('import { sendEmail as enviarSemCenso } from "@/lib/notifications/email";\nawait enviarSemCenso(m);').includes("import do sendEmail (com outro nome)"), true);
+  assert.ok(saidasDe('const { sendEmail: x } = await import("../notifications/email.ts");').length > 0);
+  assert.ok(saidasDe('import * as correio from "@/lib/notifications/email";').length > 0);
+  assert.ok(saidasDe('import { sendEmail } from "./email.ts";').length > 0);
+  assert.deepEqual(saidasDe('await fetch("https://api.resend.com/emails", { method: "POST" });'), ["API do Resend"]);
+  assert.deepEqual(saidasDe('const r = new Resend(chave);'), ["SDK do Resend"]);
+  assert.deepEqual(saidasDe('import { Resend } from "resend";'), ["SDK do Resend"]);
+  assert.deepEqual(saidasDe("const x = enviarEmail(m);"), []);
+  // Um comentário que fala do sendEmail e um import só de tipo não são remetentes; o código ao lado do comentário é.
+  assert.deepEqual(saidasDe("/** o { error } do sendEmail (e um lançamento) */\n// sendEmail (x)\nimport type { EmailResult } from \"./email.ts\";"), []);
+  assert.ok(saidasDe('const u = "https://api.resend.com/emails"; // envio').length > 0, "o // de um URL não apaga a linha");
+});
+
+test("D9 cada remetente D7 manda o html da função de montar que o D7 lê (um envio por ficheiro, nenhum html solto)", () => {
+  for (const [f, r] of Object.entries(REMETENTES)) {
+    if (r.classe !== "D7") continue;
+    const src = readFileSync(join(RAIZ, f), "utf8");
+    const chamadas = chamadasDeEnvio(src);
+    assert.equal(chamadas.length, 1, `${f}: ${chamadas.length} envios (esperado 1)`);
+    assert.match(chamadas[0], r.html!, `${f}: o envio já não manda o html da função de montar`);
+    if (r.monta) assert.match(src, r.monta, `${f}: a função de montar saiu do caminho do envio`);
+    if (r.alem) assert.match(readFileSync(join(RAIZ, r.alem[0]), "utf8"), r.alem[1], `${r.alem[0]}: a função de montar saiu do caminho do envio`);
+    // Nenhum html escrito à mão no envio, fora da moldura (layoutEmail): <p>…</p> solto reprova.
+    const semMoldura = chamadas[0].replace(/layoutEmail\([\s\S]*$/, "");
+    assert.doesNotMatch(semMoldura, /["'`]\s*</, `${f}: html escrito à mão no envio`);
+  }
+});
+
+test("D9 a trava reprova os mutantes da Pista 3 (Y1, Y2, Y3b, Y4b)", () => {
+  const codigo = readFileSync(join(RAIZ, "src/lib/auth/codigo-por-email.ts"), "utf8");
+  const y1 = codigo.replace("sendEmail({ to: email, subject: assunto, html, ", "sendEmail({ to: email, subject: assunto, html: `<p>Seu código: ${codigo}</p>`, ");
+  assert.notEqual(y1, codigo);
+  assert.doesNotMatch(chamadasDeEnvio(y1)[0], REMETENTES["src/lib/auth/codigo-por-email.ts"].html!);
+  const entrada = readFileSync(join(RAIZ, "src/lib/seguranca/registrar-entrada-servidor.ts"), "utf8");
+  const y2 = entrada.replace("html: htmlDoTexto(m.texto)", "html: `<p>${m.texto}</p>`");
+  assert.notEqual(y2, entrada);
+  assert.doesNotMatch(chamadasDeEnvio(y2)[0], REMETENTES["src/lib/seguranca/registrar-entrada-servidor.ts"].html!);
+  assert.ok(saidasDe('import { sendEmail as enviarSemCenso } from "@/lib/notifications/email";').length > 0, "Y3b");
+  assert.ok(saidasDe('await fetch("https://api.resend.com/emails", {});').length > 0, "Y4b");
+});
+
+test("D10 o desvio do alarme para o Resend falso só vale no laboratório: sem INTEGRACOES_SIMULADAS, ou em produção, nada vai ao falso", async () => {
+  const trab = mkdtempSync(join(tmpdir(), "e1416-alarme-guarda-"));
+  writeFileSync(join(trab, "alarme_motivos.json"), JSON.stringify(["A cópia do banco falhou: teste da guarda."]));
+  const casos: [string, Record<string, string>][] = [
+    ["sem INTEGRACOES_SIMULADAS", { INTEGRACOES_SIMULADAS: "" }],
+    ["em produção", { INTEGRACOES_SIMULADAS: "on", VERCEL_ENV: "production" }],
+  ];
+  for (const [nome, extra] of casos) {
+    await fetch(`${base}/__limpar`, { method: "POST" });
+    const s = await correr(process.execPath, ["scripts/backup/alarme.ts", "enviar", "copia", trab], {
+      PATH: process.env.PATH ?? "",
+      LAB_RESEND_URL: base,
+      AVISO_DANIEL_EMAIL: "equipe@exemplo.test",
+      ...extra,
+    });
+    // Sem a chave verdadeira, o alarme pede o segredo (como em produção) e não toca no Resend falso.
+    assert.equal(s.codigo, 1, `${nome}: ${s.texto}`);
+    assert.match(s.texto, /falta o segredo RESEND_API_KEY/, nome);
+    assert.equal((await ler(base)).lidos, 0, `${nome}: o alarme foi ao Resend falso`);
+  }
 });

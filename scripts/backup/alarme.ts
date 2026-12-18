@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { montarAlarme, motivosDeAlarme, type TipoExecucao } from "../../src/lib/backup/alarme.ts";
 import { escolherDestinatarios, type AdminDestino } from "../../src/lib/notifications/destinatarios-admin.ts";
 import { REMETENTE, REMETENTE_EMAIL } from "../../src/lib/notifications/remetente.ts";
+import { integracoesSimuladas } from "../../src/lib/integracoes.ts";
 
 const [acao, tipoArg, trab] = process.argv.slice(2);
 if ((acao !== "avaliar" && acao !== "enviar") || (tipoArg !== "copia" && tipoArg !== "drill") || !trab) {
@@ -73,12 +74,17 @@ const enderecos = [
 if (!enderecos.length && process.env.AVISO_DANIEL_EMAIL?.trim()) enderecos.push(process.env.AVISO_DANIEL_EMAIL.trim());
 for (const e of enderecos) if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${e}`);
 
-const chave = process.env.RESEND_API_KEY?.trim();
+// E1416 (Pista 3 do #4859): no laboratório (INTEGRACOES_SIMULADAS=on, nunca em produção), o mesmo desvio do sendEmail
+// para o Resend falso (LAB_RESEND_URL): o alarme é lido por dentro depois de um envio. O backup-noturno não liga a
+// simulação, e aí nada muda: a chave é o segredo RESEND_API_KEY e o destino é a API do Resend.
+const resendFalso = integracoesSimuladas() ? process.env.LAB_RESEND_URL?.trim() : undefined;
+const url = resendFalso ? `${resendFalso.replace(/\/$/, "")}/emails` : "https://api.resend.com/emails";
+const chave = resendFalso ? "re_lab" : process.env.RESEND_API_KEY?.trim();
 if (!enderecos.length || !chave) {
   console.log(`::error::Alarme do backup NÃO enviado: falta ${!chave ? "o segredo RESEND_API_KEY" : "destinatário (recebe_avisos_ceo ou AVISO_DANIEL_EMAIL)"}. O cartão do /admin mostra o aviso.`);
   process.exit(1);
 }
-const r = await fetch("https://api.resend.com/emails", {
+const r = await fetch(url, {
   method: "POST",
   headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
   body: JSON.stringify({ from: REMETENTE, reply_to: REMETENTE_EMAIL, to: enderecos, subject: alarme.assunto, html: alarme.html, text: alarme.texto }),
