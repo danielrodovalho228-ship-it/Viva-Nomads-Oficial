@@ -34,7 +34,8 @@ export async function setPreferredMode(mode: ViewMode): Promise<{ ok: boolean }>
 
 /**
  * Resolve o modo INICIAL da sessão NO SERVIDOR (reteste QA item 1). §44 (fecho do menu, regras 1 e 3), nesta ordem:
- *   (a) o modo guardado no perfil (`preferred_mode`), se a conta tem o papel dele (regra 3). "Proprietário" guardado numa
+ *   (a) o modo guardado no perfil (`papel_ativo` morador/proprietário; sem ele, `preferred_mode`), se a conta tem o
+ *       papel dele (regra 3). "Proprietário" guardado numa
  *       conta sem o papel (sem imóvel, nem papel de dono/admin) cai para Morador, com `caiu` — a casca avisa uma vez;
  *   (b) a equipe (admin) entra como proprietário, como antes;
  *   (c) primeira entrada (regra 1): a intenção do cadastro; se ela não decide, a atividade mais recente (o anúncio mais
@@ -68,8 +69,9 @@ export async function resolverModoInicial(): Promise<{ modo: ViewMode | null; ca
     return ((data ?? [])[0] as { created_at?: string } | undefined)?.created_at ?? null;
   };
 
-  // (a) regra 3.
-  const pm = p?.preferred_mode;
+  // (a) regra 3. O modo guardado: o papel ativo (fonte única, PAPEL-B) e, sem ele, o preferred_mode. O cliente
+  // (auth-provider) aplica os dois tal como estão gravados; por isso a regra 1 só vale sem NENHUM deles.
+  const pm = p?.papel_ativo === "proprietario" ? "owner" : p?.papel_ativo === "morador" ? "tenant" : p?.preferred_mode;
   if (pm === "tenant") return { modo: "tenant", caiu: false };
   if (pm === "owner") {
     const temPapelDono = papelDeDonoPeloCadastro || (await lerImovel()) != null;

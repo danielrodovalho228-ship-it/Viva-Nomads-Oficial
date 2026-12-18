@@ -26,10 +26,11 @@ async function logado(papel: "inquilino" | "proprietario"): Promise<{ sb: Supaba
   return { sb, id: data.user.id };
 }
 
-async function papelNaBarra(page: Page): Promise<string | null> {
+/** Abre o Início e espera a barra assentar no papel esperado (o perfil é lido depois da 1ª pintura). */
+async function barraAssentaEm(page: Page, papel: "morador" | "proprietario"): Promise<void> {
   await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
   await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
-  return barraDoPapel(page).getAttribute("data-papel");
+  await expect(barraDoPapel(page)).toHaveAttribute("data-papel", papel, { timeout: 30_000 });
 }
 
 test.describe("t9622 — §44 regra 4 (conta só de morador) @E44", () => {
@@ -55,15 +56,14 @@ test.describe("t9622 — §44 regra 3 (proprietário guardado sem imóvel) @E44"
     try {
       const { error } = await sb.from("profiles").update({ preferred_mode: "owner", papel_ativo: "proprietario" }).eq("id", id);
       expect(error, "gravar o modo guardado sem o papel").toBeNull();
-      await page.evaluate(() => window.localStorage.clear()).catch(() => {});
-      expect(await papelNaBarra(page)).toBe("morador");
+      await barraAssentaEm(page, "morador");
       await expect(page.getByTestId("aviso-modo-sem-papel")).toBeVisible({ timeout: 30_000 });
       await page.getByTestId("aviso-modo-sem-papel-ok").click();
       // A queda ficou gravada: o perfil guarda Morador e o aviso não volta.
       await expect
         .poll(async () => (await sb.from("profiles").select("preferred_mode").eq("id", id).single()).data?.preferred_mode, { timeout: 15_000 })
         .toBe("tenant");
-      expect(await papelNaBarra(page)).toBe("morador");
+      await barraAssentaEm(page, "morador");
       await page.waitForTimeout(3_000);
       await expect(page.getByTestId("aviso-modo-sem-papel")).toHaveCount(0);
     } finally {
@@ -101,16 +101,15 @@ test.describe("t9622 — §44 regra 1 e troca silenciosa (proprietário) @E44", 
     const { sb, id } = await logado("proprietario");
     const antes = (await sb.from("profiles").select("intencao").eq("id", id).single()).data as { intencao: string[] | null } | null;
     try {
-      // A conta tem imóveis (atividade de dono), mas a intenção diz "morar": a primeira entrada é Morador.
-      let r = await sb.from("profiles").update({ preferred_mode: null, intencao: ["morar"] }).eq("id", id);
+      // Sem modo guardado (nem papel ativo nem preferred_mode). A conta tem imóveis (atividade de dono), mas a intenção
+      // diz "morar": a primeira entrada é Morador.
+      let r = await sb.from("profiles").update({ preferred_mode: null, papel_ativo: null, intencao: ["morar"] }).eq("id", id);
       expect(r.error).toBeNull();
-      await page.evaluate(() => window.localStorage.clear()).catch(() => {});
-      expect(await papelNaBarra(page)).toBe("morador");
+      await barraAssentaEm(page, "morador");
       // Intenção "anunciar": Proprietário.
-      r = await sb.from("profiles").update({ preferred_mode: null, intencao: ["anunciar"] }).eq("id", id);
+      r = await sb.from("profiles").update({ preferred_mode: null, papel_ativo: null, intencao: ["anunciar"] }).eq("id", id);
       expect(r.error).toBeNull();
-      await page.evaluate(() => window.localStorage.clear());
-      expect(await papelNaBarra(page)).toBe("proprietario");
+      await barraAssentaEm(page, "proprietario");
     } finally {
       await sb.from("profiles").update({ preferred_mode: "owner", papel_ativo: "proprietario", intencao: antes?.intencao ?? null }).eq("id", id);
     }
