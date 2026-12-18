@@ -14,8 +14,13 @@
   mudança. O documento final chama-se sempre "Registro de estado do imóvel".
 */
 
-/** .1: entregue a 18/12. .2: as cinco regras do coordenador às dúvidas (18/12/2026, 11:21 CST), mais abaixo. */
-export const CONTRATO_F2 = { versao: "f2-servidor.3", data: "2026-12-18" } as const;
+import { nomeCompleto } from "../perfil/perfil-publico.ts";
+
+/**
+ * .1: entregue a 18/12. .2: as cinco regras do coordenador às dúvidas (18/12/2026, 11:21 CST), mais abaixo.
+ * .3: midiaId da sugestão. .4 (§52 do coordenador): pessoas (F) e contestadoEm (K), ambos opcionais.
+ */
+export const CONTRATO_F2 = { versao: "f2-servidor.4", data: "2026-12-18" } as const;
 
 export const BASE = "/api/vistoria-guiada";
 
@@ -431,6 +436,46 @@ export interface RegistroNaResposta {
   aceitoPelosDois: boolean;
 }
 
+/** f2-servidor.4 (K): a conferência de um item. contestadoEm é opcional; as respostas sem ele continuam válidas. */
+export interface ConferenciaNaResposta {
+  estado: "aceito" | "contestado" | "aberto";
+  nota: string | null;
+  fotoMidiaId: string | null;
+  /** A hora da contestação (ISO). Só em contestado; null ou ausente nos outros estados. */
+  contestadoEm?: string | null;
+}
+
+/** f2-servidor.4 (K): a hora da contestação só existe num item contestado. */
+export const REGRA_DO_CONTESTADO_EM = { campo: "contestadoEm", opcional: true, soEmContestado: true } as const;
+
+/** A hora da contestação a mostrar: só num item contestado e só se for uma data ISO válida; senão nenhuma. */
+export function contestadoEmDoItem(c: ConferenciaNaResposta): string | null {
+  return c.estado === "contestado" && c.contestadoEm && Number.isFinite(Date.parse(c.contestadoEm)) ? c.contestadoEm : null;
+}
+
+/**
+ * f2-servidor.4 (F): o nome de cada parte da vistoria. Vem da fonte única do nome mostrado à outra parte depois do
+ * aceite (nomeCompleto, src/lib/perfil/perfil-publico.ts), o mesmo do resto do site. A vistoria só existe com o
+ * contrato assinado pelas duas partes (o aceite), por isso o nome completo é o permitido aqui. O app tira o primeiro
+ * nome para a forma curta. Sem nome (ou um e-mail no lugar dele): null.
+ */
+export interface PessoaNaResposta {
+  nome: string | null;
+}
+
+export const REGRA_DAS_PESSOAS = {
+  campo: "pessoas",
+  opcional: true,
+  fonte: "nomeCompleto",
+  soDepoisDoAceite: true,
+  formaCurtaNoApp: "primeiro nome",
+} as const;
+
+/** A pessoa na resposta, a partir do nome da conta (profiles.full_name), pela fonte única. */
+export function pessoaNaResposta(nomeDaConta: string | null | undefined): PessoaNaResposta {
+  return { nome: nomeCompleto(nomeDaConta) };
+}
+
 export interface RespostaDaVistoria {
   id: string;
   versaoDoEstado: number;
@@ -443,6 +488,8 @@ export interface RespostaDaVistoria {
   contrato: { codigo: string; entrada: string; estadia: string };
   moradora: { nome: string; papel: string };
   proprietario: { nome: string; papel: string };
+  /** f2-servidor.4 (F): quem faz a captura e quem confere. Opcional: as respostas sem o campo continuam válidas. */
+  pessoas?: { captura: PessoaNaResposta; conferencia: PessoaNaResposta };
   minutosPrevistos: number;
   /** O último registo de localização da conta da sessão nesta vistoria; false sem registo. */
   dentroDoRaio: boolean;
@@ -454,7 +501,7 @@ export interface RespostaDaVistoria {
   prazoConferencia: null;
   sugestoes: SugestaoNaResposta[];
   /** Desde a fase conferencia; vazio antes. */
-  conferencia: Record<string, { estado: "aceito" | "contestado" | "aberto"; nota: string | null; fotoMidiaId: string | null }>;
+  conferencia: Record<string, ConferenciaNaResposta>;
   divergencias: DivergenciaNaResposta[];
   registro: RegistroNaResposta | null;
 }
@@ -474,6 +521,7 @@ export const EXEMPLO_DA_VISTORIA: RespostaDaVistoria = {
   contrato: { codigo: "VN-CT-5D0C4C1E", entrada: "10/12", estadia: "4 meses" },
   moradora: { nome: "Marina Costa", papel: "Moradora · faz a captura, cômodo por cômodo" },
   proprietario: { nome: "Paulo Mendes", papel: "Proprietário · confere e aceita ou contesta cada item" },
+  pessoas: { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes" } },
   minutosPrevistos: 10,
   dentroDoRaio: true,
   primeiroComodo: "fachada",
