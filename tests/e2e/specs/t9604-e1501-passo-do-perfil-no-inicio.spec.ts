@@ -41,7 +41,7 @@ test.describe("T9604 — E1501: o passo do perfil que trava o pedido é o próxi
     // O pedido no ar, publicado ANTES de a chave ligar (fica na graça dos 7 dias), e uma oferta recebida sem prazo.
     const { data, error } = await adm()
       .from("pedidos_moradia")
-      .insert({ inquilino_id: ids.morador, cidade: "Uberlândia", uf: "MG", data_inicio: dia(20), prazo_meses: 3, orcamento_mensal: 3500, qtd_ocupantes: 1, motivo: "trabalho_remoto", criado_em: new Date(Date.now() - 3_600_000).toISOString(), expira_em: new Date(Date.now() + 30 * 86_400_000).toISOString() })
+      .insert({ inquilino_id: ids.morador, cidade: "Uberlândia", uf: "MG", data_inicio: dia(20), prazo_meses: 3, orcamento_mensal: 3500, qtd_ocupantes: 1, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, criado_em: new Date(Date.now() - 3_600_000).toISOString(), expira_em: new Date(Date.now() + 30 * 86_400_000).toISOString() })
       .select("id")
       .single();
     if (error) throw error;

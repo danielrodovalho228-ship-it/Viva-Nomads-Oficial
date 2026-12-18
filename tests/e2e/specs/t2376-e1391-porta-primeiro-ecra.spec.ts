@@ -30,7 +30,7 @@ const dia = (n: number) => new Date(Date.now() - 3 * 3_600_000 + n * 86_400_000)
 async function pedidoDe(inquilinoId: string): Promise<string> {
   const { data, error } = await adm()
     .from("pedidos_moradia")
-    .insert({ inquilino_id: inquilinoId, cidade: "Uberlândia", uf: "MG", data_inicio: dia(20), prazo_meses: 3, orcamento_mensal: 3500, qtd_ocupantes: 1, motivo: "trabalho_remoto", expira_em: new Date(Date.now() + 30 * 86_400_000).toISOString() })
+    .insert({ inquilino_id: inquilinoId, cidade: "Uberlândia", uf: "MG", data_inicio: dia(20), prazo_meses: 3, orcamento_mensal: 3500, qtd_ocupantes: 1, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, expira_em: new Date(Date.now() + 30 * 86_400_000).toISOString() })
     .select("id")
     .single();
   if (error) throw error;

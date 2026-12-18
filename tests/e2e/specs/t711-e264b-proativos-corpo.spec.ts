@@ -62,7 +62,7 @@ async function pedido(inquilino: string, entradaEmDias: number, criadoHaDias = 0
   const entrada = diaISO(entradaEmDias);
   const { data, error } = await adm()
     .from("pedidos_moradia")
-    .insert({ inquilino_id: inquilino, cidade: "Uberlândia", uf: "MG", data_inicio: entrada, prazo_meses: 3, orcamento_mensal: 3200, qtd_ocupantes: 2, motivo: "trabalho_remoto", pets: false, compativeis_ao_publicar: 0, ...(criadoHaDias ? { criado_em: new Date(Date.now() - criadoHaDias * 86_400_000).toISOString() } : {}) })
+    .insert({ inquilino_id: inquilino, cidade: "Uberlândia", uf: "MG", data_inicio: entrada, prazo_meses: 3, orcamento_mensal: 3200, qtd_ocupantes: 2, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, pets: false, compativeis_ao_publicar: 0, ...(criadoHaDias ? { criado_em: new Date(Date.now() - criadoHaDias * 86_400_000).toISOString() } : {}) })
     .select("id, expira_em")
     .single();
   if (error) throw error;

@@ -37,7 +37,7 @@ async function chaveSms(ligada: boolean) {
 async function pedidoDireto(inquilinoId: string, extra: Record<string, unknown> = {}): Promise<string> {
   const { data, error } = await adm()
     .from("pedidos_moradia")
-    .insert({ inquilino_id: inquilinoId, cidade: "Uberlândia", uf: "MG", data_inicio: ENTRADA, prazo_meses: 3, orcamento_mensal: 3600, qtd_ocupantes: 1, motivo: "trabalho_remoto", bairros: ["Centro"], quartos_min: 1, ...extra })
+    .insert({ inquilino_id: inquilinoId, cidade: "Uberlândia", uf: "MG", data_inicio: ENTRADA, prazo_meses: 3, orcamento_mensal: 3600, qtd_ocupantes: 1, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, bairros: ["Centro"], quartos_min: 1, ...extra })
     .select("id")
     .single();
   expect(error).toBeNull();

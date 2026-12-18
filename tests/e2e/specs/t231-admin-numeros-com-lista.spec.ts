@@ -79,7 +79,7 @@ test.describe("T231 — admin: todo número com lista, financeiro com uma base",
     expect(eCob).toBeNull();
 
     // Pedidos: 1 real (2 compatíveis ao publicar) e 1 de conta de teste, na cidade do spec.
-    const pedido = { cidade: CIDADE, uf: "MG", data_inicio: hoje, prazo_meses: 2, orcamento_mensal: 3000, qtd_ocupantes: 1, motivo: "trabalho_remoto", expira_em: new Date(Date.now() + 20 * 86_400_000).toISOString() };
+    const pedido = { cidade: CIDADE, uf: "MG", data_inicio: hoje, prazo_meses: 2, orcamento_mensal: 3000, qtd_ocupantes: 1, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, expira_em: new Date(Date.now() + 20 * 86_400_000).toISOString() };
     const { error: eP } = await adm().from("pedidos_moradia").insert([
       { ...pedido, inquilino_id: ids.inq, compativeis_ao_publicar: 2 },
       { ...pedido, inquilino_id: ids.teste, compativeis_ao_publicar: 0 },

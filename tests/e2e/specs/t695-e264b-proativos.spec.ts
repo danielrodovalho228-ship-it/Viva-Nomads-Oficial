@@ -68,7 +68,7 @@ test.describe("T695 — E264-B: proativos com cartão, agrupados, sem repetiçã
     // e o fim do dia de entrada: publicado há 26,5 dias com entrada em 2 dias → expira em ~3,5 dias (o e-mail diz 4).
     const { data: ped, error: ep } = await adm()
       .from("pedidos_moradia")
-      .insert({ inquilino_id: ids.caio, cidade: "Uberlândia", uf: "MG", data_inicio: new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10), prazo_meses: 3, orcamento_mensal: 3200, qtd_ocupantes: 2, motivo: "trabalho_remoto", pets: true, compativeis_ao_publicar: 0, criado_em: new Date(Date.now() - 26.5 * 86_400_000).toISOString() })
+      .insert({ inquilino_id: ids.caio, cidade: "Uberlândia", uf: "MG", data_inicio: new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10), prazo_meses: 3, orcamento_mensal: 3200, qtd_ocupantes: 2, motivo: "trabalho_remoto", motivos: ["trabalho_remoto"], motivos_partilhados: true, pets: true, compativeis_ao_publicar: 0, criado_em: new Date(Date.now() - 26.5 * 86_400_000).toISOString() })
       .select("id, expira_em")
       .single();
     expect(ep).toBeNull();
