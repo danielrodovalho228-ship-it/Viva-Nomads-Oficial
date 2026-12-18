@@ -13,7 +13,9 @@ test("E454: o cartão reserva a foto em 4:3 e repassa a prioridade só para a 1�
   assert.match(card, /export const PRIMEIRA_FILEIRA = 4;/);
   // Asserção alterada (E1358 reaberto, 09/12): o carrossel saiu do cartão (decisão do Daniel: o cartão novo para todos);
   // a prioridade vai ao Mosaico, que a põe só na 1.ª foto (a prova renderizada é a E1358-T4).
-  assert.match(card, /<Mosaico fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} \/>/);
+  // Asserção alterada (desempenho parte 3, §28, 17/12): o Mosaico recebe também a largura do cartão no celular
+  // (cartaoNoCelular), para o `sizes` de cada foto; a prioridade continua a ir só ao Mosaico. Mesma força: a linha exata.
+  assert.match(card, /<Mosaico fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} cartaoNoCelular=\{cartaoNoCelular\} \/>/);
   assert.equal(card.split("priority={prioridade}").length - 1, 1, "só a 1.ª foto do mosaico");
 });
 

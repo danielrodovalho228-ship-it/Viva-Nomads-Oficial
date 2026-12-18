@@ -10,7 +10,7 @@ import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
 import { useNomeDepoisDoAceite } from "@/components/property/use-nome-depois-do-aceite";
-import { selosExplicados } from "@/lib/perfil/selos-explicados";
+import { selosDoExemplo, selosExplicados } from "@/lib/perfil/selos-explicados";
 import { ComExplicacao } from "@/components/confianca/com-explicacao";
 
 /**
@@ -42,8 +42,9 @@ export function FaixaProprietario({
       ? `Responde ${real!.resposta.taxa}% das conversas, ${real!.resposta.tempo}`
       : "Novo na Viva";
   const foto = exemplo ? null : real!.fotoUrl;
-  // E1499: no real, os selos com a frase datada (sem a data que o prova, o selo não aparece); no exemplo, sem frase.
-  const selos = (exemplo ? exemplo.selos.map((rotulo) => ({ rotulo, frase: null as string | null })) : selosExplicados(real!.selos, real!.fatosSelos)).slice(0, 3);
+  // E1499: no real, os selos com a frase datada (sem a data que o prova, o selo não aparece); no exemplo, a frase de
+  // selo ilustrativo (prova ao vivo de 16/12: nenhum selo sem o toque).
+  const selos = (exemplo ? selosDoExemplo(exemplo.selos) : selosExplicados(real!.selos, real!.fatosSelos)).slice(0, 3);
 
   return (
     <div data-testid="faixa-proprietario" className="mt-6 border-y border-divisor py-4">

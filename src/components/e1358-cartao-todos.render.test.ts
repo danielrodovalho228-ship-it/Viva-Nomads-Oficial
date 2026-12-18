@@ -109,7 +109,14 @@ test("E1358-T6: o carrossel do cartão deixa de existir no código", () => {
   desfocada no cartão todo) e as fotos do mosaico com cantos e com o véu escuro do tratamento. Esta trava fecha os dois.
 */
 test("E1358-T7: tamanho certo de cada foto e mosaico sem cantos nem véu, em 1, 2 e 3 fotos", () => {
-  const SIZES = { unica: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 30vw", grande: "(max-width: 640px) 66vw, (max-width: 1024px) 33vw, 20vw", pequena: "(max-width: 640px) 33vw, (max-width: 1024px) 17vw, 10vw" };
+  // Asserção alterada (desempenho parte 3, §28, 17/12): a cláusula do celular passa de 100vw/66vw/33vw à largura medida
+  // do cartão de uma coluna (100vw − 66 px) e das suas frações; a do computador fica. Mesma força: o texto exato de cada
+  // uma das três, e a única continua diferente da grande (o mutante da foto única no tamanho da grande segue morto).
+  const SIZES = {
+    unica: "(max-width: 640px) calc(100vw - 66px), (max-width: 1024px) 50vw, 30vw",
+    grande: "(max-width: 640px) calc((100vw - 66px - 8px) * 2 / 3 + 4px), (max-width: 1024px) 33vw, 20vw",
+    pequena: "(max-width: 640px) calc((100vw - 66px - 8px) / 3), (max-width: 1024px) 17vw, 10vw",
+  };
   const esperado: Record<number, string[]> = { 1: [SIZES.unica], 2: [SIZES.grande, SIZES.pequena], 3: [SIZES.grande, SIZES.pequena, SIZES.pequena] };
   for (const n of [1, 2, 3]) {
     const trecho = fotosDe(cartao(comFotos(n)));

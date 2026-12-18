@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { BadgeCheck, Clock, Eye } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { ComExplicacao } from "@/components/confianca/com-explicacao";
+import { ROTULO_EMAIL, selosExplicados } from "@/lib/perfil/selos-explicados";
 import { EspelhoPerfil } from "@/components/account/espelho-perfil";
 import { meuPerfilPublico, type MeuPerfilPublico } from "@/lib/data/papeis-actions";
 import { desdeLabel } from "@/lib/perfil/perfil-publico";
@@ -73,7 +75,7 @@ export function EspelhoPorPapel(p: { papel: Papel; foto: string | null; nome: st
       ) : estado === "proprietario" && publico ? (
         <EspelhoDono publico={publico} foto={p.foto ?? publico.fotoUrl} />
       ) : (
-        <EspelhoPerfil foto={p.foto} nome={p.nome} emailConfirmado={p.emailConfirmado} bio={p.bio} titulo={TITULO_ESPELHO} profissao={p.profissao} idiomas={p.idiomas} />
+        <EspelhoPerfil foto={p.foto} nome={p.nome} emailConfirmado={p.emailConfirmado} fraseEmail={fraseDoEmail(publico)} bio={p.bio} titulo={TITULO_ESPELHO} profissao={p.profissao} idiomas={p.idiomas} />
       )}
       {leitura === "ok" && ehDono && (
         <p className="text-center">
@@ -86,9 +88,16 @@ export function EspelhoPorPapel(p: { papel: Papel; foto: string | null; nome: st
   );
 }
 
+/** Prova ao vivo de 16/12: a frase datada do selo do e-mail (E1499); sem a data que o prova, null (o selo não aparece). */
+function fraseDoEmail(publico: MeuPerfilPublico | null): string | null {
+  if (!publico) return null;
+  return selosExplicados(publico.selos, publico.fatosSelos ?? {}).find((s) => s.rotulo === ROTULO_EMAIL)?.frase ?? null;
+}
+
 /** A faixa do proprietário como o morador a vê na página do imóvel. */
 function EspelhoDono({ publico, foto }: { publico: MeuPerfilPublico; foto: string | null }) {
   const desde = desdeLabel(publico.desde);
+  const selos = selosExplicados(publico.selos, publico.fatosSelos ?? {});
   return (
     <section className="scroll-mt-24 rounded-xl bg-white p-4 sm:p-6 xl:p-4 lg:sticky lg:top-24" aria-labelledby="espelho-titulo" data-testid="espelho-perfil">
       <h2 id="espelho-titulo" className="flex justify-start lg:justify-center">
@@ -119,12 +128,15 @@ function EspelhoDono({ publico, foto }: { publico: MeuPerfilPublico; foto: strin
               <span>{`Responde ${publico.resposta.taxa}% das conversas, ${publico.resposta.tempo}`}</span>
             </p>
           )}
-          {publico.selos.length > 0 && (
+          {/* Prova ao vivo de 16/12: os selos da faixa, cada um com o toque que abre a sua frase datada (E1499). */}
+          {selos.length > 0 && (
             <p className="mt-2 flex flex-wrap gap-2 lg:justify-center" data-testid="espelho-selos">
-              {publico.selos.map((s) => (
-                <span key={s} className="inline-flex items-center gap-1 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white">
-                  <BadgeCheck className="h-4 w-4" aria-hidden /> {s}
-                </span>
+              {selos.map(({ rotulo: s, frase }) => (
+                <ComExplicacao key={s} frase={frase}>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white">
+                    <BadgeCheck className="h-4 w-4" aria-hidden /> {s}
+                  </span>
+                </ComExplicacao>
               ))}
             </p>
           )}

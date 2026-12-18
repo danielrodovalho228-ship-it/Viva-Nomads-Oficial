@@ -80,42 +80,30 @@ export async function getMyAvatarUrl(): Promise<UrlResult> {
   return { url: await signAvatarPath(path, user.id) };
 }
 
+/** Quem está a ver: o usuário da sessão e se é admin (perguntado UMA vez, também para uma lista inteira). */
+type QuemVe = { id: string; admin: boolean };
+type Cliente = NonNullable<Awaited<ReturnType<typeof createClient>>>;
+
+async function quemVe(supabase: Cliente, viewerId: string): Promise<QuemVe> {
+  if (!viewerId) return { id: "", admin: false };
+  const { data: isAdm } = await supabase.rpc("is_admin");
+  return { id: viewerId, admin: isAdm === true };
+}
+
 /**
- * URL assinada da foto de OUTRA pessoa, aplicando `podeVerAvatar`.
+ * A regra da foto de OUTRA pessoa, aplicando `podeVerAvatar`:
  *  - proprietário (dono do imóvel em contexto): foto PÚBLICA;
  *  - inquilino: só com relação ACEITA entre nós (contrato ou pedido aceito);
  *  - eu mesmo / admin: sempre.
- * FAIL-CLOSED: sem direito, sem service role, ou erro → { url: null } (iniciais).
+ * FAIL-CLOSED: sem direito, sem service role, ou erro → null (iniciais).
  */
-export async function getAvatarUrl(params: {
-  targetId: string;
-  /** Imóvel do contexto: se o alvo é o dono dele, a foto é pública. */
-  propertyId?: string;
-}): Promise<UrlResult> {
-  const { targetId, propertyId } = params;
-  if (!targetId || !UUID_RE.test(targetId)) return { url: null };
-
-  const supabase = await createClient();
-  if (!supabase) return { url: null };
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const viewerId = user?.id ?? "";
+async function urlDoAvatar(supabase: Cliente, quem: QuemVe, targetId: string, propertyId?: string): Promise<string | null> {
+  if (!targetId || !UUID_RE.test(targetId)) return null;
   const targetPath = await getAvatarPath(targetId).catch(() => null); // fail-closed: iniciais
-  if (!targetPath) return { url: null };
+  if (!targetPath) return null;
 
   // Eu mesmo.
-  if (viewerId && viewerId === targetId) {
-    return { url: await signAvatarPath(targetPath, targetId) };
-  }
-
-  // Admin (moderação).
-  let viewerIsAdmin = false;
-  if (viewerId) {
-    const { data: isAdm } = await supabase.rpc("is_admin");
-    viewerIsAdmin = isAdm === true;
-  }
+  if (quem.id && quem.id === targetId) return signAvatarPath(targetPath, targetId);
 
   // O alvo é o PROPRIETÁRIO do imóvel em contexto? → foto pública.
   let targetPapel: "owner" | "tenant" = "tenant";
@@ -130,19 +118,62 @@ export async function getAvatarUrl(params: {
 
   // Estado da relação (só importa para inquilino): checado no servidor.
   let estadoRelacao: string | undefined;
-  if (targetPapel === "tenant" && viewerId) {
-    const aceita = await relacaoAceitaEntreServidor(viewerId, targetId);
+  if (targetPapel === "tenant" && quem.id) {
+    const aceita = await relacaoAceitaEntreServidor(quem.id, targetId);
     estadoRelacao = aceita ? "aceito" : undefined;
   }
 
   const pode = podeVerAvatar({
-    viewerId: viewerId || "anon",
+    viewerId: quem.id || "anon",
     targetId,
     targetPapel,
-    viewerIsAdmin,
+    viewerIsAdmin: quem.admin,
     estadoRelacao,
   });
-  if (!pode) return { url: null };
+  if (!pode) return null;
 
-  return { url: await signAvatarPath(targetPath, targetId) };
+  return signAvatarPath(targetPath, targetId);
+}
+
+/** URL assinada da foto de OUTRA pessoa (uma só). A regra está em urlDoAvatar. */
+export async function getAvatarUrl(params: {
+  targetId: string;
+  /** Imóvel do contexto: se o alvo é o dono dele, a foto é pública. */
+  propertyId?: string;
+}): Promise<UrlResult> {
+  const { targetId, propertyId } = params;
+  if (!targetId || !UUID_RE.test(targetId)) return { url: null };
+
+  const supabase = await createClient();
+  if (!supabase) return { url: null };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const quem = await quemVe(supabase, user?.id ?? "");
+  return { url: await urlDoAvatar(supabase, quem, targetId, propertyId) };
+}
+
+/** Teto de fotos por lista: a lista de conversas de uma pessoa; acima disso, o resto fica nas iniciais. */
+const MAX_FOTOS_DA_LISTA = 200;
+
+/**
+ * §28/§29 — as fotos da lista de conversas numa ação só (chave → URL ou null). As ações do servidor andam em fila, uma
+ * de cada vez por cliente: uma ação por conversa eram N idas e voltas seguidas. Aqui a sessão é confirmada uma vez, o
+ * admin é perguntado uma vez, e cada foto segue a mesma regra (urlDoAvatar), em paralelo. Foto que falha → null.
+ */
+export async function fotosDasConversas(
+  itens: { chave: string; targetId: string; propertyId?: string }[],
+): Promise<Record<string, string | null>> {
+  const lista = (Array.isArray(itens) ? itens : []).slice(0, MAX_FOTOS_DA_LISTA);
+  if (lista.length === 0) return {};
+  const supabase = await createClient();
+  if (!supabase) return {};
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const quem = await quemVe(supabase, user?.id ?? "");
+  const pares = await Promise.all(
+    lista.map(async (i) => [String(i.chave), await urlDoAvatar(supabase, quem, i.targetId, i.propertyId).catch(() => null)] as const),
+  );
+  return Object.fromEntries(pares);
 }

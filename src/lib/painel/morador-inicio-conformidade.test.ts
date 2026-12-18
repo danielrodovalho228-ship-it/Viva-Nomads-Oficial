@@ -19,7 +19,9 @@ test("morador-inicio: 'Peça na Viva' com os textos aprovados, sem botão cheio 
 
 test("morador-inicio: recomendados com o cartão da busca, em grade par (2/4), 4 imóveis", () => {
   assert.match(inicio, /\.slice\(0, 4\)/);
-  assert.match(inicio, /<PropertyCard key=\{p\.id\} property=\{p\} \/>/);
+  // Asserção alterada (desempenho parte 3, §28, 17/12): o mesmo cartão, agora com a largura de duas colunas no celular
+  // (CARTAO_NO_CELULAR.duasColunas) para o `sizes` das fotos. Mesma força: a linha exata.
+  assert.match(inicio, /<PropertyCard key=\{p\.id\} property=\{p\} cartaoNoCelular=\{CARTAO_NO_CELULAR\.duasColunas\} \/>/);
   assert.match(inicio, /grid-cols-2[^"]*lg:grid-cols-4/);
   assert.doesNotMatch(inicio, /PropertyRow/);
 });

@@ -18,7 +18,7 @@ import { DenunciarConversa } from "@/components/mensagens/denunciar-conversa";
 import { Avatar } from "@/components/ui/avatar";
 import { sendMessage } from "@/lib/data/actions";
 import { enviarMensagemDoPedido } from "@/lib/parceiros/pedido-actions";
-import { getAvatarUrl } from "@/lib/data/avatar-actions";
+import { fotosDasConversas } from "@/lib/data/avatar-actions";
 import type { Conversation } from "@/lib/data/messages";
 import { EmergenciaChegada } from "@/components/estadia/emergencia-chegada";
 import { GUARD_NOTICE, DOCUMENTO_BLOQUEADO, AVISO_DOCUMENTOS } from "@/lib/messages/contact-guard";
@@ -36,6 +36,8 @@ import { adiarConversa, retomarConversa } from "@/lib/data/conversa-adiar-action
 import { cn } from "@/lib/utils";
 import { CartaoVisita } from "@/components/visitas/cartao-visita";
 import { visitaDaConversa } from "@/lib/data/visitas-video-actions";
+import { dadosAoAbrirConversa, type LoteDaConversa } from "@/lib/data/abrir-conversa-actions";
+import { leSozinho, parteDoLote, valorDoCartao, type Inicial, type Parte } from "@/lib/mensagens/lote-da-conversa";
 import { AvaliacaoNaConversaCartao } from "@/components/vistoria/avaliacao-na-conversa";
 import { RespostasRapidasConversa } from "@/components/mensagens/respostas-rapidas-conversa";
 import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
@@ -94,16 +96,14 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
     if (demo) return;
     let alive = true;
     (async () => {
-      const entries = await Promise.all(
+      // §28: uma ação para a lista toda (as ações do servidor andam em fila: uma por conversa eram N idas seguidas).
+      // Sem conexão, fica sem foto (a inicial aparece).
+      const fotos = await fotosDasConversas(
         conversations
           .filter((c) => c.otherId)
-          .map(async (c) => {
-            // Foto da outra pessoa: sem conexão, fica sem foto (a inicial aparece), sem rejeitar a lista inteira.
-            const { url } = await getAvatarUrl({ targetId: c.otherId as string, propertyId: c.propertyId }).catch(() => ({ url: null }));
-            return [c.id, url] as const;
-          })
-      );
-      if (alive) setAvatars(Object.fromEntries(entries));
+          .map((c) => ({ chave: c.id, targetId: c.otherId as string, propertyId: c.propertyId })),
+      ).catch(() => ({}) as Record<string, string | null>);
+      if (alive) setAvatars(fotos);
     })().catch(() => {});
     return () => {
       alive = false;
@@ -342,7 +342,27 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
 
   // Mensagens, fatia 1 (mockups aprovados, 12/12): os cartões da conversa entre o dono e a moradora — o pedido fixo no
   // topo, a proposta (com a contraproposta dentro) na última mensagem dessa proposta e a ficha "Sobre esta conversa".
-  const [cartoes, recarregarCartoes] = useCartoesDaConversa(active?.propertyId, active?.otherId, !demo && !!active && (active.papel === "proprietario" || active.papel === "inquilino"));
+  // §28/§29: abrir a conversa custa UMA ação do servidor (o lote: visita, visita de avaliação, ficha do pet e cartões,
+  // lidos em paralelo). As ações andam em fila no cliente: eram quatro idas e voltas seguidas. Ver lote-da-conversa.ts.
+  const chaveLote = !demo && active?.propertyId && active?.otherId ? `${active.propertyId}:${active.otherId}` : null;
+  const comAvaliacaoLote = !!active?.contratoId;
+  const comCartoesLote = !demo && !!active && (active.papel === "proprietario" || active.papel === "inquilino");
+  const [lote, setLote] = useState<Parte<LoteDaConversa> | null>(null);
+  useEffect(() => {
+    if (!chaveLote || !active?.propertyId || !active?.otherId) return;
+    let vivo = true;
+    dadosAoAbrirConversa({ propertyId: active.propertyId, outroId: active.otherId, comAvaliacao: comAvaliacaoLote, comCartoes: comCartoesLote })
+      .catch((): LoteDaConversa => ({ visita: null, avaliacao: null, pets: null, cartoes: null }))
+      .then((valor) => {
+        if (vivo) setLote({ chave: chaveLote, valor });
+      });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveLote, comAvaliacaoLote, comCartoesLote]);
+  const loteDaConversa = lote && lote.chave === chaveLote ? lote.valor : null;
+  const [cartoes, recarregarCartoes] = useCartoesDaConversa(active?.propertyId, active?.otherId, comCartoesLote, parteDoLote(lote, chaveLote, "cartoes"));
   const pedidoFixo = cartoes?.pedido ? montarPedidoFixo(cartoes.pedido, cartoes.lado) : null;
   const cartaoProposta = cartoes?.proposta && active ? montarCartaoProposta(cartoes.proposta, cartoes.lado, active.name) : null;
   const ultimaDaProposta = cartaoProposta && active ? [...active.messages].reverse().find((m) => m.propostaId === cartaoProposta.id)?.id : undefined;
@@ -627,17 +647,19 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
           {/* E664: no dia da entrada, o morador aciona um aviso urgente ao proprietário (a Viva intermedia; sem contato). */}
           {!demo && active.emergenciaChegadaContratoId && <EmergenciaChegada key={`emerg-${active.id}`} contratoId={active.emergenciaChegadaContratoId} />}
           {!demo && active.propertyId && active.otherId && (
-            <VisitaNaConversa propertyId={active.propertyId} outroId={active.otherId} />
+            <VisitaNaConversa propertyId={active.propertyId} outroId={active.otherId} inicial={parteDoLote(lote, chaveLote, "visita")} />
           )}
           {/* Prompt 62-A: a visita de avaliação do imóvel ocupado, para o morador concordar ou pedir outro horário. */}
           {!demo && active.contratoId && active.propertyId && (
-            <AvaliacaoNaConversaCartao propertyId={active.propertyId} onPreferirOutro={() => setDraft("Prefiro outro horário para a visita de avaliação do imóvel. Posso em: ")} />
+            <AvaliacaoNaConversaCartao propertyId={active.propertyId} inicial={parteDoLote(lote, chaveLote, "avaliacao", active.propertyId)} onPreferirOutro={() => setDraft("Prefiro outro horário para a visita de avaliação do imóvel. Posso em: ")} />
           )}
           {/* Ficha do pet da candidatura: só aparece para o DONO daquela candidatura (o servidor confere). */}
-          {!demo && active.propertyId && active.otherId && (
+          {/* §28: monta quando o lote desta conversa chegou (a ficha lê o resumo uma vez, ao montar; o lote já o trouxe). */}
+          {!demo && active.propertyId && active.otherId && loteDaConversa && (
             <FichaPetCandidatura
               key={`pet-${active.id}`}
-              alvo={{ propertyId: active.propertyId, tenantId: active.otherId }}
+              alvo={loteDaConversa.pets ? { leadId: loteDaConversa.pets.leadId } : { propertyId: active.propertyId, tenantId: active.otherId }}
+              resumo={loteDaConversa.pets?.resumo ?? null}
               className="border-b border-line bg-white px-4 py-3"
             />
           )}
@@ -834,24 +856,30 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
  * Prompt 23: a visita (vídeo ou presencial) em aberto entre as duas pessoas aparece no topo da conversa, com as mesmas
  * ações do painel Visitas (confirmar, propor outro horário, recusar com motivo; o morador aceita o novo horário).
  */
-function VisitaNaConversa({ propertyId, outroId }: { propertyId: string; outroId: string }) {
+type VisitaDaConversa = Awaited<ReturnType<typeof visitaDaConversa>>;
+
+function VisitaNaConversa({ propertyId, outroId, inicial }: { propertyId: string; outroId: string; inicial?: Inicial<VisitaDaConversa> }) {
   // O cartão guarda de qual conversa (imóvel + pessoa) ele é: trocar de conversa nunca mostra o da anterior,
   // nem enquanto a resposta nova não chega (QA 21/10, "cartão residual nas Conversas").
   const chave = `${propertyId}:${outroId}`;
-  const [carregada, setCarregada] = useState<{ chave: string; visita: Awaited<ReturnType<typeof visitaDaConversa>> } | null>(null);
+  const [carregada, setCarregada] = useState<Parte<VisitaDaConversa> | null>(null);
   const [versao, setVersao] = useState(0);
+  const sozinho = leSozinho(inicial, versao);
   useEffect(() => {
+    // §28: a 1ª leitura vem no lote da conversa; o cartão só lê sozinho na releitura (depois de uma ação nele).
+    if (!leSozinho(inicial, versao)) return;
     let alive = true;
     visitaDaConversa(propertyId, outroId)
       .then((v) => {
-        if (alive) setCarregada({ chave: `${propertyId}:${outroId}`, visita: v });
+        if (alive) setCarregada({ chave: `${propertyId}:${outroId}`, valor: v });
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [propertyId, outroId, versao]);
-  const visita = carregada?.chave === chave ? carregada.visita : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [propertyId, outroId, versao, sozinho]);
+  const visita = valorDoCartao(carregada, inicial, chave);
   const { papel, ...v } = visita ?? { papel: "morador" as const };
   // A caixa fica SEMPRE montada (sem chave por conversa): trocar de conversa só troca o conteúdo dela. O lab mostrou
   // que, remontando o cartão por conversa, o React apagava o componente da anterior mas o nó dele ficava na seção (t270).

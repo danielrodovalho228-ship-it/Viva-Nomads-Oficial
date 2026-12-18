@@ -212,6 +212,12 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
 
+      - name: Ler por dentro os e-mails que saíram (E1416)
+        if: ${{ !cancelled() }}
+        run: node scripts/lab/emails-por-dentro.mjs http://127.0.0.1:3999 tests/laboratorio/saida/emails-por-dentro.md
+        # Cada e-mail aceite pelo Resend falso nesta corrida é lido por dentro (GET /emails/:id, o html que foi pelo fio)
+        # e tem de estar na casca única do Modelo 1; não basta ter chegado. O relatório leva só o assunto e o que falta.
+
       - name: Guardar relatório, prints e vídeos das falhas
         if: ${{ !cancelled() && matrix.fatia != 'quarentena' }}
         uses: actions/upload-artifact@v4
