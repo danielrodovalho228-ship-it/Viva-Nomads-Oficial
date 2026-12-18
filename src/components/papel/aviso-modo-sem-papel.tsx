@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/lib/store";
 import { resolverModoInicial, setPreferredMode } from "@/lib/data/mode-actions";
-import { AVISO_MODO_SEM_PAPEL, chaveDoAvisoSemPapel } from "@/lib/papel/modo-da-entrada";
+import { AVISO_MODO_SEM_PAPEL, avisoJaVisto, chaveDoAvisoSemPapel } from "@/lib/papel/modo-da-entrada";
 
 /**
  * §44 regra 3: o modo guardado sem o papel (Proprietário numa conta sem imóvel) cai para o papel que a conta tem — e a
@@ -21,13 +21,13 @@ export function AvisoModoSemPapel() {
       .then(({ caiu }) => {
         if (!vivo || !caiu) return;
         const chave = chaveDoAvisoSemPapel(userId, "owner");
-        let visto = false;
+        let armazenamento: Storage | null = null;
         try {
-          visto = window.localStorage.getItem(chave) === "1";
-          window.localStorage.setItem(chave, "1");
+          armazenamento = window.localStorage;
         } catch {
           /* armazenamento indisponível: avisa e grava na mesma */
         }
+        const visto = avisoJaVisto(armazenamento, chave);
         useAuthStore.setState({ activeMode: "tenant" });
         void setPreferredMode("tenant").catch(() => {});
         if (!visto) setAberto(true);

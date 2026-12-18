@@ -3,8 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { usuarioExigido } from "@/lib/supabase/usuario-da-leitura";
 import type { ViewMode } from "@/lib/store";
-import { maisRecente, modoDaIntencao, modoDaPrimeiraEntrada, modoGuardadoComPapel } from "@/lib/papel/modo-da-entrada";
-import { contaNoPrimeiroAcesso } from "@/lib/papel/papel-ativo";
+import { decidirModoInicial, type PerfilDoModo } from "@/lib/papel/modo-da-entrada";
 
 /**
  * Modo ativo (proprietário ⇄ inquilino) como PREFERÊNCIA DE PERFIL (B1).
@@ -58,45 +57,21 @@ export async function resolverModoInicial(): Promise<{ modo: ViewMode | null; ca
   // E653: a falha de leitura LANÇA — "perfil sem papel" (conta nova → null) é outra coisa. Quem chama (a casca) marca o
   // modo como indisponível e o ModeInitializer relê, em vez de abandonar o papel salvo pelo padrão do navegador.
   if (erroPerfil) throw new Error("Não foi possível ler o modo agora.");
-  const p = profile as { preferred_mode?: unknown; role?: unknown; intencao?: unknown; papel_ativo?: unknown } | null;
-  const role = p?.role;
-  const papelDeDonoPeloCadastro = role === "admin" || role === "owner";
+  const p = profile as PerfilDoModo | null;
 
-  // O anúncio mais novo da conta (o papel de dono "de fato" e a atividade de dono da regra 1).
-  const lerImovel = async () => {
-    const { data, error } = await supabase.from("properties").select("created_at").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(1);
-    if (error) throw new Error("Não foi possível ler o modo agora.");
-    return ((data ?? [])[0] as { created_at?: string } | undefined)?.created_at ?? null;
-  };
-
-  // (a) regra 3. O modo guardado: o papel ativo (fonte única, PAPEL-B) e, sem ele, o preferred_mode. O cliente
-  // (auth-provider) aplica os dois tal como estão gravados; por isso a regra 1 só vale sem NENHUM deles.
-  const pm = p?.papel_ativo === "proprietario" ? "owner" : p?.papel_ativo === "morador" ? "tenant" : p?.preferred_mode;
-  if (pm === "tenant") return { modo: "tenant", caiu: false };
-  if (pm === "owner") {
-    const temPapelDono = papelDeDonoPeloCadastro || (await lerImovel()) != null;
-    return modoGuardadoComPapel(pm, temPapelDono);
-  }
-
-  // (b) a equipe.
-  if (role === "admin") return { modo: "owner", caiu: false };
-
-  // (c) regra 1.
-  const peloCadastro = modoDaIntencao(p?.intencao);
-  if (peloCadastro) return { modo: peloCadastro, caiu: false };
-  const [dono, interesse, pedido] = await Promise.all([
-    lerImovel(),
+  // As leituras de atividade (§44): o anúncio mais novo, o interesse e o pedido de moradia mais novos. Toda leitura que
+  // falha LANÇA (E653), como a do perfil. A decisão é a função pura decidirModoInicial (lib/papel/modo-da-entrada.ts).
+  const [imovel, interesse, pedido] = await Promise.all([
+    supabase.from("properties").select("created_at").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(1),
     supabase.from("leads").select("created_at").eq("tenant_id", user.id).order("created_at", { ascending: false }).limit(1),
     supabase.from("pedidos_moradia").select("criado_em").eq("inquilino_id", user.id).order("criado_em", { ascending: false }).limit(1),
   ]);
-  if (interesse.error || pedido.error) throw new Error("Não foi possível ler o modo agora.");
-  const morador = maisRecente([
-    ((interesse.data ?? [])[0] as { created_at?: string } | undefined)?.created_at,
-    ((pedido.data ?? [])[0] as { criado_em?: string } | undefined)?.criado_em,
-  ]);
-  // (d) 1º acesso sem rasto nenhum: a pergunta da intenção decide.
-  if (dono == null && morador == null && contaNoPrimeiroAcesso(p?.intencao, p?.papel_ativo)) return { modo: null, caiu: false };
-  return { modo: modoDaPrimeiraEntrada({ intencao: p?.intencao, atividadeDono: dono, atividadeMorador: morador }), caiu: false };
+  if (imovel.error || interesse.error || pedido.error) throw new Error("Não foi possível ler o modo agora.");
+  return decidirModoInicial(p, {
+    imovelMaisNovo: ((imovel.data ?? [])[0] as { created_at?: string } | undefined)?.created_at ?? null,
+    interesseMaisNovo: ((interesse.data ?? [])[0] as { created_at?: string } | undefined)?.created_at ?? null,
+    pedidoMaisNovo: ((pedido.data ?? [])[0] as { criado_em?: string } | undefined)?.criado_em ?? null,
+  });
 }
 
 /** O modo inicial (sem o aviso da regra 3), para quem só precisa do modo. */

@@ -1,11 +1,14 @@
 /*
   §44 (fecho do menu, frente (a)) — um teste por regra (1, 3 e 4) e a cura da troca silenciosa nas ferramentas
-  partilhadas. As provas ao vivo com as contas de teste: tests/e2e/specs/t2600-e44-regras-do-modo.spec.ts.
+  partilhadas. As provas ao vivo com as contas de teste: tests/e2e/specs/t9622-e44-regras-do-modo.spec.ts.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  avisoJaVisto,
+  decidirModoInicial,
+  maisRecente,
   FERRAMENTAS_PARTILHADAS,
   ehFerramentaPartilhada,
   modoDaPrimeiraEntrada,
@@ -31,13 +34,16 @@ test("§44 regra 1: primeira entrada pela intenção do cadastro, depois a ativi
   // Sem intenção que decida e sem atividade (ou empate): Morador.
   assert.equal(modoDaPrimeiraEntrada({ intencao: [], atividadeDono: null, atividadeMorador: null }), "tenant");
   assert.equal(modoDaPrimeiraEntrada({ intencao: null, atividadeDono: "2026-12-16T10:00:00Z", atividadeMorador: "2026-12-16T10:00:00Z" }), "tenant");
-  // O servidor segue esta ordem: guardado (regra 3) → equipe → intenção → atividade → Morador.
+  // O servidor só lê e chama a decisão pura (os casos dela: o teste "decisão do servidor" abaixo).
   const m = ler("src/lib/data/mode-actions.ts");
   const corpo = m.slice(m.indexOf("export async function resolverModoInicial"));
-  const ordem = ["modoGuardadoComPapel(pm", 'role === "admin") return', "modoDaIntencao(p?.intencao)", "modoDaPrimeiraEntrada({"];
-  const posicoes = ordem.map((t) => corpo.indexOf(t));
-  assert.ok(posicoes.every((p) => p > 0), `faltou um passo: ${posicoes}`);
-  assert.deepEqual([...posicoes].sort((a, b) => a - b), posicoes);
+  assert.match(corpo, /select\("preferred_mode, role, intencao, papel_ativo"\)/);
+  assert.match(corpo, /return decidirModoInicial\(p, \{/);
+  assert.match(corpo, /from\("pedidos_moradia"\)/);
+  // Cada leitura chega à decisão no seu lugar (sem isto, o pedido de moradia podia ser lido e não contar).
+  assert.match(corpo, /imovelMaisNovo: \(\(imovel\.data \?\? \[\]\)\[0\][^\n]*\?\.created_at \?\? null,/);
+  assert.match(corpo, /interesseMaisNovo: \(\(interesse\.data \?\? \[\]\)\[0\][^\n]*\?\.created_at \?\? null,/);
+  assert.match(corpo, /pedidoMaisNovo: \(\(pedido\.data \?\? \[\]\)\[0\][^\n]*\?\.criado_em \?\? null,/);
 });
 
 test("§44 regra 3: modo guardado sem o papel cai para o papel ativo, com aviso uma vez", () => {
@@ -93,4 +99,57 @@ test("§44 troca silenciosa: as ferramentas partilhadas não mudam o modo e serv
   for (const p of FERRAMENTAS_PARTILHADAS) assert.ok(!dono.includes(`"${p}"`), `${p} na guarda do dono`);
   // A página das ferramentas diz que serve os dois papéis.
   assert.match(ler("src/app/(dashboard)/dashboard/ferramentas/page.tsx"), /ROTULO_FERRAMENTA_PARTILHADA/);
+});
+
+const SEM = { imovelMaisNovo: null, interesseMaisNovo: null, pedidoMaisNovo: null };
+const D1 = "2026-12-10T10:00:00Z";
+const D2 = "2026-12-12T10:00:00Z";
+const D3 = "2026-12-14T10:00:00Z";
+
+test("§44 decisão do servidor (decidirModoInicial): os casos da mordida 7846266113", () => {
+  // R8 / R8b: o papel ativo é o modo guardado e vence o preferred_mode (nos dois sentidos).
+  assert.deepEqual(decidirModoInicial({ papel_ativo: "morador", preferred_mode: "owner", role: "owner" }, { ...SEM, imovelMaisNovo: D1 }), { modo: "tenant", caiu: false });
+  assert.deepEqual(decidirModoInicial({ papel_ativo: "proprietario", preferred_mode: "tenant", role: "owner" }, SEM), { modo: "owner", caiu: false });
+  // Papel ativo gravado só pelo uso e preferred_mode vazio: vale o papel ativo (sem cair para a regra 1).
+  assert.deepEqual(decidirModoInicial({ papel_ativo: "proprietario", preferred_mode: null, role: "tenant", intencao: ["morar"] }, { ...SEM, imovelMaisNovo: D1 }), { modo: "owner", caiu: false });
+  // Sem papel ativo, o preferred_mode é o guardado.
+  assert.deepEqual(decidirModoInicial({ papel_ativo: null, preferred_mode: "owner", role: "tenant", intencao: ["morar"] }, { ...SEM, imovelMaisNovo: D1 }), { modo: "owner", caiu: false });
+  // R7: o Morador guardado vence a intenção e a atividade de dono.
+  assert.deepEqual(decidirModoInicial({ preferred_mode: "tenant", role: "owner", intencao: ["anunciar"] }, { ...SEM, imovelMaisNovo: D3 }), { modo: "tenant", caiu: false });
+  // R12: cadastro de dono (role owner) sem imóvel, com Proprietário guardado, não cai; o de morador sem imóvel cai.
+  assert.deepEqual(decidirModoInicial({ preferred_mode: "owner", role: "owner" }, SEM), { modo: "owner", caiu: false });
+  assert.deepEqual(decidirModoInicial({ preferred_mode: "owner", role: "admin" }, SEM), { modo: "owner", caiu: false });
+  assert.deepEqual(decidirModoInicial({ papel_ativo: "proprietario", role: "tenant" }, SEM), { modo: "tenant", caiu: true });
+  // A equipe sem modo guardado entra como proprietário (antes da intenção).
+  assert.deepEqual(decidirModoInicial({ role: "admin", intencao: ["morar"] }, SEM), { modo: "owner", caiu: false });
+  // R11: 1º acesso sem rasto → null (a pergunta da intenção); com intenção, atividade ou papel já não.
+  assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: null, papel_ativo: null }, SEM), { modo: null, caiu: false });
+  assert.deepEqual(decidirModoInicial(null, SEM), { modo: null, caiu: false });
+  assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: [] }, SEM), { modo: "tenant", caiu: false });
+  assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: null }, { ...SEM, pedidoMaisNovo: D1 }), { modo: "tenant", caiu: false });
+  assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: null }, { ...SEM, imovelMaisNovo: D1 }), { modo: "owner", caiu: false });
+  // R13: o pedido de moradia mais novo que o anúncio dá Morador (sem interesse nenhum).
+  assert.deepEqual(decidirModoInicial({ role: "owner", intencao: ["morar", "anunciar"] }, { imovelMaisNovo: D2, interesseMaisNovo: null, pedidoMaisNovo: D3 }), { modo: "tenant", caiu: false });
+  // R4: de dois instantes de morador conta o mais novo (o interesse antigo perde para o anúncio; o pedido novo ganha).
+  assert.deepEqual(decidirModoInicial({ role: "owner", intencao: null, papel_ativo: null }, { imovelMaisNovo: D2, interesseMaisNovo: D1, pedidoMaisNovo: D3 }), { modo: "tenant", caiu: false });
+  assert.deepEqual(decidirModoInicial({ role: "owner", intencao: null, papel_ativo: null }, { imovelMaisNovo: D2, interesseMaisNovo: D3, pedidoMaisNovo: D1 }), { modo: "tenant", caiu: false });
+  assert.equal(maisRecente([D1, D3, D2]), D3);
+  assert.equal(maisRecente([null, "lixo"]), null);
+});
+
+test("§44 regra 3, 'uma vez' (R17): a chave local marca o aviso visto e só deixa avisar uma vez", () => {
+  const guardado = new Map<string, string>();
+  const mem = { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v) };
+  assert.equal(avisoJaVisto(mem, "k"), false, "1ª vez: avisa");
+  assert.equal(guardado.get("k"), "1", "e marca");
+  assert.equal(avisoJaVisto(mem, "k"), true, "2ª vez: não avisa");
+  assert.equal(avisoJaVisto(mem, "outra"), false, "a chave é por conta e modo");
+  assert.equal(avisoJaVisto(null, "k"), false, "sem armazenamento avisa na mesma");
+  const partido = { getItem: () => { throw new Error("x"); }, setItem: () => {} };
+  assert.equal(avisoJaVisto(partido, "k"), false);
+  // O componente usa a decisão e só abre o aviso quando não foi visto.
+  const a = ler("src/components/papel/aviso-modo-sem-papel.tsx");
+  assert.match(a, /const visto = avisoJaVisto\(armazenamento, chave\);/);
+  assert.match(a, /if \(!visto\) setAberto\(true\)/);
+  assert.match(a, /useAuthStore\.setState\(\{ activeMode: "tenant" \}\)/);
 });

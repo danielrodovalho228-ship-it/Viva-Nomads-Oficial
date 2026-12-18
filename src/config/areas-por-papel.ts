@@ -8,7 +8,7 @@
  * §44, cura da troca silenciosa: as ferramentas partilhadas (Todas as ferramentas, Simulador, Análise da carteira e os
  * endereços antigos que redirecionam para elas) saíram desta lista. Moram no grupo comum do menu ("Mensagens e
  * Ferramentas"); abri-las no modo Morador mudava o modo para Proprietário sem toque nem aviso. A lista delas:
- * FERRAMENTAS_PARTILHADAS (lib/papel/modo-da-entrada.ts); o teste e44-troca-silenciosa.test.ts confere que nenhuma volta.
+ * FERRAMENTAS_PARTILHADAS (lib/papel/modo-da-entrada.ts); o teste e44-regras-do-modo.test.ts confere que nenhuma volta.
  */
 export const AREA_PROPRIETARIO = [
   "/qualificar",

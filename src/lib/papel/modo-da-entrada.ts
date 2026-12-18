@@ -64,6 +64,68 @@ export function modoGuardadoComPapel(guardado: unknown, temPapelDono: boolean): 
   return { modo: null, caiu: false };
 }
 
+/** O perfil que a decisão do modo inicial lê (profiles). */
+export interface PerfilDoModo {
+  papel_ativo?: unknown;
+  preferred_mode?: unknown;
+  role?: unknown;
+  intencao?: unknown;
+}
+
+/** As leituras de atividade (instantes ISO; null = nenhum). */
+export interface LeiturasDoModo {
+  /** O anúncio mais novo da conta (papel de dono "de fato" e atividade de dono). */
+  imovelMaisNovo: unknown;
+  /** O interesse (lead) mais novo como morador. */
+  interesseMaisNovo: unknown;
+  /** O pedido de moradia mais novo. */
+  pedidoMaisNovo: unknown;
+}
+
+/** O modo guardado: o papel ativo (fonte única, PAPEL-B) e, sem ele, o preferred_mode. */
+export function modoGuardadoDoPerfil(p: PerfilDoModo | null): ModoDaConta | null {
+  if (p?.papel_ativo === "proprietario") return "owner";
+  if (p?.papel_ativo === "morador") return "tenant";
+  return p?.preferred_mode === "owner" || p?.preferred_mode === "tenant" ? p.preferred_mode : null;
+}
+
+/**
+ * §44, a decisão do modo INICIAL do servidor (PURA; o resolverModoInicial só lê e chama), nesta ordem:
+ *   (a) regra 3 — o modo guardado (modoGuardadoDoPerfil) vale se a conta tem o papel dele; "Proprietário" sem papel de
+ *       dono (cadastro owner/admin ou um anúncio) cai para Morador com `caiu`;
+ *   (b) a equipe (admin) entra como proprietário;
+ *   (c) regra 1 — a intenção do cadastro; se não decide, a atividade mais recente (anúncio × o mais novo entre interesse e
+ *       pedido de moradia); sem nada, Morador;
+ *   (d) 1º acesso sem rasto (sem intenção, sem papel ativo, sem atividade) → null: a pergunta da intenção decide.
+ */
+export function decidirModoInicial(p: PerfilDoModo | null, l: LeiturasDoModo): { modo: ModoDaConta | null; caiu: boolean } {
+  const guardado = modoGuardadoDoPerfil(p);
+  if (guardado) return modoGuardadoComPapel(guardado, p?.role === "admin" || p?.role === "owner" || instante(l.imovelMaisNovo) != null);
+  if (p?.role === "admin") return { modo: "owner", caiu: false };
+  const peloCadastro = modoDaIntencao(p?.intencao);
+  if (peloCadastro) return { modo: peloCadastro, caiu: false };
+  const dono = instante(l.imovelMaisNovo) != null ? l.imovelMaisNovo : null;
+  const morador = maisRecente([l.interesseMaisNovo, l.pedidoMaisNovo]);
+  const primeiroAcesso = p?.intencao == null && p?.papel_ativo == null;
+  if (dono == null && morador == null && primeiroAcesso) return { modo: null, caiu: false };
+  return { modo: modoDaPrimeiraEntrada({ intencao: p?.intencao, atividadeDono: dono, atividadeMorador: morador }), caiu: false };
+}
+
+/**
+ * Regra 3, "uma vez": o aviso já foi visto neste aparelho? Lê e marca a chave numa só passada (a marca cobre a corrida
+ * entre o aviso e a gravação da queda no perfil). Armazenamento indisponível → não visto (avisa na mesma).
+ */
+export function avisoJaVisto(armazenamento: { getItem(k: string): string | null; setItem(k: string, v: string): void } | null, chave: string): boolean {
+  if (!armazenamento) return false;
+  try {
+    const visto = armazenamento.getItem(chave) === "1";
+    armazenamento.setItem(chave, "1");
+    return visto;
+  } catch {
+    return false;
+  }
+}
+
 /** Regra 3, o texto do aviso (um só, dito uma vez). */
 export const AVISO_MODO_SEM_PAPEL =
   "Você estava no modo Proprietário, mas esta conta ainda não tem imóvel anunciado. Abrimos no modo Morador.";

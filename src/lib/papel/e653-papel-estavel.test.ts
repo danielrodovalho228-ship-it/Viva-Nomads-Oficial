@@ -76,8 +76,7 @@ test("F2: o servidor lança em vez de virar 'conta nova', a casca marca indispon
   const corpo = m.slice(m.indexOf("export async function resolverModoInicial"));
   assert.match(corpo, /const \{ data: profile, error: erroPerfil \}/);
   assert.match(corpo, /if \(erroPerfil\) throw new Error\("Não foi possível ler o modo agora\."\)/);
-  assert.match(corpo, /from\("properties"\)[^;]*;\s*if \(error\) throw new Error/);
-  assert.match(corpo, /if \(interesse\.error \|\| pedido\.error\) throw new Error/);
+  assert.match(corpo, /if \(imovel\.error \|\| interesse\.error \|\| pedido\.error\) throw new Error/);
   assert.match(m, /export async function resolveInitialMode\(\)[^{]*\{\s*return \(await resolverModoInicial\(\)\)\.modo;/);
   const l = ler("src/app/(dashboard)/layout.tsx");
   assert.match(l, /indisponivel: true/);
