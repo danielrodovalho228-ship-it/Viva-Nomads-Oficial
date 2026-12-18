@@ -3365,6 +3365,15 @@
         "t2473-e1427-menu-unico-uso"
       ]
     },
+    "/laboratorio/prototipos/mensagens/[tela]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t9729-mensagens-f1-fidelidade",
+        "t9731-mensagens-f2-fidelidade"
+      ]
+    },
     "/dashboard/estadia/[contratoId]/chamados": {
       "personas": [
         "inquilino",

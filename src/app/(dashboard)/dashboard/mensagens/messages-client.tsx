@@ -49,6 +49,10 @@ import { EVENTO_CONTADORES } from "@/lib/painel/contadores";
 import { CartaoPropostaConversa, FichaSobreConversa, PedidoFixoCartao, useCartoesDaConversa } from "@/components/mensagens/cartoes-conversa";
 import { montarCartaoProposta, montarFicha, montarPedidoFixo } from "@/lib/mensagens/cartoes-conversa";
 import { retirarContraproposta } from "@/lib/data/retirar-contraproposta-actions";
+import { MENSAGENS_V29 } from "@/lib/flags";
+import { ListaConversasV29, ListaVaziaV29 } from "@/components/mensagens/lista-conversas-v29";
+import { EST_LISTA } from "@/lib/mensagens/lista-v29-estilo";
+import { conversasDoFiltro, itemDaLista, notaDaLista, type FiltroV29 } from "@/lib/mensagens/lista-v29";
 
 /**
  * Modo demonstração (admin): troca a fonte pelo seed e REMONTA o inner via
@@ -136,6 +140,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   // E1391 (D12): no modo morador, sem conversa de proprietário, o chip "Como proprietário" não aparece.
   const { mode: modoDaCaixa, isOwner: contaDona } = useViewMode();
   const visiveis = filtro === "adiadas" ? adiadas : filtrarConversas(ativas, filtro);
+  // §29, fatia 1 (atrás da chave MENSAGENS_V29): a lista nova do celular, com os filtros pela origem da conversa.
+  const [filtroV29, setFiltroV29] = useState<FiltroV29>("todas");
   // A conversa aberta acompanha o chip: se ela saiu do filtro, abre a primeira que sobrou. E168: filtro sem conversa =
   // painel da direita vazio (nunca a conversa de outro filtro).
   const active = naoEncontrada ? undefined : (visiveis.find((c) => c.id === activeId) ?? visiveis[0]);
@@ -382,6 +388,13 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   if (conversations.length === 0) {
     return (
       <>
+        {/* §29, fatia 1 (tela 2): com a chave, o vazio novo no celular; o de antes fica no computador. */}
+        {MENSAGENS_V29 && (
+          <div className="-mx-4 md:hidden">
+            <ListaVaziaV29 />
+          </div>
+        )}
+        <div className={cn(MENSAGENS_V29 && "hidden md:block")}>
         <PageTitle title="Mensagens" />
         {/* Prompt 48: diz como a conversa funciona e o próximo passo. E1374 fornada 6 (10/12): com o desenho da família da
             Viva em cima e tudo ao centro, como o EmptyState com `ilustracao`. */}
@@ -400,12 +413,43 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
             </Link>
           </div>
         </div>
+        </div>
       </>
     );
   }
 
   return (
     <>
+      {/* §29, fatia 1 (telas 1 e 8): com a chave, a lista nova no celular; a conversa aberta e o computador ficam como
+          estavam (o computador é a última fatia). */}
+      {MENSAGENS_V29 && mobileView === "list" && (
+        <div className="-mx-4 md:hidden" data-testid="mensagens-v29">
+          <ListaConversasV29
+            itens={(filtro === "adiadas" ? adiadas : conversasDoFiltro(ativas, filtroV29)).map((c) => itemDaLista(c))}
+            filtro={filtroV29}
+            aoFiltrar={(f) => {
+              setFiltroV29(f);
+              setFiltro("todas");
+            }}
+            aoAbrir={openConversation}
+            nota={notaDaLista(modoDaCaixa === "owner" ? "proprietario" : "morador")}
+            extraFiltros={
+              adiadas.length > 0 || filtro === "adiadas" ? (
+                <button
+                  type="button"
+                  data-testid="mensagens-v29-filtro-adiadas"
+                  aria-pressed={filtro === "adiadas"}
+                  onClick={() => setFiltro(filtro === "adiadas" ? "todas" : "adiadas")}
+                  className={cn(EST_LISTA.filtro, filtro === "adiadas" && EST_LISTA.filtroAtivo)}
+                >
+                  Adiadas
+                </button>
+              ) : null
+            }
+          />
+        </div>
+      )}
+      <div className={cn(MENSAGENS_V29 && mobileView === "list" && "hidden md:block")}>
       <PageTitle title="Mensagens" action={demo ? <DemoBadge /> : undefined} />
       <AvisoAntigolpe className="mb-3" />
       {/* E248: os filtros que não cabem no celular ("Como mor…") ganham o "›" na borda — dá para ver que há mais. */}
@@ -847,6 +891,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
           </form>
         </section>
         )}
+      </div>
       </div>
     </>
   );
