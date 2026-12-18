@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageTitle } from "@/components/dashboard/primitives";
-import { carregarEstadia } from "@/lib/data/estadia";
+import { cabecalhoDaEstadia } from "@/lib/data/estadia";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
 import { EncerrarTela } from "./encerrar-tela";
 import { VoltarLista } from "@/components/ui/voltar-lista";
@@ -18,7 +18,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export default async function EncerrarPage({ params }: { params: Promise<{ contratoId: string }> }) {
   const { contratoId } = await params;
   if (!UUID_RE.test(contratoId)) notFound();
-  const e = await carregarEstadia(contratoId);
+  // §29, fatia 5: o cabeçalho e o pedido de encerramento; não lê a estadia inteira.
+  const e = await cabecalhoDaEstadia(contratoId, { encerramento: true });
   if (!e) notFound();
   return (
     <div className="space-y-4" data-testid="pagina-encerrar">
