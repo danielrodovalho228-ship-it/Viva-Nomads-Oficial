@@ -24,7 +24,7 @@ import {
   type Janela,
   type Vinculo,
 } from "./pedidos-do-evento";
-import { chaveRemarcada, chaveSaidaSemParceiro, chaveSugestaoMorador, decidirRemarcacao, MSG_SAIDA_MUDOU, textoReagendamento } from "./remarcacao";
+import { chaveAvisoLimpezaDono, chaveRemarcada, chaveSaidaSemParceiro, chaveSugestaoMorador, decidirRemarcacao, MSG_SAIDA_MUDOU, textoReagendamento } from "./remarcacao";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 
 /*
@@ -365,6 +365,12 @@ export async function executarAcoes(admin: Admin, ctx: ContextoAutomacao, acoes:
           // E1089: o texto do e-mail fala da SAÍDA; a chave de "uma vez" segue com a última noite gravada (não muda).
           const dados = { imovel: await imovelParaEmail(admin, ctx.propertyId), saida: ctx.saida };
           if (await avisoUmaVez(admin, chaveSaidaSemParceiro(ctx.id, ctx.ownerId, ctx.ultimaNoite), "saida_sem_parceiro", ctx.ownerId, "saida_sem_parceiro", "/parceiros/buscar?categoria=limpeza", dados, ctx.propertyId)) r.avisos += 1;
+          break;
+        }
+        case "avisar_dono_limpeza": {
+          // §35: só ao dono (e-mail e sino), uma vez por estadia; o botão leva à página da estadia.
+          const dados = { imovel: await imovelParaEmail(admin, ctx.propertyId), saida: ctx.saida };
+          if (await avisoUmaVez(admin, chaveAvisoLimpezaDono(ctx.id, ctx.ownerId), "saida_limpeza_dono", ctx.ownerId, "saida_limpeza_dono", HREF_ESTADIA(ctx.id), dados, ctx.propertyId)) r.avisos += 1;
           break;
         }
         case "sugerir_morador": {

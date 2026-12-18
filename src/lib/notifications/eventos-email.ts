@@ -169,6 +169,7 @@ export type NotificationEvent =
   | "pedido_auto_atualizado" // estadia remarcada: janela nova → parceiro
   | "pedido_auto_cancelado" // contrato encerrado: pedido cancelado → parceiro
   | "saida_sem_parceiro" // saída em 5 dias sem limpeza vinculada → dono
+  | "saida_limpeza_dono" // §35: saída em 5 dias, serviços de parceiros desligados → dono (combinar a limpeza)
   | "sugestao_parceiros_morador" // D-7 da entrada ou da saída: parceiros sugeridos → morador
   | "internet_remedir" // 57: a medição da internet vence em ~2 semanas → dono
   | "internet_abaixo_medida" // 57: a medição do morador ficou abaixo de 50% da do dono → dono
@@ -363,6 +364,7 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   pedido_auto_sem_resposta: { subject: "O parceiro ainda não respondeu", body: (n) => `Olá${n ? " " + n : ""}, o parceiro não respondeu ao pedido em 24 horas. Você pode esperar ou trocar de parceiro com 1 toque.`, cta: "Ver o pedido", path: "/dashboard/servicos" },
   pedido_auto_atualizado: { subject: "O pedido mudou de data", body: (n) => `Olá${n ? " " + n : ""}, a estadia foi remarcada e a janela do serviço mudou. Confira as novas datas no pedido.`, cta: "Ver o pedido", path: "/dashboard/parceiro" },
   pedido_auto_cancelado: { subject: "Pedido cancelado", body: (n) => `Olá${n ? " " + n : ""}, o contrato do imóvel foi encerrado e o pedido foi cancelado. Nada a fazer.`, cta: "Ver os pedidos", path: "/dashboard/parceiro" },
+  saida_limpeza_dono: { subject: "Saída em 5 dias: combine a limpeza do imóvel", body: (n) => `Olá${n ? " " + n : ""}, o morador sai em 5 dias. Combine a limpeza do imóvel para depois da saída.`, cta: "Ver a estadia", path: "/dashboard/contratos" },
   saida_sem_parceiro: { subject: "Saída em 5 dias: quer agendar a limpeza?", body: (n) => `Olá${n ? " " + n : ""}, o morador sai em 5 dias e o imóvel não tem limpeza fixa. Peça um orçamento a um parceiro da cidade.`, cta: "Buscar limpeza", path: "/parceiros/buscar?categoria=limpeza" },
   internet_remedir: { subject: "Meça de novo a internet do seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, a medição da internet do seu imóvel vence em cerca de 2 semanas. Meça de novo, conectado ao Wi-Fi do imóvel, para o anúncio continuar mostrando o número.`, cta: "Medir a internet", path: "/dashboard/imoveis" },
   vistoria_designada: { subject: "Um proprietário escolheu você para avaliar um imóvel", body: semFatos("vistoria_designada"), cta: "Responder", path: "/dashboard/parceiro/avaliacao" },

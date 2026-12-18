@@ -194,6 +194,7 @@ export const TEMA_POR_EVENTO: Record<NotificationEvent | EventoAvulso, string> =
   pedido_auto_atualizado: "visita",
   pedido_auto_cancelado: "transacional",
   saida_sem_parceiro: "transacional",
+  saida_limpeza_dono: "transacional",
   sugestao_parceiros_morador: "transacional",
   internet_remedir: "transacional",
   internet_abaixo_medida: "transacional",
