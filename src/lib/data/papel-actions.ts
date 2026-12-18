@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { fatosDaConta } from "@/lib/data/ativacao";
 import { papeisDaConta } from "@/lib/onboarding/ativacao";
 import { ehParceiroAprovado } from "@/lib/parceiros/painel-actions";
+import { getMyAvatarUrl } from "@/lib/data/avatar-actions";
+import { mesclarFavoritosConvidado } from "@/lib/data/convidado-actions";
+import { montarMoldura, type EstadoDosPapeis, type Moldura } from "@/lib/sessao/moldura";
 import { contaNoPrimeiroAcesso, gravacaoPorArea, modoDoPapel, papelGravadoEfetivo, papelValido, type Papel } from "@/lib/papel/papel-ativo";
 
 /**
@@ -13,7 +16,28 @@ import { contaNoPrimeiroAcesso, gravacaoPorArea, modoDoPapel, papelGravadoEfetiv
  */
 
 /** Os papéis que a conta TEM (o menu de troca só mostra estes) e o papel gravado (null = derivar do modo). */
-export async function estadoDosPapeis(): Promise<{ papeis: Papel[]; gravado: Papel | null } | null> {
+export async function estadoDosPapeis(): Promise<EstadoDosPapeis> {
+  return estadoCom(ehParceiroAprovado().catch(() => false));
+}
+
+/**
+ * Desempenho, parte 2 — a moldura do painel (parceria, papéis, minha foto, favoritos da conta) numa ida só ao servidor,
+ * com as regras das ações de sempre. A parceria é lida UMA vez e serve à barra e aos papéis. Os favoritos só são lidos
+ * ([] = nada do aparelho a gravar). Parte que falhou não vem: o cliente lê-a pela ação própria. Ver lib/sessao/moldura.ts.
+ */
+export async function lerMoldura(): Promise<Moldura> {
+  const parceiro = ehParceiroAprovado();
+  const [p, e, a, f] = await Promise.allSettled([
+    parceiro,
+    estadoCom(parceiro.catch(() => false)),
+    getMyAvatarUrl(),
+    mesclarFavoritosConvidado([]),
+  ]);
+  return montarMoldura(p, e, a, f);
+}
+
+/** O estado dos papéis com a parceria já pedida (a mesma leitura serve à moldura e à barra). */
+async function estadoCom(parceiroAprovado: Promise<boolean>): Promise<EstadoDosPapeis> {
   const supabase = await createClient();
   if (!supabase) return null;
   const {
@@ -22,7 +46,7 @@ export async function estadoDosPapeis(): Promise<{ papeis: Papel[]; gravado: Pap
   if (!user) return null;
   const [fatos, parceiro, perfil] = await Promise.all([
     fatosDaConta(null).catch(() => null),
-    ehParceiroAprovado().catch(() => false),
+    parceiroAprovado,
     supabase.from("profiles").select("papel_ativo").eq("id", user.id).maybeSingle(),
   ]);
   const dono = !!fatos && papeisDaConta(fatos).some((p) => p.papel === "proprietario" && p.ativo);

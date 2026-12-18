@@ -68,8 +68,11 @@ test("esquecerLeitura: depois de a pessoa mudar o dado (foto nova), a leitura se
 
 test("a casca usa a leitura partilhada: ninguém chama ehParceiroAprovado nem getMyAvatarUrl direto ao montar", () => {
   const leituras = ler("./leituras-da-casca.ts");
-  assert.match(leituras, /leituraPartilhada\(`parceiro:\$\{conta\}`, ehParceiroAprovado, PARTILHA_MS\)/);
-  assert.match(leituras, /leituraPartilhada\(`avatar:\$\{conta\}`, getMyAvatarUrl, PARTILHA_MS\)/);
+  // ASSERÇÃO ALTERADA (desempenho, parte 2): a parceria e a foto são partes da moldura, UMA leitura partilhada por conta
+  // e por abertura de tela (lerMoldura); a ação própria de cada uma só sai se a parte falhou. Ver moldura-uma-leitura.test.ts.
+  assert.match(leituras, /leituraPartilhada\(`moldura:\$\{conta\}`, lerMoldura, PARTILHA_MS\)/);
+  assert.match(leituras, /parteDaMoldura\(molduraDe\(contaConhecida\), "parceiro", ehParceiroAprovado\)/);
+  assert.match(leituras, /parteDaMoldura\(molduraDe\(contaConhecida\), "avatar", getMyAvatarUrl\)/);
   // A chave leva a conta: a que o componente já conhece (no painel, a do 1.º quadro, que vem do servidor antes de o
   // store acordar); sem ela, a do store; sem nenhuma, a última conta que leu nesta página. Medido em 18/11: com a
   // chave só do store, a casca lia como "sem conta" e os outros com a conta — duas idas ao servidor pela mesma foto.

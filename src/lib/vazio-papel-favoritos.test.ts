@@ -30,5 +30,7 @@ test("favoritos do convidado: leitura falha da conta responde ok: false antes de
   assert.match(c, /if \(error\) return \{ ok: false, ids: \[\] \}/);
   assert.ok(c.indexOf("if (error) return") < c.indexOf('.from("favorites").insert('));
   // A tela só conclui a mescla com ok (assim tenta de novo depois).
-  assert.match(ler("src/lib/convidado/mesclar.ts"), /const r = await a\.mesclarFavoritosConvidado\(pendentes\);\s+if \(r\.ok\) \{/);
+  // ASSERÇÃO ALTERADA (desempenho, parte 2): sem pendentes, a leitura da conta vem da moldura (lerFavoritosDaConta, a
+  // mesma regra de mesclarFavoritosConvidado([])); o resultado continua a passar pelo mesmo if (r.ok).
+  assert.match(ler("src/lib/convidado/mesclar.ts"), /const r = await \(pendentes\.length\s*\? a\.mesclarFavoritosConvidado\(pendentes\)\s*: \(await import\("@\/lib\/sessao\/leituras-da-casca"\)\)\.lerFavoritosDaConta\(userId\)\);\s+if \(r\.ok\) \{/);
 });
