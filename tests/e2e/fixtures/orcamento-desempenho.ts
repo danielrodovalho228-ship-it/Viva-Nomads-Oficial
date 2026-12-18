@@ -185,15 +185,13 @@ export function dividaNaoVista(superficie: string, divida: Readonly<Record<strin
  * lista da Code 7 (comentário 7824113874 do #4854): 73 casos na main 08e419970. A cura da Code 7 (#4856, main
  * 16ded03c5) pôs 65 dentro do orçamento e a catraca tirou-os da lista (lab-critico do #4854, job 154766121344): 60
  * vistos a caber; os 5 atalhos da home não aparecem neste laboratório, mas são o mesmo componente do 6.º atalho
- * (cartao-hc-ufu), visto a caber, e o sizes novo dá 384 px a 167 px mostrados. Ficam 8, dona Code 7.
+ * (cartao-hc-ufu), visto a caber, e o sizes novo dá 384 px a 167 px mostrados. Ficavam 8, dona Code 7.
+ * Resto da parte 3 (pista temporária das Mensagens, 18/12): saem os 4 do /guia-fotos (o par passa pelo otimizador com o
+ * sizes da coluna, 750 px a 354 mostrados) e os 2 avatares de parceiro (pelo otimizador, 128 px a 56 e 256 px a 96).
+ * Ficam 2, que a régua do `sizes` do código não explica (dariam 256 e 640): o laboratório anota o endereço de cada
+ * estouro para os achar.
  */
 export const DIVIDA_FOTOS: Record<string, number> = {
-  "/guia-fotos · /guia-fotos/quarto_bom.webp · 354 px": 1200,
-  "/guia-fotos · /guia-fotos/quarto_ruim.webp · 354 px": 1200,
-  "/guia-fotos · /guia-fotos/sala_boa.webp · 354 px": 1200,
-  "/guia-fotos · /guia-fotos/sala_ruim.webp · 354 px": 1200,
   "/imoveis/[id] · foto enviada · 97 px": 828,
-  "/parceiros/[slug] · foto enviada · 96 px": 640,
-  "/parceiros/buscar · foto enviada · 56 px": 640,
   "/proprietario/[id] · foto enviada · 215 px": 828,
 };

@@ -32,8 +32,8 @@ export function CartaoParceiro({ p, consulta }: { p: ParceiroPublico; consulta?:
           )}
           <span className="absolute -bottom-6 left-4 rounded-full border-2 border-white bg-white">
             {p.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- imagem do bucket público, já reduzida no envio
-              <img src={p.avatarUrl} alt={`Foto de ${p.nomePublico}`} width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
+              // Desempenho (dívida da t9609, 17/12): pelo otimizador, 1x e 2x de 56 px (pede 128), não o arquivo de 640 do envio.
+              <Image src={p.avatarUrl} alt={`Foto de ${p.nomePublico}`} width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
             ) : (
               <span className="grid h-14 w-14 place-items-center rounded-full bg-sage-100 font-title text-xl font-semibold text-forest" aria-hidden data-testid="cartao-parceiro-iniciais">
                 {/* E300: iniciais certas (nunca o "[" de um prefixo como "[TESTE QA]"). */}

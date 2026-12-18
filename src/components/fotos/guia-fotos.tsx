@@ -1,10 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Check, ImageIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DICAS_FOTO, PARES_EXEMPLO, ROTA_FOTOGRAFOS } from "@/lib/fotos/guia";
 import { hrefDaPorta } from "@/lib/parceiros/portas-servicos";
+import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
+
+/**
+ * Desempenho, resto da parte 3 (dívida da t9609, 17/12): o exemplo passa pelo otimizador com o `sizes` da coluna. Antes
+ * era o arquivo de 1200 px inteiro para uma foto de 354 px no celular. No computador, duas colunas de até 360 px.
+ */
+const SIZES_EXEMPLO = `(min-width: 640px) 360px, ${NO_CELULAR.guiaFotos}`;
 
 function Exemplo({ src, ambiente, bom }: { src: string; ambiente: string; bom: boolean }) {
   const [falhou, setFalhou] = useState(false);
@@ -18,15 +26,14 @@ function Exemplo({ src, ambiente, bom }: { src: string; ambiente: string; bom: b
             <span className="px-3 text-center text-xs">Exemplo em breve</span>
           </div>
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- arquivo estático opcional; onError mostra o placeholder
-          <img
+          // Arquivo estático opcional: se não abre, onError mostra o "Exemplo em breve".
+          <Image
             src={src}
             alt={`${ambiente}: exemplo ${bom ? "bom, organizado e iluminado" : "ruim, bagunçado e escuro"}`}
-            width={1200}
-            height={896}
-            loading="lazy"
+            fill
+            sizes={SIZES_EXEMPLO}
             onError={() => setFalhou(true)}
-            className="h-full w-full object-cover"
+            className="object-cover"
           />
         )}
       </div>

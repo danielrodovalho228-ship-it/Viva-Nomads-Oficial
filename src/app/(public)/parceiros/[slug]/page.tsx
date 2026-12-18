@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { GaleriaPublica } from "@/components/parceiros/galeria-publica";
 import { notFound, redirect } from "next/navigation";
 import { BadgeCheck, Clock, MapPin, Star } from "lucide-react";
@@ -96,8 +97,8 @@ export default async function ParceiroPage({ params, searchParams }: Params) {
             (relative z-10), só o avatar sobe sobre a capa e o nome começa abaixo dela, em qualquer largura. */}
         <div className="relative z-10 -mt-12 flex flex-col gap-4 sm:-mt-16 sm:flex-row sm:items-start" data-testid="parceiro-cabecalho">
           {p.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- imagem do bucket público, já reduzida no envio
-            <img src={p.avatarUrl} alt={`Foto de ${p.nomePublico}`} width={128} height={128} className="h-24 w-24 shrink-0 rounded-full border-4 border-white bg-white object-cover sm:h-32 sm:w-32" data-testid="parceiro-avatar" />
+            // Desempenho (dívida da t9609, 17/12): pelo otimizador, 1x e 2x de 128 px (pede 256), não o arquivo de 640 do envio.
+            <Image src={p.avatarUrl} alt={`Foto de ${p.nomePublico}`} width={128} height={128} className="h-24 w-24 shrink-0 rounded-full border-4 border-white bg-white object-cover sm:h-32 sm:w-32" data-testid="parceiro-avatar" />
           ) : (
             <span className="grid h-24 w-24 shrink-0 place-items-center rounded-full border-4 border-white bg-sage-100 font-title text-[28px] font-semibold text-forest sm:h-32 sm:w-32" aria-hidden data-testid="parceiro-avatar">
               {iniciaisDoParceiro(p.nomePublico)}
