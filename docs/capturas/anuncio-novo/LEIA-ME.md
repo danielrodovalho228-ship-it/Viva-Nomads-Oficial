@@ -145,6 +145,10 @@ linha inteira do custo (o rótulo e o valor). Lista em `ZONAS_DA_REFERENCIA` (`s
 | destaques | dados | Vaga de garagem | não | idem |
 | destaques | dados | Ar-condicionado | não | idem |
 | localizacao | dados | Tibery, Uberlândia (MG) | não | o lugar vem do cadastro (bairro e cidade), sem a UF — grupo 2 |
+| caminho | regra | Envie o pedido | não | os passos do mockup são outros; os da página vêm de PASSOS_MORADOR (E530) — grupo 3 |
+| caminho | regra | combinam os detalhes | não | idem |
+| caminho | regra | Assinem o contrato | não | idem |
+| caminho | regra | Receba as chaves | não | idem |
 
 ### Zonas tapadas da página
 
@@ -161,6 +165,7 @@ vêm todas de `RAZOES_DA_PAGINA` (a trava não deixa escrever outra no component
 | nota | nota | par da nota de desenho do mockup, que partilha o parágrafo |
 | destaques | dados | os destaques vêm do cadastro (destaquesDoImovel), não da ilustração do mockup |
 | local | dados | o lugar vem do cadastro (bairro e cidade), sem a UF do mockup |
+| caminho | regra | os passos vêm de PASSOS_MORADOR, a mesma fonte do Como funciona, com o link do passo a passo (E530) |
 
 A galeria tapa-se inteira (as fotos são dados), mas o contador de fotos continua a medir-se pela estrutura: uma zona que é
 o próprio bloco tapa os píxeis e não tira textos.

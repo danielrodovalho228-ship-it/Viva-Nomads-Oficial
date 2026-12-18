@@ -3186,6 +3186,42 @@
       "altura": 22
     },
     {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "Envie o pedido",
+      "x": 30,
+      "y": 2061,
+      "largura": 330,
+      "altura": 43
+    },
+    {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "combinam os detalhes",
+      "x": 30,
+      "y": 2111,
+      "largura": 330,
+      "altura": 43
+    },
+    {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "Assinem o contrato",
+      "x": 30,
+      "y": 2160,
+      "largura": 330,
+      "altura": 22
+    },
+    {
+      "bloco": "caminho",
+      "tipo": "regra",
+      "trecho": "Receba as chaves",
+      "x": 30,
+      "y": 2188,
+      "largura": 330,
+      "altura": 43
+    },
+    {
       "bloco": "cabeca",
       "tipo": "regra",
       "trecho": "Guardada na Viva durante a estadia",
