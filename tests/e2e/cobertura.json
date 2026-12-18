@@ -1613,6 +1613,14 @@
       ],
       "specs": []
     },
+    "/dashboard/estadia/[contratoId]/chegada": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2540-estadia-chegada-fidelidade"
+      ]
+    },
     "/dashboard/estadia/[contratoId]/confirmada": {
       "personas": [
         "inquilino",

@@ -25,6 +25,8 @@ import { LinhaDoTempoEstadia } from "@/components/contrato/linha-do-tempo-estadi
 import { LocalEstadia } from "@/components/estadia/local-estadia";
 import { AoChegar } from "@/components/estadia/ao-chegar";
 import { aoChegar } from "@/lib/estadia/chegada";
+import { hrefDaChegada, TEXTOS_CHEGADA } from "@/lib/estadia/chegada-tela";
+import { estadiaSequenciaAtiva } from "@/lib/flags";
 import { hrefsDaVistoriaNaEstadia } from "@/lib/estadia/abertura-conferencia";
 import { montarLinhaDoTempo } from "@/lib/estadia-linha-tempo";
 import { HREF_CONFIRMADA } from "@/lib/estadia/confirmacao";
@@ -107,6 +109,8 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
   });
 
   // Check-in, tela 1: o bloco "Ao chegar" (o prazo da conferência de entrada, do servidor, e a entrada para ela).
+  // §29, fatia 1: a ligação para "A sua chegada", só com a chave (até o Daniel ver na prévia), o morador e as duas assinaturas.
+  const hrefChegada = hrefDaChegada({ contratoId: e.id, papel: e.papel, assinadoPorAmbos: e.assinadoPorAmbos }, estadiaSequenciaAtiva());
   const chegada = aoChegar({ papel: e.papel, assinadoPorAmbos: e.assinadoPorAmbos, status: e.status, contratoId: e.id, prazoEntradaEm: e.periodo.prazoEntradaEm ?? null }, new Date());
 
   return (
@@ -128,6 +132,11 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
           <p className="text-sm text-ink" data-testid="estadia-saida">{textoSaida(e.periodo)}</p>
           <p className="text-xs text-muted">Horário de Brasília.</p>
           {avisoHora && <AvisoHoraEntrada aviso={avisoHora} />}
+          {hrefChegada && (
+            <Link href={hrefChegada} className="area-de-toque-44 block text-sm text-forest underline underline-offset-2" data-testid="estadia-ver-chegada">
+              {TEXTOS_CHEGADA.verChegada}
+            </Link>
+          )}
           {e.assinadoPorAmbos && (
             <Link href={HREF_CONFIRMADA(e.id)} className="area-de-toque-44 text-sm text-forest underline underline-offset-2" data-testid="estadia-ver-confirmacao">
               Ver a confirmação da estadia

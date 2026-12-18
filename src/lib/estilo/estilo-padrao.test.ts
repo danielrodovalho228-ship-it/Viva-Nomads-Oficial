@@ -215,6 +215,9 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // Asserção alterada (check-in, tela 6 — ordem do Gerente de 15/12/2026, depois da fusão da tela 5: a tela 6 fiel ao
       // mesmo mockup, fidelidade de 0,5% a 390 e 1280, t2487). Mesmo regime da tela 5: as exceções ficam neste arquivo.
       if (f === "lib/estadia/tela6-estilo.ts") continue;
+      // Asserção alterada (§29, fatia 1 — ordem do Gerente de 17/12/2026: "A sua chegada" fiel à tela 1 do mesmo mockup,
+      // fidelidade de 0,5% a 390 e 1280, t2540). Mesmo regime das telas 5 e 6: as exceções ficam neste arquivo.
+      if (f === "lib/estadia/tela1-estilo.ts") continue;
       // Asserção alterada (seguimento da casca da Conta, ordem do coordenador de 16/12; decisão do Gerente na mesma ronda: a casca do menu único fiel aos mockups menus-laterais, fidelidade de 0,5% a 390 e
       // 1280, t2530). Mesmo regime da Conta e das telas 5 e 6: as exceções da casca ficam todas neste arquivo.
       if (f === "lib/menu-unico/casca-estilo.ts") continue;
