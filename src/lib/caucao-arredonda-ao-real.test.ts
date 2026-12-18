@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { caucaoDoBloco, planejarBlocos } from "./contrato-blocos.ts";
+import { caucaoDaEstadiaEmDias, caucaoDoBloco, planejarBlocos } from "./contrato-blocos.ts";
 
 test("a caução arredonda ao real inteiro, metade para cima", () => {
   assert.equal(caucaoDoBloco(3001, 3000, 0), 1501, "R$ 1.500,50 → R$ 1.501 (a metade sobe)");
@@ -53,6 +53,19 @@ test("§54: com aluguel em cêntimos, a caução nunca passa o teto exato (o tet
       const c = caucaoDoBloco(100000, aluguel, ja);
       assert.ok(c <= tetoExato, `${aluguel} (já ${ja}): ${c} > ${tetoExato}`);
       assert.ok(tetoExato - c < 1, `${aluguel} (já ${ja}): a diferença a favor do morador é menor que R$ 1`);
+      assert.ok(Number.isInteger(c));
+    }
+  }
+});
+
+test("§54: a conta em dias (a do contrato) também nunca passa o teto exato", () => {
+  assert.equal(caucaoDaEstadiaEmDias(180, 1999.99), 5999, "180 dias a R$ 1.999,99: teto R$ 5.999,97 → R$ 5.999 (antes R$ 6.000)");
+  assert.equal(caucaoDaEstadiaEmDias(180, 2500.5), 7501, "180 dias a R$ 2.500,50: teto R$ 7.501,50 → R$ 7.501 (antes R$ 7.502)");
+  assert.equal(caucaoDaEstadiaEmDias(180, 2500), 7500, "teto inteiro exato: R$ 7.500");
+  for (const aluguel of [1000.3, 1999.99, 2500.5, 2777.77, 3333.33, 4333.33]) {
+    for (let dias = 30; dias <= 180; dias++) {
+      const c = caucaoDaEstadiaEmDias(dias, aluguel);
+      assert.ok(c <= Math.round(aluguel * 300) / 100, `${dias} dias a ${aluguel}: ${c}`);
       assert.ok(Number.isInteger(c));
     }
   }

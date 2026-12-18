@@ -12,7 +12,14 @@ import { REGRAS_CONTRATO } from "../config/planos.ts";
 /** "50% do aluguel da estadia" — a base da caução. */
 export const REGRA_CAUCAO_BASE = `${Math.round(REGRAS_CONTRATO.caucaoFracaoBloco * 100)}% do aluguel da estadia`;
 
-/** "50% do aluguel da estadia, no máximo 3 vezes o valor mensal" — a regra inteira, sem ponto final. */
+/**
+ * "50% do aluguel da estadia, no máximo 3 vezes o valor mensal" — a regra inteira, sem ponto final.
+ * A conta (§54 do coordenador, 18/12/2026, que confirma o §39; feita em `caucaoDoBloco`): caução = menor entre
+ * (metade do aluguel da estadia, arredondada a reais inteiros, metade para cima)
+ * e (o teto de 3 meses, arredondado para baixo a reais inteiros).
+ * A caução é sempre em reais inteiros e nunca passa o teto exato; a diferença é sempre a favor do morador e menor
+ * que R$ 1. O texto público (esta frase) não muda.
+ */
 export const REGRA_CAUCAO = `${REGRA_CAUCAO_BASE}, no máximo ${REGRAS_CONTRATO.caucaoMaxAlugueis} vezes o valor mensal`;
 
 /**
