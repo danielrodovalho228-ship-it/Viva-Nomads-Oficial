@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { EA } from "./anuncio-novo-estilo.ts";
-import { RAZOES_DA_PAGINA } from "./blocos-do-anuncio.ts";
+import { BLOCOS_APROVADOS, RAZOES_DA_PAGINA } from "./blocos-do-anuncio.ts";
 
 const ler = (f: string) => fonteSemComentarios(readFileSync(new URL(f, import.meta.url), "utf8"));
 const CABECA = ler("../../components/anuncio-novo/cabeca.tsx");
@@ -21,7 +21,11 @@ const PAGINA = ler("../../components/anuncio-novo/anuncio-novo.tsx");
 const LEITOR = ler("../../../docs/capturas/anuncio-novo/referencia-celular.mjs");
 
 test("G1-1: a caução da cabeça é a REGRA_CAUCAO, tapada como regra; a linha numérica da composição sai", () => {
-  assert.match(CABECA, /<Linha rotulo=\{ROTULO_CAUCAO\} valor=\{REGRA_CAUCAO\} zona=\{R\.caucao\} testId="anuncio-novo-caucao-cabeca" \/>/);
+  assert.match(
+    CABECA,
+    /<div data-fidelidade="tapar" data-fidelidade-tipo=\{R\.caucao\.tipo\} data-fidelidade-razao=\{R\.caucao\.razao\} data-testid="anuncio-novo-caucao-cabeca">\s*<div className=\{EA\.custoLinha\}>\s*<span className=\{EA\.custoRotulo\}>\{ROTULO_CAUCAO\}<\/span>\s*<\/div>\s*<p className=\{EA\.custoNota\}>\{REGRA_CAUCAO\}<\/p>/,
+  );
+  assert.doesNotMatch(CABECA, /ROTULO_CAUCAO\}[^<]*valor=/);
   assert.match(CABECA, /const foraDoMes = c\.foraDoMes\.filter\(\(l\) => l\.chave !== "caucao"\);/);
   assert.match(CABECA, /\{foraDoMes\.map\(/);
   assert.doesNotMatch(CABECA, /c\.foraDoMes\.map\(/);
@@ -36,6 +40,8 @@ test("G1-2: os custos da cabeça só no celular; a coluna do preço só a partir
   assert.match(CABECA, /<div className=\{EA\.custos\} data-testid="anuncio-novo-custos">/);
   assert.match(CABECA, /className=\{`\$\{EA\.resposta\} \$\{EA\.custos\}`\}/);
   assert.match(PAGINA, /<aside className=\{EA\.precoColuna\}>/);
+  // O espaço da cabeça ao primeiro cartão: 12 px a 390 (como no mockup), 24 px a partir de md.
+  assert.match(EA.colunas, /^mt-\[12px\] md:mt-\[24px\] /);
 });
 
 test("G1-3: a galeria tapa-se como dados (as fotos) e não leva o selo, que é a pílula da cabeça", () => {
@@ -61,4 +67,8 @@ test("G1-5: o leitor dos blocos — ícones de letra fora, caixa por texto, zona
   assert.match(LEITOR, /const onde = doBloco\.get\(n\.bloco\) \?\? \[r\];/);
   assert.match(LEITOR, /if \(els\.length !== 1\) faltam\.push/);
   assert.match(LEITOR, /tipo: n\.tipo \?\? "nota", trecho: n\.trecho, \.\.\.caixaDe\(\[n\.linha \? els\[0\]\.parentElement : els\[0\]\]\)/);
+});
+
+test("G1-6: o grupo 1 fica preso pela t9612 (cerca 5): faixa, galeria e cabeça aprovadas a 390", () => {
+  for (const id of ["faixa", "galeria", "cabeca"]) assert.ok(BLOCOS_APROVADOS[390].includes(id), id);
 });

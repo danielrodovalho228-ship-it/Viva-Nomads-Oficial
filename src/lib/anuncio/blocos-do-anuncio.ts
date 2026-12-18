@@ -127,4 +127,8 @@ export const RAZOES_DA_PAGINA = {
 export const FUNDO: Record<Largura, readonly [number, number, number]> = { 390: [244, 247, 248], 1280: [255, 255, 255] };
 
 /** Cerca 5: os blocos aprovados (≤ 0,5% por píxeis, ou pela estrutura acima de 25% tapado), presos pela t9612. */
-export const BLOCOS_APROVADOS: Record<Largura, readonly string[]> = { 390: [], 1280: [] };
+export const BLOCOS_APROVADOS: Record<Largura, readonly string[]> = {
+  // Grupo 1 (topo da 390): a faixa por píxeis; a galeria e a cabeça pela estrutura (lab 50279295807).
+  390: ["faixa", "galeria", "cabeca"],
+  1280: [],
+};

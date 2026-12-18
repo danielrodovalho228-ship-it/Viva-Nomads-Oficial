@@ -92,7 +92,13 @@ function CustosDaCabeca({ property }: { property: Property }) {
       <div className={EA.custoTotal}>
         {c.rotuloTotalEstadia}: <b className={EA.custoTotalValor}>{c.totalEstadia}</b>
       </div>
-      <Linha rotulo={ROTULO_CAUCAO} valor={REGRA_CAUCAO} zona={R.caucao} testId="anuncio-novo-caucao-cabeca" />
+      {/* A caução: a linha do rótulo e, por baixo, a regra (no lugar do valor e da nota «Guardada na Viva» do mockup). */}
+      <div data-fidelidade="tapar" data-fidelidade-tipo={R.caucao.tipo} data-fidelidade-razao={R.caucao.razao} data-testid="anuncio-novo-caucao-cabeca">
+        <div className={EA.custoLinha}>
+          <span className={EA.custoRotulo}>{ROTULO_CAUCAO}</span>
+        </div>
+        <p className={EA.custoNota}>{REGRA_CAUCAO}</p>
+      </div>
       <div className={EA.custoLinha}>
         <span className={EA.custoRotulo}>{c.taxaViva.rotulo}</span>
         <b className={EA.custoValor}>{c.taxaViva.valor}</b>

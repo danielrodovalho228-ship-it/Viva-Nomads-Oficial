@@ -53,7 +53,7 @@ export const EA = {
   /* A caixa do preço: a 390 os custos estão na cabeça, como no mockup, e o pedido na barra de baixo. */
   precoColuna: "hidden md:block",
   /* .cols */
-  colunas: "mt-[24px] grid gap-[34px] md:grid-cols-[1fr_360px]",
+  colunas: "mt-[12px] md:mt-[24px] grid gap-[34px] md:grid-cols-[1fr_360px]",
   /* .card */
   cartao: "mb-[16px] rounded-[14px] border border-[#e0e9ec] p-[18px]",
   /* .sec */

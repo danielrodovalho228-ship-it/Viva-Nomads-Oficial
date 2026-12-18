@@ -170,8 +170,9 @@ passar, com a Inter e com a 1280 sem as anotações:
 - `referencia-390.png`: 390 × 5911;
 - `referencia-1280.png`: 1120 × 4542.
 
-Os `referencia-*.json` com as caixas dos blocos, os textos e as notas (`blocos`, `zonasDasNotas`) saíram da corrida
-50266478343 (commit b9da77ecb). As imagens dessa corrida saíram iguais byte a byte às desta pasta, e o resto do JSON
-também ficou igual: a leitura dos blocos não mexe no mockup.
+Os `referencia-*.json` com as caixas dos blocos, os textos (com a caixa de cada um) e as zonas (`blocos`,
+`zonasDaReferencia`: as notas de desenho e as zonas de dados e de regra) saíram da corrida 50279295807 (commit
+d3a72d2b8, grupo 1). As imagens dessa corrida saíram iguais byte a byte às desta pasta: a leitura dos blocos não mexe
+no mockup. A geração anterior dos JSON, sem as zonas de dados e de regra, era da corrida 50266478343 (commit b9da77ecb).
 
 A primeira geração, da corrida 50258049073, tinha a letra do mockup e a 1280 com as anotações. Foi substituída.
