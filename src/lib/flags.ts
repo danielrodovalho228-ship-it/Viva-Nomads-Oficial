@@ -252,3 +252,12 @@ export function servicosPublicosLigados(valor: string | undefined = process.env.
 export function pixMoradorAtivo(valor: string | undefined = process.env.PIX_MORADOR_ATIVO): boolean {
   return valor === "on";
 }
+
+/**
+ * §29 (a sequência da Estadia, por fatias, ordem do Gerente de 17/12/2026) — as telas novas da estadia, a começar pela
+ * "A sua chegada" (fatia 1), ficam DESLIGADAS até o Daniel ver na prévia. Desligada, a rota nova responde 404 e a
+ * página da estadia não liga a ela; nada do que já existe muda. Só "on" liga (NEXT_PUBLIC_ESTADIA_SEQUENCIA).
+ */
+export function estadiaSequenciaAtiva(valor: string | undefined = process.env.NEXT_PUBLIC_ESTADIA_SEQUENCIA): boolean {
+  return valor === "on";
+}
