@@ -91,31 +91,57 @@ export function estourosDeFotos(fotos: readonly FotoMedida[]): string[] {
   return fora;
 }
 
-/**
- * Dívida do JS (decisão do coordenador de 18/12, §40): rotas que a main já passa do orçamento, com o teto medido. A
- * catraca só aperta, como a das fotos: acima do teto reprova; abaixo do teto e ainda acima do orçamento, passa; quando
- * já cabe no orçamento, a rota tem de sair daqui (a dívida curada não volta a abrir folga).
- * O /dashboard entrou com teto de 605 KB (a main sozinha dava 595 KB com o portão do #4850, porque o Início
- * pré-carregava o JS de /imoveis/[id]). O Link da casa da main (#4865, pré-carrega só com intenção) curou-o: 475 KB no
- * lab-critico do #4850 (job do run 50258430016), e a catraca tirou-o da lista. A dívida do JS fica vazia.
- */
-export const DIVIDA_JS: Record<string, number> = {};
-
-export function estourosDeJs(
-  medidoKb: Readonly<Record<string, number>>,
-  orcamentoKb: Readonly<Record<string, number>>,
-  dividaKb: Readonly<Record<string, number>> = {},
-): string[] {
+export function estourosDeJs(medidoKb: Readonly<Record<string, number>>, orcamentoKb: Readonly<Record<string, number>>): string[] {
   const fora: string[] = [];
   for (const [rota, kb] of Object.entries(medidoKb)) {
     const limite = orcamentoKb[rota];
-    const teto = dividaKb[rota];
     if (limite === undefined) fora.push(`${rota}: sem orçamento (medido ${kb} KB)`);
-    else if (teto !== undefined && kb <= limite) fora.push(`${rota}: ${kb} KB já cabe no orçamento (${limite} KB): sai da dívida`);
-    else if (teto !== undefined && kb > teto) fora.push(`${rota}: ${kb} KB > ${teto} KB (teto da dívida)`);
-    else if (teto === undefined && kb > limite) fora.push(`${rota}: ${kb} KB > ${limite} KB`);
+    else if (kb > limite) fora.push(`${rota}: ${kb} KB > ${limite} KB`);
   }
   return fora;
+}
+
+// ── Catraca do JS (decisão do coordenador de 18/12, §40) ─────────────────────────────────────────────────────────────
+// O /dashboard é a ÚNICA dívida de JS. O portão só falha acima do teto; o teto só desce (quando a cura entrar); quando
+// a rota voltar ao orçamento (JS_KB_POR_ROTA), a catraca obriga a tirar a dívida da lista. As outras rotas não têm
+// dívida: falham à primeira violação, como antes.
+
+export interface DividaJs {
+  /** KB (gzip) acima dos quais o portão falha. Só desce. */
+  teto: number;
+  dono: string;
+  item: string;
+}
+
+/**
+ * A dívida de JS registada. §40: o /dashboard entrou com teto de 605 KB (a main dava 595 KB; o excesso é item novo, por
+ * decisão do Daniel, não do #4850). Na 1.ª corrida do portão com a t9609 crítica (lab-critico do #4872, job
+ * 155004131528, main d831aa7e4, igual nas duas tentativas) o /dashboard mediu 475 KB, dentro dos 540 do orçamento, e a
+ * catraca obrigou a tirá-lo. A dívida fica vazia: o /dashboard, como as outras rotas, falha à primeira violação.
+ */
+export const DIVIDA_JS: Record<string, DividaJs> = {};
+
+/**
+ * Julga o JS medido: rota sem orçamento é acusada; rota sem dívida estoura acima do orçamento; rota com dívida só
+ * estoura acima do teto, e a que já cabe no orçamento tem de sair da lista da dívida.
+ */
+export function catracaJs(
+  medidoKb: Readonly<Record<string, number>>,
+  orcamentoKb: Readonly<Record<string, number>>,
+  divida: Readonly<Record<string, Pick<DividaJs, "teto">>>,
+): { estouros: string[]; sairDaDivida: string[] } {
+  const estouros: string[] = [];
+  const sairDaDivida: string[] = [];
+  for (const [rota, kb] of Object.entries(medidoKb)) {
+    const limite = orcamentoKb[rota];
+    const d = divida[rota];
+    if (limite === undefined) estouros.push(`${rota}: sem orçamento (medido ${kb} KB)`);
+    else if (!d) {
+      if (kb > limite) estouros.push(`${rota}: ${kb} KB > ${limite} KB`);
+    } else if (kb > d.teto) estouros.push(`${rota}: ${kb} KB > teto da dívida ${d.teto} KB (orçamento ${limite} KB)`);
+    else if (kb <= limite) sairDaDivida.push(`${rota}: ${kb} KB cabe no orçamento de ${limite} KB: a dívida sai da lista`);
+  }
+  return { estouros, sairDaDivida };
 }
 
 // ── Catraca das fotos (decisão do coordenador de 17/12, §32) ─────────────────────────────────────────────────────────

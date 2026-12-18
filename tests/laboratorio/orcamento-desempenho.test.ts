@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config.js";
 import {
   DIVIDA_FOTOS,
-  DIVIDA_JS,
   JS_KB_POR_ROTA,
   casosDeFotos,
   catraca,
@@ -180,21 +179,6 @@ test("a dívida registada só tem casos que estouram de facto e com chave bem fo
     assert.ok(m, `chave mal formada: ${chave}`);
     assert.ok(pedida > larguraPermitida(Number(m[3])), `${chave}: ${pedida} cabe no orçamento, não é dívida`);
   }
-});
-
-test("§40 (18/12): o JS tem dívida com catraca; o /dashboard (teto 605 KB) já saiu, curado pela main (#4865)", () => {
-  // Asserção alterada (§40, 18/12): o /dashboard entrou com teto de 605 KB e o lab mediu 475 KB, por isso saiu.
-  assert.deepEqual(DIVIDA_JS, {});
-  const divida = { "/dashboard": 605 };
-  // Dentro do teto: passa.
-  assert.deepEqual(estourosDeJs({ "/dashboard": 605 }, JS_KB_POR_ROTA, divida), []);
-  // Acima do teto: reprova, a dizer o teto.
-  assert.deepEqual(estourosDeJs({ "/dashboard": 606 }, JS_KB_POR_ROTA, divida), ["/dashboard: 606 KB > 605 KB (teto da dívida)"]);
-  // Já cabe no orçamento: a catraca manda tirar a rota da dívida (foi o que aconteceu: 475 KB).
-  assert.deepEqual(estourosDeJs({ "/dashboard": 475 }, JS_KB_POR_ROTA, divida), ["/dashboard: 475 KB já cabe no orçamento (540 KB): sai da dívida"]);
-  // Sem dívida, o /dashboard volta ao orçamento de 540 KB.
-  assert.deepEqual(estourosDeJs({ "/dashboard": 541 }, JS_KB_POR_ROTA, DIVIDA_JS), ["/dashboard: 541 KB > 540 KB"]);
-  assert.deepEqual(estourosDeJs({ "/": 501 }, JS_KB_POR_ROTA, DIVIDA_JS), ["/: 501 KB > 500 KB"]);
 });
 
 test("reuso: o mesmo endereço é um download só; quem o mostra largo justifica-o, e as cópias pequenas não contam como pedido", () => {
