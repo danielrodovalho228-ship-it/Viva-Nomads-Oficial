@@ -164,6 +164,11 @@ linha inteira: o rótulo e o valor (custos e regras) ou o item com a sua explica
 | regras | dados | Pets | sim | idem |
 | regras | dados | Crianças | sim | idem |
 | regras | dados | Silêncio | sim | idem |
+| bom-saber | regra | O pagamento é feito dentro da Viva | não | a Viva não toca no dinheiro do aluguel: o valor do mês vai direto ao proprietário — grupo 5 |
+| bom-saber | regra | Urgente: resposta em até 4 h | não | o resumo da manutenção vem dos prazos da casa, com as três etapas; o mockup encurta-o |
+| privacidade | dados | Sem câmeras no interior | não | as linhas de privacidade do mockup são exemplo; as da página vêm do que o anunciante declarou (linhasPrivacidadePublica) |
+| privacidade | dados | Câmeras externas: portaria do condomínio | não | idem |
+| privacidade | dados | Acesso: chave | não | idem |
 
 ### Zonas tapadas da página
 
@@ -184,6 +189,8 @@ vêm todas de `RAZOES_DA_PAGINA` (a trava não deixa escrever outra no component
 | incluso | dados | o que tem e o que não tem vêm do cadastro (comodidades), não da ilustração do mockup |
 | trabalho | dados | a internet, os itens de trabalho e os espaços na região vêm do cadastro; os do mockup são exemplo |
 | regras | dados | as regras vêm do cadastro (regrasDaEstadia), uma vez só |
+| bomSaber | regra | os resumos da caução e da manutenção seguem as regras da casa: a Viva não toca no dinheiro do aluguel, e a manutenção tem as três etapas (4 h, 24 h e 72 h) |
+| privacidade | dados | as linhas vêm do que o anunciante declarou (linhasPrivacidadePublica), não do exemplo do mockup |
 
 A galeria tapa-se inteira (as fotos são dados), mas o contador de fotos continua a medir-se pela estrutura: uma zona que é
 o próprio bloco tapa os píxeis e não tira textos.

@@ -1,5 +1,5 @@
 import type { Property } from "@/lib/types";
-import { linhasBomSaber } from "@/lib/anuncio/resumos-imovel";
+import { linhasBomSaber, type ChaveBomSaber } from "@/lib/anuncio/resumos-imovel";
 import { AbreFecha } from "@/components/ui/abre-fecha";
 
 /**
@@ -9,7 +9,15 @@ import { AbreFecha } from "@/components/ui/abre-fecha";
  * E1454 fatia 2 (mockup aprovado, substitui a H15 neste bloco): cada tema FECHADO numa frase-resumo, com o botão de abrir
  * e fechar; o detalhe todo abre ali mesmo (sem folha) e continua no HTML.
  */
-export function BomSaber({ property }: { property: Property }) {
+/** Grupo 5 da página nova: os resumos que seguem uma regra da casa e que o mockup diz de outra forma. */
+const RESUMOS_DE_REGRA: readonly ChaveBomSaber[] = ["caucao", "manutencao"];
+
+/*
+  Grupo 5 da página nova (medida por bloco): a frase-resumo vai DENTRO do título de cada tema, num <small> (como o .acc do
+  mockup), com o mesmo aspeto de antes. Com zona, os resumos da caução e da manutenção tapam-se como regra.
+*/
+export function BomSaber({ property, zona }: { property: Property; zona?: { tipo: string; razao: string } }) {
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
   const linhas = linhasBomSaber(property);
   return (
     <section aria-labelledby="bom-saber-title" data-testid="bom-saber">
@@ -22,7 +30,19 @@ export function BomSaber({ property }: { property: Property }) {
           return (
             <li key={l.chave} data-testid={`bom-saber-${l.chave}`}>
               {/* Como no mockup: a linha é só o título, a frase-resumo e a seta (sem o ícone à esquerda). */}
-              <AbreFecha titulo={l.titulo} resumo={l.resumo} testidBotao={`bom-saber-${l.chave}-botao`}>
+              <AbreFecha
+                titulo={
+                  <>
+                    {l.titulo}
+                    {l.resumo && (
+                      <small className="mt-1 block text-sm font-normal text-muted" {...(RESUMOS_DE_REGRA.includes(l.chave) ? tapar : {})}>
+                        {l.resumo}
+                      </small>
+                    )}
+                  </>
+                }
+                testidBotao={`bom-saber-${l.chave}-botao`}
+              >
                 <ul className="space-y-1 text-sm text-muted">
                   {l.detalhe.map((t) => (
                     <li key={t}>{t}</li>

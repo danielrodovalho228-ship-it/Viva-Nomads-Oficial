@@ -128,6 +128,11 @@ export const ZONAS_DA_REFERENCIA: readonly (RazaoDeZona & { trecho: string; linh
   { bloco: "regras", tipo: "dados", trecho: "Pets", linha: true, razao: "as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia)", larguras: [390] },
   { bloco: "regras", tipo: "dados", trecho: "Crianças", linha: true, razao: "as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia)", larguras: [390] },
   { bloco: "regras", tipo: "dados", trecho: "Silêncio", linha: true, razao: "as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia)", larguras: [390] },
+  { bloco: "bom-saber", tipo: "regra", trecho: "O pagamento é feito dentro da Viva", razao: "a Viva não toca no dinheiro do aluguel: o valor do mês vai direto ao proprietário", larguras: [390] },
+  { bloco: "bom-saber", tipo: "regra", trecho: "Urgente: resposta em até 4 h", razao: "o resumo da manutenção vem dos prazos da casa, com as três etapas; o mockup encurta-o", larguras: [390] },
+  { bloco: "privacidade", tipo: "dados", trecho: "Sem câmeras no interior", razao: "as linhas de privacidade do mockup são exemplo; as da página vêm do que o anunciante declarou (linhasPrivacidadePublica)", larguras: [390] },
+  { bloco: "privacidade", tipo: "dados", trecho: "Câmeras externas: portaria do condomínio", razao: "as linhas de privacidade do mockup são exemplo; as da página vêm do que o anunciante declarou (linhasPrivacidadePublica)", larguras: [390] },
+  { bloco: "privacidade", tipo: "dados", trecho: "Acesso: chave", razao: "as linhas de privacidade do mockup são exemplo; as da página vêm do que o anunciante declarou (linhasPrivacidadePublica)", larguras: [390] },
 ];
 
 /**
@@ -147,6 +152,8 @@ export const RAZOES_DA_PAGINA = {
   incluso: { tipo: "dados", razao: "o que tem e o que não tem vêm do cadastro (comodidades), não da ilustração do mockup" },
   trabalho: { tipo: "dados", razao: "a internet, os itens de trabalho e os espaços na região vêm do cadastro; os do mockup são exemplo" },
   regras: { tipo: "dados", razao: "as regras vêm do cadastro (regrasDaEstadia), uma vez só" },
+  bomSaber: { tipo: "regra", razao: "os resumos da caução e da manutenção seguem as regras da casa: a Viva não toca no dinheiro do aluguel, e a manutenção tem as três etapas (4 h, 24 h e 72 h)" },
+  privacidade: { tipo: "dados", razao: "as linhas vêm do que o anunciante declarou (linhasPrivacidadePublica), não do exemplo do mockup" },
 } as const satisfies Record<string, { tipo: TipoDeZona; razao: string }>;
 
 /**
@@ -159,6 +166,7 @@ export const FUNDO: Record<Largura, readonly [number, number, number]> = { 390: 
 export const BLOCOS_APROVADOS: Record<Largura, readonly string[]> = {
   // Grupo 1 (topo da 390): a faixa por píxeis; a galeria e a cabeça pela estrutura (lab 50279295807).
   // Grupo 2: Sobre, Destaques e Localização. Grupo 3 (início): o caminho. Grupo 4: incluso, trabalho e regras.
-  390: ["faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao", "caminho", "incluso", "trabalho", "regras"],
+  // Grupo 5: Bom saber e Privacidade (o Nível espera a decisão do coordenador).
+  390: ["faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao", "caminho", "incluso", "trabalho", "regras", "bom-saber", "privacidade"],
   1280: [],
 };

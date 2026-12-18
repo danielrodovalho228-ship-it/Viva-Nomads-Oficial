@@ -108,6 +108,7 @@ test("G4-4: as zonas do grupo 4 (cerca 3), só a 390, e a aprovação (cerca 5)"
       ["regras", "dados", "Silêncio", true, [390]],
     ],
   );
-  assert.deepEqual(BLOCOS_APROVADOS[390], ["faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao", "caminho", "incluso", "trabalho", "regras"]);
+  // Os grupos seguintes acrescentam no fim (grupo 5: bom-saber e privacidade).
+  assert.deepEqual(BLOCOS_APROVADOS[390].slice(0, 10), ["faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao", "caminho", "incluso", "trabalho", "regras"]);
   assert.deepEqual(BLOCOS_APROVADOS[1280], []);
 });
