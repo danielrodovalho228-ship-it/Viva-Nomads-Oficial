@@ -23,6 +23,8 @@ test("varredura 01/11 + E443: o topo do painel usa o próprio Logo como saída (
   // A regra daqui não mudou: o logo é o próprio link e leva a HREF_LOGO_PAINEL. Antes: /<Logo href=\{HREF_LOGO_PAINEL\} className="shrink-0" \/>/.
   assert.match(topo, /<Logo href=\{HREF_LOGO_PAINEL\} prefetch=\{false\} className="shrink-0" \/>/);
   const logo = readFileSync(join(raiz, "components/ui/logo.tsx"), "utf8");
-  assert.match(logo, /rotulo = "VivaNomads — página inicial"/);
+  // Asserção alterada (LG-1, 18/12: o logótipo é só o nome «Viva Nomads», com espaço): o nome acessível acompanha o texto
+  // visível; antes, «VivaNomads — página inicial». A mesma força: o valor exato do rótulo padrão.
+  assert.match(logo, /rotulo = "Viva Nomads — página inicial"/);
   assert.match(logo, /aria-label=\{rotulo\} data-logo/);
 });
