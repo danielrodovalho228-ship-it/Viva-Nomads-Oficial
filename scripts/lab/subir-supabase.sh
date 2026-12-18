@@ -17,7 +17,8 @@ set -u
 TENTATIVAS="${1:-5}"
 SUPABASE_BIN="${SUPABASE_BIN:-supabase}"
 CONFIG="${SUPABASE_CONFIG:-supabase/config.toml}"
-EXCLUIR="studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit,realtime"
+# E1416: o Mailpit sobe (os e-mails que o próprio Supabase envia são lidos por dentro: emails-supabase-por-dentro.mjs).
+EXCLUIR="studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,realtime"
 PORTAS_RESERVA=(55322 56322)
 
 porta_do_banco() {
