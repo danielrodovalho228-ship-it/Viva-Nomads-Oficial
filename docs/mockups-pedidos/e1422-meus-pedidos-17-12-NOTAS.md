@@ -26,3 +26,11 @@ As regras decididas vencem o mockup. Os choques estão anotados aqui, um por lin
    `src/lib/pedidos/lista-nova.ts`, marcados.
 9. **1280.** O mockup só desenha 390 px. No computador, a lista fica numa coluna com a largura do cartão do mockup
    (390 px), centrada, até o Daniel decidir outra coisa.
+10. **Limite cheio.** O mockup mostra 2 pedidos abertos e o botão "+ Novo pedido de moradia". Com 2 ativos o limite
+    (`MAX_PEDIDOS_ATIVOS = 2`) está cheio: a regra vence e, no lugar do botão, fica o porquê (`TEXTO_LIMITE_CHEIO`).
+    Com um só ativo, o botão aparece como no mockup.
+11. **Quartos.** O mockup diz "3 quartos" para quem pediu 3; a opção da casa é "3 ou mais" (`QUARTOS_OPCOES`), e é
+    esse o texto que aparece.
+12. **Título do terceiro cartão.** "Temporada de trabalho" não é um motivo da casa (`MOTIVOS`). O título do cartão é o
+    primeiro motivo do pedido, pelo rótulo da casa; sem motivo, "Pedido de moradia". Nas capturas o terceiro pedido
+    usa "Trabalho remoto".

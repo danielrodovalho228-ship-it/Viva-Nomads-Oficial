@@ -109,8 +109,31 @@ test.describe("T2600 — §30: a lista nova dos Pedidos (mockup e1422 de 17/12)"
       const caixa = await pagina.getByTestId("lista-pedidos-nova").boundingBox();
       expect(caixa!.width).toBeLessThanOrEqual(390);
 
-      if (process.env.GERAR_CAPTURAS_S30 === "1")
-        await pagina.screenshot({ path: `docs/capturas/s30-lista-pedidos/lista-${largura}.png`, fullPage: true });
+      // Cada cartão tem foto, e ela carrega (a do pedido fechado vem esmaecida).
+      const fotos = await pagina.getByTestId("pedido-foto").evaluateAll((els) =>
+        Promise.all(
+          els.map((el) => {
+            const url = getComputedStyle(el).backgroundImage.replace(/^url\("?|"?\)$/g, "");
+            return new Promise<string>((ok) => {
+              const i = new Image();
+              i.onload = () => ok(i.naturalWidth > 0 ? "ok" : `vazia ${url}`);
+              i.onerror = () => ok(`falhou ${url}`);
+              i.src = url;
+            });
+          }),
+        ),
+      );
+      expect(fotos).toEqual(["ok", "ok", "ok"]);
+      await expect(c.getByTestId("pedido-foto")).toHaveClass(/grayscale/);
+
+      if (process.env.GERAR_CAPTURAS_S30 === "1") {
+        // A janela com a altura do conteúdo (o painel rola num contentor, não no documento): a barra de abas fixa fica no fundo, como no mockup.
+        const altura = await pagina.evaluate(() => Math.max(...[...document.querySelectorAll("body, body *")].map((e) => e.scrollHeight)) + 120);
+        await pagina.setViewportSize({ width: largura, height: altura });
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: `docs/capturas/s30-lista-pedidos/lista-${largura}.png` });
+      }
+      console.log(`T2600 conteudo-ms ${largura}: ${ms}`);
     });
   }
 
