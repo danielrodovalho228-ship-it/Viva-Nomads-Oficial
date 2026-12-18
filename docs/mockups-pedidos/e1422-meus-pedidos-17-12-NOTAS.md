@@ -34,3 +34,9 @@ As regras decididas vencem o mockup. Os choques estão anotados aqui, um por lin
 12. **Título do terceiro cartão.** "Temporada de trabalho" não é um motivo da casa (`MOTIVOS`). O título do cartão é o
     primeiro motivo do pedido, pelo rótulo da casa; sem motivo, "Pedido de moradia". Nas capturas o terceiro pedido
     usa "Trabalho remoto".
+13. **Fonte.** O mockup pede a fonte do sistema; o site tem tipografia única, Inter (Atualização 18), com os mesmos
+    tamanhos, pesos e cores do mockup (`src/lib/pedidos/lista-nova-estilo.ts`). A regra vence: a comparação a 0,5% vale
+    para medidas, cores e ordem, não para o desenho das letras.
+14. **Moldura.** O cabeçalho do telefone, o sino, o avatar e a barra de abas de baixo são a moldura do painel, que é a
+    mesma em todas as telas e fica fora desta tela (§30: só a tela da lista). As abas "Pedidos de moradia ·
+    Candidaturas · Propostas · Visitas" também são da moldura dos Pedidos e ficam como estão.
