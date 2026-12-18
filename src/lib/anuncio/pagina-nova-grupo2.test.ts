@@ -30,6 +30,10 @@ test("G2-2: o texto e a nota do celular são o .txt e o .no do mockup; a partir 
   assert.equal(EA.nota, "pt-[9px] text-[13px] leading-[normal] text-[#5d7280] md:mt-[6px] md:pt-0 md:text-[12.5px] md:leading-[1.5]");
 });
 
+test("G2-2b: o título do cartão a 390 é o .sec (linha normal, sem o respiro nem o aperto da base dos h2); a 1280, a base", () => {
+  assert.equal(EA.secao, "mb-[8px] text-[16.5px] font-[800] max-md:pb-0 max-md:leading-[normal] max-md:tracking-normal");
+});
+
 test("G2-3: Destaques tem o título do mockup e as linhas do cadastro tapadas como dados (só o celular muda o desenho)", () => {
   assert.match(
     PAGINA,
@@ -46,7 +50,7 @@ test("G2-4: Localização: o lugar é dado; o MapaZona só no celular; o aviso A
     /<p className=\{EA\.texto\} data-fidelidade="tapar" data-fidelidade-tipo=\{RAZOES_DA_PAGINA\.local\.tipo\} data-fidelidade-razao=\{RAZOES_DA_PAGINA\.local\.razao\}>\s*\{local\}\s*<\/p>\s*<div className=\{EA\.mapa\}>\s*<MapaZona bairro=\{property\.neighborhood\} \/>\s*<\/div>\s*<p className=\{EA\.nota\}>\{TEXTO_ENDERECO_EXATO\}<\/p>/,
   );
   assert.ok(classes(EA.mapa).includes("md:hidden"), "a 1280 fica sem mapa, como antes");
-  for (const k of ["[&_[data-testid=mapa-zona]]:mt-[8px]", "[&_[data-testid=mapa-zona-legenda]]:mt-[6px]", "[&_[data-testid=mapa-zona-legenda]]:pt-[9px]", "[&_[data-testid=mapa-zona-legenda]]:text-[13px]"])
+  for (const k of ["[&_[data-testid=mapa-zona]]:mt-[8px]", "[&_[data-testid=mapa-zona]_svg]:inline", "[&_[data-testid=mapa-zona-legenda]]:mt-[6px]", "[&_[data-testid=mapa-zona-legenda]]:pt-[9px]", "[&_[data-testid=mapa-zona-legenda]]:text-[13px]"])
     assert.ok(classes(EA.mapa).includes(k), k);
 });
 
