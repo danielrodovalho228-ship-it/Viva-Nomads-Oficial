@@ -80,7 +80,8 @@ export const ESTILO_CASCA = {
   fechar: "text-voltar-fim",
   // SEQ-10: o cartão do perfil, #F2F5F4 com borda #DCE5E2, raio 14; o nome a 16,5 #0A5C63; "Ver perfil" a 13,5.
   cartao: "mx-[14px] mb-2 flex min-h-11 shrink-0 items-center gap-3 rounded-[14px] border border-linha-casca bg-cartao-casca px-[14px] py-3 text-left",
-  cartaoNome: "block truncate text-[16.5px] font-semibold text-voltar-fim",
+  // §45/§46 (b): o nome não se corta (no mockup, o <b> parte em linhas, sem reticências).
+  cartaoNome: "block break-words text-[16.5px] font-semibold text-voltar-fim",
   cartaoVer: "block text-[13.5px] text-ink-fim",
   cartaoSeta: "h-5 w-5 text-muted-fim",
   // SEQ-11: os rótulos da barra a #5D7280; a aba atual #0B5136 a 800; 11 px (regra 75) em todas as larguras; ícone de 21.

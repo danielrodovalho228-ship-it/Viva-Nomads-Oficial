@@ -16,8 +16,6 @@ const contas = {
 };
 const ids: string[] = [];
 const PAGINAS = ["/dashboard", "/dashboard/mensagens", "/dashboard/conta", "/dashboard/notificacoes"];
-// SEQ-1 (lib/menu-unico/faixa-com-logo.ts): a Conta e a tela 11 (Notificações) têm cabeça própria e logo na faixa a 390.
-const COM_LOGO_NO_CELULAR = new Set(["/dashboard/conta", "/dashboard/notificacoes"]);
 
 test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -49,10 +47,10 @@ test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
           // menus-laterais-celular.html): a 390, a faixa das telas da Conta e das telas do menu com cabeça própria leva o
           // logo (que sai para a página inicial); nas outras continua sem logo. A mesma força: logo ausente onde o mockup
           // não o desenha, e presente e a apontar para "/" onde o desenha.
-          if (w === 390 && !COM_LOGO_NO_CELULAR.has(rota)) {
-            await expect(logo, `${rota}: sem logo na faixa do celular`).toBeHidden();
-            continue;
-          }
+          // Asserção alterada (§45/§46 (b), 18/12: "logo oficial no cabeçalho das páginas do painel"): a regra por tela do
+          // SEQ-1 sai — a faixa leva o logo em TODAS as telas e larguras, como no mockup aprovado. Mesma força: o logo
+          // visível em cada tela e a apontar para "/", e a faixa sem o nome da tela.
+          await expect(faixa(p).getByTestId("mu-titulo"), `${rota}: sem o nome na faixa`).toHaveCount(0);
           await expect(logo, `${rota}: logo no cabeçalho`).toBeVisible();
           expect(new URL((await logo.getAttribute("href"))!, p.url()).pathname, `${rota}: o logo leva à página inicial`).toBe("/");
         }

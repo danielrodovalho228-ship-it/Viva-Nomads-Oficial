@@ -150,8 +150,8 @@ export function rotuloDoSino(n: number): string | null {
 }
 
 /**
- * A FAIXA curta de cima (44 px no celular, 56 px no computador). Com sessão: sino com o contador · nome da tela · foto · ≡.
- * Sem sessão: logótipo · Entrar · ≡. No computador, o logótipo e a busca à esquerda. A foto leva ao Perfil e NÃO abre o
+ * A FAIXA curta de cima (44 px no celular, 56 px no computador). Com sessão: logótipo · sino com o contador · foto · ≡
+ * (§45/§46 (b): o mockup aprovado, sem o nome da tela; o nome fica no aria-label do cabeçalho). Sem sessão: logótipo · Entrar · ≡. No computador, o logótipo e a busca à esquerda. A foto leva ao Perfil e NÃO abre o
  * menu; só o ≡ abre.
  */
 export function FaixaMenuUnico({
@@ -166,10 +166,10 @@ export function FaixaMenuUnico({
   abrirRef,
   abas,
   semBusca,
-  comLogo,
   className,
 }: {
   pessoa: PessoaDoMenu | null;
+  /** O nome da tela: o nome do cabeçalho para o leitor de ecrã (não se escreve na faixa). */
   titulo: string;
   avisos: number;
   /** O sino da casca (abre os avisos). Sem ele, o sino é o link para as notificações (protótipo). */
@@ -191,28 +191,22 @@ export function FaixaMenuUnico({
    * e o ícone já não aparecem, por isso no celular nada muda.
    */
   semBusca?: boolean;
-  /**
-   * SEQ-1 (seguimento da casca, 16/12): a tela tem a sua cabeça (voltar e título) — as telas da Conta e as próprias do
-   * menu (lib/menu-unico/faixa-com-logo.ts). A faixa leva o logótipo à esquerda em todas as larguras e nenhum título.
-   */
-  comLogo?: boolean;
   className?: string;
 }) {
   const n = rotuloDoSino(avisos);
   const comAbas = !!(pessoa && abas && abas.length > 0);
   const abasTrocaram = useNomesTrocaram((abas ?? []).map((a) => a.rotulo).join("|"));
-  // Sem sessão, ou numa tela com cabeça própria (SEQ-1), o logótipo fica à vista no celular e empurra o resto à direita.
-  const logoNoCelular = !pessoa || comLogo;
-  const classeLogo = cn("pl-1 font-title text-base font-semibold text-forest", logoNoCelular ? cn("mr-auto", pessoa && "lg:mr-0") : "hidden lg:inline");
+  // §45/§46 (b): o logótipo oficial fica à esquerda em todas as telas e larguras, e empurra o resto à direita (mockup aprovado).
+  const classeLogo = cn("mr-auto pl-1 font-title text-base font-semibold text-forest", pessoa && "lg:mr-0");
   return (
-    <header className={cn("sticky top-0 z-30 flex h-11 items-center gap-1 border-b border-line bg-white px-2 lg:h-14 lg:gap-2 lg:px-4 print:hidden", className)} data-testid="mu-faixa">
+    <header className={cn("sticky top-0 z-30 flex h-11 items-center gap-1 border-b border-line bg-white px-2 lg:h-14 lg:gap-2 lg:px-4 print:hidden", className)} data-testid="mu-faixa" aria-label={titulo}>
       {/* No protótipo, o logótipo e a busca são só desenho (como nas capturas); na casca, links de verdade. */}
       {irPara ? (
         <span className={classeLogo}>Viva Nomads</span>
       ) : (
         // E1484 (Daniel, 14/12): o logo oficial (símbolo e nome), e não o nome solto em texto verde. No celular, a âncora
         // tem 44 px de altura (E1046, t1699; grupo C do lab de 16/12).
-        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("pl-1", logoNoCelular ? cn("min-h-11 mr-auto", pessoa && "lg:mr-0") : "hidden lg:inline-flex")} />
+        <Logo href="/" prefetch={false} testId="mu-logo" className={cn("min-h-11 mr-auto pl-1", pessoa && "lg:mr-0")} />
       )}
       {pessoa && abas && abas.length > 0 && (
         <nav aria-label="Abas de trabalho" className="ml-2 hidden h-full min-w-0 items-stretch gap-1 lg:flex xl:ml-4 xl:gap-2" data-testid="mu-faixa-abas">
@@ -269,12 +263,6 @@ export function FaixaMenuUnico({
             >
               <CirculoDoSino contagem={n} />
             </Destino>
-          )}
-          {/* SEQ-1: numa tela com cabeça própria a faixa não repete o título (o logótipo está à esquerda). */}
-          {!comLogo && (
-            <p className="min-w-0 flex-1 truncate text-center font-title text-base font-semibold text-ink lg:hidden" data-testid="mu-titulo">
-              {titulo}
-            </p>
           )}
           <Destino tela={{ rotulo: "Perfil", href: perfil }} irPara={irPara} aria-label="Perfil" className="grid size-11 place-items-center rounded-lg lg:order-2" data-testid="mu-foto">
             <Bolinha pessoa={pessoa} tamanho="faixa" />
