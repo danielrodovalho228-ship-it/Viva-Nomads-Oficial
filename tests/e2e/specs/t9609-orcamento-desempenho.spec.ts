@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import {
+  DIVIDA_JS,
   JS_KB_POR_ROTA,
   ORCAMENTO,
   conteudoEstoura,
@@ -345,7 +346,7 @@ test.describe("T9609 — orçamento de desempenho", () => {
         await ctx.close();
       }
       anotar(`JS (KB gzip): ${JSON.stringify(medido)}`);
-      expect(estourosDeJs(medido, JS_KB_POR_ROTA), "rotas acima do orçamento de JS").toEqual([]);
+      expect(estourosDeJs(medido, JS_KB_POR_ROTA, DIVIDA_JS), "rotas acima do orçamento de JS (ou do teto da dívida, §40)").toEqual([]);
     });
 
     test("contraprova: um script do site inchado em 600 KB estoura o orçamento da /", async ({ browser }) => {

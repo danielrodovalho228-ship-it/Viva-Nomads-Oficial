@@ -91,12 +91,30 @@ export function estourosDeFotos(fotos: readonly FotoMedida[]): string[] {
   return fora;
 }
 
-export function estourosDeJs(medidoKb: Readonly<Record<string, number>>, orcamentoKb: Readonly<Record<string, number>>): string[] {
+/**
+ * Dívida do JS (decisão do coordenador de 18/12, §40): rotas que a main já passa do orçamento, com o teto medido. A
+ * catraca só aperta, como a das fotos: acima do teto reprova; abaixo do teto e ainda acima do orçamento, passa; quando
+ * já cabe no orçamento, a rota tem de sair daqui (a dívida curada não volta a abrir folga).
+ *   /dashboard: a main sozinha dá 595 KB com o portão do #4850 (o Início pré-carrega o JS de /imoveis/[id]); 605 KB
+ *   com a medição combinada. A cura é da Code 2 continuação.
+ */
+export const DIVIDA_JS: Record<string, number> = {
+  "/dashboard": 605,
+};
+
+export function estourosDeJs(
+  medidoKb: Readonly<Record<string, number>>,
+  orcamentoKb: Readonly<Record<string, number>>,
+  dividaKb: Readonly<Record<string, number>> = {},
+): string[] {
   const fora: string[] = [];
   for (const [rota, kb] of Object.entries(medidoKb)) {
     const limite = orcamentoKb[rota];
+    const teto = dividaKb[rota];
     if (limite === undefined) fora.push(`${rota}: sem orçamento (medido ${kb} KB)`);
-    else if (kb > limite) fora.push(`${rota}: ${kb} KB > ${limite} KB`);
+    else if (teto !== undefined && kb <= limite) fora.push(`${rota}: ${kb} KB já cabe no orçamento (${limite} KB): sai da dívida`);
+    else if (teto !== undefined && kb > teto) fora.push(`${rota}: ${kb} KB > ${teto} KB (teto da dívida)`);
+    else if (teto === undefined && kb > limite) fora.push(`${rota}: ${kb} KB > ${limite} KB`);
   }
   return fora;
 }
