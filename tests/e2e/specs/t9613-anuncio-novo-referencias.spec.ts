@@ -2,7 +2,7 @@ import { test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { blocosNoNavegador, gerarReferenciaCelular, gerarReferenciaComputador, OPERACOES, OPERACOES_COMPUTADOR } from "../../../docs/capturas/anuncio-novo/referencia-celular.mjs";
-import { BLOCOS, NOTAS_DE_DESENHO, type Largura } from "../../../src/lib/anuncio/blocos-do-anuncio";
+import { BLOCOS, NOTAS_DE_DESENHO, ZONAS_DA_REFERENCIA, type Largura } from "../../../src/lib/anuncio/blocos-do-anuncio";
 
 /*
   t9613: as referências da fidelidade da página nova do anúncio (t9612), tiradas do mockup pagina-anuncio-ube003-completa
@@ -30,12 +30,15 @@ const FONTES = resolve("src/app/fonts");
 
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 
-/** Os blocos e as notas da referência, lidos depois da captura (não mexe no DOM). */
+/** Os blocos e as zonas (notas, dados, regras) da referência, lidos depois da captura (não mexe no DOM). */
 function lerBlocos(page: Page, largura: Largura, raiz: string) {
   return page.evaluate(blocosNoNavegador, {
     raiz,
     blocos: BLOCOS[largura].map((b) => ({ id: b.id, ...b.mockup })),
-    notas: NOTAS_DE_DESENHO.filter((n) => n.larguras.includes(largura)).map(({ bloco, trecho }) => ({ bloco, trecho })),
+    // As notas de desenho (tipo 3) e as zonas de dados e de regra (tipos 1 e 2), cada uma com o seu tipo.
+    notas: [...NOTAS_DE_DESENHO, ...ZONAS_DA_REFERENCIA]
+      .filter((n) => n.larguras.includes(largura))
+      .map((n) => ({ bloco: n.bloco, tipo: n.tipo, trecho: n.trecho, linha: "linha" in n ? n.linha : undefined })),
   });
 }
 
@@ -63,10 +66,10 @@ test("t9613: referencia-390.png, pelo script das cercas", async ({ page }) => {
     ];
   });
   await page.screenshot({ path: `${PASTA}/referencia-390.png`, clip: recorte, fullPage: true });
-  const { blocos, zonas: zonasDasNotas } = await lerBlocos(page, 390, ".phone[data-referencia] > .scr");
+  const { blocos, zonas: zonasDaReferencia } = await lerBlocos(page, 390, ".phone[data-referencia] > .scr");
   writeFileSync(
     `${PASTA}/referencia-390.json`,
-    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html", operacoes: OPERACOES, alterados: r.alterados, larguraFixa: r.fixas, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura, blocos, zonasDasNotas }, null, 2)}\n`,
+    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html", operacoes: OPERACOES, alterados: r.alterados, larguraFixa: r.fixas, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura, blocos, zonasDaReferencia }, null, 2)}\n`,
   );
   test.info().annotations.push({ type: "referencia-390", description: `${recorte.width}×${recorte.height}; ${r.alterados.join(" | ")}; largura fixa: ${r.fixas.join(", ") || "nenhuma"}` });
 });
@@ -80,10 +83,10 @@ test("t9613: referencia-1280.png, o .page do mockup pelo mesmo script, só sem a
     return { x: s.x + scrollX, y: s.y + scrollY, width: s.width, height: Math.floor(s.height) };
   });
   await page.screenshot({ path: `${PASTA}/referencia-1280.png`, clip: recorte, fullPage: true });
-  const { blocos, zonas: zonasDasNotas } = await lerBlocos(page, 1280, ".page");
+  const { blocos, zonas: zonasDaReferencia } = await lerBlocos(page, 1280, ".page");
   writeFileSync(
     `${PASTA}/referencia-1280.json`,
-    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-desktop-17-12.html", operacoes: OPERACOES_COMPUTADOR, alterados: r.alterados, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura: [], blocos, zonasDasNotas }, null, 2)}\n`,
+    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-desktop-17-12.html", operacoes: OPERACOES_COMPUTADOR, alterados: r.alterados, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura: [], blocos, zonasDaReferencia }, null, 2)}\n`,
   );
   test.info().annotations.push({ type: "referencia-1280", description: `${recorte.width}×${recorte.height}; ${r.alterados.join(" | ")}` });
 });

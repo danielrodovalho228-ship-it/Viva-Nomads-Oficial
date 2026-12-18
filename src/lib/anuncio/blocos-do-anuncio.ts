@@ -93,6 +93,34 @@ export const NOTAS_DE_DESENHO: readonly (RazaoDeZona & { trecho: string; largura
 ];
 
 /**
+ * As zonas de dados (tipo 1) e de regra (tipo 2) da referência: o que o mockup mostra com números de ilustração ou contra
+ * uma regra decidida. Tapa-se o elemento de texto que contém o trecho, procurado só dentro do seu bloco; com linha: true,
+ * tapa-se a linha inteira (o pai: o rótulo e o valor). Grupo 1 (topo da 390): a cabeça com os custos.
+ */
+export const ZONAS_DA_REFERENCIA: readonly (RazaoDeZona & { trecho: string; linha?: boolean; larguras: readonly Largura[] })[] = [
+  { bloco: "cabeca", tipo: "regra", trecho: "4,5", razao: "a média só aparece a partir de 5 avaliações; o exemplo tem 2", larguras: [390] },
+  { bloco: "cabeca", tipo: "dados", trecho: "Aluguel", linha: true, razao: "a divisão do mês do mockup é ilustração; a da página vem do cadastro (composicaoDeCustos)", larguras: [390] },
+  { bloco: "cabeca", tipo: "dados", trecho: "Condomínio", linha: true, razao: "a divisão do mês do mockup é ilustração; a da página vem do cadastro (composicaoDeCustos)", larguras: [390] },
+  { bloco: "cabeca", tipo: "dados", trecho: "Contas (valor fixo por mês)", linha: true, razao: "a divisão do mês do mockup é ilustração; a da página vem do cadastro (composicaoDeCustos)", larguras: [390] },
+  { bloco: "cabeca", tipo: "dados", trecho: "Limpeza de preparo", linha: true, razao: "as limpezas únicas do mockup são ilustração; as da página vêm do cadastro", larguras: [390] },
+  { bloco: "cabeca", tipo: "regra", trecho: "Caução (devolvida na saída)", linha: true, razao: "a caução segue a REGRA_CAUCAO, não um valor", larguras: [390] },
+  { bloco: "cabeca", tipo: "regra", trecho: "Guardada na Viva durante a estadia", razao: "a caução segue a REGRA_CAUCAO; a página não afirma onde fica guardada", larguras: [390] },
+];
+
+/**
+ * As zonas tapadas da PÁGINA (data-fidelidade="tapar"), com o tipo e a razão: os componentes usam estas razões, e a
+ * trava confere que cada uma está no LEIA-ME. Grupo 1 (topo da 390).
+ */
+export const RAZOES_DA_PAGINA = {
+  fotos: { tipo: "dados", razao: "as fotos do exemplo; as reais vêm das peças da Code 7 (#4856)" },
+  divisaoDoMes: { tipo: "dados", razao: "a divisão do mês vem do cadastro (composicaoDeCustos), não da ilustração do mockup" },
+  limpezas: { tipo: "dados", razao: "as limpezas únicas vêm do cadastro, não da ilustração do mockup" },
+  contas: { tipo: "dados", razao: "as contas medidas à parte são dado do cadastro, que o mockup não tem" },
+  caucao: { tipo: "regra", razao: "a caução segue a REGRA_CAUCAO, não um valor" },
+  nota: { tipo: "nota", razao: "par da nota de desenho do mockup, que partilha o parágrafo" },
+} as const satisfies Record<string, { tipo: TipoDeZona; razao: string }>;
+
+/**
  * A cor do fundo de cada largura (o do ecrã do mockup a 390, o branco da página a 1280). Fora dos blocos, o fundo só
  * conta para a cobertura onde tem esta cor (coberturaComFundo): conteúdo sem bloco não passa por fundo.
  */

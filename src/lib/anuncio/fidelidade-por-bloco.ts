@@ -187,7 +187,34 @@ export interface ItemDeTexto {
   texto: string;
   tamanho: number;
   peso: number;
-  espacoAntes: number;
+  /** O espaço desde o texto anterior; null quando entre os dois havia uma zona tapada (não se compara). */
+  espacoAntes: number | null;
+  /** A caixa do texto, nas coordenadas do bloco ou da raiz (as mesmas das zonas). */
+  caixa?: Caixa;
+}
+
+/**
+ * Cerca 2 com as zonas: na medida da estrutura, os textos cujo centro cai numa zona tapada (dados, regra ou nota) saem,
+ * de cada lado, como saem os píxeis tapados. O espaço antes de um texto cujo vizinho de cima saiu atravessa a zona, que
+ * muda com os dados: fica null e não se compara.
+ */
+export function semZonas<T extends ItemDeTexto>(itens: readonly T[], zonas: readonly Caixa[]): T[] {
+  const dentro = (c?: Caixa) => {
+    if (!c) return false;
+    const [cx, cy] = [c.x + c.largura / 2, c.y + c.altura / 2];
+    return zonas.some((z) => cx > z.x && cx < z.x + z.largura && cy > z.y && cy < z.y + z.altura);
+  };
+  const saida: T[] = [];
+  let saiuAntes = false;
+  for (const [i, item] of itens.entries()) {
+    if (dentro(item.caixa)) {
+      saiuAntes = true;
+      continue;
+    }
+    saida.push(i > 0 && saiuAntes ? { ...item, espacoAntes: null } : item);
+    saiuAntes = false;
+  }
+  return saida;
 }
 
 /**
@@ -201,7 +228,7 @@ export function medirEstrutura(ref: readonly ItemDeTexto[], pag: readonly ItemDe
     const [r, p] = [ref[i], pag[i]];
     if (r.tamanho !== p.tamanho || r.peso !== p.peso)
       problemas.push(`#${i} «${r.texto}»: tamanho/peso ${p.tamanho}/${p.peso} na página, ${r.tamanho}/${r.peso} no mockup (ordem dos textos)`);
-    if (i > 0 && Math.abs(p.espacoAntes - r.espacoAntes) > FOLGA_ENTRE_BLOCOS)
+    if (i > 0 && p.espacoAntes !== null && r.espacoAntes !== null && Math.abs(p.espacoAntes - r.espacoAntes) > FOLGA_ENTRE_BLOCOS)
       problemas.push(`#${i} «${r.texto}»: espaço antes ${p.espacoAntes} px na página, ${r.espacoAntes} px no mockup`);
   }
   return { ok: problemas.length === 0, problemas };

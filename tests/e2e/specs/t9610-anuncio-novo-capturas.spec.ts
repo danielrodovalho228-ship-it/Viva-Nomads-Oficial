@@ -63,11 +63,16 @@ test.describe("T9610 — página nova do anúncio: regras, candidatura em etapas
       await expect(nova).toBeVisible();
       await expect(nova).toContainText(TEXTO_ENDERECO_EXATO);
       await expect(nova).toContainText(FRASE_VISTORIAS);
-      await expect(page.getByTestId("anuncio-novo-caucao")).toHaveText(`Caução: ${REGRA_CAUCAO}.`);
+      // A 390 (grupo 1) a caução está nos custos da cabeça e a coluna do preço não aparece; a 1280, na caixa do preço.
+      if (largura === 390) {
+        await expect(page.getByTestId("anuncio-novo-caucao-cabeca")).toContainText(REGRA_CAUCAO);
+        await expect(page.getByTestId("anuncio-novo-caucao")).toBeHidden();
+      } else await expect(page.getByTestId("anuncio-novo-caucao")).toHaveText(`Caução: ${REGRA_CAUCAO}.`);
       await expect(nova.getByRole("heading", { name: "Disponibilidade" })).toBeVisible();
       await page.screenshot({ path: `${PASTA}/pagina-${largura}.png`, fullPage: true });
 
-      await page.getByTestId("anuncio-novo-cta").click();
+      // A 390 pede-se pela barra de baixo (como no mockup); a 1280, pelo botão da caixa do preço.
+      await page.getByTestId(largura === 390 ? "barra-solicitar" : "anuncio-novo-cta").click();
       const janela = page.getByTestId("solicitacao-passo");
       await expect(janela).toBeVisible();
       await expect(janela).toContainText("Revisar solicitação");

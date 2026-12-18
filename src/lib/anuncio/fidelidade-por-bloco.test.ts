@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  semZonas,
   LIMIAR_DO_FUNDO,
   ehCorDoFundo,
   arranjoExigido,
@@ -146,4 +147,26 @@ test("cerca 1: a cor do fundo é estrita: o branco de um cartão não passa pelo
   assert.ok(ehCorDoFundo(242, 245, 247, [244, 247, 248]));
   assert.ok(!ehCorDoFundo(255, 255, 255, [244, 247, 248]));
   assert.equal(LIMIAR_DO_FUNDO, 6);
+});
+
+test("cerca 2 com as zonas: na estrutura, os textos tapados saem e o espaço através de uma zona não se compara", () => {
+  const it = (texto: string, y: number, altura = 20, espacoAntes = 0) => ({ texto, tamanho: 14, peso: 400, espacoAntes, caixa: { x: 0, y, largura: 100, altura } });
+  // título, três linhas de dados (tapadas), o total.
+  const ref = [it("título", 0), it("aluguel", 30, 20, 10), it("condomínio", 60, 20, 10), it("contas", 90, 20, 10), it("total", 120, 20, 10)];
+  const zonasRef = [{ x: 0, y: 28, largura: 100, altura: 84 }];
+  // na página há uma linha de dados só (tapada), e o total vem mais cedo.
+  const pag = [it("título", 0), it("valor mensal", 30, 20, 10), it("total", 60, 20, 10)];
+  const zonasPag = [{ x: 0, y: 28, largura: 100, altura: 24 }];
+  const r = semZonas(ref, zonasRef);
+  const p = semZonas(pag, zonasPag);
+  assert.deepEqual(r.map((x) => x.texto), ["título", "total"]);
+  assert.deepEqual(p.map((x) => x.texto), ["título", "total"]);
+  assert.equal(r[1].espacoAntes, null, "o espaço através da zona tapada não se compara");
+  assert.ok(medirEstrutura(r, p).ok);
+  // Sem zona entre eles, o espaço compara-se como antes.
+  const r2 = semZonas([it("a", 0), it("b", 30, 20, 10)], []);
+  assert.equal(r2[1].espacoAntes, 10);
+  assert.match(medirEstrutura(r2, semZonas([it("a", 0), it("b", 40, 20, 20)], [])).problemas.join("\n"), /espaço antes 20 px.*10 px/);
+  // Um texto que só toca a zona pela borda não sai: conta o centro.
+  assert.equal(semZonas([it("a", 0), it("b", 30)], [{ x: 0, y: 45, largura: 100, altura: 50 }]).length, 2);
 });

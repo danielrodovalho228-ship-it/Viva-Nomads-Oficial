@@ -46,7 +46,10 @@ test("F4-3: a t9612 mede bloco a bloco nas duas larguras, com a tolerância da c
   // Cerca 2: píxeis do bloco com a tolerância da casa, e a estrutura acima de 25% tapado.
   assert.match(s, /d\.fracao <= TOLERANCIA_FIDELIDADE/);
   assert.match(s, /modoDoBloco\(/);
-  assert.match(s, /medirEstrutura\(r\.textos, p\.textos\)/);
+  // Grupo 1: os textos nas zonas tapadas saem da estrutura, dos dois lados; a zona que é o bloco todo não tira textos.
+  assert.match(s, /medirEstrutura\(\s*semZonas\(r\.textos, notas\.filter\(\(z\) => z\.bloco === r\.id\)\),\s*semZonas\(p\.textos, tapar\.filter\(\(z\) => z\.bloco === r\.id && !z\.oBlocoTodo\)\),?\s*\)/);
+  assert.match(s, /oBlocoTodo: e\.hasAttribute\("data-bloco"\)/);
+  assert.match(s, /const notas: Zona\[\] = json\.zonasDaReferencia;/);
   // Cerca 1: a cobertura na referência e na página.
   assert.equal(s.match(/toBeGreaterThanOrEqual\(COBERTURA_MINIMA\)/g)?.length, 2);
   assert.match(s, /return ehCorDoFundo\(img\.data\[i\], img\.data\[i \+ 1\], img\.data\[i \+ 2\], fundo\)/, "o fundo usa a cor estrita");

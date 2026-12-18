@@ -127,6 +127,42 @@ lista vai para quem desenha os mockups:
 A nota «A divisão é exemplo…» partilha o parágrafo com texto da página («Todos os custos à vista…»). Esse texto fica
 tapado com ela.
 
+### Zonas de dados (tipo 1) e de regra (tipo 2) — grupo 1, topo da 390
+
+Na referência tapa-se o elemento de texto que contém o trecho, procurado só dentro do seu bloco. Com «linha», tapa-se a
+linha inteira do custo (o rótulo e o valor). Lista em `ZONAS_DA_REFERENCIA` (`src/lib/anuncio/blocos-do-anuncio.ts`):
+
+| Bloco | Tipo | Trecho | Linha | Porquê |
+|---|---|---|---|---|
+| cabeca | regra | 4,5 | não | a média só aparece a partir de 5 avaliações; o exemplo tem 2 |
+| cabeca | dados | Aluguel | sim | a divisão do mês do mockup é ilustração; a da página vem do cadastro (composicaoDeCustos) |
+| cabeca | dados | Condomínio | sim | idem |
+| cabeca | dados | Contas (valor fixo por mês) | sim | idem |
+| cabeca | dados | Limpeza de preparo | sim | as limpezas únicas do mockup são ilustração; as da página vêm do cadastro |
+| cabeca | regra | Caução (devolvida na saída) | sim | a caução segue a REGRA_CAUCAO, não um valor |
+| cabeca | regra | Guardada na Viva durante a estadia | não | a caução segue a REGRA_CAUCAO; a página não afirma onde fica guardada |
+
+### Zonas tapadas da página
+
+Na página, as zonas são os `data-fidelidade="tapar"`, com `data-fidelidade-tipo` e `data-fidelidade-razao`. As razões
+vêm todas de `RAZOES_DA_PAGINA` (a trava não deixa escrever outra no componente):
+
+| Chave | Tipo | Razão |
+|---|---|---|
+| fotos | dados | as fotos do exemplo; as reais vêm das peças da Code 7 (#4856) |
+| divisaoDoMes | dados | a divisão do mês vem do cadastro (composicaoDeCustos), não da ilustração do mockup |
+| limpezas | dados | as limpezas únicas vêm do cadastro, não da ilustração do mockup |
+| contas | dados | as contas medidas à parte são dado do cadastro, que o mockup não tem |
+| caucao | regra | a caução segue a REGRA_CAUCAO, não um valor |
+| nota | nota | par da nota de desenho do mockup, que partilha o parágrafo |
+
+A galeria tapa-se inteira (as fotos são dados), mas o contador de fotos continua a medir-se pela estrutura: uma zona que é
+o próprio bloco tapa os píxeis e não tira textos.
+
+Na medida pela estrutura (cerca 2), os textos cujo centro cai numa zona tapada saem da comparação, dos dois lados: os da
+referência pelas zonas da referência, os da página pelos `tapar` de dentro do bloco. O espaço antes do texto que vem
+depois de um texto tirado não se compara. Os ícones de letra (♡, ★: texto sem letra nem algarismo) não contam como texto.
+
 ## As imagens desta pasta
 
 Saíram da corrida 50260946213 do laboratório (commit 9b92d4ec6, ramo `claude/anuncio-novo-fatia4`), com a t9613 a

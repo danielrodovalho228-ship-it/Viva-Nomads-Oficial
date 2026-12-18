@@ -331,16 +331,24 @@ export function blocosNoNavegador({ raiz, blocos, notas = [], opcional = false }
       for (const e of [raizDoBloco, ...raizDoBloco.querySelectorAll("*")]) {
         if (!visivel(e) || e.closest(".tag")) continue;
         const texto = proprio(e);
-        if (!texto) continue;
+        // Só conta texto com letra ou algarismo: os ícones de letra (♡, ★) são desenho, não texto (grupo 1).
+        if (!/[\p{L}\p{N}]/u.test(texto)) continue;
         const b = e.getBoundingClientRect();
         const s = getComputedStyle(e);
-        itens.push({ texto, tamanho: parseFloat(s.fontSize), peso: Number(s.fontWeight), espacoAntes: fundoAnterior === null ? 0 : Math.round(b.top - fundoAnterior) });
+        itens.push({
+          texto,
+          tamanho: parseFloat(s.fontSize),
+          peso: Number(s.fontWeight),
+          espacoAntes: fundoAnterior === null ? 0 : Math.round(b.top - fundoAnterior),
+          caixa: caixaDe([e]),
+        });
         fundoAnterior = b.bottom;
       }
     return itens;
   };
   const faltam = [];
   const saida = [];
+  const doBloco = new Map();
   for (const b of blocos) {
     const achados =
       "cartao" in b
@@ -348,13 +356,21 @@ export function blocosNoNavegador({ raiz, blocos, notas = [], opcional = false }
         : [...r.querySelectorAll(b.seletor)].filter(visivel);
     if (achados.length === 0 && opcional) continue;
     if (achados.length === 0 || ("cartao" in b && achados.length !== 1)) faltam.push(`${b.id}: ${achados.length} elementos`);
-    else saida.push({ id: b.id, caixa: caixaDe(achados), textos: textos(achados) });
+    else {
+      saida.push({ id: b.id, caixa: caixaDe(achados), textos: textos(achados) });
+      doBloco.set(b.id, achados);
+    }
   }
+  // As zonas: o elemento cujo texto próprio contém o trecho, procurado dentro do seu bloco quando o bloco foi achado
+  // (senão em toda a raiz); com linha: true tapa-se o pai (o rótulo e o valor). O tipo vem da definição (nota por omissão).
   const zonas = [];
   for (const n of notas) {
-    const els = [...r.querySelectorAll("*")].filter((e) => visivel(e) && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.includes(n.trecho)));
-    if (els.length !== 1) faltam.push(`nota «${n.trecho}»: ${els.length} elementos`);
-    else zonas.push({ bloco: n.bloco, tipo: "nota", trecho: n.trecho, ...caixaDe(els) });
+    const onde = doBloco.get(n.bloco) ?? [r];
+    const els = onde
+      .flatMap((raizDoBloco) => [raizDoBloco, ...raizDoBloco.querySelectorAll("*")])
+      .filter((e) => visivel(e) && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.includes(n.trecho)));
+    if (els.length !== 1) faltam.push(`zona «${n.trecho}»: ${els.length} elementos`);
+    else zonas.push({ bloco: n.bloco, tipo: n.tipo ?? "nota", trecho: n.trecho, ...caixaDe([n.linha ? els[0].parentElement : els[0]]) });
   }
   if (faltam.length) throw new Error(`blocos ou notas por achar:\n${faltam.join("\n")}`);
   return { blocos: saida, zonas };
