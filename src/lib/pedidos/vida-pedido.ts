@@ -18,6 +18,9 @@ export const TEXTO_O_QUE_ACONTECE =
   "Um proprietário interessado abre conversa consigo ou envia uma proposta. Tudo chega a Pedidos e a Mensagens, e a Viva avisa por notificação.";
 export const TEXTO_EDITAR_AVISA =
   "Editar o orçamento ou as datas avisa só os proprietários que passam a combinar com a edição. Ninguém é avisado duas vezes do mesmo pedido.";
+/** Encerrar um pedido (E1418 F2): o texto da confirmação, igual na lista (§30) e em "O meu pedido". */
+export const TEXTO_ENCERRAR_CONFIRMA =
+  "Encerrar tira o pedido do mural. As conversas que ele abriu ficam em Mensagens.";
 export const TEXTO_LIMITE = `Pode ter até ${MAX_PEDIDOS_ATIVOS} pedidos ativos ao mesmo tempo.`;
 export const TEXTO_LIMITE_CHEIO = `Já tem ${MAX_PEDIDOS_ATIVOS} pedidos. Para publicar outro, encerre ou conclua um deles. Um pedido pausado conta nos primeiros ${DIAS_PAUSA_CONTA} dias da pausa.`;
 export const TEXTO_SEM_RESPOSTA_FAZER =

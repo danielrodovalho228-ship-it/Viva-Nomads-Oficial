@@ -258,3 +258,9 @@ export function servicosPublicosLigados(valor: string | undefined = process.env.
 export function pixMoradorAtivo(valor: string | undefined = process.env.PIX_MORADOR_ATIVO): boolean {
   return valor === "on";
 }
+
+/**
+ * §30 (18/12): a lista nova dos Pedidos do morador (mockup e1422-meus-pedidos.html de 17/12). OFF por padrão até o
+ * Daniel a ver na prévia; liga com NEXT_PUBLIC_PEDIDOS_LISTA_NOVA="on". Desligada, fica a lista de antes.
+ */
+export const PEDIDOS_LISTA_NOVA = process.env.NEXT_PUBLIC_PEDIDOS_LISTA_NOVA === "on";
