@@ -57,6 +57,14 @@ export function camposNaoLidos(json: unknown): CampoDeContexto[] {
   return CAMPOS_DE_CONTEXTO.filter((c) => lista.includes(c));
 }
 
+/**
+ * "Tem estadia ativa" (o menu do morador) a partir da contagem HEAD dos contratos ativos da conta como inquilina. A
+ * falha, ou a contagem ausente, vale "sem estadia" — como a lista vazia da leitura falhada de antes.
+ */
+export function estadiaAtivaDaContagem(r: { error: unknown; count: number | null }): boolean {
+  return !r.error && (r.count ?? 0) > 0;
+}
+
 export const CONTADORES_VAZIOS: ContadoresPainel = Object.freeze({
   contratosParaAssinar: 0,
   propostasAguardando: 0,
