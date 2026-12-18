@@ -77,6 +77,10 @@ test("S2 a regra do e-mail renderizado pelo Supabase: um só cartão, sem variá
   assert.ok(faltasSupabase(h.replace("123456", "{{ .Token }}")).includes("variável do modelo por preencher"));
   assert.ok(faltasSupabase(h.replace('class="vn-card"', 'class="vn-card" data-a').replace("</body>", '<table class="vn-card"></table></body>')).includes("um só cartão vn-card"));
   assert.ok(faltasSupabase(h.replace("<body", "<div").replace("</body>", "</div>")).includes("um só <body>"), "sem <body> reprova");
+  // Pista 3 (#4860, Z3): "um só cartão" vale para os dois lados: dois cartões reprovam e NENHUM cartão também.
+  const semCartao = h.replace(/class="vn-card"/g, 'class="outro"');
+  assert.equal((semCartao.match(/class="vn-card"/g) ?? []).length, 0);
+  assert.ok(faltasSupabase(semCartao).includes("um só cartão vn-card"), "sem cartão vn-card reprova");
   assert.ok(faltasSupabase(h.replace("</body>", '<p style="color:#1c6b3a">x</p></body>')).includes("cor da casca antiga #1c6b3a"));
   assert.ok(faltasSupabase(h.replace("email-mark.png", "x.png")).includes("logótipo em imagem"));
   assert.ok(!faltasSupabase(h).includes("uma só casca (marca vn:conteudo uma vez)"), "a marca não é exigida a quem o Go a tirou");
