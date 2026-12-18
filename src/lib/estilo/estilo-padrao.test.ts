@@ -384,7 +384,8 @@ test("imóveis parecidos usam o mesmo cartão e grade par", () => {
   // Asserção alterada (E1454 fatia 1, 12/12): o bloco leva o título "Outros imóveis em {cidade}" (outrosImoveis); o cartão
   // e a grade são os mesmos.
   assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /<ImoveisParecidos imoveis=\{similar\} titulo=\{tituloOutros\} \/>/);
-  assert.match(ler("app/(public)/imoveis/[id]/page.tsx"), /outros\.slice\(0, quantosDestaques\(outros\.length\)\)/);
+  // Asserção alterada (página nova do anúncio, fatia 3): a leitura dos dados saiu da page.tsx para lib/data/dados-do-anuncio.ts, a função partilhada pelas duas páginas; a trava lê as duas.
+  assert.match((ler("app/(public)/imoveis/[id]/page.tsx") + ler("lib/data/dados-do-anuncio.ts")), /outros\.slice\(0, quantosDestaques\(outros\.length\)\)/);
 });
 
 // ── Folha de filtros: contagem ao vivo e "Limpar tudo" ──

@@ -46,6 +46,8 @@ export interface AvaliacaoExemplo {
  */
 export const SELO_EXEMPLO = "Anúncio de exemplo";
 export const AVISO_EXEMPLO = "Anúncio de exemplo: nos anúncios reais estes dados vêm do perfil e das estadias verificadas.";
+/** A faixa do anúncio de exemplo (barra de baixo do celular e página nova do anúncio): uma fonte só. */
+export const FAIXA_ANUNCIO_EXEMPLO = "Anúncio de exemplo: aqui não dá para pedir, escrever nem agendar. Veja como funciona e escolha um imóvel real.";
 
 export const PROPRIETARIOS_EXEMPLO: readonly ProprietarioExemplo[] = [
   {

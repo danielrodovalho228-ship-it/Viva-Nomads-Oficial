@@ -38,7 +38,8 @@ test("a sinalização escolhe a rota: reescrita só com 'on'; desligada, /imovei
   assert.match(cfg, /beforeFiles: anuncioNovo,/, "antes dos arquivos: a rota de hoje existe, por isso a reescrita tem de vir antes");
   const nova = ler(`${ROTA_NOVA}/page.tsx`);
   assert.match(nova, /if \(!paginaNovaLigada\(process\.env\.ANUNCIO_NOVO_ATIVO\)\) notFound\(\);/, "desligada, a rota nova é 404");
-  assert.match(nova, /<AnuncioNovo property=\{property\} donoTeste=\{donoTeste\} haReal=\{haReal\} \/>/);
+  // Asserção alterada (fatia 3): a página nova recebe também os dados da função partilhada (lib/data/dados-do-anuncio).
+  assert.match(nova, /<AnuncioNovo property=\{property\} donoTeste=\{donoTeste\} haReal=\{haReal\} dados=\{dados\} \/>/);
   const hoje = ler(`${ROTA}/page.tsx`);
   assert.doesNotMatch(hoje, /AnuncioNovo|paginaNovaLigada/, "a página de hoje não muda");
 });
@@ -96,7 +97,18 @@ function corpoDe(fonte: string, nome: string): string {
 }
 
 /** As funções de dados que a rota nova pode chamar: todas sem sessão (cliente anónimo ou de serviço). */
-const DADOS_PERMITIDOS = ["donoEhContaTeste", "getProperty", "listProperties"];
+// Asserção alterada (fatia 3): a rota lê o anúncio e, depois, a função partilhada das duas páginas (dadosDoAnuncio),
+// que chama listProperties, donoEhContaTeste e as outras leituras de hoje; o "sem sessão" segue até elas, abaixo.
+const DADOS_PERMITIDOS = ["dadosDoAnuncio", "getProperty"];
+/** O que dadosDoAnuncio lê, arquivo a arquivo: cada função só com o cliente de serviço, nunca com a sessão. */
+const LEITURAS_DOS_DADOS: [string, string][] = [
+  ["src/lib/data/perfil-proprietario.ts", "getPerfilProprietario"],
+  ["src/lib/data/perfil-proprietario.ts", "documentoDoImovelParaSelo"],
+  ["src/lib/data/exibicao-59.ts", "exibicao59DoImovel"],
+  ["src/lib/data/estrutura-publica.ts", "estruturaPublicaDoImovel"],
+  ["src/lib/data/avaliacoes-autores.ts", "autoresDasAvaliacoes"],
+  ["src/lib/data/video-link.ts", "linkDeVideoAprovado"],
+];
 
 test("mordida da Pista 3 (P3, P4, P5, P6, P14): a rota nova guarda o cache, os metadados, o 404, os dados estruturados e lê só dados sem sessão", () => {
   const rota = ler(`${ROTA_NOVA}/page.tsx`);
@@ -120,6 +132,15 @@ test("mordida da Pista 3 (P3, P4, P5, P6, P14): a rota nova guarda o cache, os m
     assert.doesNotMatch(corpo, /\bcreateClient\(|usuarioDaLeitura|cookies\(|headers\(/, `${nome}: nada de sessão`);
   }
   assert.doesNotMatch(ler("src/lib/data/dono-conta-teste.ts"), /@\/lib\/supabase\/server"|cookies\(|getUser\(/, "donoEhContaTeste: nada de sessão");
+  const dados = ler("src/lib/data/dados-do-anuncio.ts");
+  assert.match(dados, /^import "server-only";/);
+  assert.match(dados, /import \{ listProperties \} from "@\/lib\/data\/properties";/);
+  assert.match(dados, /import \{ donoEhContaTeste \} from "@\/lib\/data\/dono-conta-teste";/);
+  for (const [arquivo, nome] of LEITURAS_DOS_DADOS) {
+    assert.match(dados, new RegExp(`\\b${nome}\\(`), `dadosDoAnuncio lê ${nome}`);
+    const corpo = corpoDe(ler(arquivo), nome);
+    assert.doesNotMatch(corpo, /\bcreateClient\(|usuarioDaLeitura|cookies\(|headers\(|getUser\(/, `${nome}: nada de sessão`);
+  }
 });
 
 test("cache: o pessoal (favorito, candidatura, endereço exato) só no navegador", () => {

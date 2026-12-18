@@ -10,18 +10,27 @@ import { usePedidoNoAnuncio } from "@/components/property/pedido-no-anuncio";
 import { AvailabilityCalendar } from "@/components/property/availability-calendar";
 import { CaixaDoTotal } from "@/components/property/caixa-do-total";
 import { useAuthStore } from "@/lib/store";
-import { modoAnuncioTeste } from "@/lib/data/anuncio-teste";
+import { FAIXA_TESTE_VISITANTE, modoAnuncioTeste } from "@/lib/data/anuncio-teste";
 import { mesesDoTotalDaPagina } from "@/lib/imovel/selecao-estadia";
 import { estadiaMinimaDias } from "@/lib/availability";
 import { fraseDisponivelAPartirDe } from "@/lib/anuncio/disponivel-a-partir";
 import { dataDisponivelPublica } from "@/lib/imovel-pagina";
 import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 import type { Property } from "@/lib/types";
+import { OwnerCard } from "@/components/property/owner-card";
+import { BarraFixaCelular } from "@/components/property/barra-fixa-celular";
+import { barraFixaImovel } from "@/lib/barra-fixa-imovel";
+import { calcularTotalMensal } from "@/lib/precos";
+import { valorETotalDoAnuncio } from "@/lib/cartao-modelo";
+import { isExemplo } from "@/lib/demo-listing";
+import type { PerfilProprietario } from "@/lib/data/perfil-proprietario";
 
 type Reserva = {
   property: Property;
   pedido: ReturnType<typeof usePedidoNoAnuncio>;
   bloqueado: boolean;
+  testeVisitante: boolean;
+  aguardandoPerfil: boolean;
   disponivelDesde: string | null;
   setDisponivelDesde: (iso: string | null) => void;
 };
@@ -45,9 +54,10 @@ export function ReservaDoAnuncio({ property, donoTeste, children }: { property: 
   const pedido = usePedidoNoAnuncio(property, { testeVisitante, aguardandoPerfil });
   const [disponivelDesde, setDisponivelDesde] = useState<string | null>(null);
   return (
-    <ContextoReserva.Provider value={{ property, pedido, bloqueado: testeVisitante || aguardandoPerfil, disponivelDesde, setDisponivelDesde }}>
+    <ContextoReserva.Provider value={{ property, pedido, bloqueado: testeVisitante || aguardandoPerfil, testeVisitante, aguardandoPerfil, disponivelDesde, setDisponivelDesde }}>
       {children}
       {pedido.solicitacao}
+      {pedido.pergunta}
     </ContextoReserva.Provider>
   );
 }
@@ -74,4 +84,30 @@ export function TotalDaReserva() {
   return (
     <CaixaDoTotal property={property} meses={mesesDoTotalDaPagina(pedido.selecao, property.minPeriodDays)} dias={pedido.diasSelecao} estadiaMinimaAviso={pedido.abaixoDoMinimo ? estadiaMinimaDias(property.minPeriodDays) : null} />
   );
+}
+
+/**
+ * Fatia 3: "Sobre o proprietário" pelo cartão de hoje (o selo do documento do imóvel, com a sua frase, vem do
+ * documentoImovel). "Fazer uma pergunta" abre a MESMA janela da página de hoje (usePedidoNoAnuncio → abrirPergunta).
+ */
+export function ProprietarioDoAnuncio({
+  proprietario,
+  documentoImovel,
+  taxaManutencao,
+}: {
+  proprietario: PerfilProprietario | null;
+  documentoImovel: Parameters<typeof OwnerCard>[0]["documentoImovel"];
+  taxaManutencao: { taxa: number; resolvidos: number } | null;
+}) {
+  const { property, pedido } = useReserva();
+  const exemplo = isExemplo(property);
+  return <OwnerCard property={property} proprietario={proprietario} documentoImovel={documentoImovel} taxaManutencao={taxaManutencao} onMensagem={exemplo ? undefined : pedido.abrirPergunta} />;
+}
+
+/** Fatia 3: a barra de baixo do celular de hoje, com o preço e o "Pedir para morar" (sem "Agendar visita", como no mockup). */
+export function BarraDoAnuncio({ haReal }: { haReal: boolean }) {
+  const { property, pedido, testeVisitante, aguardandoPerfil } = useReserva();
+  const meses = mesesDoTotalDaPagina(pedido.selecao, property.minPeriodDays);
+  const barra = barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: valorETotalDoAnuncio(property, meses, pedido.estadiaSelecao?.dias ?? null).valor.texto, exemplo: isExemplo(property), candidatouSe: pedido.candidatouSe });
+  return <BarraFixaCelular key={property.id} onSolicitar={pedido.abrirSolicitacao} haReal={haReal} barra={barra} pending={pedido.pending !== null} bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined} aguardando={aguardandoPerfil} />;
 }

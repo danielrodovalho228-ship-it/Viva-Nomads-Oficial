@@ -94,6 +94,10 @@ test("os dados vêm da MESMA função nas duas páginas, sem sessão", () => {
     assert.match(fonte, /await dadosDoAnuncio\(property\)/, `${nome}: chama a função partilhada`);
   }
   assert.doesNotMatch(hoje, /Promise\.all\(\[/, "a página de hoje já não tem a sua cópia da leitura");
+  // Os dois acertos de hoje sobre o anúncio, tal e quais: o vídeo só com o link aprovado pela equipe (E133 d) e os autores
+  // das avaliações (Prompt 61-A).
+  assert.match(dados, /if \(!linkAprovado\) property\.videoUrl = undefined;/);
+  assert.match(dados, /if \(autores\.size && property\.reviews\) property\.reviews = property\.reviews\.map\(\(r\) => \(r\.id && autores\.has\(r\.id\) \? \{ \.\.\.r, \.\.\.autores\.get\(r\.id\) \} : r\)\);/);
 });
 
 test("Avaliações: a média só a partir de 5, também no bloco (a regra ganha ao mockup '4,5 · 2')", () => {
@@ -115,8 +119,11 @@ test("Sobre o proprietário: o selo do documento do imóvel e 'Fazer uma pergunt
   // A pergunta sai da property-detail para a peça partilhada, tal e qual (como a candidatura na fatia 2).
   const hook = ler("src/components/property/pedido-no-anuncio.tsx");
   assert.match(hook, /abrirPergunta/);
-  assert.match(hook, /\{pergunta\}|pergunta:/);
+  assert.match(hook, /const abrirPergunta = \(\) => \{\n\s*setComposeText\(""\);\n\s*setComposeKind\("duvida"\);/);
+  assert.match(hook, /abrirPergunta, pergunta \};/);
+  assert.match(reserva, /\{pedido\.pergunta\}/, "a janela da pergunta montada na página nova");
   const hoje = ler(`${ROTA}/property-detail.tsx`);
+  assert.match(hoje, /\{pergunta\}/, "a página de hoje monta a mesma janela");
   assert.doesNotMatch(hoje, /setComposeKind\("duvida"\)/, "a página de hoje usa a pergunta da peça partilhada");
 });
 
@@ -125,6 +132,14 @@ test("Outros imóveis e a barra de baixo do celular, pelas peças de hoje", () =
   assert.match(nova, /<ImoveisParecidos imoveis=\{dados\.similar\} titulo=\{dados\.tituloOutros\} \/>/);
   const reserva = ler(`${PASTA_NOVA}/reserva.tsx`);
   assert.match(reserva, /<BarraFixaCelular\b[^>]*onSolicitar=\{pedido\.abrirSolicitacao\}/);
+  // Como no mockup, a barra da página nova fica com o preço e o "Pedir para morar": sem a função, nada de "Agendar visita"
+  // (um botão sem destino). A página de hoje passa a função e a barra dela não muda.
+  assert.doesNotMatch(reserva, /onAgendarVisita/);
+  const barra = ler("src/components/property/barra-fixa-celular.tsx");
+  assert.match(barra, /onAgendarVisita\?: \(\) => void;/);
+  assert.match(barra, /\{onAgendarVisita && \(\s*<button type="button" onClick=\{onAgendarVisita\} data-testid="barra-agendar-visita"/);
+  assert.match(ler(`${ROTA}/property-detail.tsx`), /<BarraFixaCelular[\s\S]*?onAgendarVisita=\{\(\) => \{/);
+  assert.match(ler(`${PASTA_NOVA}/anuncio-novo.tsx`), /<BarraDoAnuncio haReal=\{haReal\} \/>/);
 });
 
 test("a faixa do anúncio de exemplo vem de uma constante, lida pelas duas páginas", () => {

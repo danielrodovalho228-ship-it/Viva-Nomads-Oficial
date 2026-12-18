@@ -1,22 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { anuncioPausadoPublico, getProperty, listProperties } from "@/lib/data/properties";
+import { anuncioPausadoPublico, getProperty } from "@/lib/data/properties";
 import { AnuncioPausado } from "@/components/anuncio/anuncio-pausado";
 import { isExemplo } from "@/lib/demo-listing";
 import { donoEhContaTeste } from "@/lib/data/dono-conta-teste";
 import { descricaoAbaImovel, descricaoPartilhaImovel, marcadoComoExemplo, tituloComMarca } from "@/lib/anuncio/metadados-imovel";
 import { PropertyJsonLd } from "@/components/seo/property-json-ld";
 import { PropertyDetail } from "./property-detail";
-import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
+import { dadosDoAnuncio } from "@/lib/data/dados-do-anuncio";
 import { RefDaVisita } from "@/components/cartoes/ref-da-visita";
-import { documentoDoImovelParaSelo, getPerfilProprietario } from "@/lib/data/perfil-proprietario";
-import { quantosDestaques } from "@/lib/home-imagens";
-import { outrosImoveis } from "@/lib/anuncio/outros-imoveis";
-import { exibicao59DoImovel } from "@/lib/data/exibicao-59";
-import { exibicaoDoExemplo } from "@/lib/niveis/nivel-exemplo";
-import { estruturaPublicaDoImovel } from "@/lib/data/estrutura-publica";
-import { autoresDasAvaliacoes } from "@/lib/data/avaliacoes-autores";
-import { linkDeVideoAprovado } from "@/lib/data/video-link";
 
 // F9: dados frescos (revalidatePath nas ações + rede de segurança de 60 s).
 export const revalidate = 60;
@@ -71,32 +63,8 @@ export default async function PropertyDetailPage({ params }: Params) {
     notFound();
   }
 
-  const [similares, proprietario, exibicao59, autores, linkAprovado, estrutura, donoTeste, documentoImovel] = await Promise.all([
-    listProperties(),
-    // Exemplo nunca busca perfil (continua "Proprietário (exemplo)", sem números).
-    isExemplo(property) ? Promise.resolve(null) : getPerfilProprietario(property.ownerId),
-    // Prompt 59-A: padrão mínimo e taxa de manutenção — exemplo nunca mostra (nada disso existe para ele).
-    // E620: o exemplo mostra o MESMO nível do cartão (graduado pelo motor em properties.ts), sem dado de banco.
-    isExemplo(property) ? Promise.resolve(exibicaoDoExemplo(property)) : exibicao59DoImovel(property.id, property.ownerId),
-    // Prompt 61-A: cidade e "na Viva desde" de quem avaliou (só avaliações reais publicadas).
-    isExemplo(property) || !property.reviews?.length ? Promise.resolve(new Map()) : autoresDasAvaliacoes(property.id),
-    // E133 (d): link do YouTube/Vimeo só aparece como tour depois que a equipe aprovou ESTE link.
-    isExemplo(property) || !property.videoUrl ? Promise.resolve(true) : linkDeVideoAprovado(property.id, property.videoUrl),
-    // E225-A: a estrutura informada pelo proprietário (leitura pública só de anúncio ativo).
-    isExemplo(property) ? Promise.resolve(null) : estruturaPublicaDoImovel(property.id),
-    // E786: anúncio de CONTA DE TESTE (sem a marca no título) também leva a faixa de teste (regra do E131).
-    isExemplo(property) ? Promise.resolve(false) : donoEhContaTeste(property.ownerId),
-    // E1499: o documento vigente aprovado deste imóvel (tipo lido e data) para a frase do selo; exemplo nunca.
-    isExemplo(property) ? Promise.resolve(null) : documentoDoImovelParaSelo(property.id),
-  ]);
-  if (!linkAprovado) property.videoUrl = undefined;
-  if (autores.size && property.reviews) property.reviews = property.reviews.map((r) => (r.id && autores.has(r.id) ? { ...r, ...autores.get(r.id) } : r));
-  // Imóveis parecidos em grade par (Prompt 40): 4, ou 2 (a mesma conta dos destaques da home).
-  // E1294: há imóvel real publicado (o próprio anúncio conta)? Sem nenhum, o exemplo não oferece "Ver imóveis reais".
-  const haReal = haImovelReal(similares, (p) => isExemplo(p.id));
-  // E1454 fatia 1: "Outros imóveis em {cidade}" — os da mesma cidade primeiro; sem nenhum, os outros da Viva.
-  const { titulo: tituloOutros, imoveis: outros } = outrosImoveis(similares, property);
-  const similar = outros.slice(0, quantosDestaques(outros.length));
+  // Os dados da página: a mesma função da página nova do anúncio (lib/data/dados-do-anuncio), sem sessão.
+  const { similar, tituloOutros, proprietario, exibicao59, estrutura, donoTeste, documentoImovel, haReal } = await dadosDoAnuncio(property);
   return (
     <>
       <PropertyJsonLd property={property} donoTeste={donoTeste} />

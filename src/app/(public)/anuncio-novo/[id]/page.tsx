@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
-import { getProperty, listProperties } from "@/lib/data/properties";
-import { isExemplo } from "@/lib/demo-listing";
-import { donoEhContaTeste } from "@/lib/data/dono-conta-teste";
-import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
+import { getProperty } from "@/lib/data/properties";
+import { dadosDoAnuncio } from "@/lib/data/dados-do-anuncio";
 import { paginaNovaLigada } from "@/lib/anuncio/sinalizacao-anuncio-novo";
 import { AnuncioNovo } from "@/components/anuncio-novo/anuncio-novo";
 import { PropertyJsonLd } from "@/components/seo/property-json-ld";
@@ -25,12 +23,13 @@ export default async function AnuncioNovoPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const property = await getProperty(id);
   if (!property) notFound();
-  const [todos, donoTeste] = await Promise.all([listProperties(), isExemplo(property) ? Promise.resolve(false) : donoEhContaTeste(property.ownerId)]);
-  const haReal = haImovelReal(todos, (p) => isExemplo(p.id));
+  // Os dados da página: a mesma função da página de hoje (lib/data/dados-do-anuncio), sem sessão.
+  const dados = await dadosDoAnuncio(property);
+  const { donoTeste, haReal } = dados;
   return (
     <>
       <PropertyJsonLd property={property} donoTeste={donoTeste} />
-      <AnuncioNovo property={property} donoTeste={donoTeste} haReal={haReal} />
+      <AnuncioNovo property={property} donoTeste={donoTeste} haReal={haReal} dados={dados} />
     </>
   );
 }
