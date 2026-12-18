@@ -5,6 +5,7 @@
   O texto do Proprietário é o que a página já tinha (nada muda para quem está como dono).
 */
 import { DESTINOS_DO_MAPA } from "../menu-unico/menu-unico.ts";
+import { TEXTO_MENSAGENS_VAZIO } from "../mensagens-vazio.ts";
 
 // §60 (coordenador, ponto B): o menu tem três modos (variante A). O texto cobre os três; um modo sem texto não compila
 // e o teste textos-por-modo.test.ts falha.
@@ -75,11 +76,19 @@ export const SUBTITULO_SIMULADOR: TextosDoModo = comAvaliadorDoDono({
  * "Como funciona" também fica de fora: a página não tem seção para o avaliador.
  */
 export interface AcoesDoVazio {
+  /** O corpo do vazio. §62: Morador e Proprietário com o texto único do E764; o Avaliador com o próprio. */
+  corpo: string;
   botao: { rotulo: string; href: string } | null;
   comoFunciona: string | null;
 }
+/**
+ * §62 (coordenador): o texto de sempre fala de pedir um imóvel, o que não é a vida de um avaliador. A conversa do pedido
+ * abre quando o pedido é enviado (criarPedido e enviarAoParceiro gravam as boas-vindas na hora), não no aceite: por isso o
+ * fim da frase é o do envio, como o coordenador mandou nesse caso.
+ */
+export const TEXTO_MENSAGENS_VAZIO_AVALIADOR = "Suas conversas aparecem aqui quando um proprietário lhe envia um pedido de avaliação.";
 export const ACOES_MENSAGENS_VAZIO: Readonly<Record<ModoDoTexto, AcoesDoVazio>> = {
-  tenant: { botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: "/como-funciona#para-inquilinos" },
-  owner: { botao: { rotulo: "Ver pedidos de moradia", href: DESTINOS_DO_MAPA.pedidosMoradia }, comoFunciona: "/como-funciona#para-proprietarios" },
-  avaliador: { botao: null, comoFunciona: null },
+  tenant: { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: "/como-funciona#para-inquilinos" },
+  owner: { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Ver pedidos de moradia", href: DESTINOS_DO_MAPA.pedidosMoradia }, comoFunciona: "/como-funciona#para-proprietarios" },
+  avaliador: { corpo: TEXTO_MENSAGENS_VAZIO_AVALIADOR, botao: null, comoFunciona: null },
 };

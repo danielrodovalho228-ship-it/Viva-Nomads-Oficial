@@ -43,7 +43,7 @@ import { leSozinho, parteDoLote, valorDoCartao, type Inicial, type Parte } from 
 import { AvaliacaoNaConversaCartao } from "@/components/vistoria/avaliacao-na-conversa";
 import { RespostasRapidasConversa } from "@/components/mensagens/respostas-rapidas-conversa";
 import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
-import { TEXTO_MENSAGENS_VAZIO, TITULO_MENSAGENS_VAZIO } from "@/lib/mensagens-vazio";
+import { TITULO_MENSAGENS_VAZIO } from "@/lib/mensagens-vazio";
 import { TEXTO_CONVERSA_NAO_ENCONTRADA, TEXTO_CONVERSA_NOVA, conversaInicial } from "@/lib/mensagens/conversa-pedida";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { horaDaBolha } from "@/lib/mensagens/hora-da-bolha";
@@ -395,7 +395,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
           <IlustracaoViva nome="conversa" className="h-24 w-32" />
           <h2 className="mt-4 font-title text-lg font-semibold text-ink">{TITULO_MENSAGENS_VAZIO}</h2>
           <p className="mt-2 max-w-md text-sm text-muted" data-testid="mensagens-vazio-texto">
-            {TEXTO_MENSAGENS_VAZIO}
+            {acoesVazio.corpo}
           </p>
           {/* §60 B: no Avaliador não há botão nem "Como funciona" (sem destino no mapa): nada de botão sem destino. */}
           {(acoesVazio.botao || acoesVazio.comoFunciona) && (

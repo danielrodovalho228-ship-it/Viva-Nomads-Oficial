@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TEXTOS_FERRAMENTAS, SUBTITULO_SIMULADOR, ACOES_MENSAGENS_VAZIO, MODOS_DO_TEXTO, modoDoTexto, textoDoModo } from "./textos-por-modo.ts";
 import { DESTINOS_DO_MAPA } from "../menu-unico/menu-unico.ts";
+import { TEXTO_MENSAGENS_VAZIO } from "../mensagens-vazio.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 // O que só faz sentido para quem anuncia, dito como se fosse da pessoa.
@@ -92,7 +93,7 @@ test("Simulador: o subtítulo do morador diz para quem é a conta; o do dono fic
 });
 
 test("Mensagens sem conversa: o morador busca imóvel; o dono vê os pedidos de moradia e o como funciona do dono", () => {
-  assert.deepEqual(ACOES_MENSAGENS_VAZIO.tenant, { botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: "/como-funciona#para-inquilinos" });
+  assert.deepEqual(ACOES_MENSAGENS_VAZIO.tenant, { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: "/como-funciona#para-inquilinos" });
   assert.equal(ACOES_MENSAGENS_VAZIO.owner.comoFunciona, "/como-funciona#para-proprietarios");
   assert.notEqual(ACOES_MENSAGENS_VAZIO.owner.botao?.href, "/buscar");
   assert.match(ACOES_MENSAGENS_VAZIO.owner.botao?.rotulo ?? "", /pedidos de moradia/i);
@@ -121,4 +122,26 @@ test("as páginas usam os textos por modo (nenhum texto de um modo só escrito �
   assert.match(msg, /\{acoesVazio\.comoFunciona && \(/);
   assert.doesNotMatch(msg, /<ButtonLink href="\/buscar" variant="secondary" size="sm">/);
   assert.doesNotMatch(msg, /href="\/como-funciona#para-inquilinos"/);
+});
+
+test("§62: o corpo das Mensagens vazias nos três modos — Morador e Proprietário com o texto de sempre, Avaliador com o próprio", () => {
+  // O Morador e o Proprietário ficam como estão (o texto único do E764, com a regra do contato).
+  assert.equal(ACOES_MENSAGENS_VAZIO.tenant.corpo, TEXTO_MENSAGENS_VAZIO);
+  assert.equal(ACOES_MENSAGENS_VAZIO.owner.corpo, TEXTO_MENSAGENS_VAZIO);
+  // O Avaliador: a conversa do pedido abre quando o pedido é criado (criarPedido / enviarAoParceiro gravam as boas-vindas
+  // e a descrição na hora), não no aceite. Por isso o fim da frase é o do envio, como o coordenador mandou nesse caso.
+  assert.equal(ACOES_MENSAGENS_VAZIO.avaliador.corpo, "Suas conversas aparecem aqui quando um proprietário lhe envia um pedido de avaliação.");
+  assert.doesNotMatch(ACOES_MENSAGENS_VAZIO.avaliador.corpo, /pede um imóvel|pede o seu|aceita o pedido/);
+  for (const m of MODOS_DO_TEXTO) assert.ok(ACOES_MENSAGENS_VAZIO[m].corpo.trim().length > 0, `corpo vazio no modo ${m}`);
+  // A tela lê o corpo do modo (nunca o texto único fixo para todos).
+  const msg = ler("src/app/(dashboard)/dashboard/mensagens/messages-client.tsx");
+  assert.match(msg, /data-testid="mensagens-vazio-texto">\s*\{acoesVazio\.corpo\}\s*<\/p>/);
+});
+
+test("§62, condição de uma linha: a conversa do pedido abre no envio do pedido (a fonte confirma o fim da frase)", () => {
+  const acoes = ler("src/lib/parceiros/pedido-actions.ts");
+  const criar = acoes.slice(acoes.indexOf('await evento(admin, criado.id, userId, "solicitado"'), acoes.indexOf('avisar(admin, parceiro.user_id, "parceiro_pedido_novo", criado.id)'));
+  assert.match(criar, /await mensagem\(admin, p, userId, MENSAGENS_AUTOMATICAS\.boas_vindas\);/);
+  const auto = ler("src/lib/automacao/servidor.ts");
+  assert.match(auto, /export async function enviarAoParceiro[\s\S]{0,200}await mensagem\(admin, p, p\.cliente_id, MENSAGENS_AUTOMATICAS\.boas_vindas\);/);
 });

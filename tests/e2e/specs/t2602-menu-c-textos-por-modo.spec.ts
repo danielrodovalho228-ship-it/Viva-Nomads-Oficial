@@ -10,6 +10,8 @@ import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImov
   §60 (coordenador, 18/12): os textos do morador fechados por ele, e o ponto B — no modo Avaliador, Ferramentas e Simulador
   com o texto do Proprietário; as Mensagens vazias sem botão nem "Como funciona" (a lista do avaliador não está no mapa).
   Asserção alterada (§60, 18/12): o subtítulo do morador nas Ferramentas passou ao texto do coordenador.
+  §62 (coordenador, 18/12): o corpo das Mensagens vazias nos três modos — Morador e Proprietário com o texto de sempre,
+  o Avaliador com o próprio (a conversa do pedido abre no envio, por isso "lhe envia um pedido de avaliação").
   Capturas a 390 e 1280 em tests/laboratorio/saida.
 */
 const senha = novaSenha();
@@ -22,6 +24,8 @@ const SAIDA = "tests/laboratorio/saida";
 const SUB_FERR_DONO = "Tudo o que ajuda você a analisar, fechar e proteger a locação — em um só lugar.";
 const SUB_FERR_MORADOR = "As ferramentas da Viva em um só lugar: as que acompanham sua estadia e as de quem pensa em anunciar um imóvel.";
 const SUB_SIM_MORADOR = /^Para quem pensa em anunciar um imóvel:/;
+const CORPO_VAZIO_SEMPRE = /^A conversa começa quando você pede um imóvel ou quando alguém pede o seu\./;
+const CORPO_VAZIO_AVALIADOR = "Suas conversas aparecem aqui quando um proprietário lhe envia um pedido de avaliação.";
 const SUB_SIM_DONO = "Rentabilidade, comparação com o contrato tradicional e retorno da mobília numa conta só, com os seus números.";
 
 const modo = (preferred_mode: "tenant" | "owner", papel_ativo: "morador" | "proprietario") =>
@@ -94,6 +98,7 @@ test.describe("T2602 — frente (c), PR 2: os textos das páginas partilhadas ac
       await expect(subtitulo(page)).toHaveText(SUB_SIM_MORADOR, { timeout: 30_000 });
       await page.goto("/dashboard/mensagens", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("mensagens-vazio")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("mensagens-vazio-texto")).toHaveText(CORPO_VAZIO_SEMPRE);
       await expect(page.getByTestId("mensagens-vazio-botao")).toHaveText("Buscar imóveis");
       await expect(page.getByTestId("mensagens-vazio-botao")).toHaveAttribute("href", "/buscar");
       await capturar(page, `mensagens-morador-${w}`);
@@ -114,6 +119,7 @@ test.describe("T2602 — frente (c), PR 2: os textos das páginas partilhadas ac
       await expect(subtitulo(page)).toHaveText(SUB_SIM_DONO, { timeout: 30_000 });
       await page.goto("/dashboard/mensagens", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("mensagens-vazio")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("mensagens-vazio-texto")).toHaveText(CORPO_VAZIO_SEMPRE);
       await expect(page.getByTestId("mensagens-vazio-botao")).toHaveText("Ver pedidos de moradia");
       await expect(page.getByTestId("mensagens-vazio-botao")).not.toHaveAttribute("href", "/buscar");
       await expect(page.locator('a[href="/como-funciona#para-proprietarios"]')).toBeVisible();
@@ -131,6 +137,7 @@ test.describe("T2602 — frente (c), PR 2: os textos das páginas partilhadas ac
       await expect(subtitulo(page)).toHaveText(SUB_SIM_DONO, { timeout: 30_000 });
       await page.goto("/dashboard/mensagens", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("mensagens-vazio")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("mensagens-vazio-texto")).toHaveText(CORPO_VAZIO_AVALIADOR);
       await expect(page.getByTestId("mensagens-vazio-botao")).toHaveCount(0);
       await expect(page.getByTestId("mensagens-vazio").getByRole("link", { name: "Como funciona a conversa" })).toHaveCount(0);
       await capturar(page, `mensagens-avaliador-${w}`);

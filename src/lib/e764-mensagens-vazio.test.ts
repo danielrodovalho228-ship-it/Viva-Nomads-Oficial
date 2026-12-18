@@ -19,6 +19,10 @@ test("E764: nenhuma frase promete contato liberado depois do aceite", () => {
 
 test("E764: a tela de Mensagens usa o texto único (e não o antigo)", () => {
   const t = readFileSync("src/app/(dashboard)/dashboard/mensagens/messages-client.tsx", "utf8");
-  assert.match(t, /\{TEXTO_MENSAGENS_VAZIO\}/);
+  // Asserção alterada (§62, 18/12): a tela lê o corpo do modo (acoesVazio.corpo); Morador e Proprietário seguem com o texto único.
+  assert.match(t, /\{acoesVazio\.corpo\}/);
+  const fonte = readFileSync("src/lib/painel/textos-por-modo.ts", "utf8");
+  assert.match(fonte, /tenant: \{ corpo: TEXTO_MENSAGENS_VAZIO,/);
+  assert.match(fonte, /owner: \{ corpo: TEXTO_MENSAGENS_VAZIO,/);
   assert.doesNotMatch(t, /só aparecem depois do aceite/);
 });
