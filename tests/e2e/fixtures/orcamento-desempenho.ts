@@ -207,8 +207,10 @@ export function dividaNaoVista(superficie: string, divida: Readonly<Record<strin
  * Ficavam 2, que a régua do `sizes` do código não explicava (dariam 256 e 640). O endereço anotado pelo laboratório
  * (lab-critico do #4863, job 154838072286) mostrou que os dois são a mesma sala.png a 828, o tamanho que a galeria do
  * anúncio pede a toda a largura: reuso da cache, não pedido (ver maiorMostradaPorEndereco). Sai o do /imoveis/[id],
- * onde a galeria está na página; o do /proprietario/[id] fica até o laboratório anotar quem lá mostra o mesmo endereço.
+ * onde a galeria está na página (lab-critico do #4863, job 154853865248: 0 acima de 2×). O do /proprietario/[id] era o
+ * mesmo reuso, vindo da NAVEGAÇÃO da medida: o endereço resolvia-se a partir do anúncio, na mesma página, e a galeria
+ * deixava o 828 na cache (provado isolado: na mesma página o mosaico fica com o 828; num contexto novo pede o 256). A t9609
+ * passa a resolver o endereço noutro contexto, e o caso sai. A dívida das fotos fica vazia: a catraca acusa qualquer
+ * caso novo.
  */
-export const DIVIDA_FOTOS: Record<string, number> = {
-  "/proprietario/[id] · foto enviada · 215 px": 828,
-};
+export const DIVIDA_FOTOS: Record<string, number> = {};

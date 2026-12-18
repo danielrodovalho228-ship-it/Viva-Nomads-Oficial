@@ -60,3 +60,11 @@ test("a catraca: os casos curados aqui saem da lista de dívida (a régua do lab
     assert.doesNotMatch(k, /^\/parceiros\/\[slug\] · foto enviada · 96 px$/, k);
   }
 });
+
+test("os dois da foto enviada a 828 eram reuso da cache: a dívida das fotos fica vazia e a medida não herda a cache", async () => {
+  const { DIVIDA_FOTOS } = await import("../../../tests/e2e/fixtures/orcamento-desempenho.ts");
+  assert.deepEqual(DIVIDA_FOTOS, {});
+  const spec = ler("tests/e2e/specs/t9609-orcamento-desempenho.spec.ts");
+  // O endereço resolve-se num contexto que fecha antes da medida; a medida abre o seu.
+  assert.match(spec, /const ctxDoEndereco = await browser\.newContext\(opcoes\);\n\s*const destino = await resolver\(await ctxDoEndereco\.newPage\(\), sup\)\.finally\(\(\) => ctxDoEndereco\.close\(\)\);\n\s*const ctx = await browser\.newContext\(opcoes\);/);
+});

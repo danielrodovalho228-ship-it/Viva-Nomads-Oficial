@@ -373,16 +373,20 @@ test.describe("T9609 — orçamento de desempenho", () => {
   test.describe("4. fotos no celular: no máximo cerca de 2× a largura mostrada (catraca da dívida, §32)", () => {
     for (const sup of SUPERFICIES_FOTOS) {
       test(`${sup.nome}: fotos até ${ORCAMENTO.fatorFoto}× a largura mostrada, ou na dívida sem piorar (390 px, ${sup.conta})`, async ({ browser }) => {
-        const ctx = await browser.newContext({
+        const opcoes = {
           ...CELULAR,
           isMobile: true,
           hasTouch: true,
           storageState: sup.conta === "morador" ? authFile("inquilino") : sup.conta === "dono" ? authFile("proprietario") : VISITANTE,
           baseURL: BASE,
-        });
+        };
+        // Resto da parte 3 (18/12): o endereço resolve-se NOUTRO contexto. Resolvido na mesma página, o /proprietario/[id]
+        // vinha do anúncio, cuja galeria deixa a mesma foto a 828 na cache, e o Chrome reusava-a no mosaico de 215 px.
+        const ctxDoEndereco = await browser.newContext(opcoes);
+        const destino = await resolver(await ctxDoEndereco.newPage(), sup).finally(() => ctxDoEndereco.close());
+        const ctx = await browser.newContext(opcoes);
         try {
           const page = await ctx.newPage();
-          const destino = await resolver(page, sup);
           test.skip(destino === null, `${sup.nome}: sem exemplo no laboratório`);
           const resposta = await page.goto(destino as string, { waitUntil: "load" });
           expect(resposta?.status(), `${sup.nome}: a resposta`).toBe(sup.status ?? 200);
