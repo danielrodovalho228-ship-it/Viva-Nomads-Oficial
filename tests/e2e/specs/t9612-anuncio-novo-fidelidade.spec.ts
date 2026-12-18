@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { TOLERANCIA_FIDELIDADE, diferencaDePixels, type ZonaTapada } from "../../../src/lib/cadastro-v2/fidelidade";
 
@@ -8,7 +9,10 @@ import { TOLERANCIA_FIDELIDADE, diferencaDePixels, type ZonaTapada } from "../..
   /laboratorio/prototipos/anuncio/<largura> mostra o componente REAL (AnuncioNovo), com os dados do exemplo UBE-003, na
   moldura do mockup. O quadro é comparado com as capturas de referência em docs/capturas/anuncio-novo (ver o LEIA-ME),
   das quais saíram as etiquetas e os contornos "melhoria".
-  Zonas tapadas (são dados e não forma): as fotos da galeria, que vêm das peças da Code 7.
+  Zonas tapadas: as da moldura do telefone (a barra de estado e os cantos redondos, resposta do coordenador à dúvida 4),
+  lidas de referencia-<largura>.json; e as de dados e regras decididas, marcadas na página com data-fidelidade="tapar".
+  Com GUARDAR_QUADRO_ANUNCIO_NOVO=1 (só no passo das linhas de base), guarda o quadro real em quadro-<largura>.png, para
+  a comparação lado a lado.
   Não pede login.
 */
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -41,7 +45,11 @@ test.describe("t9612: página nova do anúncio × o mockup de 17/12, a 390 e 128
       const real = await rgba(await quadro.screenshot({ animations: "disabled" }));
       const base = await rgba(`${PASTA}/referencia-${largura}.png`);
       expect(`${real.largura}×${real.altura}`, "o tamanho do quadro é o da captura do mockup").toBe(`${base.largura}×${base.altura}`);
-      const d = diferencaDePixels(real.data, base.data, real.largura, real.altura, await zonasTapadas(page));
+      if (process.env.GUARDAR_QUADRO_ANUNCIO_NOVO === "1") writeFileSync(`${PASTA}/quadro-${largura}.png`, await quadro.screenshot({ animations: "disabled" }));
+      const moldura: ZonaTapada[] = JSON.parse(readFileSync(`${PASTA}/referencia-${largura}.json`, "utf8")).zonasDaMoldura.map(
+        ({ x, y, largura: l, altura }: ZonaTapada & { nome: string }) => ({ x, y, largura: l, altura }),
+      );
+      const d = diferencaDePixels(real.data, base.data, real.largura, real.altura, [...moldura, ...(await zonasTapadas(page))]);
       test.info().annotations.push({ type: "fidelidade", description: `${largura}: ${(d.fracao * 100).toFixed(3)}% (${d.diferentes} de ${d.comparados})` });
       expect(d.fracao, `${largura}: ${(d.fracao * 100).toFixed(3)}% diferente`).toBeLessThanOrEqual(TOLERANCIA_FIDELIDADE);
     });

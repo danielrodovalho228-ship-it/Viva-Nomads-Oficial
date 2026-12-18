@@ -110,3 +110,54 @@ test("cerca 2: o estilo em linha de um elemento mexido faz falhar", () => {
   d.conteudo[0] = e("Sobre o imóvel", { estilo: "margin-top:4px" });
   assert.match(verificarSoMoldura(antes(), d).problemas.join("\n"), /estilo/);
 });
+
+/*
+  Resposta do coordenador às dúvidas (18/12):
+  - a letra: a troca para a Inter é condição da captura, como na tela 6; troca-se SÓ a família; o tamanho, a altura da
+    linha, o peso e o espaçamento das letras ficam, e o script falha se outra propriedade do texto mudar;
+  - a 1280 passa pelo mesmo script, só com duas coisas: tirar as anotações «melhoria» e a letra; não alarga nem junta.
+*/
+import { CSS_DA_LETRA, OPERACOES_COMPUTADOR, CSS_PERMITIDO_COMPUTADOR, linhaDaLetraValida } from "../../docs/capturas/anuncio-novo/referencia-celular.mjs";
+
+const letra = CSS_DA_LETRA("/repo/src/app/fonts");
+
+test("letra: o CSS da captura só declara a família (Inter da casa), peso a peso, e nada mais", () => {
+  assert.equal(letra.length, 6);
+  for (const l of letra) assert.ok(linhaDaLetraValida(l), l);
+  assert.equal(letra.at(-1), "body,body *{font-family:InterRef !important}");
+  for (const w of [400, 500, 600, 700, 800]) assert.ok(letra.some((l) => l.includes(`font-weight:${w};`) && l.includes(`inter-latin-${w}-normal.woff2`)));
+});
+
+test("letra: uma linha que mexa noutra propriedade do texto não é válida", () => {
+  for (const l of [
+    "body,body *{font-family:InterRef !important;font-size:15px}",
+    "body,body *{font-family:InterRef !important;letter-spacing:1px}",
+    "body,body *{font-family:InterRef !important;line-height:1.2}",
+    "body *{font-weight:700}",
+    '@font-face{font-family:InterRef;font-weight:400;size-adjust:110%;src:url("file:///repo/src/app/fonts/inter-latin-400-normal.woff2") format("woff2")}',
+  ])
+    assert.equal(linhaDaLetraValida(l), false, l);
+});
+
+test("letra: com a letra acrescentada, o verificador passa; a família não conta, o resto sim", () => {
+  const a = antes();
+  const d = depois();
+  d.estilosAcrescentados = [...CSS_PERMITIDO, ...letra];
+  assert.equal(verificarSoMoldura(a, d).ok, true);
+  const d2 = depois();
+  d2.estilosAcrescentados = [...CSS_PERMITIDO, ...letra.slice(0, -1), "body,body *{font-family:InterRef !important;font-size:15px}"];
+  assert.match(verificarSoMoldura(a, d2).problemas.join("\n"), /CSS/);
+  const d3 = depois();
+  d3.estilosAcrescentados = [...CSS_PERMITIDO, ...letra];
+  d3.conteudo[0] = e("Sobre o imóvel", { medidas: { ...d3.conteudo[0].medidas, "font-size": "15px" } });
+  assert.match(verificarSoMoldura(a, d3).problemas.join("\n"), /font-size/);
+});
+
+test("1280: só tirar as anotações (e a letra como condição); não alarga nem junta", () => {
+  assert.deepEqual(OPERACOES_COMPUTADOR, ["tirar as etiquetas e os contornos «melhoria»"]);
+  assert.deepEqual(CSS_PERMITIDO_COMPUTADOR, [".tag{display:none !important}", ".mark{outline:none !important}"]);
+  const d = { ...depois(), estilosAcrescentados: [...CSS_PERMITIDO_COMPUTADOR, ...letra] };
+  assert.equal(verificarSoMoldura(antes(), d, CSS_PERMITIDO_COMPUTADOR).ok, true);
+  const d2 = { ...depois(), estilosAcrescentados: [CSS_PERMITIDO[0], ...CSS_PERMITIDO_COMPUTADOR] };
+  assert.match(verificarSoMoldura(antes(), d2, CSS_PERMITIDO_COMPUTADOR).problemas.join("\n"), /CSS/, "alargar a 1280 não é permitido");
+});

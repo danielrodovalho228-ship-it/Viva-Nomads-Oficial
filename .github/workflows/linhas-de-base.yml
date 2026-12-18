@@ -285,7 +285,7 @@ jobs:
       - name: Refazer as capturas da página nova do anúncio (t9613 e t9610, só a pedido)
         # O mockup de 17/12 fixado no ramo mockups (61b432542). A t9613 tira as referências da fidelidade (a de 390 pelo
         # script das cercas do coordenador, docs/capturas/anuncio-novo/referencia-celular.mjs; a de 1280 sem lhe tocar).
-        # A t9610 corre contra o build com a página nova ligada.
+        # A t9610 corre contra o build com a página nova ligada, e a t9612 mede a fidelidade (guarda o quadro real).
         if: ${{ inputs.so_capturas_anuncio_novo }}
         continue-on-error: true
         run: |
@@ -299,16 +299,18 @@ jobs:
             shift
             docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
               -v "$PWD:$PWD" -w "$PWD" \
-              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|ANUNCIO_NOVO_ATIVO$|MOCKUP_ANUNCIO_NOVO$|GERAR_REFERENCIAS_ANUNCIO_NOVO$|CI$)' | sed 's/^/-e /') \
+              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|ANUNCIO_NOVO_ATIVO$|MOCKUP_ANUNCIO_NOVO$|GERAR_REFERENCIAS_ANUNCIO_NOVO$|GUARDAR_QUADRO_ANUNCIO_NOVO$|CI$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
           npx playwright test t9613-anuncio-novo-referencias --project=chromium --trace off --retries=0 --reporter=list > tests/laboratorio/saida/linhas-de-base.txt 2>&1 || true
           npx playwright test t9610-anuncio-novo-capturas --project=chromium --trace off --retries=0 --reporter=list >> tests/laboratorio/saida/linhas-de-base.txt 2>&1
+          npx playwright test t9612-anuncio-novo-fidelidade --project=chromium --trace off --retries=0 --reporter=list >> tests/laboratorio/saida/linhas-de-base.txt 2>&1 || true
         env:
           TESTES_BASE_URL: http://localhost:3123
           ANUNCIO_NOVO_ATIVO: "on"
           MOCKUP_ANUNCIO_NOVO: tests/laboratorio/saida/mockup-anuncio
           GERAR_REFERENCIAS_ANUNCIO_NOVO: "1"
+          GUARDAR_QUADRO_ANUNCIO_NOVO: "1"
 
       - name: Listar o que mudou em relação ao que está no repositório
         if: ${{ !cancelled() }}

@@ -5,10 +5,15 @@
 //      do conteúdo mudar (verificarSoMoldura);
 //   3. o alargamento de 356 para 390 reflui o texto; as medidas fixas não mudam, e o que tiver largura fixa fica como
 //      está e é registado (ficaramFixas);
-//   4. a referência de 1280 não passa por aqui.
+//   4. (corrigida pelo coordenador às dúvidas, 18/12) a referência de 1280 passa pelo mesmo script, só com duas coisas:
+//      tirar as anotações «melhoria» e a letra como condição da captura; não alarga nem junta (gerarReferenciaComputador).
+// A letra (resposta à dúvida 2): a troca para a Inter da casa é condição da captura, como na tela 6. Troca-se SÓ a
+// família (CSS_DA_LETRA); o tamanho, a altura da linha, o peso e o espaçamento das letras ficam, e o script falha se
+// outra propriedade do texto mudar (linhaDaLetraValida e a comparação das medidas, que não inclui a família).
 // Os ecrãs juntados são os dois da página ("A página, parte 1" e "parte 2"). Os outros telefones do mockup são estados
 // e variantes (o que abre, os cenários do perto, o pedido, o mapa, a pergunta, a isca deslogada, o logado) e não entram.
-// Uso: a t9613 (tests/e2e/specs/t9613-anuncio-novo-referencias.spec.ts) chama gerarReferenciaCelular(page, ficheiro).
+// Uso: a t9613 (tests/e2e/specs/t9613-anuncio-novo-referencias.spec.ts) chama gerarReferenciaCelular e
+// gerarReferenciaComputador.
 
 export const LARGURA_DO_ECRA = 390;
 const MOLDURA_DO_TELEFONE = 11; // o padding do .phone do mockup, de cada lado
@@ -29,23 +34,49 @@ export const CSS_PERMITIDO = [
   ".mark{outline:none !important}",
 ];
 
+export const OPERACOES_COMPUTADOR = ["tirar as etiquetas e os contornos «melhoria»"];
+export const CSS_PERMITIDO_COMPUTADOR = [".tag{display:none !important}", ".mark{outline:none !important}"];
+
+const PESOS = [400, 500, 600, 700, 800];
+const LINHA_DA_FAMILIA = "body,body *{font-family:InterRef !important}";
+
+/** A letra como condição da captura: a Inter da casa (src/app/fonts), peso a peso, e só a família no texto. */
+export function CSS_DA_LETRA(pastaFontes) {
+  return [
+    ...PESOS.map((w) => `@font-face{font-family:InterRef;font-weight:${w};src:url("file://${pastaFontes}/inter-latin-${w}-normal.woff2") format("woff2")}`),
+    LINHA_DA_FAMILIA,
+  ];
+}
+
+/** Uma linha do CSS da letra só é válida se declarar a família e nada mais (cerca da dúvida 2). */
+export function linhaDaLetraValida(linha) {
+  if (linha === LINHA_DA_FAMILIA) return true;
+  return /^@font-face\{font-family:InterRef;font-weight:(400|500|600|700|800);src:url\("file:\/\/[^"]+\/inter-latin-\1-normal\.woff2"\) format\("woff2"\)\}$/.test(linha);
+}
+
 /**
  * A impressão do conteúdo dos ecrãs, pela ordem: cada elemento com o texto próprio, o estilo em linha, a imagem (o SVG
  * inteiro ou o src) e as medidas internas calculadas. A moldura (.island, .status, .hd, .bb) e as etiquetas (.tag) ficam
  * de fora do conteúdo; a moldura é conferida à parte. Corre no navegador.
- * @param {{ legendas: string[] | null }} arg legendas: os ecrãs pela legenda; null = o ecrã da referência (data-referencia).
+ * @param {{ legendas?: string[] | null, seletor?: string }} arg legendas: os ecrãs pela legenda; seletor: uma raiz
+ *   (o .page do computador); nenhum dos dois = o ecrã da referência (data-referencia).
  */
-export function impressaoNoNavegador({ legendas }) {
-  const MOLDURA = [".island", ".status", ".hd", ".bb"];
+export function impressaoNoNavegador({ legendas = null, seletor = null }) {
+  // A moldura do telefone só existe no celular; a 1280 (seletor) o cabeçalho é conteúdo da página e é comparado.
+  const MOLDURA = seletor ? [] : [".island", ".status", ".hd", ".bb"];
   const MEDIDAS = [
-    "font-size", "font-weight", "line-height", "letter-spacing", "font-style",
+    // Tudo o que é do texto, menos a família (a condição da captura): se mudar, falha.
+    "font-size", "font-weight", "line-height", "letter-spacing", "font-style", "font-stretch", "font-variant",
+    "word-spacing", "text-transform", "text-decoration-line", "white-space",
     "padding-top", "padding-right", "padding-bottom", "padding-left",
     "margin-top", "margin-right", "margin-bottom", "margin-left",
     "border-top-left-radius", "border-top-right-radius", "border-bottom-left-radius", "border-bottom-right-radius",
     "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
     "row-gap", "column-gap", "color", "background-color", "text-align", "display", "flex-direction", "position",
   ];
-  const ecrans = legendas
+  const ecrans = seletor
+    ? [document.querySelector(seletor)]
+    : legendas
     ? legendas.map((l) => {
         const col = [...document.querySelectorAll(".col")].find((c) => c.querySelector(":scope > .cap")?.textContent?.startsWith(l));
         if (!col) throw new Error(`não achei o ecrã «${l}» no mockup`);
@@ -92,7 +123,8 @@ export function impressaoNoNavegador({ legendas }) {
   return {
     conteudo,
     fixas,
-    moldura: { status: moldura(".status"), hd: moldura(".hd"), bb: moldura(".bb") },
+    larguraDaRaiz: ecrans[0].getBoundingClientRect().width,
+    moldura: seletor ? null : { status: moldura(".status"), hd: moldura(".hd"), bb: moldura(".bb") },
     folhas: [...document.querySelectorAll("style:not([data-referencia])")].map((s) => s.textContent),
     estilosAcrescentados: [...document.querySelectorAll("style[data-referencia]")].flatMap((s) => s.textContent.split("\n").filter(Boolean)),
   };
@@ -135,7 +167,7 @@ export function transformarNoNavegador({ legendas, css }) {
  * Cerca 2: compara a impressão de antes (os ecrãs da página, pela ordem) com a de depois (o ecrã juntado).
  * Pura. Devolve { ok, problemas }.
  */
-export function verificarSoMoldura(antes, depois) {
+export function verificarSoMoldura(antes, depois, cssPermitido = CSS_PERMITIDO) {
   const problemas = [];
   const a = antes.conteudo;
   const d = depois.conteudo;
@@ -157,7 +189,7 @@ export function verificarSoMoldura(antes, depois) {
   const fa = antes.folhas ?? [];
   const fd = depois.folhas ?? [];
   if (fa.length !== fd.length || fa.some((f, i) => f !== fd[i])) problemas.push("a folha de estilo do mockup foi mexida");
-  const fora = (depois.estilosAcrescentados ?? []).filter((c) => !CSS_PERMITIDO.includes(c));
+  const fora = (depois.estilosAcrescentados ?? []).filter((c) => !cssPermitido.includes(c) && !linhaDaLetraValida(c));
   if (fora.length) problemas.push(`CSS acrescentado fora da lista: ${fora.join(" ")}`);
   if (antes.moldura && depois.moldura) {
     const { status, hd, bb } = depois.moldura;
@@ -174,27 +206,37 @@ export function ficaramFixas(antes, depois) {
   return depois.fixas.filter((f) => antes.fixas.includes(f));
 }
 
+/** Acrescenta a letra (condição da captura) num <style data-referencia>, depois de tirada a impressão de antes. */
+async function porALetra(page, pastaFontes) {
+  if (!pastaFontes) return [];
+  const css = CSS_DA_LETRA(pastaFontes);
+  await page.evaluate((linhas) => {
+    const e = document.createElement("style");
+    e.setAttribute("data-referencia", "");
+    e.textContent = linhas.join("\n");
+    document.head.appendChild(e);
+  }, css);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => Promise.all([...document.fonts].filter((f) => f.family === "InterRef").map((f) => f.load())));
+  return [`letra: a família trocada pela Inter da casa (condição da captura); nada mais do texto`];
+}
+
 /**
- * Gera a referência de 390: abre o mockup, tira a impressão, transforma, tira a impressão outra vez e verifica.
- * Falha (lança) se mexeu em mais do que a moldura. Devolve o que alterou, as peças fixas e o recorte do ecrã juntado.
+ * Gera a referência de 390: abre o mockup, tira a impressão, transforma, põe a letra, tira a impressão outra vez e
+ * verifica. Falha (lança) se mexeu em mais do que a moldura. Devolve o que alterou, as peças fixas e o recorte.
  * @param {import("@playwright/test").Page} page
  * @param {string} ficheiro caminho absoluto do mockup do celular
- * @param {{ cssDaCaptura?: string }} [opcoes] cssDaCaptura: condição da captura, fora das quatro operações (ver o LEIA-ME)
+ * @param {{ pastaFontes?: string }} [opcoes] pastaFontes: a pasta da Inter da casa (src/app/fonts), para a letra
  */
 export async function gerarReferenciaCelular(page, ficheiro, opcoes = {}) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto(`file://${ficheiro}`);
-  if (opcoes.cssDaCaptura) await page.addStyleTag({ content: opcoes.cssDaCaptura });
   await page.evaluate(() => document.fonts.ready);
   const antes = await page.evaluate(impressaoNoNavegador, { legendas: TELAS_DA_PAGINA });
-  if (opcoes.cssDaCaptura) {
-    // A condição da captura entra como <style> sem data-referencia: tira-se da lista das folhas do mockup dos dois lados.
-    antes.folhas = antes.folhas.filter((f) => f !== opcoes.cssDaCaptura);
-  }
   const alterados = await page.evaluate(transformarNoNavegador, { legendas: TELAS_DA_PAGINA, css: CSS_PERMITIDO });
+  alterados.push(...(await porALetra(page, opcoes.pastaFontes)));
   await page.evaluate(() => document.fonts.ready);
-  const depois = await page.evaluate(impressaoNoNavegador, { legendas: null });
-  if (opcoes.cssDaCaptura) depois.folhas = depois.folhas.filter((f) => f !== opcoes.cssDaCaptura);
+  const depois = await page.evaluate(impressaoNoNavegador, {});
   const r = verificarSoMoldura(antes, depois);
   if (!r.ok) throw new Error(`a referência mexeu em mais do que a moldura:\n${r.problemas.join("\n")}`);
   const recorte = await page.evaluate(() => {
@@ -202,4 +244,40 @@ export async function gerarReferenciaCelular(page, ficheiro, opcoes = {}) {
     return { x: s.x + scrollX, y: s.y + scrollY, width: s.width, height: s.height };
   });
   return { alterados, fixas: ficaramFixas(antes, depois), recorte, elementos: depois.conteudo.length };
+}
+
+/**
+ * Gera a referência de 1280 (cerca 4 corrigida): o .page do mockup do computador, só sem as anotações «melhoria» e com
+ * a letra como condição da captura. Não alarga nem junta. Falha se mexer em mais do que isso.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} ficheiro caminho absoluto do mockup do computador
+ * @param {{ pastaFontes?: string }} [opcoes]
+ */
+export async function gerarReferenciaComputador(page, ficheiro, opcoes = {}) {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto(`file://${ficheiro}`);
+  await page.evaluate(() => document.fonts.ready);
+  const antes = await page.evaluate(impressaoNoNavegador, { seletor: ".page" });
+  const alterados = await page.evaluate((css) => {
+    const e = document.createElement("style");
+    e.setAttribute("data-referencia", "");
+    e.textContent = css.join("\n");
+    document.head.appendChild(e);
+    return [
+      `CSS acrescentado: ${css.join(" ")}`,
+      `${document.querySelectorAll(".page .tag").length} etiqueta(s) «melhoria» escondida(s); ${document.querySelectorAll(".page .mark").length} contorno(s) tirado(s)`,
+    ];
+  }, CSS_PERMITIDO_COMPUTADOR);
+  alterados.push(...(await porALetra(page, opcoes.pastaFontes)));
+  const depois = await page.evaluate(impressaoNoNavegador, { seletor: ".page" });
+  const r = verificarSoMoldura(antes, depois, CSS_PERMITIDO_COMPUTADOR);
+  // Não se alarga nada a 1280: a página de 1120 fica como está.
+  if (antes.larguraDaRaiz !== depois.larguraDaRaiz) r.problemas.push(`a página de 1280 mudou de largura: ${antes.larguraDaRaiz} → ${depois.larguraDaRaiz}`);
+  r.ok = r.problemas.length === 0;
+  if (!r.ok) throw new Error(`a referência de 1280 mexeu em mais do que as anotações e a letra:\n${r.problemas.join("\n")}`);
+  const recorte = await page.evaluate(() => {
+    const s = document.querySelector(".page").getBoundingClientRect();
+    return { x: s.x + scrollX, y: s.y + scrollY, width: s.width, height: s.height };
+  });
+  return { alterados, recorte, elementos: depois.conteudo.length };
 }

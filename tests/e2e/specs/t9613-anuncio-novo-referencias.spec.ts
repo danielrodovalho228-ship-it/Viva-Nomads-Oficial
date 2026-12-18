@@ -1,15 +1,19 @@
 import { test } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { gerarReferenciaCelular, OPERACOES } from "../../../docs/capturas/anuncio-novo/referencia-celular.mjs";
+import { gerarReferenciaCelular, gerarReferenciaComputador, OPERACOES, OPERACOES_COMPUTADOR } from "../../../docs/capturas/anuncio-novo/referencia-celular.mjs";
 
 /*
   t9613: as referências da fidelidade da página nova do anúncio (t9612), tiradas do mockup pagina-anuncio-ube003-completa
   de 17/12 (ramo mockups, 61b432542). Segue a decisão do coordenador de 18/12, opção (A), com as quatro cercas:
   - 390: pelo script docs/capturas/anuncio-novo/referencia-celular.mjs, que faz só as quatro operações e falha se mexer
     em mais do que a moldura. O que alterou e as peças de largura fixa ficam em referencia-390.json.
-  - 1280: o .page do mockup do computador, sem lhe tocar.
-  Condição da captura, fora do mockup: o recorte começa num píxel inteiro (como na t2488).
+  - 1280 (cerca 4 corrigida às dúvidas): o .page do mockup do computador, pelo mesmo script, só sem as anotações
+    «melhoria»; não alarga nem junta.
+  Condições da captura, fora do mockup: a letra é a Inter da casa, só a família (o script confere que nada mais do texto
+  muda); o recorte começa num píxel inteiro (como na t2488).
+  Zonas da moldura (resposta à dúvida 4), registadas em referencia-390.json e tapadas na t9612: a barra de estado (9:41)
+  e os quatro cantos redondos do ecrã.
   Só escreve a pedido, no workflow das linhas de base (so_capturas_anuncio_novo), na imagem oficial do Playwright, a
   mesma da prévia. Numa corrida normal salta. Não se gera na máquina de quem constrói.
 */
@@ -18,35 +22,53 @@ test.skip(process.env.GERAR_REFERENCIAS_ANUNCIO_NOVO !== "1", "só regera com GE
 
 const PASTA = "docs/capturas/anuncio-novo";
 const MOCKUP = () => resolve(process.env.MOCKUP_ANUNCIO_NOVO ?? "");
+const FONTES = resolve("src/app/fonts");
 
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 
 test("t9613: referencia-390.png, pelo script das cercas", async ({ page }) => {
-  const r = await gerarReferenciaCelular(page, `${MOCKUP()}/celular-17-12.html`);
+  const r = await gerarReferenciaCelular(page, `${MOCKUP()}/celular-17-12.html`, { pastaFontes: FONTES });
   const fracao = r.recorte.y - Math.floor(r.recorte.y);
   if (fracao > 0) await page.addStyleTag({ content: `html{padding-top:${1 - fracao}px}` });
   const recorte = await page.evaluate(() => {
     const s = document.querySelector(".phone[data-referencia] > .scr")!.getBoundingClientRect();
     return { x: s.x + scrollX, y: s.y + scrollY, width: s.width, height: Math.floor(s.height) };
   });
+  // As zonas da moldura, em coordenadas do recorte: a barra de estado (com a ilha) e os cantos redondos do ecrã.
+  const zonasDaMoldura = await page.evaluate(() => {
+    const scr = document.querySelector(".phone[data-referencia] > .scr")!;
+    const m = scr.getBoundingClientRect();
+    const st = scr.querySelector(":scope > .status")!.getBoundingClientRect();
+    const raio = Math.ceil(parseFloat(getComputedStyle(scr).borderTopLeftRadius));
+    const alt = Math.floor(m.height);
+    return [
+      { nome: "barra de estado", x: 0, y: 0, largura: Math.ceil(m.width), altura: Math.ceil(st.bottom - m.y) },
+      { nome: "canto de cima à esquerda", x: 0, y: 0, largura: raio, altura: raio },
+      { nome: "canto de cima à direita", x: Math.ceil(m.width) - raio, y: 0, largura: raio, altura: raio },
+      { nome: "canto de baixo à esquerda", x: 0, y: alt - raio, largura: raio, altura: raio },
+      { nome: "canto de baixo à direita", x: Math.ceil(m.width) - raio, y: alt - raio, largura: raio, altura: raio },
+    ];
+  });
   await page.screenshot({ path: `${PASTA}/referencia-390.png`, clip: recorte, fullPage: true });
   writeFileSync(
     `${PASTA}/referencia-390.json`,
-    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html", operacoes: OPERACOES, alterados: r.alterados, larguraFixa: r.fixas, elementosDoConteudo: r.elementos, recorte }, null, 2)}\n`,
+    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html", operacoes: OPERACOES, alterados: r.alterados, larguraFixa: r.fixas, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura }, null, 2)}\n`,
   );
   test.info().annotations.push({ type: "referencia-390", description: `${recorte.width}×${recorte.height}; ${r.alterados.join(" | ")}; largura fixa: ${r.fixas.join(", ") || "nenhuma"}` });
 });
 
-test("t9613: referencia-1280.png, o .page do mockup sem lhe tocar", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto(`file://${MOCKUP()}/desktop-17-12.html`);
-  await page.evaluate(() => document.fonts.ready);
-  const y = await page.evaluate(() => document.querySelector(".page")!.getBoundingClientRect().y + scrollY);
-  if (y - Math.floor(y) > 0) await page.addStyleTag({ content: `html{padding-top:${1 - (y - Math.floor(y))}px}` });
+test("t9613: referencia-1280.png, o .page do mockup pelo mesmo script, só sem as anotações", async ({ page }) => {
+  const r = await gerarReferenciaComputador(page, `${MOCKUP()}/desktop-17-12.html`, { pastaFontes: FONTES });
+  const fracao = r.recorte.y - Math.floor(r.recorte.y);
+  if (fracao > 0) await page.addStyleTag({ content: `html{padding-top:${1 - fracao}px}` });
   const recorte = await page.evaluate(() => {
     const s = document.querySelector(".page")!.getBoundingClientRect();
     return { x: s.x + scrollX, y: s.y + scrollY, width: s.width, height: Math.floor(s.height) };
   });
   await page.screenshot({ path: `${PASTA}/referencia-1280.png`, clip: recorte, fullPage: true });
-  test.info().annotations.push({ type: "referencia-1280", description: `${recorte.width}×${recorte.height}` });
+  writeFileSync(
+    `${PASTA}/referencia-1280.json`,
+    `${JSON.stringify({ mockup: "61b432542:docs/mockups/pagina-anuncio-ube003-completa-desktop-17-12.html", operacoes: OPERACOES_COMPUTADOR, alterados: r.alterados, elementosDoConteudo: r.elementos, recorte, zonasDaMoldura: [] }, null, 2)}\n`,
+  );
+  test.info().annotations.push({ type: "referencia-1280", description: `${recorte.width}×${recorte.height}; ${r.alterados.join(" | ")}` });
 });

@@ -32,7 +32,10 @@ por um script e não à mão, com quatro cercas:
    - As peças de largura fixa ficam como estão e são registadas em `referencia-390.json` (`larguraFixa`). São três: os
      dois botões redondos da galeria (34 px) e o botão «Pedir para morar» da barra de baixo (176 px na imagem do
      Playwright; a largura vem do texto, com `white-space:nowrap`).
-4. **A referência de 1280 não passa pelo script.** É o `.page` do mockup do computador, sem lhe tocar.
+4. **A referência de 1280** (cerca corrigida pelo coordenador nas respostas às dúvidas, 18/12) passa pelo mesmo script,
+   mas só para tirar as anotações «melhoria» e com a letra como condição da captura (`gerarReferenciaComputador`,
+   `OPERACOES_COMPUTADOR`). Não se alarga nem se junta nada: a página de 1120 px fica como está, e o script falha se a
+   largura dela mudar.
 
 ### Os ecrãs juntados
 
@@ -48,6 +51,15 @@ variantes, não a página, por isso não entram:
 
 ## Condições da captura (fora do mockup)
 
+- **A letra é a Inter da casa** (`src/app/fonts`), como na tela 6. Resposta do coordenador à dúvida 2.
+  - Troca-se só a família (`CSS_DA_LETRA`). O tamanho, a altura da linha, o peso e o espaçamento das letras do mockup
+    ficam como estão.
+  - O script confere isto de duas formas:
+    - a lista das propriedades do texto comparadas antes e depois tem tudo menos a família;
+    - uma linha do CSS da letra que declare outra coisa é recusada (`linhaDaLetraValida`).
+  - Os mutantes que mudam o tamanho de letra, o peso, a altura da linha ou o espaçamento fazem o script falhar nas duas
+    larguras.
+  - Quando os mockups passarem a usar a Inter, a troca deixa de ser precisa.
 - O recorte começa num píxel inteiro, como na t2488.
 - As referências geram-se só no laboratório: no workflow «Linhas de base visuais», com a opção «Refazer só as capturas
   da página nova do anúncio». A t9613 corre na imagem oficial do Playwright, a mesma da prévia. Nunca se geram na
@@ -57,17 +69,17 @@ variantes, não a página, por isso não entram:
 
 ## Zonas tapadas na t9612
 
-São dados e não forma. A t9612 tapa os elementos com `data-fidelidade="tapar"`, nas duas larguras:
+**A moldura do telefone** (resposta do coordenador à dúvida 4: tapa-se, não se tira). A t9613 regista estas zonas em
+`referencia-390.json` (`zonasDaMoldura`), e a t9612 lê-as de lá:
+- a barra de estado (9:41), com a ilha;
+- os quatro cantos redondos do ecrã.
+
+**Os dados e as regras decididas.** A t9612 tapa os elementos com `data-fidelidade="tapar"`, nas duas larguras:
 - **As fotos da galeria:** vêm das peças da Code 7.
 - **O que diverge por regra decidida:** a A21, o selo do documento, a média só a partir de 5 avaliações, a A20, a
   REGRA_CAUCAO e a ausência de «Agendar visita». Cada zona fica registada aqui quando entrar.
 
 ## As imagens desta pasta
 
-Saíram da corrida 50258049073 do laboratório (commit 463cf2c41, ramo `claude/anuncio-novo-fatia4`), com a t9613 a
-passar:
-- `referencia-390.png`: 390 × 5641;
-- `referencia-1280.png`: 1120 × 4429.
-
-A letra é a do sistema da imagem do Playwright, a do próprio mockup. A troca pela Inter da casa, feita na tela 6, não
-está nas quatro operações e espera a decisão do coordenador (ver a PR, Dúvidas).
+A primeira geração saiu da corrida 50258049073 do laboratório (commit 463cf2c41), com a letra do mockup. As imagens com a
+Inter e com a 1280 sem as anotações saem da corrida seguinte, e esta secção é atualizada com o número dela.
