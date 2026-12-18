@@ -1,0 +1,27 @@
+{
+  "mockup": "61b432542:docs/mockups/pagina-anuncio-ube003-completa-celular-17-12.html",
+  "operacoes": [
+    "alargar o ecrã para 390 px",
+    "juntar os ecrãs da página numa só coluna",
+    "deixar o cabeçalho e a barra de baixo uma vez cada",
+    "tirar as etiquetas e os contornos «melhoria»"
+  ],
+  "alterados": [
+    "«A página, parte 1»: o telefone marcado (data-referencia) e o ecrã alargado de 356 para 390 px",
+    "«A página, parte 2»: 2 elementos levados para o fim do ecrã «A página, parte 1»; a barra de estado e o cabeçalho deste ecrã ficaram de fora",
+    "CSS acrescentado: .phone[data-referencia]{width:412px !important} .tag{display:none !important} .mark{outline:none !important}",
+    "12 etiqueta(s) «melhoria» escondida(s); 6 contorno(s) tirado(s)"
+  ],
+  "larguraFixa": [
+    "span. 34 px",
+    "span.fav 34 px",
+    "span.go 176 px"
+  ],
+  "elementosDoConteudo": 340,
+  "recorte": {
+    "x": 41,
+    "y": 135,
+    "width": 390,
+    "height": 5641
+  }
+}

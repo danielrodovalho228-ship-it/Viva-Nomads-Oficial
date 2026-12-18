@@ -23,15 +23,15 @@ por um script e não à mão, com quatro cercas:
      SVG inteiro) e as medidas internas computadas.
    - Falha se um texto, uma imagem, uma medida interna ou a ordem mudar, e também se a folha de estilo do mockup mudar ou
      se aparecer CSS fora de `CSS_PERMITIDO`.
-   - O que alterou fica em `referencia-390.json` (`alterados`).
+   - O que alterou fica em `referencia-390.json` (`alterados`): 340 elementos do conteúdo, iguais antes e depois.
    - A parte pura (`verificarSoMoldura`) tem testes em `tests/laboratorio/referencia-anuncio-novo.test.ts`, com os
      mutantes de texto, imagem, medida, ordem, quantidade e CSS.
 3. **O alargamento reflui o texto, e isso é esperado.**
    - As medidas comparam-se pelo valor computado e não pelo usado: `margin-left:auto` continua `auto` e não conta como
      mudança.
-   - As peças de largura fixa ficam como estão e são registadas em `referencia-390.json` (`larguraFixa`). Na corrida
-     local de verificação foram três: os dois botões redondos da galeria (34 px) e o botão «Pedir para morar» da barra de
-     baixo (181 px).
+   - As peças de largura fixa ficam como estão e são registadas em `referencia-390.json` (`larguraFixa`). São três: os
+     dois botões redondos da galeria (34 px) e o botão «Pedir para morar» da barra de baixo (176 px na imagem do
+     Playwright; a largura vem do texto, com `white-space:nowrap`).
 4. **A referência de 1280 não passa pelo script.** É o `.page` do mockup do computador, sem lhe tocar.
 
 ### Os ecrãs juntados
@@ -61,3 +61,13 @@ São dados e não forma. A t9612 tapa os elementos com `data-fidelidade="tapar"`
 - **As fotos da galeria:** vêm das peças da Code 7.
 - **O que diverge por regra decidida:** a A21, o selo do documento, a média só a partir de 5 avaliações, a A20, a
   REGRA_CAUCAO e a ausência de «Agendar visita». Cada zona fica registada aqui quando entrar.
+
+## As imagens desta pasta
+
+Saíram da corrida 50258049073 do laboratório (commit 463cf2c41, ramo `claude/anuncio-novo-fatia4`), com a t9613 a
+passar:
+- `referencia-390.png`: 390 × 5641;
+- `referencia-1280.png`: 1120 × 4429.
+
+A letra é a do sistema da imagem do Playwright, a do próprio mockup. A troca pela Inter da casa, feita na tela 6, não
+está nas quatro operações e espera a decisão do coordenador (ver a PR, Dúvidas).
