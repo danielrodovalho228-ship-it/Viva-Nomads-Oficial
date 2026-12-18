@@ -83,7 +83,7 @@ test("o mapa do ficheiro de destinos: cada item do mockup no destino que o mapa 
   assert.deepEqual(m.itens.find((i) => i.id === "conta")!.filhos!.map((f) => [f.rotulo, f.href, !!f.saida]), [
     ["Taxas e pagamentos", d.taxasEPagamentos, true], // asserção alterada (menu, tela 10): a página própria
     ["Notificações", d.notificacoes, true],
-    ["Documentos e verificação", d.documentosEVerificacao, false], // asserção alterada (menu, tela 12): a página própria
+    ["Documentos", d.documentosEVerificacao, false], // asserção alterada (menu, tela 12): a página própria; asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"
     ["Dados fiscais", d.dadosFiscais, false], // asserção alterada (menu, tela 13): a página própria
     ["Configurações", d.configuracoes, false],
   ]);

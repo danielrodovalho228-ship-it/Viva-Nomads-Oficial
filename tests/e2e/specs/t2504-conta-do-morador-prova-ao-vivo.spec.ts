@@ -37,10 +37,10 @@ test.describe("T2504 — a Conta de quem não tem casa (prova ao vivo do Gerente
   test("item 2 — o rodapé da tela 5 fala das casas só a quem as tem", async ({ browser }) => {
     const p = await entrar(browser, lia.email, senha);
     await p.goto("/dashboard/verificacoes");
-    await expect(p.getByTestId("verificacoes-documentos")).toHaveText("Os documentos da sua conta ficam em Conta › Documentos e verificação.", { timeout: 20_000 });
+    await expect(p.getByTestId("verificacoes-documentos")).toHaveText("Os documentos da sua conta ficam em Conta › Documentos.", { timeout: 20_000 });
     const d = await entrar(browser, rui.email, senha);
     await d.goto("/dashboard/verificacoes");
-    await expect(d.getByTestId("verificacoes-documentos")).toHaveText("Os documentos da conta e das suas casas ficam em Conta › Documentos e verificação.", { timeout: 20_000 });
+    await expect(d.getByTestId("verificacoes-documentos")).toHaveText("Os documentos da conta e das suas casas ficam em Conta › Documentos.", { timeout: 20_000 });
   });
 
   test("item 3 — a tela 11 de quem não tem casa não traz os textos do dono", async ({ browser }) => {
@@ -65,7 +65,7 @@ test.describe("T2504 — a Conta de quem não tem casa (prova ao vivo do Gerente
       await p.goto("/dashboard/conta/documentos-e-verificacao");
       const link = p.getByTestId("documentos-verificacoes");
       // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-      await expect(link).toHaveText(/ficam em Minha moradia › Minhas verificações\.$/, { timeout: 20_000 });
+      await expect(link).toHaveText(/ficam em Minha moradia › Selos do perfil\.$/, { timeout: 20_000 }); // asserção alterada (§34, PR de textos, 17/12)
       await expect(link).toBeVisible();
       // Inteiro: sem reticências, sem linha única forçada, e nenhum pedaço do texto fora do cartão.
       const medida = await link.evaluate((el) => {

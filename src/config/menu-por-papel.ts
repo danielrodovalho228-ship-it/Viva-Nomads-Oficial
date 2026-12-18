@@ -32,6 +32,12 @@ export const GRUPOS_DO_MENU = {
 } as const;
 
 /**
+ * §34 (PR de textos, ordem do Daniel, 17/12): o nome da folha da Minha moradia que mostra os selos do perfil (antes
+ * "Minhas verificações"). Fonte única: a tela (/dashboard/verificacoes), o menu e as pontes leem daqui.
+ */
+export const NOME_SELOS_DO_PERFIL = "Selos do perfil";
+
+/**
  * E1487, emenda variante A (decisão do Daniel de 15/12, mockup docs/mockups/troca-modo-morador-proprietario.html): o
  * papel de cada grupo do menu único. O menu mostra os grupos do MODO ativo mais os comuns (Início, Mensagens, Conta, Ajuda
  * e Sair); nenhum grupo de outro papel aparece. Esta é a lista que se edita para mudar um grupo de papel.

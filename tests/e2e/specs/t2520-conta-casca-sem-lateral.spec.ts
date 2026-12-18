@@ -47,7 +47,7 @@ const TELAS_DA_CONTA: readonly { rota: string; secao: string }[] = [
 const FOLHAS_DA_CONTA = [
   { tela: 10, rota: "/dashboard/conta/taxas-e-pagamentos", nome: "Taxas e pagamentos" },
   { tela: 11, rota: "/dashboard/notificacoes", nome: "Notificações" },
-  { tela: 12, rota: "/dashboard/conta/documentos-e-verificacao", nome: "Documentos e verificação" },
+  { tela: 12, rota: "/dashboard/conta/documentos-e-verificacao", nome: "Documentos" }, // asserção alterada (§34, PR de textos, 17/12)
   { tela: 13, rota: "/dashboard/conta/dados-fiscais", nome: "Dados fiscais" },
 ] as const;
 

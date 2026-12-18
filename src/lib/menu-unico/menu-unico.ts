@@ -44,7 +44,7 @@ import { HREF_TELA_AVALIE, HREF_TELA_CONFIGURACOES, HREF_TELA_FALE, HREF_TELA_SA
 import { HREF_TAXAS_E_PAGAMENTOS, TITULO_TAXAS_E_PAGAMENTOS } from "../conta/taxas-e-pagamentos.ts";
 import { HREF_DADOS_FISCAIS, TITULO_DADOS_FISCAIS } from "../conta/tela-dados-fiscais.ts";
 import { HREF_DOCUMENTOS_E_VERIFICACAO, TITULO_DOCUMENTOS_E_VERIFICACAO } from "../conta/documentos-e-verificacao.ts";
-import { HREF_MINHAS_VERIFICACOES } from "../verificacoes/minhas-verificacoes.ts";
+import { HREF_MINHAS_VERIFICACOES, TITULO_MINHAS_VERIFICACOES } from "../verificacoes/minhas-verificacoes.ts";
 import { HREF_ENTRADA_ANUNCIAR } from "../anuncio/entrada-anunciar.ts";
 import { GRUPOS_DO_MENU, grupoNoModo, type ModoDoMenu } from "../../config/menu-por-papel.ts";
 import { notaDoPapelInativo, type AguardandoPorPapel } from "../perfil/reputacao-do-modo.ts";
@@ -231,7 +231,8 @@ function minhaMoradia(c: ContaDoMenu): ItemMenuUnico {
       { id: "meus-pedidos", rotulo: "Meus pedidos", href: D.meusPedidos, contador: "pedidos" },
       { id: "minha-estadia", rotulo: "A minha estadia", href: D.minhaEstadia },
       ...(c.estadiaAtiva ? [{ id: "chamados", rotulo: "Chamados", href: D.chamados }] : []),
-      { id: "verificacoes", rotulo: "Minhas verificações", href: D.verificacoes },
+      // §34: o nome da tela (Selos do perfil), lido da fonte única, nunca escrito à mão.
+      { id: "verificacoes", rotulo: TITULO_MINHAS_VERIFICACOES, href: D.verificacoes },
       { id: "favoritos", rotulo: "Imóveis favoritos", href: D.favoritos },
       { id: "buscas", rotulo: "Buscas salvas", href: D.buscas },
     ],
