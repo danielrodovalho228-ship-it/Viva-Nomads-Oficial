@@ -9,8 +9,8 @@ import { parteDaMoldura, type EstadoDosPapeis, type Moldura } from "@/lib/sessao
 /**
  * E1025 — as leituras que a casca do painel repete em vários componentes (barra de baixo, topo, menu, cartões da
  * Conta) saem daqui: uma ida ao servidor por conta e por abertura de tela, repartida por quem pedir.
- * Desempenho, parte 2: as quatro leituras da moldura (parceria, papéis, foto, favoritos) são UMA ida (lerMoldura); cada
- * leitura abaixo é uma parte dela. Ver lib/sessao/moldura.ts.
+ * Desempenho, parte 2: as leituras da moldura (parceria, foto, favoritos) são UMA ida (lerMoldura); cada uma abaixo é
+ * uma parte dela. Os papéis têm a sua leitura partilhada, só para quem os pede. Ver lib/sessao/moldura.ts.
  */
 
 /** O tempo de uma abertura de tela: junta os componentes que montam juntos; a tela seguinte lê de novo. */
@@ -45,9 +45,13 @@ export function lerMeuAvatar(contaConhecida?: string | null): Promise<{ url: str
   return parteDaMoldura(molduraDe(contaConhecida), "avatar", getMyAvatarUrl);
 }
 
-/** Os papéis da conta (parte da moldura; `estadoDosPapeis` se essa parte falhou). */
+/**
+ * Os papéis da conta (`estadoDosPapeis`, uma vez por abertura de tela, repartida por quem os pede). Fora da moldura:
+ * custam cerca de 11 consultas, e a moldura é pedida também pelas páginas públicas (remordida da Pista 3, #4865).
+ */
 export function lerPapeisDaConta(contaConhecida?: string | null): Promise<EstadoDosPapeis> {
-  return parteDaMoldura(molduraDe(contaConhecida), "papeis", estadoDosPapeis);
+  const conta = contaAtual(contaConhecida);
+  return leituraPartilhada(`papeis:${conta}`, estadoDosPapeis, PARTILHA_MS);
 }
 
 /** A lista de favoritos da conta, só leitura (parte da moldura; `mesclarFavoritosConvidado([])` se essa parte falhou). */

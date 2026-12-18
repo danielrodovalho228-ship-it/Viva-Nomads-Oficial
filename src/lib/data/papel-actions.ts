@@ -17,27 +17,6 @@ import { contaNoPrimeiroAcesso, gravacaoPorArea, modoDoPapel, papelGravadoEfetiv
 
 /** Os papéis que a conta TEM (o menu de troca só mostra estes) e o papel gravado (null = derivar do modo). */
 export async function estadoDosPapeis(): Promise<EstadoDosPapeis> {
-  return estadoCom(ehParceiroAprovado().catch(() => false));
-}
-
-/**
- * Desempenho, parte 2 — a moldura do painel (parceria, papéis, minha foto, favoritos da conta) numa ida só ao servidor,
- * com as regras das ações de sempre. A parceria é lida UMA vez e serve à barra e aos papéis. Os favoritos só são lidos
- * ([] = nada do aparelho a gravar). Parte que falhou não vem: o cliente lê-a pela ação própria. Ver lib/sessao/moldura.ts.
- */
-export async function lerMoldura(): Promise<Moldura> {
-  const parceiro = ehParceiroAprovado();
-  const [p, e, a, f] = await Promise.allSettled([
-    parceiro,
-    estadoCom(parceiro.catch(() => false)),
-    getMyAvatarUrl(),
-    mesclarFavoritosConvidado([]),
-  ]);
-  return montarMoldura(p, e, a, f);
-}
-
-/** O estado dos papéis com a parceria já pedida (a mesma leitura serve à moldura e à barra). */
-async function estadoCom(parceiroAprovado: Promise<boolean>): Promise<EstadoDosPapeis> {
   const supabase = await createClient();
   if (!supabase) return null;
   const {
@@ -46,7 +25,7 @@ async function estadoCom(parceiroAprovado: Promise<boolean>): Promise<EstadoDosP
   if (!user) return null;
   const [fatos, parceiro, perfil] = await Promise.all([
     fatosDaConta(null).catch(() => null),
-    parceiroAprovado,
+    ehParceiroAprovado().catch(() => false),
     supabase.from("profiles").select("papel_ativo").eq("id", user.id).maybeSingle(),
   ]);
   const dono = !!fatos && papeisDaConta(fatos).some((p) => p.papel === "proprietario" && p.ativo);
@@ -59,6 +38,21 @@ async function estadoCom(parceiroAprovado: Promise<boolean>): Promise<EstadoDosP
     if (!esc.error) escolhidoEm = (esc.data as { papel_ativo_escolhido_em?: unknown } | null)?.papel_ativo_escolhido_em ?? null;
   }
   return { papeis, gravado: papelGravadoEfetivo(g, escolhidoEm) };
+}
+
+/**
+ * Desempenho, parte 2 — a moldura do painel (parceria, minha foto, favoritos da conta) numa ida só ao servidor, com as
+ * regras das ações de sempre. Os favoritos só são lidos ([] = nada do aparelho a gravar). Os papéis não entram (são
+ * caros e as páginas públicas também pedem a moldura): ver lib/sessao/moldura.ts. Parte que falhou não vem: o cliente
+ * lê-a pela ação própria.
+ */
+export async function lerMoldura(): Promise<Moldura> {
+  const [p, a, f] = await Promise.allSettled([
+    ehParceiroAprovado(),
+    getMyAvatarUrl(),
+    mesclarFavoritosConvidado([]),
+  ]);
+  return montarMoldura(p, a, f);
 }
 
 /**
