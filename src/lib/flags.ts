@@ -34,6 +34,13 @@ export const PLANO_FUNDADOR = process.env.NEXT_PUBLIC_PLANO_FUNDADOR === "on";
 export const KYC_PORTAO_RIGIDO = process.env.NEXT_PUBLIC_KYC_PORTAO_RIGIDO === "on";
 
 /**
+ * §29 (Mensagens, ordem do Daniel de 17/12): as telas novas das Mensagens (mockup mensagens-sequencia-completa-*-17-12).
+ * OFF por padrão até o Daniel as ver na prévia; liga com NEXT_PUBLIC_MENSAGENS_V29="on". Desligada, as Mensagens ficam
+ * exatamente como estão.
+ */
+export const MENSAGENS_V29 = process.env.NEXT_PUBLIC_MENSAGENS_V29 === "on";
+
+/**
  * Geração por IA de título/descrição do anúncio. OFF por padrão até o provedor
  * ser habilitado. Implementação real (não mais mock): rota de servidor
  * `/api/ai/anuncio` chama a API da Anthropic (Claude) — a chave (ANTHROPIC_API_KEY)
