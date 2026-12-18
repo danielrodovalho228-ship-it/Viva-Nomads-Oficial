@@ -8,6 +8,8 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { caucaoDoBloco, planejarBlocos } from "./contrato-blocos.ts";
 
 test("a caução arredonda ao real inteiro, metade para cima", () => {
@@ -27,7 +29,7 @@ test("a caução do bloco é sempre um número inteiro de reais", () => {
   }
 });
 
-test("com aluguel em reais inteiros, a caução não passa do teto de 3 aluguéis", () => {
+test("com aluguel em reais inteiros, o teto de 3 aluguéis corta no valor exato", () => {
   assert.equal(caucaoDoBloco(5000.01, 2500, 0), 2500, "50% de um bloco de R$ 5.000,01 → R$ 2.500");
   assert.equal(caucaoDoBloco(20000, 2500, 0), 7500, "o teto corta: 3 × R$ 2.500");
   assert.equal(caucaoDoBloco(6000, 2500, 6000), 1500, "só o que falta até ao teto");
@@ -38,6 +40,30 @@ test("com aluguel em reais inteiros, a caução não passa do teto de 3 aluguéi
   }
 });
 
+/*
+  §54 do coordenador (18/12/2026), que confirma o §39: o arredondamento nunca passa o teto. A caução é o menor entre
+  (a metade do bloco, arredondada ao real, metade para cima) e (o teto de 3 aluguéis, arredondado PARA BAIXO ao real).
+*/
+test("§54: com aluguel em cêntimos, a caução nunca passa o teto exato (o teto arredonda para baixo)", () => {
+  assert.equal(caucaoDoBloco(100000, 4333.33, 0), 12999, "teto exato R$ 12.999,99 → R$ 12.999 (antes dava R$ 13.000)");
+  assert.equal(caucaoDoBloco(100000, 1000.3, 0), 3000, "teto exato R$ 3.000,90 → R$ 3.000");
+  for (const aluguel of [1000.3, 1999.99, 2777.77, 3333.33, 4333.33]) {
+    for (const ja of [0, 1000, 2500]) {
+      const tetoExato = Math.round((aluguel * 3 - ja) * 100) / 100;
+      const c = caucaoDoBloco(100000, aluguel, ja);
+      assert.ok(c <= tetoExato, `${aluguel} (já ${ja}): ${c} > ${tetoExato}`);
+      assert.ok(tetoExato - c < 1, `${aluguel} (já ${ja}): a diferença a favor do morador é menor que R$ 1`);
+      assert.ok(Number.isInteger(c));
+    }
+  }
+});
+
+test("§54: um teto que é um valor inteiro exato não perde R$ 1 pelo arredondamento para baixo", () => {
+  assert.equal(caucaoDoBloco(20000, 2500, 0), 7500, "teto R$ 7.500,00 → R$ 7.500");
+  // 3 × 2.500,10 − 1.500,30 = R$ 6.000,00 exatos, mas a vírgula flutuante dá 5.999,999…: o floor direto daria R$ 5.999.
+  assert.equal(caucaoDoBloco(20000, 2500.1, 1500.3), 6000, "teto R$ 6.000,00 → R$ 6.000, não R$ 5.999");
+});
+
 test("os valores por bloco continuam ao cêntimo; só a caução arredonda", () => {
   const blocos = planejarBlocos(4, 4333.33, 2);
   assert.equal(blocos.length, 2);
@@ -46,4 +72,20 @@ test("os valores por bloco continuam ao cêntimo; só a caução arredonda", () 
     assert.equal(b.caucao, 4333, "50% de R$ 8.666,66 = R$ 4.333,33 → R$ 4.333");
     assert.equal(b.desembolso, 12999.66, "valor + caução: os cêntimos do valor ficam");
   }
+});
+
+test("§54: o comentário ao lado da REGRA_CAUCAO escreve a regra fechada; o texto público não muda", async () => {
+  const fonte = readFileSync(join(import.meta.dirname, "caucao-regra.ts"), "utf8");
+  const i = fonte.indexOf("export const REGRA_CAUCAO =");
+  const antes = fonte.slice(0, i);
+  const comentario = antes.slice(antes.lastIndexOf("/**"));
+  for (const t of [
+    "menor entre",
+    "metade do aluguel da estadia, arredondada a reais inteiros, metade para cima",
+    "o teto de 3 meses, arredondado para baixo a reais inteiros",
+    "nunca passa o teto exato",
+  ])
+    assert.ok(comentario.includes(t), t);
+  const { REGRA_CAUCAO } = await import("./caucao-regra.ts");
+  assert.equal(REGRA_CAUCAO, "50% do aluguel da estadia, no máximo 3 vezes o valor mensal");
 });
