@@ -14,7 +14,8 @@ const RESUMOS_DE_REGRA: readonly ChaveBomSaber[] = ["caucao", "manutencao"];
 
 /*
   Grupo 5 da página nova (medida por bloco): a frase-resumo vai DENTRO do título de cada tema, num <small> (como o .acc do
-  mockup), com o mesmo aspeto de antes. Com zona, os resumos da caução e da manutenção tapam-se como regra.
+  mockup), com o mesmo aspeto de antes. Os resumos de regra (caução e manutenção) ficam à parte, como antes, e com zona
+  tapam-se: dentro do título, o resumo tapado da manutenção (duas linhas) levaria o título com ele na medida.
 */
 export function BomSaber({ property, zona }: { property: Property; zona?: { tipo: string; razao: string } }) {
   const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
@@ -27,20 +28,22 @@ export function BomSaber({ property, zona }: { property: Property; zona?: { tipo
       {/* H15: lista aberta (as linhas separadas por um traço), sem a caixa à volta. */}
       <ul className="mt-2 divide-y divide-line">
         {linhas.map((l) => {
+          const deRegra = RESUMOS_DE_REGRA.includes(l.chave);
           return (
             <li key={l.chave} data-testid={`bom-saber-${l.chave}`}>
               {/* Como no mockup: a linha é só o título, a frase-resumo e a seta (sem o ícone à esquerda). */}
               <AbreFecha
                 titulo={
-                  <>
-                    {l.titulo}
-                    {l.resumo && (
-                      <small className="mt-1 block text-sm font-normal text-muted" {...(RESUMOS_DE_REGRA.includes(l.chave) ? tapar : {})}>
-                        {l.resumo}
-                      </small>
-                    )}
-                  </>
+                  deRegra ? (
+                    l.titulo
+                  ) : (
+                    <>
+                      {l.titulo}
+                      {l.resumo && <small className="mt-1 block text-sm font-normal text-muted">{l.resumo}</small>}
+                    </>
+                  )
                 }
+                resumo={deRegra && l.resumo ? <span {...tapar}>{l.resumo}</span> : undefined}
                 testidBotao={`bom-saber-${l.chave}-botao`}
               >
                 <ul className="space-y-1 text-sm text-muted">

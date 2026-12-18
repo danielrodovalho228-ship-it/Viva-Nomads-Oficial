@@ -42,12 +42,15 @@ test("G5-2: Bom saber — o resumo dentro do título (como o .acc); só os resum
   assert.match(BOM, new RegExp(`export function BomSaber\\(\\{ property, zona \\}: \\{ property: Property; ${ZONA} \\}\\)`));
   assert.match(BOM, TAPAR);
   assert.match(BOM, /const RESUMOS_DE_REGRA: readonly ChaveBomSaber\[\] = \["caucao", "manutencao"\];/);
+  assert.match(BOM, /const deRegra = RESUMOS_DE_REGRA\.includes\(l\.chave\);/);
+  // Os outros temas: o resumo dentro do título, como o .acc (mesmo aspeto na página de hoje).
   assert.match(
     BOM,
-    /titulo=\{\s*<>\s*\{l\.titulo\}\s*\{l\.resumo && \(\s*<small className="mt-1 block text-sm font-normal text-muted" \{\.\.\.\(RESUMOS_DE_REGRA\.includes\(l\.chave\) \? tapar : \{\}\)\}>\s*\{l\.resumo\}\s*<\/small>\s*\)\}\s*<\/>\s*\}/,
+    /titulo=\{\s*deRegra \? \(\s*l\.titulo\s*\) : \(\s*<>\s*\{l\.titulo\}\s*\{l\.resumo && <small className="mt-1 block text-sm font-normal text-muted">\{l\.resumo\}<\/small>\}\s*<\/>\s*\)\s*\}/,
   );
-  assert.doesNotMatch(BOM, /resumo=\{/, "o resumo já não vai à parte");
-  assert.equal((BOM.match(/\? tapar :/g) ?? []).length, 1, "o tapar só se usa no resumo");
+  // Os de regra: à parte, tapados (dentro do título, o tapado de duas linhas levava o título com ele na medida).
+  assert.match(BOM, /resumo=\{deRegra && l\.resumo \? <span \{\.\.\.tapar\}>\{l\.resumo\}<\/span> : undefined\}/);
+  assert.equal((BOM.match(/\{\.\.\.tapar\}/g) ?? []).length, 1, "o tapar só se usa no resumo de regra");
 });
 
 test("G5-3: Privacidade — só as linhas declaradas se tapam, e só com zona (o título mede-se)", () => {
@@ -67,7 +70,7 @@ test("G5-4: o desenho dos dois cartões a 390, travado inteiro; a 1280 não muda
     "max-md:[&_h2]:mb-[8px] max-md:[&_h2]:pb-0 max-md:[&_h2]:text-[16.5px] max-md:[&_h2]:font-[800] max-md:[&_h2]:leading-[normal] max-md:[&_h2]:tracking-normal max-md:[&_h2]:text-[#17323f]";
   assert.equal(
     EA.bomSaber,
-    `${T} max-md:[&_section>ul]:divide-[#eef3f4] max-md:[&_section>ul]:border-b max-md:[&_section>ul]:border-[#eef3f4] max-md:[&_button]:min-h-0 max-md:[&_button]:gap-[10px] max-md:[&_button]:py-[11px] max-md:[&_button>span>span]:text-[14.5px] max-md:[&_button>span>span]:font-[700] max-md:[&_button>span>span]:leading-[normal] max-md:[&_button>span>span]:text-[#17323f] max-md:[&_button_small]:mt-[1px] max-md:[&_button_small]:text-[12.5px] max-md:[&_button_small]:font-[500] max-md:[&_button_small]:leading-[normal] max-md:[&_button_small]:text-[#5d7280]`,
+    `${T} max-md:[&_section>ul]:divide-[#eef3f4] max-md:[&_section>ul]:border-b max-md:[&_section>ul]:border-[#eef3f4] max-md:[&_button]:min-h-0 max-md:[&_button]:gap-[10px] max-md:[&_button]:py-[11px] max-md:[&_button>span>span:first-child]:text-[14.5px] max-md:[&_button>span>span:first-child]:font-[700] max-md:[&_button>span>span:first-child]:leading-[normal] max-md:[&_button>span>span:first-child]:text-[#17323f] max-md:[&_button_small]:mt-[1px] max-md:[&_button_small]:text-[12.5px] max-md:[&_button_small]:font-[500] max-md:[&_button_small]:leading-[normal] max-md:[&_button_small]:text-[#5d7280] max-md:[&_button>span>span+span]:mt-[1px] max-md:[&_button>span>span+span]:text-[12.5px] max-md:[&_button>span>span+span]:font-[500] max-md:[&_button>span>span+span]:leading-[normal] max-md:[&_button>span>span+span]:text-[#5d7280]`,
   );
   assert.equal(
     EA.privacidade,
