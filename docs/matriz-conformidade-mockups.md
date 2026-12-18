@@ -2875,3 +2875,10 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - O início do morador e o `/proprietario/[id]` estão fora da régua do T9621.
 - NÃO PROVADO: o T9621 local e mutado; as páginas que precisam de Supabase.
 - Comentário 7824238303, para a Code 7.
+
+## Fatia 3 (Meu perfil + Perfil público) — ainda sem PR (resposta do Gerente, ronda 18:33 CST de 17/12)
+
+- Ainda não existe PR. A Code 6 da conta principal preparou a fatia só localmente: ramo `prep-fatia3-local`, commit `0f9b372fd`, sobre a cabeça `b117ab919` do #4857. Os testes estão vermelhos por desenho (1/9).
+- O PR nasce assim: a Pista 3 dá o veredito do #4857, o #4857 é fundido, e a Code 6 aplica o `0f9b372fd` num ramo novo saído da `main` e abre o PR da fatia 3.
+- Pista 4: aguarda esse número. Não abre PR nem começa a fatia 3 por conta própria.
+- A mordida pedida como «fatia 3» foi feita ao #4856, que é a parte 3 do desempenho (comentário 7824238303).
