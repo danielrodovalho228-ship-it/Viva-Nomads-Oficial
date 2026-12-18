@@ -127,13 +127,19 @@ test.describe("T2600 — §30: a lista nova dos Pedidos (mockup e1422 de 17/12)"
       await expect(c.getByTestId("pedido-foto")).toHaveClass(/grayscale/);
 
       if (process.env.GERAR_CAPTURAS_S30 === "1") {
-        // A janela com a altura do conteúdo (o painel rola num contentor, não no documento): a barra de abas fixa fica no fundo, como no mockup.
-        const altura = await pagina.evaluate(() => Math.max(...[...document.querySelectorAll("body, body *")].map((e) => e.scrollHeight)) + 120);
-        await pagina.setViewportSize({ width: largura, height: altura });
-        // A entrada do painel tem animação: a captura só depois de ela acabar (senão a tela sai desbotada).
-        await pagina.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
-        await pagina.waitForTimeout(300);
-        await pagina.screenshot({ path: `docs/capturas/s30-lista-pedidos/lista-${largura}.png` });
+        // Captura a 2x (como o mockup renderizado), num contexto novo com a mesma sessão; a janela com a altura do
+        // conteúdo (o painel rola num contentor, não no documento), para a barra de abas fixa ficar no fundo, como no mockup.
+        const ctx = await pagina.context().browser()!.newContext({ storageState: await pagina.context().storageState(), deviceScaleFactor: 2, viewport: { width: largura, height: 900 } });
+        const cap = await ctx.newPage();
+        await cap.goto(pagina.url());
+        await expect(cap.getByTestId("meu-pedido")).toHaveCount(3, { timeout: 30_000 });
+        const altura = await cap.evaluate(() => Math.max(...[...document.querySelectorAll("body, body *")].map((e) => e.scrollHeight)) + 120);
+        await cap.setViewportSize({ width: largura, height: altura });
+        await cap.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
+        await cap.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => null))));
+        await cap.waitForTimeout(500);
+        await cap.screenshot({ path: `docs/capturas/s30-lista-pedidos/lista-${largura}.png` });
+        await ctx.close();
       }
       console.log(`T2600 conteudo-ms ${largura}: ${ms}`);
     });
