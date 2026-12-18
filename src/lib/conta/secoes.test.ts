@@ -11,7 +11,7 @@ test("oito seções na ordem do NAV-A (24/10), cada uma com a sua rota e uma des
   // do mockup (Taxas e pagamentos, Documentos e verificação, Dados fiscais), com a rota /dashboard/conta/<id>.
   assert.deepEqual(
     SECOES_CONTA.map((s) => s.rotulo),
-    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda", "Taxas e pagamentos", "Documentos e verificação", "Dados fiscais"],
+    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda", "Taxas e pagamentos", "Documentos", "Dados fiscais"], // asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"
   );
   for (const s of SECOES_CONTA) {
     // E176 (parte 2): Notificações é a página única do sino.

@@ -48,7 +48,7 @@ test("a Conta: Perfil, Como você usa a Viva, Avaliações, Dados, Privacidade, 
   // mockup (telas 10, 12 e 13), no fim; as de antes ficam na mesma ordem e com o mesmo nome.
   assert.deepEqual(
     SECOES_CONTA.map((s) => s.rotuloMenu ?? s.rotulo),
-    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda", "Taxas e pagamentos", "Documentos e verificação", "Dados fiscais"],
+    ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos", "Ajuda", "Taxas e pagamentos", "Documentos", "Dados fiscais"], // asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos"
   );
   assert.match(menuConta, /itens: \[\{ onClick: sair, label: "Sair"/);
   for (const fora of ["Seus avisos", "Ferramentas", "Painel Admin", "Equipe e aprovações", "Indicações", "Verificação"]) {

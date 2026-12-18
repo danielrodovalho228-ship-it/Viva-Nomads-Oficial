@@ -35,7 +35,8 @@ export default async function DocumentosEVerificacaoPage() {
           {/* TD-6: as linhas num cartão branco do mockup (.card com .row), como as telas do fim do menu. */}
           <CartaoDoFim testId="documentos-lista">
             <ul className="divide-y divide-divisor">
-              <Linha linha={d.identidade} testid="documentos-identidade" />
+              {/* §34: a identidade só com o fornecedor contratado (chave IDENTIDADE_FORNECEDOR_CONTRATADO). */}
+              {d.identidade && <Linha linha={d.identidade} testid="documentos-identidade" />}
               {d.casas.map((c, i) => (
                 <Linha key={`${c.titulo}-${i}`} linha={c} testid="documentos-casa" />
               ))}

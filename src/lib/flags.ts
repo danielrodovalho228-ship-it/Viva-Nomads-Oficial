@@ -34,6 +34,12 @@ export const PLANO_FUNDADOR = process.env.NEXT_PUBLIC_PLANO_FUNDADOR === "on";
 export const KYC_PORTAO_RIGIDO = process.env.NEXT_PUBLIC_KYC_PORTAO_RIGIDO === "on";
 
 /**
+ * §34 (PR de textos, ordem do Daniel, 17/12): a linha da identidade (documento e selfie) na Conta › Documentos. OFF por
+ * padrão até haver fornecedor de verificação contratado; liga com NEXT_PUBLIC_IDENTIDADE_FORNECEDOR_CONTRATADO="on".
+ */
+export const IDENTIDADE_FORNECEDOR_CONTRATADO = process.env.NEXT_PUBLIC_IDENTIDADE_FORNECEDOR_CONTRATADO === "on";
+
+/**
  * Geração por IA de título/descrição do anúncio. OFF por padrão até o provedor
  * ser habilitado. Implementação real (não mais mock): rota de servidor
  * `/api/ai/anuncio` chama a API da Anthropic (Claude) — a chave (ANTHROPIC_API_KEY)

@@ -47,7 +47,7 @@ export const ENDERECOS_DA_CONTA: readonly EnderecoDaConta[] = [
   // E1427 produção (Gerente, 12/12): as rotas do mapa do menu para as telas 10, 12 e 13, hoje com página própria cada uma
   // (LACUNAS_DO_MAPA está vazia).
   { rota: "/dashboard/conta/taxas-e-pagamentos", destino: "/dashboard/conta/taxas-e-pagamentos", h1: "Taxas e pagamentos", menu: "taxas-e-pagamentos", decisao: "Menu, tela 10: a página própria, secção própria (cura da casca, SEQ)" },
-  { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/documentos-e-verificacao", h1: "Documentos e verificação", menu: "documentos-e-verificacao", decisao: "Menu, tela 12: a página própria, secção própria (cura da casca, SEQ)" },
+  { rota: "/dashboard/conta/documentos-e-verificacao", destino: "/dashboard/conta/documentos-e-verificacao", h1: "Documentos", menu: "documentos-e-verificacao", decisao: "Menu, tela 12: a página própria, secção própria (cura da casca, SEQ)" },
   { rota: "/dashboard/conta/dados-fiscais", destino: "/dashboard/conta/dados-fiscais", h1: "Dados fiscais", menu: "dados-fiscais", decisao: "Menu, tela 13: a página própria, secção própria (cura da casca, SEQ)" },
 ];
 

@@ -16,7 +16,7 @@ const SAIDA = "tests/laboratorio/saida";
 const CONTA = ["Perfil", "Como você usa a Viva", "Avaliações", "Dados", "Privacidade", "Segurança e verificações", "Notificações", "Pagamentos"];
 // Cura da casca da Conta (SEQ-1): no computador a Conta não tem menu lateral; a navegação dela é o grupo Conta do menu
 // único, com os nomes de secoes.ts (telas 10, 12 e 13) e as Notificações e Configurações.
-const CONTA_NO_MENU = ["Taxas e pagamentos", "Notificações", "Documentos e verificação", "Dados fiscais", "Configurações"];
+const CONTA_NO_MENU = ["Taxas e pagamentos", "Notificações", "Documentos", "Dados fiscais", "Configurações"]; // asserção alterada (§34, PR de textos, 17/12)
 const FORA_DA_CONTA = ["Seus avisos", "Ferramentas", "Painel Admin", "Equipe e aprovações", "Indicações", "Verificação", "Termos de uso", "Política de privacidade"];
 
 test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () => {

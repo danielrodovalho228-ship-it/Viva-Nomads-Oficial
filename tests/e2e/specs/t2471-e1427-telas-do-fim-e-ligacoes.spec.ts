@@ -86,7 +86,7 @@ test.describe("t2471 — o menu ligado ao mapa e as telas do fim @E1427", () => 
       // Asserção alterada (menu, tela 10): a tela tem página própria, com o nome dela (antes mostrava a seção Pagamentos).
       ["/dashboard/conta/taxas-e-pagamentos", /\/dashboard\/conta\/taxas-e-pagamentos/, "Taxas e pagamentos"],
       // Asserção alterada (menu, tela 12): a tela tem página própria, já não cai em Segurança e verificações.
-      ["/dashboard/conta/documentos-e-verificacao", /\/dashboard\/conta\/documentos-e-verificacao/, "Documentos e verificação"],
+      ["/dashboard/conta/documentos-e-verificacao", /\/dashboard\/conta\/documentos-e-verificacao/, "Documentos"], // asserção alterada (§34, PR de textos, 17/12)
       // Asserção alterada (menu, tela 13): a tela tem página própria, com o nome dela (antes mostrava Meus dados).
       ["/dashboard/conta/dados-fiscais", /\/dashboard\/conta\/dados-fiscais/, "Dados fiscais"],
     ] as const) {

@@ -84,11 +84,13 @@ test("MV-5: Para que serve diz o que é verdade hoje (o selo e o pedido de morad
 test("MV-6: o menu leva à tela própria; a página lê pelas fontes únicas e tem o frame do menu", () => {
   assert.equal(HREF_MINHAS_VERIFICACOES, "/dashboard/verificacoes");
   // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
-  assert.equal(TITULO_MINHAS_VERIFICACOES, "Minhas verificações");
+  // Asserção alterada (§34, PR de textos, 17/12): "Minhas verificações" passa a "Selos do perfil".
+  assert.equal(TITULO_MINHAS_VERIFICACOES, "Selos do perfil");
   const menu = ler("src/lib/menu-unico/menu-unico.ts");
   assert.match(menu, /verificacoes: HREF_MINHAS_VERIFICACOES, \/\/ 5/);
   const p = ler("src/app/(dashboard)/dashboard/verificacoes/page.tsx");
-  assert.match(p, /<TelaDoFim titulo=\{TITULO_MINHAS_VERIFICACOES\} testId="tela-verificacoes">/);
+  // Asserção alterada (§34, PR de textos, 17/12): a tela ganha a frase de topo (subtitulo).
+  assert.match(p, /<TelaDoFim titulo=\{TITULO_MINHAS_VERIFICACOES\} subtitulo=\{SUBTITULO_MINHAS_VERIFICACOES\} testId="tela-verificacoes">/);
   assert.match(p, /await minhasVerificacoes\(\)/);
   for (const id of ["verificacoes-lista", "verificacoes-identidade", "verificacoes-telefone", "verificacoes-email", "verificacoes-validade", "verificacoes-para-que", "verificacoes-ver-conta"])
     assert.match(p, new RegExp(`"${id}"`), id);
@@ -119,7 +121,8 @@ test("MV-7: a faixa do app diz o nome da tela e o Voltar leva a letra do mockup"
 test("MV-8 (E1492): a tela 5 é o estado das verificações, distinta da tela 12, e aponta para onde moram os documentos", async () => {
   const { HREF_DOCUMENTOS_DA_CONTA, NOTA_DOCUMENTOS } = await import("./minhas-verificacoes.ts");
   assert.equal(HREF_DOCUMENTOS_DA_CONTA, "/dashboard/conta/documentos-e-verificacao");
-  assert.equal(NOTA_DOCUMENTOS, "Os documentos da conta e das suas casas ficam em Conta › Documentos e verificação.");
+  // Asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos".
+  assert.equal(NOTA_DOCUMENTOS, "Os documentos da conta e das suas casas ficam em Conta › Documentos.");
   // Nome distinto: nem "Documentos" no título da tela 5, nem o título da tela 12.
   assert.doesNotMatch(TITULO_MINHAS_VERIFICACOES, /documento/i);
   assert.notEqual(TITULO_MINHAS_VERIFICACOES, "Documentos e verificação");
@@ -143,7 +146,8 @@ test("MV-8 (E1492): a tela 5 é o estado das verificações, distinta da tela 12
     // Asserção alterada (cura da casca da Conta, SEQ-1): o nome da 12 vem de secoes.ts (a fonte única), que é a
     // "Documentos e verificação" do mockup.
     assert.match(doze, /TITULO_DOCUMENTOS_E_VERIFICACAO = itemDaSecao\("documentos-e-verificacao"\)\.rotulo;/);
-    assert.match(ler("src/lib/conta/secoes.ts"), /id: "documentos-e-verificacao", rotulo: "Documentos e verificação"/);
+    // Asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos".
+    assert.match(ler("src/lib/conta/secoes.ts"), /id: "documentos-e-verificacao", rotulo: "Documentos"/);
   }
 });
 
@@ -172,11 +176,13 @@ test("MV-10 (prova ao vivo, item 2): a ponte para a tela 12 fala das casas só a
   const { NOTA_DOCUMENTOS, NOTA_DOCUMENTOS_MORADOR, notaDocumentos } = await import("./minhas-verificacoes.ts");
   assert.equal(notaDocumentos(true), NOTA_DOCUMENTOS);
   assert.equal(notaDocumentos(false), NOTA_DOCUMENTOS_MORADOR);
-  assert.equal(NOTA_DOCUMENTOS_MORADOR, "Os documentos da sua conta ficam em Conta › Documentos e verificação.");
+  // Asserção alterada (§34, PR de textos, 17/12): "Documentos e verificação" passa a "Documentos".
+  assert.equal(NOTA_DOCUMENTOS_MORADOR, "Os documentos da sua conta ficam em Conta › Documentos.");
   assert.doesNotMatch(notaDocumentos(false), /casa|imóve/i);
   // O nome do destino vem da fonte dele (nota do Gerente, 15/12: um nome por destino, sem escrever à mão).
   const { fonteSemComentarios } = await import("../fonte-sem-comentarios.ts");
-  assert.equal(fonteSemComentarios(ler("src/lib/verificacoes/minhas-verificacoes.ts")).match(/Documentos e verificação/g), null);
+  // Asserção alterada (§34, PR de textos, 17/12): o nome novo, "Documentos", também não se escreve à mão aqui.
+  assert.equal(fonteSemComentarios(ler("src/lib/verificacoes/minhas-verificacoes.ts")).match(/Documentos e verificação|"Documentos"|› Documentos/g), null);
   // A leitura: o fato único do menu, sem ler as casas aqui (E1492: a tela 5 não lista documento de casa nenhum).
   const dados = ler("src/lib/data/minhas-verificacoes.ts");
   assert.match(dados, /import \{ temImovelAnunciado \} from "@\/lib\/data\/menu-actions";/);
