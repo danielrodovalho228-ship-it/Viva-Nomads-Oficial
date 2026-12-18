@@ -126,6 +126,12 @@ test("§44 decisão do servidor (decidirModoInicial): os casos da mordida 784626
   assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: null, papel_ativo: null }, SEM), { modo: null, caiu: false });
   assert.deepEqual(decidirModoInicial(null, SEM), { modo: null, caiu: false });
   assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: [] }, SEM), { modo: "tenant", caiu: false });
+  // S11b (remordida 7848783748): o papel ativo "parceiro" (que não é modo guardado) também gasta o 1º acesso — a conta
+  // parceiro sem intenção nem atividade entra em Morador, sem a pergunta da intenção. O 1º acesso é o da fonte única.
+  assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: null, papel_ativo: "parceiro" }, SEM), { modo: "tenant", caiu: false });
+  const fonte = ler("src/lib/papel/modo-da-entrada.ts");
+  const decisao = fonte.slice(fonte.indexOf("export function decidirModoInicial"), fonte.indexOf("export function avisoJaVisto"));
+  assert.match(decisao, /contaNoPrimeiroAcesso\(p\?\.intencao, p\?\.papel_ativo\)/);
   assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: null }, { ...SEM, pedidoMaisNovo: D1 }), { modo: "tenant", caiu: false });
   assert.deepEqual(decidirModoInicial({ role: "tenant", intencao: null }, { ...SEM, imovelMaisNovo: D1 }), { modo: "owner", caiu: false });
   // R13: o pedido de moradia mais novo que o anúncio dá Morador (sem interesse nenhum).

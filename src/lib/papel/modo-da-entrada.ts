@@ -11,6 +11,8 @@
             Ferramentas" do menu, comum aos dois modos) não pertencem à área de nenhum papel, abrem no modo em uso e
             mostram os dois papéis.
 */
+import { contaNoPrimeiroAcesso } from "./papel-ativo.ts";
+
 export type ModoDaConta = "owner" | "tenant";
 
 /** Regra 1, a intenção: só "anunciar" → proprietário; só "morar" → morador; as duas, nenhuma ou outra → não decide. */
@@ -106,8 +108,9 @@ export function decidirModoInicial(p: PerfilDoModo | null, l: LeiturasDoModo): {
   if (peloCadastro) return { modo: peloCadastro, caiu: false };
   const dono = instante(l.imovelMaisNovo) != null ? l.imovelMaisNovo : null;
   const morador = maisRecente([l.interesseMaisNovo, l.pedidoMaisNovo]);
-  const primeiroAcesso = p?.intencao == null && p?.papel_ativo == null;
-  if (dono == null && morador == null && primeiroAcesso) return { modo: null, caiu: false };
+  // O 1º acesso é o da fonte única (contaNoPrimeiroAcesso), o mesmo das outras portas (papel-actions, intencao-servidor):
+  // uma conta "parceiro" sem intenção nem atividade já não está no 1º acesso e entra em Morador.
+  if (dono == null && morador == null && contaNoPrimeiroAcesso(p?.intencao, p?.papel_ativo)) return { modo: null, caiu: false };
   return { modo: modoDaPrimeiraEntrada({ intencao: p?.intencao, atividadeDono: dono, atividadeMorador: morador }), caiu: false };
 }
 
