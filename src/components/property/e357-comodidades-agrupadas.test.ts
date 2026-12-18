@@ -24,6 +24,6 @@ test("E357: o grupo tem título com o ícone da categoria e itens com ícone em 
 
 test("E357: sem 'Não tem' continua a grade única das principais (e o botão 'Ver todas' abre a lista agrupada)", () => {
   // Asserção alterada (E1454 fatia 2): a grade das principais ganha a margem do título "Tem" quando há "Não tem".
-  assert.match(src, /grid grid-cols-2 gap-x-4 gap-y-3`\} data-testid="comodidades-principais">/);
+  assert.match(src, /grid grid-cols-2 gap-x-4 gap-y-3`\} data-testid="comodidades-principais" \{\.\.\.tapar\}>/);
   assert.match(src, /comodidades-ver-todas/);
 });

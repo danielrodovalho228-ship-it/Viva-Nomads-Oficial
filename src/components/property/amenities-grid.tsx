@@ -58,7 +58,9 @@ function GrupoDeComodidades({ grupo, testid }: { grupo: { category: AmenityCateg
  * E1454 fatia 2 (mockup aprovado): a lista completa abre ALI MESMO, no botão de abrir e fechar (acabou a folha), e vale
  * também com o "Não tem" ao lado (antes, E191, o "Tem" mostrava a lista toda: num imóvel completo ela é longa).
  */
-export function AmenitiesGrid({ property }: { property: Property }) {
+export function AmenitiesGrid({ property, zona }: { property: Property; zona?: { tipo: string; razao: string } }) {
+  /* Grupo 4 da página nova: com zona, o que tem e o que não tem (dados do cadastro) tapam-se na medida. */
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
   const agrupadas = agruparComodidades(property);
   if (agrupadas.total === 0) return null;
   // E661: dois blocos — o que é do imóvel (dados do dono) × a estrutura do condomínio (informada pelo proprietário).
@@ -77,7 +79,7 @@ export function AmenitiesGrid({ property }: { property: Property }) {
       <div className={naoTem.length > 0 ? "mt-4 grid gap-6 md:grid-cols-2" : "mt-4"}>
         <div data-testid="comodidades-tem">
           {naoTem.length > 0 && <h3 className="text-sm font-semibold text-forest">Tem</h3>}
-          <ul className={`${naoTem.length > 0 ? "mt-3 " : ""}grid grid-cols-2 gap-x-4 gap-y-3`} data-testid="comodidades-principais">
+          <ul className={`${naoTem.length > 0 ? "mt-3 " : ""}grid grid-cols-2 gap-x-4 gap-y-3`} data-testid="comodidades-principais" {...tapar}>
             {principais.map((item) => (
               <ItemComodidade key={item} item={item} />
             ))}
@@ -101,7 +103,7 @@ export function AmenitiesGrid({ property }: { property: Property }) {
         {naoTem.length > 0 && (
           <div data-testid="comodidades-nao-tem" className="rounded-xl bg-surface-2 p-4">
             <h3 className="text-sm font-semibold text-forest">Não tem</h3>
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3" data-testid="comodidades-nao-tem-itens" {...tapar}>
               {naoTem.map((item) => (
                 <li key={item} className={`${ITEM_DA_GRADE} text-muted`} data-testid="comodidade-nao-tem-item">
                   {createElement(iconeDaComodidade(item), { className: "h-5 w-5 shrink-0 text-muted", strokeWidth: TRACO_ICONE_LISTA, "aria-hidden": true })} {item}

@@ -113,6 +113,21 @@ export const ZONAS_DA_REFERENCIA: readonly (RazaoDeZona & { trecho: string; linh
   { bloco: "caminho", tipo: "regra", trecho: "Assinem o contrato", razao: "os passos do mockup são outros; os da página vêm de PASSOS_MORADOR (E530)", larguras: [390] },
   { bloco: "caminho", tipo: "regra", trecho: "Receba as chaves", razao: "os passos do mockup são outros; os da página vêm de PASSOS_MORADOR (E530)", larguras: [390] },
   { bloco: "cabeca", tipo: "regra", trecho: "Guardada na Viva durante a estadia", razao: "a caução segue a REGRA_CAUCAO; a página não afirma onde fica guardada", larguras: [390] },
+  { bloco: "incluso", tipo: "dados", trecho: "Mobiliada e equipada", razao: "as comodidades do mockup são ilustração; as da página vêm do cadastro (comodidades)", larguras: [390] },
+  { bloco: "incluso", tipo: "dados", trecho: "Máquina de lavar e secar", razao: "as comodidades do mockup são ilustração; as da página vêm do cadastro (comodidades)", larguras: [390] },
+  { bloco: "incluso", tipo: "dados", trecho: "Cozinha equipada", razao: "as comodidades do mockup são ilustração; as da página vêm do cadastro (comodidades)", larguras: [390] },
+  { bloco: "incluso", tipo: "dados", trecho: "Ar-condicionado", razao: "as comodidades do mockup são ilustração; as da página vêm do cadastro (comodidades)", larguras: [390] },
+  { bloco: "incluso", tipo: "dados", trecho: "Churrasqueira e quintal", razao: "as comodidades do mockup são ilustração; as da página vêm do cadastro (comodidades)", larguras: [390] },
+  { bloco: "incluso", tipo: "dados", trecho: "Ver tudo o que tem", linha: true, razao: "o botão só aparece quando a lista passa das principais (LIMITE_PRINCIPAIS); a do exemplo não passa", larguras: [390] },
+  { bloco: "incluso", tipo: "dados", trecho: "Lava-louças · TV", razao: "o que não tem vem do cadastro (comodidadesQueNaoTem), não da ilustração do mockup", larguras: [390] },
+  { bloco: "trabalho", tipo: "dados", trecho: "Internet de 100 Mbps", linha: true, razao: "os itens de trabalho do mockup são exemplo (a nota do cartão o diz); os da página vêm do cadastro", larguras: [390] },
+  { bloco: "trabalho", tipo: "dados", trecho: "Mesa de trabalho dedicada", linha: true, razao: "os itens de trabalho do mockup são exemplo (a nota do cartão o diz); os da página vêm do cadastro", larguras: [390] },
+  { bloco: "trabalho", tipo: "dados", trecho: "Cadeira confortável", linha: true, razao: "os itens de trabalho do mockup são exemplo (a nota do cartão o diz); os da página vêm do cadastro", larguras: [390] },
+  { bloco: "trabalho", tipo: "dados", trecho: "Silêncio para trabalhar", linha: true, razao: "os itens de trabalho do mockup são exemplo (a nota do cartão o diz); os da página vêm do cadastro", larguras: [390] },
+  { bloco: "regras", tipo: "dados", trecho: "Duração", linha: true, razao: "as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia)", larguras: [390] },
+  { bloco: "regras", tipo: "dados", trecho: "Pets", linha: true, razao: "as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia)", larguras: [390] },
+  { bloco: "regras", tipo: "dados", trecho: "Crianças", linha: true, razao: "as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia)", larguras: [390] },
+  { bloco: "regras", tipo: "dados", trecho: "Silêncio", linha: true, razao: "as regras do mockup são ilustração; as da página vêm do cadastro (regrasDaEstadia)", larguras: [390] },
 ];
 
 /**
@@ -129,6 +144,9 @@ export const RAZOES_DA_PAGINA = {
   destaques: { tipo: "dados", razao: "os destaques vêm do cadastro (destaquesDoImovel), não da ilustração do mockup" },
   local: { tipo: "dados", razao: "o lugar vem do cadastro (bairro e cidade), sem a UF do mockup" },
   caminho: { tipo: "regra", razao: "os passos vêm de PASSOS_MORADOR, a mesma fonte do Como funciona, com o link do passo a passo (E530)" },
+  incluso: { tipo: "dados", razao: "o que tem e o que não tem vêm do cadastro (comodidades), não da ilustração do mockup" },
+  trabalho: { tipo: "dados", razao: "a internet, os itens de trabalho e os espaços na região vêm do cadastro; os do mockup são exemplo" },
+  regras: { tipo: "dados", razao: "as regras vêm do cadastro (regrasDaEstadia), uma vez só" },
 } as const satisfies Record<string, { tipo: TipoDeZona; razao: string }>;
 
 /**
@@ -140,7 +158,7 @@ export const FUNDO: Record<Largura, readonly [number, number, number]> = { 390: 
 /** Cerca 5: os blocos aprovados (≤ 0,5% por píxeis, ou pela estrutura acima de 25% tapado), presos pela t9612. */
 export const BLOCOS_APROVADOS: Record<Largura, readonly string[]> = {
   // Grupo 1 (topo da 390): a faixa por píxeis; a galeria e a cabeça pela estrutura (lab 50279295807).
-  // Grupo 2: Sobre, Destaques e Localização. Grupo 3 (início): o caminho.
-  390: ["faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao", "caminho"],
+  // Grupo 2: Sobre, Destaques e Localização. Grupo 3 (início): o caminho. Grupo 4: incluso, trabalho e regras.
+  390: ["faixa", "galeria", "cabeca", "sobre", "destaques", "localizacao", "caminho", "incluso", "trabalho", "regras"],
   1280: [],
 };

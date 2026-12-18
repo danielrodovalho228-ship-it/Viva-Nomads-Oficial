@@ -122,16 +122,22 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
 
           <section className={EA.cartao} id="incluso" data-bloco="incluso">
-            <AmenitiesGrid property={property} />
+            <div className={EA.incluso}>
+              <AmenitiesGrid property={property} zona={RAZOES_DA_PAGINA.incluso} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="trabalho" data-bloco="trabalho">
-            <WorkspaceSection property={property} />
+            <div className={EA.trabalho}>
+              <WorkspaceSection property={property} zona={RAZOES_DA_PAGINA.trabalho} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="regras" data-bloco="regras">
-            <StayRules property={property} />
-            <p className={EA.textoSeguinte}>{FRASE_VISTORIAS}</p>
+            <div className={EA.regras}>
+              <StayRules property={property} zona={RAZOES_DA_PAGINA.regras} />
+              <p className={EA.textoSeguinte}>{FRASE_VISTORIAS}</p>
+            </div>
           </section>
 
           <section className={EA.cartao} id="bom-saber" data-bloco="bom-saber">
