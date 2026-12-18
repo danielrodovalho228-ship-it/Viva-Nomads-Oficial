@@ -29,7 +29,9 @@ interface Tela {
 }
 
 const TELAS: Tela[] = [
-  { conta: "MORADOR", papel: "morador", nome: "Início do morador novo, com o checklist \"Para encontrar seu imóvel\" (E218)", rota: () => "/dashboard", checklist: "morador" },
+  // Asserção alterada (E1486 peça 5, 14/12): o morador novo, sem nada, vê o Início vazio do mockup 4A/4B, sem checklist
+  // (o guia volta com o 1º passo dado). Antes: checklist "morador".
+  { conta: "MORADOR", papel: "morador", nome: "Início do morador novo, vazio, sem checklist (E1486 peça 5)", rota: () => "/dashboard", checklist: "nenhum" },
   { conta: "DONO17", papel: "proprietário", nome: "Início do dono já ativado, sem checklist (E218)", rota: () => "/dashboard", checklist: "nenhum" },
   { conta: "NOVO", papel: "proprietário", nome: "Qualificação do dono novo, com os cartões de escolha única (E193)", rota: () => "/dashboard/imoveis/novo", clicar: false },
   { conta: "DONO0", papel: "proprietário", nome: "Meus imóveis com só um rascunho", rota: () => "/dashboard/imoveis" },

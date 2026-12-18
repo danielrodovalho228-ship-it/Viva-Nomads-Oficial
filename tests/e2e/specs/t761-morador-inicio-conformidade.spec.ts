@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T761 — Conformidade morador-inicio (matriz, 31/10), Início SÓ do morador a 390 e 1280:
@@ -22,6 +22,11 @@ test.describe("T761 — Início do morador conforme o mockup", () => {
 
   test.beforeAll(async () => {
     ids.morador = await criarConta(morador, senha);
+    // Asserção alterada (E1486 peça 5, 14/12): a conta sem nada vê o Início vazio do mockup 4A/4B (t2376 e a trava
+    // e1486-inicio-vazio). Esta matriz é a do Início com blocos: o morador guarda uma busca (sem favorito, para o
+    // "Salve seus favoritos" continuar a aparecer). Antes: a conta nova, sem nada, já via os blocos.
+    const { error: eb } = await adm().from("buscas_salvas").insert({ usuario_id: ids.morador, parametros: "local=Uberl%C3%A2ndia", resumo: "Uberlândia" });
+    if (eb) throw eb;
     ids.dono = await criarConta(dono, senha);
     await criarImovelPronto(ids.dono, `Studio t761 ${sufixo}`, { ativo: true });
   });

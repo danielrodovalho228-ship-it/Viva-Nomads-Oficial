@@ -73,7 +73,9 @@ const TELAS: Tela[] = [
   // E218-A (#1511, 29/10) tirou o checklist do dono à parte: o guia (dados, fotos ≥ 8, valor mensal, publicar) são os
   // "Próximos passos" do bloco principal. Nenhum checklist à parte; os 4 passos dentro do bloco.
   { conta: "NOVO", papel: "proprietário", nome: "Início do dono novo, o guia nos próximos passos do bloco principal (E218-A)", rota: () => "/dashboard", checklists: [], guiaDono: 4 },
-  { conta: "MORADOR", papel: "morador", nome: "Início do morador novo, só o checklist do morador (E218)", rota: () => "/dashboard", checklists: ["morador"] },
+  // Asserção alterada (E1486 peça 5, 14/12): o morador novo, sem nada, vê o Início vazio do mockup 4A/4B, sem checklist.
+  // Antes: checklists ["morador"].
+  { conta: "MORADOR", papel: "morador", nome: "Início do morador novo, vazio, sem checklist (E1486 peça 5)", rota: () => "/dashboard", checklists: [] },
 ];
 
 /**

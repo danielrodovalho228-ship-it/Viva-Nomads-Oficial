@@ -81,8 +81,17 @@ test.describe("T313 — ativação e funil (50)", () => {
   // E218-A: o bloco separado de ativação fica só para morador (e parceiro); no modo morador nada do dono aparece.
   test("1b. morador: o guia de ativação do morador num bloco próprio, sem o bloco do dono", async ({ browser }) => {
     const m = await entrar(browser, pessoa.email, senha);
+    // Asserção alterada (E1486 peça 5, 14/12): sem nada, o morador vê o Início vazio do mockup 4A/4B, sem guia e sem blocos
+    // do dono; o guia volta com o primeiro passo dado (uma busca guardada). Antes: a conta nova já via o guia.
+    await m.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(m.getByTestId("inicio-morador-vazio")).toBeVisible({ timeout: 20_000 });
+    await expect(m.locator('[data-testid="checklist-ativacao"]')).toHaveCount(0);
+    await expect(m.getByTestId("inicio-dono-principal")).toHaveCount(0);
+    const { error: eb } = await adm().from("buscas_salvas").insert({ usuario_id: ids.pessoa, parametros: "local=Uberl%C3%A2ndia", resumo: "Uberlândia" });
+    expect(eb).toBeNull();
     await m.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(m.locator('[data-testid="checklist-ativacao"][data-papel="morador"]')).toBeVisible({ timeout: 20_000 });
+    await expect(m.getByTestId("inicio-morador-vazio")).toHaveCount(0);
     await expect(m.locator('[data-testid="checklist-ativacao"][data-papel="proprietario"]')).toHaveCount(0);
     await expect(m.getByTestId("inicio-dono-principal")).toHaveCount(0);
     await m.context().close();
