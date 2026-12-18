@@ -40,7 +40,8 @@ test("leitura pública só de anúncio ATIVO (servidor e RLS da 0228)", () => {
   const loader = ler("src/lib/data/estrutura-publica.ts");
   assert.match(loader, /properties!inner\(status\)/);
   assert.match(loader, /\.eq\("properties\.status", "active"\)/);
-  const pagina = ler("src/app/(public)/imoveis/[id]/page.tsx");
+  // Asserção alterada (página nova do anúncio, fatia 3): a leitura dos dados saiu da page.tsx para lib/data/dados-do-anuncio.ts, a função partilhada pelas duas páginas; a trava lê as duas.
+  const pagina = (ler("src/app/(public)/imoveis/[id]/page.tsx") + ler("src/lib/data/dados-do-anuncio.ts"));
   assert.match(pagina, /isExemplo\(property\) \? Promise\.resolve\(null\) : estruturaPublicaDoImovel\(property\.id\)/);
   const leitura = ler("src/lib/data/estrutura-actions.ts");
   const i = leitura.indexOf("export async function lerChecklistEstrutura");

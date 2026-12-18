@@ -40,7 +40,9 @@ test("página do imóvel: UM primário 'Pedir para morar' (IMÓVEL-CTA; a candid
   // Asserção alterada (fatia 2 da página nova do anúncio, 17/12): o pedido saiu da property-detail.tsx para a peça partilhada
   // components/property/pedido-no-anuncio.tsx, tal e qual; a trava lê as duas.
   const d = semComentarios((ler("app/(public)/imoveis/[id]/property-detail.tsx") + "\n" + ler("components/property/pedido-no-anuncio.tsx")));
-  const acoes = d.slice(d.indexOf("const actions = candidatouSe"), d.indexOf("const composer ="));
+  // Asserção alterada (fatia 3): a janela da dúvida ("const composer") saiu para a peça partilhada; as ações acabam antes
+  // do total pela duração (const meses), que vem logo a seguir na property-detail.tsx.
+  const acoes = d.slice(d.indexOf("const actions = candidatouSe"), d.indexOf("const meses = mesesDoTotalDaPagina(selecao"));
   assert.equal((acoes.match(/variant="primary"/g) ?? []).length, 1);
   assert.match(acoes, /ROTULO_CTA_IMOVEL/);
   assert.match(acoes, /onClick=\{abrirSolicitacao\}/); // o mesmo fluxo da candidatura
