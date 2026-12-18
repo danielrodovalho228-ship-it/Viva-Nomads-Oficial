@@ -93,6 +93,6 @@ test("cerca 3: cada zona tapada da página usa uma razão do registo; cada razã
     const pelaLinha = /data-fidelidade-tipo=\{zona\.tipo\} data-fidelidade-razao=\{zona\.razao\}/;
     assert.ok(direto.test(t) || pelaLinha.test(t), `zona sem tipo e razão do registo: ${t.slice(0, 140)}`);
   }
-  for (const z of fonte.match(/zona=\{[^}]+\}/g) ?? []) assert.match(z, new RegExp(`^zona=\\{R\\.(${chaves})\\}$`));
+  for (const z of fonte.match(/zona=\{[^}]+\}/g) ?? []) assert.match(z, new RegExp(`^zona=\\{(R|RAZOES_DA_PAGINA)\\.(${chaves})\\}$`));
   assert.doesNotMatch(fonte, /data-fidelidade-razao="/, "sem razão escrita fora do registo");
 });

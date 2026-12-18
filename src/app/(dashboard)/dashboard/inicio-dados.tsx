@@ -15,7 +15,7 @@ import { checklistAnuncio, hrefRetomarRascunho } from "@/lib/anuncio/prontidao";
 import { fatosDaConta } from "@/lib/data/ativacao";
 import { checklistsDoInicio } from "@/lib/onboarding/ativacao";
 import { ativacoesDaSessao } from "@/lib/data/ativacao";
-import { VisaoGeral, type RascunhoPendente } from "./visao-geral-client";
+import { VisaoGeral, SoNoModoDono, AvisoSemLeituraDoModo, type RascunhoPendente } from "./visao-geral-client";
 import { ContaPausada } from "@/components/account/sair-da-viva";
 import { AvisoStrikePainel } from "@/components/vistoria/aviso-strike-painel";
 import { visualizacoesDoDono } from "@/lib/data/desempenho-anuncio";
@@ -28,7 +28,7 @@ import { carregarAgendaDoDono } from "@/lib/data/agenda-servidor";
 import { cartoesDeHoje } from "@/lib/painel/hoje-dono";
 import { hojeEmBrasilia } from "@/lib/checkin";
 import { listarBuscasSalvas } from "@/lib/data/buscas-salvas-actions";
-import { avisoInicioSemLeitura, type FonteDoInicio } from "@/lib/painel/sem-leitura";
+import type { FonteDoInicio } from "@/lib/painel/sem-leitura";
 import { RelerInicio } from "@/components/painel/reler-inicio";
 import { minhaParceria } from "@/lib/parceiros/solicitacao-actions";
 import { BOTAO_PARCERIA_APROVADA, HREF_ATIVAR_PARCERIA, TEXTO_PARCERIA_APROVADA, situacaoParceiro } from "@/lib/parceiros/situacao-conta";
@@ -268,7 +268,12 @@ export async function InicioDados() {
         </div>
       )}
       {/* Prompt 62-A, Parte 2: 3º passo da escada → os anúncios fora da busca, no topo do painel. */}
-      {imoveisDono.length > 0 && <AvisoStrikePainel />}
+      {/* Frente (c) do menu: o aviso é do proprietário — só no Início do modo proprietário. */}
+      {imoveisDono.length > 0 && (
+        <SoNoModoDono>
+          <AvisoStrikePainel />
+        </SoNoModoDono>
+      )}
       {parceria === "aprovada_sem_pagina" && (
         <section className="mb-4 rounded-xl border border-sage-200 bg-sage-100 px-4 py-3" data-testid="inicio-parceria-aprovada">
           <p className="text-sm text-ink">{TEXTO_PARCERIA_APROVADA}</p>
@@ -277,11 +282,8 @@ export async function InicioDados() {
           </ButtonLink>
         </section>
       )}
-      {avisoInicioSemLeitura(semLeitura) && (
-        <p role="alert" data-testid="inicio-sem-leitura" className="mb-4 rounded-xl border border-line bg-white px-4 py-3 text-sm text-amber-800">
-          {avisoInicioSemLeitura(semLeitura)}
-        </p>
-      )}
+      {/* Frente (c) do menu: o aviso nomeia só as leituras do modo aberto. */}
+      <AvisoSemLeituraDoModo fontes={semLeitura} />
       {/* E1093: com leitura falhada, o Início pede a si mesmo uma carga nova, uma vez (as secções voltam sozinhas). */}
       {semLeitura.length > 0 && <RelerInicio />}
       <VisaoGeral

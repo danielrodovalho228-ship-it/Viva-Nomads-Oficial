@@ -49,7 +49,10 @@ test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427", () 
     await page.goto(rota("morador"));
     await page.getByTestId("mu-foto").click();
     await expect(page.getByTestId("mu-painel")).toBeHidden();
-    await expect(page.getByTestId("mu-titulo")).toHaveText("Perfil");
+    // Asserção alterada (§45/§46 (b), 18/12): o nome saiu da faixa (logótipo oficial à esquerda em todas as telas, como no
+    // mockup aprovado); o nome da tela é o do cabeçalho, para o leitor de ecrã. Mesma força: o nome exato.
+    await expect(page.getByTestId("mu-titulo")).toHaveCount(0);
+    await expect(page.getByTestId("mu-faixa")).toHaveAttribute("aria-label", "Perfil");
     await expect(page.getByTestId("mu-conteudo")).toHaveAttribute("data-tela", "/dashboard/conta/perfil");
     await abrirMenu(page);
     await page.getByTestId("mu-cartao-perfil").click();
@@ -77,7 +80,7 @@ test.describe("t2473 — o menu único usado com o dedo e o teclado @E1427", () 
     await expect(conta.locator('[data-href="/dashboard/notificacoes"]')).toHaveCount(1);
     await conta.locator('[data-href="/dashboard/conta/documentos-e-verificacao"]').click();
     await expect(page.getByTestId("mu-painel")).toBeHidden();
-    await expect(page.getByTestId("mu-titulo")).toHaveText("Documentos"); // asserção alterada (menu, tela 12; §34: "Documentos")
+    await expect(page.getByTestId("mu-faixa")).toHaveAttribute("aria-label", "Documentos"); // asserção alterada (menu, tela 12; §34: "Documentos"; §45 (b): o nome no cabeçalho, não escrito na faixa)
   });
 
   test("390 px — a barra segue a área da tela aberta: o proprietário em Favoritos vê a barra do morador, sem aba Conta", async ({ page }) => {

@@ -138,9 +138,12 @@ test("forma do v3.1: faixa sino · nome · foto · ≡ (≡ no fim, à direita);
   // botão no protótipo) para o Perfil — nunca o ≡.
   const pecas = fonteSemComentarios(ler(PECAS));
   const faixa = pecas.slice(pecas.indexOf('data-testid="mu-faixa"'), pecas.indexOf("</header>"));
-  const pos = ["mu-sino", "mu-titulo", "mu-foto", "mu-abrir-menu"].map((id) => faixa.indexOf(`data-testid="${id}"`));
+  // Asserção alterada (§45/§46 (b), 18/12): o nome saiu da faixa (o logótipo oficial está à esquerda em todas as telas,
+  // como no mockup aprovado). Mesma força: a ordem exata das peças que ficam, e o nome ausente.
+  const pos = ["mu-logo", "mu-sino", "mu-foto", "mu-abrir-menu"].map((id) => Math.max(faixa.indexOf(`data-testid="${id}"`), faixa.indexOf(`testId="${id}"`)));
   assert.ok(pos.every((p) => p > 0), pos.join());
-  assert.deepEqual([...pos].sort((a, b) => a - b), pos, "ordem: sino, nome, foto, ≡");
+  assert.deepEqual([...pos].sort((a, b) => a - b), pos, "ordem: logótipo, sino, foto, ≡");
+  assert.ok(!faixa.includes('data-testid="mu-titulo"'), "sem o nome na faixa");
   const foto = faixa.slice(faixa.lastIndexOf("<Destino", pos[2]), pos[2]);
   assert.match(foto, /tela=\{\{ rotulo: "Perfil", href: perfil \}\}/);
   assert.doesNotMatch(foto, /onAbrir|setAberto/);

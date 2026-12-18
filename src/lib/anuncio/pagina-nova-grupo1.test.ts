@@ -31,7 +31,7 @@ test("G1-1: a caução da cabeça é a REGRA_CAUCAO, tapada como regra; a linha 
   assert.doesNotMatch(CABECA, /c\.foraDoMes\.map\(/);
   // O tipo de cada zona da página (cerca 3): a caução é regra; as fotos e os custos do cadastro são dados.
   const tipos = Object.fromEntries(Object.entries(RAZOES_DA_PAGINA).map(([k, z]) => [k, z.tipo]));
-  assert.deepEqual(tipos, { fotos: "dados", divisaoDoMes: "dados", limpezas: "dados", contas: "dados", caucao: "regra", nota: "nota" });
+  assert.deepEqual(tipos, { fotos: "dados", divisaoDoMes: "dados", limpezas: "dados", contas: "dados", caucao: "regra", nota: "nota", destaques: "dados", local: "dados", caminho: "regra" });
 });
 
 test("G1-2: os custos da cabeça só no celular; a coluna do preço só a partir de md", () => {

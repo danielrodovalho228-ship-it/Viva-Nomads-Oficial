@@ -414,7 +414,7 @@ export function PedidosClient({
   );
 }
 
-function NotifPrefs({ inicial }: { inicial: { email: boolean } | null }) {
+export function NotifPrefs({ inicial }: { inicial: { email: boolean } | null }) {
   // Achado 54: sem a preferência gravada, nada de interruptor com valor padrão (um toque gravaria por cima).
   if (!inicial)
     return (

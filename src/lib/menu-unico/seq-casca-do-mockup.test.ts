@@ -4,8 +4,6 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { ESTILO_CASCA, VALORES_DO_MOCKUP } from "./casca-estilo.ts";
-import { TELAS_DO_MENU_COM_CABECA, faixaComLogo } from "./faixa-com-logo.ts";
-import { SECOES_CONTA, SUBTELAS_CONTA } from "../conta/secoes.ts";
 
 /*
   Seguimento da casca da Conta (ordem do coordenador, via Gerente, 16/12): SEQ-1 a SEQ-5 e SEQ-7 a SEQ-11, a casca do
@@ -22,34 +20,26 @@ const tem = (classe: string, ...partes: string[]) => {
   for (const p of partes) assert.ok(c.includes(p), `${p} em "${classe}"`);
 };
 
-test("SEQ-1: a faixa leva o logótipo e nenhum título nas telas da Conta (secções, lista, sub-telas) e nas próprias do menu", () => {
-  for (const s of SECOES_CONTA) assert.equal(faixaComLogo(s.href), true, s.href);
-  for (const s of SUBTELAS_CONTA) assert.equal(faixaComLogo(s.href), true, s.href);
-  for (const p of ["/dashboard/conta", "/dashboard/conta/plano", "/dashboard/conta/dados/", "/dashboard/conta/dados#documento", ...TELAS_DO_MENU_COM_CABECA]) {
-    assert.equal(faixaComLogo(p), true, p);
-  }
-  assert.deepEqual([...TELAS_DO_MENU_COM_CABECA].sort(), [
-    "/dashboard/avalie-o-aplicativo",
-    "/dashboard/configuracoes",
-    "/dashboard/fale-com-a-viva",
-    "/dashboard/imoveis/editar",
-    "/dashboard/notificacoes",
-    "/dashboard/sair",
-    "/dashboard/verificacoes",
-  ]);
-  // Fora do âmbito decidido, a faixa fica como estava (com o título).
-  for (const p of ["/dashboard", "/dashboard/mensagens", "/dashboard/imoveis", "/dashboard/verificacao", "/dashboard/conta/inexistente", "/buscar"]) {
-    assert.equal(faixaComLogo(p), false, p);
-  }
+// Asserções alteradas (§45/§46, frente (b) do fecho do menu, 18/12: "logo oficial no cabeçalho das páginas do painel"):
+// antes, o logótipo sem título valia só nas telas da Conta e nas próprias do menu (SEQ-1, âmbito do Gerente de 16/12), e as
+// outras telas mostravam o nome no meio da faixa. O mockup aprovado (menus-laterais-celular, menu-destinos-celular) tem em
+// todas as telas o logótipo à esquerda, depois o sino, a foto e o ≡, sem título; cada tela tem o seu h1. Mesma força: o
+// texto exato do logótipo da faixa e a ausência do título e da regra por rota.
+test("§45 (b): a faixa do painel leva o logótipo oficial em todas as telas e em todas as larguras, e nenhum título", () => {
+  assert.match(pecas, /<Logo href="\/" prefetch=\{false\} testId="mu-logo" className=\{cn\("min-h-11 mr-auto pl-1", pessoa && "lg:mr-0"\)\} \/>/);
+  assert.doesNotMatch(pecas, /data-testid="mu-titulo"/);
+  assert.doesNotMatch(pecas, /\bcomLogo\b|logoNoCelular|hidden lg:inline/);
+  const casca = ler("components/menu-unico/menu-unico-da-casca.tsx");
+  assert.doesNotMatch(casca, /comLogo|faixaComLogo/);
+  // O nome da tela continua a servir ao leitor de ecrã: é o nome do cabeçalho (o mesmo da fonte única do CC-4).
+  assert.match(pecas, /data-testid="mu-faixa" aria-label=\{titulo\}/);
 });
 
-test("SEQ-1: a faixa não escreve o título quando leva o logótipo, e a casca dá-lhe a regra pela rota", () => {
-  assert.match(pecas, /const logoNoCelular = !pessoa \|\| comLogo;/);
-  assert.match(pecas, /\{!comLogo && \(\s*<p className="[^"]*lg:hidden" data-testid="mu-titulo">/);
-  // Asserção alterada (grupo C do lab de 16/12, t1699/E1046): a âncora do logo no celular ganha min-h-11 (44 px de toque);
-  // a regra do SEQ-1 (logo no celular só com logoNoCelular, escondido abaixo do lg nas outras) fica igual.
-  assert.match(pecas, /logoNoCelular \? cn\("min-h-11 mr-auto", pessoa && "lg:mr-0"\) : "hidden lg:inline-flex"/);
-  assert.match(ler("components/menu-unico/menu-unico-da-casca.tsx"), /comLogo=\{faixaComLogo\(pathname\)\}/);
+test("§45 (b): o nome no cartão do perfil não se corta — parte em linhas, como no mockup (o <b> sem reticências)", () => {
+  const nome = ESTILO_CASCA.cartaoNome.split(/\s+/);
+  assert.ok(!nome.includes("truncate"), ESTILO_CASCA.cartaoNome);
+  assert.ok(nome.includes("break-words"), ESTILO_CASCA.cartaoNome);
+  assert.match(pecas, /<span className="min-w-0 flex-1">\s*<span className=\{ESTILO_CASCA\.cartaoNome\}>\{pessoa\.nome\}<\/span>/);
 });
 
 test("SEQ-2 a SEQ-4: o sino (círculo de 34 com borda), a foto (34, #0E7C86) e o ≡ (38, raio 10, #0B5136) do mockup", () => {

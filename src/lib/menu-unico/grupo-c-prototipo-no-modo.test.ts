@@ -42,7 +42,9 @@ test("grupo C — a casca do protótipo desenha o seletor REAL quando o menu o t
 test("grupo C (t1699, E1046) — o logo da faixa no celular tem a âncora de 44 px (min-h-11)", () => {
   // SEQ-1 pôs o logo na faixa a 390 nas telas da Conta e do menu; a âncora media 32 px (a regra E1046 pede 44).
   const pecas = readFileSync(new URL("../../components/menu-unico/pecas.tsx", import.meta.url), "utf8");
-  assert.match(pecas, /<Logo href="\/" prefetch=\{false\} testId="mu-logo" className=\{cn\("pl-1", logoNoCelular \? cn\("min-h-11 mr-auto", pessoa && "lg:mr-0"\)/);
+  // Asserção alterada (§45/§46 (b), 18/12): o logo fica na faixa em todas as telas (sem o ramo logoNoCelular); a âncora
+  // continua com min-h-11. Mesma força: o texto exato do logo da faixa.
+  assert.match(pecas, /<Logo href="\/" prefetch=\{false\} testId="mu-logo" className=\{cn\("min-h-11 mr-auto pl-1", pessoa && "lg:mr-0"\)\} \/>/);
 });
 
 test("grupo C (Pista 3) — tocar outro papel no seletor do protótipo reabre o protótipo nesse modo, com o menu aberto; o convite fecha o menu", () => {

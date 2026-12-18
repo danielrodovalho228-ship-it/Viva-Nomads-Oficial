@@ -121,8 +121,9 @@ test("E218-A: com anúncio publicado o guia some (decisão ou em dia), e o modo 
   const inicioRamo = visao.indexOf('if (mode === "owner" && !demo && inicioDono)');
   const ramoDono = visao.slice(inicioRamo, visao.indexOf("\n  }", inicioRamo)).replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(ramoDono, /ChecklistAtivacaoBloco|checklist=/);
-  // ...e o morador/parceiro seguem com o deles (E167, #1392).
-  assert.match(visao, /const blocosMorador = checklists\.filter\(\(c\) => c\.papel !== "proprietario"\)/);
+  // ...e o morador segue com o dele (E167, #1392).
+  // Asserção alterada (frente (c) do menu, 18/12): o Início do morador só leva o guia do morador; o de parceiro saiu.
+  assert.match(visao, /const blocosMorador = checklistsDoModo\(checklists, "tenant"\);/);
   const inicio = ler("../../components/painel/inicio-dono.tsx");
   assert.doesNotMatch(fonteSemComentarios(inicio), /ChecklistAtivacaoBloco/);
   // O servidor monta os passos do bloco a partir do guia do dono (fonte única).

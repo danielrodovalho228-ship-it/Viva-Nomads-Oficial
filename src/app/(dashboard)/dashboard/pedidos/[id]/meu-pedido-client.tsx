@@ -15,6 +15,7 @@ import {
 import { diasDesde } from "@/lib/pedidos/pedidos";
 import {
   TEXTO_EDITAR_AVISA,
+  TEXTO_ENCERRAR_CONFIRMA,
   TEXTO_EXPIRADO,
   TEXTO_PEDIR_DE_NOVO,
   TEXTO_SEM_RESPOSTA_CONTINUA,
@@ -241,10 +242,7 @@ export function MeuPedidoClient({
               className="rounded-xl border border-line bg-white p-3 text-sm"
               data-testid="meu-pedido-encerrar-confirmar"
             >
-              <p className="text-ink">
-                Encerrar tira o pedido do mural. As conversas que ele abriu
-                ficam em Mensagens.
-              </p>
+              <p className="text-ink">{TEXTO_ENCERRAR_CONFIRMA}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
                   size="sm"
