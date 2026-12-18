@@ -55,11 +55,15 @@ test("G2-4: Localização: o lugar é dado; o MapaZona só no celular; o aviso A
 });
 
 test("G2-5: as zonas do grupo 2 (cerca 3) e a aprovação (cerca 5)", () => {
+  // As quatro zonas do grupo 2 valem só a 390: a referência da 1280 fica como estava (mordida 7843146903, H20).
   assert.deepEqual(
-    ZONAS_DA_REFERENCIA.filter((z) => z.bloco === "destaques").map((z) => [z.tipo, z.trecho]),
-    [["dados", "Quintal amplo"], ["dados", "Vaga de garagem"], ["dados", "Ar-condicionado"]],
+    ZONAS_DA_REFERENCIA.filter((z) => z.bloco === "destaques").map((z) => [z.tipo, z.trecho, z.larguras]),
+    [["dados", "Quintal amplo", [390]], ["dados", "Vaga de garagem", [390]], ["dados", "Ar-condicionado", [390]]],
   );
-  assert.deepEqual(ZONAS_DA_REFERENCIA.filter((z) => z.bloco === "localizacao").map((z) => [z.tipo, z.trecho]), [["dados", "Tibery, Uberlândia (MG)"]]);
+  assert.deepEqual(
+    ZONAS_DA_REFERENCIA.filter((z) => z.bloco === "localizacao").map((z) => [z.tipo, z.trecho, z.larguras]),
+    [["dados", "Tibery, Uberlândia (MG)", [390]]],
+  );
   assert.equal(RAZOES_DA_PAGINA.destaques.tipo, "dados");
   assert.equal(RAZOES_DA_PAGINA.local.tipo, "dados");
   for (const id of ["sobre", "destaques", "localizacao"]) assert.ok(BLOCOS_APROVADOS[390].includes(id), id);
