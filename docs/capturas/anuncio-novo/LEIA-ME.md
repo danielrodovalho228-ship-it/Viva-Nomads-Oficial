@@ -29,9 +29,9 @@ por um script e não à mão, com quatro cercas:
 3. **O alargamento reflui o texto, e isso é esperado.**
    - As medidas comparam-se pelo valor computado e não pelo usado: `margin-left:auto` continua `auto` e não conta como
      mudança.
-   - As peças de largura fixa ficam como estão e são registadas em `referencia-390.json` (`larguraFixa`). São três: os
-     dois botões redondos da galeria (34 px) e o botão «Pedir para morar» da barra de baixo (176 px na imagem do
-     Playwright; a largura vem do texto, com `white-space:nowrap`).
+   - As peças de largura fixa ficam como estão e são registadas em `referencia-390.json` (`larguraFixa`). São os dois
+     botões redondos da galeria (34 px). O botão «Pedir para morar» da barra de baixo (`white-space:nowrap`) tem a
+     largura do texto e, com a Inter, deixou de ser a de antes, por isso já não conta como peça fixa.
 4. **A referência de 1280** (cerca corrigida pelo coordenador nas respostas às dúvidas, 18/12) passa pelo mesmo script,
    mas só para tirar as anotações «melhoria» e com a letra como condição da captura (`gerarReferenciaComputador`,
    `OPERACOES_COMPUTADOR`). Não se alarga nem se junta nada: a página de 1120 px fica como está, e o script falha se a
@@ -81,5 +81,9 @@ variantes, não a página, por isso não entram:
 
 ## As imagens desta pasta
 
-A primeira geração saiu da corrida 50258049073 do laboratório (commit 463cf2c41), com a letra do mockup. As imagens com a
-Inter e com a 1280 sem as anotações saem da corrida seguinte, e esta secção é atualizada com o número dela.
+Saíram da corrida 50260946213 do laboratório (commit 9b92d4ec6, ramo `claude/anuncio-novo-fatia4`), com a t9613 a
+passar, com a Inter e com a 1280 sem as anotações:
+- `referencia-390.png`: 390 × 5911;
+- `referencia-1280.png`: 1120 × 4542.
+
+A primeira geração, da corrida 50258049073, tinha a letra do mockup e a 1280 com as anotações. Foi substituída.

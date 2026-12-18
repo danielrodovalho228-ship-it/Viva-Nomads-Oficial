@@ -42,10 +42,12 @@ test.describe("t9612: página nova do anúncio × o mockup de 17/12, a 390 e 128
       await page.evaluate(() => document.fonts.ready);
       await page.addStyleTag({ content: "nextjs-portal{display:none !important}" });
 
-      const real = await rgba(await quadro.screenshot({ animations: "disabled" }));
+      const captura = await quadro.screenshot({ animations: "disabled" });
+      // Guardado antes de qualquer verificação, para a comparação lado a lado mesmo quando o tamanho ainda difere.
+      if (process.env.GUARDAR_QUADRO_ANUNCIO_NOVO === "1") writeFileSync(`${PASTA}/quadro-${largura}.png`, captura);
+      const real = await rgba(captura);
       const base = await rgba(`${PASTA}/referencia-${largura}.png`);
       expect(`${real.largura}×${real.altura}`, "o tamanho do quadro é o da captura do mockup").toBe(`${base.largura}×${base.altura}`);
-      if (process.env.GUARDAR_QUADRO_ANUNCIO_NOVO === "1") writeFileSync(`${PASTA}/quadro-${largura}.png`, await quadro.screenshot({ animations: "disabled" }));
       const moldura: ZonaTapada[] = JSON.parse(readFileSync(`${PASTA}/referencia-${largura}.json`, "utf8")).zonasDaMoldura.map(
         ({ x, y, largura: l, altura }: ZonaTapada & { nome: string }) => ({ x, y, largura: l, altura }),
       );

@@ -1,0 +1,19 @@
+{
+  "mockup": "61b432542:docs/mockups/pagina-anuncio-ube003-completa-desktop-17-12.html",
+  "operacoes": [
+    "tirar as etiquetas e os contornos «melhoria»"
+  ],
+  "alterados": [
+    "CSS acrescentado: .tag{display:none !important} .mark{outline:none !important}",
+    "11 etiqueta(s) «melhoria» escondida(s); 0 contorno(s) tirado(s)",
+    "letra: a família trocada pela Inter da casa (condição da captura); nada mais do texto"
+  ],
+  "elementosDoConteudo": 247,
+  "recorte": {
+    "x": 80,
+    "y": 123,
+    "width": 1120,
+    "height": 4542
+  },
+  "zonasDaMoldura": []
+}

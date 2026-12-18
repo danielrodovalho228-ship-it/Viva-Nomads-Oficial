@@ -10,18 +10,55 @@
     "«A página, parte 1»: o telefone marcado (data-referencia) e o ecrã alargado de 356 para 390 px",
     "«A página, parte 2»: 2 elementos levados para o fim do ecrã «A página, parte 1»; a barra de estado e o cabeçalho deste ecrã ficaram de fora",
     "CSS acrescentado: .phone[data-referencia]{width:412px !important} .tag{display:none !important} .mark{outline:none !important}",
-    "12 etiqueta(s) «melhoria» escondida(s); 6 contorno(s) tirado(s)"
+    "12 etiqueta(s) «melhoria» escondida(s); 6 contorno(s) tirado(s)",
+    "letra: a família trocada pela Inter da casa (condição da captura); nada mais do texto"
   ],
   "larguraFixa": [
     "span. 34 px",
-    "span.fav 34 px",
-    "span.go 176 px"
+    "span.fav 34 px"
   ],
   "elementosDoConteudo": 340,
   "recorte": {
     "x": 41,
-    "y": 135,
+    "y": 136,
     "width": 390,
-    "height": 5641
-  }
+    "height": 5911
+  },
+  "zonasDaMoldura": [
+    {
+      "nome": "barra de estado",
+      "x": 0,
+      "y": 0,
+      "largura": 390,
+      "altura": 33
+    },
+    {
+      "nome": "canto de cima à esquerda",
+      "x": 0,
+      "y": 0,
+      "largura": 42,
+      "altura": 42
+    },
+    {
+      "nome": "canto de cima à direita",
+      "x": 348,
+      "y": 0,
+      "largura": 42,
+      "altura": 42
+    },
+    {
+      "nome": "canto de baixo à esquerda",
+      "x": 0,
+      "y": 5869,
+      "largura": 42,
+      "altura": 42
+    },
+    {
+      "nome": "canto de baixo à direita",
+      "x": 348,
+      "y": 5869,
+      "largura": 42,
+      "altura": 42
+    }
+  ]
 }
