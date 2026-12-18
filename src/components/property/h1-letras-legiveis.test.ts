@@ -252,7 +252,8 @@ test("as letras dos dias da semana do calendário ficam a 12 px (text-xs), em to
 });
 
 test("o aviso de anúncio de exemplo e a frase sob o botão, na barra fixa, ficam a 12 px (text-xs)", () => {
-  assert.match(barra, /<p data-testid="barra-demo" className="text-xs leading-snug text-muted">/);
+  // Grupo 6 da página nova: a faixa leva a zona de regra da medida por bloco (vazia na página de hoje).
+  assert.match(barra, /<p data-testid="barra-demo" className="text-xs leading-snug text-muted" \{\.\.\.taparRegra\}>/);
   // A mesma regra no mesmo ficheiro: a frase de tranquilidade sob o botão (só nos anúncios reais) também estava a 11 px.
   assert.match(barra, /<p data-testid="barra-cta-frase" className="mt-1 text-xs leading-snug text-muted">/);
   assert.deepEqual(pequenos(barra), []);

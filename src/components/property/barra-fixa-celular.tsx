@@ -27,6 +27,8 @@ export function BarraFixaCelular({
   haReal,
   onSolicitar,
   onAgendarVisita,
+  zona,
+  zonaRegra,
 }: {
   barra: BarraFixaImovel;
   pending: boolean;
@@ -41,7 +43,13 @@ export function BarraFixaCelular({
   onSolicitar: () => void;
   /** Página nova do anúncio (fatia 3): sem a função, a barra fica só com o preço e o "Pedir para morar", como no mockup. */
   onAgendarVisita?: () => void;
+  /** Grupo 6 da página nova: o preço tapa-se como dados na medida por bloco (a página de hoje não passa zona). */
+  zona?: { tipo: string; razao: string };
+  /** Grupo 6 da página nova: a faixa e a saída do exemplo tapam-se como regra (no exemplo não se pede). */
+  zonaRegra?: { tipo: string; razao: string };
 }) {
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
+  const taparRegra = zonaRegra ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zonaRegra.tipo, "data-fidelidade-razao": zonaRegra.razao } : {};
   const router = useRouter();
   useEffect(() => {
     const aoVoltar = (e: PageTransitionEvent) => {
@@ -76,7 +84,7 @@ export function BarraFixaCelular({
     >
       <div className="mx-auto max-w-xl">
         {barra.demonstracao && (
-          <p data-testid="barra-demo" className="text-xs leading-snug text-muted">
+          <p data-testid="barra-demo" className="text-xs leading-snug text-muted" {...taparRegra}>
             {FAIXA_ANUNCIO_EXEMPLO}
           </p>
         )}
@@ -87,6 +95,7 @@ export function BarraFixaCelular({
             data-testid="barra-total"
             aria-label={`${barra.mes}${barra.estadia ? `, ${barra.estadia}` : ""}: ver caução e taxas no detalhe`}
             className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"
+            {...tapar}
           >
             <span className="tabular-nums">
               <span data-testid="barra-preco-mes" className="text-lg font-semibold text-forest">
@@ -117,7 +126,7 @@ export function BarraFixaCelular({
         {barra.demonstracao ? (
           // E694 (resíduo): no exemplo os botões de ação não existem — só a saída para os imóveis reais.
           // E1294 (D2): sem imóvel real publicado, nem essa saída (levaria aos mesmos exemplos); ficam o preço e a nota.
-          haReal && <div className="mt-1 flex items-center gap-4">
+          haReal && <div className="mt-1 flex items-center gap-4" {...taparRegra}>
             <ButtonLink href="/buscar" variant="secondary" size="sm" className="h-11 flex-1 px-3" data-testid="barra-ver-reais">
               Ver imóveis reais
             </ButtonLink>
