@@ -18,6 +18,7 @@ import { quartosTexto, banheirosTexto } from "@/lib/anuncio/plural";
 import { isExemplo } from "@/lib/demo-listing";
 import { EA } from "@/lib/anuncio/anuncio-novo-estilo";
 import { DestaquesImovel } from "@/components/property/destaques-imovel";
+import { MapaZona } from "@/components/property/mapa-zona";
 import { LocationNearby } from "@/components/property/location-nearby";
 import { GoogleProximities } from "@/components/property/google-proximities";
 import { CaminhoReserva } from "@/components/property/caminho-reserva";
@@ -87,12 +88,20 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
 
           <section className={EA.cartao} id="destaques" data-bloco="destaques">
-            <DestaquesImovel property={property} />
+            <h2 className={EA.secao}>Destaques</h2>
+            <div className={EA.destaquesLista} data-fidelidade="tapar" data-fidelidade-tipo={RAZOES_DA_PAGINA.destaques.tipo} data-fidelidade-razao={RAZOES_DA_PAGINA.destaques.razao}>
+              <DestaquesImovel property={property} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="localizacao" data-bloco="localizacao">
             <h2 className={EA.secao}>Localização</h2>
-            <p className={EA.texto}>{local}</p>
+            <p className={EA.texto} data-fidelidade="tapar" data-fidelidade-tipo={RAZOES_DA_PAGINA.local.tipo} data-fidelidade-razao={RAZOES_DA_PAGINA.local.razao}>
+              {local}
+            </p>
+            <div className={EA.mapa}>
+              <MapaZona bairro={property.neighborhood} />
+            </div>
             <p className={EA.nota}>{TEXTO_ENDERECO_EXATO}</p>
             <EnderecoExatoDoAnuncio propertyId={property.id} />
           </section>
