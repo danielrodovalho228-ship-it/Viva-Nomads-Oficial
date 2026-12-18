@@ -29,6 +29,9 @@ import {
   type Acao,
   type Fase,
   type Papel,
+  REGRA_DA_FOTO_DA_SUGESTAO,
+  fotoDaSugestao,
+  type SugestaoNaResposta,
 } from "./contrato-f2.ts";
 
 const COORDENADAS = /^(lat|latitude|lon|lng|longitude|coord|coords|coordenadas?|geo|geolocalizacao|posicao_gps)$/i;
@@ -169,7 +172,8 @@ test("os envios: link de envio assinado, confirmação curta, leitura por URL as
 // ── f2-servidor.2: as cinco regras do coordenador (18/12/2026, 11:21 CST) ──
 
 test("regra 1: um link, um arquivo; caminho escolhido pelo servidor; sem substituição; nada listável; o link nunca em erro", () => {
-  assert.equal(CONTRATO_F2.versao, "f2-servidor.2");
+  // ASSERÇÃO ALTERADA (f2-servidor.3, 18/12): a versão sobe com o campo midiaId das sugestões; as cinco regras ficam.
+  assert.equal(CONTRATO_F2.versao, "f2-servidor.3");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), "c1/entrada/captura/m1.jpg");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "saida", fase: "conferencia", midiaId: "m2", mime: "video/mp4" }), "c1/saida/conferencia/m2.mp4");
   assert.throws(() => caminhoDoArquivo({ contratoId: "../c", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), /contratoId/);
@@ -225,4 +229,19 @@ test("o documento regista as cinco regras do coordenador", () => {
   assert.match(doc, /f2-servidor\.2/);
   assert.match(doc, /11:21 CST/);
   for (const t of ["Um link, um arquivo", "A21", "avaliador designado", "fora da F2", "nunca uma chave própria do app", "camera-da-app"]) assert.ok(doc.includes(t), t);
+});
+
+// ── f2-servidor.3: a foto de cada sugestão (decisão do coordenador, 18/12/2026) ──
+
+test("f2-servidor.3: a sugestão leva midiaId opcional; sem ele, sem foto; nunca a primeira foto do cômodo", () => {
+  assert.deepEqual(REGRA_DA_FOTO_DA_SUGESTAO, { campo: "midiaId", opcional: true, semFotoSemCampo: true, primeiraFotoDoComodoNoLugar: false });
+  const midias = EXEMPLO_DA_VISTORIA.comodos.flatMap((c) => c.midias);
+  const base = { id: "s1", comodoId: "cozinha", itemId: null, item: "Fogão", leitura: "Fogão com 4 bocas", status: "novo", correcao: null } satisfies SugestaoNaResposta;
+  const antiga: SugestaoNaResposta = base;
+  assert.equal(fotoDaSugestao(antiga, midias), null, "resposta antiga, sem o campo: válida e sem foto");
+  assert.equal(fotoDaSugestao({ ...base, midiaId: null }, midias), null);
+  const lida = midias[1].id;
+  assert.equal(fotoDaSugestao({ ...base, midiaId: lida }, midias), lida);
+  assert.equal(fotoDaSugestao({ ...base, midiaId: "outra" }, midias), null, "uma mídia que não está na vistoria não vira foto");
+  assert.notEqual(fotoDaSugestao({ ...base, midiaId: "outra" }, midias), midias[0].id, "nunca a primeira foto do cômodo");
 });

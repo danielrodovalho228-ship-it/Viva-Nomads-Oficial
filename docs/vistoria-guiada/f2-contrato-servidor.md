@@ -1,10 +1,10 @@
 # Vistoria guiada (E1387), F2: contrato do servidor
 
-**Versão `f2-servidor.2`, de 18/12/2026.** A `.2` regista as cinco regras do coordenador às dúvidas da `.1` (§8). A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
+**Versão `f2-servidor.3`, de 18/12/2026.** A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
 Code 5). A Code 5 constrói a F2.1 e a F2.2 do app contra este contrato, com um servidor falso nos testes. O PR da F2 do
 servidor (migração, regras de acesso por fase e armazenamento privado) implementa exatamente isto.
 
-**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.3`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
+**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.4`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
 
 **Fonte em código:** `src/lib/vistoria-guiada/contrato-f2.ts`, puro, com os tipos, as rotas, os códigos de erro, a
 matriz de permissões e uma resposta de exemplo. As travas estão em `contrato-f2.test.ts`. Se este texto e o ficheiro
@@ -164,7 +164,7 @@ O prazo da conferência e o efeito do silêncio continuam pendentes do P2, com a
 ### 5.3 `GET /vistorias/{vistoriaId}`
 - **Devolve 200** `RespostaDaVistoria`.
   - Os campos das telas 1 e 2 são os do validador da Code 5, com os mesmos nomes: `fase`, `momento`, `imovel { titulo, local, curto }`, `capa { ref }`, `contrato { codigo, entrada, estadia }`, `moradora`, `proprietario`, `minutosPrevistos`, `dentroDoRaio`, `primeiroComodo`, `comodos[]` e `resumo`.
-  - Os campos para as telas 3 a 8: `id`, `versaoDoEstado` (sobe a cada gravação), `papel`, `aAgir`, `comodos[].vagas`, `comodos[].midias`, `comodos[].itens[].incluidoNaLeitura`, `marcas[].nota`, `enviadaEm`, `prazoConferencia` (sempre `null`, P2), `sugestoes` (vazia até a F3), `conferencia` (vazia antes da fase `conferencia`), `divergencias` e `registro`.
+  - Os campos para as telas 3 a 8: `id`, `versaoDoEstado` (sobe a cada gravação), `papel`, `aAgir`, `comodos[].vagas`, `comodos[].midias`, `comodos[].itens[].incluidoNaLeitura`, `marcas[].nota`, `enviadaEm`, `prazoConferencia` (sempre `null`, P2), `sugestoes` (vazia até a F3; cada uma com `midiaId`, a foto lida, desde a `.3`), `conferencia` (vazia antes da fase `conferencia`), `divergencias` e `registro`.
   - `contrato.codigo` é o número público do contrato (`VN-CT-…`).
   - `capa.ref` e `comodos[].foto.ref` são URLs https das fotos do anúncio.
   - `dentroDoRaio` é o último registo de localização da conta da sessão nesta vistoria; sem registo, `false`.
@@ -282,3 +282,14 @@ Respostas às dúvidas da `f2-servidor.1`, transmitidas pelo Gerente. No código
    - As gravações novas continuam a exigir `camera-do-app`.
 
 **Nota do contrato.** A palavra `origem` é só da mídia: o validador da Code 5 fecha a vistoria quando a encontra com outro conteúdo em qualquer objeto. Por isso, a origem de um item chama-se `incluidoNaLeitura`.
+
+## 9. A foto de cada sugestão (`f2-servidor.3`, decisão do coordenador de 18/12/2026)
+
+Resposta ao ponto D das faltas da Code 5, transmitida pelo Gerente. No código: o campo `midiaId` de `SugestaoNaResposta`, `REGRA_DA_FOTO_DA_SUGESTAO` e `fotoDaSugestao`, presos em `contrato-f2.test.ts`.
+
+- **A sugestão ganha o campo `midiaId`:** o id da mídia desta vistoria que a leitura automática leu.
+- **O campo é novo e opcional.** As respostas antigas, sem ele, continuam válidas.
+- **Até o campo chegar, ou com `null`, a sugestão aparece sem foto.**
+- **Nunca a primeira foto do cômodo no lugar dela:** uma sugestão ao lado da foto errada engana. Um `midiaId` que não está entre as mídias da vistoria também não vira foto (`fotoDaSugestao`).
+
+**Nota de versão.** O coordenador chamou `f2-servidor.2` à versão com este campo, mas o contrato já estava em `f2-servidor.2` desde o registo das cinco regras (§8, commit `c915150a3`). Por ordem do Gerente, o campo fica registado como a versão seguinte, `f2-servidor.3`. É a mesma mudança: só o nome da versão diverge.

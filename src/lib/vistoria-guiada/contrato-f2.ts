@@ -15,7 +15,7 @@
 */
 
 /** .1: entregue a 18/12. .2: as cinco regras do coordenador às dúvidas (18/12/2026, 11:21 CST), mais abaixo. */
-export const CONTRATO_F2 = { versao: "f2-servidor.2", data: "2026-12-18" } as const;
+export const CONTRATO_F2 = { versao: "f2-servidor.3", data: "2026-12-18" } as const;
 
 export const BASE = "/api/vistoria-guiada";
 
@@ -389,6 +389,25 @@ export interface SugestaoNaResposta {
   leitura: string;
   status: "aberto" | "novo" | "confirmado" | "corrigido";
   correcao: string | null;
+  /**
+   * f2-servidor.3 (decisão do coordenador, 18/12): a foto que a leitura automática leu, uma mídia desta vistoria.
+   * Opcional: as respostas sem o campo continuam válidas. Sem o campo, ou null, a sugestão aparece sem foto; nunca a
+   * primeira foto do cômodo no lugar dela (REGRA_DA_FOTO_DA_SUGESTAO).
+   */
+  midiaId?: string | null;
+}
+
+/** f2-servidor.3: a foto de cada sugestão é a que foi lida, ou nenhuma. */
+export const REGRA_DA_FOTO_DA_SUGESTAO = {
+  campo: "midiaId",
+  opcional: true,
+  semFotoSemCampo: true,
+  primeiraFotoDoComodoNoLugar: false,
+} as const;
+
+/** A foto a mostrar ao lado de uma sugestão: a mídia lida, se existir entre as mídias dadas; senão nenhuma. Nunca outra. */
+export function fotoDaSugestao(s: Pick<SugestaoNaResposta, "midiaId">, midias: readonly Pick<MidiaNaResposta, "id">[]): string | null {
+  return s.midiaId && midias.some((m) => m.id === s.midiaId) ? s.midiaId : null;
 }
 
 export interface DivergenciaNaResposta {
