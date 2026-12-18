@@ -1,4 +1,4 @@
-name: Laboratório com as chaves de build ligadas
+name: Laboratório com as chaves de build ligadas (ensaio Pista 3 #4867)
 
 # ORDEM-DUET-106/110 (E642, E707, E633, E634, E690): as chaves de produto NEXT_PUBLIC_* entram no bundle no BUILD, por isso
 # não se ligam num 2.º servidor nem nas fatias do laboratório noturno (lá ficam desligadas, como em produção, e os specs
@@ -30,23 +30,16 @@ env:
   LAB_ROTAS_URL: http://127.0.0.1:3998
   TESTES_BASE_URL: http://localhost:3123
   # As chaves de produto, ligadas no build E no Playwright (cada spec pula se a sua chave não estiver "on" no ambiente dele).
-  NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA: "on"
-  NEXT_PUBLIC_MATRICULA_OBRIGATORIA: "on"
-  NEXT_PUBLIC_FICHA_RESUMO_ATIVA: "on"
-  NEXT_PUBLIC_AVALIADOR_ATIVACAO_AUTOMATICA_ATIVA: "on"
   # E1062 (ORDEM-DUET-306): a forma de pagamento na proposta (E647), para a trava de tela t1703.
-  NEXT_PUBLIC_FORMA_PAGAMENTO_DONO_ATIVA: "on"
   # ORDEM-DUET-192: a janela de 72 h do pré-aceite (E722), ligada SÓ aqui, para provar em simulação a etapa 5 da jornada
   # (t2157). A chave de produção não se toca.
-  NEXT_PUBLIC_PRE_ACEITACAO_72H_ATIVA: "on"
   # E1458 · A: o Pix do morador (t2470), só aqui; a chave de produção não se toca.
-  PIX_MORADOR_ATIVO: "on"
 
 jobs:
   chaves:
     name: laboratorio (chaves de build @chave-build)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -88,20 +81,26 @@ jobs:
       - name: Criar as personas e os imóveis de teste
         run: node scripts/lab/seed-lab.mjs
 
-      - name: Build do site com as chaves ligadas (modo simulado)
-        run: npm run build
 
-      - name: Subir o site em localhost:3123
+      # ── Ensaio da Pista 3 ao #4867: antes = main 0c573e66e (base do PR), depois = esta cabeça. Mesmo banco, alternados.
+      - name: Preparar e construir o antes (main 0c573e66e)
+        run: |
+          git fetch --depth=1 origin 0c573e66e10b16f8dc99342895fec90032a66016
+          git worktree add ../antes 0c573e66e10b16f8dc99342895fec90032a66016
+          ln -s "$PWD/node_modules" ../antes/node_modules
+          (cd ../antes && npm run build) > tests/laboratorio/saida/build-antes.log 2>&1 || (tail -50 tests/laboratorio/saida/build-antes.log; exit 1)
+
+      - name: Construir o depois (cabeça do #4867)
+        run: npm run build > tests/laboratorio/saida/build-depois.log 2>&1 || (tail -50 tests/laboratorio/saida/build-depois.log; exit 1)
+
+      - name: Serviços falsos
         run: |
           node scripts/lab/resend-falso.mjs 3999 > tests/laboratorio/saida/resend-falso.log 2>&1 &
           node scripts/lab/linkedin-falso.mjs 3997 > tests/laboratorio/saida/linkedin-falso.log 2>&1 &
           node scripts/lab/rotas-falso.mjs 3998 > tests/laboratorio/saida/rotas-falso.log 2>&1 &
-          npx next start -p 3123 > tests/laboratorio/saida/servidor.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3123/ && break; sleep 2; done
-          curl -sf -o /dev/null http://localhost:3123/ || (cat tests/laboratorio/saida/servidor.log; exit 1)
+          docker ps --format '{{.Names}}'
 
       - name: Instalar Chromium do Playwright
-        # As mesmas tentativas curtas do noturno (4 × 5 min, 30 s entre elas, limpando a trava do apt).
         timeout-minutes: 30
         run: |
           for i in 1 2 3 4; do
@@ -114,29 +113,25 @@ jobs:
           done
           exit 1
 
-      - name: Rodar os specs @chave-build e a jornada do piloto (t2157)
-        id: e2e
-        continue-on-error: true
-        # Sem --pass-with-no-tests: nenhum spec listado reprova (E964: nunca verde sem ter rodado).
-        run: npx playwright test --grep "@chave-build|T2157 — jornada do piloto" --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=2400000 > tests/laboratorio/saida/e2e.txt 2>&1
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
+      - name: Medir (antes, depois, antes, depois)
+        run: |
+          W="$PWD"
+          for VOLTA in 1 2; do
+            for VARIANTE in antes depois; do
+              if [ "$VARIANTE" = antes ]; then D="$W/../antes"; else D="$W"; fi
+              (cd "$D" && npx next start -p 3123 > "$W/tests/laboratorio/saida/servidor-$VARIANTE-$VOLTA.log" 2>&1) &
+              for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3123/ && break; sleep 2; done
+              echo "== $VARIANTE volta $VOLTA: $(cd "$D" && git log --oneline -1)"
+              VARIANTE=$VARIANTE VOLTA=$VOLTA npx playwright test tests/e2e/specs/ens4867-medida.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list 2>&1 | grep -E "\[ens4867\]|✓|✘|passed|failed|Error" || true
+              pkill -f "next start -p 3123" || true; pkill -f "next-server" || true
+              sleep 5
+            done
+          done
 
-      - name: Guardar relatório, prints e vídeos das falhas
+      - name: Guardar saídas
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: laboratorio-chaves-${{ github.run_id }}
-          path: |
-            playwright-report/
-            tests/e2e/.artifacts/
-            tests/laboratorio/saida/
-          retention-days: 14
-
-      - name: Números e falhas (erro completo no log)
-        if: ${{ !cancelled() }}
-        run: node scripts/lab/falhas-da-fatia.mjs tests/laboratorio/saida/resultado.json chaves || true
-
-      - name: Marcar o job como falha se algum teste falhou
-        if: ${{ steps.e2e.outcome == 'failure' }}
-        run: exit 1
+          name: ensaio-4867-${{ github.run_id }}
+          path: tests/laboratorio/saida/
+          retention-days: 7
