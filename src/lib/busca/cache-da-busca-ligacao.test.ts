@@ -8,6 +8,7 @@
     - as ações que já mandavam refazer a /buscar invalidam também a etiqueta.
 */
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -88,9 +89,41 @@ test("HTML nunca guardado: a /buscar continua a ler a sessão e não se declara 
 });
 
 test("as ações que refaziam a /buscar invalidam também a etiqueta (já, sem servir o antigo)", () => {
+  // Asserção alterada (nota da Pista 3 no #4902, 19/12): nas Server Actions o guia do Next 16 pede updateTag
+  // (node_modules/next/dist/docs/01-app/03-api-reference/04-functions/updateTag.md): a visita seguinte espera pelos
+  // dados frescos, sem servir o antigo. Antes: revalidateTag(ETIQUETA_BUSCA_PUBLICA, { expire: 0 }).
   for (const f of ["src/lib/data/conforto-actions.ts", "src/lib/data/estrutura-actions.ts", "src/lib/data/nivel-actions.ts"]) {
     const a = ler(f);
-    assert.match(a, /revalidatePath\("\/buscar"\);\n\s*revalidateTag\(ETIQUETA_BUSCA_PUBLICA, \{ expire: 0 \}\);/, f);
+    assert.match(a, /^"use server";/, `${f}: updateTag só vale dentro de Server Actions`);
+    assert.match(a, /revalidatePath\("\/buscar"\);\n\s*updateTag\(ETIQUETA_BUSCA_PUBLICA\);/, f);
+    assert.doesNotMatch(a, /revalidateTag\(ETIQUETA_BUSCA_PUBLICA/, `${f}: a etiqueta da busca não volta ao revalidateTag`);
+    assert.match(a, /import \{[^}]*\bupdateTag\b[^}]*\} from "next\/cache";/, f);
     assert.match(a, /import \{ ETIQUETA_BUSCA_PUBLICA \} from "@\/lib\/busca\/cache-da-busca";/, f);
   }
+});
+
+test("o updateTag só corre como Server Action: as funções que lá chegam só se importam em ficheiros de cliente", () => {
+  // O guia do Next 16 (updateTag.md): «can only be called from within Server Actions». Uma rota ou um componente do
+  // servidor que importasse estas funções e as chamasse diretamente falharia em execução.
+  const chegamAoUpdateTag: Record<string, string[]> = {
+    "conforto-actions": ["confirmarConforto"],
+    "estrutura-actions": ["salvarChecklistEstrutura"],
+    "nivel-actions": ["salvarItemNivel", "salvarRuido", "salvarExtras", "analisarFotoNivel"],
+  };
+  const ficheiros = execFileSync("git", ["ls-files", "src/*.ts", "src/*.tsx"], { encoding: "utf8" })
+    .split("\n")
+    .filter((f) => f && !/\.test\.tsx?$/.test(f));
+  let vistos = 0;
+  for (const f of ficheiros) {
+    const t = ler(f);
+    for (const [modulo, funcoes] of Object.entries(chegamAoUpdateTag)) {
+      for (const [, nomes] of t.matchAll(new RegExp(`import \\{([^}]*)\\} from "@/lib/data/${modulo}"`, "g"))) {
+        const usadas = funcoes.filter((fn) => new RegExp(`\\b${fn}\\b`).test(nomes));
+        if (!usadas.length) continue;
+        vistos++;
+        assert.match(t, /^"use client";/, `${f} importa ${usadas.join(", ")} (updateTag) sem ser ficheiro de cliente`);
+      }
+    }
+  }
+  assert.ok(vistos >= 6, `esperava os chamadores de cliente conhecidos, vi ${vistos}`);
 });
