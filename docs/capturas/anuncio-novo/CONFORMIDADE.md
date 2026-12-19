@@ -16,7 +16,7 @@ e a mordida da Pista 3. Quando uma cura entra, o defeito sai desta lista e o blo
 
 ## O estado da medida
 
-- **390:** 16 dos 18 blocos do anúncio estão aprovados. Falham três:
+- **390:** 16 dos 19 blocos do anúncio estão aprovados. Falham três:
   - o perto: 362×739 na página, 362×364 no mockup;
   - a disponibilidade: 362×1078 na página, 362×429 no mockup;
   - o nível: 362×334 na página, 362×278 no mockup.
@@ -45,7 +45,7 @@ defeito é a forma.
 | CA-8 | 390 | `outros` | Dois cartões por linha com o título inteiro, em duas linhas se for preciso («Apartamento 2 quartos»), o bairro e o preço. | Os cartões da busca cortam o lugar e o título com reticências («Studio em Cen…», «Imóvel mobiliad…»), e o preço parte-se em duas linhas («por 1 / mês»). |
 | CA-9 | 390 | `outros` | As fotos dos cartões não levam nada por cima. | No primeiro cartão, o selo «Essencial» fica por baixo do botão «Comparar», e lê-se só metade dele. |
 | CA-10 | 390 | `destaques` | Cada destaque numa só linha, com ícone e nome (173 px). | Cada destaque tem uma segunda linha («Internet», «100 Mbps informados»), e o cartão cresce para 206 px. A estrutura passa porque a lista está tapada como dados, mas a forma de duas linhas é do componente, não dos dados. |
-| CA-11 | 390 | `regras` | Quatro regras (Duração, Pets, Crianças, Silêncio), com o rótulo à esquerda e o valor à direita. | Só a Duração. «Aceita pets» aparece nas comodidades do «O imóvel e o que está incluso», e não nas regras. Ver as Dúvidas do PR: pode ser só o cadastro do exemplo. |
+| CA-11 | 390 | `regras` | Onde mora o pets: a informação dos pets é uma linha do cartão «Regras da estadia» («Pets», com o valor à direita), junto das outras regras. | A informação dos pets não está no cartão das regras: aparece como «Aceita pets» nas comodidades de «O imóvel e o que está incluso». O defeito é só a posição (decisão do coordenador). As diferenças de texto e de valor das regras do exemplo são dados: estão tapadas e registadas em `ZONAS_DA_REFERENCIA` (Duração, Pets, Crianças e Silêncio) e não contam. |
 | CA-12 | 1280 | `cabeca` | Título, nota, meta e selos com respiro entre as linhas (118 px). | As duas linhas da meta ficam coladas, sem respiro (110 px). |
 | CA-13 | 1280 | `galeria` | A grelha de fotos com 388 px de altura, só com os botões de partilhar e guardar. | A grelha tem 480 px de altura e leva por cima os textos «+3 mais» e «Ver todas as fotos». |
 | CA-14 | 1280 | `sobre` | O cartão tem 111 px de altura. | O cartão tem 112 px de altura (1 px a mais, da linha do texto). |
@@ -66,6 +66,22 @@ defeito é a forma.
 | CA-29 | 1280 | `proprietario` | Cartão compacto na coluna da direita, por baixo do preço (360 px de largura): nome, cidade, nota, selos em linha, tempo, citação e «Ver perfil completo ›». | Fica na coluna principal, depois das avaliações (674 px de largura), em cartão grande de duas colunas, com título 24 px (626 px de altura). |
 | CA-30 | 1280 | `arranjo` | A coluna da direita leva o preço e o proprietário, colados (16 px). Os outros imóveis vêm 22 px depois das avaliações. | A coluna da direita leva só o preço. O proprietário fica entre as avaliações e os outros imóveis, o que abre 722 px entre os dois e 4003 px entre o preço e o proprietário. |
 | CA-31 | 1280 | `outros` | Um cartão branco com título `.sec`, dois cartões de imóvel e a nota por baixo (281 px). | Sem cartão à volta, título 24 px e os cartões da busca a toda a largura (394 px). O número de imóveis vem da busca e não conta. |
+
+## Os defeitos pelo olho em blocos aprovados na medida
+
+A medida aprova estes blocos porque o conteúdo deles está tapado como dados, mas o olho achou defeitos de forma. A
+medida não os vê: só esta lista os segura. A trava (`conformidade-anuncio-novo.test.ts`) tem duas regras:
+- um defeito num bloco aprovado falha, salvo se estiver nesta lista;
+- a lista está fixada na própria trava.
+
+Quando uma cura resolve um destes defeitos, ele sai da lista dos defeitos, desta tabela e da trava, no mesmo PR.
+
+| Lista | Largura | Defeito | Bloco |
+|---|---|---|---|
+| pelo olho | 390 | CA-8 | `outros` |
+| pelo olho | 390 | CA-9 | `outros` |
+| pelo olho | 390 | CA-10 | `destaques` |
+| pelo olho | 390 | CA-11 | `regras` |
 
 ## Os blocos conformes que ainda não estão aprovados
 
@@ -89,7 +105,7 @@ Não entram na lista, e são estas:
   - os destaques;
   - as comodidades;
   - os itens de trabalho;
-  - as regras;
+  - as regras (o texto e o valor; a posição dos pets é o CA-11);
   - as linhas de privacidade;
   - as avaliações;
   - o perfil do proprietário;
