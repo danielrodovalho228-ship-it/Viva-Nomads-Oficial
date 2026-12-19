@@ -23,6 +23,7 @@ on:
     - cron: "36 * * * *"
     - cron: "49 * * * *"
     - cron: "53 10 * * *"
+    - cron: "14 * * * *"
   workflow_dispatch:
     inputs:
       rotina:
