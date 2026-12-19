@@ -144,6 +144,10 @@ test("o workflow: o input documento_pendente_t9 (falso por omissão) corre SÓ e
   // Chromium e o exercício) e o artefacto das capturas; a semente geral fica de fora também com ele.
   const exercicio = passos.filter((s) => s.if === "${{ inputs.exercicio_saida }}" || s.if === "${{ always() && inputs.exercicio_saida }}");
   assert.equal(exercicio.length, 3);
-  for (const s of passos.filter((x) => x !== passo && x !== z066 && x !== papel && x !== curta && x !== limpar && !exercicio.includes(x)))
-    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta && !inputs.exercicio_saida }}", `${s.name} fica de fora`);
+  // ASSERÇÃO ALTERADA (a conta só de morador, §80, 18/12): mais um modo só-à-mão, semente_so_morador, com o seu passo; a
+  // semente geral fica de fora também com ele.
+  const soMorador = passos.find((s) => s.run === "node scripts/teste/semente-so-morador.mjs")!;
+  assert.equal(soMorador.if, "${{ inputs.semente_so_morador }}");
+  for (const s of passos.filter((x) => x !== passo && x !== z066 && x !== papel && x !== curta && x !== limpar && x !== soMorador && !exercicio.includes(x)))
+    assert.equal(s.if, "${{ !inputs.aprovar_documento_z066 && !inputs.documento_pendente_t9 && !inputs.repor_papel_proprietario && !inputs.semente_estadia_curta && !inputs.limpar_estadia_curta && !inputs.exercicio_saida && !inputs.semente_so_morador }}", `${s.name} fica de fora`);
 });
