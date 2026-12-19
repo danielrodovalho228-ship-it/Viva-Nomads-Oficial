@@ -16,6 +16,7 @@ import { ESPERA_REENVIO_S, TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO } from "../segu
 import { PERDI_CELULAR, RECUPERAR_ACESSO, respostaDosPassos } from "../seguranca/portas-dificeis.ts";
 import { HREF_NUNCA_PEDE_CODIGO, TITULO_NUNCA_PEDE_CODIGO } from "../seguranca/nunca-pede-codigo.ts";
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
+import { REGRA_ANTIGOLPE } from "../seguranca/antigolpe.ts";
 import {
   CONTRATAR_FOTOGRAFO,
   EMPRESAS_E_GESTORES_LANCAMENTO,
@@ -189,6 +190,14 @@ export const FAQ: Pergunta[] = [
       // E861: o golpe declara a prioridade E o prazo do canal suporte (frase p1 do atendimento).
       `O valor mensal e a caução são pagos direto ao proprietário, como está no contrato assinado pela plataforma: isso é o normal. Não pague nada que não esteja no contrato nem que tenha sido combinado fora da conversa da Viva, como um sinal para segurar o imóvel antes de assinar. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
     termos: ["golpe", "pix", "por fora", "fraude", "pagamento"],
+    links: [LINK_SEGURANCA],
+  },
+  {
+    // E1491: a regra pública anti-golpe, com o texto exacto (fonte única em antigolpe.ts).
+    id: "nunca-pede-acesso",
+    pergunta: "A Viva pode pedir para instalar um programa, acessar o meu celular ou passar uma senha?",
+    resposta: REGRA_ANTIGOLPE,
+    termos: ["programa", "instalar", "acesso remoto", "senha", "codigo", "golpe", "celular", "computador"],
     links: [LINK_SEGURANCA],
   },
   {

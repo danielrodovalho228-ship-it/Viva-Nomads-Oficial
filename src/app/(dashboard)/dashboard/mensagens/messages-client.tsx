@@ -420,7 +420,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   return (
     <>
       <PageTitle title="Mensagens" action={demo ? <DemoBadge /> : undefined} />
-      <AvisoAntigolpe className="mb-3" />
+      <AvisoAntigolpe className="mb-3" comRegra />
       {/* E248: os filtros que não cabem no celular ("Como mor…") ganham o "›" na borda — dá para ver que há mais. */}
       <FileiraRolavel role="group" aria-label="Filtrar conversas" classeExterna="mb-3" className="flex gap-2 pb-1">
         {filtrosVisiveis(modoDaCaixa, contagem, filtro).map((f) => (

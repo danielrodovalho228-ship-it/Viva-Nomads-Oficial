@@ -52,7 +52,7 @@ export const TEMAS_AJUDA: readonly TemaAjuda[] = [
     resumo: "Pagamento fora do contrato, conferir documento, código de acesso, senha, celular perdido e exclusão da conta",
     // E907: o artigo da exclusão da conta mora aqui. E887: e o de como conferir um documento.
     // Segurança F3b: Perdi o celular e Recuperar o acesso, junto do código e da senha.
-    perguntas: ["golpe", "conferir-documento", "email-confirmacao", "senha", "perdi-celular", "recuperar-acesso", "contato", "excluir-conta"],
+    perguntas: ["golpe", "nunca-pede-acesso", "conferir-documento", "email-confirmacao", "senha", "perdi-celular", "recuperar-acesso", "contato", "excluir-conta"],
   },
 ] as const;
 
