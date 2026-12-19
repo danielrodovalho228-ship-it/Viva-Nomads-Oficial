@@ -25,6 +25,8 @@ import { BOTAO_SIMULADOR_PUBLICO, NOTA_SIMULADOR_NA_CONTA, TEASER_SIMULADOR } fr
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { AVISO_APROVACAO, PUBLICAMOS_PARA_VOCE_TEXTO } from "@/lib/ajuda-publicacao/ajuda";
 import { NO_CELULAR } from "@/lib/fotos/sizes-no-celular";
+import { JULIA_ATIVA } from "@/lib/flags";
+import { JuliaSecao } from "@/components/julia/julia-secao";
 
 // VOCAB-A: a taxa de serviço vem da fonte única (lib/cobranca/regra.ts), nunca digitada à mão.
 // E805/078: a escada inteira e a linha das carteiras vêm da fonte única. H12 (ORDEM-DUET-1971): a escada em lista, uma faixa
@@ -110,6 +112,10 @@ export default function ForLandlordsPage() {
           </p>
         </div>
       </BannerTopo>
+
+      {/* §77 (mockup docs/mockups/julia-para-proprietarios.html): a seção «Fale com a Viva» com a Júlia, atrás da JULIA_ATIVA
+          (desligada em produção, ligada na prévia) ou da conta de teste. Desligada, a página fica como estava. */}
+      <JuliaSecao ligadaNoAmbiente={JULIA_ATIVA} agenteId={process.env.NEXT_PUBLIC_JULIA_AGENTE_ID ?? null} />
 
       {/* E718 (mockup publico-proprietarios): os três blocos que faltavam — pedidos da cidade, "Publicamos para você" e o simulador.
           Decisão do Daniel (08/11): completar. Texto só do que o produto faz; nenhum valor de exemplo (o simulador começa vazio, E294). */}

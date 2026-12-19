@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Júlia na página de proprietários — mockup §77</title>
+<style>
+  :root{
+    --fundo:#F4F2EC; --superficie:#FFFFFF; --verde:#0B6B3A; --verde-escuro:#084C29;
+    --texto:#1B1B18; --suave:#6B6B64; --linha:#E4E1D8; --creme:#FBF9F4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:Inter, -apple-system, "Segoe UI", Roboto, sans-serif; background:#E9E6DD; color:var(--texto); padding:28px 16px 48px;}
+  button, input, select, textarea{font-family:inherit;}
+  h1.pagina{font-size:20px; font-weight:700; text-align:center; margin-bottom:6px;}
+  p.sub{font-size:13px; color:var(--suave); text-align:center; max-width:640px; margin:0 auto 28px; line-height:1.5;}
+  .linha-frames{display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start;}
+  .frame-wrap{display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .legenda{font-size:12.5px; color:#44443E; max-width:390px; text-align:center; line-height:1.5;}
+  .legenda b{color:var(--texto);}
+  .phone{width:390px; background:var(--creme); border:1px solid #CFCBC0; border-radius:28px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.10); position:relative;}
+  .phone .notch{height:22px; display:flex; justify-content:center; align-items:flex-start;}
+  .phone .notch i{display:block; width:110px; height:16px; background:#1B1B18; border-radius:0 0 10px 10px;}
+  header.site{display:flex; align-items:center; justify-content:space-between; padding:12px 18px; background:var(--creme); border-bottom:1px solid var(--linha);}
+  .logo{font-size:19px; font-weight:800; color:var(--verde-escuro); letter-spacing:-.2px;}
+  .entrar{font-size:13.5px; font-weight:600; color:var(--verde); border:1.5px solid var(--verde); background:transparent; border-radius:9px; padding:6px 14px; cursor:pointer;}
+  .hero{padding:20px 18px 4px;}
+  .hero h2{font-size:23px; line-height:1.25; font-weight:800; color:var(--verde-escuro);}
+  .hero p{font-size:14px; color:#3D3D38; line-height:1.5; margin-top:8px;}
+  .cta{display:block; width:calc(100% - 36px); margin:16px 18px 4px; background:var(--verde); color:#fff; border:none; border-radius:12px; font-size:16px; font-weight:700; padding:15px; cursor:pointer;}
+  section.contato{margin:22px 18px 26px; background:var(--superficie); border:1px solid var(--linha); border-radius:16px; padding:20px 18px;}
+  section.contato h3{font-size:17px; font-weight:800; margin-bottom:6px;}
+  section.contato p{font-size:13.5px; color:#3D3D38; line-height:1.55;}
+  .btn-julia{display:flex; align-items:center; gap:12px; width:100%; margin-top:16px; background:var(--verde); color:#fff; border:none; border-radius:12px; padding:14px 16px; font-size:15px; font-weight:700; text-align:left; cursor:pointer;}
+  .btn-julia .mic{flex:0 0 auto; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center;}
+  .btn-julia small{display:block; font-size:12px; font-weight:500; opacity:.85; margin-top:2px;}
+  .btn-escrever{display:block; width:100%; margin-top:10px; background:transparent; color:var(--verde); border:1.5px solid var(--verde); border-radius:12px; padding:13px; font-size:14.5px; font-weight:700; cursor:pointer;}
+  .selo-julia{display:inline-block; margin-top:12px; font-size:11.5px; color:var(--suave); background:var(--creme); border:1px solid var(--linha); border-radius:999px; padding:4px 10px;}
+  footer.site{border-top:1px solid var(--linha); padding:16px 18px 22px; font-size:12px; color:var(--suave); line-height:1.6;}
+  .escurecido{position:absolute; inset:0; background:rgba(20,22,20,.45);}
+  .folha{position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:20px 20px 0 0; padding:22px 20px 26px; box-shadow:0 -8px 30px rgba(0,0,0,.18);}
+  .folha .pega{width:40px; height:4px; border-radius:2px; background:#D8D4C8; margin:0 auto 16px;}
+  .folha .quem{display:flex; align-items:center; gap:12px; margin-bottom:12px;}
+  .avatar{width:46px; height:46px; border-radius:50%; background:var(--verde); color:#fff; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:800;}
+  .folha h3{font-size:18px; font-weight:800;}
+  .folha .quem small{font-size:12.5px; color:var(--suave);}
+  .folha p{font-size:14px; line-height:1.6; color:#2E2E2A;}
+  .folha p a{color:var(--verde); font-weight:600;}
+  .btn-comecar{display:block; width:100%; margin-top:18px; background:var(--verde); color:#fff; border:none; border-radius:12px; padding:15px; font-size:15.5px; font-weight:700; cursor:pointer;}
+  .btn-prefiro{display:block; width:100%; margin-top:10px; background:transparent; color:var(--verde); border:1.5px solid var(--verde); border-radius:12px; padding:13px; font-size:14.5px; font-weight:700; cursor:pointer;}
+  .conversa{padding:26px 20px 30px; text-align:center;}
+  .conversa .avatar{width:74px; height:74px; font-size:28px; margin:6px auto 12px;}
+  .conversa h3{font-size:18px; font-weight:800;}
+  .conversa .estado{font-size:12.5px; color:var(--suave); margin-top:4px;}
+  .fala{background:#fff; border:1px solid var(--linha); border-radius:14px; padding:14px 16px; font-size:14.5px; line-height:1.55; text-align:left; margin:18px 0 22px;}
+  .anel{width:86px; height:86px; border-radius:50%; border:3px solid var(--verde); margin:0 auto; display:flex; align-items:center; justify-content:center; background:#fff;}
+  .toque{font-size:13px; color:var(--suave); margin-top:10px;}
+  .btn-encerrar{display:block; width:100%; margin-top:24px; background:transparent; color:#A33B2E; border:1.5px solid #D9A79F; border-radius:12px; padding:13px; font-size:14.5px; font-weight:700; cursor:pointer;}
+  .desktop{width:100%; max-width:1120px; background:var(--creme); border:1px solid #CFCBC0; border-radius:14px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.10); position:relative;}
+  .desktop header.site{padding:14px 28px;}
+  .desktop .logo{font-size:21px;}
+  .desktop main{display:grid; grid-template-columns:1.15fr .85fr; gap:26px; padding:28px;}
+  .desktop .hero{padding:0;}
+  .desktop .hero h2{font-size:30px;}
+  .desktop section.contato{margin:0;}
+  .modal{position:absolute; inset:0; background:rgba(20,22,20,.45); display:flex; align-items:center; justify-content:center;}
+  .modal .folha{position:static; width:440px; border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.25);}
+  .modal .folha .pega{display:none;}
+</style>
+</head>
+<body>
+
+<h1 class="pagina">A Júlia na página de proprietários</h1>
+<p class="sub">Mockup do §77 do coordenador, aprovado pelo Daniel: a Júlia entra numa só superfície, a página /para-proprietarios, na seção de contato «Fale com a Viva». O botão só carrega a conversa quando a pessoa toca. Antes da primeira conversa, a folha de consentimento. Há sempre a saída sem voz.</p>
+
+<div class="linha-frames">
+  <div class="frame-wrap">
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <header class="site"><span class="logo">Viva Nomads</span><button class="entrar" type="button">Entrar</button></header>
+      <div class="hero">
+        <h2>Seu imóvel mobiliado rendendo com moradores de 30 a 180 dias.</h2>
+        <p>Anuncie de graça. Você só paga a taxa de serviço quando o contrato fecha pela Viva.</p>
+      </div>
+      <button class="cta" type="button">Anunciar meu imóvel</button>
+      <section class="contato">
+        <h3>Fale com a Viva</h3>
+        <p>Tire suas dúvidas sobre anunciar, as taxas e como funciona a estadia. A nossa equipe responde em dias úteis.</p>
+        <button class="btn-julia" type="button">
+          <span class="mic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span>
+          <span>Falar com a Júlia, assistente virtual da Viva<small>Por voz, na hora, sem esperar a equipe</small></span>
+        </button>
+        <button class="btn-escrever" type="button">Escrever para a Viva</button>
+        <span class="selo-julia">A Júlia é uma assistente virtual, não uma pessoa.</span>
+      </section>
+      <footer class="site">Viva Nomads · Aluguel mobiliado de 30 a 180 dias<br>Política de Privacidade · Termos de Uso</footer>
+    </div>
+    <p class="legenda"><b>1. Onde ela fica.</b> Na seção «Fale com a Viva» da página de proprietários, o botão verde com o microfone. A frase por baixo do botão diz logo que ela é uma assistente virtual.</p>
+  </div>
+
+  <div class="frame-wrap">
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <header class="site"><span class="logo">Viva Nomads</span><button class="entrar" type="button">Entrar</button></header>
+      <div class="hero">
+        <h2>Seu imóvel mobiliado rendendo com moradores de 30 a 180 dias.</h2>
+        <p>Anuncie de graça. Você só paga a taxa de serviço quando o contrato fecha pela Viva.</p>
+      </div>
+      <button class="cta" type="button">Anunciar meu imóvel</button>
+      <section class="contato">
+        <h3>Fale com a Viva</h3>
+        <p>Tire suas dúvidas sobre anunciar, as taxas e como funciona a estadia.</p>
+        <button class="btn-julia" type="button">
+          <span class="mic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span>
+          <span>Falar com a Júlia, assistente virtual da Viva</span>
+        </button>
+      </section>
+      <div class="escurecido"></div>
+      <div class="folha">
+        <div class="pega"></div>
+        <div class="quem">
+          <span class="avatar">J</span>
+          <span><h3>Converse por voz com a Júlia</h3><small>Assistente virtual da Viva Nomads</small></span>
+        </div>
+        <p>A Júlia é uma assistente virtual com inteligência artificial, não uma pessoa. Ela tira suas dúvidas sobre anunciar na Viva e, se você quiser, marca uma conversa de 30 minutos com a nossa equipe. A conversa é gravada e transcrita pelo nosso fornecedor de voz, a ElevenLabs, só para atendermos você. Saiba mais na <a href="#">Política de Privacidade</a>.</p>
+        <button class="btn-comecar" type="button">Começar a conversa</button>
+        <button class="btn-prefiro" type="button">Prefiro escrever</button>
+      </div>
+    </div>
+    <p class="legenda"><b>2. Antes da primeira conversa.</b> A folha de consentimento sobe por cima da página, com o texto aprovado no §77. Só depois de «Começar a conversa» é que o microfone é pedido. «Prefiro escrever» leva ao contato de hoje.</p>
+  </div>
+
+  <div class="frame-wrap">
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <header class="site"><span class="logo">Viva Nomads</span><button class="entrar" type="button">Entrar</button></header>
+      <div class="conversa">
+        <span class="avatar">J</span>
+        <h3>Júlia</h3>
+        <p class="estado">Assistente virtual da Viva Nomads · a conversar</p>
+        <div class="fala">Olá, eu sou a Júlia, a assistente virtual da Viva Nomads. Posso tirar suas dúvidas sobre anunciar seu imóvel mobiliado na Viva. Você já tem um imóvel em mente?</div>
+        <div class="anel"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></div>
+        <p class="toque">Toque para falar</p>
+        <button class="btn-encerrar" type="button">Encerrar a conversa</button>
+      </div>
+    </div>
+    <p class="legenda"><b>3. A conversa.</b> A Júlia apresenta-se como assistente virtual logo na primeira frase. O anel é o botão de falar e «Encerrar a conversa» está sempre à vista.</p>
+  </div>
+</div>
+
+<div class="linha-frames" style="margin-top:34px;">
+  <div class="frame-wrap">
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <header class="site"><span class="logo">Viva Nomads</span><button class="entrar" type="button">Entrar</button></header>
+      <div class="conversa">
+        <span class="avatar">J</span>
+        <h3>Júlia</h3>
+        <p class="estado">Assistente virtual da Viva Nomads</p>
+        <div class="fala"><b>A Júlia não consegue ouvir você.</b><br>O microfone está desligado para este site. Para conversar por voz, ligue o microfone nas definições do navegador e tente de novo. Se preferir, escreva para a Viva e a equipe responde em dias úteis.</div>
+        <button class="btn-comecar" type="button" style="margin-top:0;">Tentar de novo</button>
+        <button class="btn-prefiro" type="button">Prefiro escrever</button>
+      </div>
+    </div>
+    <p class="legenda"><b>4. Microfone negado.</b> Se a pessoa recusar o microfone, a Júlia diz o que aconteceu, como resolver, e a saída por escrito continua à vista.</p>
+  </div>
+
+  <div class="frame-wrap">
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <header class="site"><span class="logo">Viva Nomads</span><button class="entrar" type="button">Entrar</button></header>
+      <div class="conversa">
+        <span class="avatar">J</span>
+        <h3>Júlia</h3>
+        <p class="estado">Assistente virtual da Viva Nomads</p>
+        <div class="fala"><b>A conversa caiu.</b><br>Verifique sua conexão e tente de novo. Nada do que você disse se perde para a equipe: se já tiver deixado seu contato, nós retornamos.</div>
+        <button class="btn-comecar" type="button" style="margin-top:0;">Tentar de novo</button>
+        <button class="btn-prefiro" type="button">Escrever para a Viva</button>
+      </div>
+    </div>
+    <p class="legenda"><b>5. Falha de ligação.</b> O estado de erro usa «Verifique sua conexão e tente de novo», com tentar de novo e a saída por escrito.</p>
+  </div>
+
+  <div class="frame-wrap">
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <header class="site"><span class="logo">Viva Nomads</span><button class="entrar" type="button">Entrar</button></header>
+      <div class="conversa">
+        <span class="avatar">J</span>
+        <h3>Obrigado por conversar com a Júlia</h3>
+        <p class="estado">Assistente virtual da Viva Nomads</p>
+        <div class="fala">Suas dúvidas ficaram registadas. Se você pediu a conversa de 30 minutos, a nossa equipe entra em contato para confirmar o dia e a hora. A conversa só fica marcada depois dessa confirmação.</div>
+        <button class="btn-comecar" type="button" style="margin-top:0;">Voltar para a página</button>
+        <button class="btn-prefiro" type="button">Escrever para a Viva</button>
+      </div>
+    </div>
+    <p class="legenda"><b>6. O fecho da conversa.</b> A tela final agradece e diz que a equipe entra em contato para confirmar. Nunca «está marcada».</p>
+  </div>
+</div>
+
+<div class="linha-frames" style="margin-top:34px;">
+  <div class="frame-wrap">
+    <div class="desktop">
+      <header class="site"><span class="logo">Viva Nomads</span><button class="entrar" type="button">Entrar</button></header>
+      <main>
+        <div class="hero">
+          <h2>Seu imóvel mobiliado rendendo com moradores de 30 a 180 dias.</h2>
+          <p>Anuncie de graça. Você só paga a taxa de serviço quando o contrato fecha pela Viva. Contrato digital, caução combinada na plataforma e vistorias de entrada e saída com fotos.</p>
+          <button class="cta" type="button" style="margin:18px 0 0; width:100%;">Anunciar meu imóvel</button>
+        </div>
+        <section class="contato">
+          <h3>Fale com a Viva</h3>
+          <p>Tire suas dúvidas sobre anunciar, as taxas e como funciona a estadia. A nossa equipe responde em dias úteis.</p>
+          <button class="btn-julia" type="button">
+            <span class="mic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span>
+            <span>Falar com a Júlia, assistente virtual da Viva<small>Por voz, na hora, sem esperar a equipe</small></span>
+          </button>
+          <button class="btn-escrever" type="button">Escrever para a Viva</button>
+          <span class="selo-julia">A Júlia é uma assistente virtual, não uma pessoa.</span>
+        </section>
+      </main>
+      <div class="modal">
+        <div class="folha">
+          <div class="pega"></div>
+          <div class="quem">
+            <span class="avatar">J</span>
+            <span><h3>Converse por voz com a Júlia</h3><small>Assistente virtual da Viva Nomads</small></span>
+          </div>
+          <p>A Júlia é uma assistente virtual com inteligência artificial, não uma pessoa. Ela tira suas dúvidas sobre anunciar na Viva e, se você quiser, marca uma conversa de 30 minutos com a nossa equipe. A conversa é gravada e transcrita pelo nosso fornecedor de voz, a ElevenLabs, só para atendermos você. Saiba mais na <a href="#">Política de Privacidade</a>.</p>
+          <button class="btn-comecar" type="button">Começar a conversa</button>
+          <button class="btn-prefiro" type="button">Prefiro escrever</button>
+        </div>
+      </div>
+    </div>
+    <p class="legenda" style="max-width:760px;"><b>No computador.</b> A mesma seção «Fale com a Viva», à direita da apresentação da página, com o mesmo botão. A folha de consentimento abre ao centro.</p>
+  </div>
+</div>
+
+</body>
+</html>
