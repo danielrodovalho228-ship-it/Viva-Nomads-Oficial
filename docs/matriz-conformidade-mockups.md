@@ -3003,3 +3003,15 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - escopados 59/59, na cabeça e na junção com a `main` `be60a36f6`;
   - 18 dos 19 mutantes morrem.
 - O nome da migração não bate com o relay: `0424_notas_conduta_publicas_avaliador.sql`, não `0424_avaliador_notas_e_media.sql`.
+
+## #4912 (Mensagens fatia 1, §82, Code 7) — cabeça `46970136a`, sem veredito (E2E da prévia cancelada)
+
+- Comentário no PR: 7870778354 (ID confirmado por GET).
+- **CI:** verify verde (14745 / 14743 / 0, 2 skipped); lab-critico verde (151 passed, 7 skipped). A E2E da prévia foi **cancelada nas duas tentativas** e não houve terceira.
+- **Relay ≠ cabeça.** O pedido citava o cabeçalho, `mensagens-cabecalho.tsx`, o commit `1ee5d83f4` e a t2533. A branch e o commit não existem no remoto. O #4912 é «a lista e o vazio» (`claude/mensagens-f2-lista`), com as 8 respostas.
+- **Testes e mutantes:** escopados 68/68, na cabeça e na junção com a `main` `09e880f82`; 17 dos 24 mutantes morrem.
+- **MS-1:** a leitura do `cliente_id` e o papel do cliente em `data/messages.ts` não têm trava (P3 e P4 sobrevivem).
+- **MS-2:** a nota da equipe no vazio (P21) e o bloco de cor sem foto (P17) só têm travas de texto que sobrevivem à remoção.
+- **MS-3:** o contador das não lidas fica por baixo da hora; no mockup (telas 1 e 8 e desktop) fica ao lado da hora, na mesma linha. Não é resposta do §82, e pelo §27 o mockup manda. A cor (vermelho no mockup, verde na cabeça) fica registada, sem defeito: é da Pista A.
+- **Dúvidas 1–4:** nenhuma bloqueia. Dado novo para a 1: a tela 8 tem outra nota de rodapé, a do proprietário.
+- **Telas a 390 e a 1280 (demonstração):** a coluna de 360 px, os chips e o rodapé conferem. A hora, o contador, o bloco de cor e o vazio ficam NÃO PROVADOS.
