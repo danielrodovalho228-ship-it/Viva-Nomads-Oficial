@@ -48,6 +48,13 @@ on:
         description: "17/12: só apagar o que tem a marca [semente] estadia curta 17/12, sem semear"
         type: boolean
         default: false
+      perfil_estadia:
+        description: "Item 23 (19/12): o perfil da estadia semeada/apagada com semente_estadia_curta ou limpar_estadia_curta (curta = 17/12, saída amanhã; item23 = a estadia de teste nova, saída em hoje+6)"
+        type: choice
+        options:
+          - curta
+          - item23
+        default: curta
       exercicio_saida:
         description: "17/12: só correr a tabela F0–F5 da saída na estadia curta, pelas telas do site de teste, com capturas a 390 e 1280"
         type: boolean
@@ -154,6 +161,7 @@ jobs:
           TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
           TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
           PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+          SEMENTE_PERFIL: ${{ inputs.perfil_estadia }}
         run: node scripts/teste/semente-estadia-curta.mjs
       - name: Apagar a estadia curta (só o que tem a marca)
         if: ${{ inputs.limpar_estadia_curta }}
@@ -162,6 +170,7 @@ jobs:
           TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
           TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
           PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+          SEMENTE_PERFIL: ${{ inputs.perfil_estadia }}
         run: node scripts/teste/limpar-estadia-curta.mjs
       - name: Instalar o Chromium do Playwright (exercício da saída)
         if: ${{ inputs.exercicio_saida }}
