@@ -67,7 +67,9 @@ test.describe("T2604 — cache da /buscar", () => {
     }
   });
 
-  test("(c) gravação na linha chega na visita seguinte (o updated_at entra na chave)", async ({ page }) => {
+  test("(c) gravação na linha chega na visita seguinte (o updated_at entra na chave)", async ({ page, request }) => {
+    // O cartão da busca não desenha o selo de negociação (só o nível): lê-se o dado que o servidor manda à página.
+    const aceitas = async () => ((await (await request.get("/buscar")).text()).match(/aceita\\":true/g) ?? []).length;
     const id = await primeiroCartao(page);
     const sb = adm();
     const { data: antes, error } = await sb.from("properties").select("negociacao").eq("id", id).single();
@@ -75,15 +77,11 @@ test.describe("T2604 — cache da /buscar", () => {
     try {
       const nao = await sb.from("properties").update({ negociacao: { aceita: false, itens: [], descontos: [] } }).eq("id", id);
       if (nao.error) throw new Error(nao.error.message);
-      await page.goto("/buscar");
-      await page.goto("/buscar"); // quente, com o anúncio a não negociar
-      await expect(cartao(page, id)).toBeVisible({ timeout: 15_000 });
-      await expect(cartao(page, id).locator('[data-testid="cartao-negocia"]')).toHaveCount(0);
+      await aceitas();
+      const base = await aceitas(); // quente, com o anúncio a não negociar
       const sim = await sb.from("properties").update({ negociacao: { aceita: true, itens: [], descontos: [] } }).eq("id", id);
       if (sim.error) throw new Error(sim.error.message);
-      await page.goto("/buscar"); // a visita seguinte já mostra o selo: a gravação mudou o updated_at, logo a chave
-      await expect(cartao(page, id)).toBeVisible({ timeout: 15_000 });
-      await expect(cartao(page, id).locator('[data-testid="cartao-negocia"]')).toHaveCount(1);
+      expect(await aceitas(), "a visita seguinte já traz a negociação nova").toBe(base + 1);
     } finally {
       await sb.from("properties").update({ negociacao: antes.negociacao }).eq("id", id);
     }
