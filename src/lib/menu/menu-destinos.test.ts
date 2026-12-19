@@ -56,13 +56,14 @@ test("D14c: regra pura do cadastro direto e da URL sem ?novo", async () => {
   assert.equal(semNovoNaUrl("/dashboard/imoveis/novo", "?etapa=tipo"), "/dashboard/imoveis/novo?etapa=tipo");
 });
 
-test("D9: o alerta ligado diz o que faz (e-mail), o desligado não repete o botão", async () => {
+test("D9: o alerta diz o que faz (e-mail), ligado e desligado", async () => {
   const { explicaAlertaBusca } = await import("../busca/buscas-salvas.ts");
-  assert.equal(explicaAlertaBusca(true), "Casas novas que combinam com esta busca chegam por e-mail.");
-  assert.equal(explicaAlertaBusca(false), null);
+  // Asserção alterada (prova das 18h ao #4691, Gerente, 14/12): antes só o ligado tinha frase ("Casas novas … chegam por e-mail.") e o desligado nenhuma (null); a prova
+  // apanhou o "Alerta desligado" sem texto. Agora os dois, com o rótulo à frente, como no mockup.
+  assert.equal(explicaAlertaBusca(true), "Alerta ligado: casas novas que combinam com esta busca chegam por e-mail.");
+  assert.match(explicaAlertaBusca(false), /^Alerta desligado: /);
   const lista = ler("src/components/busca/lista-buscas-salvas.tsx");
-  assert.match(lista, /const explica = explicaAlertaBusca\(b\.alertaAtivo\);/);
-  assert.match(lista, /\{explica && \(\s*<p data-testid="alerta-busca-explica" className="w-full text-sm text-muted">\s*\{explica\}\s*<\/p>\s*\)\}/);
+  assert.match(lista, /<p data-testid="alerta-busca-explica" className="w-full text-sm text-muted">\s*\{explicaAlertaBusca\(b\.alertaAtivo\)\}\s*<\/p>/);
   assert.doesNotMatch(lista, /sino/i, "o alerta da busca não passa pelo sino hoje");
 });
 

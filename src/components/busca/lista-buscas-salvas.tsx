@@ -37,7 +37,6 @@ export function ListaBuscasSalvas({ inicial }: { inicial: BuscaSalva[] }) {
         </p>
       )}
       {buscas.map((b) => {
-        const explica = explicaAlertaBusca(b.alertaAtivo);
         return (
           <Panel key={b.id} className="flex flex-wrap items-center justify-between gap-3" data-testid="busca-salva-item">
             <Link href={`/buscar${b.parametros ? `?${b.parametros}` : ""}`} className="flex min-w-0 items-center gap-2 font-medium text-ink underline-offset-4 hover:underline">
@@ -63,11 +62,9 @@ export function ListaBuscasSalvas({ inicial }: { inicial: BuscaSalva[] }) {
             >
               <Trash2 className="h-4 w-4" aria-hidden /> Apagar
             </button>
-            {explica && (
-              <p data-testid="alerta-busca-explica" className="w-full text-sm text-muted">
-                {explica}
-              </p>
-            )}
+            <p data-testid="alerta-busca-explica" className="w-full text-sm text-muted">
+              {explicaAlertaBusca(b.alertaAtivo)}
+            </p>
           </Panel>
         );
       })}
