@@ -8,5 +8,4 @@ export const SEUS_DADOS_REGRAS = {
     "A Viva guarda os dados desta página enquanto a sua conta existir: eles servem para a conta e para os contratos.",
     "Documentos enviados para conferência são apagados 30 dias depois da decisão. Fica só o resultado.",
   ],
-  botao: "Privacidade e baixar meus dados",
 } as const;

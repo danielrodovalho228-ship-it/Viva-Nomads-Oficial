@@ -1,5 +1,6 @@
 "use client";
 
+import { textoCampoDocumento } from "@/lib/conta/dados-documento";
 import { useEffect, useState } from "react";
 import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
@@ -51,7 +52,8 @@ export function DadosPessoais() {
   // E796: a data gravada ainda não chegou → o campo espera (senão a leitura atrasada apagava o que a pessoa digitou) e
   // salvar não mexe na data (vazio apagaria a gravada), como o telefone desde o E372.
   const [nascCarregado, setNascCarregado] = useState(false);
-  const [documento, setDocumento] = useState<MeuDocumento | null>(null);
+  // E1494: undefined = lendo; null = não lido. Só o documento lido sem número diz "Ainda não informado".
+  const [documento, setDocumento] = useState<MeuDocumento | null | undefined>(undefined);
   const [salvando, setSalvando] = useState(false);
   const [dadosFalharam, setDadosFalharam] = useState(false);
   // E372: enquanto os dados gravados não chegam, o telefone não é editável nem o formulário salva (vazio apagaria o telefone real).
@@ -87,7 +89,7 @@ export function DadosPessoais() {
       .catch(() => vivo && setNascFalhou(true));
     getMeuDocumento()
       .then((d) => vivo && setDocumento(d))
-      .catch(() => {});
+      .catch(() => vivo && setDocumento(null));
     return () => {
       vivo = false;
     };
@@ -135,7 +137,7 @@ export function DadosPessoais() {
   }
 
   const pj = documento?.tipo === "pj";
-  const docMascarado = pj ? documento?.cnpj : documento?.cpf;
+  const campoDoc = textoCampoDocumento(documento);
 
   // A4 — mockup perfil-04 ("Meus dados"): um cartão, campos um embaixo do outro, e-mail com a pílula e "Salvar".
   // E64 (QA 24/10): sem o endereço do LinkedIn (o selo é a conexão "Conectar LinkedIn") e sem o motivo da estadia
@@ -152,10 +154,10 @@ export function DadosPessoais() {
           required
         />
         <div>
-          <CampoDados label={pj ? "CNPJ" : "CPF"} value={docMascarado ?? ""} readOnly placeholder="Ainda não informado" data-testid="dados-documento" />
+          <CampoDados label={pj ? "CNPJ" : "CPF"} value={campoDoc.valor} readOnly placeholder={campoDoc.vazio} data-testid="dados-documento" />
           {/* E372: o documento é pedido UMA vez, no bloco "Documento" abaixo. Aqui o campo só MOSTRA o já informado; sem ele, um aviso
               com o caminho (antes o link dizia "Informar CPF", e a tela parecia pedir o CPF duas vezes). */}
-          {documento && !docMascarado && (
+          {documento && !campoDoc.valor && (
             <p className="mt-1 text-sm text-muted" data-testid="dados-documento-aviso">
               Informe no{" "}
               <a href="#documento" className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-2">

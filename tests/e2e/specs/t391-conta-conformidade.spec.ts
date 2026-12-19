@@ -70,7 +70,10 @@ test.describe("T391 — Conta: E55, E63, E64, E66, E67", () => {
       const regras = p.getByTestId("seus-dados-regras");
       await expect(regras).toContainText("Seus dados, suas regras");
       await expect(regras).toContainText("30 dias");
-      await expect(p.getByTestId("seus-dados-privacidade")).toHaveAttribute("href", "/dashboard/conta/privacidade");
+      // Asserção alterada (E1494, 14/12): "Baixar meus dados" e "Excluir conta" moram só na Privacidade — os Dados não
+      // têm mais a segunda porta para elas.
+      await expect(p.getByTestId("seus-dados-privacidade")).toHaveCount(0);
+      await expect(regras).not.toContainText(/baixar|excluir/i);
       // E67a: no fim da rolagem não sobra vão depois do último cartão (no computador).
       if (w === 1280) {
         const vao = await p.evaluate(() => {
