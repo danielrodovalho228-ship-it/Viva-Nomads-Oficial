@@ -48,6 +48,7 @@ import { useParceiroAprovado } from "@/lib/use-papel-barra";
 import { TEXTO_CONVERSA_NAO_ENCONTRADA, TEXTO_CONVERSA_NOVA, conversaInicial } from "@/lib/mensagens/conversa-pedida";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { horaDaBolha, horaDaLista } from "@/lib/mensagens/hora-da-bolha";
+import { miniaturaDoItem } from "@/lib/mensagens/miniatura-do-item";
 import { EVENTO_CONTADORES } from "@/lib/painel/contadores";
 import { CartaoPropostaConversa, FichaSobreConversa, PedidoFixoCartao, useCartoesDaConversa } from "@/components/mensagens/cartoes-conversa";
 import { montarCartaoProposta, montarFicha, montarPedidoFixo } from "@/lib/mensagens/cartoes-conversa";
@@ -492,7 +493,9 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
               {filtro === "adiadas" ? "Nenhuma conversa adiada." : "Nenhuma conversa neste filtro."}
             </p>
           )}
-          {visiveis.map((c) => (
+          {visiveis.map((c) => {
+            const miniatura = miniaturaDoItem(c, !!fotoPartida[c.id]);
+            return (
             <button
               key={c.id}
               data-testid="mensagens-conversa"
@@ -504,17 +507,17 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                 active?.id === c.id ? "bg-blue-50 md:bg-blue-50" : "hover:bg-surface-2"
               )}
             >
-              {c.foto && !fotoPartida[c.id] ? (
+              {miniatura === "foto" ? (
                 // Foto do imóvel (capa); a pessoa fica no nome ao lado.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={c.foto}
+                  src={c.foto!}
                   alt=""
                   loading="lazy"
                   onError={() => setFotoPartida((f) => ({ ...f, [c.id]: true }))}
                   className="h-12 w-12 shrink-0 rounded-lg object-cover"
                 />
-              ) : c.propertyId || c.pedidoParceiroId ? (
+              ) : miniatura === "casa" ? (
                 // Telas 1 e 8: sem foto, o bloco de cor com a casa.
                 <span data-testid="mensagens-sem-foto" aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-sage-100 text-forest">
                   <House className="h-5 w-5" />
@@ -538,8 +541,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                   </span>
                 )}
               </span>
-              {/* Telas 1 e 8: a hora da última mensagem e, por baixo, o contador das não lidas, à direita. */}
-              <span className="flex shrink-0 flex-col items-end gap-1 self-start">
+              {/* Telas 1 e 8 e desktop: a hora da última mensagem e, ao lado dela, na mesma linha, o contador das não lidas. */}
+              <span className="flex shrink-0 flex-row items-center gap-2 self-start" data-testid="mensagens-hora-e-contador">
                 <span className="text-xs text-muted" data-testid="mensagens-hora">
                   {horaDaLista(c.messages.at(-1)?.enviadaEm)}
                 </span>
@@ -550,7 +553,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                 )}
               </span>
             </button>
-          ))}
+            );
+          })}
           {visiveis.length > 0 && (
             <p className="px-4 py-4 text-center text-xs text-muted" data-testid="mensagens-nota-rodape">
               {NOTA_RODAPE_LISTA}

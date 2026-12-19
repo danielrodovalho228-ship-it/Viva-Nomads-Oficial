@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 
 import { FILTROS, filtrosVisiveis, papelDaConversa, type Filtro } from "../mensagens-filtros.ts";
 import { rotuloDoPapelDoItem } from "../menu-unico/modo-do-item.ts";
+import { miniaturaDoItem } from "./miniatura-do-item.ts";
 import { horaDaLista } from "./hora-da-bolha.ts";
 import { NOTA_RODAPE_LISTA, NOTA_VAZIO_EQUIPE_VIVA, REGRA_CONTATO_MENSAGENS_VAZIO, TEXTO_MENSAGENS_VAZIO, TITULO_MENSAGENS_VAZIO } from "../mensagens-vazio.ts";
 import { ACOES_MENSAGENS_VAZIO } from "../painel/textos-por-modo.ts";
@@ -101,7 +102,7 @@ test("a tela: cada item tem a hora e o contador à direita, um bloco de cor com 
   const aside = TELA.slice(TELA.indexOf("<aside"), TELA.indexOf("</aside>"));
   assert.match(aside, /data-testid="mensagens-hora"/);
   assert.match(aside, /horaDaLista\(/);
-  // O contador fica na coluna da direita, debaixo da hora, não junto ao nome.
+  // O contador fica à direita, depois da hora (na mesma linha: trava MS-3 abaixo), não junto ao nome.
   assert.ok(aside.indexOf('data-testid="mensagens-hora"') < aside.indexOf('data-testid="mensagens-nao-lidas"'));
   assert.match(aside, /data-testid="mensagens-sem-foto"/);
   // A foto que não carrega cai no mesmo bloco (nunca a imagem partida).
@@ -124,4 +125,57 @@ test("resposta 7: as peças de segurança e as do dia a dia ficam (PIX, Denuncia
   assert.match(TELA, /AVISO_DOCUMENTOS/);
   assert.match(TELA, /data-testid="conversa-adiar"|PRAZOS_ADIAR/);
   assert.match(TELA, /<RespostasRapidasConversa/);
+});
+
+/* Curas da mordida da Pista 4 (comentários 7870778354 e 7870879842, cabeça 46970136a). */
+const DADOS = fonteSemComentarios(readFileSync("src/lib/data/messages.ts", "utf8"));
+
+test("MS-1: o servidor lê o cliente_id do pedido e reaplica o papel do cliente (P3 e P4 morrem)", () => {
+  // O select dos pedidos traz o cliente_id ao lado da foto do parceiro.
+  assert.match(DADOS, /from\("parceiro_pedidos"\)\.select\("id, cliente_id, parceiro:parceiros\(avatar_path\)"\)/);
+  // O mapa do cliente de cada pedido é preenchido (P3).
+  assert.match(DADOS, /if \(p\.cliente_id\) clienteDoPedido\.set\(p\.id, p\.cliente_id\);/);
+  // Na conversa do pedido, o papel é recalculado com o cliente (P4): lido do mapa e passado ao papelDaConversa.
+  assert.match(
+    DADOS,
+    /const cliente = clienteDoPedido\.get\(c\.pedidoParceiroId\);\s*if \(cliente\) c\.papel = papelDaConversa\(\{ propertyId: c\.propertyId, donoDoImovelId: c\.donoDoImovelId, pedidoParceiroId: c\.pedidoParceiroId, clienteDoPedidoId: cliente \}, eu\);/
+  );
+  // E o dono do imóvel chega à conversa (sem ele, o cliente dono cairia em morador).
+  assert.match(DADOS, /\.\.\.\(m\.property\?\.owner_id \? \{ donoDoImovelId: m\.property\.owner_id \} : \{\}\)/);
+});
+
+test("MS-2 (P21): a nota da equipe da Viva está DENTRO do parágrafo do vazio", () => {
+  assert.match(TELA, /<p className="[^"]*" data-testid="mensagens-vazio-nota">\s*\{NOTA_VAZIO_EQUIPE_VIVA\}\s*<\/p>/);
+});
+
+test("MS-2 (P17): a miniatura de cada item — foto, casa (conversa de imóvel ou de pedido sem foto) ou avatar", () => {
+  assert.equal(miniaturaDoItem({ foto: "f.jpg", propertyId: "p" }, false), "foto");
+  assert.equal(miniaturaDoItem({ foto: "f.jpg", propertyId: "p" }, true), "casa");
+  assert.equal(miniaturaDoItem({ propertyId: "p" }, false), "casa");
+  assert.equal(miniaturaDoItem({ pedidoParceiroId: "ped" }, false), "casa");
+  assert.equal(miniaturaDoItem({}, false), "avatar");
+  assert.equal(miniaturaDoItem({ foto: "f.jpg" }, true), "avatar");
+  // A tela desenha o bloco de cor exatamente no caso "casa".
+  const aside = TELA.slice(TELA.indexOf("<aside"), TELA.indexOf("</aside>"));
+  assert.match(aside, /const miniatura = miniaturaDoItem\(c, !!fotoPartida\[c\.id\]\);/);
+  assert.match(aside, /miniatura === "foto" \? \(/);
+  assert.match(aside, /\) : miniatura === "casa" \? \([^<]*<span data-testid="mensagens-sem-foto"/);
+});
+
+test("MS-3 (P15): o contador das não lidas fica AO LADO da hora, na mesma linha (telas 1 e 8 e desktop do mockup)", () => {
+  const aside = TELA.slice(TELA.indexOf("<aside"), TELA.indexOf("</aside>"));
+  const m = aside.match(/<span className="([^"]*)" data-testid="mensagens-hora-e-contador">([^]*?)<\/span>\s*<\/button>/);
+  assert.ok(m, "o bloco da hora e do contador existe");
+  const [, classes, dentro] = m!;
+  assert.match(classes, /\bflex-row\b/);
+  assert.match(classes, /\bitems-center\b/);
+  assert.doesNotMatch(classes, /\bflex-col\b/);
+  assert.ok(dentro.indexOf('data-testid="mensagens-hora"') >= 0 && dentro.indexOf('data-testid="mensagens-hora"') < dentro.indexOf('data-testid="mensagens-nao-lidas"'));
+});
+
+test("nota da mordida (P13 e P14): a janela de 6 dias e o dia da semana no calendário de Brasília", () => {
+  // 7 dias antes já é data, não dia da semana.
+  assert.equal(horaDaLista("2026-12-12T10:00:00-03:00", new Date("2026-12-19T15:00:00-03:00")), "12/12");
+  // Perto da meia-noite: 14/12 às 23:50 em Brasília é segunda, mesmo sendo 15/12 em UTC.
+  assert.equal(horaDaLista("2026-12-14T23:50:00-03:00", new Date("2026-12-19T00:30:00-03:00")), "seg");
 });
