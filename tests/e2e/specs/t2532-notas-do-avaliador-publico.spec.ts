@@ -87,9 +87,12 @@ async function paginaPublica(p: Page, w: number, numero: string) {
 
 test.describe("T2532 — a média do avaliador conta as notas, igual no público e no cartão", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
-  test.describe.configure({ timeout: 180_000 });
+  // Em série: com fullyParallel, o mesmo worker corria o afterAll depois dos casos de 390 e o beforeAll outra vez para os
+  // de 1280, e a lista de imóveis (do módulo) ainda guardava os 5 já apagados (FK em vistoria_pedidos, lab-critico).
+  test.describe.configure({ mode: "serial", timeout: 240_000 });
 
   test.beforeAll(async () => {
+    imoveis.length = 0;
     ids.eva = await criarConta(eva, senha);
     ids.caio = await criarConta(caio, senha);
     ids.dono = await criarConta(dono, senha);
