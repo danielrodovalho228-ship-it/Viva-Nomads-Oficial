@@ -31,7 +31,9 @@ test("o controle é um componente próprio, sempre visível na página do imóve
   assert.match(comp, /<details[^>]*data-testid="caminho-reserva"/);
   assert.match(comp, /<summary[^>]*>\s*Ver o caminho para morar\s*<\/summary>/);
   assert.match(comp, /PASSOS_MORADOR\.map/);
-  assert.match(comp, /href="\/como-funciona#para-inquilinos"/);
+  // Asserção alterada (nota C do §60, 18/12): o link vai para a âncora nova #para-moradores (fonte única em
+  // lib/como-funciona/ancoras.ts); a antiga #para-inquilinos continua a levar ao mesmo sítio.
+  assert.match(comp, /href=\{HREF_COMO_FUNCIONA_MORADORES\}/);
   assert.match(pagina, /import \{ CaminhoReserva \} from "@\/components\/property\/caminho-reserva";/);
   // Dentro do bloco #disponibilidade, antes do calendário, sem condição de data ou de anúncio de exemplo.
   assert.match(pagina, /<div id="disponibilidade"[\s\S]*?<CaminhoReserva \/>[\s\S]*?<AvailabilityCalendar /);
