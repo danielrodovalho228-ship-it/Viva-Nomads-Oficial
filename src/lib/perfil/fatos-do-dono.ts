@@ -43,3 +43,22 @@ export function fatosDoDono(p: {
   if (idiomas.length > 0) out.push({ chave: "idiomas", texto: `Fala ${idiomas.join(", ")}` });
   return out;
 }
+
+/*
+  Item 54 (ronda de prova das 03h do Gerente, 19/12): o espelho ("Como os outros veem você", o topo e o cartão inferior)
+  mostra os fatos da página pública com o mesmo texto e o mesmo data-fato. Sai de fatosDoDono, nunca escrito à mão.
+   • Os imóveis são imoveisAtivos (a mesma consulta da lista pública, E631); a contagem que falhou (null) some.
+   • Morador: só o desde (imóveis e resposta são de quem anuncia).
+*/
+export const CHAVES_DO_ESPELHO = ["desde", "imoveis", "resposta"] as const satisfies readonly ChaveFato[];
+
+export function fatosDoEspelho(p: {
+  desde: string | null | undefined;
+  imoveisAtivos: number | null | undefined;
+  resposta: MetricaResposta | null | undefined;
+  ehDono: boolean;
+}): FatoDoDono[] {
+  const todos = fatosDoDono({ cidade: null, desde: p.desde, imoveis: p.imoveisAtivos, numeros: null, resposta: p.resposta, idiomas: null });
+  const chaves: readonly ChaveFato[] = p.ehDono ? CHAVES_DO_ESPELHO : ["desde"];
+  return todos.filter((f) => chaves.includes(f.chave));
+}

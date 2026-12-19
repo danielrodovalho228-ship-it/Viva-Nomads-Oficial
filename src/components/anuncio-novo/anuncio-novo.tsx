@@ -141,7 +141,9 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
 
           <section className={EA.cartao} id="bom-saber" data-bloco="bom-saber">
-            <BomSaber property={property} />
+            <div className={EA.bomSaber}>
+              <BomSaber property={property} zona={RAZOES_DA_PAGINA.bomSaber} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="nivel" data-bloco="nivel">
@@ -150,15 +152,21 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
           </section>
 
           <section className={EA.cartao} id="privacidade" data-bloco="privacidade">
-            <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} />
+            <div className={EA.privacidade}>
+              <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} zona={RAZOES_DA_PAGINA.privacidade} />
+            </div>
           </section>
 
           <section className={EA.cartao} id="avaliacoes" data-bloco="avaliacoes">
-            {avaliacoesExemplo.length > 0 ? <AvaliacoesExemplo avaliacoes={avaliacoesExemplo} /> : <Reviews property={property} notaPublica={textoNotaPublica(property)} />}
+            <div className={EA.avaliacoes}>
+              {avaliacoesExemplo.length > 0 ? <AvaliacoesExemplo avaliacoes={avaliacoesExemplo} zona={RAZOES_DA_PAGINA.avaliacoes} zonaRegra={RAZOES_DA_PAGINA.avaliacoesExemplo} /> : <Reviews property={property} notaPublica={textoNotaPublica(property)} />}
+            </div>
           </section>
 
           <section className={EA.cartao} id="proprietario" data-bloco="proprietario">
-            <ProprietarioDoAnuncio proprietario={dados.proprietario} documentoImovel={dados.documentoImovel} taxaManutencao={dados.exibicao59?.taxaManutencao ?? null} />
+            <div className={EA.proprietario}>
+              <ProprietarioDoAnuncio proprietario={dados.proprietario} documentoImovel={dados.documentoImovel} taxaManutencao={dados.exibicao59?.taxaManutencao ?? null} zona={RAZOES_DA_PAGINA.proprietario} zonaRegra={RAZOES_DA_PAGINA.proprietarioExemplo} />
+            </div>
           </section>
         </div>
 
@@ -173,8 +181,8 @@ export function AnuncioNovo({ property, donoTeste, haReal, dados }: { property: 
         </aside>
       </div>
 
-      <section id="outros" data-bloco="outros">
-        <ImoveisParecidos imoveis={dados.similar} titulo={dados.tituloOutros} />
+      <section id="outros" data-bloco="outros" className={EA.outros}>
+        <ImoveisParecidos imoveis={dados.similar} titulo={dados.tituloOutros} zona={RAZOES_DA_PAGINA.outros} />
       </section>
       <BarraDoAnuncio haReal={haReal} />
       </ReservaDoAnuncio>

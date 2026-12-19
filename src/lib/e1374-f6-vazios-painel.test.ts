@@ -162,12 +162,13 @@ test("F6-7: as mensagens e os avisos — o bloco vazio inteiro, sem ícone ao la
   const m = ler("app/(dashboard)/dashboard/mensagens/messages-client.tsx");
   const i = m.indexOf('<div className="flex flex-col items-center rounded-xl border border-line bg-white p-6 text-center sm:p-8" data-testid="mensagens-vazio">');
   assert.ok(i > 0);
+  // Asserção alterada (§62, 18/12): o corpo é o do modo aberto ({acoesVazio.corpo}); o bloco segue igual.
   assert.equal(
     norm(m.slice(i, m.indexOf("</p>", i) + 4)),
     norm(`<div className="flex flex-col items-center rounded-xl border border-line bg-white p-6 text-center sm:p-8" data-testid="mensagens-vazio">
       <IlustracaoViva nome="conversa" className="h-24 w-32" />
       <h2 className="mt-4 font-title text-lg font-semibold text-ink">{TITULO_MENSAGENS_VAZIO}</h2>
-      <p className="mt-2 max-w-md text-sm text-muted" data-testid="mensagens-vazio-texto"> {TEXTO_MENSAGENS_VAZIO} </p>`),
+      <p className="mt-2 max-w-md text-sm text-muted" data-testid="mensagens-vazio-texto"> {acoesVazio.corpo} </p>`),
   );
   assert.doesNotMatch(m.slice(m.lastIndexOf("{", i - 1) - 200, i), CONSTANTE, "mensagens: condição constante");
   const a = ler("components/account/lista-avisos.tsx");

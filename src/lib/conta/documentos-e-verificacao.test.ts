@@ -81,7 +81,10 @@ test("DV-3: o botão leva ao primeiro documento que falta; sem falta, não há b
 });
 
 test("DV-4: Por que pedimos — a casa só para quem tem casa", () => {
-  assert.match(porQuePedimos(true), /selo no seu perfil/);
+  // Asserção alterada (item 54 (c), 19/12): sem a promessa do selo da identidade, que não sai em lado nenhum; a frase
+  // diz que os documentos nunca aparecem e que só o selo do que a Viva conferiu aparece no perfil.
+  assert.match(porQuePedimos(true), /^Os documentos nunca aparecem no seu perfil: só aparece o selo do que a Viva conferiu\./);
+  assert.doesNotMatch(porQuePedimos(true), /identidade/);
   assert.match(porQuePedimos(true), /sem ele aprovado, a casa não é publicada/);
   assert.doesNotMatch(porQuePedimos(false), /casa/);
 });

@@ -6,7 +6,9 @@ import { situacaoDoInquilino } from "@/lib/data/pedidos-compat";
 import { lerChaveSms } from "@/lib/data/chave-sms";
 import { telefoneConfirmado } from "@/lib/pedidos/confirmacao";
 import { temImovelAnunciado } from "@/lib/data/menu-actions";
+import { IDENTIDADE_FORNECEDOR_CONTRATADO } from "@/lib/flags";
 import {
+  identidadeNosSelos,
   linhaDaIdentidadeVerif,
   linhaDoEmail,
   linhaDoTelefone,
@@ -24,7 +26,8 @@ import {
   (temImovelAnunciado), só para a ponte da tela 12 dizer "das suas casas" a quem as tem (prova ao vivo, item 2).
 */
 export interface MinhasVerificacoes {
-  identidade: LinhaVerif;
+  /** Item 54 (c): null com a chave §34 desligada (o selo da identidade não aparece no perfil). */
+  identidade: LinhaVerif | null;
   telefone: LinhaVerif;
   email: LinhaVerif;
   validade: ValidadeVerif | null;
@@ -47,10 +50,10 @@ export async function minhasVerificacoes(): Promise<MinhasVerificacoes | null> {
     temImovelAnunciado(),
   ]);
   return {
-    identidade: linhaDaIdentidadeVerif(ident),
+    identidade: identidadeNosSelos(linhaDaIdentidadeVerif(ident), IDENTIDADE_FORNECEDOR_CONTRATADO),
     telefone: linhaDoTelefone(telefoneConfirmado(contato), sms.ligada),
     email: linhaDoEmail(!!contato.emailConfirmadoEm),
-    validade: validadeDaIdentidade(ident),
+    validade: IDENTIDADE_FORNECEDOR_CONTRATADO ? validadeDaIdentidade(ident) : null,
     paraQueServe: paraQueServe(sms.ligada),
     dono,
   };

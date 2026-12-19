@@ -24,12 +24,14 @@ function Estrelas({ nota }: { nota: number }) {
   );
 }
 
-function CartaoAvaliacao({ a }: { a: AvaliacaoExemplo }) {
+function CartaoAvaliacao({ a, zona }: { a: AvaliacaoExemplo; zona?: { tipo: string; razao: string } }) {
+  // Grupo 6 da página nova: com zona, o nome, a data, a estadia e a resposta tapam-se como dados; o texto mede-se.
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
   const [aberto, setAberto] = useState(false);
   const longo = a.texto.length > LIMITE;
   return (
     <article data-testid="avaliacao-exemplo" className="rounded-xl border border-sage-200 p-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3" {...tapar}>
         <span
           aria-hidden
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold text-white"
@@ -45,15 +47,15 @@ function CartaoAvaliacao({ a }: { a: AvaliacaoExemplo }) {
           <Estrelas nota={a.nota} />
         </span>
       </div>
-      <p className="mt-3 font-semibold text-ink">{a.titulo}</p>
-      <p className="mt-1 text-sm text-muted">{longo && !aberto ? `${a.texto.slice(0, LIMITE).trimEnd()}…` : a.texto}</p>
+      <p className="mt-3 font-semibold text-ink" {...tapar}>{a.titulo}</p>
+      <p className="mt-1 text-sm text-muted" data-testid="avaliacao-texto">{longo && !aberto ? `${a.texto.slice(0, LIMITE).trimEnd()}…` : a.texto}</p>
       {longo && (
         <button type="button" onClick={() => setAberto(!aberto)} aria-expanded={aberto} className="alvo-toque mt-1 text-sm font-semibold text-forest underline underline-offset-2">
           {aberto ? "Ler menos" : "Ler mais"}
         </button>
       )}
       {a.resposta && (
-        <div className="mt-3 rounded-xl bg-sage-100 p-3" data-testid="avaliacao-resposta">
+        <div className="mt-3 rounded-xl bg-sage-100 p-3" data-testid="avaliacao-resposta" {...tapar}>
           <p className="text-xs font-semibold text-forest">Resposta do proprietário</p>
           <p className="mt-1 text-sm text-ink">{a.resposta}</p>
         </div>
@@ -63,11 +65,11 @@ function CartaoAvaliacao({ a }: { a: AvaliacaoExemplo }) {
 }
 
 /** Grade par (varredura 04/11): com número ímpar, a última avaliação ocupa a linha inteira. */
-function GradeExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo[] }) {
+function GradeExemplo({ avaliacoes, zona }: { avaliacoes: AvaliacaoExemplo[]; zona?: { tipo: string; razao: string } }) {
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
       {avaliacoes.map((a) => (
-        <CartaoAvaliacao key={`${a.autor}-${a.mes}`} a={a} />
+        <CartaoAvaliacao key={`${a.autor}-${a.mes}`} a={a} zona={zona} />
       ))}
     </div>
   );
@@ -77,7 +79,10 @@ function GradeExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo[] }) {
  * Avaliações ILUSTRATIVAS dos anúncios de exemplo (prompt 9). Sempre com o selo "Anúncio de exemplo"
  * e o aviso; nunca entram no JSON-LD nem na média de anúncio real.
  */
-export function AvaliacoesExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo[] }) {
+export function AvaliacoesExemplo({ avaliacoes, zona, zonaRegra }: { avaliacoes: AvaliacaoExemplo[]; zona?: { tipo: string; razao: string }; zonaRegra?: { tipo: string; razao: string } }) {
+  // Grupo 6 da página nova: a média tapa-se como dados; o selo, o aviso, o «Como funcionam» e o «Escrever» como regra.
+  const tapar = zona ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zona.tipo, "data-fidelidade-razao": zona.razao } : {};
+  const taparRegra = zonaRegra ? { "data-fidelidade": "tapar", "data-fidelidade-tipo": zonaRegra.tipo, "data-fidelidade-razao": zonaRegra.razao } : {};
   const media = avaliacoes.reduce((s, a) => s + a.nota, 0) / avaliacoes.length;
   const { aVista, resto } = maisRecentesPrimeiro(avaliacoes, (a) => a.mes);
   return (
@@ -85,17 +90,17 @@ export function AvaliacoesExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 id="avaliacoes-title" className="flex items-center gap-2 font-title text-2xl font-semibold text-ink">
           Avaliações
-          <span className="inline-flex items-center gap-1 text-base font-semibold text-forest">
+          <span className="inline-flex items-center gap-1 text-base font-semibold text-forest" {...tapar}>
             <Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden />
             {numBR(media, 1)} · {avaliacoes.length}
           </span>
         </h2>
-        <SeloExemplo />
-        <ComoFuncionamAvaliacoes />
+        <SeloExemplo zona={zonaRegra} />
+        <ComoFuncionamAvaliacoes zona={zonaRegra} />
       </div>
-      <p className="mt-2 text-sm text-muted">{AVISO_EXEMPLO}</p>
+      <p className="mt-2 text-sm text-muted" {...taparRegra}>{AVISO_EXEMPLO}</p>
       {/* E1454 fatia 2 (mockup aprovado): as duas mais recentes à vista; as outras abrem em "Ver todas as avaliações". */}
-      <GradeExemplo avaliacoes={aVista} />
+      <GradeExemplo avaliacoes={aVista} zona={zona} />
       {resto.length > 0 && (
         <AbreFecha
           className="mt-2"
@@ -103,10 +108,10 @@ export function AvaliacoesExemplo({ avaliacoes }: { avaliacoes: AvaliacaoExemplo
           resumo="As duas mais recentes ficam à vista. As outras abrem aqui."
           testidBotao="avaliacoes-ver-todas"
         >
-          <GradeExemplo avaliacoes={resto} />
+          <GradeExemplo avaliacoes={resto} zona={zona} />
         </AbreFecha>
       )}
-      <div className="mt-4">
+      <div className="mt-4" {...taparRegra}>
         <button
           type="button"
           disabled

@@ -106,7 +106,8 @@ test("avaliações: 'Como funcionam as avaliações' com as regras do servidor; 
   const reviews = ler("components/property/reviews.tsx");
   assert.equal((reviews.match(/<ComoFuncionamAvaliacoes \/>/g) ?? []).length, 2, "com e sem avaliações");
   assert.match(reviews, /data-testid="avaliacao-autor"/);
-  assert.match(ler("components/property/avaliacoes-exemplo.tsx"), /<ComoFuncionamAvaliacoes \/>/);
+  // Grupo 6 da página nova: no exemplo, o link leva a zona de regra da medida por bloco (vazia na página de hoje).
+  assert.match(ler("components/property/avaliacoes-exemplo.tsx"), /<ComoFuncionamAvaliacoes zona=\{zonaRegra\} \/>/);
   const folha = ler("components/avaliacoes/como-funcionam-avaliacoes.tsx");
   assert.match(folha, /gatilho\.current\?\.focus\(\)/, "Esc fecha e o foco volta ao link");
   for (const r of REGRAS_AVALIACOES) assert.doesNotMatch(r, TEXTO_PROIBIDO);

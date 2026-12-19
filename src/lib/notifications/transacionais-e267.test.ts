@@ -90,6 +90,8 @@ const CASOS_ESTADIA: { ev: EventoEstadia; d?: Partial<DadosEstadiaEmail>; diz: s
   { ev: "estadia_remarcada", diz: ["o aditivo 2 do contrato de Studio Jardim foi assinado pelas duas partes: Meses: de 2 para 4", "A estadia agora: Entrada 01/10/2026 · Saída 28/01/2027 · 119 diárias"] },
   { ev: "estadia_encerramento_pedido", diz: ["Ana pediu o encerramento do contrato de Studio Jardim (motivo: mudança de cidade)", "Pedido por: Ana"] },
   { ev: "saida_sem_parceiro", diz: ["o morador sai de Studio Jardim em 28/01/2027", "Saída: 28/01/2027"] },
+  // §35 (coordenador, 16/12): caso novo para o evento novo (nenhuma asserção antiga muda).
+  { ev: "saida_limpeza_dono", diz: ["o morador sai de Studio Jardim em 28/01/2027. Combine a limpeza do imóvel para depois da saída.", "Saída: 28/01/2027"] },
   { ev: "sugestao_parceiros_morador", d: { momento: "saida" }, diz: ["a sua saída de Studio Jardim em 28/01/2027"] },
   { ev: "sugestao_parceiros_morador", d: { momento: "entrada" }, diz: ["a sua entrada em Studio Jardim em 01/10/2026", "Entrada: 01/10/2026"] },
 ];

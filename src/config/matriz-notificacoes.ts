@@ -198,6 +198,8 @@ export const MATRIZ_NOTIFICACOES = {
   // E1142 (decisão do Daniel): a proposta de avaliação venceu sem o aceite do dono → o avaliador fica a saber. Nada a decidir.
   vistoria_proposta_expirada: { categoria: "outros", papeis: ["parceiro"], canais: SEM_PUSH },
   saida_sem_parceiro: { categoria: "lembretes", papeis: ["proprietario"], canais: SEM_PUSH },
+  // §35 (coordenador, 16/12): o aviso de limpeza da saída, só ao dono, por e-mail e sino.
+  saida_limpeza_dono: { categoria: "lembretes", papeis: ["proprietario"], canais: SEM_PUSH },
   sugestao_parceiros_morador: { categoria: "outros", papeis: ["morador"], canais: SEM_PUSH },
   internet_remedir: { categoria: "lembretes", papeis: ["proprietario"], canais: SEM_PUSH },
   internet_abaixo_medida: { categoria: "outros", papeis: ["proprietario"], canais: SEM_PUSH },

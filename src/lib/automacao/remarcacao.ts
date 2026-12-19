@@ -76,6 +76,10 @@ export function textoReagendamento(janela: { inicio: string; fim: string }): str
 export function chaveSugestaoMorador(contratoId: string, moradorId: string, momento: "entrada" | "saida", data: string | null): string {
   return [`sugestao_parceiros_morador:${contratoId}:${moradorId}:${momento}`, data].filter(Boolean).join(":");
 }
+/** §35: o aviso de limpeza ao dono sai uma vez por ESTADIA — a chave não leva data (a remarcação não o repete). */
+export function chaveAvisoLimpezaDono(contratoId: string, donoId: string): string {
+  return `saida_limpeza_dono:${contratoId}:${donoId}`;
+}
 export function chaveSaidaSemParceiro(contratoId: string, donoId: string, saida: string): string {
   return `saida_sem_parceiro:${contratoId}:${donoId}:${saida}`;
 }
