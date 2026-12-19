@@ -7,7 +7,8 @@
   passo recalcula o nível (elo mais fraco). Nada financeiro (D7).
 */
 import { recusaObservador } from "@/lib/qa/observador";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { ETIQUETA_BUSCA_PUBLICA } from "@/lib/busca/cache-da-busca";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ehAdmin } from "@/lib/data/admin-guard";
@@ -47,6 +48,7 @@ function revalidar(propertyId: string) {
   revalidatePath(`/dashboard/imoveis/${propertyId}/nivel`);
   revalidatePath("/dashboard");
   revalidatePath("/buscar");
+  revalidateTag(ETIQUETA_BUSCA_PUBLICA, { expire: 0 }); // a cache da /buscar (§28) também, já
   revalidatePath(`/imoveis/${propertyId}`);
 }
 

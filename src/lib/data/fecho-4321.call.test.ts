@@ -137,5 +137,7 @@ test("fecho-4321: listProperties chama attachBloqueios(supabase, mapped) sem con
   assert.equal(linhas.length, 1, "uma só chamada");
   assert.match(linhas[0], /^\s*await attachBloqueios\(supabase, mapped\);\s*$/, "a chamada é uma instrução sozinha, sem condição");
   const i = src.indexOf("await attachBloqueios(supabase, mapped);");
-  assert.ok(i > src.indexOf("await attachRuido(supabase, mapped);") && i < src.indexOf("return withDemos(mapped);", i), "dentro do caminho que devolve a lista");
+  // Asserção alterada (cache da /buscar, 19/12): o attachRuido foi para os enriquecimentos da cache; a ocupação fica
+  // fresca, depois deles, no mesmo caminho que devolve a lista.
+  assert.ok(i > src.indexOf("await enriquecerComCache(mapped, {") && i < src.indexOf("return withDemos(mapped);", i), "dentro do caminho que devolve a lista");
 });
