@@ -1,10 +1,10 @@
 # Vistoria guiada (E1387), F2: contrato do servidor
 
-**Versão `f2-servidor.6`, de 18/12/2026.** A `.6` acrescenta a resposta da conferência por cômodo marcado: o campo opcional `conferenciaDosComodos`, uma célula da matriz, uma rota e a divergência do cômodo (§12). A `.5` acrescenta a marca do cômodo não vistoriado: o campo opcional `naoVistoriado`, uma célula da matriz e uma rota (§11). A `.4` acrescenta só os campos opcionais `pessoas` e `contestadoEm` (§10). A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
+**Versão `f2-servidor.7`, de 18/12/2026.** A `.7` acrescenta só o papel de cada parte, `pessoas.captura.papel` e `pessoas.conferencia.papel`, opcional (§14). O §13 (cura B, §68) não mudou a forma. A `.6` acrescenta a resposta da conferência por cômodo marcado: o campo opcional `conferenciaDosComodos`, uma célula da matriz, uma rota e a divergência do cômodo (§12). A `.5` acrescenta a marca do cômodo não vistoriado: o campo opcional `naoVistoriado`, uma célula da matriz e uma rota (§11). A `.4` acrescenta só os campos opcionais `pessoas` e `contestadoEm` (§10). A `.3` acrescenta o campo `midiaId` às sugestões (§9). A `.2` registou as cinco regras do coordenador às dúvidas da `.1` (§8), no commit `c915150a3`. A `.1` foi o commit `88d46b5a7`. Escrito pelo Code 2 por ordem do coordenador (§49, resposta à Q1 da
 Code 5). A Code 5 constrói a F2.1 e a F2.2 do app contra este contrato, com um servidor falso nos testes. O PR da F2 do
 servidor (migração, regras de acesso por fase e armazenamento privado) implementa exatamente isto.
 
-**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.7`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
+**Mudanças:** depois de entregue, qualquer mudança passa pelo coordenador e sobe a versão (`f2-servidor.8`, …). As cinco regras da §8 são a referência do coordenador para ler o diff do PR do servidor real (21/12).
 
 **Fonte em código:** `src/lib/vistoria-guiada/contrato-f2.ts`, puro, com os tipos, as rotas, os códigos de erro, a
 matriz de permissões e uma resposta de exemplo. As travas estão em `contrato-f2.test.ts`. Se este texto e o ficheiro
@@ -168,6 +168,7 @@ O prazo da conferência e o efeito do silêncio continuam pendentes do P2, com a
   - Os campos das telas 1 e 2 são os do validador da Code 5, com os mesmos nomes: `fase`, `momento`, `imovel { titulo, local, curto }`, `capa { ref }`, `contrato { codigo, entrada, estadia }`, `moradora`, `proprietario`, `minutosPrevistos`, `dentroDoRaio`, `primeiroComodo`, `comodos[]` e `resumo`.
   - Os campos para as telas 3 a 8: `id`, `versaoDoEstado` (sobe a cada gravação), `papel`, `aAgir`, `comodos[].vagas`, `comodos[].midias`, `comodos[].itens[].incluidoNaLeitura`, `marcas[].nota`, `enviadaEm`, `prazoConferencia` (sempre `null`, P2), `sugestoes` (vazia até a F3; cada uma com `midiaId`, a foto lida, desde a `.3`), `conferencia` (vazia antes da fase `conferencia`; cada item com `contestadoEm`, a hora da contestação, desde a `.4`), `divergencias` e `registro`.
   - Desde a `.4`: `pessoas { captura { nome }, conferencia { nome } }`, o nome de cada parte pela fonte única do aceite (§10).
+  - Desde a `.7`: `pessoas { captura { nome, papel? }, conferencia { nome, papel? } }`, com `papel` `"morador"` ou `"proprietario"`, lido das contas (§14).
   - `contrato.codigo` é o número público do contrato (`VN-CT-…`).
   - `capa.ref` e `comodos[].foto.ref` são URLs https das fotos do anúncio.
   - `dentroDoRaio` é o último registo de localização da conta da sessão nesta vistoria; sem registo, `false`.
@@ -373,3 +374,17 @@ Decisão §68 do coordenador. As funções das pessoas são `security definer` e
 - **A rota mascara primeiro, nos cinco campos.** Até ao §68, a nota da marca, a nota da conferência e a correção da sugestão só eram aparadas e medidas na rota. Agora passam pelos filtros das mensagens, como os motivos: o contato sai mascarado, CPF e RG dão `pedido_invalido`, e os 1 a 280 caracteres contam depois do filtro.
 - **Um texto que veio pela rota já não traz contato e passa.** Só a chamada direta com um contato é recusada.
 - **A forma do contrato não muda,** por isso a versão fica na `.6`.
+
+## 14. O papel de cada parte (`f2-servidor.7`, §70 do coordenador de 18/12/2026)
+
+Decisão §70 do coordenador, transmitida pelo Gerente. O coordenador chamou a esta secção a 11; aqui é a 14, porque a 11 já é a do cômodo não vistoriado. No código: `PessoaNaResposta.papel`, `PapelDaParte`, `REGRA_DO_PAPEL_DAS_PESSOAS` e `papelDaParte`. Tudo preso em `contrato-f2.test.ts`.
+
+- **Campo novo, opcional:** `pessoas.captura.papel` e `pessoas.conferencia.papel`, com o valor `"morador"` ou `"proprietario"`.
+- **De onde vem:** da conta de cada parte nesta vistoria, comparada com o contrato.
+  - A conta do morador do contrato é `"morador"`, e a conta do dono do imóvel é `"proprietario"`.
+  - Pelo modelo A, na entrada a captura é do morador, e na saída é do proprietário.
+  - O servidor não deduz o papel pelo momento: lê-o das contas (`vistoria_guiada_ler`).
+- **Sem o campo (respostas antigas):** o app deduz pelo momento, pela regra do modelo A, e só nesse caso (`papelDaParte`).
+- **Uso no app:** quando o nome é nulo, a tela mostra «o morador» ou «o proprietário» a partir deste campo (§69). Nunca um texto vazio.
+
+**Nota de versão (.7).** Só este campo muda na `.7`. As respostas da `.6` continuam válidas.

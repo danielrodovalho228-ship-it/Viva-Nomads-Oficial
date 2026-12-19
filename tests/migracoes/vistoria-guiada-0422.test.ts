@@ -178,7 +178,9 @@ test(".4 regra 2: a localização guarda só o resultado (dentro/fora), a precis
 
 test(".4 pessoas: a leitura dá o nome das CONTAS da captura e da conferência; a criação troca-as entre entrada e saída", () => {
   const sql = semComentarios(ler(MIG));
-  assert.match(sql, /'pessoas', jsonb_build_object\(\s*'captura', jsonb_build_object\('nome', \(select pr\.full_name from public\.profiles pr where pr\.id = v\.conta_captura\)\),\s*'conferencia', jsonb_build_object\('nome', \(select pr\.full_name from public\.profiles pr where pr\.id = v\.conta_conferencia\)\)\)/);
+  // ASSERÇÃO ALTERADA (f2-servidor.7, §70): cada parte leva também o papel, por isso o objeto já não fecha logo a seguir ao nome.
+  assert.match(sql, /'pessoas', jsonb_build_object\(\s*'captura', jsonb_build_object\('nome', \(select pr\.full_name from public\.profiles pr where pr\.id = v\.conta_captura\),/);
+  assert.match(sql, /'conferencia', jsonb_build_object\('nome', \(select pr\.full_name from public\.profiles pr where pr\.id = v\.conta_conferencia\),/);
   assert.match(sql, /case when p_momento = 'entrada' then c\.tenant_id else v_dono end,\s*case when p_momento = 'entrada' then v_dono else c\.tenant_id end,/);
 });
 
@@ -340,4 +342,17 @@ test("§68 B: as cinco funções que gravam texto livre chamam vistoria_guiada_t
   }
   const rb = semComentarios(ler(ROLLBACK));
   assert.match(rb, /drop function if exists public\.vistoria_guiada_texto_ok\(text\);/);
+});
+
+// ── f2-servidor.7 (§70): o papel de cada parte, lido das contas ──
+
+test(".7 a leitura dá o papel de cada parte comparando a conta com o contrato (morador = tenant_id; proprietario = owner_id), nunca pelo momento", () => {
+  const sql = semComentarios(ler(MIG));
+  const f = corpoDe(sql, "vistoria_guiada_ler");
+  const i = f.indexOf("'pessoas', jsonb_build_object(");
+  const bloco = f.slice(i, f.indexOf("'comodos'", i));
+  for (const conta of ["conta_captura", "conta_conferencia"]) {
+    assert.match(bloco, new RegExp(`'papel', \\(select case when v\\.${conta} = c\\.tenant_id then 'morador' when v\\.${conta} = p\\.owner_id then 'proprietario' end\\s+from public\\.contratos c join public\\.properties p on p\\.id = c\\.property_id where c\\.id = v\\.contrato_id\\)`), conta);
+  }
+  assert.doesNotMatch(bloco, /momento/, "o servidor não deduz o papel pelo momento");
 });

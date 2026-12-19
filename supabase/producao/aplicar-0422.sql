@@ -472,8 +472,12 @@ begin
     'proprietario', (select jsonb_build_object('nome', pr.full_name) from public.contratos c join public.properties p on p.id = c.property_id
                        left join public.profiles pr on pr.id = p.owner_id where c.id = v.contrato_id),
     'pessoas', jsonb_build_object(
-      'captura', jsonb_build_object('nome', (select pr.full_name from public.profiles pr where pr.id = v.conta_captura)),
-      'conferencia', jsonb_build_object('nome', (select pr.full_name from public.profiles pr where pr.id = v.conta_conferencia))),
+      'captura', jsonb_build_object('nome', (select pr.full_name from public.profiles pr where pr.id = v.conta_captura),
+        'papel', (select case when v.conta_captura = c.tenant_id then 'morador' when v.conta_captura = p.owner_id then 'proprietario' end
+                  from public.contratos c join public.properties p on p.id = c.property_id where c.id = v.contrato_id)),
+      'conferencia', jsonb_build_object('nome', (select pr.full_name from public.profiles pr where pr.id = v.conta_conferencia),
+        'papel', (select case when v.conta_conferencia = c.tenant_id then 'morador' when v.conta_conferencia = p.owner_id then 'proprietario' end
+                  from public.contratos c join public.properties p on p.id = c.property_id where c.id = v.contrato_id))),
     'comodos', coalesce((select jsonb_agg(jsonb_build_object(
         'id', c.id, 'nome', c.nome, 'minutos', c.minutos, 'em', c.em, 'fotoRef', c.foto_ref, 'vagas', to_jsonb(c.vagas),
         'naoVistoriado', case when c.nao_vistoriado_motivo is null then null else jsonb_build_object('motivo', c.nao_vistoriado_motivo) end,

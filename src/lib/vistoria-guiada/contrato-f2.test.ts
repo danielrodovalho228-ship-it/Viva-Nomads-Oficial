@@ -7,6 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  papelDaParte,
+  REGRA_DO_PAPEL_DAS_PESSOAS,
   ACOES,
   BASE,
   CODIGOS,
@@ -191,7 +193,8 @@ test("regra 1: um link, um arquivo; caminho escolhido pelo servidor; sem substit
   // ASSERÇÃO ALTERADA (f2-servidor.4, §52 do coordenador): sobe com os campos pessoas e contestadoEm.
   // ASSERÇÃO ALTERADA (f2-servidor.5, §61 do coordenador): sobe com a marca do cômodo não vistoriado.
   // ASSERÇÃO ALTERADA (f2-servidor.6, §63 do coordenador): sobe com a resposta da conferência por cômodo marcado.
-  assert.equal(CONTRATO_F2.versao, "f2-servidor.6");
+  // ASSERÇÃO ALTERADA (f2-servidor.7, §70 do coordenador): sobe com o papel de cada parte (pessoas.*.papel).
+  assert.equal(CONTRATO_F2.versao, "f2-servidor.7");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), "c1/entrada/captura/m1.jpg");
   assert.equal(caminhoDoArquivo({ contratoId: "c1", momento: "saida", fase: "conferencia", midiaId: "m2", mime: "video/mp4" }), "c1/saida/conferencia/m2.mp4");
   assert.throws(() => caminhoDoArquivo({ contratoId: "../c", momento: "entrada", fase: "captura", midiaId: "m1", mime: "image/jpeg" }), /contratoId/);
@@ -279,7 +282,8 @@ test("f2-servidor.4 (F): pessoas.captura e pessoas.conferencia levam o nome da f
   }
   assert.deepEqual(pessoaNaResposta("  Marina   Costa "), { nome: "Marina Costa" });
   assert.deepEqual(pessoaNaResposta("marina@exemplo.com"), { nome: null }, "e-mail no lugar do nome nunca sai");
-  assert.deepEqual(EXEMPLO_DA_VISTORIA.pessoas, { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes" } });
+  // ASSERÇÃO ALTERADA (f2-servidor.7, §70): o exemplo leva o papel de cada parte (entrada: captura do morador).
+  assert.deepEqual(EXEMPLO_DA_VISTORIA.pessoas, { captura: { nome: "Marina Costa", papel: "morador" }, conferencia: { nome: "Paulo Mendes", papel: "proprietario" } });
   const antiga: RespostaDaVistoria = { ...EXEMPLO_DA_VISTORIA, pessoas: undefined };
   assert.equal(antiga.pessoas, undefined, "resposta antiga, sem o campo: válida");
 });
@@ -392,4 +396,35 @@ test("f2-servidor.6: a regra — uma resposta por cômodo marcado; contestar exi
 test("f2-servidor.6: o documento regista a resposta por cômodo, a rota, a divergência do cômodo e o envio da conferência", () => {
   const doc = readFileSync(new URL("../../../docs/vistoria-guiada/f2-contrato-servidor.md", import.meta.url), "utf8");
   for (const t of ["`f2-servidor.6`", "## 12.", "`conferenciaDosComodos`", "comodos/{comodoId}/resposta", "pendente", "Nota de versão (.6)", "`tipo: \"comodo\"`"]) assert.ok(doc.includes(t), t);
+});
+
+// ── f2-servidor.7: o papel de cada parte (§70 do coordenador) ──
+
+test("f2-servidor.7: pessoas.*.papel é opcional, «morador» ou «proprietario», lido das contas; sem o campo, o app deduz pelo momento (modelo A), e só então", () => {
+  assert.deepEqual(REGRA_DO_PAPEL_DAS_PESSOAS, {
+    campos: ["pessoas.captura.papel", "pessoas.conferencia.papel"],
+    opcional: true,
+    opcoes: ["morador", "proprietario"],
+    fonte: "as contas desta vistoria comparadas com o contrato (morador = conta do morador; proprietario = conta do dono)",
+    oServidorNaoDeduzPeloMomento: true,
+    semOCampo: "o app deduz pelo momento, pelo modelo A, e só nesse caso",
+    modeloA: { entrada: { captura: "morador", conferencia: "proprietario" }, saida: { captura: "proprietario", conferencia: "morador" } },
+    textoQuandoONomeENulo: { morador: "o morador", proprietario: "o proprietário" },
+  });
+  // Com o campo, vale o campo (uma só fonte), mesmo que o momento diga outra coisa.
+  assert.equal(papelDaParte("entrada", "captura", "proprietario"), "proprietario");
+  assert.equal(papelDaParte("saida", "conferencia", "proprietario"), "proprietario");
+  // Sem o campo (resposta da .6): o modelo A, pelo momento.
+  assert.equal(papelDaParte("entrada", "captura", undefined), "morador");
+  assert.equal(papelDaParte("entrada", "conferencia", undefined), "proprietario");
+  assert.equal(papelDaParte("saida", "captura", undefined), "proprietario");
+  assert.equal(papelDaParte("saida", "conferencia", undefined), "morador");
+  // A resposta da .6, sem papel, continua válida.
+  const antiga: RespostaDaVistoria = { ...EXEMPLO_DA_VISTORIA, pessoas: { captura: { nome: null }, conferencia: { nome: "Paulo Mendes" } } };
+  assert.equal(antiga.pessoas?.captura.papel, undefined);
+});
+
+test("f2-servidor.7: o documento regista o papel de cada parte", () => {
+  const doc = readFileSync("docs/vistoria-guiada/f2-contrato-servidor.md", "utf8");
+  for (const t of ["`f2-servidor.7`", "## 14.", "`pessoas.captura.papel`", "`pessoas.conferencia.papel`", "«o morador»", "«o proprietário»", "O servidor não deduz o papel pelo momento", "Nota de versão (.7)"]) assert.ok(doc.includes(t), t);
 });

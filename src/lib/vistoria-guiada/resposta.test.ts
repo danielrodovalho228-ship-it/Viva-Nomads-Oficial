@@ -23,7 +23,7 @@ const base = (): LeituraDaBase => ({
   imovel: { titulo: "Casa 3 quartos para famílias em transição", area: "Tibery", cidade: "Uberlândia" },
   morador: { nome: "Marina Costa" },
   proprietario: { nome: "Paulo Mendes" },
-  pessoas: { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes" } },
+  pessoas: { captura: { nome: "Marina Costa", papel: "morador" }, conferencia: { nome: "Paulo Mendes", papel: "proprietario" } },
   comodos: E.comodos.map((c) => ({
     id: c.id,
     nome: c.nome,
@@ -77,9 +77,10 @@ test("na saída, a captura é do proprietário", () => {
 // ── f2-servidor.4 (§57: o coordenador confere estes dois pontos e a nota C) ──
 
 test(".4 pessoas: o nome de quem captura e de quem confere, pela fonte única (nomeCompleto); e-mail no lugar do nome sai null", () => {
-  const b = { ...base(), pessoas: { captura: { nome: "  Marina   Costa " }, conferencia: { nome: "paulo@exemplo.com" } } };
+  const b = { ...base(), pessoas: { captura: { nome: "  Marina   Costa ", papel: "morador" as const }, conferencia: { nome: "paulo@exemplo.com", papel: "proprietario" as const } } };
   const r = montarResposta(b, assinadas(b));
-  assert.deepEqual(r.pessoas, { captura: { nome: "Marina Costa" }, conferencia: { nome: null } });
+  // ASSERÇÃO ALTERADA (f2-servidor.7, §70): a resposta leva também o papel de cada parte.
+  assert.deepEqual(r.pessoas, { captura: { nome: "Marina Costa", papel: "morador" }, conferencia: { nome: null, papel: "proprietario" } });
   // Os nomes de moradora e proprietário passam pela mesma fonte: nunca um e-mail no lugar do nome.
   const c = { ...base(), morador: { nome: "marina@exemplo.com" }, proprietario: { nome: " Paulo  Mendes " } };
   const rc = montarResposta(c, assinadas(c));
@@ -90,9 +91,10 @@ test(".4 pessoas: o nome de quem captura e de quem confere, pela fonte única (n
 test(".4 pessoas e papéis trocam na saída: a captura é do proprietário, a conferência do morador (nota C)", () => {
   // ASSERÇÃO ALTERADA (§61, C): «Moradora ·» passa a «Morador ·», o termo da casa, sem presumir o género.
   // Na saída, a base dá as contas trocadas (criar: captura = dono); pessoas segue as contas, os textos seguem o momento.
-  const b = { ...base(), momento: "saida" as const, pessoas: { captura: { nome: "Paulo Mendes" }, conferencia: { nome: "Marina Costa" } } };
+  const b = { ...base(), momento: "saida" as const, pessoas: { captura: { nome: "Paulo Mendes", papel: "proprietario" as const }, conferencia: { nome: "Marina Costa", papel: "morador" as const } } };
   const r = montarResposta(b, assinadas(b));
-  assert.deepEqual(r.pessoas, { captura: { nome: "Paulo Mendes" }, conferencia: { nome: "Marina Costa" } });
+  // ASSERÇÃO ALTERADA (f2-servidor.7, §70): a resposta leva também o papel de cada parte.
+  assert.deepEqual(r.pessoas, { captura: { nome: "Paulo Mendes", papel: "proprietario" }, conferencia: { nome: "Marina Costa", papel: "morador" } });
   assert.equal(r.proprietario.papel, "Proprietário · faz a captura, cômodo por cômodo");
   assert.equal(r.moradora.papel, "Morador · confere e aceita ou contesta cada item");
   const e = montarResposta(base(), assinadas(base()));
@@ -185,4 +187,15 @@ test(".6 conferenciaDosComodos passa como veio (contestadoEm só em contestado);
   const r = montarResposta(b, assinadas(b));
   assert.deepEqual(r.conferenciaDosComodos, { cozinha: { estado: "contestado", motivo: "Não estava em obra", contestadoEm: em }, quarto: { estado: "aceito", motivo: null, contestadoEm: null } });
   assert.deepEqual(r.divergencias.map((d) => [d.itemId, d.comodoId]), [[null, "cozinha"], ["pia", null]]);
+});
+
+test(".7 o papel de cada parte vem das contas (a base), nunca do momento; um papel desconhecido sai sem campo", () => {
+  // A base diz o papel pelas contas; a resposta repete-o, mesmo que o momento sugira outro (uma só fonte).
+  const b = { ...base(), momento: "entrada" as const, pessoas: { captura: { nome: null, papel: "proprietario" as const }, conferencia: { nome: null, papel: "morador" as const } } };
+  const r = montarResposta(b, assinadas(b));
+  assert.deepEqual(r.pessoas, { captura: { nome: null, papel: "proprietario" }, conferencia: { nome: null, papel: "morador" } });
+  // Uma conta que não é nem o morador nem o dono do contrato: a base dá null, e a resposta fica sem o campo.
+  const c = { ...base(), pessoas: { captura: { nome: "Marina Costa", papel: null }, conferencia: { nome: "Paulo Mendes", papel: "proprietario" as const } } };
+  const rc = montarResposta(c, assinadas(c));
+  assert.deepEqual(rc.pessoas, { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes", papel: "proprietario" } });
 });

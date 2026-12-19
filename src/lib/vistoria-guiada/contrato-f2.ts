@@ -19,8 +19,10 @@ import { nomeCompleto } from "../perfil/perfil-publico.ts";
 /**
  * .1: entregue a 18/12. .2: as cinco regras do coordenador às dúvidas (18/12/2026, 11:21 CST), mais abaixo.
  * .3: midiaId da sugestão. .4 (§52 do coordenador): pessoas (F) e contestadoEm (K), ambos opcionais.
+ * .5 (§61): o cômodo não vistoriado. .6 (§63): a resposta da conferência por cômodo marcado.
+ * .7 (§70): o papel de cada parte (pessoas.captura.papel e pessoas.conferencia.papel), opcional.
  */
-export const CONTRATO_F2 = { versao: "f2-servidor.6", data: "2026-12-18" } as const;
+export const CONTRATO_F2 = { versao: "f2-servidor.7", data: "2026-12-18" } as const;
 
 export const BASE = "/api/vistoria-guiada";
 
@@ -543,6 +545,33 @@ export function contestadoEmDoItem(c: ConferenciaNaResposta): string | null {
  */
 export interface PessoaNaResposta {
   nome: string | null;
+  /** f2-servidor.7 (§70): o papel desta parte no contrato, lido das contas. Opcional: a .6 não o tem. */
+  papel?: PapelDaParte;
+}
+
+/** f2-servidor.7 (§70): o papel de uma parte no contrato. */
+export type PapelDaParte = "morador" | "proprietario";
+
+/**
+ * f2-servidor.7 (§70): o papel de cada parte. O servidor lê-o das contas desta vistoria, comparadas com o contrato
+ * (a conta do morador é "morador"; a do dono do imóvel, "proprietario"); não o deduz pelo momento. Só quando a resposta
+ * não traz o campo (a .6) é que o app deduz pelo momento, pelo modelo A. Com o nome nulo, a tela mostra «o morador» ou
+ * «o proprietário» a partir deste campo (§69), nunca um texto vazio.
+ */
+export const REGRA_DO_PAPEL_DAS_PESSOAS = {
+  campos: ["pessoas.captura.papel", "pessoas.conferencia.papel"],
+  opcional: true,
+  opcoes: ["morador", "proprietario"],
+  fonte: "as contas desta vistoria comparadas com o contrato (morador = conta do morador; proprietario = conta do dono)",
+  oServidorNaoDeduzPeloMomento: true,
+  semOCampo: "o app deduz pelo momento, pelo modelo A, e só nesse caso",
+  modeloA: { entrada: { captura: "morador", conferencia: "proprietario" }, saida: { captura: "proprietario", conferencia: "morador" } },
+  textoQuandoONomeENulo: { morador: "o morador", proprietario: "o proprietário" },
+} as const;
+
+/** O papel de uma parte: o campo, quando vem; sem ele (a .6), o modelo A pelo momento. Uma só regra para o app. */
+export function papelDaParte(momento: "entrada" | "saida", lado: "captura" | "conferencia", papel: PapelDaParte | undefined): PapelDaParte {
+  return papel ?? REGRA_DO_PAPEL_DAS_PESSOAS.modeloA[momento][lado];
 }
 
 export const REGRA_DAS_PESSOAS = {
@@ -554,8 +583,9 @@ export const REGRA_DAS_PESSOAS = {
 } as const;
 
 /** A pessoa na resposta, a partir do nome da conta (profiles.full_name), pela fonte única. */
-export function pessoaNaResposta(nomeDaConta: string | null | undefined): PessoaNaResposta {
-  return { nome: nomeCompleto(nomeDaConta) };
+export function pessoaNaResposta(nomeDaConta: string | null | undefined, papel?: PapelDaParte | null): PessoaNaResposta {
+  const nome = nomeCompleto(nomeDaConta);
+  return papel === "morador" || papel === "proprietario" ? { nome, papel } : { nome };
 }
 
 export interface RespostaDaVistoria {
@@ -605,7 +635,7 @@ export const EXEMPLO_DA_VISTORIA: RespostaDaVistoria = {
   contrato: { codigo: "VN-CT-5D0C4C1E", entrada: "10/12", estadia: "4 meses" },
   moradora: { nome: "Marina Costa", papel: "Morador · faz a captura, cômodo por cômodo" },
   proprietario: { nome: "Paulo Mendes", papel: "Proprietário · confere e aceita ou contesta cada item" },
-  pessoas: { captura: { nome: "Marina Costa" }, conferencia: { nome: "Paulo Mendes" } },
+  pessoas: { captura: { nome: "Marina Costa", papel: "morador" }, conferencia: { nome: "Paulo Mendes", papel: "proprietario" } },
   minutosPrevistos: 10,
   dentroDoRaio: true,
   primeiroComodo: "fachada",

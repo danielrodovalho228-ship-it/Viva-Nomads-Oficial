@@ -18,6 +18,7 @@ import {
   type MidiaNaResposta,
   type Modo,
   type Papel,
+  type PapelDaParte,
   type RegistroNaResposta,
   type RespostaDaVistoria,
   type SugestaoNaResposta,
@@ -55,7 +56,7 @@ export interface LeituraDaBase {
   morador: { nome: string | null };
   proprietario: { nome: string | null };
   /** f2-servidor.4: o nome cru (profiles.full_name) das CONTAS da captura e da conferência desta vistoria. */
-  pessoas: { captura: { nome: string | null }; conferencia: { nome: string | null } };
+  pessoas: { captura: { nome: string | null; papel: PapelDaParte | null }; conferencia: { nome: string | null; papel: PapelDaParte | null } };
   comodos: {
     id: string;
     nome: string;
@@ -193,7 +194,11 @@ export function montarResposta(b: LeituraDaBase, assinadas: Assinadas): Resposta
     moradora: { nome: pessoaNaResposta(b.morador.nome).nome ?? "", papel: `Morador · ${capturaEhMorador ? PAPEL_CAPTURA : PAPEL_CONFERENCIA}` },
     proprietario: { nome: pessoaNaResposta(b.proprietario.nome).nome ?? "", papel: `Proprietário · ${capturaEhMorador ? PAPEL_CONFERENCIA : PAPEL_CAPTURA}` },
     // f2-servidor.4 (F): pessoas segue as contas (na saída, a captura é do dono); os textos dos papéis seguem o momento.
-    pessoas: { captura: pessoaNaResposta(b.pessoas.captura.nome), conferencia: pessoaNaResposta(b.pessoas.conferencia.nome) },
+    // f2-servidor.7 (§70): e o papel de cada parte, que a base lê das contas (nunca do momento).
+    pessoas: {
+      captura: pessoaNaResposta(b.pessoas.captura.nome, b.pessoas.captura.papel),
+      conferencia: pessoaNaResposta(b.pessoas.conferencia.nome, b.pessoas.conferencia.papel),
+    },
     minutosPrevistos: b.minutosPrevistos,
     dentroDoRaio: b.dentroDoRaio,
     primeiroComodo: b.primeiroComodo,
