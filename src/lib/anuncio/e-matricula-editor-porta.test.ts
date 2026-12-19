@@ -56,12 +56,15 @@ test("MP-1: as portas do servidor passam; o que o editor muda na tela não", () 
   assert.deepEqual(portasDoServidor({ ...base }), {});
 });
 
-test("MP-1b: com a chave desligada, a matrícula não entra no editor (nada muda em produção)", () => {
-  // O servidor manda a matrícula também como item opcional; o editor não a mostrava e continua sem mostrar.
-  assert.deepEqual(portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false }), {});
-  assert.deepEqual(portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false, fotoRepetidaAberta: true }), { fotoRepetidaAberta: true });
+test("MP-1b: com a chave desligada, a matrícula entra no editor como melhoria, sem barrar", () => {
+  // Asserção alterada (prova ao vivo do Gerente, 15/12): antes, com a chave desligada, a matrícula não entrava no editor
+  // ({}); ao vivo, a porta do #4793 ficava invisível. O contrato da chave (E633) é "desligada = opcional, aparece como
+  // melhoria", e é assim que o servidor já a conta.
+  assert.deepEqual(portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false }), { matriculaObrigatoria: false, matriculaEnviada: false });
+  assert.deepEqual(portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false, fotoRepetidaAberta: true }), { matriculaObrigatoria: false, matriculaEnviada: false, fotoRepetidaAberta: true });
   const p = pendenciasParaPublicar({ fatos: { ...base, ...portasDoServidor({ ...base, matriculaObrigatoria: false, matriculaEnviada: false }) } });
-  assert.ok(!p.prontidao.opcionais.some((o) => o.key === "matricula_atualizada"), "sem o item opcional novo");
+  assert.ok(p.prontidao.opcionais.some((o) => o.key === "matricula_atualizada"), "com o item opcional");
+  assert.equal(p.podePublicar, true);
 });
 
 test("MP-2: com a matrícula obrigatória e não enviada, não está pronto e diz o que falta", () => {

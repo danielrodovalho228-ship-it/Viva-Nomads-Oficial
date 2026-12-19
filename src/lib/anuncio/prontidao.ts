@@ -462,6 +462,9 @@ export function hrefParaMelhorar(key: string, imovelId: string, noAssistente: bo
   const id = encodeURIComponent(imovelId);
   // FOTO-NA-HORA-B: refazer a prova pela câmera → a tela Nível, ruído e extras, já no item.
   if (key.startsWith("refazer_foto_")) return `/dashboard/imoveis/${id}/nivel?fotografar=${encodeURIComponent(key.slice("refazer_foto_".length))}#nivel-itens`;
+  // Defeito 1 da prova ao vivo (15/12): a matrícula envia-se no assistente, na etapa Documentos daquele anúncio — o
+  // editor não tem onde a enviar.
+  if (key === "matricula_atualizada") return `/dashboard/imoveis/novo?draft=${id}&etapa=documentos`;
   if (key !== "video") return null;
   return noAssistente
     ? `/dashboard/imoveis/novo?draft=${id}&etapa=${ETAPA.fotos}#${ANCORA_VIDEO_ASSISTENTE}`
