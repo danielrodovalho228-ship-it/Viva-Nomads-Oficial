@@ -105,6 +105,10 @@ test.describe("T2606 — §77: a Júlia na /para-proprietarios", () => {
       await expect(secao.getByRole("heading", { name: "Fale com a Viva" })).toBeVisible();
       await expect(secao.getByTestId("julia-selo")).toHaveText("A Júlia é uma assistente virtual, não uma pessoa.");
       await expect(secao.getByTestId("julia-escrever")).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
+      // O texto do botão quebra a linha e cabe inteiro (a 390 px ele saía cortado à direita).
+      const corte = await secao.getByTestId("julia-botao").evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(corte, "o texto do botão da Júlia não sai do botão").toBeLessThanOrEqual(1);
+      await expect(secao.getByTestId("julia-botao")).toContainText("Por voz, na hora, sem esperar a equipe");
       await secao.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${CAPTURAS}/1-secao-${w}.png` });
       expect(visto.scripts, "antes do toque, nenhum script da ElevenLabs").toBe(0);
