@@ -179,3 +179,15 @@ test("§39 (18/12): a t9609, o orçamento de desempenho, está na lista crítica
   const spec = readFileSync("tests/e2e/specs/t9609-orcamento-desempenho.spec.ts", "utf8");
   assert.doesNotMatch(spec, /@sensivel-carga|@processo-proprio/);
 });
+
+test("§87 (19/12): o build do lab-crítico tem 8 GB de heap e continua a ser o mesmo next build com type-check", () => {
+  const passo = yml.slice(yml.indexOf("- name: Build do site (modo simulado)"), yml.indexOf("- name: Subir o site em localhost:3123"));
+  assert.match(passo, /NODE_OPTIONS: --max-old-space-size=8192\n/, "o passo do build dá 8 GB ao Node");
+  assert.match(passo, /\n {8}run: npm run build\n/, "o passo continua a ser npm run build");
+  // Só o passo do build ganha a memória: o servidor e os testes ficam como estavam.
+  assert.equal(yml.match(/max-old-space-size/g)?.length, 1);
+  // O mesmo type-check: o next build não o salta.
+  const config = readFileSync(existsSync("next.config.ts") ? "next.config.ts" : "next.config.mjs", "utf8");
+  assert.doesNotMatch(config, /ignoreBuildErrors/);
+  assert.match(readFileSync("package.json", "utf8"), /"build": "next build"/);
+});
