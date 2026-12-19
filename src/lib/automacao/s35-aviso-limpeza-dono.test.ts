@@ -15,6 +15,7 @@ import { chaveAvisoLimpezaDono } from "./remarcacao.ts";
 import { MATRIZ_NOTIFICACOES } from "../../config/matriz-notificacoes.ts";
 import { TEMPLATES } from "../notifications/eventos-email.ts";
 import { EVENTOS_DA_ESTADIA, aberturaEstadia, linhasEstadia } from "../notifications/transacionais-estadia.ts";
+import { HREF_ESTADIA } from "../estadia/estadia.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 const C: ContratoDoEvento = { id: "ct1", propertyId: "im1", saida: "2026-11-20", checkoutBefore: "11:00" };
@@ -38,6 +39,9 @@ test("A2 serviços ligados: como hoje, e nunca o aviso novo (um aviso de limpeza
 
 test("A3 só ao proprietário, por e-mail e sino (central), sem push; um evento da estadia", () => {
   assert.deepEqual(MATRIZ_NOTIFICACOES.saida_limpeza_dono.papeis, ["proprietario"]);
+  // Pista 3 (N12, 7858334435): a categoria decide o interruptor que cala o aviso em /dashboard/notificacoes — a de
+  // "lembretes", como o irmão saida_sem_parceiro; nunca "outros".
+  assert.equal(MATRIZ_NOTIFICACOES.saida_limpeza_dono.categoria, "lembretes");
   assert.deepEqual([...MATRIZ_NOTIFICACOES.saida_limpeza_dono.canais].sort(), ["central", "email"]);
   assert.ok(EVENTOS_DA_ESTADIA.has("saida_limpeza_dono"));
 });
@@ -48,7 +52,11 @@ test("A4 uma vez por estadia: a chave é do contrato e do dono, sem data (a rema
   const auto = ler("src/lib/automacao/servidor.ts");
   const caso = auto.match(/case "avisar_dono_limpeza": \{[\s\S]*?break;\s*\}/)?.[0] ?? "";
   assert.ok(caso, "o servidor trata a ação");
-  assert.match(caso, /avisoUmaVez\(admin, chaveAvisoLimpezaDono\(ctx\.id, ctx\.ownerId\), "saida_limpeza_dono", ctx\.ownerId, "saida_limpeza_dono"/);
+  // Pista 3 (N6, 7858334435): o 6.º argumento é o destino do botão do e-mail (pushUrl) e do sino — a página da estadia,
+  // HREF_ESTADIA(ctx.id), nunca a busca de parceiros (ORDEM 2406). A regex vai até ao fim da chamada.
+  assert.match(caso, /avisoUmaVez\(admin, chaveAvisoLimpezaDono\(ctx\.id, ctx\.ownerId\), "saida_limpeza_dono", ctx\.ownerId, "saida_limpeza_dono", HREF_ESTADIA\(ctx\.id\), dados, ctx\.propertyId\)/);
+  assert.doesNotMatch(caso, /parceiros/, "o aviso sem parceiro nunca leva à busca de parceiros");
+  assert.equal(HREF_ESTADIA("ct1"), "/dashboard/estadia/ct1");
   assert.doesNotMatch(caso, /tenantId/, "nunca ao morador");
   assert.equal((auto.match(/"saida_limpeza_dono"/g) ?? []).length, 2, "o único remetente é este case");
 });
