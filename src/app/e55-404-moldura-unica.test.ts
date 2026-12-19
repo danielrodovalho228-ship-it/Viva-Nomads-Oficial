@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
+import { fonteSemComentarios } from "../lib/fonte-sem-comentarios.ts";
+import { METADATA_DA_404 } from "../components/nao-encontrada/metadata-da-404.ts";
 
 /*
   Item 55 — a 404 mostra o cabeçalho uma vez e o rodapé uma vez.
@@ -13,6 +15,9 @@ import { dirname, join, relative, sep } from "node:path";
       e a pasta desse layout (inclusive);
    2. nenhum not-found.tsx debaixo de um layout com casca importa peça da casca;
    3. o layout da raiz não desenha casca (a 404 das ligações sem rota fica com a casca da própria 404, uma vez).
+  Pista 3 (#4900, W1–W14): o conteúdo e o metadata da 404 do (public) vêm da MESMA fonte que a 404 da raiz
+  (ConteudoDa404 e METADATA_DA_404); o metadata lê-se do objeto exportado; o código lê-se sem comentários; e a regra 2
+  segue reexportações e importações até às peças da casca (a 404 do (dashboard) não pode reexportar a da raiz).
 */
 const APP = join(process.cwd(), "src", "app");
 
@@ -37,7 +42,30 @@ function arquivos(pasta: string): string[] {
 }
 
 const todos = arquivos(APP);
-const ler = (f: string) => readFileSync(f, "utf8");
+/** Pista 3 (W4): o código sem comentários — um comentário não prova nada. */
+const ler = (f: string) => fonteSemComentarios(readFileSync(f, "utf8"));
+const SRC = join(process.cwd(), "src");
+
+/** O ficheiro de um especificador de módulo (relativo ou "@/"), ou undefined se for de fora (node_modules). */
+function resolver(de: string, esp: string): string | undefined {
+  const base = esp.startsWith("@/") ? join(SRC, esp.slice(2)) : esp.startsWith(".") ? join(dirname(de), esp) : undefined;
+  if (!base) return undefined;
+  for (const c of [base, `${base}.tsx`, `${base}.ts`, join(base, "index.tsx"), join(base, "index.ts")]) if (existsSync(c) && statSync(c).isFile()) return c;
+  return undefined;
+}
+
+/** As peças da casca que um ficheiro alcança: as que importa e as das importações e reexportações (export … from) dele. */
+function cascaAlcancada(f: string, vistos = new Set<string>()): string[] {
+  if (vistos.has(f)) return [];
+  vistos.add(f);
+  const fonte = ler(f);
+  const achadas = new Set(importaCasca(fonte));
+  for (const m of fonte.matchAll(/(?:^|[;\n])\s*(?:import|export)\b[^;]*?\bfrom\s+["']([^"']+)["']/g)) {
+    const alvo = resolver(f, m[1]);
+    if (alvo) for (const p of cascaAlcancada(alvo, vistos)) achadas.add(p);
+  }
+  return [...achadas];
+}
 const rel = (f: string) => relative(process.cwd(), f).split(sep).join("/");
 
 /** Pastas cujo layout.tsx desenha a casca. */
@@ -95,22 +123,63 @@ test("toda chamada a notFound() debaixo de um layout com casca tem um not-found.
 test("nenhum not-found.tsx debaixo de um layout com casca importa peça da casca", () => {
   const dentro = todos.filter((f) => /[\\/]not-found\.tsx$/.test(f) && cascaAcima(dirname(f)));
   assert.ok(dentro.some((f) => rel(f) === "src/app/(public)/not-found.tsx"), "o not-found do (public) existe");
-  const comCasca = dentro.map((f) => [rel(f), importaCasca(ler(f))] as const).filter(([, p]) => p.length > 0);
+  // Pista 3 (W12): segue importações e reexportações — reexportar a 404 da raiz traz a casca dela.
+  const comCasca = dentro.map((f) => [rel(f), cascaAlcancada(f)] as const).filter(([, p]) => p.length > 0);
   assert.deepEqual(comCasca, []);
+  // A trava vê a casca por trás de uma reexportação: a 404 da raiz alcança-a.
+  assert.ok(cascaAlcancada(join(APP, "not-found.tsx")).includes("@/components/layout/navbar"));
 });
 
-test("o not-found do (public) é o conteúdo da 404, sem casca nem <main> (o layout já os põe)", () => {
+const MIOLO = join(SRC, "components", "nao-encontrada", "conteudo-da-404.tsx");
+
+test("o metadata da 404 (objeto exportado): título «Página não encontrada» e robots null (sem o index, follow da raiz)", () => {
+  assert.deepEqual(METADATA_DA_404, { title: "Página não encontrada", robots: null });
+  assert.ok(Object.hasOwn(METADATA_DA_404, "robots") && METADATA_DA_404.robots === null, "a chave robots existe e é null");
+  // A 404 da raiz e a do (public) exportam ESTE objeto, sem cópia.
+  for (const f of [join(APP, "not-found.tsx"), join(APP, "(public)", "not-found.tsx")]) {
+    const fonte = ler(f);
+    assert.match(fonte, /import \{ METADATA_DA_404 \} from "@\/components\/nao-encontrada\/metadata-da-404";/, rel(f));
+    assert.match(fonte, /export const metadata: Metadata = METADATA_DA_404;/, rel(f));
+    assert.doesNotMatch(fonte, /robots\s*:|title\s*:/, `${rel(f)}: sem metadata próprio`);
+  }
+});
+
+test("o miolo da 404 é uma fonte só: a raiz e o (public) desenham <ConteudoDa404 />, sem cópia", () => {
+  const m = ler(MIOLO);
+  // O que a Pista 3 mordeu (W1, W2, W5, W7, W8, W14), mais os destaques e a ajuda.
+  assert.match(m, /<IlustracaoViva nome="caminho" className="h-36 w-48" \/>/, "a ilustração (W14)");
+  assert.match(m, /<h1 className="[^"]*">Página não encontrada<\/h1>/, "o título (W5)");
+  assert.match(m, /Não encontramos esta página\. Já que você está aqui, veja estes imóveis disponíveis\./, "a frase (W8)");
+  assert.match(m, /<BuscaNaoEncontrada \/>/, "a busca (W2)");
+  assert.match(m, /<script dangerouslySetInnerHTML=\{\{ __html: SCRIPT_GUARDA_BUSCA_404 \}\} \/>/, "a guarda da busca (W1)");
+  assert.match(m, /<DestaquesDa404 \/>/);
+  assert.match(m, /<Link\s+href="\/para-proprietarios"[^>]*data-testid="nao-encontrada-anunciar"\s*>\s*É proprietário\? Anuncie seu imóvel →/, "o anunciar (W7)");
+  assert.match(m, /<Link href="\/ajuda"[^>]*data-testid="nao-encontrada-ajuda">\s*Precisa de ajuda\? Central de Ajuda →/);
+  assert.doesNotMatch(m, /async\s+function|\bawait\b|listProperties/, "E961: sem leitura de dados");
+  assert.deepEqual(importaCasca(m), [], "o miolo não traz casca");
+  for (const f of [join(APP, "not-found.tsx"), join(APP, "(public)", "not-found.tsx")]) {
+    const fonte = ler(f);
+    assert.match(fonte, /import \{ ConteudoDa404 \} from "@\/components\/nao-encontrada\/conteudo-da-404";/, rel(f));
+    assert.equal(fonte.match(/<ConteudoDa404 \/>/g)?.length, 1, `${rel(f)}: desenha o miolo uma vez`);
+    // Nenhuma peça do miolo copiada ao lado do componente.
+    assert.doesNotMatch(fonte, /<h1\b|<BuscaNaoEncontrada|SCRIPT_GUARDA_BUSCA_404|<DestaquesDa404|<IlustracaoViva|nao-encontrada-anunciar|Já que você está aqui/, `${rel(f)}: sem cópia do miolo`);
+  }
+});
+
+test("o not-found do (public) é só o invólucro do miolo, sem casca nem <main> (o layout já os põe)", () => {
   const f = ler(join(APP, "(public)", "not-found.tsx"));
-  assert.match(f, /data-testid="publico-nao-encontrado"/);
-  assert.match(f, />Página não encontrada</);
-  assert.match(f, /<DestaquesDa404 \/>/);
-  assert.match(f, /data-testid="nao-encontrada-anunciar"/);
-  assert.match(f, /data-testid="nao-encontrada-ajuda"/);
+  assert.match(f, /<div className="container-page flex flex-col items-center py-12 text-center" data-testid="publico-nao-encontrado">\s*<ConteudoDa404 \/>\s*<\/div>/);
   assert.doesNotMatch(f, /<main\b/, "o layout do (public) já abre o <main id=\"conteudo\">");
   assert.doesNotMatch(f, /PularParaConteudo|AvisoTestes/);
-  // E961: sem leitura de dados no servidor (o Next manda o not-found no HTML de toda página do grupo).
   assert.doesNotMatch(f, /async\s+function|\bawait\b|listProperties/);
-  assert.match(f, /robots:\s*null/);
+});
+
+test("o not-found do (dashboard) reexporta a 404 do painel, default e metadata (Pista 3: W11, W12)", () => {
+  assert.equal(ler(join(APP, "(dashboard)", "not-found.tsx")).trim(), 'export { default, metadata } from "./dashboard/not-found";');
+  const painel = ler(join(APP, "(dashboard)", "dashboard", "not-found.tsx"));
+  assert.match(painel, /export const metadata: Metadata = \{ title: "Página não encontrada", robots: null \};/);
+  assert.match(painel, /export default function NaoEncontradoNoPainel\(\)/);
+  assert.deepEqual(cascaAlcancada(join(APP, "(dashboard)", "not-found.tsx")), []);
 });
 
 test("o T9624 corre na prévia: as suas describes levam @criticos (decisão do Gerente, #4900)", () => {

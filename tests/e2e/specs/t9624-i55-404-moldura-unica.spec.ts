@@ -41,6 +41,21 @@ for (const [largura, altura] of [[390, 844], [1280, 900]] as const) {
         expect(n, `contagem em ${rota} a ${largura} px`).toEqual({ cabecalho: 1, rodape: 1, main: 1, h1: 1, cabecalhoVisivel: 1, rodapeVisivel: 1 });
         await expect(page.getByTestId("topo-publico")).toBeVisible();
         await expect(page.locator("footer")).toBeVisible();
+        // Pista 3 (#4900, W1–W14): o metadata e o miolo da 404 em cada rota, não só na da raiz.
+        await expect(page).toHaveTitle(/Página não encontrada/);
+        const robots = await page.locator('meta[name="robots"]').evaluateAll((ms) => ms.map((m) => m.getAttribute("content") ?? ""));
+        expect(robots.length, "há meta robots").toBeGreaterThan(0);
+        for (const c of robots) expect(c, "só o noindex do Next, sem o index, follow da raiz").toMatch(/noindex/);
+        // robots: null corta o robots da raiz (src/app/layout.tsx: googleBot max-image-preview); sem ele, a 404 herda-o.
+        // /cidades/<x> fora do IBGE tem generateMetadata próprio (só o título) e herda o googlebot da raiz antes da 404:
+        // é anterior ao item 55 e fica registado à parte (Dúvidas do #4900), não é o metadata da 404.
+        if (!rota.startsWith("/cidades/")) await expect(page.locator('meta[name="googlebot"]'), "a 404 não herda o robots da raiz").toHaveCount(0);
+        await expect(page.locator('svg[data-ilustracao="caminho"]')).toHaveCount(1);
+        await expect(page.getByText("Não encontramos esta página. Já que você está aqui, veja estes imóveis disponíveis.")).toBeVisible();
+        await expect(page.getByTestId("nao-encontrada-busca")).toBeVisible();
+        expect(await page.evaluate(() => [...document.scripts].filter((s) => (s.textContent ?? "").startsWith("document.addEventListener(\"input\"") && (s.textContent ?? "").includes("nao-encontrada-local")).length), "a guarda da busca (E1019) uma vez").toBe(1);
+        await expect(page.getByTestId("nao-encontrada-anunciar")).toHaveAttribute("href", "/para-proprietarios");
+        await expect(page.getByTestId("nao-encontrada-ajuda")).toHaveAttribute("href", "/ajuda");
       });
     }
   });

@@ -17,7 +17,10 @@ test("404: logo e link de anunciar com alvo de 44 px; destaques em grade par no 
   // públicas — o alvo do logo passa a ser o do Navbar. Os demais alvos da 404 seguem travados abaixo.
   assert.match(src, /<Navbar \/>/);
   assert.doesNotMatch(src, /<Logo /);
-  assert.match(src, /className="alvo-toque mt-12 text-sm text-muted hover:text-blue-500"\n\s*data-testid="nao-encontrada-anunciar"/);
+  // Asserção alterada (item 55, Pista 3 no #4900): o miolo da 404 mudou-se para components/nao-encontrada/conteudo-da-404.tsx,
+  // a fonte única da 404 da raiz e da do (public); a raiz desenha <ConteudoDa404 /> e a cobrança do miolo segue lá.
+  assert.match(src, /<ConteudoDa404 \/>/);
+  assert.match(ler("../components/nao-encontrada/conteudo-da-404.tsx"), /className="alvo-toque mt-12 text-sm text-muted hover:text-blue-500"\n\s*data-testid="nao-encontrada-anunciar"/);
   // E961: a vitrine dos destaques saiu do not-found.tsx para um componente de cliente; a grade par é cobrada lá.
   assert.match(ler("../components/nao-encontrada/destaques-da-404.tsx"), /sm:grid-cols-2 sm:max-lg:\[&>:nth-child\(3\)\]:hidden lg:grid-cols-3/);
 });
@@ -35,7 +38,8 @@ test("perfil do proprietário (real e exemplo): link das avaliações com alvo d
   tem de passar de 2 × 12 = 24 px. Vermelho na main: mt-2 = 8 px.
 */
 test("E1038: as áreas de toque do 'anunciar' e da ajuda não se sobrepõem (espaço entre os links > 24 px)", () => {
-  const src = ler("./not-found.tsx");
+  // Asserção alterada (item 55, Pista 3 no #4900): os links moram na fonte única do miolo da 404.
+  const src = ler("../components/nao-encontrada/conteudo-da-404.tsx");
   const ajuda = src.match(/<Link href="\/ajuda" className="([^"]*)" data-testid="nao-encontrada-ajuda">/);
   assert.ok(ajuda, "o link da ajuda da 404");
   const classes = ajuda[1].split(/\s+/);
