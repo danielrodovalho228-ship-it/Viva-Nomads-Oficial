@@ -492,6 +492,7 @@ function ContratoCard({
             acerto={extra.acerto}
             hojeISO={hojeISO}
             itens={devolucao ?? null}
+            itensDaSaida={extra.itensDaSaida}
           />
           <ListaDocumentos documentos={extra.documentos} recibos={extra.recibos} anular />
         </>

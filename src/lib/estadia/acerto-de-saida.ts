@@ -39,7 +39,7 @@ export interface EntradaAcerto {
   /** AAAA-MM-DD, no calendário de Brasília. */
   encerradaEm: string | null;
   vistoriaSaida: VistoriaDaSaida;
-  /** Null: não há caução recebida gravada (ou o contrato é do regime antigo dos prazos). */
+  /** Null: não há conta gravada (sem a chave dos prazos, nenhum acerto registado ainda; ver contaDaMaquinaE1248). */
   conta: { caucao: number; valorDevido: number | null; itens: ItemDoAcerto[] } | null;
   /** Pela ordem em que foram registados. */
   acertos: AcertoGravado[];
@@ -88,6 +88,25 @@ export function estadoDaVistoriaDeSaida(
   }
   const estado = estadoConferencia([...c.respostas]);
   return estado === "confirmada" ? "aceita" : estado === "contestada" ? "contestada" : "em_curso";
+}
+
+/**
+ * §39(3): a conta da tela 6 na máquina da E1248 (sem a chave dos prazos) — a do último acerto registado: a caução gravada
+ * nele, os descontos apontados aos itens da vistoria de saída (caucao_acerto_itens, 0423) e o total a devolver, que é o
+ * valor que o dono registou. Com o acerto contestado, os itens levam a marca e o total fica "Em apuração". Sem acerto,
+ * não há conta.
+ */
+export function contaDaMaquinaE1248(
+  ultimo: { status: string; caucaoTotal: number; valorDevolvido: number } | null,
+  itens: readonly { comodo: string; descricao: string; valor: number; temFoto: boolean }[],
+): EntradaAcerto["conta"] {
+  if (!ultimo) return null;
+  const contestado = ultimo.status === "desconto_contestado";
+  return {
+    caucao: ultimo.caucaoTotal,
+    valorDevido: contestado ? null : ultimo.valorDevolvido,
+    itens: itens.map((i) => ({ descricao: i.descricao, comodo: i.comodo, valor: i.valor, status: contestado ? "contestado" : "aceito", comFotos: i.temFoto })),
+  };
 }
 
 /** "R$ 4.100" (inteiro, como no mockup) ou "R$ 350,50". */

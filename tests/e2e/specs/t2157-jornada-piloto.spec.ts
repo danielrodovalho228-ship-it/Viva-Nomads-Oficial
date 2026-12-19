@@ -792,8 +792,28 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
       const form = pd.getByTestId("devolucao-caucao").first();
       await form.locator("input").first().fill(String(caucaoTotal - 100));
       await expect(form.getByText(/Com desconto, explique os motivos/), "a tela avisa do desconto").toBeVisible();
+      // Asserção alterada (§39(3), 17/12: o desconto aponta para um item da vistoria de saída; sem item é recusado). Antes, o
+      // desconto de R$ 100 gravava sem item. Agora: (1) sem item, a tela mostra a recusa e nada se grava; (2) com os R$ 100
+      // apontados a um item com foto da vistoria de saída, grava o acerto e o item.
+      await form.getByRole("button", { name: "Registrar devolução", exact: true }).click();
+      await expect(form.getByText("Com desconto, aponte cada valor descontado a um item da vistoria de saída."), "desconto sem item é recusado").toBeVisible({ timeout: 20_000 });
+      expect(await ultimoAcerto(), "a recusa não grava nada").toBeNull();
+      // A vistoria de saída com um item com foto (preparação pelo servidor, como nas t1814/t1819: a vistoria não é o que esta etapa prova).
+      test.info().annotations.push({ type: "preparação", description: "§39(3): a vistoria de saída com um item com foto, gravada pelo servidor" });
+      const { data: saida, error: eSaida } = await adm().from("conferencias").insert({ contrato_id: contratoId, tipo: "saida" }).select("id").single();
+      expect(eSaida, "a vistoria de saída").toBeNull();
+      const { data: item, error: eItem } = await adm().from("conferencia_itens").insert({ conferencia_id: saida!.id, parte: "proprietario", comodo: "Sala", descricao: "Mancha no sofá", foto_path: `${contratoId}/sofa.jpg` }).select("id").single();
+      expect(eItem, "o item da vistoria de saída").toBeNull();
+      await abrirDevolucao();
+      await form.locator("input").first().fill(String(caucaoTotal - 100));
+      const linhaDoItem = form.getByTestId("devolucao-item-desconto").filter({ hasText: "Sala — Mancha no sofá" });
+      await expect(linhaDoItem, "o item da vistoria aparece para apontar o desconto").toBeVisible({ timeout: 20_000 });
+      await linhaDoItem.locator("input").fill("100");
+      await expect(form.getByTestId("devolucao-itens-soma")).toHaveText("Desconto a apontar: R$ 100,00 · apontado nos itens: R$ 100,00");
       await form.getByRole("button", { name: "Registrar devolução", exact: true }).click();
       await expect.poll(ultimoAcerto, { timeout: 20_000, message: "a devolução com desconto grava" }).toEqual({ status: "aguardando_confirmacao", tipo: "desconto", valor_devolvido: caucaoTotal - 100 });
+      const { data: retidos } = await adm().from("caucao_acerto_itens").select("item_id, valor").eq("contrato_id", contratoId);
+      expect(retidos, "o desconto aponta para o item da vistoria").toEqual([{ item_id: item!.id, valor: 100 }]);
     });
 
     // E1248 (ORDENS-DUET 1317, 1318 e 1326; a ORDEM-1352 manda reescrever estes três sítios): a contestação leva o MOTIVO;

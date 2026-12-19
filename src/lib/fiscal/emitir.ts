@@ -81,7 +81,7 @@ async function emitir(
   tipo: TipoDocumento,
   origem: Origem,
   partes: Partes,
-  extra: Pick<DadosDocumento, "periodoInicio" | "periodoFim" | "valor" | "encargos" | "dataPagamento" | "forma" | "caucaoTotal" | "confirmadoEm" | "rotuloPagamento" | "confirmacao" | "termoDosItens" | "chavesEntreguesEm">
+  extra: Pick<DadosDocumento, "periodoInicio" | "periodoFim" | "valor" | "encargos" | "dataPagamento" | "forma" | "caucaoTotal" | "confirmadoEm" | "rotuloPagamento" | "confirmacao" | "termoDosItens" | "itensRetidos" | "chavesEntreguesEm">
 ): Promise<Resultado> {
   // Idempotente: já emitido para esta origem → devolve o existente.
   const { coluna, id: idDaOrigem } = colunaDaOrigem(origem);
@@ -570,8 +570,11 @@ export async function emitirTermoDevolucao(acertoId: string): Promise<Resultado>
     // E1261 PR 3 (lotes 30 e 31): no regime dos itens, o termo lê a mesma conta da gravação nos prazos — parcial ou final.
     const conta = await contaDaCaucaoNosItens(admin, a.contrato_id as string);
     const termoDosItens = conta ? termoDosItensDaDevolucao({ acertoId, caucao: conta.caucao, itens: conta.itens, fim: conta.fim, acertos: conta.acertos }) : null;
+    // §39(3): na máquina da E1248 (fora do regime dos itens), o termo lista os itens da vistoria retidos nesta devolução.
+    const itensRetidos = conta ? null : await itensRetidosDoAcerto(admin, acertoId);
     return await emitir(admin, "termo_devolucao_caucao", { acertoId }, partes, {
       termoDosItens,
+      itensRetidos,
       periodoInicio: null,
       periodoFim: null,
       valor: Number(a.valor_devolvido ?? 0),
@@ -587,6 +590,20 @@ export async function emitirTermoDevolucao(acertoId: string): Promise<Resultado>
     console.error("[documentos] termo:", e instanceof Error ? e.message : e);
     return { ok: false, motivo: "falha" };
   }
+}
+
+/**
+ * §39(3): os itens retidos de uma devolução (caucao_acerto_itens, 0423), com o cômodo e a descrição do item da vistoria de
+ * saída, pela ordem da vistoria. A leitura que falha lança: o termo não sai sem eles (a emissão volta a ser tentada).
+ */
+async function itensRetidosDoAcerto(admin: Admin, acertoId: string): Promise<{ comodo: string; descricao: string; valor: number }[]> {
+  const { data, error } = await admin.from("caucao_acerto_itens").select("valor, item_id, conferencia_itens(comodo, descricao, criado_em)").eq("acerto_id", acertoId);
+  if (error) throw new Error(`a leitura dos itens retidos falhou (${error.message})`);
+  type Linha = { valor: number | string; item_id: string; conferencia_itens: { comodo: string; descricao: string; criado_em: string } | null };
+  return ((data ?? []) as unknown as Linha[])
+    .filter((l) => l.conferencia_itens)
+    .sort((a, b) => String(a.conferencia_itens!.criado_em).localeCompare(String(b.conferencia_itens!.criado_em)) || a.item_id.localeCompare(b.item_id))
+    .map((l) => ({ comodo: l.conferencia_itens!.comodo, descricao: l.conferencia_itens!.descricao, valor: Number(l.valor) }));
 }
 
 /** URL assinada curta (SEGUNDOS_LINK_DOCUMENTO) do PDF — só para as duas partes (a rota confere souParteDoDocumento). */
