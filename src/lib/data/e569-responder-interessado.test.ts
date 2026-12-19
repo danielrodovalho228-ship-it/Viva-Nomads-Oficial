@@ -32,7 +32,10 @@ test("a pendência do dono vem do servidor e aparece antes de qualquer clique, c
 
 test("Mensagens traz a conversa de cada candidatura em andamento, mesmo sem mensagem", () => {
   const m = ler("src/lib/data/messages.ts");
-  assert.match(m, /await candidaturasDaPessoa\(supabase, user\.id\)/);
+  // ASSERÇÃO ALTERADA (§28): a leitura das candidaturas sai junto com as mensagens (Promise.all), sem `await` próprio;
+  // o que importa é que ela é feita e entra na lista (provado com o código real em e200-t2014-origem-da-conversa).
+  assert.match(m, /candidaturasDaPessoa\(supabase, user\.id\),\n/);
+  assert.match(m, /\n\s*candidaturasMinhas,\n\s*user\.id,/);
   assert.match(m, /\.in\("status", \["new", "accepted"\]\)/);
   assert.match(m, /const conversas = \[\.\.\.doContrato, \.\.\.daCandidatura, \.\.\.byConv\.values\(\)\];/);
 });
