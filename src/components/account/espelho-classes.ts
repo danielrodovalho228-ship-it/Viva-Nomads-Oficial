@@ -1,5 +1,5 @@
 /*
-  E800 (D3, prova de 12/11): a pílula "É assim que o morador/proprietário te vê…" quebrava em duas linhas com o texto
+  E800 (D3, prova de 12/11): a pílula "É assim que o morador/proprietário vê você…" quebrava em duas linhas com o texto
   encostando nas bordas (rounded-full + px-3), e o relógio cobria o começo de "Responde X% das conversas…" (o ícone
   encolhia no flex quando o texto quebrava). Classes únicas das duas prévias (dono e morador).
 */

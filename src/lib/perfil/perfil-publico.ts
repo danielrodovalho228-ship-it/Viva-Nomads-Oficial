@@ -261,8 +261,11 @@ export function medidorPerfil(
   barra: ItemProgresso[],
   cadastro: { chave: string; rotulo: string; feito: boolean }[],
 ): { itens: { chave: string; rotulo: string; feito: boolean }[]; pct: number; falta: string[] } {
-  const chaves = new Set(barra.map((i) => i.chave as string));
-  const itens = [...cadastro.filter((i) => !chaves.has(i.chave)), ...barra];
+  // E1494 (a): cada chave entra uma vez só — o cadastro repetido dava três linhas iguais na lista.
+  const vistas = new Set<string>();
+  const itens = [...cadastro.filter((i) => !barra.some((b) => b.chave === i.chave)), ...barra].filter((i) =>
+    vistas.has(i.chave) ? false : (vistas.add(i.chave), true),
+  );
   const pct = itens.length ? Math.round((itens.filter((i) => i.feito).length / itens.length) * 100) : 100;
   const falta = itens.filter((i) => !i.feito).map(rotuloCurto);
   return { itens, pct, falta };

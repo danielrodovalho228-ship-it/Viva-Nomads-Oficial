@@ -8,7 +8,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
    2. Detecção na edição: em "Nível, ruído e extras", com a chave desligada nada aparece; ligada, as sugestões ficam
       ACIMA dos itens de prova. Item de nível: "Parece que você tem isto: fotografe agora para comprovar" + a câmera do
       item (nunca "Usar esta foto"). Comodidade: Confirmar grava na hora no anúncio.
-   3. E55: o espelho do perfil acompanha o papel em uso. Proprietário: "É assim que o morador te vê no seu anúncio",
+   3. E55: o espelho do perfil acompanha o papel em uso. Proprietário: "É assim que o morador vê você no seu anúncio",
       com foto, nome e "Na Viva desde"; "Ver como morador" troca para o espelho de morador.
   Em 390 e 1280 px, com prints.
 */
@@ -105,14 +105,16 @@ test.describe("T439 — E101: localização, detecção na edição e espelho po
       await page.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });
       const espelho = page.locator('[data-testid="espelho-papel"]:visible').first();
       await expect(espelho).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
-      await expect(espelho.getByTestId("espelho-titulo")).toHaveText("É assim que o morador te vê no seu anúncio");
+      // Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+      await expect(espelho.getByTestId("espelho-titulo")).toHaveText("É assim que o morador vê você no seu anúncio");
       await expect(espelho.getByTestId("espelho-nome")).toContainText("Dora");
       await expect(espelho.getByTestId("espelho-desde")).toContainText("Na Viva desde");
       await espelho.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t439-espelho-proprietario-${w}.png` });
       await espelho.getByTestId("espelho-ver-como").click();
       await expect(espelho).toHaveAttribute("data-papel", "morador");
-      await expect(espelho.getByTestId("espelho-titulo")).toHaveText("É assim que o proprietário te vê quando você pede para morar");
+      // Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+      await expect(espelho.getByTestId("espelho-titulo")).toHaveText("É assim que o proprietário vê você quando pede para morar");
       await expect(espelho.getByTestId("espelho-ver-como")).toHaveText("Ver como proprietário");
       await espelho.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t439-espelho-morador-${w}.png` });

@@ -14,8 +14,10 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, no
   de unidade (e799-espelho-estado.test.ts e e972-previa-do-servidor.test.ts); aqui não há como derrubar a leitura do
   servidor.
 */
-const TITULO_MORADOR = "É assim que o proprietário te vê quando você pede para morar";
-const TITULO_DONO = "É assim que o morador te vê no seu anúncio";
+// Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+const TITULO_MORADOR = "É assim que o proprietário vê você quando pede para morar";
+// Asserção alterada (E1494, 14/12): MU-8, "você" em vez de "te vê".
+const TITULO_DONO = "É assim que o morador vê você no seu anúncio";
 const senha = novaSenha();
 const nomeCompleto = "Paulo Teste Proprietário2";
 let id: string | undefined;
