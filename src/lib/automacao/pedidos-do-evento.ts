@@ -105,6 +105,8 @@ export type Acao =
   | { tipo: "atualizar"; chave: string; janela: Janela; descricao: string }
   | { tipo: "cancelar_automaticos"; contratoId: string }
   | { tipo: "avisar_dono_sem_vinculo"; categoria: "limpeza" }
+  /** §35 (coordenador, 16/12): o aviso de limpeza ao dono quando os serviços de parceiros estão desligados. */
+  | { tipo: "avisar_dono_limpeza" }
   | { tipo: "sugerir_morador"; momento: "entrada" | "saida"; categorias: ("mudanca" | "limpeza")[] };
 
 /** Chave de idempotência: um pedido por (imóvel, categoria, contrato, evento). A remarcação usa a mesma chave. */
@@ -161,6 +163,10 @@ const ativo = (vinculos: Vinculo[], cat: CategoriaVinculo) => vinculos.find((v) 
 export function pedidosDoEvento(evento: Evento, vinculos: Vinculo[], c: ContratoDoEvento, servicos: boolean = servicosPublicosLigados()): Acao[] {
   switch (evento.tipo) {
     case "saida_em_5_dias": {
+      // §35 (coordenador, 16/12): o aviso de limpeza vai só ao dono, por e-mail e sino, 5 dias antes da saída, às
+      // 10:00 de Brasília (o cron das automações), uma vez por estadia. Com os serviços desligados não há pedido nem
+      // oferta de parceiro (ORDEM 2406): sai só este aviso, sem parceiro. Ligados, como antes — um aviso só.
+      if (!servicos) return [{ tipo: "avisar_dono_limpeza" }];
       const j = janelaDaLimpeza(c);
       const acoes: Acao[] = [];
       for (const [cat, gatilho] of [["limpeza", "saida_limpeza"], ["lavanderia", "saida_lavanderia"]] as const) {

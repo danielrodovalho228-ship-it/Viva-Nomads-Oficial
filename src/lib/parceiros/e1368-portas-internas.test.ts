@@ -159,7 +159,9 @@ test("P9 — nenhum pedido automático a parceiros de serviços (limpeza, lavand
   const tipos = (ev: Parameters<typeof pedidosDoEvento>[0], v: Vinculo[], s?: boolean) => pedidosDoEvento(ev, v, c, s).map((a) => a.tipo);
   for (const d of DESLIGADA)
     comFlag(d, () => {
-      assert.deepEqual(tipos({ tipo: "saida_em_5_dias" }, vinc), [], `saída, flag ${String(d)}`);
+      // ASSERÇÃO ALTERADA (§35, coordenador 16/12): com a flag desligada a saída em 5 dias não dispara pedido a parceiro
+      // nenhum (o que esta trava prende continua), mas dá o aviso de limpeza ao dono, sem parceiro. Antes: [].
+      assert.deepEqual(tipos({ tipo: "saida_em_5_dias" }, vinc), ["avisar_dono_limpeza"], `saída, flag ${String(d)}`);
       assert.deepEqual(tipos({ tipo: "entrada_em_7_dias" }, vinc), [], "sugestão da entrada");
       assert.deepEqual(tipos({ tipo: "saida_em_7_dias" }, vinc), [], "sugestão da saída");
     });
@@ -179,13 +181,15 @@ test("P10 — ORDEM 2406: o e-mail diário 'Peça um orçamento a um parceiro da
   const tipos = (v: Vinculo[], s?: boolean) => pedidosDoEvento({ tipo: "saida_em_5_dias" }, v, c, s).map((a) => a.tipo);
   for (const d of DESLIGADA)
     comFlag(d, () => {
-      for (const v of semVinculo) assert.deepEqual(tipos(v), [], `flag ${String(d)}, vínculos ${JSON.stringify(v.map((x) => x.status))}`);
+      // ASSERÇÃO ALTERADA (§35, coordenador 16/12): o "saida_sem_parceiro" (o orçamento a um parceiro) continua sem sair
+      // com a flag desligada; no lugar dele sai o aviso de limpeza sem parceiro (avisar_dono_limpeza). Antes: [].
+      for (const v of semVinculo) assert.deepEqual(tipos(v), ["avisar_dono_limpeza"], `flag ${String(d)}, vínculos ${JSON.stringify(v.map((x) => x.status))}`);
     });
   comFlag("on", () => {
     for (const v of semVinculo) assert.deepEqual(tipos(v), ["avisar_dono_sem_vinculo"]);
   });
   // O parâmetro explícito vence o ambiente (o cron passa a leitura da flag).
-  comFlag("on", () => assert.deepEqual(tipos([], false), []));
+  comFlag("on", () => assert.deepEqual(tipos([], false), ["avisar_dono_limpeza"])); // ASSERÇÃO ALTERADA (§35): antes []
   comFlag(undefined, () => assert.deepEqual(tipos([], true), ["avisar_dono_sem_vinculo"]));
   // O único remetente do evento é a automação da estadia, pela ação que pedidosDoEvento decide.
   const auto = ler("src/lib/automacao/servidor.ts");
