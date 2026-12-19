@@ -16,12 +16,15 @@
   ORDEM-DUET-2362 (decisão do Daniel, 11/12: não se gasta a conta da Lótus), uma sexta família:
     prova       a conta dedicada à prova de apagar a conta: morador, is_teste, sem marca de equipe nem de QA/leitor. A
                 prova apaga-a; a semente seguinte recria-a vazia (sem pendências), com a senha do elenco.
+  §79 do coordenador (18/12/2026), uma sétima família:
+    papel-unico a conta só de morador (um só papel: sem imóvel, sem contrato, sem parceria), is_teste, sem marca de equipe
+                nem de QA/leitor. Sem ela o seletor de modo escondido não se prova (o seletor só aparece com dois papéis).
 */
 import { PERSONAS } from "../lab/personas.mjs";
 import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
 
 export const DOMINIO_TESTE = "teste.vivanomads.test";
-export const FAMILIAS = ["personas", "equipe", "qa", "observador", "combinada", "prova"];
+export const FAMILIAS = ["personas", "equipe", "qa", "observador", "combinada", "prova", "papel-unico"];
 
 /** ORDEM-DUET-2260: a conta de proprietário das jornadas do Zeus (ORDEM-Z-038), a mesma que se usa em produção. */
 export const PROPRIETARIO2 = "proprietario2@vivanomads.com.br";
@@ -29,6 +32,8 @@ export const PROPRIETARIO2 = "proprietario2@vivanomads.com.br";
 export const ZEUS_MORADOR = "zeus@vivanomads.com.br";
 /** ORDEM-DUET-2362: a conta dedicada à prova de apagar a conta (a prova gasta-a; a semente recria-a). */
 export const CONTA_PROVA_APAGAR = `prova.apagar.conta@${DOMINIO_TESTE}`;
+/** §79 do coordenador: a conta de um só papel (só morador), para a prova do seletor de modo escondido. */
+export const CONTA_SO_MORADOR = `so.morador@${DOMINIO_TESTE}`;
 
 const normalizar = (email) => String(email ?? "").trim().toLowerCase();
 
@@ -64,6 +69,7 @@ export const ELENCO = [
     nome: "Prova Apagar Conta",
     marcas: { role: "tenant", is_teste: true, qa_admin: false, qa_leitor: false, recebe_alertas_operacionais: false },
   },
+  { familia: "papel-unico", chave: "SO_MORADOR", email: CONTA_SO_MORADOR, nome: "Só Morador", marcas: { role: "tenant", is_teste: true, qa_admin: false, qa_leitor: false, recebe_alertas_operacionais: false } },
 ];
 
 /**
