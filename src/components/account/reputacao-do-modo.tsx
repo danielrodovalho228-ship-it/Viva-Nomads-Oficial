@@ -54,10 +54,13 @@ export function NumerosDoModo() {
   const fatos = useFatosDaReputacao();
   if (!fatos) return null;
   const r = reputacaoDoModo(modo, fatos);
-  if (r.numeros.length > 0)
+  // Item 54: a contagem de imóveis do dono está no cabeçalho do cartão (FatosDoEspelho, com o texto da página pública);
+  // aqui sairia uma segunda vez, com outra frase ("imóveis ativos").
+  const numeros = r.numeros.filter((n) => n.id !== "imoveis");
+  if (numeros.length > 0)
     return (
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-ink" data-testid="perfil-numeros" data-modo={modo}>
-        {r.numeros.map((n) => (
+        {numeros.map((n) => (
           <li key={n.id} data-numero={n.id}>
             <ComExplicacao frase={n.detalhe} testid="numero-explicado">
               {n.texto}

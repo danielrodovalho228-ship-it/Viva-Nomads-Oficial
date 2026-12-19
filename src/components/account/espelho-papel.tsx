@@ -7,7 +7,8 @@ import { ComExplicacao } from "@/components/confianca/com-explicacao";
 import { ROTULO_EMAIL, selosExplicados } from "@/lib/perfil/selos-explicados";
 import { EspelhoPerfil } from "@/components/account/espelho-perfil";
 import { meuPerfilPublico, type MeuPerfilPublico } from "@/lib/data/papeis-actions";
-import { desdeLabel } from "@/lib/perfil/perfil-publico";
+import { fatosDoEspelho } from "@/lib/perfil/fatos-do-dono";
+import Link from "@/components/ui/link";
 import { TITULO_ESPELHO, TITULO_ESPELHO_DONO, verComo } from "@/lib/perfil/espelho";
 import { PILULA_TITULO_ESPELHO, CAIXA_ICONE_ESPELHO, ICONE_PILULA_ESPELHO, LINHA_RESPOSTA_ESPELHO, ICONE_RESPOSTA_ESPELHO } from "@/components/account/espelho-classes";
 import { estadoDoEspelho } from "@/lib/perfil/espelho-estado";
@@ -94,9 +95,16 @@ function fraseDoEmail(publico: MeuPerfilPublico | null): string | null {
   return selosExplicados(publico.selos, publico.fatosSelos ?? {}).find((s) => s.rotulo === ROTULO_EMAIL)?.frase ?? null;
 }
 
-/** A faixa do proprietário como o morador a vê na página do imóvel. */
+/**
+ * A faixa do proprietário como o morador a vê na página do imóvel. Item 54 (ronda de prova das 03h do Gerente, 19/12): o
+ * desde, os imóveis e a resposta saem de fatosDoEspelho (a fonte da página pública), com o mesmo texto e data-fato; e
+ * "Abrir a sua página pública" leva à mesma href do topo (/proprietario/<id>, de meuPerfilPublico).
+ */
 function EspelhoDono({ publico, foto }: { publico: MeuPerfilPublico; foto: string | null }) {
-  const desde = desdeLabel(publico.desde);
+  const fatos = fatosDoEspelho({ desde: publico.desde, imoveisAtivos: publico.imoveisAtivos, resposta: publico.resposta, ehDono: true });
+  const desde = fatos.find((f) => f.chave === "desde");
+  const imoveis = fatos.find((f) => f.chave === "imoveis");
+  const resposta = fatos.find((f) => f.chave === "resposta");
   const selos = selosExplicados(publico.selos, publico.fatosSelos ?? {});
   return (
     <section className="scroll-mt-24 rounded-xl bg-white p-4 sm:p-6 xl:p-4 lg:sticky lg:top-24" aria-labelledby="espelho-titulo" data-testid="espelho-perfil">
@@ -115,18 +123,29 @@ function EspelhoDono({ publico, foto }: { publico: MeuPerfilPublico; foto: strin
             {publico.nome}
           </p>
           {desde && (
-            <p className="mt-1 text-sm text-muted" data-testid="espelho-desde">
-              {desde}
+            <p className="mt-1 text-sm text-muted" data-testid="espelho-desde" data-fato="desde">
+              {desde.texto}
             </p>
           )}
-          {publico.resposta && (
+          {imoveis && (
+            <p className="mt-1 text-sm text-muted" data-testid="espelho-imoveis" data-fato="imoveis">
+              {imoveis.texto}
+            </p>
+          )}
+          {resposta && publico.resposta ? (
             <p className={LINHA_RESPOSTA_ESPELHO} data-testid="espelho-resposta">
               <span className={CAIXA_ICONE_ESPELHO}>
                 <Clock className={ICONE_RESPOSTA_ESPELHO} aria-hidden />
               </span>
               {/* E504: UM texto só (template) — em flex, pedaços de texto soltos saíam colados na leitura/cópia ("Responde45%…conversas,em"). */}
-              <span>{`Responde ${publico.resposta.taxa}% das conversas, ${publico.resposta.tempo}`}</span>
+              <span data-fato="resposta">{resposta.texto}</span>
             </p>
+          ) : (
+            resposta && (
+              <p className="mt-1 text-sm text-muted" data-testid="espelho-novo" data-fato="resposta">
+                {resposta.texto}
+              </p>
+            )
           )}
           {/* Prova ao vivo de 16/12: os selos da faixa, cada um com o toque que abre a sua frase datada (E1499). */}
           {selos.length > 0 && (
@@ -139,6 +158,11 @@ function EspelhoDono({ publico, foto }: { publico: MeuPerfilPublico; foto: strin
                 </ComExplicacao>
               ))}
             </p>
+          )}
+          {publico.href && (
+            <Link href={publico.href} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest" data-testid="espelho-abrir-pagina">
+              Abrir a sua página pública
+            </Link>
           )}
         </div>
       </div>

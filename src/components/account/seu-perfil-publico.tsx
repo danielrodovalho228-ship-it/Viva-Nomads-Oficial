@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "@/components/ui/link";
 import { Avatar } from "@/components/ui/avatar";
 import { NumerosDoModo } from "@/components/account/reputacao-do-modo";
+import { FatosDoEspelho } from "@/components/account/fatos-do-espelho";
 import { grafiaDaCidade } from "@/lib/cidades";
 import { meuPerfilPublico, type MeuPerfilPublico } from "@/lib/data/papeis-actions";
 import { selosExplicados } from "@/lib/perfil/selos-explicados";
@@ -18,6 +19,8 @@ export const NUNCA_APARECE = "CPF ou CNPJ, telefone, e-mail, documentos e dados 
  * DP-1, opção A (decisão do coordenador, 16/12): UMA lista de números, a do papel do MODO ATIVO (NumerosDoModo, o mesmo
  * modo do seletor do menu), com a soma e os textos da fonte única (numeros-de-confianca.ts; FU-1/FU-2). Os selos ficam
  * numa linha só (E1499).
+ * Item 54 (ronda de prova das 03h do Gerente, 19/12): o cabeçalho diz o desde, os imóveis e a resposta como a página
+ * pública (FatosDoEspelho); antes dizia só o ano ("Na Viva desde 2026") e nada dos imóveis nem da resposta.
  */
 export function SeuPerfilPublico() {
   const [p, setP] = useState<MeuPerfilPublico | null | undefined>(undefined);
@@ -41,7 +44,7 @@ export function SeuPerfilPublico() {
         <div className="min-w-0">
           <p className="font-title text-lg font-semibold text-ink" data-testid="perfil-publico-nome">{p.nome}</p>
           {p.cidade && <p className="text-sm text-muted">{grafiaDaCidade(p.cidade)}</p>}
-          {p.desde && <p className="text-sm text-muted">Na Viva desde {new Date(p.desde).getFullYear()}</p>}
+          <FatosDoEspelho publico={p} />
         </div>
       </div>
       {p.bio && <p className="mt-4 text-sm text-ink">{p.bio}</p>}

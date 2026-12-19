@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
 
 /*
   t2564 — item 54 da lista master (Gerente, 18/12/2026): o espelho do perfil do #4826 e as ligações partidas em produção.
@@ -8,6 +9,14 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPa
   - /dashboard/conta/perfil (o perfil, com o espelho "Como os outros veem você" e os passos que faltam);
   - /dashboard/verificacoes (Selos do perfil);
   - a página pública do proprietário (/proprietario/<id>).
+  A ronda de prova das 03h do Gerente (19/12, conta do Paulo) fechou o item com quatro achados e um risco, e a cura tem
+  as suas provas aqui:
+  (a)+(b) o espelho concorda consigo próprio e com o público: no modo proprietário, o desde, os imóveis e a resposta
+      (data-fato) têm o MESMO texto no topo do espelho, no cartão inferior e na página pública;
+  (c) a tela Selos do perfil não mostra a linha da identidade (chave §34 desligada), que o perfil não mostra como selo;
+  (d) o cartão inferior abre a página pública pela mesma href do topo, e /proprietarios/<id> (plural) cai em
+      /proprietario/<id>;
+  (tel) com a leitura do estado do telefone a falhar, o painel #celular existe e a ligação cai nele.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -77,6 +86,11 @@ test.describe("t2564 — item 54: nenhuma ligação partida nas telas do perfil"
   for (const quem of ["dono", "morador"] as const) {
     test(`${quem}: as ligações do perfil, dos Selos do perfil e da página pública abrem páginas que existem`, async ({ browser }) => {
       const p = await entrar(browser, quem === "dono" ? dono.email : morador.email);
+      // Item 54: o cartão inferior do dono (e a sua ligação) só aparece no modo proprietário.
+      if (quem === "dono") {
+        await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+        await trocarPapelPeloMenu(p, "proprietario");
+      }
       const telas = ["/dashboard/conta/perfil", "/dashboard/verificacoes", ...(quem === "dono" ? [`/proprietario/${ids[0]}`] : [])];
       const mal: string[] = [];
       const vistas: string[] = [];
@@ -90,4 +104,70 @@ test.describe("t2564 — item 54: nenhuma ligação partida nas telas do perfil"
       await p.context().close();
     });
   }
+
+  test("(a)+(b)+(d) dono no modo proprietário: o topo, o cartão inferior e a página pública dizem o mesmo", async ({ browser }) => {
+    const p = await entrar(browser, dono.email);
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await trocarPapelPeloMenu(p, "proprietario");
+    const lerFatos = (raiz: ReturnType<Page["locator"]>) =>
+      raiz.locator("[data-fato]").evaluateAll((els) => els.map((e) => [e.getAttribute("data-fato") ?? "", (e.textContent ?? "").replace(/\s+/g, " ").trim()]));
+
+    await p.goto(`/proprietario/${ids[0]}`);
+    const publico = p.getByTestId("proprietario-fatos");
+    await expect(publico.locator('[data-fato="resposta"]')).toBeVisible({ timeout: 20_000 });
+    const noPublico = await lerFatos(publico);
+
+    await p.goto("/dashboard/conta/perfil");
+    const topo = p.getByTestId("seu-perfil-publico");
+    await expect(topo.locator('[data-fato="resposta"]')).toBeVisible({ timeout: 30_000 });
+    const noTopo = await lerFatos(topo);
+    const inferior = p.locator('[data-testid="espelho-papel"][data-papel="proprietario"]').filter({ visible: true }).first();
+    await expect(inferior.locator('[data-fato="resposta"]')).toBeVisible({ timeout: 30_000 });
+    const noInferior = await lerFatos(inferior);
+    console.log(`[t2564] público ${JSON.stringify(noPublico)} · topo ${JSON.stringify(noTopo)} · inferior ${JSON.stringify(noInferior)}`);
+
+    expect(noTopo.map(([c]) => c)).toEqual(["desde", "imoveis", "resposta"]);
+    expect(noInferior, "o espelho concorda consigo próprio").toEqual(noTopo);
+    for (const [chave, texto] of noTopo) expect(noPublico.find(([c]) => c === chave)?.[1], `${chave} igual ao público`).toBe(texto);
+    // (a): o mês por extenso, nunca só o ano.
+    expect(noTopo[0][1]).toMatch(/^Na Viva desde [a-zç]+ de \d{4}$/);
+
+    // (d): o cartão inferior abre a página pública pela mesma href do topo, e ela abre.
+    const href = `/proprietario/${ids[0]}`;
+    await expect(inferior.getByTestId("espelho-abrir-pagina")).toHaveAttribute("href", href);
+    await expect(topo.getByRole("link", { name: "Abrir a sua página pública" })).toHaveAttribute("href", href);
+    await inferior.getByTestId("espelho-abrir-pagina").click();
+    await expect(p).toHaveURL(new RegExp(`${href}$`), { timeout: 20_000 });
+    await expect(p.getByTestId("pagina-proprietario")).toBeVisible();
+    // (d): uma ligação antiga no plural cai na página certa.
+    const r = await p.goto(`/proprietarios/${ids[0]}`);
+    expect(r?.status()).toBe(200);
+    await expect(p).toHaveURL(new RegExp(`${href}$`));
+    await expect(p.getByTestId("pagina-proprietario")).toBeVisible();
+    await p.context().close();
+  });
+
+  test("(c) a tela Selos do perfil não mostra a linha da identidade que o perfil não mostra como selo", async ({ browser }) => {
+    const p = await entrar(browser, dono.email);
+    await p.goto("/dashboard/verificacoes");
+    await expect(p.getByTestId("verificacoes-email")).toBeVisible({ timeout: 20_000 });
+    await expect(p.getByTestId("verificacoes-identidade")).toHaveCount(0);
+    await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
+    await expect(p.getByTestId("verificacoes-para-que")).not.toContainText("identidade");
+    await p.context().close();
+  });
+
+  test("(tel) com a leitura do estado do telefone a falhar, «Verificar telefone» cai no painel #celular", async ({ browser }) => {
+    const p = await entrar(browser, morador.email);
+    // As leituras do cliente (ações do servidor, POST com Next-Action) desta tela falham: o painel tem de existir.
+    await p.route("**/dashboard/conta/dados**", (route) =>
+      route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue(),
+    );
+    await p.goto("/dashboard/conta/dados#celular");
+    await expect(p.locator("#celular")).toBeVisible({ timeout: 20_000 });
+    await expect(p.getByTestId("telefone-sem-leitura")).toHaveText("Não foi possível ler o estado do celular agora. Recarregue a página.", { timeout: 20_000 });
+    // A âncora pôs o painel na vista (não ficou no topo da tela).
+    await expect(p.locator("#celular")).toBeInViewport({ timeout: 10_000 });
+    await p.context().close();
+  });
 });

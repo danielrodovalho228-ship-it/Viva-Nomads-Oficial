@@ -106,8 +106,21 @@ export function validadeDaIdentidade(e: EstadoIdentidade | null): ValidadeVerif 
   return ate ? { titulo: "Validade da identidade", detalhe: `vale por ${CAF_VALIDADE_MESES} meses`, valor: `até ${ate}` } : null;
 }
 
-/** "Para que serve": só o que é verdade hoje — o selo e o que o pedido de moradia pede (faltaConfirmar, com a chave). */
+/**
+ * "Para que serve": só o que é verdade hoje — o selo e o que o pedido de moradia pede (faltaConfirmar, com a chave).
+ * Item 54 (c): sem "a identidade confirmada aparece no seu perfil": o selo da identidade não sai em lado nenhum (só
+ * depois do CNPJ, selos-explicados.ts).
+ */
 export function paraQueServe(smsLigada: boolean): string {
   const contato = smsLigada ? "com o e-mail e o telefone confirmados" : "com o e-mail confirmado";
-  return `O selo que viaja com você mostra só o que está confirmado. A identidade confirmada aparece no seu perfil, e o seu pedido de moradia só chega aos proprietários ${contato}.`;
+  return `O selo que viaja com você mostra só o que está confirmado. O seu pedido de moradia só chega aos proprietários ${contato}.`;
+}
+
+/**
+ * Item 54 (c), ronda de prova das 03h do Gerente (19/12): a tela Selos do perfil dizia "Identidade — Confirmada" sem selo
+ * de identidade no espelho nem na página pública. A linha fica atrás da mesma chave §34 da tela Documentos
+ * (IDENTIDADE_FORNECEDOR_CONTRATADO, lib/flags.ts). Nada se apaga: a linha continua calculada e volta com a chave.
+ */
+export function identidadeNosSelos(linha: LinhaVerif, fornecedorContratado: boolean): LinhaVerif | null {
+  return fornecedorContratado ? linha : null;
 }
