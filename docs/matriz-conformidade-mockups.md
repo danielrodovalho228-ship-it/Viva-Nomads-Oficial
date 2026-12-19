@@ -3016,3 +3016,10 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **Dúvidas 1–4:** nenhuma bloqueia. Dado novo para a 1: a tela 8 tem outra nota de rodapé, a do proprietário.
 - **Telas a 390 e a 1280 (demonstração):** a coluna de 360 px, os chips e o rodapé conferem. A hora, o contador, o bloco de cor e o vazio ficam NÃO PROVADOS.
 - **Veredito (mesma cabeça `46970136a`), depois da E2E da prévia verde** na terceira execução (50 passed, 31 skipped, sem retry): **DEFEITO MS-1, MS-2, MS-3**. Comentário 7870879842, ID confirmado por GET.
+
+## #4911 — remordida LC-1 e NT-1, cabeça `ad434fef1`, sem veredito
+
+- Pedido 7871070592; comentário 7871432860 (ID confirmado por GET).
+- **CI:** verify verde (14795 / 14793 / 0, 2 skipped); lab-critico verde (141 passed, 7 skipped, sem flaky). A **E2E da prévia está cancelada** e não houve nova execução em ~25 min; o pedido dizia «CI toda verde».
+- **LC-1 curada:** a t2532 corre em série e a lista de imóveis é limpa no `beforeAll` (`954662a5f`).
+- **NT-1 não curada:** M8 (o bloco lê `avaliacoes_feitas` para `notas`) continua vivo, com os escopados a 59/59. Nenhum ficheiro de trava da escolha do dono mudou.
