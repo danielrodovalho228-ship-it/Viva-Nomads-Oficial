@@ -40,11 +40,13 @@ test("botão: o próximo passo como AÇÃO, nunca o rótulo de item feito ('Ende
   }
 });
 
-test("GUARDA do cron: agrupa por dono, chave do dia por dono, marca os outros e o botão usa acaoDoPasso", () => {
+test("GUARDA do cron: agrupa por dono, chave do dia por dono, marca os outros e o botão vai ao passo exato", () => {
   const cron = ler("src/app/api/cron/automacoes/route.ts");
   assert.match(cron, /rascunhosPorDono\(pendentes\)/);
   assert.match(cron, /chaveEnvio\("anuncio_incompleto", `dia-\$\{hoje\}`, ownerId\)/);
-  assert.match(cron, /ctaLabel: lista\?\.proximo \? acaoDoPasso\(lista\.proximo\) : undefined/);
+  // Asserção alterada (E1486 peça 3, 14/12): o botão é o do mockup, "Continuar o anúncio", no cartão do rascunho e para o passo exato
+  // (hrefRetomarRascunho); antes, a ação do próximo passo (acaoDoPasso) no ctaLabel.
+  assert.match(cron, /href: hrefRetomarRascunho\(prontidao, principal\.id\)/);
   assert.doesNotMatch(cron, /`Continuar: \$\{lista\.proximo\.label\}`/);
   assert.match(cron, /chave: chaveDoDia\(principal\.ownerId\)/);
   // A trava de produção não muda: sem AUTOMACOES_ATIVO=1 o cron segue simulando.

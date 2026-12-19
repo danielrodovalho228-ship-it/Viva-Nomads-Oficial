@@ -1,7 +1,6 @@
 /*
   Prompt 50 — LEMBRETES honestos. PURO. Só há aviso quando há DECISÃO ou PRAZO real, com a ação no próprio aviso:
-    • rascunho parado 3 dias → 1 e-mail "Faltam [N] passos para publicar [título]", botão para o passo exato, um por
-      rascunho (nunca de novo);
+    • rascunho parado → o lembrete único do E1486 (peça 3), 24 h depois da última gravação: lembretes/lembrete-rascunho.ts;
     • pedido de moradia não enviado → nenhum aviso;
     • solicitação de parceiro sem resposta no prazo da parceria (DIAS_RESPOSTA_PARCERIA, o mesmo de /parceiros) → alerta para o admin
       (o parceiro vê o estado e "Falar com a Viva");
@@ -17,7 +16,6 @@ import { TITULO_RASCUNHO_SEM_TITULO } from "../anuncio/cartao-rascunho.ts";
 const H = 3_600_000;
 
 export { SILENCIO } from "../notifications/silencio.ts";
-export const DIAS_RASCUNHO = 3;
 export const HORAS_VERIFICACAO = 24;
 /** O prazo de uma pessoa da equipe (PROMESSA_HUMANA_H, src/config/atendimento.ts). */
 export const HORAS_PROMESSA_ATENDIMENTO = PROMESSA_HUMANA_H;
@@ -25,17 +23,6 @@ export const HORAS_PROMESSA_ATENDIMENTO = PROMESSA_HUMANA_H;
 
 // Prompt 44: o silêncio (22h–7h) é a regra única de src/lib/notifications/silencio.ts.
 export { emSilencio, proximoEnvioPermitido } from "../notifications/silencio.ts";
-
-/** Rascunho parado há 3 dias (desde a última alteração)? O "1×" é a chave de envio (automacoes_envios). */
-export function rascunhoParado(ultimaAlteracaoEm: string, agora: Date): boolean {
-  return agora.getTime() - Date.parse(ultimaAlteracaoEm) >= DIAS_RASCUNHO * 24 * H;
-}
-
-/** "Falta 1 passo para publicar X" / "Faltam 3 passos para publicar X". */
-export function textoRascunho(faltam: number, titulo: string): string {
-  const t = titulo.trim() || "seu imóvel";
-  return faltam === 1 ? `Falta 1 passo para publicar ${t}` : `Faltam ${faltam} passos para publicar ${t}`;
-}
 
 /** E791: solicitação de parceiro sem resposta da Viva depois do prazo PÚBLICO da parceria (DIAS_RESPOSTA_PARCERIA, 7 dias corridos —
  *  o mesmo que /parceiros, /empresas, o formulário e o onboarding prometem). Antes: 1 dia útil, um prazo que nenhuma tela dizia. */

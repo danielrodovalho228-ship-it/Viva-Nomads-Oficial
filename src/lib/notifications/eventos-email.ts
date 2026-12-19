@@ -3,6 +3,7 @@
   sem imports "@/…", para teste unitário. Ordem d250ea2f, item 2.
 */
 import { PRAZO_RESPOSTA_PARCERIA } from "../parceiros/regras.ts";
+import { TEXTOS_LEMBRETE_RASCUNHO } from "../lembretes/lembrete-rascunho.ts";
 import { AVISO_EXPIRACAO_DIAS } from "../vistoria/laudo.ts";
 import { corpoVistoria, type EventoVistoria } from "../vistoria/corpo-email.ts";
 import { ASSUNTO_SEM_AVALIADOR } from "../vistoria/rotulos-do-pedido.ts";
@@ -74,7 +75,7 @@ export type NotificationEvent =
   | "checkin_lembrete" // entrada em 2 dias / amanhã → proprietário e inquilino
   | "emergencia_chegada" // E664: o morador chegou e pediu para falar agora → proprietário (urgente, sem contato)
   // Automações por data (cron /api/cron/automacoes, ordem d250ea2f item 5)
-  | "anuncio_incompleto" // rascunho parado há 3 dias → proprietário (Prompt 50: 1 e-mail, "Faltam N passos", passo exato)
+  | "anuncio_incompleto" // rascunho parado há 24 h → proprietário (E1486 peça 3: o lembrete único, botão para o passo exato)
   | "verificacao_parada" // Prompt 50: verificação iniciada e não concluída em 24 h → a pessoa (causa da última tentativa)
   | "parceiro_sem_resposta" // Prompt 50 / E791: solicitação de parceiro sem resposta no prazo da parceria (PRAZO_RESPOSTA_PARCERIA) → equipe
   | "chamado_fora_promessa" // Prompt 50: chamado sem 1ª resposta de uma pessoa em 24 h → equipe
@@ -262,7 +263,8 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   manutencao_mensagem: { subject: "Nova mensagem na ordem de manutenção", body: (n) => `Olá${n ? " " + n : ""}, há uma nova mensagem na ordem de manutenção do imóvel. Responda pela plataforma.`, cta: "Ver mensagem", path: "/dashboard/solicitacoes" },
   emergencia_chegada: { subject: "O morador chegou e precisa falar agora", body: (n) => `Olá${n ? " " + n : ""}, o morador chegou ao imóvel e pediu para falar com você agora. Responda pela conversa da plataforma: a Viva acompanha.`, cta: "Responder agora", path: "/dashboard/mensagens" },
   checkin_lembrete: { subject: "Lembrete: a entrada no imóvel está chegando", body: (n) => `Olá${n ? " " + n : ""}, a entrada no imóvel do seu contrato está chegando. Confira o horário e as instruções de entrada pela plataforma.`, cta: "Ver instruções de entrada", path: "/dashboard/contratos" },
-  anuncio_incompleto: { subject: "Faltam poucos passos para publicar seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, seu anúncio está parado há 3 dias. Abaixo, o que falta; o botão leva direto ao próximo passo.`, cta: "Continuar o anúncio", path: "/dashboard/imoveis" },
+  // E1486 peça 3 (mockup aprovado): o lembrete único do rascunho, 24 h depois de parar (lembretes/lembrete-rascunho.ts).
+  anuncio_incompleto: { subject: TEXTOS_LEMBRETE_RASCUNHO.assunto, body: () => TEXTOS_LEMBRETE_RASCUNHO.texto, cta: TEXTOS_LEMBRETE_RASCUNHO.cta, path: "/dashboard/imoveis" },
   verificacao_parada: { subject: "Sua verificação de identidade ficou pela metade", body: (n) => `Olá${n ? " " + n : ""}, a última tentativa de verificar sua identidade não passou. Veja abaixo o que aconteceu e o que fazer para concluir agora.`, cta: "Verificar de novo", path: "/dashboard/verificacao" },
   parceiro_sem_resposta: { subject: `Solicitação de parceria sem resposta há ${PRAZO_RESPOSTA_PARCERIA}`, body: () => `Uma solicitação de parceria espera a decisão da equipe há mais de ${PRAZO_RESPOSTA_PARCERIA}, o prazo prometido em /parceiros. O parceiro vê o estado e pode falar com a Viva.`, cta: "Abrir as solicitações", path: "/admin/parceiros" },
   chamado_fora_promessa: { subject: "Chamado sem resposta de uma pessoa em 24 horas", body: () => "Um chamado passou das 24 horas prometidas sem a 1ª resposta de uma pessoa da equipe.", cta: "Abrir o chamado", path: "/admin/atendimento" },

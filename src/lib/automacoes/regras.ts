@@ -52,14 +52,6 @@ export function dataEmBrasilia(instante: Date | string): string {
 }
 
 /**
- * Rascunho de imóvel parado (Prompt 50): UM aviso, a partir do 3º dia ("Faltam N passos para publicar…"); a chave de
- * envio garante que sai uma vez por rascunho. Antes disso: nada (o aviso de 1 dia saiu — não havia decisão nova).
- */
-export function avisoAnuncioIncompleto(criadoEm: string, hoje: string): 3 | null {
-  return diasEntre(dataEmBrasilia(criadoEm), hoje) >= 3 ? 3 : null;
-}
-
-/**
  * Faltam exatamente 3 dias para a SAÍDA. E1089 (coordenador): recebe a data de saída (o dia seguinte à última noite
  * gravada nos blocos); antes recebia a última noite, e o lembrete saía um dia mais cedo do que dizia.
  */
