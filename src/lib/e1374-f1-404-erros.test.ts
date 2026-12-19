@@ -23,7 +23,9 @@ const IMPORT = 'import { IlustracaoViva } from "@/components/ilustracoes/ilustra
 
 /** Página → [desenho, classes de tamanho]. As páginas inteiras levam o desenho grande; os cartões do painel, o menor. */
 const PAGINAS: Record<string, [string, string]> = {
-  "app/not-found.tsx": ["caminho", "h-36 w-48"],
+  // Asserção alterada (item 55, Pista 3 no #4900): o desenho da 404 do site mora na fonte única do miolo, que a raiz e o
+  // (public) desenham (<ConteudoDa404 />); a raiz já não tem o desenho próprio.
+  "components/nao-encontrada/conteudo-da-404.tsx": ["caminho", "h-36 w-48"],
   "app/(public)/imoveis/[id]/not-found.tsx": ["caminho", "h-36 w-48"],
   "app/(public)/avaliadores/[numero]/not-found.tsx": ["caminho", "h-36 w-48"],
   "app/(dashboard)/dashboard/not-found.tsx": ["caminho", "mx-auto h-24 w-32"],
