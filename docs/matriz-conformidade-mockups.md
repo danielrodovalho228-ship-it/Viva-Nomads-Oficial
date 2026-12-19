@@ -2972,3 +2972,16 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - Testes escopados: 39/39. Os mutantes D1–D9 morrem.
 - Nota (Dúvida 1): as telas públicas decidem pelos laudos (`avaliacoes_feitas`), mas a média é das notas de conduta. Com 5 laudos e 1 nota, a média dessa única nota aparece em público; a cura pede uma migração e é do coordenador.
 - NÃO PROVADO: as telas ao vivo; o caso 5 laudos/1 nota em laboratório.
+
+## Decisão do coordenador sobre a Dúvida 1 do #4899 (§83, 19/12/2026): próxima mordida nomeada
+
+- O #4899 funde com o PRONTO (comentário 7867094102); a ordem de fusão é da Code 4.
+- A leitura da Pista 4 confirma-se: é falha B (um número de reputação público que engana).
+- A cura vem da Code 2 continuação, pequena e independente:
+  - a RPC/vista expõe o número de notas;
+  - a média só aparece com 5 notas ou mais, igual no público e no cartão do perfil;
+  - os rótulos são «{n} imóveis avaliados» e «4,8 ({m} notas de proprietários)».
+- A Pista 4 morde essa cura quando chegar. A prova exigida:
+  - um avaliador com **5 laudos e 1 nota** não mostra média em lado nenhum;
+  - com **5 notas**, mostra a **mesma média** no público e no cartão.
+- O que a mordida vai conferir: `aplicar-NNNN.sql` idempotente e registado; mutantes no limiar (notas, não laudos); as superfícies (vitrine, perfil do credenciado, perfil do piloto, descrição de partilha, cartão da escolha do dono e cartão «Seu perfil público»); e os dois casos da prova.
