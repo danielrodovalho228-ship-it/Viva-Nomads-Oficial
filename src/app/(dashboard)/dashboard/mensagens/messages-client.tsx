@@ -7,7 +7,7 @@ import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { VISTA_DIVIDIDA, conversaNaTela } from "@/lib/mensagens/conversa-na-tela";
-import { Send, ArrowLeft } from "lucide-react";
+import { Send, ArrowLeft, House } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import Link from "@/components/ui/link";
@@ -43,10 +43,12 @@ import { leSozinho, parteDoLote, valorDoCartao, type Inicial, type Parte } from 
 import { AvaliacaoNaConversaCartao } from "@/components/vistoria/avaliacao-na-conversa";
 import { RespostasRapidasConversa } from "@/components/mensagens/respostas-rapidas-conversa";
 import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
-import { TITULO_MENSAGENS_VAZIO } from "@/lib/mensagens-vazio";
+import { NOTA_RODAPE_LISTA, NOTA_VAZIO_EQUIPE_VIVA, TITULO_MENSAGENS_VAZIO } from "@/lib/mensagens-vazio";
+import { useParceiroAprovado } from "@/lib/use-papel-barra";
 import { TEXTO_CONVERSA_NAO_ENCONTRADA, TEXTO_CONVERSA_NOVA, conversaInicial } from "@/lib/mensagens/conversa-pedida";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
-import { horaDaBolha } from "@/lib/mensagens/hora-da-bolha";
+import { horaDaBolha, horaDaLista } from "@/lib/mensagens/hora-da-bolha";
+import { miniaturaDoItem } from "@/lib/mensagens/miniatura-do-item";
 import { EVENTO_CONTADORES } from "@/lib/painel/contadores";
 import { CartaoPropostaConversa, FichaSobreConversa, PedidoFixoCartao, useCartoesDaConversa } from "@/components/mensagens/cartoes-conversa";
 import { montarCartaoProposta, montarFicha, montarPedidoFixo } from "@/lib/mensagens/cartoes-conversa";
@@ -137,6 +139,10 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   const contagem = contarPorFiltro(ativas);
   // E1391 (D12): no modo morador, sem conversa de proprietário, o chip "Como proprietário" não aparece.
   const { mode: modoDaCaixa, isOwner: contaDona } = useViewMode();
+  // Mensagens, fatia 1 (resposta 5): o chip "Como avaliador" só para a conta com esse papel (o parceiro aprovado).
+  const contaAvaliadora = useParceiroAprovado();
+  // A foto que não carregou cai no bloco de cor com a casa (nunca a imagem partida).
+  const [fotoPartida, setFotoPartida] = useState<Record<string, true>>({});
   // Frente (c), PR 2 / §60 B: o texto das Mensagens vazias segue o papel ativo (Morador, Proprietário ou Avaliador).
   const modoDoTextoVazio = useModoDoTexto();
   const visiveis = filtro === "adiadas" ? adiadas : filtrarConversas(ativas, filtro);
@@ -401,7 +407,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
           {(acoesVazio.botao || acoesVazio.comoFunciona) && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               {acoesVazio.botao && (
-                <ButtonLink href={acoesVazio.botao.href} variant="secondary" size="sm" data-testid="mensagens-vazio-botao">
+                <ButtonLink href={acoesVazio.botao.href} variant="primary" size="sm" data-testid="mensagens-vazio-botao">
                   {acoesVazio.botao.rotulo}
                 </ButtonLink>
               )}
@@ -412,6 +418,10 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
               )}
             </div>
           )}
+          {/* Tela 2: a conversa com a equipe da Viva também vem para esta lista. */}
+          <p className="mt-4 max-w-md text-xs text-muted" data-testid="mensagens-vazio-nota">
+            {NOTA_VAZIO_EQUIPE_VIVA}
+          </p>
         </div>
       </>
     );
@@ -421,47 +431,6 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
     <>
       <PageTitle title="Mensagens" action={demo ? <DemoBadge /> : undefined} />
       <AvisoAntigolpe className="mb-3" />
-      {/* E248: os filtros que não cabem no celular ("Como mor…") ganham o "›" na borda — dá para ver que há mais. */}
-      <FileiraRolavel role="group" aria-label="Filtrar conversas" classeExterna="mb-3" className="flex gap-2 pb-1">
-        {filtrosVisiveis(modoDaCaixa, contagem, filtro).map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            data-testid={`mensagens-filtro-${f.id}`}
-            aria-pressed={filtro === f.id}
-            onClick={() => {
-              setFiltro(f.id);
-              setMobileView("list");
-            }}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-              filtro === f.id ? "border-forest bg-forest text-white" : "border-sage-200 bg-white text-ink hover:bg-surface-2"
-            )}
-          >
-            {f.rotulo}
-            <span className={cn("text-xs", filtro === f.id ? "text-white/80" : "text-muted")}>{contagem[f.id]}</span>
-          </button>
-        ))}
-        {/* E721: as conversas adiadas ficam aqui (o chip aparece quando há alguma). */}
-        {(adiadas.length > 0 || filtro === "adiadas") && (
-          <button
-            type="button"
-            data-testid="mensagens-filtro-adiadas"
-            aria-pressed={filtro === "adiadas"}
-            onClick={() => {
-              setFiltro("adiadas");
-              setMobileView("list");
-            }}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-              filtro === "adiadas" ? "border-forest bg-forest text-white" : "border-sage-200 bg-white text-ink hover:bg-surface-2"
-            )}
-          >
-            Adiadas
-            <span className={cn("text-xs", filtro === "adiadas" ? "text-white/80" : "text-muted")}>{adiadas.length}</span>
-          </button>
-        )}
-      </FileiraRolavel>
       {naoEncontrada && (
         <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="mensagens-conversa-nao-encontrada">
           {TEXTO_CONVERSA_NAO_ENCONTRADA}
@@ -469,20 +438,64 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
       )}
       {/* E243/E244: no celular a grade tem UMA coluna do tamanho da tela (minmax(0,1fr)); sem ela, a coluna implícita
           crescia até o texto mais longo (nome do imóvel em uma linha) — o cartão ia a ~534 px e a conversa saía da tela. */}
-      <div className="grid h-[75vh] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-sage-200 bg-white md:h-[70vh] md:grid-cols-3">
+      <div className="grid h-[75vh] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-sage-200 bg-white md:h-[70vh] md:grid-cols-[360px_minmax(0,1fr)]">
         {/* Lista — no mobile some quando uma conversa está aberta */}
         <aside
           className={cn(
-            "min-w-0 border-r border-sage-200 md:col-span-1 md:block",
+            "flex min-w-0 flex-col border-r border-sage-200 md:flex",
             mobileView === "chat" && "hidden"
           )}
         >
+          {/* Fatia 1 (desktop do mockup de 17/12): os chips ficam dentro da coluna da lista. E248: os filtros que não cabem no celular ("Como mor…") ganham o "›" na borda — dá para ver que há mais. */}
+          <FileiraRolavel role="group" aria-label="Filtrar conversas" classeExterna="shrink-0 border-b border-sage-200 px-3 pt-3" className="flex gap-2 pb-3">
+            {filtrosVisiveis(modoDaCaixa, contagem, filtro, { avaliador: contaAvaliadora }).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                data-testid={`mensagens-filtro-${f.id}`}
+                aria-pressed={filtro === f.id}
+                onClick={() => {
+                  setFiltro(f.id);
+                  setMobileView("list");
+                }}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
+                  filtro === f.id ? "border-forest bg-forest text-white" : "border-sage-200 bg-white text-ink hover:bg-surface-2"
+                )}
+              >
+                {f.rotulo}
+                <span className={cn("text-xs", filtro === f.id ? "text-white/80" : "text-muted")}>{contagem[f.id]}</span>
+              </button>
+            ))}
+            {/* E721: as conversas adiadas ficam aqui (o chip aparece quando há alguma). */}
+            {(adiadas.length > 0 || filtro === "adiadas") && (
+              <button
+                type="button"
+                data-testid="mensagens-filtro-adiadas"
+                aria-pressed={filtro === "adiadas"}
+                onClick={() => {
+                  setFiltro("adiadas");
+                  setMobileView("list");
+                }}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
+                  filtro === "adiadas" ? "border-forest bg-forest text-white" : "border-sage-200 bg-white text-ink hover:bg-surface-2"
+                )}
+              >
+                Adiadas
+                <span className={cn("text-xs", filtro === "adiadas" ? "text-white/80" : "text-muted")}>{adiadas.length}</span>
+              </button>
+            )}
+          </FileiraRolavel>
+          <div className="min-h-0 flex-1 overflow-y-auto">
           {visiveis.length === 0 && (
             <p data-testid="mensagens-filtro-vazio" className="p-6 text-center text-sm text-muted">
               {filtro === "adiadas" ? "Nenhuma conversa adiada." : "Nenhuma conversa neste filtro."}
             </p>
           )}
-          {visiveis.map((c) => (
+          {visiveis.map((c) => {
+            const miniatura = miniaturaDoItem(c, !!fotoPartida[c.id]);
+            return (
             <button
               key={c.id}
               data-testid="mensagens-conversa"
@@ -494,10 +507,21 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                 active?.id === c.id ? "bg-blue-50 md:bg-blue-50" : "hover:bg-surface-2"
               )}
             >
-              {c.foto ? (
+              {miniatura === "foto" ? (
                 // Foto do imóvel (capa); a pessoa fica no nome ao lado.
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.foto} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                <img
+                  src={c.foto!}
+                  alt=""
+                  loading="lazy"
+                  onError={() => setFotoPartida((f) => ({ ...f, [c.id]: true }))}
+                  className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                />
+              ) : miniatura === "casa" ? (
+                // Telas 1 e 8: sem foto, o bloco de cor com a casa.
+                <span data-testid="mensagens-sem-foto" aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-sage-100 text-forest">
+                  <House className="h-5 w-5" />
+                </span>
               ) : (
                 <Avatar name={c.name} size={48} photoUrl={avatars[c.id] ?? undefined} />
               )}
@@ -505,11 +529,6 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                 <span className="flex min-w-0 items-center gap-2">
                   {/* E481: não lida em destaque (nome em negrito e a contagem); o acabamento visual fica com a Pista A. */}
                   <span className={cn("truncate text-ink", c.naoLidas ? "font-semibold" : "font-medium")}>{c.name}</span>
-                  {!!c.naoLidas && (
-                    <span className="shrink-0 rounded-full bg-forest px-2 text-xs font-semibold text-white" data-testid="mensagens-nao-lidas" aria-label={`${c.naoLidas} não lidas`}>
-                      {c.naoLidas}
-                    </span>
-                  )}
                 </span>
                 {(c.property || c.periodo) && (
                   <span className="truncate text-xs text-muted">{[c.property, c.periodo].filter(Boolean).join(" · ")}</span>
@@ -522,13 +541,31 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                   </span>
                 )}
               </span>
+              {/* Telas 1 e 8 e desktop: a hora da última mensagem e, ao lado dela, na mesma linha, o contador das não lidas. */}
+              <span className="flex shrink-0 flex-row items-center gap-2 self-start" data-testid="mensagens-hora-e-contador">
+                <span className="text-xs text-muted" data-testid="mensagens-hora">
+                  {horaDaLista(c.messages.at(-1)?.enviadaEm)}
+                </span>
+                {!!c.naoLidas && (
+                  <span className="rounded-full bg-forest px-2 text-xs font-semibold text-white" data-testid="mensagens-nao-lidas" aria-label={`${c.naoLidas} não lidas`}>
+                    {c.naoLidas}
+                  </span>
+                )}
+              </span>
             </button>
-          ))}
+            );
+          })}
+          {visiveis.length > 0 && (
+            <p className="px-4 py-4 text-center text-xs text-muted" data-testid="mensagens-nota-rodape">
+              {NOTA_RODAPE_LISTA}
+            </p>
+          )}
+          </div>
         </aside>
 
         {/* Chat — no mobile some quando se está vendo a lista */}
         {!active ? (
-          <section className="hidden flex-col items-center justify-center gap-2 p-8 text-center md:col-span-2 md:flex" data-testid="mensagens-detalhe-vazio">
+          <section className="hidden flex-col items-center justify-center gap-2 p-8 text-center md:flex" data-testid="mensagens-detalhe-vazio">
             <p className="font-semibold text-ink">Nenhuma conversa aberta</p>
             <p className="max-w-sm text-sm text-muted">
               {naoEncontrada ? "Escolha uma conversa da lista." : "Não há conversa neste filtro. Escolha outro filtro para ver as suas conversas."}
@@ -537,7 +574,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
         ) : (
         <section
           className={cn(
-            "flex min-w-0 flex-col md:col-span-2 md:flex",
+            "flex min-w-0 flex-col md:flex",
             mobileView === "list" && "hidden"
           )}
         >

@@ -104,7 +104,9 @@ test.describe("T2602 — frente (c), PR 2: os textos das páginas partilhadas ac
       await expect(page.getByTestId("mensagens-vazio")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("mensagens-vazio-texto")).toHaveText(CORPO_VAZIO_SEMPRE);
       await expect(page.getByTestId("mensagens-vazio-texto")).toContainText(REGRA_CONTATO);
-      await expect(page.getByTestId("mensagens-vazio-botao")).toHaveText("Buscar imóveis");
+      // Asserção alterada (Mensagens fatia 1, tela 2 do mockup de 17/12): o botão do morador diz "Buscar um imóvel". Mesma
+      // força: o texto exato e, a seguir, o destino /buscar.
+      await expect(page.getByTestId("mensagens-vazio-botao")).toHaveText("Buscar um imóvel");
       await expect(page.getByTestId("mensagens-vazio-botao")).toHaveAttribute("href", "/buscar");
       await capturar(page, `mensagens-morador-${w}`);
       // A página partilhada não trocou o modo (§44).

@@ -10,12 +10,17 @@ import { saidaPeloFim } from "./texto-do-periodo.ts";
 export type PapelConversa = "inquilino" | "proprietario" | "parceiros" | "suporte";
 export type Filtro = "todas" | PapelConversa;
 
+/**
+ * Mensagens, fatia 1 (resposta 5 do coordenador, §82, 19/12): os chips são por PAPEL, como diz a tela 8 do mockup de
+ * 17/12 — "Todas" · "Como morador" · "Como proprietário", mais "Como avaliador" (id "parceiros") só para quem tem esse
+ * papel. Por origem (Perguntas, Pedidos, Estadias), não. A conversa com a equipe da Viva não tem chip: fica em "Todas",
+ * com a etiqueta "Suporte" (o papel "suporte" segue a existir, para o "Denunciar" e a contagem).
+ */
 export const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: "todas", rotulo: "Todas" },
-  { id: "proprietario", rotulo: "Como proprietário" },
   { id: "inquilino", rotulo: "Como morador" },
-  { id: "parceiros", rotulo: "Parceiros" },
-  { id: "suporte", rotulo: "Falar com a Viva" },
+  { id: "proprietario", rotulo: "Como proprietário" },
+  { id: "parceiros", rotulo: "Como avaliador" },
 ];
 
 /**
@@ -26,16 +31,30 @@ export const FILTROS: { id: Filtro; rotulo: string }[] = [
 export function filtrosVisiveis(
   modo: "tenant" | "owner",
   contagem: Record<Filtro, number>,
-  ativo: Filtro | "adiadas"
+  ativo: Filtro | "adiadas",
+  conta: { avaliador: boolean } = { avaliador: false }
 ): { id: Filtro; rotulo: string }[] {
-  return FILTROS.filter((f) => !(f.id === "proprietario" && modo === "tenant" && contagem.proprietario === 0 && ativo !== "proprietario"));
+  return FILTROS.filter((f) => {
+    if (f.id === "proprietario") return !(modo === "tenant" && contagem.proprietario === 0 && ativo !== "proprietario");
+    // Resposta 5: "Como avaliador" só para quem tem esse papel (escolhido, fica).
+    if (f.id === "parceiros") return conta.avaliador || ativo === "parceiros";
+    return true;
+  });
 }
 
+/**
+ * O papel da pessoa nesta conversa. Na conversa de um pedido de serviço, com `clienteDoPedidoId` (quem pediu, a coluna
+ * cliente_id do pedido), só o lado do parceiro é "parceiros" ("Como avaliador"); quem pediu fica no papel dele no imóvel
+ * (dono = proprietário; senão, morador). Sem `clienteDoPedidoId` (leitura antiga), a conversa do pedido segue "parceiros".
+ */
 export function papelDaConversa(
-  c: { propertyId?: string; donoDoImovelId?: string; pedidoParceiroId?: string | null },
+  c: { propertyId?: string; donoDoImovelId?: string; pedidoParceiroId?: string | null; clienteDoPedidoId?: string | null },
   userId: string
 ): PapelConversa {
-  if (c.pedidoParceiroId) return "parceiros";
+  if (c.pedidoParceiroId) {
+    if (c.clienteDoPedidoId !== userId) return "parceiros";
+    return c.propertyId && c.donoDoImovelId === userId ? "proprietario" : "inquilino";
+  }
   if (!c.propertyId || !c.donoDoImovelId) return "suporte";
   return c.donoDoImovelId === userId ? "proprietario" : "inquilino";
 }

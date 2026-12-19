@@ -3,7 +3,12 @@
   contato do E445: contato NUNCA é trocado no chat e segue mascarado no servidor em qualquer fase, inclusive depois do aceite
   (emergência = telefone da Viva). Texto único, em lib, para a tela e o teste.
 */
-export const TITULO_MENSAGENS_VAZIO = "Nenhuma conversa ainda";
+// Mensagens, fatia 1 (tela 2 do mockup de 17/12, em PT-BR pela resposta 2 do §82): o título com "você".
+export const TITULO_MENSAGENS_VAZIO = "Você ainda não tem conversas";
+/** Tela 2: a nota por baixo do botão. */
+export const NOTA_VAZIO_EQUIPE_VIVA = "As conversas com a equipe da Viva aparecem nesta mesma lista, com o nome da Viva.";
+/** Telas 1 e 8: a nota no fim da lista. */
+export const NOTA_RODAPE_LISTA = "Cada conversa nasce ligada a um imóvel, a um pedido ou a uma estadia. Nunca é uma conversa solta.";
 /**
  * §64 (coordenador, 18/12): a regra do contato, uma só, no fim do vazio dos três modos (Morador, Proprietário e Avaliador).
  * O texto é o do E764, sem mudar uma letra. §66: é o comportamento da conversa, para as Mensagens; a regra GERAL das
