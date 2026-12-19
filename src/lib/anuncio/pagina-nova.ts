@@ -11,7 +11,7 @@ import { rotuloAvaliacoes, textoDaNota } from "../imovel/rotulo-avaliacoes.ts";
 
 export { AMBIENTE_ANUNCIO_NOVO, paginaNovaLigada } from "./sinalizacao-anuncio-novo.ts";
 
-/** Regra decidida: a média das avaliações do imóvel só a partir de 5 avaliações. */
+/** Regra decidida: a média das avaliações só se mostra a partir de 5; abaixo, só a contagem. Vale para a nota do imóvel (textoNotaPublica, Reviews) e para a do avaliador (notaVisivelDoAvaliador, DA-2). */
 export const MINIMO_AVALIACOES_PARA_MEDIA = 5;
 
 type ComNota = Pick<Property, "id" | "rating"> & Partial<Pick<Property, "reviewCount" | "reviews">>;

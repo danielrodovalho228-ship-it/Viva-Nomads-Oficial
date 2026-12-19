@@ -58,7 +58,7 @@ test("E1075: a página mostra o perfil do registo — nome, selo, cidade, númer
   assert.match(p, /data-testid="avaliador-numero">\{perfil\.numero\}/);
   assert.match(p, /data-testid="avaliador-feitas">\{perfil\.avaliacoes_feitas\}/);
   // E1079 (asserção alterada): o estado vazio honesto passa a ser o cartão "Novo na Viva" do desenho aprovado.
-  assert.match(p, /novoNaViva\(perfil\.avaliacoes_feitas, nota\)/);
+  assert.match(p, /novoNaViva\(perfil\.avaliacoes_feitas, notaPublicada\)/);
   assert.match(p, /data-testid="avaliador-novo"/);
   assert.equal(SELO_AVALIADOR_SOCIO, "Avaliador sócio da Viva");
 });

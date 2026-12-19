@@ -12,6 +12,7 @@ import { atendeCidade, ROTULO_AVALIADOR_CREDENCIADO, ROTULO_AVALIADOR_EM_TESTE, 
 import { chaveCidade } from "../cidades.ts";
 import { CONTATO_AVISO, contemContato } from "../pedidos/pedidos.ts";
 import { estrelasDaNota } from "../conta/tela-avaliacoes.ts";
+import { MINIMO_AVALIACOES_PARA_MEDIA } from "../anuncio/pagina-nova.ts";
 
 /** A listagem pública por cidade: desligada até o Daniel a abrir (condição 2 do coordenador). */
 export const VITRINE_AVALIADORES_ABERTA = false;
@@ -222,6 +223,17 @@ export function novoNaViva(avaliacoesFeitas: number, notaConduta: number | null)
   return !(Number(avaliacoesFeitas) > 0) && notaConduta == null;
 }
 
+/**
+ * DA-2 (Gerente, 19/12): a média do avaliador (a nota de conduta publicada) só se mostra a partir de
+ * MINIMO_AVALIACOES_PARA_MEDIA avaliações, a mesma regra da nota do imóvel; abaixo, nenhuma nota (fica só a contagem).
+ * O "Novo na Viva" continua a ler a nota publicada (novoNaViva), escondida ou não.
+ */
+export function notaVisivelDoAvaliador(avaliacoesFeitas: number, notaConduta: number | null): number | null {
+  return notaConduta != null && Number(avaliacoesFeitas) >= MINIMO_AVALIACOES_PARA_MEDIA ? notaConduta : null;
+}
+/** DA-2: com nota publicada mas ainda escondida, o perfil diz a partir de quando ela aparece (não "ainda sem avaliações"). */
+export const TEXTO_NOTA_A_PARTIR_DE = `A nota aparece a partir de ${MINIMO_AVALIACOES_PARA_MEDIA} avaliações.`;
+
 export const TITULO_PERFIL = "Perfil do Avaliador";
 export const TITULO_NOVO_NA_VIVA = "Novo na Viva";
 // A6: enquanto a contratação de avaliações não abre, o perfil não convida a contratar. Texto aprovado pelo coordenador (04/12).
@@ -254,9 +266,12 @@ export const ROTULO_ESCOLHER = "Escolher";
 export function reputacaoNoCartao(avaliacoesFeitas: number, notaConduta: number | null): { novo: boolean; cheias: number; texto: string } {
   if (novoNaViva(avaliacoesFeitas, notaConduta)) return { novo: true, cheias: 0, texto: TITULO_NOVO_NA_VIVA };
   const feitas = Math.max(0, Math.round(Number(avaliacoesFeitas) || 0));
-  if (notaConduta == null) return { novo: false, cheias: 0, texto: textoAvaliacoes(feitas) };
   // Nota publicada conta pelo menos a avaliação que a deu (a mesma regra da linha de termos da lista).
-  return { novo: false, cheias: estrelasDaNota(notaConduta), texto: `${notaConduta.toFixed(1).replace(".", ",")} (${textoAvaliacoes(Math.max(1, feitas))})` };
+  const contagem = notaConduta == null ? feitas : Math.max(1, feitas);
+  // DA-2: abaixo de MINIMO_AVALIACOES_PARA_MEDIA, só a contagem, com as estrelas vazias.
+  const nota = notaVisivelDoAvaliador(contagem, notaConduta);
+  if (nota == null) return { novo: false, cheias: 0, texto: textoAvaliacoes(contagem) };
+  return { novo: false, cheias: estrelasDaNota(nota), texto: `${nota.toFixed(1).replace(".", ",")} (${textoAvaliacoes(contagem)})` };
 }
 
 /**
