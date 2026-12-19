@@ -140,12 +140,30 @@ test("FALHA NÃO VAI PARA A CACHE: leitura que rejeita também conta como falha"
 });
 
 test("a cache guarda só o que o enriquecimento mudou, e por JSON (sem Date, Map nem função)", () => {
-  const antes = [{ id: "a", preco: 1, x: [1] }, { id: "b", preco: 2 }];
-  const depois = [{ id: "a", preco: 1, x: [1, 2], nota: 5 }, { id: "b", preco: 2 }];
+  // Asserção alterada (cura do N6 da Pista 3 no #4902, 19/12): um campo-lista IGUAL nos dois lados (fotos, cópias
+  // distintas, como a base e a cópia JSON da cache) não é «mudou» e não vai para a cache.
+  const antes = [{ id: "a", preco: 1, x: [1], fotos: ["c.jpg"] }, { id: "b", preco: 2, fotos: [{ url: "d.jpg" }] }];
+  const depois = [{ id: "a", preco: 1, x: [1, 2], nota: 5, fotos: ["c.jpg"] }, { id: "b", preco: 2, fotos: [{ url: "d.jpg" }] }];
+  assert.notEqual(antes[0].fotos, depois[0].fotos, "cópias distintas");
   const d = diferencas(antes, depois);
   assert.deepEqual(d, { a: { x: [1, 2], nota: 5 } });
+  assert.ok(!("fotos" in (d.a ?? {})), "as fotos iguais não aparecem em diferencas");
+  assert.ok(!("b" in d), "o anúncio sem mudança nenhuma não aparece em diferencas");
   assert.deepEqual(JSON.parse(JSON.stringify(d)), d);
   assert.throws(() => diferencas([{ id: "a" }], [{ id: "a", quando: new Date() }]), /JSON/);
+});
+
+test("as fotos da lista fresca nunca entram na entrada guardada (só o que o enriquecimento mudou)", async () => {
+  const cache = cacheEmMemoria();
+  const cliente = clienteFalso(DADOS);
+  type PF = P & { fotos: string[] };
+  const lista: PF[] = [{ id: "a", preco: 100, fotos: ["a1.jpg", "a2.jpg"] }, { id: "b", preco: 200, fotos: ["b1.jpg"] }];
+  await enriquecerComCache(lista, { cliente, enriquecer: enriquecer as unknown as (c: Cliente, l: PF[]) => Promise<void>, guardar: cache.guardar, versao: ["v"] });
+  assert.equal(cache.memoria.size, 1);
+  const guardada = JSON.parse([...cache.memoria.values()][0]) as Record<string, Record<string, unknown>>;
+  assert.deepEqual(guardada, { a: { nota: 4.8, selo: false }, b: { nota: 4.1, selo: true } });
+  for (const [id, campos] of Object.entries(guardada)) assert.ok(!("fotos" in campos), `fotos de ${id} na cache`);
+  assert.deepEqual(lista.map((p) => p.fotos), [["a1.jpg", "a2.jpg"], ["b1.jpg"]], "as fotos frescas ficam na lista");
 });
 
 test("sem cliente (modo demonstração), nada muda e nada vai para a cache", async () => {
