@@ -112,3 +112,9 @@ test("o not-found do (public) é o conteúdo da 404, sem casca nem <main> (o lay
   assert.doesNotMatch(f, /async\s+function|\bawait\b|listProperties/);
   assert.match(f, /robots:\s*null/);
 });
+
+test("o T9624 corre na prévia: as suas describes levam @criticos (decisão do Gerente, #4900)", () => {
+  const spec = readFileSync(join(process.cwd(), "tests", "e2e", "specs", "t9624-i55-404-moldura-unica.spec.ts"), "utf8");
+  assert.match(spec, /test\.describe\(`T9624 — 404 com a casca uma vez a \$\{largura\} px @criticos`/);
+  assert.match(spec, /\[\[390, 844\], \[1280, 900\]\]/, "as duas larguras da especificação");
+});

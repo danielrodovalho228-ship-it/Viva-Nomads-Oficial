@@ -5,6 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
   O not-found.tsx da raiz traz a casca própria (a raiz não tem casca). As páginas do (public) que chamavam notFound()
   sem um not-found.tsx dentro do grupo caíam nesse da raiz DENTRO do layout público: dois cabeçalhos, dois rodapés,
   duas barras de abas. As rondas de prova acusaram-no na rota do anúncio novo e na ligação antiga do perfil.
+  @criticos (decisão do Gerente, #4900): corre na prévia de todo PR, não só no laboratório.
   Conta-se no DOM (não só o visível): o cabeçalho do site (topo-publico), o rodapé, o <main> e o h1 da 404.
 */
 const ID_INEXISTENTE = "00000000-0000-4000-8000-000000000055";
@@ -29,7 +30,7 @@ async function contar(page: Page) {
 }
 
 for (const [largura, altura] of [[390, 844], [1280, 900]] as const) {
-  test.describe(`T9624 — 404 com a casca uma vez a ${largura} px`, () => {
+  test.describe(`T9624 — 404 com a casca uma vez a ${largura} px @criticos`, () => {
     test.use({ viewport: { width: largura, height: altura } });
     for (const rota of ROTAS) {
       test(`${rota}: um cabeçalho, um rodapé`, async ({ page }) => {
