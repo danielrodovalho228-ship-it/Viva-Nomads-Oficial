@@ -6,7 +6,8 @@ import { NO_LABORATORIO, apagarContas, criarConta, liberarLimiteCodigo, novaSenh
   sem rolar, a 390×844 e a 390×667 (abaixo de 667 é o limite honesto: relata-se, não se espreme).
    - passo do e-mail: logo, "Voltar ao site", o cartão (foto, título, botão social e a dica do Google quando as flags
      deste build os ligam, "ou", E-mail, Continuar), "Sem senha…", Termos e "Entrar com senha";
-   - passo do código: o título, as caixas do código, o botão Entrar, "Reenviar código" e "Usar outro e-mail".
+   - passo do código: o título, as caixas do código, o botão Entrar, "Reenviar código", "Usar outro e-mail" e
+     "O código não chegou?" (Segurança F3a, na mesma linha).
   A prova: a altura do documento ≤ a altura da janela, e cada elemento-chave inteiro dentro da janela.
   A foto (ORDEM-DUET-1828, opção (a) do coordenador; ORDEM-DUET-1833): a altura e o limiar contam os botões sociais de
   facto desenhados. Três combinações, cada uma a 390×844 e a 390×667, com o mesmo critério (sem rolar, nada cortado):
@@ -135,6 +136,8 @@ test.describe("T2264 — E1314: a tela de entrada cabe na primeira tela do telem
       await inteiro(page, "Entrar", tela.getByRole("button", { name: "Entrar", exact: true }));
       await inteiro(page, "Reenviar código", page.getByTestId("reenviar-codigo"));
       await inteiro(page, "Usar outro e-mail", tela.getByRole("button", { name: "Usar outro e-mail" }));
+      // Segurança F3a: "O código não chegou?" divide a linha com "Usar outro e-mail" e também cabe.
+      await inteiro(page, "O código não chegou?", page.getByTestId("codigo-nao-chega-abrir"));
       await page.context().close();
     });
     }

@@ -18,7 +18,8 @@ const STUBS = {
   export async function situacaoLimite() { return { bloqueado: false }; }`,
   "@/lib/seguranca/codigo-acesso": `export async function avaliarEnvioCodigo() { return true; }
   export function mensagemEnvioCodigo() { return null; }
-  export const MSG_MUITOS_ENVIOS = "muitos envios";`,
+  export const MSG_MUITOS_ENVIOS = "muitos envios";
+  export function ehEsperaDeEnvio(msg) { return msg === "muitos envios"; }`,
   "@/lib/auth/codigo-por-email": `export async function enviarCodigoPorEmail(_admin, email, novo) {
     (globalThis.__e1279Enviados ??= []).push({ email, novo });
     return true;

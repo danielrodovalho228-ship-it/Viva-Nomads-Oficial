@@ -14,11 +14,14 @@ import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, podeEnviar } from "@/lib/seguranca/captcha";
 import {
   TAMANHO_CODIGO,
+  TITULO_CODIGO_NAO_CHEGA,
   codigoCompleto,
   contaNova,
+  passosCodigoNaoChega,
   segundosParaReenviar,
   tentativasRestantes,
 } from "@/lib/seguranca/codigo-acesso";
+import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { CHAVE_ENTROU, INTERVALO_CONFERE_SESSAO_MS, mesmaConta } from "@/lib/auth/sessao-entre-abas";
 import {
   MSG_CODIGO_MAIS_NOVO_NOUTRA_ABA,
@@ -86,6 +89,8 @@ export function LoginPorCodigo({
   const [aviso, setAviso] = useState<string | null>(null);
   /** E1309: outra aba deste navegador pediu um código mais novo para o mesmo e-mail. */
   const [maisNovo, setMaisNovo] = useState(false);
+  /** Segurança F3a: o bloco "O código não chegou?" aberto (só por toque). */
+  const [naoChegou, setNaoChegou] = useState(false);
   const ocupado = useRef(false);
   /** Identifica esta aba nos anúncios de envio (o canal e o armazenamento são partilhados entre abas). */
   const aba = useRef<string>("");
@@ -387,20 +392,48 @@ export function LoginPorCodigo({
               {textoEsperaReenvio(espera)}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              // ORDEM-1753: trocou de e-mail — o envio anterior (e o e-mail) sai do armazenamento.
-              esquecerEnvio(ambienteDoNavegador());
-              setEnviadoEm(null);
-              setErro(null);
-              setAviso(null);
-              setMaisNovo(false);
-            }}
-            className="min-h-11 w-full text-center text-sm text-muted hover:text-ink"
-          >
-            Usar outro e-mail
-          </button>
+          {/* Segurança F3a: "O código não chegou?" divide a linha com o botão de trocar o e-mail (a tela segue cabendo no telemóvel, t2264). */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                // ORDEM-1753: trocou de e-mail — o envio anterior (e o e-mail) sai do armazenamento.
+                esquecerEnvio(ambienteDoNavegador());
+                setEnviadoEm(null);
+                setErro(null);
+                setAviso(null);
+                setMaisNovo(false);
+                setNaoChegou(false);
+              }}
+              className="min-h-11 w-full text-center text-sm text-muted hover:text-ink"
+            >
+              Usar outro e-mail
+            </button>
+            <button
+              type="button"
+              data-testid="codigo-nao-chega-abrir"
+              aria-expanded={naoChegou}
+              aria-controls="codigo-nao-chega"
+              onClick={() => setNaoChegou((v) => !v)}
+              className="min-h-11 w-full text-center text-sm font-medium text-forest hover:text-ink"
+            >
+              {TITULO_CODIGO_NAO_CHEGA}
+            </button>
+          </div>
+          {naoChegou && (
+            <ul id="codigo-nao-chega" className="list-disc space-y-1 rounded-lg border border-line py-2 pl-6 pr-3 text-sm text-muted" data-testid="codigo-nao-chega">
+              {passosCodigoNaoChega(email.trim()).map((passo) => (
+                <li key={passo} className="[overflow-wrap:anywhere]">{passo}</li>
+              ))}
+              <li>
+                Ainda sem código?{" "}
+                <a href={HREF_FALE_COM_A_VIVA} className="font-medium text-forest underline" data-testid="codigo-nao-chega-fale">
+                  Fale com a Viva
+                </a>
+                .
+              </li>
+            </ul>
+          )}
           <p className="text-center text-xs text-muted">Não pediu este código? Ignore o e-mail: ninguém entra sem ele.</p>
         </form>
       )}

@@ -9,7 +9,7 @@ import { isValidEmail } from "@/lib/auth-errors";
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { enviarCodigoPorEmail } from "@/lib/auth/codigo-por-email";
 import { codigoSimulado } from "@/lib/auth/cadastro-fechado";
-import { avaliarEnvioCodigo, mensagemEnvioCodigo, MSG_MUITOS_ENVIOS } from "@/lib/seguranca/codigo-acesso";
+import { avaliarEnvioCodigo, ehEsperaDeEnvio, mensagemEnvioCodigo, MSG_MUITOS_ENVIOS } from "@/lib/seguranca/codigo-acesso";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +61,6 @@ export async function POST(request: Request) {
     },
   });
   const msg = error ? mensagemEnvioCodigo(error.message || "") : null;
-  if (msg) return NextResponse.json({ ok: false, error: msg }, { status: msg === MSG_MUITOS_ENVIOS ? 429 : /robô/.test(msg) ? 401 : 503 });
+  if (msg) return NextResponse.json({ ok: false, error: msg }, { status: ehEsperaDeEnvio(msg) ? 429 : /robô/.test(msg) ? 401 : 503 });
   return NextResponse.json({ ok: true });
 }
