@@ -37,6 +37,7 @@ import { filtrosVisiveis, PRAZOS_ADIAR, adiarAte, contarPorFiltro, filtrarConver
 import { adiarConversa, retomarConversa } from "@/lib/data/conversa-adiar-actions";
 import { cn } from "@/lib/utils";
 import { CartaoVisita } from "@/components/visitas/cartao-visita";
+import { EstadoDaConversaCartao } from "@/components/mensagens/estado-conversa";
 import { visitaDaConversa } from "@/lib/data/visitas-video-actions";
 import { dadosAoAbrirConversa, type LoteDaConversa } from "@/lib/data/abrir-conversa-actions";
 import { leSozinho, parteDoLote, valorDoCartao, type Inicial, type Parte } from "@/lib/mensagens/lote-da-conversa";
@@ -728,6 +729,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                 )}
               </div>
             ))}
+            {/* Mensagens fatia 3 (telas 11 e 15): o estado da conversa do morador — pedido recusado ou anúncio pausado. */}
+            {active.estado && <EstadoDaConversaCartao estado={active.estado} />}
           </div>
           )}
           {ofensaPendente && (
