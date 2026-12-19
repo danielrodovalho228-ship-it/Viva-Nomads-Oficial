@@ -23,6 +23,7 @@ import {
 } from "@/lib/caucao/devolucao-maquina";
 import { AVISOS_DOS_PRAZOS, contaDaCaucaoNosItens, gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
 import { devidoAgora } from "@/lib/caucao/devolucao-nos-itens";
+import { regraDosItensDoDesconto, type ItemDaSaida, type ItemDoDesconto } from "@/lib/caucao/acerto-itens-e1248";
 import { AVISOS_DO_MORADOR, enviarAvisoDoRegistro, enviarSemFalhar, confirmarPorFaltaDeResposta, ligarChamadoAoAcerto, mensagemDaContestacao, statusConfirmado, urlDoDono, valorDoAcerto, type Acerto } from "@/lib/caucao/devolucao-servidor";
 
 /**
@@ -131,10 +132,10 @@ const anulacaoNaVista = (a: { anulada: boolean; motivo: string | null }) => ({ a
 
 export async function documentosDosContratos(
   contratoIds: string[],
-): Promise<Record<string, { documentos: DocumentoView[]; recibos: ReciboView[]; acerto: AcertoView | null; caucaoConfirmada: number; falhou?: true }>> {
+): Promise<Record<string, { documentos: DocumentoView[]; recibos: ReciboView[]; acerto: AcertoView | null; caucaoConfirmada: number; /** §39(3): os itens da vistoria de saída (null: a leitura falhou). */ itensDaSaida: ItemDaSaida[] | null; falhou?: true }>> {
   const supabase = await createClient();
   const ids = contratoIds.filter((id) => UUID_RE.test(id));
-  const vazio = Object.fromEntries(ids.map((id) => [id, { documentos: [] as DocumentoView[], recibos: [] as ReciboView[], acerto: null as AcertoView | null, caucaoConfirmada: 0 }]));
+  const vazio = Object.fromEntries(ids.map((id) => [id, { documentos: [] as DocumentoView[], recibos: [] as ReciboView[], acerto: null as AcertoView | null, caucaoConfirmada: 0, itensDaSaida: [] as ItemDaSaida[] | null }]));
   if (!supabase || ids.length === 0) return vazio;
   const [{ data: docs, error: eDocs }, { data: acertos, error: eAcertos }, { data: caucoes, error: eCaucoes }, { data: confirmados, error: eConfirmados }] = await Promise.all([
     supabase.from("documentos_fiscais").select("id, tipo, numero, valor, periodo_inicio, periodo_fim, criado_em, contrato_id, pagamento_id, anulado_em, anulado_motivo").in("contrato_id", ids).order("criado_em", { ascending: false }),
@@ -225,6 +226,20 @@ export async function documentosDosContratos(
     const alvo = vazio[c.contrato_id as string];
     if (alvo) alvo.caucaoConfirmada = Math.round((alvo.caucaoConfirmada + Number(c.valor)) * 100) / 100;
   }
+  // §39(3): os itens da vistoria de saída, para o dono apontar cada desconto a um deles. Leitura falhou → null em todos
+  // (o formulário não deixa registrar desconto sem os ver).
+  const { data: saidas, error: eSaidas } = await supabase.from("conferencias").select("contrato_id, conferencia_itens(id, comodo, descricao, foto_path, criado_em)").in("contrato_id", ids).eq("tipo", "saida");
+  for (const alvo of Object.values(vazio)) alvo.itensDaSaida = eSaidas ? null : [];
+  if (!eSaidas) {
+    for (const f of (saidas ?? []) as unknown as { contrato_id: string; conferencia_itens: { id: string; comodo: string; descricao: string; foto_path: string | null; criado_em: string }[] | null }[]) {
+      const alvo = vazio[f.contrato_id];
+      if (!alvo) continue;
+      alvo.itensDaSaida = (f.conferencia_itens ?? [])
+        .slice()
+        .sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)))
+        .map((i) => ({ id: i.id, comodo: i.comodo, descricao: i.descricao, temFoto: !!i.foto_path }));
+    }
+  }
   return vazio;
 }
 
@@ -244,7 +259,7 @@ async function papelNoContrato(contratoId: string): Promise<{ admin: NonNullable
 }
 
 /** O PROPRIETÁRIO registra a devolução da caução (fora da plataforma). */
-export async function registrarDevolucaoCaucao(input: { contratoId: string; valorDevolvido: number; dataDevolucao: string; meio: string }): Promise<Res<{ id: string }>> {
+export async function registrarDevolucaoCaucao(input: { contratoId: string; valorDevolvido: number; dataDevolucao: string; meio: string; /** §39(3): na máquina da E1248, cada desconto aponta para um item da vistoria de saída. */ itens?: ItemDoDesconto[] }): Promise<Res<{ id: string }>> {
   const ctx = await papelNoContrato(input.contratoId);
   if (!ctx) return { ok: false, error: "Contrato não encontrado." };
   if (ctx.papel !== "dono") return { ok: false, error: "Só o proprietário registra a devolução." };
@@ -288,6 +303,25 @@ export async function registrarDevolucaoCaucao(input: { contratoId: string; valo
     })() : null,
   });
   if (!regra.ok) return { ok: false, error: regra.error };
+  // §39(3): fora do regime dos itens (a chave dos prazos desligada), a devolução com desconto aponta cada valor para um item
+  // da vistoria de saída; desconto sem item é recusado. O acerto e os itens gravam-se juntos (0423); a integral, como antes.
+  if (!conta && (regra.tipo === "desconto" || (input.itens ?? []).length > 0)) {
+    const saida = await itensDaVistoriaDeSaida(admin, input.contratoId);
+    if (!saida) return { ok: false, error: "Não foi possível registrar agora. Tente de novo." };
+    const r = regraDosItensDoDesconto({ caucaoTotal, valor: regra.valor, itens: input.itens, itensDaSaida: saida });
+    if (!r.ok) return { ok: false, error: r.error };
+    const { data: id, error: erroRpc } = await admin.rpc("registrar_devolucao_com_itens_e1248", {
+      p_contrato: input.contratoId,
+      p_caucao: caucaoTotal,
+      p_valor: regra.valor,
+      p_data: input.dataDevolucao,
+      p_meio: input.meio,
+      p_registrado_por: ctx.userId,
+      p_itens: r.itens.map((i) => ({ item_id: i.itemId, valor: i.valor })),
+    });
+    if (erroRpc || !id) return { ok: false, error: "Não foi possível registrar agora." };
+    return depoisDoRegistro(admin, { id: id as string, contratoId: input.contratoId, valor: regra.valor, dataDevolucao: input.dataDevolucao, donoId: ctx.userId });
+  }
   const { data, error } = await admin
     .from("caucao_acertos")
     .insert({
@@ -303,18 +337,33 @@ export async function registrarDevolucaoCaucao(input: { contratoId: string; valo
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "Não foi possível registrar agora." };
+  return depoisDoRegistro(admin, { id: data.id as string, contratoId: input.contratoId, valor: regra.valor, dataDevolucao: input.dataDevolucao, donoId: ctx.userId });
+}
+
+/** §39(3): os itens da vistoria de saída do contrato (sem vistoria, nenhum). Leitura falhou → null (nada é gravado). */
+async function itensDaVistoriaDeSaida(admin: NonNullable<ReturnType<typeof createAdminClient>>, contratoId: string): Promise<{ id: string; comodo: string; descricao: string; temFoto: boolean }[] | null> {
+  const { data: conf, error } = await admin.from("conferencias").select("id").eq("contrato_id", contratoId).eq("tipo", "saida").maybeSingle();
+  if (error) return null;
+  if (!conf) return [];
+  const { data: itens, error: erroItens } = await admin.from("conferencia_itens").select("id, comodo, descricao, foto_path").eq("conferencia_id", conf.id);
+  if (erroItens) return null;
+  return ((itens ?? []) as { id: string; comodo: string; descricao: string; foto_path: string | null }[]).map((i) => ({ id: i.id, comodo: i.comodo, descricao: i.descricao, temFoto: !!i.foto_path }));
+}
+
+/** O que segue a gravação do registro, com ou sem itens. */
+async function depoisDoRegistro(admin: NonNullable<ReturnType<typeof createAdminClient>>, p: { id: string; contratoId: string; valor: number; dataDevolucao: string; donoId: string }): Promise<Res<{ id: string }>> {
   // E1248 (2.2): o aviso ao morador sai DEPOIS de a gravação dar certo; o acerto guarda a hora em que ele saiu, e os 5
   // dias contam dela. Se o envio falhar, a hora fica vazia (sem aviso, a falta de resposta nunca confirma, M4) e a rotina
   // de hora a hora volta a enviá-lo (ORDEM-DUET 1359, correção 1).
   try {
-    await enviarAvisoDoRegistro(admin, { id: data.id as string, contrato_id: input.contratoId, valor_devolvido: regra.valor, data_devolucao: input.dataDevolucao });
+    await enviarAvisoDoRegistro(admin, { id: p.id, contrato_id: p.contratoId, valor_devolvido: p.valor, data_devolucao: p.dataDevolucao });
   } catch (e) {
     console.error("[devolucao-caucao] o aviso do registro não saiu; a rotina tenta de novo:", e instanceof Error ? e.message : e);
   }
   // E1247 passo 2, PR 3 (ORDEM-DUET 1372, decisão 2): o dono fez a ação que os avisos dele pedem — saem a devolução
   // devida e o atraso DELE. A pendência e o bloqueio dos anúncios ficam até à confirmação.
-  await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DOS_PRAZOS, refId: input.contratoId, usuarioId: ctx.userId });
-  return { ok: true, id: data.id as string };
+  await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DOS_PRAZOS, refId: p.contratoId, usuarioId: p.donoId });
+  return { ok: true, id: p.id };
 }
 
 /** E1248 (texto aprovado, ORDEM-DUET 1359): a recusa do registro com a disputa aberta. */

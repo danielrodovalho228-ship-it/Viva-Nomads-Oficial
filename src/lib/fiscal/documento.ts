@@ -11,6 +11,7 @@
 import { cnpjValido, cpfValido, formatarDocumento } from "../documento-pessoa.ts";
 import { emitidoEmBrasilia, linhaConferir, type Marca } from "./prefixos.ts";
 import { ROTULO_LIMPEZA } from "../pagamento-componentes.ts";
+import { TITULO_ITENS_RETIDOS, linhasDosItensRetidos } from "../caucao/acerto-itens-e1248.ts";
 
 export type TipoDocumento = "recibo_aluguel" | "comprovante_caucao" | "termo_devolucao_caucao";
 
@@ -46,6 +47,8 @@ export interface DadosDocumento {
   chavesEntreguesEm?: string | null;
   /** E1261 PR 3 (lotes 30 e 31): o termo no regime dos itens. Ausente → o regime antigo, com o termo de hoje (D13). */
   termoDosItens?: TermoDosItens | null;
+  /** §39(3): na máquina da E1248, os itens da vistoria de saída retidos nesta devolução (cômodo, descrição, valor). */
+  itensRetidos?: { comodo: string; descricao: string; valor: number }[] | null;
   conferirUrl: string;
   /** Código de verificação (Prompt 56): vai no rodapé comum de toda página. */
   codigo?: string;
@@ -298,6 +301,7 @@ export function conteudoDocumento(d: DadosDocumento): ConteudoDocumento {
     ],
     corpo: [
       `${d.locador.nome} declara ter devolvido a ${d.locatario.nome} o valor de ${brl(d.valor)} referente à caução do contrato ${d.contratoRef}${descontos > 0 ? `, com descontos de ${brl(descontos)}` : ", sem descontos"}.`,
+      ...(d.itensRetidos?.length ? [TITULO_ITENS_RETIDOS, ...linhasDosItensRetidos(d.itensRetidos)] : []),
       ...(d.confirmacao ? [`Confirmação: ${d.confirmacao}`] : []),
       pelaPlataforma ? "Este termo encerra a caução deste contrato." : "O locatário confirmou o recebimento na plataforma. Este termo encerra a caução deste contrato.",
     ],

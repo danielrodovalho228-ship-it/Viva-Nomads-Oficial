@@ -39,6 +39,7 @@ import {
   type DevolucaoNosItensView,
 } from "@/lib/caucao/devolucao-itens";
 import { LINHA_DA_FRONTEIRA } from "@/lib/caucao/resposta";
+import { TITULO_DOS_ITENS_DO_DESCONTO, SEM_ITENS_COM_FOTO, LEITURA_DA_VISTORIA_FALHOU, linhaDaSomaDosItens, type ItemDaSaida } from "@/lib/caucao/acerto-itens-e1248";
 import { ROTULO_VOLTAR } from "@/components/caucao/disputa-caucao";
 
 /**
@@ -314,6 +315,7 @@ export function DevolucaoCaucaoDono({
   acerto,
   hojeISO,
   itens = null,
+  itensDaSaida = [],
 }: {
   contratoId: string;
   encerrado: boolean;
@@ -322,6 +324,8 @@ export function DevolucaoCaucaoDono({
   hojeISO: string;
   /** E1261 PR 4: a devolução no regime dos itens (com a chave). Ausente: o regime antigo, com o formulário de hoje. */
   itens?: DevolucaoNosItensView | null;
+  /** §39(3): os itens da vistoria de saída, a que cada desconto aponta (null: a leitura falhou). */
+  itensDaSaida?: ItemDaSaida[] | null;
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
@@ -330,6 +334,7 @@ export function DevolucaoCaucaoDono({
   const [meio, setMeio] = useState("pix");
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [descontos, setDescontos] = useState<Record<string, number | null>>({});
 
   if (itens?.semDevolucao) return <EncerradaSemDevolucao origem={itens.semDevolucao} acerto={acerto} />;
   // E1248 (decisão 6; 2-A): com a disputa aberta, o dono lê só "contestada pelo morador" e a linha nova; anexa o
@@ -396,6 +401,33 @@ export function DevolucaoCaucaoDono({
         </label>
       </div>
       {Number(valor) < caucaoConfirmada && <p className="mt-2 text-[11px] text-amber-800">Com desconto, explique os motivos ao morador (com fotos da vistoria) pela conversa antes de registrar.</p>}
+      {/* §39(3): cada valor descontado aponta para um item da vistoria de saída (com foto); sem item, não há desconto. */}
+      {valor !== "" && Number(valor) < caucaoConfirmada && (
+        <div className="mt-2 rounded-lg border border-sage-200 p-2" data-testid="devolucao-itens-desconto">
+          <p className="text-xs font-medium text-ink">{TITULO_DOS_ITENS_DO_DESCONTO}</p>
+          {itensDaSaida == null ? (
+            <p className="mt-1 text-[11px] text-red-600">{LEITURA_DA_VISTORIA_FALHOU}</p>
+          ) : itensDaSaida.filter((i) => i.temFoto).length === 0 ? (
+            <p className="mt-1 text-[11px] text-amber-800">{SEM_ITENS_COM_FOTO}</p>
+          ) : (
+            <>
+              {itensDaSaida
+                .filter((i) => i.temFoto)
+                .map((i) => (
+                  <label key={i.id} className="mt-1 grid grid-cols-[1fr_8rem] items-center gap-2 text-xs text-muted" data-testid="devolucao-item-desconto">
+                    <span>
+                      {i.comodo} — {i.descricao}
+                    </span>
+                    <CampoReais semPrefixo centavos value={descontos[i.id] ?? null} onChange={(v) => setDescontos((d) => ({ ...d, [i.id]: v }))} className={input} />
+                  </label>
+                ))}
+              <p className="mt-1 text-[11px] text-muted" data-testid="devolucao-itens-soma">
+                {linhaDaSomaDosItens({ caucaoTotal: caucaoConfirmada, valor: Number(valor), itens: Object.values(descontos) })}
+              </p>
+            </>
+          )}
+        </div>
+      )}
       {erro && <p className="mt-2 text-xs text-red-600">{erro}</p>}
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="ghost" size="sm" disabled={salvando} onClick={() => setAberto(false)}>
@@ -408,7 +440,9 @@ export function DevolucaoCaucaoDono({
           onClick={async () => {
             setSalvando(true);
             setErro(null);
-            const r = await registrarDevolucaoCaucao({ contratoId, valorDevolvido: Number(valor), dataDevolucao: data, meio }).catch(() => ({ ok: false as const, error: "Falha de conexão." }));
+            const comDesconto = Number(valor) < caucaoConfirmada;
+            const itensDoDesconto = comDesconto ? Object.entries(descontos).filter(([, v]) => v != null && v > 0).map(([itemId, v]) => ({ itemId, valor: Number(v) })) : [];
+            const r = await registrarDevolucaoCaucao({ contratoId, valorDevolvido: Number(valor), dataDevolucao: data, meio, itens: itensDoDesconto }).catch(() => ({ ok: false as const, error: "Falha de conexão." }));
             setSalvando(false);
             if (!r.ok) return setErro(r.error);
             setAberto(false);

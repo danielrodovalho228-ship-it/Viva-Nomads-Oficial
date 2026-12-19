@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 register("./e1248-harness/loader.mjs", import.meta.url);
 const { criarBanco } = await import("../testes/banco-falso.ts");
 const docs = (await import("./documentos-actions.ts")) as unknown as {
-  registrarDevolucaoCaucao: (i: { contratoId: string; valorDevolvido: number; dataDevolucao: string; meio: string }) => Promise<{ ok: boolean; error?: string; id?: string }>;
+  registrarDevolucaoCaucao: (i: { contratoId: string; valorDevolvido: number; dataDevolucao: string; meio: string; itens?: { itemId: string; valor: number }[] }) => Promise<{ ok: boolean; error?: string; id?: string }>;
   responderDevolucaoCaucao: (id: string, r: "confirmar" | "contestar", motivo?: string) => Promise<{ ok: boolean; error?: string }>;
 };
 const acoes = (await import("./devolucao-caucao-actions.ts").catch(() => ({}))) as {
@@ -158,6 +158,26 @@ function semearAcerto(extra: Linha = {}): string {
   });
   return id;
 }
+/** §39(3): a vistoria de saída de C, com dois itens com foto e um sem foto; e a de outro contrato. */
+const ITEM_SOFA = "11111111-0000-4000-8000-000000000001";
+const ITEM_FORNO = "11111111-0000-4000-8000-000000000002";
+const ITEM_SEM_FOTO = "11111111-0000-4000-8000-000000000003";
+const ITEM_DE_C2 = "11111111-0000-4000-8000-000000000004";
+const ITEM_DA_ENTRADA = "11111111-0000-4000-8000-000000000005";
+function semearSaida() {
+  db.banco.conferencias = [
+    { id: "conf-saida-c", contrato_id: C, tipo: "saida" },
+    { id: "conf-entrada-c", contrato_id: C, tipo: "entrada" },
+    { id: "conf-saida-c2", contrato_id: C2, tipo: "saida" },
+  ];
+  db.banco.conferencia_itens = [
+    { id: ITEM_SOFA, conferencia_id: "conf-saida-c", comodo: "Sala", descricao: "Sofá rasgado", foto_path: "u/sofa.jpg" },
+    { id: ITEM_FORNO, conferencia_id: "conf-saida-c", comodo: "Cozinha", descricao: "Vidro do forno partido", foto_path: "u/forno.jpg" },
+    { id: ITEM_SEM_FOTO, conferencia_id: "conf-saida-c", comodo: "Quarto", descricao: "Parede riscada", foto_path: null },
+    { id: ITEM_DE_C2, conferencia_id: "conf-saida-c2", comodo: "Sala", descricao: "Mesa", foto_path: "u/mesa.jpg" },
+    { id: ITEM_DA_ENTRADA, conferencia_id: "conf-entrada-c", comodo: "Sala", descricao: "Sofá novo", foto_path: "u/sofa0.jpg" },
+  ];
+}
 const haHoras = (h: number, base = Date.now()) => new Date(base - h * H).toISOString();
 
 async function registrar(valor = 3200, meio = "pix") {
@@ -247,7 +267,9 @@ test("M15. com a disputa aberta, o dono não registra outra devolução", async 
 
 test("M15. um contestado anterior ao E1248 (sem a hora da contestação) não trava o registro, como hoje", async () => {
   semearAcerto({ status: "desconto_contestado", contestado_em: null });
-  const r = await registrar(3000);
+  // ASSERÇÃO ALTERADA (§39(3), 17/12: desconto sem item da vistoria é recusado): o registro era de R$ 3.000 (um desconto
+  // sem item); passa a ser a devolução integral, que é o que este caso prova — o contestado antigo não trava o registro.
+  const r = await registrar(3200);
   assert.equal(r.ok, true, r.error);
 });
 
@@ -282,7 +304,12 @@ test("M1 e M18. o morador confirma no dia 2: confirmada pelo morador; os avisos 
 });
 
 test("M14. a devolução parcial, confirmada pelo morador: igual à total", async () => {
-  const r = await registrar(2000);
+  // ASSERÇÃO ALTERADA (§39(3), 17/12: desconto sem item da vistoria é recusado): a parcial de R$ 2.000 leva agora os
+  // R$ 1.200 descontados apontados a itens da vistoria de saída; o resto do caso é o mesmo.
+  semearSaida();
+  como(DONO);
+  const r = await docs.registrarDevolucaoCaucao({ contratoId: C, valorDevolvido: 2000, dataDevolucao: "2026-11-27", meio: "pix", itens: [{ itemId: ITEM_SOFA, valor: 1000 }, { itemId: ITEM_FORNO, valor: 200 }] });
+  assert.equal(r.ok, true, r.error);
   como(MORADOR);
   assert.equal((await docs.responderDevolucaoCaucao(r.id!, "confirmar")).ok, true);
   assert.equal(acerto(r.id!).status, "desconto_confirmado");
@@ -1559,4 +1586,82 @@ test("1639-C — a leitura do próprio chamado falha: a frase de falha de leitur
 test("1639-C — o chamado que não existe continua 'Chamado não encontrado.'", async () => {
   await disputa();
   assert.deepEqual(await decidir({ chamadoId: "99999999-9999-4999-8999-999999999999", decisao: "confirmada" }), { ok: false, error: "Chamado não encontrado." });
+});
+
+// ——————————————————————— §39(3): o desconto aponta para os itens da vistoria de saída ———————————————————————
+
+const { MSG_DESCONTO_SEM_ITEM, MSG_ITEM_FORA_DA_VISTORIA, MSG_ITEM_SEM_FOTO, MSG_SOMA_DOS_DESCONTOS, MSG_ITENS_SEM_DESCONTO } = await import("../caucao/acerto-itens-e1248.ts");
+const registrarComItens = (valor: number, itens?: { itemId: string; valor: number }[]) => {
+  como(DONO);
+  return docs.registrarDevolucaoCaucao({ contratoId: C, valorDevolvido: valor, dataDevolucao: "2026-11-27", meio: "pix", itens });
+};
+const itensGravados = () => db.banco.caucao_acerto_itens ?? [];
+
+test("S1. desconto sem item é recusado: nada se grava, ninguém é avisado", async () => {
+  semearSaida();
+  for (const itens of [undefined, []]) {
+    const r = await registrarComItens(3000, itens);
+    assert.deepEqual(r, { ok: false, error: MSG_DESCONTO_SEM_ITEM });
+  }
+  assert.equal(acertos().length, 0);
+  assert.equal(itensGravados().length, 0);
+  assert.equal(envios("caucao_devolucao_registrada").length, 0);
+});
+
+test("S2. desconto sem vistoria de saída: recusado", async () => {
+  const r = await registrarComItens(3000, [{ itemId: ITEM_SOFA, valor: 200 }]);
+  assert.deepEqual(r, { ok: false, error: MSG_ITEM_FORA_DA_VISTORIA });
+  assert.equal(acertos().length, 0);
+});
+
+test("S3. item de outro contrato, ou da vistoria de entrada: recusado", async () => {
+  semearSaida();
+  for (const id of [ITEM_DE_C2, ITEM_DA_ENTRADA]) assert.deepEqual(await registrarComItens(3000, [{ itemId: id, valor: 200 }]), { ok: false, error: MSG_ITEM_FORA_DA_VISTORIA }, id);
+  assert.equal(acertos().length, 0);
+});
+
+test("S4. item sem foto, e soma que não fecha: recusados", async () => {
+  semearSaida();
+  assert.deepEqual(await registrarComItens(3000, [{ itemId: ITEM_SEM_FOTO, valor: 200 }]), { ok: false, error: MSG_ITEM_SEM_FOTO });
+  assert.deepEqual(await registrarComItens(3000, [{ itemId: ITEM_SOFA, valor: 150 }]), { ok: false, error: MSG_SOMA_DOS_DESCONTOS });
+  assert.deepEqual(await registrarComItens(3200, [{ itemId: ITEM_SOFA, valor: 150 }]), { ok: false, error: MSG_ITENS_SEM_DESCONTO });
+  assert.equal(acertos().length, 0);
+});
+
+test("S5. desconto com itens: o acerto e os itens gravam-se juntos, pela função 0423, e o morador é avisado", async () => {
+  semearSaida();
+  const r = await registrarComItens(3000, [{ itemId: ITEM_SOFA, valor: 150 }, { itemId: ITEM_FORNO, valor: 50 }]);
+  assert.equal(r.ok, true, r.error);
+  const a = acerto(r.id!);
+  assert.equal(a.tipo, "desconto");
+  assert.equal(Number(a.valor_devolvido), 3000);
+  assert.equal(Number(a.caucao_total), 3200);
+  assert.equal(a.registrado_por, DONO);
+  assert.deepEqual(itensGravados().map((i) => [i.acerto_id, i.contrato_id, i.item_id, i.valor]), [[r.id, C, ITEM_SOFA, 150], [r.id, C, ITEM_FORNO, 50]]);
+  assert.equal(envios("caucao_devolucao_registrada", MORADOR).length, 1, "o aviso do registro sai, como na integral");
+});
+
+test("S6. a função 0423 cai: nada se grava e o dono lê a recusa", async () => {
+  semearSaida();
+  db.falhas.add("rpc:registrar_devolucao_com_itens_e1248");
+  const r = await registrarComItens(3000, [{ itemId: ITEM_SOFA, valor: 200 }]);
+  assert.deepEqual(r, { ok: false, error: "Não foi possível registrar agora." });
+  assert.equal(acertos().length, 0);
+  assert.equal(envios("caucao_devolucao_registrada").length, 0);
+});
+
+test("S7. a leitura da vistoria falha: nada se grava", async () => {
+  semearSaida();
+  db.falhas.add("conferencia_itens:select");
+  const r = await registrarComItens(3000, [{ itemId: ITEM_SOFA, valor: 200 }]);
+  assert.deepEqual(r, { ok: false, error: "Não foi possível registrar agora. Tente de novo." });
+  assert.equal(acertos().length, 0);
+});
+
+test("S8. a integral continua pelo caminho de antes, sem itens nem leitura da vistoria", async () => {
+  db.falhas.add("conferencia_itens:select");
+  const r = await registrarComItens(3200);
+  assert.equal(r.ok, true, r.error);
+  assert.equal(acerto(r.id!).tipo, "devolucao_integral");
+  assert.equal(itensGravados().length, 0);
 });

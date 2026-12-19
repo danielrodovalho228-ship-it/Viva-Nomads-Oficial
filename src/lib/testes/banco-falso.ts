@@ -172,6 +172,43 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
     O gancho de "caucao_prazos"/"update" corre antes, como a corrida de outra pessoa.
   */
   const funcoes: Record<string, (a: Record<string, unknown>) => { data: unknown; error: { code: string; message: string } | null }> = {
+    /** Gémeo da registrar_devolucao_com_itens_e1248 (0423, §39(3)): as mesmas recusas, e o acerto e os itens juntos. */
+    registrar_devolucao_com_itens_e1248: (a) => {
+      const recusa = (message: string) => ({ data: null, error: { code: "23514", message } });
+      const itens = Array.isArray(a.p_itens) ? (a.p_itens as { item_id: string; valor: number }[]) : [];
+      if (!itens.length) return recusa("Desconto sem item da vistoria de saída.");
+      const cent = (n: unknown) => Math.round(Number(n) * 100);
+      const desconto = cent(a.p_caucao) - cent(a.p_valor);
+      if (desconto <= 0) return recusa("Sem desconto, a devolução não leva itens.");
+      const conf = (banco.conferencias ?? []).find((f) => f.contrato_id === a.p_contrato && f.tipo === "saida");
+      if (!conf) return recusa("O contrato não tem vistoria de saída.");
+      if (new Set(itens.map((i) => i.item_id)).size !== itens.length) return recusa("Um item da vistoria entra uma vez só.");
+      if (itens.some((i) => !(Number(i.valor) > 0))) return recusa("O valor de cada item tem de ser maior que zero.");
+      const validos = itens.filter((i) => (banco.conferencia_itens ?? []).some((c) => c.id === i.item_id && c.conferencia_id === conf.id && c.foto_path != null));
+      if (validos.length !== itens.length) return recusa("Item fora da vistoria de saída deste contrato, ou sem foto.");
+      if (itens.reduce((s, i) => s + cent(i.valor), 0) !== desconto) return recusa("A soma dos itens não é a caução menos o devolvido.");
+      const id = globalThis.crypto.randomUUID();
+      (banco.caucao_acertos ??= []).push({
+        id,
+        contrato_id: a.p_contrato,
+        tipo: "desconto",
+        caucao_total: a.p_caucao,
+        valor_devolvido: a.p_valor,
+        data_devolucao: a.p_data,
+        meio: a.p_meio,
+        status: "aguardando_confirmacao",
+        registrado_por: a.p_registrado_por,
+        created_at: new Date().toISOString(),
+        confirmado_em: null,
+        aviso_em: null,
+        confirmacao_via: null,
+        contestado_em: null,
+        central_decisao: null,
+        comprovante_path: null,
+      });
+      for (const i of itens) (banco.caucao_acerto_itens ??= []).push({ id: globalThis.crypto.randomUUID(), acerto_id: id, contrato_id: a.p_contrato, item_id: i.item_id, valor: cent(i.valor) / 100, criado_em: new Date().toISOString() });
+      return { data: id, error: null };
+    },
     /** Gémeo da resolver_atendimento (0411, Central fatia 2a): o registo antes da mudança; resolvido/encerrado fica como está. */
     resolver_atendimento: (a) => {
       const c = (banco.chamados ?? []).find((x) => x.id === a.p_chamado);
