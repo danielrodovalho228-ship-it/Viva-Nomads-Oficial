@@ -19,7 +19,7 @@
     node scripts/teste/limpar-estadia-curta.mjs
 */
 import { fileURLToPath } from "node:url";
-import { DONO, MARCA, portoSupabase as portoDaSemente, travaDaSementeCurta } from "./semente-estadia-curta.mjs";
+import { DONO, MARCA, PERFIS, perfilDaSemente, portoSupabase as portoDaSemente, travaDaSementeCurta } from "./semente-estadia-curta.mjs";
 
 /** As FKs para contratos com on delete set null (as outras 25 são cascade): apagadas à mão antes do imóvel. */
 export const TABELAS_SEM_CASCATA = [
@@ -42,18 +42,18 @@ export function resumoDosDocumentos(docs, donoId) {
 }
 
 /** PURO. Os ids a apagar; recusa (lança) tudo o que não seja exactamente a marca, do proprietario2. */
-export function alvoDaLimpeza({ donoId, imoveis }) {
+export function alvoDaLimpeza({ donoId, imoveis, marca = MARCA }) {
   for (const i of imoveis) {
-    if (i.title !== MARCA) throw new Error(`o imóvel ${i.id} não tem a marca exacta: não apago`);
+    if (i.title !== marca) throw new Error(`o imóvel ${i.id} não tem a marca exacta: não apago`);
     if (i.owner_id !== donoId) throw new Error(`o imóvel ${i.id} não é do proprietario2: não apago`);
   }
   return { imoveis: imoveis.map((i) => i.id) };
 }
 
-export async function limparEstadiaCurta(porto) {
+export async function limparEstadiaCurta(porto, perfil = PERFIS.curta) {
   const dono = await porto.acharConta(DONO);
   if (!dono) throw new Error(`a conta ${DONO} (proprietario2) não existe no banco de teste`);
-  const alvo = alvoDaLimpeza({ donoId: dono.id, imoveis: await porto.imoveisMarcados() });
+  const alvo = alvoDaLimpeza({ donoId: dono.id, imoveis: await porto.imoveisMarcados(), marca: perfil.marca });
   if (alvo.imoveis.length === 0) return { imoveis: 0, contratos: 0, documentos: [], documentosAindaLigados: 0 };
   const contratos = await porto.contratosDosImoveis(alvo.imoveis);
   let documentos = [];
@@ -70,8 +70,8 @@ export async function limparEstadiaCurta(porto) {
   return { imoveis: alvo.imoveis.length, contratos: contratos.length, documentos, documentosAindaLigados: 0 };
 }
 
-export function portoSupabase(admin) {
-  const base = portoDaSemente(admin);
+export function portoSupabase(admin, perfil = PERFIS.curta) {
+  const base = portoDaSemente(admin, perfil);
   const falha = (o, e) => {
     if (e) throw new Error(`${o}: ${e.message}`);
   };
@@ -110,7 +110,7 @@ export function portoSupabase(admin) {
       }
     },
     async apagarImoveis(ids) {
-      falha("apagar o imóvel", (await admin.from("properties").delete().in("id", ids).eq("title", MARCA)).error);
+      falha("apagar o imóvel", (await admin.from("properties").delete().in("id", ids).eq("title", perfil.marca)).error);
     },
   };
 }
@@ -123,7 +123,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     const { createClient } = await import("@supabase/supabase-js");
     const admin = createClient(env.TESTE_SUPABASE_URL, env.TESTE_SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    const r = await limparEstadiaCurta(portoSupabase(admin));
+    const perfil = perfilDaSemente(env.SEMENTE_PERFIL);
+    const r = await limparEstadiaCurta(portoSupabase(admin, perfil), perfil);
     for (const d of r.documentos)
       console.log(`nota fiscal que fica (desligada): ${d.tipo} nº ${d.numero}, R$ ${d.valor}, do proprietario2: ${d.do_proprietario ? "sim" : "não"}, CPF/CNPJ do locador: ${d.doc_do_locador ? "presente" : "ausente"}`);
     console.log(r.imoveis ? `✅ estadia curta apagada: ${r.imoveis} imóvel, ${r.contratos} contrato(s), ${r.documentos.length} nota(s) fiscal(is) desligada(s); a releitura acha 0 imóveis e 0 notas ligadas` : "✓ nada com a marca: nada apagado");

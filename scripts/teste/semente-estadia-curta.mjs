@@ -23,7 +23,14 @@
   ou registadas em excecoes-de-dominio.json) proprietario2 (owner) e inquilino1 (morador); idempotente (com o imóvel marcado, nada escreve). Desfazer:
   scripts/teste/limpar-estadia-curta.mjs (apaga só o que tem a marca).
 
-  Uso (o workflow semear-teste.yml, com semente_estadia_curta = true):
+  PERFIS (item 23 da lista-master, 19/12): o mesmo nascimento serve outra estadia, com a marca própria e outra
+  distância até à saída. "curta" (o padrão) é a de 17/12: a saída amanhã. "item23" é a estadia de teste nova que fecha a
+  prova do check-out (o gatilho da limpeza do §35, a tela 6 do §39(3), as avaliações do §36/§37, as mensagens e os
+  e-mails lidos por dentro): a saída em hoje+6, para que a rotina das automações do dia seguinte (13:19 UTC no
+  ambiente de teste) ache a saída a exatamente DIAS_ANTES_LIMPEZA (5) dias. O tempo encurta-se pelas datas, nunca pelas
+  regras: nenhuma constante do produto muda.
+
+  Uso (o workflow semear-teste.yml, com semente_estadia_curta = true e perfil_estadia = curta | item23):
     TESTE_SUPABASE_URL=… TESTE_SUPABASE_SERVICE_ROLE_KEY=… TESTE_SENHA=… PRODUCAO_SUPABASE_HOST=… \
     node scripts/teste/semente-estadia-curta.mjs
 */
@@ -34,6 +41,18 @@ import { pngDeTeste } from "./imagem-teste.mjs";
 import { blocosEmDias, taxaSobreDias } from "../../src/lib/estadia-em-dias.ts";
 
 export const MARCA = "[semente] estadia curta 17/12";
+/** Os perfis da estadia semeada: a marca (o título do imóvel e tudo o que se marca) e a saída em N dias (1 = amanhã). */
+export const PERFIS = {
+  curta: { nome: "curta", marca: MARCA, saidaEmDias: 1, motivo: "prova da saída (ordem do coordenador, 17/12)" },
+  item23: { nome: "item23", marca: "[semente] estadia item 23", saidaEmDias: 6, motivo: "estadia de teste nova do item 23 (§35, §36, §39(3))" },
+};
+/** A escolha do workflow (SEMENTE_PERFIL): vazio é a curta; nome desconhecido recusa. */
+export function perfilDaSemente(nome) {
+  if (!nome) return PERFIS.curta;
+  const p = PERFIS[nome];
+  if (!p || !Object.hasOwn(PERFIS, nome)) throw new Error(`perfil da semente desconhecido: ${nome} (curta | item23)`);
+  return p;
+}
 export const DONO = PROPRIETARIO2;
 export const MORADOR = "inquilino1@vivanomads.com.br";
 /** As contas de teste registadas fora do domínio de testes (scripts/teste/excecoes-de-dominio.json): a inquilino1 é
@@ -49,9 +68,9 @@ const DIA = 86_400_000;
 const diaBrasilia = (d) => new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
 const somarDias = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * DIA).toISOString().slice(0, 10);
 
-/** PURO. As datas: a última noite é hoje (Brasília), o início 30 dias antes (31 noites), a saída amanhã. */
-export function datasDaEstadia(agora) {
-  const fim = diaBrasilia(agora);
+/** PURO. As datas: a saída em perfil.saidaEmDias (Brasília; a curta: amanhã), a última noite na véspera, 31 noites. */
+export function datasDaEstadia(agora, perfil = PERFIS.curta) {
+  const fim = somarDias(diaBrasilia(agora), perfil.saidaEmDias - 1);
   const inicio = somarDias(fim, -(DIAS - 1));
   return { inicio, fim, saida: somarDias(fim, 1), dias: DIAS };
 }
@@ -77,15 +96,16 @@ export function planoDaSemente({ dono, morador, marcados }) {
 }
 
 /** PURO. As linhas do nascimento da estadia (os ids que dependem da escrita anterior entram no porto). */
-export function linhasDaEstadia({ donoId, moradorId, hoje }) {
-  const d = datasDaEstadia(hoje);
+export function linhasDaEstadia({ donoId, moradorId, hoje, perfil = PERFIS.curta }) {
+  const MARCA = perfil.marca;
+  const d = datasDaEstadia(hoje, perfil);
   const [bloco] = blocosEmDias(d.dias, ALUGUEL);
   const assinadoEm = `${somarDias(d.inicio, -2)}T13:00:00.000Z`;
   return {
     imovel: {
       owner_id: donoId,
       title: MARCA,
-      description: `${MARCA}: imóvel de teste da prova da saída (ordem do coordenador, 17/12), só no ambiente de teste.`,
+      description: `${MARCA}: imóvel de teste da ${perfil.motivo}, só no ambiente de teste.`,
       property_type: "Studio",
       address: "Centro",
       city: "Uberlândia",
@@ -150,16 +170,16 @@ export function linhasDaEstadia({ donoId, moradorId, hoje }) {
 }
 
 /** Semeia pelo porto. Devolve { resultado: "criada" | "ja-existe", … }; lança com o motivo em qualquer recusa. */
-export async function garantirEstadiaCurta(porto, hoje = new Date()) {
+export async function garantirEstadiaCurta(porto, hoje = new Date(), perfil = PERFIS.curta) {
   const [dono, morador, marcados] = await Promise.all([porto.acharConta(DONO), porto.acharConta(MORADOR), porto.imoveisMarcados()]);
   const plano = planoDaSemente({ dono, morador, marcados });
   if (plano.acao === "erro") throw new Error(plano.motivo);
   if (plano.acao === "nada") return { resultado: "ja-existe", imovelId: plano.imovelId };
-  const { imovelId, contratoId } = await porto.criarEstadia(linhasDaEstadia({ donoId: dono.id, moradorId: morador.id, hoje }));
+  const { imovelId, contratoId } = await porto.criarEstadia(linhasDaEstadia({ donoId: dono.id, moradorId: morador.id, hoje, perfil }));
   return { resultado: "criada", imovelId, contratoId };
 }
 
-export function portoSupabase(admin) {
+export function portoSupabase(admin, perfil = PERFIS.curta) {
   const falha = (o, e) => {
     if (e) throw new Error(`${o}: ${e.message}`);
   };
@@ -170,7 +190,7 @@ export function portoSupabase(admin) {
       return data;
     },
     async imoveisMarcados() {
-      const { data, error } = await admin.from("properties").select("id, owner_id, title").eq("title", MARCA);
+      const { data, error } = await admin.from("properties").select("id, owner_id, title").eq("title", perfil.marca);
       falha("achar o imóvel marcado", error);
       return data ?? [];
     },
@@ -207,10 +227,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     const { createClient } = await import("@supabase/supabase-js");
     const admin = createClient(env.TESTE_SUPABASE_URL, env.TESTE_SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    const r = await garantirEstadiaCurta(portoSupabase(admin));
-    const d = datasDaEstadia(new Date());
-    if (r.resultado === "criada") console.log(`✅ estadia curta semeada: contrato ${r.contratoId} (${vnct(r.contratoId)}), ${d.inicio} → última noite ${d.fim}, saída ${d.saida}`);
-    else console.log(`✓ a estadia curta já estava semeada (imóvel ${r.imovelId}): nada escrito`);
+    const perfil = perfilDaSemente(env.SEMENTE_PERFIL);
+    const r = await garantirEstadiaCurta(portoSupabase(admin, perfil), new Date(), perfil);
+    const d = datasDaEstadia(new Date(), perfil);
+    if (r.resultado === "criada") console.log(`✅ estadia semeada (${perfil.nome}, "${perfil.marca}"): contrato ${r.contratoId} (${vnct(r.contratoId)}), ${d.inicio} → última noite ${d.fim}, saída ${d.saida}`);
+    else console.log(`✓ a estadia ${perfil.nome} já estava semeada (imóvel ${r.imovelId}): nada escrito`);
   } catch (e) {
     console.error(`::error::estadia curta: ${e instanceof Error ? e.message : e}`);
     process.exit(1);
