@@ -93,6 +93,11 @@ jobs:
         run: node scripts/lab/massa-varredura.mjs
 
       - name: Build do site (modo simulado)
+        # §87 (19/12): o type-check completo do `next build` passou do heap por omissão do runner (~4 GB) e o Node caía
+        # sem memória antes de qualquer teste (main 6ce5963e7, duas tentativas). Medido localmente, sem incremental:
+        # cerca de 4,8–5,3 GB. 8 GB dão folga num runner de 16 GB. O type-check é o mesmo; só muda a memória.
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: npm run build
 
       - name: Subir o site em localhost:3123
