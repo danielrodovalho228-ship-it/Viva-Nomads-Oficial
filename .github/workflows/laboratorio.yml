@@ -186,7 +186,7 @@ jobs:
           # Fatias gerais com 1 worker (medida de 17/11, run 44091181966, contra 5 corridas com 2 workers): os instáveis das
           # gerais caíram de 6 a 10 por corrida para 1; a soma do tempo subiu de ~330 para 579 min e a maior fatia de 36 para
           # 62 min. Por isso 1 worker e 20 fatias gerais em vez de 16 (no máximo 20 jobs ao mesmo tempo, max-parallel).
-          GERAL=(--grep-invert "@sensivel-carga${QUARENTENA:+|$QUARENTENA}")
+          GERAL=(--grep-invert "@sensivel-carga|@processo-proprio${QUARENTENA:+|$QUARENTENA}")
           # Varredura (21–24): um teste de até 30 min com 1 retry no CI (a do admin levou 56 min) -> teto de 100 min, e o job
           # tem 120 min para ainda sobrar tempo de guardar o resultado. As gerais seguem em 65 min.
           if [ "$F" = quarentena ]; then
@@ -197,7 +197,16 @@ jobs:
               npx playwright test --grep "$QUARENTENA" --workers=1 --repeat-each=3 --retries=0 --pass-with-no-tests --reporter=list,html,json --timeout=90000 --global-timeout=6000000 > tests/laboratorio/saida/e2e.txt 2>&1
             fi
           elif [ "$F" = 25 ]; then
-            LAB_PESADOS=fora npx playwright test --grep "@sensivel-carga" "${FORA[@]}" --pass-with-no-tests --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=3900000 > tests/laboratorio/saida/e2e.txt 2>&1
+            # ORDEM-DUET-1960: os testes @processo-proprio (a 07 da t245, /cidades/uberlandia) correm PRIMEIRO, com 1 worker,
+            # no banco e no site ainda intactos desta fatia: outros specs (a t190) mudam dados e fazem a página da cidade
+            # refazer-se. As fatias gerais excluem a etiqueta. As duas corridas juntam-se num só resultado.json da fatia.
+            PROPRIO=0
+            CARGA=0
+            PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-proprio.json LAB_PESADOS=fora npx playwright test --grep "@processo-proprio" "${FORA[@]}" --pass-with-no-tests --reporter=list,json --workers=1 --timeout=90000 > tests/laboratorio/saida/e2e-proprio.txt 2>&1 || PROPRIO=$?
+            PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-carga.json LAB_PESADOS=fora npx playwright test --grep "@sensivel-carga" "${FORA[@]}" --pass-with-no-tests --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=3900000 > tests/laboratorio/saida/e2e.txt 2>&1 || CARGA=$?
+            node scripts/lab/juntar-partes.mjs tests/laboratorio/saida/resultado.json tests/laboratorio/saida/resultado-proprio.json tests/laboratorio/saida/resultado-carga.json
+            echo "processo próprio: saída $PROPRIO · sensíveis à carga: saída $CARGA"
+            [ "$PROPRIO" -eq 0 ] && [ "$CARGA" -eq 0 ]
           elif [ "$F" -le 20 ]; then
             LAB_PESADOS=fora npx playwright test --shard=${{ matrix.fatia }}/20 "${GERAL[@]}" --reporter=list,html,json --workers=1 --timeout=90000 --global-timeout=3900000 > tests/laboratorio/saida/e2e.txt 2>&1
           else

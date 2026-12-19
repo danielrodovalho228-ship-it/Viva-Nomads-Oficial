@@ -338,7 +338,8 @@ test("o workflow: as fatias excluem a quarentena, uma entrada própria roda só 
   assert.match(fatia, /QUARENTENA="\$\(node scripts\/lab\/quarentena\.mjs padrao\)"/);
   assert.match(fatia, /\[ -n "\$QUARENTENA" \] && FORA=\(--grep-invert "\$QUARENTENA"\)/);
   // T3 (plano de 17/11): as gerais excluem também os etiquetados @sensivel-carga, no mesmo --grep-invert (GERAL).
-  assert.match(fatia, /GERAL=\(--grep-invert "@sensivel-carga\$\{QUARENTENA:\+\|\$QUARENTENA\}"\)/);
+  // Asserção alterada pela ORDEM-DUET-1960: as gerais excluem também os @processo-proprio (a 07 da t245 corre na fatia 25).
+  assert.match(fatia, /GERAL=\(--grep-invert "@sensivel-carga\|@processo-proprio\$\{QUARENTENA:\+\|\$QUARENTENA\}"\)/);
   assert.match(fatia, /LAB_PESADOS=fora npx playwright test --shard=\$\{\{ matrix\.fatia \}\}\/20 "\$\{GERAL\[@\]\}"/);
   // A fatia da varredura que ficar sem teste (o dela foi para a quarentena) não reprova por "nenhum teste".
   assert.match(fatia, /npx playwright test t48-varredura --grep "\$GREP" "\$\{FORA\[@\]\}" --pass-with-no-tests/);

@@ -77,3 +77,55 @@ test("a corrida própria reprova o portão como as outras e aparece no resumo", 
   assert.match(resumo, /e2e-proprio\.txt/);
   assert.match(resumo, /resultado-proprio\.json/);
 });
+
+// ── ORDEM-DUET-1960 (julgamento da dúvida do #4390): o mesmo tratamento no laboratório NOTURNO ──────────────────────────
+// A interação com a t190 não escolhe o laboratório onde acontece. No noturno cada fatia sobe o próprio banco e o próprio
+// site; a 07 corre na fatia 25 (a fatia à parte, com 1 worker), PRIMEIRO, antes dos @sensivel-carga, e as fatias gerais
+// excluem a etiqueta. As duas corridas da fatia 25 juntam-se num só resultado.json (o consolidar e a tabela por fatia
+// leem um arquivo por fatia).
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync as gravar } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const noite = readFileSync(".github/workflows/laboratorio.yml", "utf8");
+const fatiaNoite = noite.slice(noite.indexOf("\n  laboratorio:"), noite.indexOf("\n  construir:"));
+const bloco25 = fatiaNoite.slice(fatiaNoite.indexOf('elif [ "$F" = 25 ]; then'), fatiaNoite.indexOf('elif [ "$F" -le 20 ]; then'));
+
+test("noturno: as fatias gerais excluem o @processo-proprio (com os @sensivel-carga e a quarentena)", () => {
+  assert.match(fatiaNoite, /GERAL=\(--grep-invert "@sensivel-carga\|@processo-proprio\$\{QUARENTENA:\+\|\$QUARENTENA\}"\)/);
+  assert.match(fatiaNoite, /npx playwright test --shard=\$\{\{ matrix\.fatia \}\}\/20 "\$\{GERAL\[@\]\}" /);
+});
+
+test("noturno: na fatia 25 o @processo-proprio corre PRIMEIRO, com 1 worker, e a seguir os @sensivel-carga", () => {
+  const linhas = bloco25.split("\n").filter((l) => /npx playwright test /.test(l));
+  assert.equal(linhas.length, 2, "duas corridas na fatia 25");
+  const [proprio, carga] = linhas;
+  assert.match(proprio, /PLAYWRIGHT_JSON_OUTPUT_NAME=tests\/laboratorio\/saida\/resultado-proprio\.json LAB_PESADOS=fora npx playwright test --grep "@processo-proprio" "\$\{FORA\[@\]\}" --pass-with-no-tests --reporter=list,json --workers=1 /);
+  assert.match(proprio, /> tests\/laboratorio\/saida\/e2e-proprio\.txt 2>&1 \|\| PROPRIO=\$\?$/);
+  assert.match(carga, /PLAYWRIGHT_JSON_OUTPUT_NAME=tests\/laboratorio\/saida\/resultado-carga\.json LAB_PESADOS=fora npx playwright test --grep "@sensivel-carga" "\$\{FORA\[@\]\}" --pass-with-no-tests /);
+  assert.match(carga, /> tests\/laboratorio\/saida\/e2e\.txt 2>&1 \|\| CARGA=\$\?$/);
+  assert.doesNotMatch(bloco25, /--retries|--repeat-each|--shard/);
+});
+
+test("noturno: a fatia 25 junta as duas corridas num só resultado.json e fica vermelha se qualquer uma falhar", () => {
+  assert.match(bloco25, /PROPRIO=0\s+CARGA=0/);
+  assert.match(bloco25, /node scripts\/lab\/juntar-partes\.mjs tests\/laboratorio\/saida\/resultado\.json tests\/laboratorio\/saida\/resultado-proprio\.json tests\/laboratorio\/saida\/resultado-carga\.json\n/);
+  assert.match(bloco25, /\[ "\$PROPRIO" -eq 0 \] && \[ "\$CARGA" -eq 0 \]\n/);
+  // Só o arquivo juntado se chama resultado.json: as partes não entram duas vezes na junção do consolidar.
+  assert.doesNotMatch(bloco25, /saida\/(proprio|carga)\/resultado\.json/);
+});
+
+test("juntar-partes: soma as partes que existirem num só relatório; parte em falta avisa e não derruba", () => {
+  const d = mkdtempSync(join(tmpdir(), "partes-"));
+  const rel = (esperados: number, falhas: number) => ({ config: {}, suites: [{ title: `s${esperados}` }], errors: [], stats: { expected: esperados, unexpected: falhas } });
+  gravar(join(d, "a.json"), JSON.stringify(rel(2, 0)));
+  gravar(join(d, "b.json"), JSON.stringify(rel(3, 1)));
+  // A pasta de saída ainda não existe: o script cria-a (no runner, a saida/ da fatia pode não ter nascido).
+  const saida = join(d, "saida", "resultado.json");
+  execFileSync(process.execPath, ["scripts/lab/juntar-partes.mjs", saida, join(d, "a.json"), join(d, "falta.json"), join(d, "b.json")], { stdio: "pipe" });
+  const j = JSON.parse(readFileSync(saida, "utf8"));
+  assert.deepEqual(j.suites.map((s: { title: string }) => s.title), ["s2", "s3"]);
+  assert.equal(j.stats.expected, 5);
+  assert.equal(j.stats.unexpected, 1);
+});
