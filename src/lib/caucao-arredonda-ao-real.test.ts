@@ -11,6 +11,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { caucaoDaEstadiaEmDias, caucaoDoBloco, planejarBlocos } from "./contrato-blocos.ts";
+import { tetoDaCaucaoEmReais } from "./estadia-em-dias.ts";
+import { blocosDepoisDoAditivo } from "./estadia/aditivo.ts";
 
 test("a caução arredonda ao real inteiro, metade para cima", () => {
   assert.equal(caucaoDoBloco(3001, 3000, 0), 1501, "R$ 1.500,50 → R$ 1.501 (a metade sobe)");
@@ -75,6 +77,41 @@ test("§54: um teto que é um valor inteiro exato não perde R$ 1 pelo arredonda
   assert.equal(caucaoDoBloco(20000, 2500, 0), 7500, "teto R$ 7.500,00 → R$ 7.500");
   // 3 × 2.500,10 − 1.500,30 = R$ 6.000,00 exatos, mas a vírgula flutuante dá 5.999,999…: o floor direto daria R$ 5.999.
   assert.equal(caucaoDoBloco(20000, 2500.1, 1500.3), 6000, "teto R$ 6.000,00 → R$ 6.000, não R$ 5.999");
+});
+
+/*
+  K11 (Pista 3, comentário 7858012773): o teto nunca fica negativo. Quando a caução já exigida passa o teto novo (um aditivo
+  que baixa o aluguel), o que ainda cabe é 0, e o bloco novo nasce com caução 0, nunca com caução negativa.
+*/
+test("K11: com a caução já exigida acima do teto, o teto é 0, nunca negativo", () => {
+  assert.equal(tetoDaCaucaoEmReais(2000, 9000), 0, "3 × 2.000 − 9.000 = −3.000 → 0");
+  assert.equal(tetoDaCaucaoEmReais(1500, 6000), 0, "3 × 1.500 − 6.000 = −1.500 → 0");
+  assert.equal(tetoDaCaucaoEmReais(2000, 6000), 0, "teto cheio por igual → 0");
+  assert.equal(tetoDaCaucaoEmReais(2000, 5000), 1000, "ainda cabe R$ 1.000");
+  assert.equal(caucaoDoBloco(4000, 2000, 9000), 0, "caucaoDoBloco: 0, não −3.000");
+  assert.equal(caucaoDoBloco(4000, 1500, 6000), 0, "caucaoDoBloco: 0, não −1.500");
+});
+
+test("K11: um aditivo que baixa o aluguel abaixo da caução já exigida gera blocos novos com caução 0", () => {
+  // Contrato de 6 meses a R$ 3.000, blocos de 2 meses (caução R$ 3.000 cada). Os dois primeiros já começaram: R$ 6.000
+  // exigidos. O aditivo baixa o aluguel para R$ 1.500: o teto novo é 3 × 1.500 − 6.000 = −1.500.
+  const bloco = (numero_bloco: number, inicio: string, fim: string) => ({ numero_bloco, inicio, fim, meses: 2, valor: 6000, caucao: 3000, status: "ativo" });
+  const contrato = {
+    valorMensal: 3000,
+    ocupantes: 1,
+    capacidade: 2,
+    tamanhoBlocoMeses: 2,
+    blocos: [bloco(1, "2026-01-01", "2026-03-01"), bloco(2, "2026-03-02", "2026-04-30"), bloco(3, "2026-05-01", "2026-06-29")],
+  };
+  const { manter, refazer, novos } = blocosDepoisDoAditivo(contrato, { valorMensal: { antes: 3000, depois: 1500 } }, "2026-04-15");
+  assert.equal(manter.length, 2, "os dois blocos iniciados ficam");
+  assert.equal(refazer.length, 1);
+  assert.ok(novos.length >= 1, "o bloco por iniciar é refeito");
+  for (const b of novos) {
+    assert.equal(b.caucao, 0, `bloco ${b.numero_bloco}: caução ${b.caucao}`);
+    assert.ok(b.caucao >= 0);
+  }
+  assert.equal(novos[0].valor, 3000, "o aluguel novo do bloco (1.500 × 2) fica como está");
 });
 
 test("os valores por bloco continuam ao cêntimo; só a caução arredonda", () => {
