@@ -93,7 +93,9 @@ test("Simulador: o subtítulo do morador diz para quem é a conta; o do dono fic
 });
 
 test("Mensagens sem conversa: o morador busca imóvel; o dono vê os pedidos de moradia e o como funciona do dono", () => {
-  assert.deepEqual(ACOES_MENSAGENS_VAZIO.tenant, { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: "/como-funciona#para-inquilinos" });
+  // Asserção alterada (nota C do §60 no #4895, 19/12): o "Como funciona" do morador leva à âncora nova #para-moradores;
+  // a antiga #para-inquilinos continua a chegar ao mesmo sítio (trava em como-funciona/ancoras.test.ts).
+  assert.deepEqual(ACOES_MENSAGENS_VAZIO.tenant, { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: "/como-funciona#para-moradores" });
   assert.equal(ACOES_MENSAGENS_VAZIO.owner.comoFunciona, "/como-funciona#para-proprietarios");
   assert.notEqual(ACOES_MENSAGENS_VAZIO.owner.botao?.href, "/buscar");
   assert.match(ACOES_MENSAGENS_VAZIO.owner.botao?.rotulo ?? "", /pedidos de moradia/i);

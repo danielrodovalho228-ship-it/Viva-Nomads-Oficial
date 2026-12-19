@@ -1,4 +1,5 @@
 import { VideoInstitucional } from "@/components/institucional/video-institucional";
+import { ANCORA_MORADORES, ANCORA_MORADORES_ANTIGA } from "@/lib/como-funciona/ancoras";
 import { PASSO_CONVERSE_TEXTO } from "@/config/conversa-chat";
 import { PASSOS_MORADOR } from "@/config/caminho-reserva";
 import type { Metadata } from "next";
@@ -65,7 +66,7 @@ export default function HowItWorksPage() {
         subtitulo={
           <p>
             Do anúncio ao contrato, com registro e segurança em cada passo — para{" "}
-            <a href="#para-inquilinos" className="font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
+            <a href={`#${ANCORA_MORADORES}`} className="font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
               morador
             </a>{" "}
             e{" "}
@@ -82,7 +83,8 @@ export default function HowItWorksPage() {
       {/* Vídeo institucional v3 no topo, antes dos passos (só toca no play). */}
       <VideoInstitucional />
 
-      <Steps id="para-inquilinos" title="Para quem busca um imóvel" steps={TENANT_STEPS} eager tone="tenant" badge="Para moradores" />
+      {/* Nota C do §60: a seção é #para-moradores; a âncora antiga (ANCORA_MORADORES_ANTIGA) leva ao mesmo topo (links já enviados). */}
+      <Steps id={ANCORA_MORADORES} idAntigo={ANCORA_MORADORES_ANTIGA} title="Para quem busca um imóvel" steps={TENANT_STEPS} eager tone="tenant" badge="Para moradores" />
 
       {/* Dois caminhos do inquilino: buscar (fluxo acima) ou publicar um pedido. */}
       <DoisCaminhos />
@@ -342,7 +344,7 @@ function ProtegidoPor() {
  */
 function SubNav() {
   const links = [
-    { href: "#para-inquilinos", label: "Para quem busca" },
+    { href: `#${ANCORA_MORADORES}`, label: "Para quem busca" },
     { href: "#garantias", label: "Caução e estadia" },
     { href: "#para-proprietarios", label: "Para proprietários" },
   ];
@@ -370,6 +372,7 @@ function Steps({
   tone = "tenant",
   badge,
   id,
+  idAntigo,
 }: {
   title: string;
   steps: {
@@ -386,11 +389,14 @@ function Steps({
   badge?: string;
   /** Âncora da seção (para a sub-navegação); adiciona scroll-margin. */
   id?: string;
+  /** Âncora antiga que leva ao mesmo topo da seção (links já enviados). */
+  idAntigo?: string;
 }) {
   const badgeClass =
     tone === "owner" ? "bg-blue-50 text-blue-500" : "bg-sage-100 text-forest";
   return (
-    <section id={id} className="container-page section-y scroll-mt-24">
+    <section id={id} className="relative container-page section-y scroll-mt-24">
+      {idAntigo && <span id={idAntigo} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0 scroll-mt-24" />}
       {badge && (
         <span className={`mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${badgeClass}`}>
           <span className="h-1.5 w-1.5 rounded-full bg-current" />
