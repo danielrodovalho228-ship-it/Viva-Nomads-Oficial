@@ -5,7 +5,7 @@ import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImov
   T1732 — E1096 @E1096 (ORDEM-DUET-453): a escolha do avaliador pelo dono conforme o mockup aprovado
   (docs/mockups-avaliadores/dono-escolha-avaliador-*.webp). Só contas de teste; cidade própria do spec (Ituiutaba).
    1. O dono pede a avaliação e vê "Escolher avaliador", com um cartão por avaliador: o novo traz cinco estrelas vazias e
-      "Novo na Viva"; o que já tem nota de conduta publicada traz as estrelas cheias e "nota (N avaliações)". O preço do
+      "Novo na Viva"; o que já tem 5 ou mais notas de conduta publicadas traz as estrelas cheias e "nota (N notas de proprietários)" (§83). O preço do
       cartão é o da tabela da cidade; o botão diz "Escolher". A frase do valor fica SOB os cartões e diz que a tabela é
       referência e que o valor de cada avaliador aparece depois de ele aceitar o pedido. Print a 390 e a 1280 px.
    2. "Escolher" funciona: o pedido fica com o avaliador escolhido.
@@ -156,15 +156,19 @@ test.describe("T1732 — E1096: a escolha do avaliador pelo dono conforme o mock
       await expect(cNovo.getByRole("button", { name: "Escolher Nina Nova" })).toHaveText("Escolher");
       await expect(cNovo.getByTestId("avaliacao-sugerido-identidade"), "sem a identidade confirmada, a frase não aparece").toHaveCount(0);
 
-      // O avaliador com nota de conduta publicada (5, 4 e 5 → 4,7): cinco estrelas cheias e a nota com a contagem.
+      // O avaliador com 1 nota de conduta publicada (5, 4 e 5 → 4,7).
+      // ASSERÇÃO ALTERADA (DA-2 e §83): a média só com 5 ou mais NOTAS; com 1, as estrelas vazias, sem a média, e os
+      // laudos com o rótulo deles, «1 imóvel avaliado» (o «4,7 (1 avaliação)» misturava laudos com notas).
       const cNota = escolha.getByTestId("avaliacao-sugerido").filter({ hasText: `nº ${numeros.comNota}` });
-      await expect(cNota.getByTestId("avaliacao-sugerido-estrelas")).toHaveAttribute("data-cheias", "5");
-      await expect(cNota.getByTestId("avaliacao-sugerido-reputacao")).toHaveText("4,7 (1 avaliação)");
+      await expect(cNota.getByTestId("avaliacao-sugerido-estrelas")).toHaveAttribute("data-cheias", "0");
+      await expect(cNota.getByTestId("avaliacao-sugerido-reputacao")).toHaveText("1 imóvel avaliado");
+      await expect(cNota.getByTestId("avaliacao-sugerido-estrelas")).toHaveAttribute("aria-label", "1 nota de proprietário");
       await expect(cNota.getByTestId("avaliacao-sugerido-reputacao")).not.toContainText("Novo na Viva");
       // E1096 (lacuna A): avaliações feitas, sem nota publicada → estrelas vazias e só a contagem; não é "Novo na Viva".
       const cSemNota = escolha.getByTestId("avaliacao-sugerido").filter({ hasText: `nº ${numeros.semNota}` });
       await expect(cSemNota.getByTestId("avaliacao-sugerido-estrelas"), "sem nota: estrelas vazias").toHaveAttribute("data-cheias", "0");
-      await expect(cSemNota.getByTestId("avaliacao-sugerido-reputacao"), "sem nota: só a contagem").toHaveText("1 avaliação");
+      // ASSERÇÃO ALTERADA (§83): os laudos com o rótulo deles.
+      await expect(cSemNota.getByTestId("avaliacao-sugerido-reputacao"), "sem nota: só a contagem").toHaveText("1 imóvel avaliado");
       await expect(cNota.getByRole("button", { name: "Escolher Caio Conduta" })).toHaveText("Escolher");
       await expect(cNota.getByTestId("avaliacao-sugerido-identidade")).toHaveText("Identidade verificada pela Viva");
 

@@ -82,5 +82,6 @@ test("a tela mostra o prazo do dono para aceitar e o prazo declarado do avaliado
   assert.match(bloco, /textoDoPrazoDeAceiteParaODono\(relogioDoAceite\)/);
   assert.match(ler("src/lib/vistoria/relogio-do-pedido.ts"), /export function textoDoPrazoDeAceiteParaODono\([^)]*\): string \{[\s\S]*?\$\{PRAZO_DONO_ACEITAR_HORAS\} horas depois da proposta/);
   assert.match(bloco, /prazo_resposta_horas/);
-  assert.match(ler("src/lib/vistoria/escolha.ts"), /avaliações feitas/);
+  // ASSERÇÃO ALTERADA (§83): a linha conta as notas dos proprietários (não «avaliações feitas», que eram os laudos).
+  assert.match(ler("src/lib/vistoria/escolha.ts"), /notas de proprietários/);
 });

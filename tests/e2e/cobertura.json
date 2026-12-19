@@ -839,7 +839,8 @@
         "t1409-varredura-bloco487",
         "t1435-varredura-bloco504",
         "t1458-varredura-bloco521",
-        "t1485-e717-avaliador-de-teste"
+        "t1485-e717-avaliador-de-teste",
+        "t2532-notas-do-avaliador-publico"
       ]
     },
     "/avisos/desligar": {
@@ -1380,7 +1381,8 @@
         "t2506-e1498-e1499-numeros-e-selos",
         "t2507-e1499-selos-explicados-e-espelho",
         "t2508-e1498-dias-morados-e-singular",
-        "t2531-numeros-do-avaliador"
+        "t2531-numeros-do-avaliador",
+        "t2532-notas-do-avaliador-publico"
       ]
     },
     "/dashboard/conta/avaliacoes": {

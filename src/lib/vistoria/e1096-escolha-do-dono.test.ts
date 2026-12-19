@@ -17,23 +17,25 @@ import { fonteSemComentarios as semComentarios } from "../fonte-sem-comentarios.
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 
 test("E1096 (1): sem avaliação nem nota → cinco estrelas vazias e 'Novo na Viva'", () => {
-  assert.deepEqual(reputacaoNoCartao(0, null), { novo: true, cheias: 0, texto: TITULO_NOVO_NA_VIVA });
+  assert.deepEqual(reputacaoNoCartao(0, 0, null), { novo: true, cheias: 0, texto: TITULO_NOVO_NA_VIVA });
   assert.equal(TITULO_NOVO_NA_VIVA, "Novo na Viva");
 });
 
-test("E1096 (1): com nota de conduta publicada → estrelas cheias pela nota e 'nota (N avaliações)'", () => {
-  assert.deepEqual(reputacaoNoCartao(12, 4.9), { novo: false, cheias: 5, texto: "4,9 (12 avaliações)" });
-  assert.deepEqual(reputacaoNoCartao(5, 4), { novo: false, cheias: 4, texto: "4,0 (5 avaliações)" });
-  assert.deepEqual(reputacaoNoCartao(7, 3.4), { novo: false, cheias: 3, texto: "3,4 (7 avaliações)" });
-  // DA-2: abaixo de MINIMO_AVALIACOES_PARA_MEDIA (5), a nota não se mostra; fica só a contagem, com as estrelas vazias.
-  assert.deepEqual(reputacaoNoCartao(1, 4), { novo: false, cheias: 0, texto: "1 avaliação" });
-  assert.deepEqual(reputacaoNoCartao(3, 3.4), { novo: false, cheias: 0, texto: "3 avaliações" });
-  // Nota publicada sem contagem lida: conta pelo menos a avaliação que deu a nota (a mesma regra da linha de termos).
-  assert.deepEqual(reputacaoNoCartao(0, 5), { novo: false, cheias: 0, texto: "1 avaliação" });
+// ASSERÇÃO ALTERADA (§83): o cartão recebe os laudos e as NOTAS. A média conta as notas e leva o rótulo delas,
+// «4,9 (12 notas de proprietários)»; abaixo de 5 notas, as estrelas vazias e «{n} imóveis avaliados» (os laudos).
+test("E1096 (1): com 5 ou mais notas de conduta publicadas → estrelas cheias pela nota e 'nota (N notas de proprietários)'", () => {
+  assert.deepEqual(reputacaoNoCartao(12, 12, 4.9), { novo: false, cheias: 5, texto: "4,9 (12 notas de proprietários)" });
+  assert.deepEqual(reputacaoNoCartao(5, 5, 4), { novo: false, cheias: 4, texto: "4,0 (5 notas de proprietários)" });
+  assert.deepEqual(reputacaoNoCartao(7, 7, 3.4), { novo: false, cheias: 3, texto: "3,4 (7 notas de proprietários)" });
+  // DA-2 e §83: abaixo de MINIMO_AVALIACOES_PARA_MEDIA (5) NOTAS, a nota não se mostra; ficam os laudos, estrelas vazias.
+  assert.deepEqual(reputacaoNoCartao(1, 1, 4), { novo: false, cheias: 0, texto: "1 imóvel avaliado" });
+  assert.deepEqual(reputacaoNoCartao(3, 3, 3.4), { novo: false, cheias: 0, texto: "3 imóveis avaliados" });
+  // Nota publicada sem laudo contado: conta pelo menos a nota que a deu, sem a média.
+  assert.deepEqual(reputacaoNoCartao(0, 0, 5), { novo: false, cheias: 0, texto: "1 nota de proprietário" });
 });
 
-test("E1096 (1): avaliações feitas, ainda sem nota de conduta → estrelas vazias e só a contagem (não é 'Novo na Viva')", () => {
-  assert.deepEqual(reputacaoNoCartao(2, null), { novo: false, cheias: 0, texto: "2 avaliações" });
+test("E1096 (1): laudos feitos, ainda sem nota de conduta → estrelas vazias e só os laudos (não é 'Novo na Viva')", () => {
+  assert.deepEqual(reputacaoNoCartao(2, 0, null), { novo: false, cheias: 0, texto: "2 imóveis avaliados" });
 });
 
 test("E1096 (3): a frase do valor — a tabela é referência; o valor de cada avaliador vem depois de ele aceitar", () => {

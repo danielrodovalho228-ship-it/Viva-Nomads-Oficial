@@ -44,7 +44,8 @@ function bancoFalso(isTeste: boolean, pedido: Linhas = {}, contaDoAvaliador: str
     },
     async rpc(nome: string) {
       lidas.push("rpc:" + nome);
-      return { data: [{ numero_credenciado: SEGREDO.numero, nota_conduta: 4.5, avaliacoes_feitas: 7 }], error: null };
+      // ASSERÇÃO ALTERADA (§83): a função pública expõe também as notas da média (notas_conduta, 0424).
+      return { data: [{ numero_credenciado: SEGREDO.numero, nota_conduta: 4.5, avaliacoes_feitas: 7, notas_conduta: 7 }], error: null };
     },
   };
 }
@@ -84,7 +85,8 @@ test("controle (chave ligada): a lista aparece com conduta e 'avaliações feita
   const r = await renderizar({ chave: true, isTeste: false });
   assert.equal(r.sugeridosChamado, true);
   assert.ok(r.html.includes(SEGREDO.nome));
-  assert.match(r.html, /conduta 4,5 · 7 avaliações feitas/);
+  // ASSERÇÃO ALTERADA (§83): a linha conta as notas dos proprietários, não os laudos.
+  assert.match(r.html, /conduta 4,5 · 7 notas de proprietários/);
   // E1096 (asserção alterada, pelo mesmo motivo): o controle exige o BOTÃO, não a palavra solta (que o título já traz).
   assert.match(r.html, /<button[^>]*>Escolher/);
 });
@@ -96,7 +98,8 @@ test("E1096: o cartão traz o título e o botão do mockup, as estrelas com a no
   assert.match(r.html, /<button>Escolher<\/button>/);
   assert.doesNotMatch(r.html, /Escolher este avaliador|Escolha o avaliador/);
   assert.match(r.html, /data-testid="avaliacao-sugerido-estrelas"[^>]*data-cheias="5"|data-cheias="5"[^>]*data-testid="avaliacao-sugerido-estrelas"/);
-  assert.match(r.html, /data-testid="avaliacao-sugerido-reputacao"[^>]*>4,5 \(7 avaliações\)</);
+  // ASSERÇÃO ALTERADA (§83): a média leva o rótulo das notas.
+  assert.match(r.html, /data-testid="avaliacao-sugerido-reputacao"[^>]*>4,5 \(7 notas de proprietários\)</);
   assert.doesNotMatch(r.html, /Novo na Viva/);
 });
 

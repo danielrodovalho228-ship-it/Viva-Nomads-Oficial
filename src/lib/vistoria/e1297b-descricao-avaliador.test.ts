@@ -15,41 +15,43 @@ import { descricaoDoAvaliador } from "./descricao-avaliador.ts";
 
 const pagina = readFileSync(new URL("../../app/(public)/avaliadores/[numero]/page.tsx", import.meta.url), "utf8");
 const base = { numero: "UDI-003", cidade: "Uberlandia", credenciado: true };
+// ASSERÇÃO ALTERADA (§83): a descrição recebe também as notas (notasConduta); a nota só entra com 5 ou mais notas.
 
 test("texto do coordenador, com avaliações e nota na página", () => {
   assert.equal(
-    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 5, notaConduta: 4.8 }),
+    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 5, notasConduta: 5, notaConduta: 4.8 }),
     "Avaliador credenciado nº UDI-003 da Viva Nomads em Uberlândia. Avalia imóveis mobiliados pelo checklist da Viva; o perfil mostra as avaliações feitas e a nota de conduta.",
   );
 });
 
 test("sem nota de conduta (a página não mostra nota): a nota sai da frase", () => {
   assert.equal(
-    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 4, notaConduta: null }),
+    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 4, notasConduta: 0, notaConduta: null }),
     "Avaliador credenciado nº UDI-003 da Viva Nomads em Uberlândia. Avalia imóveis mobiliados pelo checklist da Viva; o perfil mostra as avaliações feitas.",
   );
 });
 
 test("'Novo na Viva' (a página não mostra avaliações nem nota): fica o checklist, sai só 'o perfil mostra…'", () => {
   assert.equal(
-    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 0, notaConduta: null }),
+    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 0, notasConduta: 0, notaConduta: null }),
     "Avaliador credenciado nº UDI-003 da Viva Nomads em Uberlândia. Avalia imóveis mobiliados pelo checklist da Viva.",
   );
 });
 
 test("perfil do piloto: 'Avaliador nº', nunca 'credenciado'", () => {
-  const d = descricaoDoAvaliador({ ...base, credenciado: false, avaliacoesFeitas: 2, notaConduta: 5 });
+  const d = descricaoDoAvaliador({ ...base, credenciado: false, avaliacoesFeitas: 2, notasConduta: 1, notaConduta: 5 });
   assert.match(d, /^Avaliador nº UDI-003 da Viva Nomads em Uberlândia\. Avalia/);
   assert.doesNotMatch(d, /credenciado/);
 });
 
 test("sem cidade: a frase não deixa 'em' solto", () => {
-  assert.equal(descricaoDoAvaliador({ ...base, cidade: "", avaliacoesFeitas: 0, notaConduta: null }), "Avaliador credenciado nº UDI-003 da Viva Nomads. Avalia imóveis mobiliados pelo checklist da Viva.");
+  assert.equal(descricaoDoAvaliador({ ...base, cidade: "", avaliacoesFeitas: 0, notasConduta: 0, notaConduta: null }), "Avaliador credenciado nº UDI-003 da Viva Nomads. Avalia imóveis mobiliados pelo checklist da Viva.");
 });
 
 test("a página passa os números que ela própria mostra, e o nome não entra na prévia", () => {
   const meta = pagina.slice(pagina.indexOf("export async function generateMetadata"), pagina.indexOf("export default async function"));
-  assert.match(meta, /descricaoDoAvaliador\(\{ numero: n, cidade: quem\.cidade, credenciado: !!credenciado, avaliacoesFeitas: quem\.avaliacoes_feitas, notaConduta: quem\.nota_conduta == null \? null : Number\(quem\.nota_conduta\) \}\)/);
+  // ASSERÇÃO ALTERADA (§83): a página passa também as notas que ela conta (notas_conduta).
+  assert.match(meta, /descricaoDoAvaliador\(\{ numero: n, cidade: quem\.cidade, credenciado: !!credenciado, avaliacoesFeitas: quem\.avaliacoes_feitas, notasConduta: Number\(quem\.notas_conduta\) \|\| 0, notaConduta: quem\.nota_conduta == null \? null : Number\(quem\.nota_conduta\) \}\)/);
   assert.doesNotMatch(meta, /nome_curto|nome_publico/);
   assert.match(meta, /return \{ title: titulo, description,/);
   const desc = readFileSync(new URL("./descricao-avaliador.ts", import.meta.url), "utf8");

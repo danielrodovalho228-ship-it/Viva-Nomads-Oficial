@@ -25,7 +25,9 @@ test("termos inválidos são recusados com a causa", () => {
 
 test("a linha da lista mostra só a conduta publicada: nem preço nem prazo (E682)", () => {
   const com = linhaDeTermos({ notaConduta: 4.5, avaliacoesConduta: 7 });
-  assert.equal(com, "conduta 4,5 · 7 avaliações feitas");
+  // ASSERÇÃO ALTERADA (§83): a contagem são as notas dos proprietários; a média só com 5 ou mais.
+  assert.equal(com, "conduta 4,5 · 7 notas de proprietários");
+  assert.equal(linhaDeTermos({ notaConduta: 4.5, avaliacoesConduta: 4 }), "4 notas de proprietários");
   assert.doesNotMatch(com, /R\$|entrega|dias|\bh\b/);
   const sem = linhaDeTermos({ notaConduta: null, avaliacoesConduta: 0 });
   assert.equal(sem, "sem avaliações de conduta ainda");
