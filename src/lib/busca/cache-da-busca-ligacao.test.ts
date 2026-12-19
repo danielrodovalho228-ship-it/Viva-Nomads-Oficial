@@ -109,6 +109,7 @@ test("o updateTag só corre como Server Action: as funções que lá chegam só 
     "conforto-actions": ["confirmarConforto"],
     "estrutura-actions": ["salvarChecklistEstrutura"],
     "nivel-actions": ["salvarItemNivel", "salvarRuido", "salvarExtras", "analisarFotoNivel"],
+    "avaliacoes-resposta-actions": ["decidirRevisaoAvaliacao"],
   };
   const ficheiros = execFileSync("git", ["ls-files", "src/*.ts", "src/*.tsx"], { encoding: "utf8" })
     .split("\n")
@@ -125,5 +126,24 @@ test("o updateTag só corre como Server Action: as funções que lá chegam só 
       }
     }
   }
-  assert.ok(vistos >= 6, `esperava os chamadores de cliente conhecidos, vi ${vistos}`);
+  assert.ok(vistos >= 7, `esperava os chamadores de cliente conhecidos, vi ${vistos}`);
+});
+
+test("decisão do coordenador (19/12): a avaliação que a equipe tira do ar sai na hora, sem esperar os 60 s", () => {
+  // «Um texto escondido ou removido pela equipe sai na hora, pela invalidação da tag no momento da decisão, e nunca
+  // espera os 60 s.» O texto vive na página do anúncio (ISR de 60 s); a nota e a contagem, na cache da /buscar.
+  const a = ler("src/lib/data/avaliacoes-resposta-actions.ts");
+  assert.match(a, /^"use server";/);
+  assert.match(a, /import \{[^}]*\bupdateTag\b[^}]*\} from "next\/cache";/);
+  assert.match(a, /import \{ ETIQUETA_BUSCA_PUBLICA \} from "@\/lib\/busca\/cache-da-busca";/);
+  const inicio = a.indexOf("export async function decidirRevisaoAvaliacao(");
+  assert.ok(inicio > 0);
+  const corpo = a.slice(inicio, a.indexOf("\n}\n", inicio));
+  const removida = corpo.slice(corpo.indexOf('if (decisao === "removida")'));
+  const saiuDoAr = removida.indexOf("if (e2)");
+  assert.ok(saiuDoAr > 0, "o ramo «removida» confere o erro da gravação");
+  const depois = removida.slice(saiuDoAr);
+  assert.match(depois, /revalidatePath\(`\/imoveis\/\$\{\w+\}`\);/, "a página do anúncio é refeita já");
+  assert.match(depois, /updateTag\(ETIQUETA_BUSCA_PUBLICA\);/, "a nota e a contagem da /buscar saem já");
+  assert.match(depois, /\.from\("avaliacoes"\)\s*\.select\("imovel_id"\)/, "o anúncio vem da própria avaliação");
 });
