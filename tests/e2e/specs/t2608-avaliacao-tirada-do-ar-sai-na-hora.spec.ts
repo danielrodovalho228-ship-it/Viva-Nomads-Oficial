@@ -1,7 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { criteriosDaAvaliacao } from "../fixtures/avaliacao-criterios";
-import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarAdmin, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarAdmin, criarConta, criarImovelPronto, liberarLimiteLogin, liberarLimiteLoginIp, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { gerarCodigoTotp } from "../fixtures/totp";
 
 /**
  * T2608 — decisão do coordenador (19/12, Dúvida 1 do #4902): «Um texto escondido ou removido pela equipe sai na hora,
@@ -27,6 +28,30 @@ async function sessao(email: string): Promise<SupabaseClient> {
   return sb;
 }
 
+// A equipe entra com as duas etapas (o admin exige): o mesmo caminho do T2117.
+let segredoTotp = "";
+async function entrarEquipe(page: Page) {
+  const email = contas.equipe.email;
+  await liberarLimiteLogin(email);
+  await liberarLimiteLoginIp();
+  await page.goto("/auth?senha=1", { waitUntil: "domcontentloaded" });
+  const campoEmail = page.locator('input[name="email"], input[type="email"]').first();
+  const campoSenha = page.locator('input[name="password"], input[type="password"]').first();
+  await expect(async () => {
+    if (/verificar-codigo|\/dashboard|\/admin/.test(page.url())) return;
+    if ((await campoEmail.inputValue({ timeout: 5_000 })) !== email) await campoEmail.fill(email, { timeout: 5_000 });
+    if ((await campoSenha.inputValue({ timeout: 5_000 })) !== senha) await campoSenha.fill(senha, { timeout: 5_000 });
+    await page.locator("form").getByRole("button", { name: /^entrar$/i }).click({ timeout: 5_000 });
+    await page.waitForURL(/verificar-codigo|\/dashboard|\/admin/, { timeout: 15_000 });
+  }).toPass({ timeout: 50_000 });
+  await page.goto("/admin", { waitUntil: "domcontentloaded" });
+  if (/verificar-codigo/.test(page.url())) {
+    await page.locator("#codigo-2fa").fill(gerarCodigoTotp(segredoTotp));
+    await page.getByRole("button", { name: /confirmar e entrar/i }).click();
+    await page.waitForURL(/\/admin(?!.*verificar)/, { timeout: 30_000 });
+  }
+}
+
 test.describe("T2608 — a avaliação que a equipe tira do ar sai na hora da página pública", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (cria e apaga contas, anúncio, contrato e avaliações).");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
@@ -35,6 +60,15 @@ test.describe("T2608 — a avaliação que a equipe tira do ar sai na hora da p�
     ids.dono = await criarConta({ ...contas.dono, role: "owner" }, senha);
     ids.morador = await criarConta({ ...contas.morador, role: "tenant" }, senha);
     ids.equipe = await criarAdmin(contas.equipe.email, contas.equipe.nome, senha);
+    {
+      const c = await sessao(contas.equipe.email);
+      const { data: fator, error: eEnroll } = await c.auth.mfa.enroll({ factorType: "totp", friendlyName: "t2608" });
+      if (eEnroll) throw eEnroll;
+      segredoTotp = fator!.totp.secret;
+      const { data: desafio } = await c.auth.mfa.challenge({ factorId: fator!.id });
+      const { error: eVer } = await c.auth.mfa.verify({ factorId: fator!.id, challengeId: desafio!.id, code: gerarCodigoTotp(segredoTotp) });
+      if (eVer) throw eVer;
+    }
     ids.imovel = await criarImovelPronto(ids.dono, `Revisão de avaliação ${sufixo} — laboratório`, { ativo: true });
     const { data: ct, error: eCt } = await adm()
       .from("contratos")
@@ -77,8 +111,9 @@ test.describe("T2608 — a avaliação que a equipe tira do ar sai na hora da p�
     await page.goto(anuncio, { waitUntil: "domcontentloaded" });
     await expect(texto()).toBeVisible();
 
-    const equipe = await entrar(browser, contas.equipe.email, senha);
+    const equipe = await (await browser.newContext()).newPage();
     try {
+      await entrarEquipe(equipe);
       await equipe.goto("/admin/pendencias?filtro=avaliacoes_contestadas", { waitUntil: "domcontentloaded" });
       const just = equipe.locator(`#just-${ids.revisao}`);
       await expect(just).toBeVisible({ timeout: 20_000 });
