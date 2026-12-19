@@ -1,3 +1,5 @@
+import { juliaLigadaNoAmbiente } from "./julia/chave.ts";
+
 /**
  * Feature flags de UI.
  * Todas OFF por padrão — ligam com NEXT_PUBLIC_<FLAG>="on" na Vercel.
@@ -264,3 +266,10 @@ export function pixMoradorAtivo(valor: string | undefined = process.env.PIX_MORA
  * Daniel a ver na prévia; liga com NEXT_PUBLIC_PEDIDOS_LISTA_NOVA="on". Desligada, fica a lista de antes.
  */
 export const PEDIDOS_LISTA_NOVA = process.env.NEXT_PUBLIC_PEDIDOS_LISTA_NOVA === "on";
+
+/**
+ * §77 — a Júlia (assistente virtual por voz) na seção «Fale com a Viva» da /para-proprietarios. Desligada em produção,
+ * ligada na prévia da Vercel; NEXT_PUBLIC_JULIA_ATIVA "on"/"off" vence o ambiente. As contas de teste veem-na sempre
+ * (src/components/julia/julia-secao.tsx). O agente é o NEXT_PUBLIC_JULIA_AGENTE_ID.
+ */
+export const JULIA_ATIVA = juliaLigadaNoAmbiente({ NEXT_PUBLIC_JULIA_ATIVA: process.env.NEXT_PUBLIC_JULIA_ATIVA, VERCEL_ENV: process.env.VERCEL_ENV });

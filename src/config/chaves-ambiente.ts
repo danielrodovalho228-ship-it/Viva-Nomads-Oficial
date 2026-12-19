@@ -37,6 +37,7 @@ export const CHAVES_AMBIENTE: readonly ChaveAmbiente[] = [
   { nome: "VISTORIA_PARECER_14", rotulo: "Parecer jurídico do item 14 (avaliação do imóvel)", variavel: "NEXT_PUBLIC_VISTORIA_PARECER_14" },
   { nome: "LINKEDIN_CONECTAR_ATIVO", rotulo: "Conectar LinkedIn (selo de confiança)", variavel: "NEXT_PUBLIC_LINKEDIN_CONECTAR_ATIVO" },
   { nome: "REDES_USUARIO_ATIVO", rotulo: "Redes sociais da própria pessoa", variavel: "NEXT_PUBLIC_REDES_USUARIO_ATIVO" },
+  { nome: "JULIA_ATIVA", rotulo: "Júlia, assistente virtual por voz, em /para-proprietarios (ligada na prévia)", variavel: "NEXT_PUBLIC_JULIA_ATIVA" },
   { nome: "TRIAGEM_VINCULO_ATIVA", rotulo: "Triagem do morador (comprovante de vínculo)", variavel: "NEXT_PUBLIC_TRIAGEM_VINCULO_ATIVA" },
   { nome: "DETECCAO_FOTOS_ATIVO", rotulo: "Sugestões a partir das fotos do anúncio", variavel: "DETECCAO_FOTOS_ATIVO" },
   { nome: "ENQUADRAMENTO_REFORMA", rotulo: "Reforma tributária: \"Você entra na regra nova?\" (Ganhos do dono)", variavel: "NEXT_PUBLIC_ENQUADRAMENTO_REFORMA" },
