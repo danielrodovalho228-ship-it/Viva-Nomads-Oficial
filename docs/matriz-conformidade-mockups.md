@@ -2929,3 +2929,22 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - N7: a cor sem trava.
   - O `vn-mark` segue nas imagens OG e nos cartões (LG-3, fora do PR).
 - NÃO PROVADO: a faixa com sessão real; a versão `light`; `/auth` ao vivo.
+
+## #4897 — mordida na cabeça ef464eca5 (item 54: o espelho concorda consigo e com o público; ligações; `#celular`): DEFEITO VO-1
+
+- Cabeça `ef464eca527d368fd577ebf86260acddc9b8f115`, conferida na fonte. O PR está em rascunho.
+- CI:
+  - verify: 14587/14585/0.
+  - lab-crítico: 159 passed; o t2564 corre as 4 provas e a concordância público = topo = inferior aparece no log.
+  - E2E da prévia: 39 passed.
+- Testes escopados: 45/45.
+- Mutantes:
+  - I1, I2, I3, I5, I7, I8, I9 e I10 morrem.
+  - I4 (o cartão inferior sem imóveis) e I6 (o `#celular` com `return null` na falha) vivem na unidade; o t2564 apanha os dois.
+- VO-1: «A ler o estado do celular…» é a construção de Portugal. O site tem 339 gerúndios e nenhum «A ler». Cura: «Lendo o estado do celular…».
+- Dúvidas:
+  - D1: a prova em produção fica para depois do deploy.
+  - D2: o conflito com a DP-1 é do coordenador; o t2507 é invertido com nota.
+  - D3: a trava que une a chave e o selo fica para quando a chave ligar.
+- NÃO PROVADO: o espelho ao vivo; a prova em produção.
+- Comentário 7857881224, chamando a Code 7.
