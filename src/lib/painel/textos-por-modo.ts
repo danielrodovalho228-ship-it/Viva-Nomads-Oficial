@@ -93,3 +93,18 @@ export const ACOES_MENSAGENS_VAZIO: Readonly<Record<ModoDoTexto, AcoesDoVazio>> 
   owner: { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Ver pedidos de moradia", href: DESTINOS_DO_MAPA.pedidosMoradia }, comoFunciona: "/como-funciona#para-proprietarios" },
   avaliador: { corpo: TEXTO_MENSAGENS_VAZIO_AVALIADOR, botao: null, comoFunciona: null },
 };
+
+/**
+ * §79 (coordenador, 19/12): o cartão da estadia a chegar no Início fala com quem o lê. O modo é o papel da conta NESTE
+ * contrato (o servidor passa-o; a conta de dois papéis é dona num contrato e moradora noutro), e a inicial de cada
+ * modo só mostra os contratos desse papel (estadiasDoModo). Só os dois modos de quem tem estadia: o Avaliador não tem.
+ * A contagem fica como estava ("A próxima estadia começa em {n} dias" para o dono).
+ */
+export const TEXTOS_ESTADIA_A_CHEGAR = {
+  /** O começo da contagem: "{este} começa em {n} dias". */
+  inicioDaContagem: { owner: "A próxima estadia", tenant: "A sua estadia" },
+  /** A linha do 1º pagamento já confirmado: o dono recebe, o morador paga. */
+  entradaFeita: { owner: "Entrada recebida", tenant: "Entrada paga" },
+  /** Depois do número do contrato. */
+  assinadoPelasDuas: { owner: "assinado pelas duas partes", tenant: "assinado pelas duas partes" },
+} as const satisfies Record<string, Readonly<Record<"owner" | "tenant", string>>>;
