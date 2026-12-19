@@ -102,14 +102,14 @@ export function JuliaSecao({ ligadaNoAmbiente, agenteId }: { ligadaNoAmbiente: b
         <button
           type="button"
           onClick={() => iniciar({ tipo: "tocar" })}
-          className={buttonClasses({ variant: "primary", className: "mt-4 h-auto w-full justify-start gap-3 py-4 text-left lg:h-auto" })}
+          className={buttonClasses({ variant: "primary", className: "mt-4 h-auto w-full justify-start gap-3 whitespace-normal py-4 text-left lg:h-auto" })}
           data-testid="julia-botao"
           data-cta="primary"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
             <Mic className="h-4 w-4" />
           </span>
-          <span>
+          <span className="min-w-0">
             {TEXTOS_JULIA.botao}
             <small className="mt-1 block text-sm font-normal text-white/85">{TEXTOS_JULIA.botaoDetalhe}</small>
           </span>
