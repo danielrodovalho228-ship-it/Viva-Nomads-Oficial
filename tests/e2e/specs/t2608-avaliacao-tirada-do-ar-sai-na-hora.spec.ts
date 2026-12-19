@@ -7,8 +7,10 @@ import { gerarCodigoTotp } from "../fixtures/totp";
 /**
  * T2608 — decisão do coordenador (19/12, Dúvida 1 do #4902): «Um texto escondido ou removido pela equipe sai na hora,
  * pela invalidação da tag no momento da decisão, e nunca espera os 60 s.» A prova pedida: a equipe tira a avaliação do
- * ar e, logo a seguir, a página pública do anúncio (ISR de 60 s) já não mostra o texto — sem esperar nem recarregar
- * em ciclo. Só no laboratório: as contas, o anúncio, o contrato, as avaliações e o pedido de revisão nascem aqui e
+ * ar e, logo a seguir, a página pública do anúncio já não mostra o texto e a /buscar já não conta a avaliação na nota
+ * do anúncio — sem esperar nem recarregar em ciclo. A página do anúncio é desenhada a cada pedido (lê a sessão); o que
+ * fica guardado 60 s é a nota e a contagem na cache da /buscar (§28): é aí que a invalidação na decisão se prova
+ * (sem o updateTag, a contagem antiga volta da cache). Só no laboratório: as contas, o anúncio, o contrato, as avaliações e o pedido de revisão nascem aqui e
  * saem no fim.
  */
 const sufixo = novoSufixo();
@@ -100,7 +102,15 @@ test.describe("T2608 — a avaliação que a equipe tira do ar sai na hora da p�
     await apagarContas([ids.equipe, ids.morador, ids.dono]);
   });
 
-  test("a equipe tira do ar → logo a seguir, a página do anúncio já não mostra o texto", async ({ browser, page }) => {
+  test("a equipe tira do ar → logo a seguir, a página do anúncio já não mostra o texto e a /buscar já não a conta", async ({ browser, page, request }) => {
+    // O cartão da busca não desenha a nota: lê-se o dado que o servidor manda à página (como o T2604 b).
+    const contadasUma = async () => ((await (await request.get("/buscar")).text()).match(/reviewCount\\":1[,}]/g) ?? []).length;
+    await page.goto("/buscar");
+    await expect(page.locator(`[data-testid="card-resultado"][data-id="${ids.imovel}"]`)).toBeVisible({ timeout: 15_000 });
+    await contadasUma();
+    const base = await contadasUma(); // quente, com a avaliação a contar na nota do anúncio
+    expect(base, "o anúncio do laboratório entra com uma avaliação").toBeGreaterThan(0);
+
     const anuncio = `/imoveis/${ids.imovel}`;
     const texto = () => page.getByTestId("avaliacao-real").filter({ hasText: marca });
     // A página guardada (ISR de 60 s) com o texto: duas visitas, a segunda já da versão guardada.
@@ -125,7 +135,9 @@ test.describe("T2608 — a avaliação que a equipe tira do ar sai na hora da p�
       await equipe.context().close();
     }
 
-    // Logo a seguir, uma só visita: o texto já não está (nunca espera os 60 s).
+    // Logo a seguir, uma só visita a cada página (nunca espera os 60 s): a /buscar já não conta a avaliação…
+    expect(await contadasUma(), "a cache da /buscar foi invalidada na decisão").toBe(base - 1);
+    // …e a página do anúncio já não mostra o texto.
     await page.goto(anuncio, { waitUntil: "domcontentloaded" });
     await expect(page.locator("main")).toBeVisible();
     await expect(texto()).toHaveCount(0);
