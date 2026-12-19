@@ -37,4 +37,8 @@ jobs:
 
       # Build de produção.
       - name: Build
+        # §87 (19/12): o mesmo limite do Lab crítico — o type-check completo do `next build` passa do heap por omissão
+        # (~4 GB) e o Node cai sem memória. 8 GB; o type-check é o mesmo.
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: npm run build
