@@ -165,8 +165,10 @@ test("a ElevenLabs nunca entra por import estático: só o import() do component
 
 test("o pedido do microfone só acontece na fase «ligando» (depois do consentimento)", () => {
   const c = ler(COMPONENTE);
+  // Asserção alterada (cura da mordida da Pista 3 no #4909, 19/12): o getUserMedia mora na dependência injetada da
+  // SessaoJulia (src/lib/julia/sessao.ts), e a sessão só liga depois da guarda do consentimento.
   assert.equal((c.match(/getUserMedia\(/g) ?? []).length, 1);
-  assert.match(c, /if \(!pedeMicrofone\(estado\)\) return;[\s\S]*getUserMedia\(/);
+  assert.match(c, /if \(!pedeMicrofone\(estado\)\) return;\s*void sessao\.ligar\(\);/);
 });
 
 test("o componente escreve com as constantes, nunca com os textos à mão", () => {

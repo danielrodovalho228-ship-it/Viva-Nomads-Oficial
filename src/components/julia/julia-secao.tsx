@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { Mic } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -8,86 +8,45 @@ import { useAuthStore } from "@/lib/store";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { TEXTOS_JULIA, JULIA_FOLHA_TEXTO } from "@/lib/julia/textos";
 import { juliaVisivel } from "@/lib/julia/chave";
-import { ESTADO_INICIAL_JULIA, proximoEstadoJulia, pedeMicrofone, desfechoDoMicrofone } from "@/lib/julia/estado";
-
-/** O que o componente usa da conversa da ElevenLabs (o tipo vem só no import() ao tocar). */
-type ConversaDeVoz = { endSession(): Promise<void>; setMicMuted(m: boolean): void };
+import { ESTADO_INICIAL_JULIA, proximoEstadoJulia, pedeMicrofone } from "@/lib/julia/estado";
+import { SessaoJulia, VISTA_INICIAL, anelAtivo, rotuloDoAnel, type ClienteDeVoz } from "@/lib/julia/sessao";
 
 /**
  * §77 — a Júlia na seção de contato da /para-proprietarios (mockup docs/mockups/julia-para-proprietarios.html).
  * Atrás da JULIA_ATIVA (lida pela página no build) ou da conta de teste. O cliente da ElevenLabs só é carregado depois
  * do botão de começar da folha, nunca com a página; o microfone é pedido só aí, depois da folha de consentimento.
+ * A vida da conversa (microfone, sessão, mudo, fala) mora em src/lib/julia/sessao.ts, provada com falsos.
  */
 export function JuliaSecao({ ligadaNoAmbiente, agenteId }: { ligadaNoAmbiente: boolean; agenteId: string | null }) {
   const user = useAuthStore((s) => s.user);
   const visivel = juliaVisivel(ligadaNoAmbiente, user?.isTeste);
   const [estado, despachar] = useReducer(proximoEstadoJulia, ESTADO_INICIAL_JULIA);
-  const [fala, setFala] = useState<string | null>(null);
-  const [mudo, setMudo] = useState(false);
-  const conversa = useRef<ConversaDeVoz | null>(null);
+  const [vista, setVista] = useState(VISTA_INICIAL);
+  const [sessao] = useState(
+    () =>
+      new SessaoJulia(
+        {
+          agenteId,
+          pedirMicrofone: () => navigator.mediaDevices.getUserMedia({ audio: true }),
+          carregarCliente: async () => (await import("@elevenlabs/client")).Conversation as unknown as ClienteDeVoz,
+        },
+        despachar,
+        setVista,
+      ),
+  );
 
+  // Depois do consentimento (fase «ligando»), e só aí, a sessão pede o microfone e liga.
   useEffect(() => {
     if (!pedeMicrofone(estado)) return;
-    let cancelado = false;
-    (async () => {
-      try {
-        // O pedido do microfone, depois do consentimento: a recusa vira o estado «microfone negado».
-        const fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
-        fluxo.getTracks().forEach((t) => t.stop());
-      } catch (e) {
-        if (!cancelado) despachar({ tipo: desfechoDoMicrofone((e as { name?: string } | null)?.name) });
-        return;
-      }
-      try {
-        const { Conversation } = await import("@elevenlabs/client");
-        if (!agenteId) throw new Error("Júlia sem agente configurado (NEXT_PUBLIC_JULIA_AGENTE_ID)");
-        const c = (await Conversation.startSession({
-          agentId: agenteId,
-          connectionType: "webrtc",
-          onDisconnect: (d) => {
-            conversa.current = null;
-            despachar({ tipo: "desligou", motivo: d.reason });
-          },
-          onMessage: (m) => {
-            if (m.source === "ai") setFala(m.message);
-          },
-        })) as unknown as ConversaDeVoz;
-        if (cancelado) {
-          void c.endSession();
-          return;
-        }
-        conversa.current = c;
-        despachar({ tipo: "ligou" });
-      } catch {
-        if (!cancelado) despachar({ tipo: "falhou" });
-      }
-    })();
-    return () => {
-      cancelado = true;
-    };
-  }, [estado, agenteId]);
+    void sessao.ligar();
+  }, [estado, sessao]);
 
-  // Sair da página com a conversa aberta fecha-a.
-  useEffect(() => () => void conversa.current?.endSession(), []);
-
-  /** Tocar no botão ou tentar de novo: a conversa nova começa sem a fala nem o mudo da anterior. */
-  function iniciar(ev: { tipo: "tocar" } | { tipo: "tentar-de-novo" }) {
-    setFala(null);
-    setMudo(false);
-    despachar(ev);
-  }
+  // Sair da página com a conversa aberta (ou a ligar) fecha-a.
+  useEffect(() => () => sessao.desmontar(), [sessao]);
 
   function encerrar() {
     despachar({ tipo: "encerrar" });
-    const c = conversa.current;
-    conversa.current = null;
-    void c?.endSession();
-  }
-
-  function alternarMicrofone() {
-    const proximo = !mudo;
-    conversa.current?.setMicMuted(proximo);
-    setMudo(proximo);
+    sessao.encerrar();
   }
 
   if (!visivel) return null;
@@ -101,7 +60,7 @@ export function JuliaSecao({ ligadaNoAmbiente, agenteId }: { ligadaNoAmbiente: b
         <p className="mt-2 text-base text-muted">{TEXTOS_JULIA.secaoTexto}</p>
         <button
           type="button"
-          onClick={() => iniciar({ tipo: "tocar" })}
+          onClick={() => despachar({ tipo: "tocar" })}
           className={buttonClasses({ variant: "primary", className: "mt-4 h-auto w-full justify-start gap-3 whitespace-normal py-4 text-left lg:h-auto" })}
           data-testid="julia-botao"
           data-cta="primary"
@@ -164,24 +123,24 @@ export function JuliaSecao({ ligadaNoAmbiente, agenteId }: { ligadaNoAmbiente: b
 
             {(estado.fase === "ligando" || estado.fase === "conversa") && (
               <>
-                {fala && (
+                {vista.fala && (
                   <p className="mt-4 w-full rounded-xl border border-sage-200 bg-white p-4 text-left text-base text-ink" aria-live="polite" data-testid="julia-fala">
-                    {fala}
+                    {vista.fala}
                   </p>
                 )}
                 <button
                   type="button"
-                  onClick={alternarMicrofone}
-                  disabled={estado.fase !== "conversa"}
-                  aria-pressed={!mudo}
+                  onClick={() => sessao.alternarMicrofone()}
+                  disabled={!anelAtivo(estado.fase)}
+                  aria-pressed={!vista.mudo}
                   className="mt-6 flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-forest bg-white text-forest disabled:opacity-50"
                   data-testid="julia-anel"
                 >
                   <Mic className="h-7 w-7" aria-hidden="true" />
-                  <span className="sr-only">{mudo ? TEXTOS_JULIA.toqueParaFalar : TEXTOS_JULIA.toqueParaPausar}</span>
+                  <span className="sr-only">{rotuloDoAnel(vista.mudo)}</span>
                 </button>
                 <p className="mt-2 text-sm text-muted" aria-hidden="true">
-                  {mudo ? TEXTOS_JULIA.toqueParaFalar : TEXTOS_JULIA.toqueParaPausar}
+                  {rotuloDoAnel(vista.mudo)}
                 </p>
                 <button
                   type="button"
@@ -202,7 +161,7 @@ export function JuliaSecao({ ligadaNoAmbiente, agenteId }: { ligadaNoAmbiente: b
                   <br />
                   {estado.fase === "falha" ? TEXTOS_JULIA.falhaTexto : TEXTOS_JULIA.negadoTexto}
                 </p>
-                <Button className="mt-4 w-full" onClick={() => iniciar({ tipo: "tentar-de-novo" })} data-testid="julia-tentar">
+                <Button className="mt-4 w-full" onClick={() => despachar({ tipo: "tentar-de-novo" })} data-testid="julia-tentar">
                   {TEXTOS_JULIA.tentarDeNovo}
                 </Button>
                 <Link href={HREF_FALE_COM_A_VIVA} className={buttonClasses({ variant: "secondary", className: "mt-3 w-full" })} data-cta="" data-testid="julia-saida-escrita">

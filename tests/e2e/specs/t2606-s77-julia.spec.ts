@@ -27,14 +27,27 @@ const DA_ELEVENLABS = /elevenlabs\.io/;
 const MICROFONE_SIMULADO = `
   window.__pedidosMic = 0;
   window.__micOk = false;
+  window.__micPendurado = false;
+  window.__faixas = 0;
+  window.__faixasParadas = 0;
   if (navigator.mediaDevices) {
     navigator.mediaDevices.getUserMedia = async () => {
       window.__pedidosMic += 1;
+      if (window.__micPendurado) return new Promise(() => {});
       if (!window.__micOk) throw new DOMException("recusado", "NotAllowedError");
-      return new AudioContext().createMediaStreamDestination().stream;
+      // Faixas falsas que contam stop(): a sondagem tem de parar todas (J19 da mordida da Pista 3).
+      const faixas = [0, 1].map(() => ({ stop: () => { window.__faixasParadas += 1; } }));
+      window.__faixas += faixas.length;
+      return { getTracks: () => faixas };
     };
   }
 `;
+
+const faixasDoMicrofone = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __faixas: number; __faixasParadas: number };
+    return { abertas: w.__faixas, paradas: w.__faixasParadas };
+  });
 
 /** Quantos scripts com o código da ElevenLabs a página já recebeu. */
 function vigiarElevenLabs(page: Page): { scripts: number } {
@@ -145,9 +158,28 @@ test.describe("T2606 — §77: a Júlia na /para-proprietarios", () => {
       await expect(falha.getByRole("link", { name: "Escrever para a Viva" })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
       await page.screenshot({ path: `${CAPTURAS}/5-falha-${w}.png` });
       expect(await pedidosMic(page)).toBe(2);
+      // J19: a sondagem do microfone parou todas as faixas, mesmo com a ligação a falhar depois.
+      expect(await faixasDoMicrofone(page), "todas as faixas da sondagem paradas").toEqual({ abertas: 2, paradas: 2 });
       await expect.poll(() => visto.scripts, { message: "o código da ElevenLabs chega depois de começar" }).toBeGreaterThan(0);
     });
   }
+
+  // J9 (mordida da Pista 3, 19/12): «Encerrar a conversa» enquanto liga volta ao botão, e não fica preso em «conectando».
+  test("390 px — conta de teste: «Encerrar» enquanto liga volta ao botão", async ({ browser }) => {
+    const page = await entrarComMicrofone(browser);
+    await abrir(page, 390);
+    await page.evaluate(() => ((window as unknown as { __micPendurado: boolean }).__micPendurado = true));
+    await page.getByTestId("julia-botao").click();
+    await page.getByTestId("julia-comecar").click();
+    const ligando = page.getByTestId("julia-ligando");
+    await expect(ligando).toContainText("Assistente virtual da Viva Nomads · conectando");
+    await expect(ligando.getByTestId("julia-anel"), "o anel fica desligado fora da conversa").toBeDisabled();
+    await ligando.getByTestId("julia-encerrar").click();
+    await expect(page.getByTestId("julia-ligando")).toHaveCount(0);
+    await expect(page.getByTestId("julia-fecho")).toHaveCount(0);
+    await expect(page.getByTestId("julia-botao")).toBeVisible();
+    expect(await pedidosMic(page)).toBe(1);
+  });
 });
 
 async function entrarComMicrofone(browser: Browser): Promise<Page> {
