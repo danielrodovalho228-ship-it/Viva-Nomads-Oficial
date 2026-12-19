@@ -33,7 +33,7 @@ export const CONVITE_CELULAR_WHATSAPP = { texto: "Cadastre o seu celular para re
 const SUGESTOES_DO_DONO = "Imóveis novos para o seu pedido ou busca e pedidos que combinam com o seu imóvel";
 
 export const TIPOS_AVISO: readonly { categoria: CategoriaComInterruptor; titulo: string; texto: string }[] = [
-  { categoria: "mensagens", titulo: "Novas mensagens", texto: "Receba quando alguém te enviar uma mensagem" },
+  { categoria: "mensagens", titulo: "Novas mensagens", texto: "Receba quando alguém enviar uma mensagem para você" },
   { categoria: "lembretes", titulo: "Lembretes da estadia", texto: "Alertas sobre a vistoria de entrada e de saída e os detalhes da estadia" },
   // E264-B: os e-mails proativos (no máximo 1 por dia), com o descadastro de um clique em cada e-mail.
   // Menu, tela 11: a ordem do mockup menu-destinos-celular (as casas que combinam, depois as novidades).
