@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { prazoConferenciaSaida, textoPrazoConferencia } from "../../../src/lib/conferencia";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo, pngDeTeste } from "../fixtures/laboratorio";
 
 /*
   T2209 — Estadia e saída, 3.ª perna: a saída e a devolução da caução (ORDEM-DUET-320). Só no laboratório.
@@ -15,6 +15,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
   O caminho da devolução integral e o da contestação têm trava na t2157 (etapa 9); aqui fica o desconto confirmado.
   Simulação declarada: o contrato, os pagamentos e o fim da estadia (as datas do bloco no passado) gravados pelo laboratório.
   Achado no PR: o desconto NÃO grava motivo (não há campo; a tela só pede para explicar pela conversa).
+  §39(3): o desconto aponta para um item com foto da vistoria de saída (caucao_acerto_itens, 0423).
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -38,11 +39,13 @@ async function abrir(browser: Browser, email: string, largura = 1280): Promise<P
   return page;
 }
 
-async function adicionarItem(page: Page, comodo: string, descricao: string) {
+async function adicionarItem(page: Page, comodo: string, descricao: string, comFoto = false) {
   const form = page.getByTestId("conferencia-saida-form");
   await page.waitForLoadState("networkidle").catch(() => undefined);
   await form.getByLabel("Cômodo", { exact: true }).fill(comodo);
   await form.getByLabel("Itens e estado do cômodo").fill(descricao);
+  // §39(3): o desconto aponta para um item da vistoria de saída com foto; o do dono leva a foto, pela tela.
+  if (comFoto) await form.getByLabel("Foto do cômodo").setInputFiles({ name: "sala.png", mimeType: "image/png", buffer: pngDeTeste(7) });
   await form.getByRole("button", { name: "Adicionar item" }).click();
   await expect(page.getByTestId("conferencia-erro")).toHaveCount(0);
   await expect(page.getByTestId("conferencia-saida-itens")).toContainText(comodo, { timeout: 20_000 });
@@ -133,7 +136,7 @@ test.describe("T2209 — Estadia: a saída, a conferência de saída e a devolu�
     await expect(d.getByTestId("conferencia-saida")).toBeVisible({ timeout: 20_000 });
     await expect(d.getByTestId("conferencia-prazo-saida"), "dono: o prazo da fonte única").toHaveAttribute("data-prazo", prazo.toISOString());
     await expect(d.getByTestId("conferencia-prazo-saida")).toContainText(texto);
-    await adicionarItem(d, SALA, "Sofá com uma mancha no braço direito.");
+    await adicionarItem(d, SALA, "Sofá com uma mancha no braço direito.", true);
     await d.context().close();
 
     const m = await abrir(browser, morador.email, 390);
@@ -167,8 +170,16 @@ test.describe("T2209 — Estadia: a saída, a conferência de saída e a devolu�
     const form = d.getByTestId("devolucao-caucao").first();
     await form.locator("input").first().fill(String(DEVOLVIDO));
     await expect(form.getByText(/Com desconto, explique os motivos/), "a tela avisa do desconto").toBeVisible();
+    // Asserção alterada (§39(3), 17/12: o desconto aponta para um item da vistoria de saída). Antes, o desconto gravava sem
+    // item; agora os R$ 300 retidos apontam para a sala (o item com foto); a cozinha, sem foto, não se oferece.
+    const sala = form.getByTestId("devolucao-item-desconto").filter({ hasText: SALA });
+    await expect(sala, "o item com foto da vistoria de saída").toBeVisible({ timeout: 20_000 });
+    await expect(form.getByTestId("devolucao-item-desconto").filter({ hasText: COZINHA }), "o item sem foto não se oferece").toHaveCount(0);
+    await sala.locator("input").fill(String(CAUCAO - DEVOLVIDO));
     await form.getByRole("button", { name: "Registrar devolução", exact: true }).click();
     await expect.poll(ultimoAcerto, { timeout: 20_000, message: "a devolução com desconto grava" }).toEqual({ status: "aguardando_confirmacao", tipo: "desconto", valor_devolvido: DEVOLVIDO });
+    const { data: retidos } = await adm().from("caucao_acerto_itens").select("valor, conferencia_itens(comodo)").eq("contrato_id", ids.contrato!);
+    expect(retidos, "o desconto aponta para a sala").toEqual([{ valor: CAUCAO - DEVOLVIDO, conferencia_itens: { comodo: SALA } }]);
     await d.goto("/dashboard/contratos", { waitUntil: "domcontentloaded" });
     await expect(d.getByTestId("devolucao-caucao").first(), "dono: à espera do morador").toContainText("aguardando a confirmação do morador", { timeout: 20_000 });
     await expect(d.getByTestId("devolucao-caucao").first()).toContainText(brl(DEVOLVIDO));
