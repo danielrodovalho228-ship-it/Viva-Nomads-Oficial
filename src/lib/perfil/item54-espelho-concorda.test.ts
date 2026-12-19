@@ -85,10 +85,16 @@ test("(d) o cartão inferior abre a página pública pela mesma href do topo; o 
   assert.match(cfg, /\{ source: "\/proprietarios\/:id", destination: "\/proprietario\/:id", permanent: true \}/);
 });
 
-test("(tel) o painel #celular desenha-se sempre: a ler e com a leitura falhada, a âncora existe", () => {
+test("(tel) o painel #celular desenha-se sempre: lendo e com a leitura falhada, a âncora existe", () => {
   const t = ler("src/components/account/telefone-verificacao.tsx");
   assert.doesNotMatch(t, /if \(estado === undefined \|\| estado === null\) return null;/);
   assert.match(t, /data-testid="telefone-lendo"/);
+  // VO-1 (mordida da Pista 4, 19/12): pt-BR com o gerúndio, como os outros 339 «Carregando/Lendo/Enviando» do site.
+  assert.match(t, /Lendo o estado do celular…/);
+  assert.doesNotMatch(t, /\bA ler\b/);
+  // Nota da Pista 4: os dois ramos sem estado devolvem a moldura com a âncora (antes só se proibia a linha antiga exata).
+  assert.match(t, /if \(estado === undefined\) \{\s*return \(\s*<MolduraCelular>/);
+  assert.match(t, /if \(estado === null\) \{\s*return \(\s*<MolduraCelular>/);
   assert.match(t, /data-testid="telefone-sem-leitura"/);
   assert.match(t, /Não foi possível ler o estado do celular agora\. Recarregue a página\./);
   // O id da âncora fica num só Panel, desenhado em todos os estados.

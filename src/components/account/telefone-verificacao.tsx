@@ -48,13 +48,13 @@ export function TelefoneVerificacao() {
     return () => clearInterval(t);
   }, [enviadoEm]);
 
-  // Item 54 (risco do "Verificar telefone"): o painel #celular desenha-se SEMPRE — a ler e com a leitura falhada —, para a
+  // Item 54 (risco do "Verificar telefone"): o painel #celular desenha-se SEMPRE — lendo e com a leitura falhada —, para a
   // ligação /dashboard/conta/dados#celular (ROTA_CONFIRMAR_CONTATO) cair no bloco e nunca no topo de Dados.
   if (estado === undefined) {
     return (
       <MolduraCelular>
         <p className="mt-4 text-sm text-muted" role="status" data-testid="telefone-lendo">
-          A ler o estado do celular…
+          Lendo o estado do celular…
         </p>
       </MolduraCelular>
     );
