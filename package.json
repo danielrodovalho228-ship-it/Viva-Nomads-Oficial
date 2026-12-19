@@ -9,6 +9,7 @@
     "lint": "eslint",
     "templates:supabase": "node scripts/gerar-templates-supabase.ts",
     "test": "node --test 'src/**/*.test.ts' 'tests/atendimento/*.test.ts' 'tests/laboratorio/*.test.ts' 'tests/migracoes/*.test.ts' 'tests/teste/*.test.ts'",
+    "julia:factos": "node --experimental-strip-types --no-warnings scripts/julia/exportar-factos.ts",
     "check:consistency": "node scripts/check-consistency.mjs",
     "e2e": "node e2e/all.mjs",
     "testes": "playwright test",
@@ -24,6 +25,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.111.0",
     "@cloudflare/speedtest": "1.14.2",
+    "@elevenlabs/client": "1.44.0",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
     "@types/leaflet": "1.9.12",
