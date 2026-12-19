@@ -199,6 +199,8 @@ const nextConfig: NextConfig = {
       { source: "/publicar-pedido", destination: "/pedidos/novo", permanent: true },
       { source: "/pedido", destination: "/pedidos/novo", permanent: true },
       { source: "/proprietarios", destination: "/para-proprietarios", permanent: true },
+      // Item 54 (d): uma ligação antiga no plural (/proprietarios/<id>) cai na página pública do proprietário (singular).
+      { source: "/proprietarios/:id", destination: "/proprietario/:id", permanent: true },
       // E885: /entrar dava 404; a entrada é /auth (a query, como ?redirect=…, segue junto).
       { source: "/entrar", destination: "/auth", permanent: true },
       // Sem mensalidade (ordem 90181c57): a antiga tela de assinatura vai a /precos já na resposta HTTP.

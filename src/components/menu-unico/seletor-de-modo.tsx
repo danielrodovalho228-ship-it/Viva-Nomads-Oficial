@@ -5,6 +5,7 @@ import Link from "@/components/ui/link";
 import type { ModoDoMenu } from "@/config/menu-por-papel";
 import { linhasDoConvite, type SeletorDeModo } from "@/lib/menu-unico/menu-unico";
 import { EST_SELETOR } from "@/lib/menu-unico/seletor-estilo";
+import { colunasDaPilula, pesosDaPilula, pilulaCompacta, polegarDaPilula, type CelulaDaPilula } from "@/lib/menu-unico/pilula-do-seletor";
 
 /**
  * E1487, emenda variante A (decisão do Daniel de 15/12): o seletor de modo DENTRO do menu único, logo abaixo do cartão do
@@ -70,6 +71,14 @@ export function SeletorDeModoDoMenu({
   const vagas = seletor.opcoes.length + (seletor.anunciar ? 1 : 0);
   const indice = Math.max(0, seletor.opcoes.findIndex((o) => o.ativo));
   const ativo = seletor.opcoes[indice];
+  // Item 31: com três células, as colunas pela largura de cada nome e o polegar pela mesma conta (nada corta nem encosta).
+  const compacta = pilulaCompacta(vagas);
+  const celulas: CelulaDaPilula[] = [
+    ...seletor.opcoes.map((o) => ({ tipo: "opcao" as const, rotulo: o.rotulo })),
+    ...(seletor.anunciar ? [{ tipo: "convite" as const, linhas: linhasDoConvite(seletor.anunciar.rotulo) }] : []),
+  ];
+  const pesos = pesosDaPilula(celulas);
+  const movimento = { transitionDuration: `${DURACAO_TROCA_DE_MODO_MS}ms`, transitionTimingFunction: CURVA_TROCA_DE_MODO };
   return (
     <div
       className={EST_SELETOR.bloco}
@@ -79,16 +88,22 @@ export function SeletorDeModoDoMenu({
       <p className={EST_SELETOR.rotulo} id="mu-seletor-rotulo">
         Você está como
       </p>
-      <div role="radiogroup" aria-labelledby="mu-seletor-rotulo" className={EST_SELETOR.pilula} data-testid="mu-seletor-pilula">
+      <div
+        role="radiogroup"
+        aria-labelledby="mu-seletor-rotulo"
+        className={compacta ? EST_SELETOR.pilulaCompacta : EST_SELETOR.pilula}
+        style={compacta ? { gridTemplateColumns: colunasDaPilula(pesos) } : undefined}
+        data-testid="mu-seletor-pilula"
+        data-compacta={compacta ? "sim" : undefined}
+      >
         <div
           aria-hidden
-          className={EST_SELETOR.polegar}
-          style={{
-            width: `calc(${100 / vagas}% - ${8 / vagas}px)`,
-            transform: `translateX(${indice * 100}%)`,
-            transitionDuration: `${DURACAO_TROCA_DE_MODO_MS}ms`,
-            transitionTimingFunction: CURVA_TROCA_DE_MODO,
-          }}
+          className={compacta ? EST_SELETOR.polegarCompacto : EST_SELETOR.polegar}
+          style={
+            compacta
+              ? { ...polegarDaPilula(pesos, indice), ...movimento }
+              : { width: `calc(${100 / vagas}% - ${8 / vagas}px)`, transform: `translateX(${indice * 100}%)`, ...movimento }
+          }
           data-testid="mu-seletor-polegar"
         />
         {seletor.opcoes.map((o) => {
@@ -101,13 +116,14 @@ export function SeletorDeModoDoMenu({
               aria-checked={o.ativo}
               disabled={ocupado}
               onClick={() => !o.ativo && trocar(o.papel)}
-              className={`${EST_SELETOR.opcao} ${o.ativo ? EST_SELETOR.ativa : EST_SELETOR.outra}`}
+              className={`${compacta ? EST_SELETOR.opcaoCompacta : EST_SELETOR.opcao} ${o.ativo ? EST_SELETOR.ativa : EST_SELETOR.outra}`}
               data-testid={`mu-seletor-${o.papel}`}
             >
-              <Icone />
+              {/* Item 31: na pílula compacta (três papéis) o nome vai sem ícone — com ele, "Proprietário" não cabe. */}
+              {!compacta && <Icone />}
               {o.rotulo}
               {/* E1487-A (o trio, ponto 3): há algo aguardando no papel inativo (a nota diz o quê, por baixo). */}
-              {o.ponto && <span aria-hidden className={EST_SELETOR.ponto} data-testid={`mu-seletor-ponto-${o.papel}`} />}
+              {o.ponto && <span aria-hidden className={compacta ? EST_SELETOR.pontoCompacto : EST_SELETOR.ponto} data-testid={`mu-seletor-ponto-${o.papel}`} />}
             </button>
           );
         })}

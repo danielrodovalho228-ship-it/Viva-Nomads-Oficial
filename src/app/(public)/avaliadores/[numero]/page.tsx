@@ -9,7 +9,7 @@ import { credenciadoVisivelEmPublico, fontesDaVitrine, fotoDoCredenciado, identi
 import { VitrineAvaliadores } from "@/components/vistoria/vitrine-avaliadores";
 import { tabelaDaCidade } from "@/lib/vistoria/servidor";
 import { VoltarCelular as BotaoVoltar } from "@/components/ui/voltar-celular";
-import { TEXTO_IDENTIDADE_VERIFICADA, TEXTO_NOVO_NA_VIVA, TITULO_NOVO_NA_VIVA, TITULO_PERFIL, TITULO_SOBRE, TITULO_QUADRO_PRECO, TITULO_VITRINE, cartoesDaCidade, cidadeDoSlug, ehNumeroDeAvaliador, notaValoresDeReferencia, novoNaViva, quadroDePreco, reaisCurtos, rostoDoAvaliador, seloDoCredenciado, slugDaCidade, ufDaCidade, vistaPublicaDoCredenciado, vitrineAberta } from "@/lib/vistoria/vitrine-avaliadores";
+import { TEXTO_IDENTIDADE_VERIFICADA, TEXTO_NOVO_NA_VIVA, TITULO_NOVO_NA_VIVA, TITULO_PERFIL, TITULO_SOBRE, TITULO_QUADRO_PRECO, TITULO_VITRINE, cartoesDaCidade, cidadeDoSlug, ehNumeroDeAvaliador, notaValoresDeReferencia, notaVisivelDoAvaliador, novoNaViva, TEXTO_NOTA_A_PARTIR_DE, quadroDePreco, reaisCurtos, rostoDoAvaliador, seloDoCredenciado, slugDaCidade, ufDaCidade, vistaPublicaDoCredenciado, vitrineAberta } from "@/lib/vistoria/vitrine-avaliadores";
 import { VISTORIA_ATIVA } from "@/lib/flags";
 import { LINHA_PUBLICA_DESIGNACAO } from "@/lib/vistoria/telas-exibicao";
 import { SELO_AVALIADOR_SOCIO, TEXTO_AVALIADOR_DE_TESTE } from "@/lib/vistoria/regras";
@@ -72,9 +72,11 @@ export default async function AvaliadorPage({ params, searchParams }: { params: 
   const perfil = a ? null : await perfilPublico(n);
   if (!a && !perfil) notFound();
   if (!a) return <PerfilPublico perfil={perfil!} />;
-  const nota = a.nota_conduta == null ? null : Number(a.nota_conduta);
+  const notaPublicada = a.nota_conduta == null ? null : Number(a.nota_conduta);
+  // DA-2: a nota só se mostra a partir de MINIMO_AVALIACOES_PARA_MEDIA avaliações; o "Novo na Viva" lê a publicada.
+  const nota = notaVisivelDoAvaliador(a.avaliacoes_feitas, notaPublicada);
   // E1099 (ORDEM-DUET-458): a caixa "Novo na Viva", com a regra do cartão de escolha (sem avaliações concluídas).
-  const novo = novoNaViva(a.avaliacoes_feitas, nota);
+  const novo = novoNaViva(a.avaliacoes_feitas, notaPublicada);
   // E1079 (ORDEM-DUET-385/386/397): o perfil do credenciado no desenho do mockup aprovado — a foto de perfil da conta (só a
   // conta de teste a mostra, sem o Daniel), senão as iniciais; a cidade com a UF; o preço da TABELA DA CIDADE por porte.
   const admin = createAdminClient();
@@ -143,7 +145,7 @@ export default async function AvaliadorPage({ params, searchParams }: { params: 
           <div className="mt-6" data-testid="avaliador-avaliacoes">
             <dl className="grid gap-4 rounded-xl border border-line bg-white p-4 text-sm sm:grid-cols-2">
               <div><dt className="text-muted">Avaliações feitas</dt><dd className="mt-1 text-ink" data-testid="avaliador-feitas">{a.avaliacoes_feitas}</dd></div>
-              <div><dt className="text-muted">Nota de conduta</dt><dd className="mt-1 text-ink" data-testid="avaliador-nota">{nota == null ? "Ainda sem avaliações de conduta" : `${nota.toLocaleString("pt-BR")} de 5`}</dd></div>
+              <div><dt className="text-muted">Nota de conduta</dt><dd className="mt-1 text-ink" data-testid="avaliador-nota">{nota != null ? `${nota.toLocaleString("pt-BR")} de 5` : notaPublicada != null ? TEXTO_NOTA_A_PARTIR_DE : "Ainda sem avaliações de conduta"}</dd></div>
             </dl>
             <p className="mt-2 text-xs text-muted">A nota mede só a conduta na visita (pontualidade, cordialidade e cuidado com o imóvel), nunca o resultado da avaliação.</p>
           </div>
@@ -189,11 +191,13 @@ export default async function AvaliadorPage({ params, searchParams }: { params: 
  * Sem telefone nem e-mail, sem botão de contratar (a escolha é na tela do dono).
  */
 async function PerfilPublico({ perfil }: { perfil: Perfil }) {
-  const nota = perfil.nota_conduta == null ? null : Number(perfil.nota_conduta);
+  const notaPublicada = perfil.nota_conduta == null ? null : Number(perfil.nota_conduta);
+  // DA-2: a nota só se mostra a partir de MINIMO_AVALIACOES_PARA_MEDIA avaliações; o "Novo na Viva" lê a publicada.
+  const nota = notaVisivelDoAvaliador(perfil.avaliacoes_feitas, notaPublicada);
   const admin = createAdminClient();
   const quadro = admin ? quadroDePreco(await tabelaDaCidade(admin, perfil.cidade), perfil.cidade, new Date()) : [];
   const rosto = rostoDoAvaliador(perfil.nome_publico, null, false);
-  const novo = novoNaViva(perfil.avaliacoes_feitas, nota);
+  const novo = novoNaViva(perfil.avaliacoes_feitas, notaPublicada);
   return (
     <div className="mx-auto max-w-2xl pb-12">
       <div className="flex items-center gap-2 px-4 py-3">

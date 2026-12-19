@@ -31,7 +31,8 @@ export default async function MinhasVerificacoesPage() {
         <>
           <CartaoDoFim testId="verificacoes-lista">
             <ul className="divide-y divide-divisor">
-              <Linha linha={v.identidade} testid="verificacoes-identidade" />
+              {/* Item 54 (c): a identidade só com a chave §34 (IDENTIDADE_FORNECEDOR_CONTRATADO), como em Documentos. */}
+              {v.identidade && <Linha linha={v.identidade} testid="verificacoes-identidade" />}
               <Linha linha={v.telefone} testid="verificacoes-telefone" />
               <Linha linha={v.email} testid="verificacoes-email" />
               {v.validade && (

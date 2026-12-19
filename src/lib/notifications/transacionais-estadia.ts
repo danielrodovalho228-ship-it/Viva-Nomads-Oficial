@@ -14,6 +14,7 @@ export type EventoEstadia =
   | "estadia_remarcada"
   | "estadia_encerramento_pedido"
   | "saida_sem_parceiro"
+  | "saida_limpeza_dono"
   | "sugestao_parceiros_morador";
 
 export const EVENTOS_DA_ESTADIA: ReadonlySet<string> = new Set<EventoEstadia>([
@@ -22,6 +23,7 @@ export const EVENTOS_DA_ESTADIA: ReadonlySet<string> = new Set<EventoEstadia>([
   "estadia_remarcada",
   "estadia_encerramento_pedido",
   "saida_sem_parceiro",
+  "saida_limpeza_dono",
   "sugestao_parceiros_morador",
 ]);
 
@@ -103,6 +105,8 @@ export function aberturaEstadia(ev: EventoEstadia, d: DadosEstadiaEmail, nome?: 
       return `${ola}, ${quem || "a outra parte"} pediu o encerramento do contrato${de}${d.motivo ? ` (motivo: ${limpo(d.motivo).toLowerCase()})` : ""}. A Viva recebeu o pedido e vai conduzir o encerramento com vocês.`;
     case "saida_sem_parceiro":
       return `${ola}, o morador sai${titulo ? ` de ${titulo}` : ""}${d.saida ? ` em ${dia(d.saida)}` : " em 5 dias"} e o imóvel não tem limpeza fixa. Peça um orçamento a um parceiro da cidade.`;
+    case "saida_limpeza_dono":
+      return `${ola}, o morador sai${titulo ? ` de ${titulo}` : ""}${d.saida ? ` em ${dia(d.saida)}` : " em 5 dias"}. Combine a limpeza do imóvel para depois da saída.`;
     case "sugestao_parceiros_morador": {
       const quando = d.momento === "saida" ? (d.saida ? `a sua saída${de} em ${dia(d.saida)}` : `a sua saída${de}`) : d.entrada ? `a sua entrada em ${titulo || "seu imóvel"} em ${dia(d.entrada)}` : `a sua entrada${titulo ? ` em ${titulo}` : ""}`;
       return `${ola}, separamos parceiros da cidade para ${quando}. Peça um orçamento se quiser: nada é contratado sem você.`;
@@ -122,10 +126,10 @@ export function linhasEstadia(ev: EventoEstadia, d: DadosEstadiaEmail): LinhaEma
     if (limpo(d.quem)) l.push({ rotulo: "Pedido por", valor: limpo(d.quem) });
     if (d.motivo) l.push({ rotulo: "Motivo", valor: limpo(d.motivo) });
   }
-  if (ev === "saida_sem_parceiro" && dia(d.saida)) l.push({ rotulo: "Saída", valor: dia(d.saida) });
+  if ((ev === "saida_sem_parceiro" || ev === "saida_limpeza_dono") && dia(d.saida)) l.push({ rotulo: "Saída", valor: dia(d.saida) });
   else if (ev === "sugestao_parceiros_morador") {
     const data = d.momento === "saida" ? dia(d.saida) : dia(d.entrada);
     if (data) l.push({ rotulo: d.momento === "saida" ? "Saída" : "Entrada", valor: data });
-  } else if (periodo(d) && ev !== "saida_sem_parceiro") l.push({ rotulo: "Período", valor: periodo(d) });
+  } else if (periodo(d) && ev !== "saida_sem_parceiro" && ev !== "saida_limpeza_dono") l.push({ rotulo: "Período", valor: periodo(d) });
   return l;
 }

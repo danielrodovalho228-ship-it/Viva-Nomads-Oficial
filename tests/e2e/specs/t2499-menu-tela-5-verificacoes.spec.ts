@@ -7,6 +7,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
   e o e-mail confirmado: a tela mostra a identidade, o telefone, o e-mail e a validade, o "Para que serve" e "Ver a
   minha conta"; a folha do menu chega aqui, e o "← Voltar" é o da casca. Outra moradora sem laudo vê a identidade por
   confirmar e nenhuma validade. A 390 e a 1280 px, sem estouro horizontal.
+  Asserções alteradas (item 54 (c), ronda de prova das 03h do Gerente, 19/12): a linha da identidade e a validade ficam
+  atrás da chave §34 IDENTIDADE_FORNECEDOR_CONTRATADO (desligada na prévia e no laboratório), como em Documentos
+  (t2502): o selo da identidade não sai no perfil, e a tela Selos não o promete. A pílula "ok" do mockup (CD-6) passa a
+  ser provada na do e-mail confirmado, com as mesmas medidas.
   Unitários: src/lib/verificacoes/minhas-verificacoes.test.ts.
 */
 const senha = novaSenha();
@@ -46,9 +50,13 @@ test.describe("T2499 — menu tela 5: Minhas verificações", () => {
       await p.goto("/dashboard/verificacoes");
       // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
       await expect(p.getByRole("heading", { level: 1, name: "Selos do perfil" })).toBeVisible({ timeout: 20_000 }); // asserção alterada (§34, PR de textos, 17/12)
-      await expect(p.getByTestId("verificacoes-identidade-estado")).toHaveText("Confirmada");
+      // Asserção alterada (item 54 (c)): com o laudo confirmado, a tela não mostra a linha da identidade (chave §34).
+      await expect(p.getByTestId("verificacoes-email-estado")).toHaveText("Confirmado");
+      await expect(p.getByTestId("verificacoes-identidade")).toHaveCount(0);
       // CD-6 (Pista 4): a .pill.ok do mockup — sem ícone, 11,5 px, borda contínua de 1,5 px, fundo #EEFAF1.
-      const pilula = p.getByTestId("verificacoes-identidade-estado");
+      // Asserção alterada (item 54 (c)): provada na pílula do e-mail confirmado (tom "ok", a mesma classe).
+      await expect(p.getByTestId("verificacoes-email")).toHaveAttribute("data-tom", "ok");
+      const pilula = p.getByTestId("verificacoes-email-estado");
       await expect(pilula.locator("svg")).toHaveCount(0);
       await expect(pilula).toHaveCSS("font-size", "11.5px");
       // A borda de 1,5 px do mockup vai na classe. Asserção alterada (lab-critico de e1e922730): o Chromium arredonda a
@@ -57,12 +65,15 @@ test.describe("T2499 — menu tela 5: Minhas verificações", () => {
       expect(await pilula.evaluate((e) => parseFloat(getComputedStyle(e).borderTopWidth))).toBeGreaterThanOrEqual(1);
       await expect(pilula).toHaveCSS("border-top-style", "solid");
       await expect(pilula).toHaveCSS("background-color", "rgb(238, 250, 241)");
-      await expect(p.getByTestId("verificacoes-identidade")).toContainText("confirmada com documento e selfie");
       await expect(p.getByTestId("verificacoes-telefone")).toBeVisible();
-      await expect(p.getByTestId("verificacoes-email-estado")).toHaveText("Confirmado");
-      await expect(p.getByTestId("verificacoes-validade")).toContainText("vale por 12 meses");
-      await expect(p.getByTestId("verificacoes-validade-valor")).toHaveText(`até ${mesAno}`);
+      // Asserção alterada (item 54 (c)): sem a validade da identidade (atrás da mesma chave); o laudo de 12 meses
+      // continua gravado (o "até MM/AAAA" é o da conta, lido do banco).
+      await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
+      const { data: laudo } = await adm().from("tenant_verifications").select("valid_until").eq("tenant_id", ids.ana!).single();
+      expect(new Date(String(laudo?.valid_until)).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "2-digit", year: "numeric" })).toBe(mesAno);
       await expect(p.getByTestId("verificacoes-para-que")).toContainText("O selo que viaja com você mostra só o que está confirmado.");
+      // Item 54 (c): o "Para que serve" não promete a identidade no perfil.
+      await expect(p.getByTestId("verificacoes-para-que")).not.toContainText("identidade");
       await expect(p.getByTestId("verificacoes-ver-conta")).toHaveAttribute("href", "/dashboard/conta");
       // E1492: a tela 5 é o estado das verificações; nenhum documento de casa aqui, e a ponte para a tela 12.
       await expect(p.getByTestId("verificacoes-documentos")).toHaveAttribute("href", "/dashboard/conta/documentos-e-verificacao");
@@ -80,7 +91,9 @@ test.describe("T2499 — menu tela 5: Minhas verificações", () => {
     await p.goto("/dashboard/verificacoes");
     // Asserção alterada (nota C do coordenador, 17/12, PROPOSTA DE TEXTO): "As minhas verificações" passa a "Minhas verificações".
     await expect(p.getByRole("heading", { level: 1, name: "Selos do perfil" })).toBeVisible({ timeout: 20_000 }); // asserção alterada (§34, PR de textos, 17/12)
-    await expect(p.getByTestId("verificacoes-identidade-estado")).not.toHaveText("Confirmada");
+    // Asserção alterada (item 54 (c)): sem laudo também não há linha da identidade (chave §34); nem validade.
+    await expect(p.getByTestId("verificacoes-email")).toBeVisible();
+    await expect(p.getByTestId("verificacoes-identidade")).toHaveCount(0);
     await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
     await semEstouro(p);
     await p.context().close();

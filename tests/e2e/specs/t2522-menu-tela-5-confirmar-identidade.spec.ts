@@ -12,6 +12,11 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
     2. Com o laudo vencido: "Vencida", tom de atenção, "Confirmar" → a mesma verificação → volta "Confirmada", com a
        validade nova.
   O t2499 prova a tela com o laudo já gravado pelo banco; este prova o caminho da pessoa. A 390 px.
+  Asserções alteradas (item 54 (c), ronda de prova das 03h do Gerente, 19/12): a linha da identidade e a validade da tela
+  Selos do perfil ficam atrás da chave §34 IDENTIDADE_FORNECEDOR_CONTRATADO (desligada na prévia e no laboratório), como
+  em Documentos (t2502): a tela não promete um selo que o perfil não mostra. A verificação segue pelo mesmo fluxo
+  (/dashboard/verificacao), e a prova passa a ser: o fluxo confirma (o estado muda e o laudo fica gravado), e a tela
+  Selos continua sem a linha nem a validade, antes e depois.
   O telefone e o e-mail não têm caminho a cobrir aqui: ver a nota no fim do ficheiro.
   Unitários: src/lib/verificacoes/minhas-verificacoes.test.ts.
 */
@@ -34,8 +39,9 @@ function mesesPossiveis(): string[] {
 }
 
 async function confirmarPeloCaminho(p: Page) {
-  // O "Confirmar" da linha leva à tela do fluxo, onde a verificação (simulada no laboratório) se faz.
-  await p.getByTestId("verificacoes-identidade-resolver").click();
+  // Asserção alterada (item 54 (c)): sem a linha da identidade na tela Selos (chave §34 desligada), a pessoa chega à
+  // tela do fluxo pelo endereço dela; a verificação (simulada no laboratório) faz-se ali, como antes.
+  await p.goto("/dashboard/verificacao");
   await expect(p).toHaveURL(/\/dashboard\/verificacao(\?|$)/, { timeout: 20_000 });
   const botao = p.getByTestId("verificacao-teste-verificar");
   await expect(botao).toBeVisible({ timeout: 25_000 });
@@ -44,14 +50,23 @@ async function confirmarPeloCaminho(p: Page) {
   await expect(p.getByTestId("identidade-estado")).toHaveAttribute("data-estado", "confirmada", { timeout: 25_000 });
 }
 
-async function confereConfirmada(p: Page) {
+async function confereConfirmada(p: Page, tenantId: string) {
+  // Asserção alterada (item 54 (c)): o estado novo prova-se pelo laudo gravado, com a validade de 12 meses (antes, pela
+  // pílula "Confirmada" e pelo "até MM/AAAA" da tela Selos); e a tela Selos não mostra a identidade nem a validade.
+  const { data, error } = await adm().from("tenant_verifications").select("valid_until").eq("tenant_id", tenantId).order("valid_until", { ascending: false }).limit(1);
+  expect(error).toBeNull();
+  const ate = new Date(String(data?.[0]?.valid_until)).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "2-digit", year: "numeric" });
+  expect(mesesPossiveis()).toContain(ate);
+  await semIdentidadeNosSelos(p);
+}
+
+/** Item 54 (c): a tela Selos carregada, sem a linha da identidade nem a validade (chave §34 desligada). */
+async function semIdentidadeNosSelos(p: Page) {
   await p.goto(ROTA);
-  await expect(p.getByTestId("verificacoes-identidade-estado")).toHaveText("Confirmada", { timeout: 20_000 });
-  await expect(p.getByTestId("verificacoes-identidade")).toHaveAttribute("data-tom", "ok");
-  await expect(p.getByTestId("verificacoes-identidade")).toContainText("confirmada com documento e selfie");
-  await expect(p.getByTestId("verificacoes-identidade-resolver")).toHaveCount(0);
-  const valor = (await p.getByTestId("verificacoes-validade-valor").textContent())?.trim() ?? "";
-  expect(mesesPossiveis().map((m) => `até ${m}`)).toContain(valor);
+  await expect(p.getByTestId("verificacoes-email")).toBeVisible({ timeout: 20_000 });
+  await expect(p.getByTestId("verificacoes-identidade")).toHaveCount(0);
+  await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
+  await expect(p.getByTestId("verificacoes-para-que")).not.toContainText("identidade");
 }
 
 test.describe("T2522 — menu tela 5: confirmar a identidade muda o estado e a tela mostra o estado novo", () => {
@@ -79,30 +94,26 @@ test.describe("T2522 — menu tela 5: confirmar a identidade muda o estado e a t
   test("390 px — por confirmar → Confirmar → verificação → volta Confirmada, com a validade", async ({ browser }) => {
     const p = await entrar(browser, ana.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.goto(ROTA);
-    await expect(p.getByTestId("verificacoes-identidade-estado")).toHaveText("Por confirmar", { timeout: 20_000 });
-    await expect(p.getByTestId("verificacoes-identidade-resolver")).toHaveText("Confirmar");
-    await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
+    // Asserção alterada (item 54 (c)): antes, "Por confirmar" com "Confirmar" na linha; agora, nenhuma linha da identidade.
+    await semIdentidadeNosSelos(p);
 
     await confirmarPeloCaminho(p);
     // Mudou o estado: o laudo ficou gravado.
     const { count } = await adm().from("tenant_verifications").select("tenant_id", { count: "exact", head: true }).eq("tenant_id", ids.ana!);
     expect(count).toBeGreaterThan(0);
 
-    await confereConfirmada(p);
+    await confereConfirmada(p, ids.ana!);
     await p.context().close();
   });
 
   test("390 px — vencida → Confirmar → verificação → volta Confirmada, com a validade nova", async ({ browser }) => {
     const p = await entrar(browser, bia.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.goto(ROTA);
-    await expect(p.getByTestId("verificacoes-identidade-estado")).toHaveText("Vencida", { timeout: 20_000 });
-    await expect(p.getByTestId("verificacoes-identidade")).toHaveAttribute("data-tom", "atencao");
-    await expect(p.getByTestId("verificacoes-validade")).toHaveCount(0);
+    // Asserção alterada (item 54 (c)): antes, "Vencida" com o tom de atenção; agora, nenhuma linha da identidade.
+    await semIdentidadeNosSelos(p);
 
     await confirmarPeloCaminho(p);
-    await confereConfirmada(p);
+    await confereConfirmada(p, ids.bia!);
     await p.context().close();
   });
 });

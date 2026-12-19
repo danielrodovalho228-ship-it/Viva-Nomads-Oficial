@@ -25,7 +25,8 @@ test("E1227: sem casca — a faixa, o cabeçalho, o rodapé e a barra vêm do la
 
 test("E1227: o conteúdo é o mesmo da 404 do site (sem texto novo)", () => {
   const s = ler();
-  const raiz = readFileSync("src/app/not-found.tsx", "utf8");
+  // Asserção alterada (item 55, Pista 3 no #4900): os textos da 404 do site moram na fonte única do miolo.
+  const raiz = readFileSync("src/components/nao-encontrada/conteudo-da-404.tsx", "utf8");
   for (const t of ["Página não encontrada", "Não encontramos esta página. Já que você está aqui, veja estes imóveis disponíveis.", "É proprietário? Anuncie seu imóvel →", "Precisa de ajuda? Central de Ajuda →"]) {
     assert.ok(raiz.includes(t), `a raiz mudou: ${t}`);
     assert.ok(s.includes(t), `falta: ${t}`);

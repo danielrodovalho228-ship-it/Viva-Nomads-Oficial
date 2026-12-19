@@ -342,8 +342,14 @@ test.describe("T712 — E267: transacionais de estadia e de serviço nomeiam a p
     const entrada = emDias(5);
     await rodarCron();
 
-    const semLimpeza = await emailDo(ids.dono, "saida_sem_parceiro", "F1");
-    regua(semLimpeza.corpo, "Dora", "F1", [`o morador sai de ${tituloDe("F1")} em ${dataBR(saida)} e o imóvel não tem limpeza fixa.`, `Saída: ${dataBR(saida)}`]);
+    // ASSERÇÃO ALTERADA (§35, coordenador 16/12): com os serviços escondidos, o aviso de limpeza ao dono é o
+    // "saida_limpeza_dono", sem parceiro (o "saida_sem_parceiro" não sai desde a ORDEM 2406). Ligados, como antes.
+    const AVISO_LIMPEZA = SERVICOS_ESCONDIDOS ? "saida_limpeza_dono" : "saida_sem_parceiro";
+    const semLimpeza = await emailDo(ids.dono, AVISO_LIMPEZA, "F1");
+    const fraseLimpeza = SERVICOS_ESCONDIDOS
+      ? `o morador sai de ${tituloDe("F1")} em ${dataBR(saida)}. Combine a limpeza do imóvel para depois da saída.`
+      : `o morador sai de ${tituloDe("F1")} em ${dataBR(saida)} e o imóvel não tem limpeza fixa.`;
+    regua(semLimpeza.corpo, "Dora", "F1", [fraseLimpeza, `Saída: ${dataBR(saida)}`]);
     // E1368 (ORDEM-DUET-2190): a sugestão de parceiros ao morador segue a flag dos serviços; desligada, não sai.
     if (!SERVICOS_ESCONDIDOS) {
       const sugSaida = await emailDo(ids.duda, "sugestao_parceiros_morador", "F1");
@@ -355,7 +361,7 @@ test.describe("T712 — E267: transacionais de estadia e de serviço nomeiam a p
     // Uma vez por chave: rodar de novo não repete nenhum dos três.
     await rodarCron();
     await new Promise((r) => setTimeout(r, 3_000));
-    expect((await caixa(ids.dono, "saida_sem_parceiro")).filter((m) => m.corpo.includes(tituloDe("F1")))).toHaveLength(1);
+    expect((await caixa(ids.dono, AVISO_LIMPEZA)).filter((m) => m.corpo.includes(tituloDe("F1")))).toHaveLength(1); // ASSERÇÃO ALTERADA (§35): o evento segue a flag
     // ASSERÇÃO ALTERADA (E1368, ORDEM-DUET-2190): era toHaveLength(1) nos dois; desligada, a sugestão não sai (0).
     expect(await caixa(ids.duda, "sugestao_parceiros_morador")).toHaveLength(SERVICOS_ESCONDIDOS ? 0 : 1);
     expect(await caixa(ids.eva, "sugestao_parceiros_morador")).toHaveLength(SERVICOS_ESCONDIDOS ? 0 : 1);

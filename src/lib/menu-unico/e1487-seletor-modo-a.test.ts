@@ -167,7 +167,9 @@ test("E1487-A 3. a troca grava o papel (usarPapel), fecha o menu e abre o Iníci
 
 test("E1487-A 3b. as abas de baixo e a faixa trocam pela área da tela e pelo modo (papelDaBarra), não pela conta", () => {
   const hook = fonte("src/components/layout/use-barra-do-papel.ts");
-  assert.match(hook, /papelDaBarra\(\{ admin: user\?\.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname \}\)/);
+  // §44 regra 2 (asserção alterada): a área da tela decide a barra, salvo com a ligação para o outro modo por confirmar
+  // (caminhoDoPapel, lib/papel/confirmar-ligacao.ts) — aí a barra fica no modo escolhido até a pessoa tocar em "Mudar".
+  assert.match(hook, /papelDaBarra\(\{ admin: user\?\.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname: caminhoDoPapel\(pathname, ligacaoPendente\) \}\)/);
   assert.doesNotMatch(hook, /papelDasAbasDaConta/);
   const abas = (modo: "owner" | "tenant", pathname: string) => abasDoPapelPainel(papelDaBarra({ admin: false, modo, parceiroAprovado: false, pathname }));
   assert.equal(abas("owner", "/dashboard"), ABAS_PROPRIETARIO, "o modo dono no Início: as abas do dono");
@@ -181,7 +183,9 @@ test("E1487-A 4. modo de entrada: o contexto primeiro (a tela de um papel), depo
   assert.equal(modoDaRota("/dashboard"), null, "o Início não tem contexto: vale o último usado");
   assert.equal(modoDaRota("/dashboard/mensagens"), null);
   const roles = fonte("src/lib/roles.ts");
-  assert.match(roles, /mode: daArea \?\? resolveMode\(user, activeMode\)/, "contexto, senão o modo guardado");
+  // §44 regra 2 (asserção alterada): o contexto vale quando não há ligação por confirmar; a ligação para o OUTRO modo,
+  // numa conta com os dois papéis, pergunta primeiro (lib/papel/confirmar-ligacao.ts) e fica no modo escolhido até lá.
+  assert.match(roles, /mode: modoComLigacao\(daArea, escolhido, ligacao\)/, "contexto (livre ou confirmado), senão o modo guardado");
 });
 
 test("E1487-A 5. o interruptor antigo está estacionado (existe, nada o desenha) e o endereço antigo abre o modo pedido", () => {

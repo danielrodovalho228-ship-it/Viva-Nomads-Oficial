@@ -24,7 +24,7 @@ test("E1099: a regra do 'Novo na Viva' é a mesma do cartão de escolha (sem ava
 });
 
 test("E1099 (ORDEM-460 §2): 'Novo na Viva' e a linha das avaliações são DOIS ESTADOS da mesma área — nunca os dois", () => {
-  assert.match(credenciado, /const novo = novoNaViva\(a\.avaliacoes_feitas, nota\);/);
+  assert.match(credenciado, /const novo = novoNaViva\(a\.avaliacoes_feitas, notaPublicada\);/);
   const area = credenciado.slice(credenciado.indexOf("{novo ? ("), credenciado.indexOf('data-testid="avaliador-preco"'));
   assert.match(area, /^\{novo \? \(\s*<div[^>]*data-testid="avaliador-novo"/);
   assert.match(area, /\{TITULO_NOVO_NA_VIVA\}[\s\S]*\{TEXTO_NOVO_NA_VIVA\}/);

@@ -1,4 +1,5 @@
 import Link from "@/components/ui/link";
+import { HREF_COMO_FUNCIONA_MORADORES } from "@/lib/como-funciona/ancoras";
 import { PASSOS_MORADOR } from "@/config/caminho-reserva";
 
 /**
@@ -20,7 +21,7 @@ export function CaminhoReserva({ aberto = false, zona }: { aberto?: boolean; zon
           </li>
         ))}
       </ol>
-      <Link href="/como-funciona#para-inquilinos" className="mb-3 inline-block font-medium text-forest underline" {...tapar}>
+      <Link href={HREF_COMO_FUNCIONA_MORADORES} className="mb-3 inline-block font-medium text-forest underline" {...tapar}>
         Como funciona, passo a passo
       </Link>
     </details>

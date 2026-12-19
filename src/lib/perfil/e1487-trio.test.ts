@@ -260,7 +260,8 @@ test("E1487-T7. o ponto lê a fonte do sino: o resumo do sino, a rota e a loja",
   assert.match(casca, /const sino = useAvisos\(\);/);
   assert.match(casca, /menuUnico\(\{ \.\.\.conta, modo, aguardando: sino\.aguardando \}\)/);
   const comp = fonte("src/components/menu-unico/seletor-de-modo.tsx");
-  assert.match(comp, /\{o\.ponto && <span aria-hidden className=\{EST_SELETOR\.ponto\} data-testid=\{`mu-seletor-ponto-\$\{o\.papel\}`\} \/>\}/);
+  // Item 31 (asserção alterada): na pílula compacta (três papéis) o ponto vai ao canto de cima, fora do nome (pontoCompacto).
+  assert.match(comp, /\{o\.ponto && <span aria-hidden className=\{compacta \? EST_SELETOR\.pontoCompacto : EST_SELETOR\.ponto\} data-testid=\{`mu-seletor-ponto-\$\{o\.papel\}`\} \/>\}/);
   assert.match(comp, /seletor\.notas\.map\(/);
 });
 

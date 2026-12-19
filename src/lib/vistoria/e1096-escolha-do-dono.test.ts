@@ -23,10 +23,13 @@ test("E1096 (1): sem avaliação nem nota → cinco estrelas vazias e 'Novo na V
 
 test("E1096 (1): com nota de conduta publicada → estrelas cheias pela nota e 'nota (N avaliações)'", () => {
   assert.deepEqual(reputacaoNoCartao(12, 4.9), { novo: false, cheias: 5, texto: "4,9 (12 avaliações)" });
-  assert.deepEqual(reputacaoNoCartao(1, 4), { novo: false, cheias: 4, texto: "4,0 (1 avaliação)" });
-  assert.deepEqual(reputacaoNoCartao(3, 3.4), { novo: false, cheias: 3, texto: "3,4 (3 avaliações)" });
+  assert.deepEqual(reputacaoNoCartao(5, 4), { novo: false, cheias: 4, texto: "4,0 (5 avaliações)" });
+  assert.deepEqual(reputacaoNoCartao(7, 3.4), { novo: false, cheias: 3, texto: "3,4 (7 avaliações)" });
+  // DA-2: abaixo de MINIMO_AVALIACOES_PARA_MEDIA (5), a nota não se mostra; fica só a contagem, com as estrelas vazias.
+  assert.deepEqual(reputacaoNoCartao(1, 4), { novo: false, cheias: 0, texto: "1 avaliação" });
+  assert.deepEqual(reputacaoNoCartao(3, 3.4), { novo: false, cheias: 0, texto: "3 avaliações" });
   // Nota publicada sem contagem lida: conta pelo menos a avaliação que deu a nota (a mesma regra da linha de termos).
-  assert.deepEqual(reputacaoNoCartao(0, 5), { novo: false, cheias: 5, texto: "5,0 (1 avaliação)" });
+  assert.deepEqual(reputacaoNoCartao(0, 5), { novo: false, cheias: 0, texto: "1 avaliação" });
 });
 
 test("E1096 (1): avaliações feitas, ainda sem nota de conduta → estrelas vazias e só a contagem (não é 'Novo na Viva')", () => {

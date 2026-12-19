@@ -18,7 +18,7 @@ const base = { numero: "UDI-003", cidade: "Uberlandia", credenciado: true };
 
 test("texto do coordenador, com avaliações e nota na página", () => {
   assert.equal(
-    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 4, notaConduta: 4.8 }),
+    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 5, notaConduta: 4.8 }),
     "Avaliador credenciado nº UDI-003 da Viva Nomads em Uberlândia. Avalia imóveis mobiliados pelo checklist da Viva; o perfil mostra as avaliações feitas e a nota de conduta.",
   );
 });

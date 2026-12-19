@@ -13,13 +13,19 @@ import { readFileSync } from "node:fs";
 
 const ler = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const pagina = ler("./not-found.tsx");
+// Asserção alterada (item 55, Pista 3 no #4900): o miolo da 404 mudou-se para components/nao-encontrada/conteudo-da-404.tsx,
+// a fonte única da 404 da raiz e da do (public); a raiz desenha <ConteudoDa404 /> e a cobrança do miolo segue lá.
+const miolo = ler("../components/nao-encontrada/conteudo-da-404.tsx");
 const vitrine = ler("../components/nao-encontrada/destaques-da-404.tsx");
 
 test("E961: a 404 não lê imóveis nem desenha cartão no servidor", () => {
-  assert.doesNotMatch(pagina, /listProperties/, "a 404 não consulta os imóveis no servidor");
-  assert.doesNotMatch(pagina, /PropertyCard/, "nenhum cartão de imóvel sai do servidor na 404");
-  assert.doesNotMatch(pagina, /export default async function/, "a 404 não espera dado nenhum");
-  assert.match(pagina, /<DestaquesDa404 \/>/);
+  for (const f of [pagina, miolo]) {
+    assert.doesNotMatch(f, /listProperties/, "a 404 não consulta os imóveis no servidor");
+    assert.doesNotMatch(f, /PropertyCard/, "nenhum cartão de imóvel sai do servidor na 404");
+    assert.doesNotMatch(f, /export (default )?async function/, "a 404 não espera dado nenhum");
+  }
+  assert.match(pagina, /<ConteudoDa404 \/>/);
+  assert.match(miolo, /<DestaquesDa404 \/>/);
 });
 
 test("E961: a vitrine da 404 é de cliente e busca os imóveis só quando aparece", () => {
