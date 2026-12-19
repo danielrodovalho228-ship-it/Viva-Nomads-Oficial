@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AbreFecha } from "@/components/ui/abre-fecha";
 import { Button } from "@/components/ui/button";
+import { deslocamentoAcimaDaBarra, escolhaNaoSalva } from "@/lib/anuncio/motivo-aparelho";
 import { MAX_MOTIVOS, OPCOES_MOTIVO, PREFIRO_NAO_DIZER, TEXTO_CONSENTIMENTO_SAUDE, rotuloDosMotivos } from "@/lib/anuncio/perto-motivo";
 
 const ROTULOS = ["Motivo principal", "Segundo motivo (opcional)", "Terceiro motivo (opcional)"] as const;
@@ -17,12 +18,15 @@ export function MotivoDoPerto({
   motivos,
   saudeConsentida,
   logado,
+  aparelho = true,
   onGuardar,
 }: {
   motivos: readonly string[] | null;
   saudeConsentida: boolean;
   logado: boolean;
-  onGuardar: (motivos: string[], consentimentoSaude: boolean) => Promise<{ ok: boolean; erro?: string }>;
+  /** Sem sessão: o navegador guarda a escolha? (defeito do Zeus, 14/12: a promessa só quando é verdade). */
+  aparelho?: boolean;
+  onGuardar: (motivos: string[], consentimentoSaude: boolean) => Promise<{ ok: boolean; erro?: string; soNestaVisita?: boolean }>;
 }) {
   const base = useId();
   const inicial = Array.from({ length: MAX_MOTIVOS }, (_, n) => motivos?.[n] ?? "");
@@ -31,10 +35,29 @@ export function MotivoDoPerto({
   const [erro, setErro] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const [soNestaVisita, setSoNestaVisita] = useState(false);
+
+  // Z-070 (prova do Zeus, 14/12): com saúde, a autorização aparece e empurra o "Salvar o motivo" para baixo das barras
+  // fixas do celular (aviso, preço, abas); o toque caía na barra — sem mensagem, nada salvo. Quando o painel muda, o
+  // botão sobe para a zona livre acima da barra fixa (e das abas, sem barra).
+  const botao = useRef<HTMLDivElement>(null);
+  const naoSalva = escolhaNaoSalva(escolhas, motivos);
+  useEffect(() => {
+    const el = botao.current;
+    if (!el || !naoSalva) return;
+    const r = el.getBoundingClientRect();
+    const barra = document.querySelector('[data-testid="barra-fixa-imovel"]')?.getBoundingClientRect().top ?? null;
+    const subir = deslocamentoAcimaDaBarra({ topo: r.top, fundo: r.bottom }, window.innerHeight, barra);
+    if (subir > 0) window.scrollBy({ top: subir, behavior: "instant" as ScrollBehavior });
+  }, [escolhas, naoSalva, consentimento, erro]);
 
   const rotulo = rotuloDosMotivos(motivos);
   const titulo = rotulo ? `Motivo da estadia: ${rotulo}` : "Qual é o motivo da estadia?";
-  const resumo = logado ? "Tocar para trocar. A troca muda o bloco e vale no perfil." : "Tocar para trocar. A troca muda o bloco e fica neste aparelho.";
+  const resumo = logado
+    ? "Tocar para trocar. A troca muda o bloco e vale no perfil."
+    : aparelho
+      ? "Tocar para trocar. A troca muda o bloco e fica neste aparelho."
+      : "Tocar para trocar. Este navegador não deixa guardar a escolha: a troca vale só nesta visita.";
   const temSaude = escolhas.includes("tratamento_medico");
 
   const escolher = (n: number, valor: string) => {
@@ -56,7 +79,10 @@ export function MotivoDoPerto({
     const r = await onGuardar(lista, temSaude && consentimento).catch(() => ({ ok: false, erro: "Não foi possível salvar agora. Tente de novo." }));
     setGuardando(false);
     if (!r.ok) setErro(r.erro ?? "Não foi possível salvar agora. Tente de novo.");
-    else setGuardado(true);
+    else {
+      setSoNestaVisita("soNestaVisita" in r && r.soNestaVisita === true);
+      setGuardado(true);
+    }
   };
 
   return (
@@ -106,10 +132,15 @@ export function MotivoDoPerto({
           )}
           {guardado && !erro && (
             <p role="status" className="text-sm text-forest" data-testid="motivo-guardado">
-              Motivo salvo. O bloco já está na ordem nova.
+              {soNestaVisita ? "O bloco já está na ordem nova, só nesta visita: este navegador não deixa guardar a escolha." : "Motivo salvo. O bloco já está na ordem nova."}
             </p>
           )}
-          <div>
+          {naoSalva && !erro && (
+            <p role="status" className="text-sm text-muted" data-testid="motivo-nao-salvo">
+              Escolha ainda não salva.
+            </p>
+          )}
+          <div ref={botao}>
             <Button type="button" variant="secondary" size="sm" onClick={guardar} disabled={guardando} data-testid="motivo-guardar">
               {guardando ? "Salvando…" : "Salvar o motivo"}
             </Button>

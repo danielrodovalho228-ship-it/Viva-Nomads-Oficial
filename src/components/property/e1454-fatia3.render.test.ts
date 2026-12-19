@@ -120,3 +120,13 @@ test("P4: saúde — a autorização expressa aparece e começa DESMARCADA; sem 
   assert.doesNotMatch(cx![0], /checked/, "começa desmarcada");
   assert.ok(comSaude.includes(esc(TEXTO_CONSENTIMENTO_SAUDE)));
 });
+
+// Defeito do Gerente (prova do Zeus, 14/12): sem armazenamento no navegador, a frase não promete o aparelho.
+test("P3b: navegador que não guarda — 'vale só nesta visita', nunca 'fica neste aparelho'", () => {
+  const html = r(MotivoDoPerto, { ...semFn, logado: false, aparelho: false, motivos: ["viagem_longa"], saudeConsentida: false });
+  assert.ok(html.includes(esc("Tocar para trocar. Este navegador não deixa guardar a escolha: a troca vale só nesta visita.")));
+  assert.doesNotMatch(html, /fica neste aparelho/);
+  // Com sessão, o perfil guarda: a frase de sempre, com ou sem o armazenamento do navegador.
+  const logado = r(MotivoDoPerto, { ...semFn, logado: true, aparelho: false, motivos: ["viagem_longa"], saudeConsentida: false });
+  assert.ok(logado.includes(esc("Tocar para trocar. A troca muda o bloco e vale no perfil.")));
+});

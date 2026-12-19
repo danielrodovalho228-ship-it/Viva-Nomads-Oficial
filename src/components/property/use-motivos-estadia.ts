@@ -2,33 +2,27 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { lerMeusMotivos, salvarMotivosEstadia } from "@/lib/data/perfil-actions";
-import { CHAVE_MOTIVOS_APARELHO, motivosGuardados, validarMotivosEstadia } from "@/lib/anuncio/perto-motivo";
+import { validarMotivosEstadia } from "@/lib/anuncio/perto-motivo";
+import { armazenamentoDoAparelho, gravarMotivosNoAparelho, lerMotivosDoAparelho } from "@/lib/anuncio/motivo-aparelho";
 
 export interface MotivosEstadia {
   pronto: boolean;
   logado: boolean;
   motivos: string[] | null;
   saudeConsentida: boolean;
+  /** Sem sessão: o navegador guarda a escolha? (false = bloqueado; a frase diz "vale só nesta visita"). */
+  aparelho: boolean;
 }
 
-/** Sem sessão: a escolha fica neste aparelho, com a mesma regra (saúde só com a autorização). */
-function lerDoAparelho(): Omit<MotivosEstadia, "pronto" | "logado"> {
-  try {
-    const j = JSON.parse(window.localStorage.getItem(CHAVE_MOTIVOS_APARELHO) ?? "null") as { motivos?: unknown; saude?: unknown } | null;
-    if (!j) return { motivos: null, saudeConsentida: false };
-    const saude = j.saude === true;
-    return { motivos: motivosGuardados({ motivos_estadia: j.motivos, motivo_saude_consentido_em: saude ? "aparelho" : null, motivo_estadia: null }), saudeConsentida: saude };
-  } catch {
-    return { motivos: null, saudeConsentida: false };
-  }
-}
+/** O armazenamento deste aparelho (null quando o navegador não deixa guardar). Só no cliente. */
+const aparelho = () => armazenamentoDoAparelho(() => window.localStorage);
 
 /**
  * E1454 fatia 3: o motivo da estadia de quem vê a página. Com sessão, o do perfil (vale nos outros anúncios); sem
  * sessão, o do aparelho. `guardar` usa a regra única (validarMotivosEstadia) e, com sucesso, o bloco reordena na hora.
  */
 export function useMotivosEstadia() {
-  const [estado, setEstado] = useState<MotivosEstadia>({ pronto: false, logado: false, motivos: null, saudeConsentida: false });
+  const [estado, setEstado] = useState<MotivosEstadia>({ pronto: false, logado: false, motivos: null, saudeConsentida: false, aparelho: true });
 
   useEffect(() => {
     let vivo = true;
@@ -36,7 +30,9 @@ export function useMotivosEstadia() {
       .catch(() => ({ logado: false, motivos: null, saudeConsentida: false }))
       .then((r) => {
         if (!vivo) return;
-        setEstado(r.logado ? { pronto: true, ...r } : { pronto: true, logado: false, ...lerDoAparelho() });
+        if (r.logado) return setEstado({ pronto: true, aparelho: true, ...r });
+        const s = aparelho();
+        setEstado({ pronto: true, logado: false, aparelho: s !== null, ...lerMotivosDoAparelho(s) });
       });
     return () => {
       vivo = false;
@@ -44,7 +40,7 @@ export function useMotivosEstadia() {
   }, []);
 
   const guardar = useCallback(
-    async (motivos: string[], consentimentoSaude: boolean): Promise<{ ok: boolean; erro?: string }> => {
+    async (motivos: string[], consentimentoSaude: boolean): Promise<{ ok: boolean; erro?: string; soNestaVisita?: boolean }> => {
       if (estado.logado) {
         const r = await salvarMotivosEstadia({ motivos, consentimentoSaude });
         if (!r.ok) return { ok: false, erro: r.error };
@@ -53,12 +49,10 @@ export function useMotivosEstadia() {
       }
       const v = validarMotivosEstadia({ motivos, consentimentoSaude });
       if (!v.ok) return { ok: false, erro: v.erro };
-      try {
-        window.localStorage.setItem(CHAVE_MOTIVOS_APARELHO, JSON.stringify({ motivos: v.valor.motivos_estadia, saude: v.valor.saude }));
-      } catch {
-        // Sem armazenamento (modo privado): a ordem muda nesta visita.
-      }
-      setEstado((e) => ({ ...e, motivos: v.valor.motivos_estadia, saudeConsentida: v.valor.saude }));
+      // Defeito do Zeus (14/12): grava e confere; se o navegador não guardou, a tela diz "só nesta visita".
+      const guardou = gravarMotivosNoAparelho(aparelho(), { motivos: v.valor.motivos_estadia, saude: v.valor.saude });
+      setEstado((e) => ({ ...e, motivos: v.valor.motivos_estadia, saudeConsentida: v.valor.saude, aparelho: guardou }));
+      if (!guardou) return { ok: true, soNestaVisita: true };
       return { ok: true };
     },
     [estado.logado],

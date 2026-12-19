@@ -111,9 +111,12 @@ test("P3-S3 a linha do motivo aparece no 'O que tem por perto' quando o motivo f
 
 test("P3-S4 sem sessão, a escolha passa pela regra única e o aparelho só conta saúde com a autorização", () => {
   const f = ler("./use-motivos-estadia.ts");
-  assert.match(f, /motivo_saude_consentido_em: saude \? "aparelho" : null/);
+  // Asserção alterada (defeito do Zeus, 14/12): a leitura do aparelho mudou-se para src/lib/anuncio/motivo-aparelho.ts
+  // (gravação conferida). Antes: o hook tinha a regra da saúde e `setEstado(r.logado ? { pronto: true, ...r } :
+  // { pronto: true, logado: false, ...lerDoAparelho() })`. A regra única e a autorização da saúde seguem iguais.
+  assert.match(ler("../../lib/anuncio/motivo-aparelho.ts"), /motivo_saude_consentido_em: saude \? "aparelho" : null/);
   assert.match(f, /const v = validarMotivosEstadia\(\{ motivos, consentimentoSaude \}\);\s*if \(!v\.ok\) return \{ ok: false, erro: v\.erro \};/);
-  assert.match(f, /setEstado\(r\.logado \? \{ pronto: true, \.\.\.r \} : \{ pronto: true, logado: false, \.\.\.lerDoAparelho\(\) \}\);/);
+  assert.match(f, /setEstado\(\{ pronto: true, logado: false, aparelho: s !== null, \.\.\.lerMotivosDoAparelho\(s\) \}\);/);
 });
 
 test("P3-S5 o pedido novo nunca pré-preenche o motivo (nem do aparelho, nem do perfil)", () => {
