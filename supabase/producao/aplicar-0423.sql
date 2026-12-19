@@ -4,24 +4,35 @@
 begin;
 set local lock_timeout = '5s';
 -- 1. Os itens do desconto de uma devolução: cada um aponta para um item da vistoria de saída.
-create table if not exists public.caucao_acerto_itens (
-  id uuid primary key default gen_random_uuid(),
-  acerto_id uuid not null references public.caucao_acertos (id) on delete cascade,
-  contrato_id uuid not null references public.contratos (id) on delete cascade,
-  item_id uuid not null references public.conferencia_itens (id) on delete cascade,
-  valor numeric(12, 2) not null check (valor > 0),
-  criado_em timestamptz not null default now(),
-  unique (acerto_id, item_id)
-);
-create index if not exists caucao_acerto_itens_contrato_idx on public.caucao_acerto_itens (contrato_id);
-create index if not exists caucao_acerto_itens_item_idx on public.caucao_acerto_itens (item_id);
+do $$
+begin
+  if to_regclass('public.caucao_acerto_itens') is null then
+    create table public.caucao_acerto_itens (
+      id uuid primary key default gen_random_uuid(),
+      acerto_id uuid not null references public.caucao_acertos (id) on delete cascade,
+      contrato_id uuid not null references public.contratos (id) on delete cascade,
+      item_id uuid not null references public.conferencia_itens (id) on delete cascade,
+      valor numeric(12, 2) not null check (valor > 0),
+      criado_em timestamptz not null default now(),
+      unique (acerto_id, item_id)
+    );
+    create index caucao_acerto_itens_contrato_idx on public.caucao_acerto_itens (contrato_id);
+    create index caucao_acerto_itens_item_idx on public.caucao_acerto_itens (item_id);
+  end if;
+end;
+$$;
 comment on table public.caucao_acerto_itens is '§39(3): os descontos de uma devolução da caução na máquina da E1248, um por item da vistoria de saída. Só a função registrar_devolucao_com_itens_e1248 grava; as partes leem. Imutável.';
 
 alter table public.caucao_acerto_itens enable row level security;
 revoke all on public.caucao_acerto_itens from anon, authenticated;
 grant select on public.caucao_acerto_itens to authenticated;
-drop policy if exists "caucao_acerto_itens: as partes leem" on public.caucao_acerto_itens;
-create policy "caucao_acerto_itens: as partes leem" on public.caucao_acerto_itens for select to authenticated using (public.pode_ver_contrato(contrato_id));
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'caucao_acerto_itens' and policyname = 'caucao_acerto_itens: as partes leem') then
+    create policy "caucao_acerto_itens: as partes leem" on public.caucao_acerto_itens for select to authenticated using (public.pode_ver_contrato(contrato_id));
+  end if;
+end;
+$$;
 
 -- 2. Imutável: nem update nem delete (nem pelo service_role); a cascata do contrato e do acerto é a única saída.
 create or replace function public.caucao_acerto_itens_imutavel() returns trigger
@@ -33,9 +44,14 @@ begin
   return coalesce(new, old);
 end;
 $$;
-drop trigger if exists caucao_acerto_itens_imutavel on public.caucao_acerto_itens;
-create trigger caucao_acerto_itens_imutavel before update or delete on public.caucao_acerto_itens
-  for each row execute function public.caucao_acerto_itens_imutavel();
+do $$
+begin
+  if not exists (select 1 from pg_trigger where tgname = 'caucao_acerto_itens_imutavel' and tgrelid = 'public.caucao_acerto_itens'::regclass) then
+    create trigger caucao_acerto_itens_imutavel before update or delete on public.caucao_acerto_itens
+      for each row execute function public.caucao_acerto_itens_imutavel();
+  end if;
+end;
+$$;
 
 -- 3. O registo da devolução com desconto: o acerto e os itens juntos, numa transação. Desconto sem item é recusado; o
 --    item é da vistoria de saída deste contrato e tem foto; um item uma vez só; cada valor maior que zero; a soma dos
