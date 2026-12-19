@@ -56,7 +56,8 @@ test("E1075: a página mostra o perfil do registo — nome, selo, cidade, númer
   assert.match(p, /data-testid="avaliador-nome">\{perfil\.nome_publico\}/);
   assert.match(p, /data-testid="avaliador-cidade">\{perfil\.cidade\}/);
   assert.match(p, /data-testid="avaliador-numero">\{perfil\.numero\}/);
-  assert.match(p, /data-testid="avaliador-feitas">\{perfil\.avaliacoes_feitas\}/);
+  // ASSERÇÃO ALTERADA (§83): os laudos com o rótulo «{n} imóveis avaliados».
+  assert.match(p, /data-testid="avaliador-feitas">\{textoImoveisAvaliados\(perfil\.avaliacoes_feitas\)\}/);
   // E1079 (asserção alterada): o estado vazio honesto passa a ser o cartão "Novo na Viva" do desenho aprovado.
   assert.match(p, /novoNaViva\(perfil\.avaliacoes_feitas, notaPublicada\)/);
   assert.match(p, /data-testid="avaliador-novo"/);
@@ -84,5 +85,6 @@ test("E1075: sem telefone nem e-mail do Rogério (pedido do Daniel, 21/11 12:20)
   const p = ler(PAGINA);
   const perfil = p.slice(p.indexOf("function PerfilPublico"));
   assert.doesNotMatch(perfil, contato, "o bloco do perfil não mostra nem liga para contacto");
-  assert.match(p, /type Perfil = \{ numero: string; nome_publico: string; cidade: string; selo: string; avaliacoes_feitas: number; nota_conduta: number \| string \| null \};/);
+  // ASSERÇÃO ALTERADA (§83): o perfil lê também notas_conduta (0424), e nada de contacto.
+  assert.match(p, /type Perfil = \{ numero: string; nome_publico: string; cidade: string; selo: string; avaliacoes_feitas: number; nota_conduta: number \| string \| null; notas_conduta: number \};/);
 });

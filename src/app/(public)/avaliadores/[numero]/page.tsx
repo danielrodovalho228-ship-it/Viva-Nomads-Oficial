@@ -9,15 +9,17 @@ import { credenciadoVisivelEmPublico, fontesDaVitrine, fotoDoCredenciado, identi
 import { VitrineAvaliadores } from "@/components/vistoria/vitrine-avaliadores";
 import { tabelaDaCidade } from "@/lib/vistoria/servidor";
 import { VoltarCelular as BotaoVoltar } from "@/components/ui/voltar-celular";
-import { TEXTO_IDENTIDADE_VERIFICADA, TEXTO_NOVO_NA_VIVA, TITULO_NOVO_NA_VIVA, TITULO_PERFIL, TITULO_SOBRE, TITULO_QUADRO_PRECO, TITULO_VITRINE, cartoesDaCidade, cidadeDoSlug, ehNumeroDeAvaliador, notaValoresDeReferencia, notaVisivelDoAvaliador, novoNaViva, TEXTO_NOTA_A_PARTIR_DE, quadroDePreco, reaisCurtos, rostoDoAvaliador, seloDoCredenciado, slugDaCidade, ufDaCidade, vistaPublicaDoCredenciado, vitrineAberta } from "@/lib/vistoria/vitrine-avaliadores";
+import { TEXTO_IDENTIDADE_VERIFICADA, TEXTO_NOVO_NA_VIVA, TITULO_NOVO_NA_VIVA, TITULO_PERFIL, TITULO_SOBRE, TITULO_QUADRO_PRECO, TITULO_VITRINE, cartoesDaCidade, cidadeDoSlug, ehNumeroDeAvaliador, notaValoresDeReferencia, notaVisivelDoAvaliador, novoNaViva, TEXTO_NOTA_A_PARTIR_DE, textoDaMediaDoAvaliador, quadroDePreco, reaisCurtos, rostoDoAvaliador, seloDoCredenciado, slugDaCidade, ufDaCidade, vistaPublicaDoCredenciado, vitrineAberta } from "@/lib/vistoria/vitrine-avaliadores";
 import { VISTORIA_ATIVA } from "@/lib/flags";
 import { LINHA_PUBLICA_DESIGNACAO } from "@/lib/vistoria/telas-exibicao";
 import { SELO_AVALIADOR_SOCIO, TEXTO_AVALIADOR_DE_TESTE } from "@/lib/vistoria/regras";
 import { descricaoDoAvaliador } from "@/lib/vistoria/descricao-avaliador";
+import { textoImoveisAvaliados } from "@/lib/perfil/numeros-de-confianca";
 
 export const dynamic = "force-dynamic";
 
-type Publico = { numero_credenciado: string; nome_curto: string; cidade: string; avaliacoes_feitas: number; nota_conduta: number | string | null; teste: boolean };
+// §83: notas_conduta (0424) = as notas publicadas dos proprietários de que a nota_conduta faz a média.
+type Publico = { numero_credenciado: string; nome_curto: string; cidade: string; avaliacoes_feitas: number; nota_conduta: number | string | null; teste: boolean; notas_conduta: number };
 
 async function avaliador(numero: string): Promise<Publico | null> {
   if (!/^[A-Z]{3}-\d{3,}$/.test(numero)) return null;
@@ -28,7 +30,7 @@ async function avaliador(numero: string): Promise<Publico | null> {
 }
 
 /** E1075: o perfil público do avaliador do piloto (registo mínimo da 0349), antes de o credenciamento existir. */
-type Perfil = { numero: string; nome_publico: string; cidade: string; selo: string; avaliacoes_feitas: number; nota_conduta: number | string | null };
+type Perfil = { numero: string; nome_publico: string; cidade: string; selo: string; avaliacoes_feitas: number; nota_conduta: number | string | null; notas_conduta: number };
 
 async function perfilPublico(numero: string): Promise<Perfil | null> {
   if (!/^[A-Z]{3}-\d{3,}$/.test(numero)) return null;
@@ -53,7 +55,7 @@ export async function generateMetadata({ params }: { params: Promise<{ numero: s
   // E1297 (b): descrição própria do perfil (antes herdava a descrição genérica da home).
   // A descrição diz só o que a página mostra (avaliações e nota de conduta) e nunca o nome da pessoa.
   const quem = credenciado ?? piloto;
-  const description = quem ? descricaoDoAvaliador({ numero: n, cidade: quem.cidade, credenciado: !!credenciado, avaliacoesFeitas: quem.avaliacoes_feitas, notaConduta: quem.nota_conduta == null ? null : Number(quem.nota_conduta) }) : undefined;
+  const description = quem ? descricaoDoAvaliador({ numero: n, cidade: quem.cidade, credenciado: !!credenciado, avaliacoesFeitas: quem.avaliacoes_feitas, notasConduta: Number(quem.notas_conduta) || 0, notaConduta: quem.nota_conduta == null ? null : Number(quem.nota_conduta) }) : undefined;
   // Enquanto a chave estiver desligada, a página existe para a rede (QA, admin) mas não vai para busca nenhuma.
   return { title: titulo, description, robots: VISTORIA_ATIVA ? undefined : { index: false, follow: false } };
 }
@@ -73,8 +75,9 @@ export default async function AvaliadorPage({ params, searchParams }: { params: 
   if (!a && !perfil) notFound();
   if (!a) return <PerfilPublico perfil={perfil!} />;
   const notaPublicada = a.nota_conduta == null ? null : Number(a.nota_conduta);
-  // DA-2: a nota só se mostra a partir de MINIMO_AVALIACOES_PARA_MEDIA avaliações; o "Novo na Viva" lê a publicada.
-  const nota = notaVisivelDoAvaliador(a.avaliacoes_feitas, notaPublicada);
+  // §83: a nota só se mostra com MINIMO_AVALIACOES_PARA_MEDIA ou mais NOTAS (notas_conduta); o "Novo na Viva" lê a publicada.
+  const notas = Number(a.notas_conduta) || 0;
+  const nota = notaVisivelDoAvaliador(a.notas_conduta, notaPublicada);
   // E1099 (ORDEM-DUET-458): a caixa "Novo na Viva", com a regra do cartão de escolha (sem avaliações concluídas).
   const novo = novoNaViva(a.avaliacoes_feitas, notaPublicada);
   // E1079 (ORDEM-DUET-385/386/397): o perfil do credenciado no desenho do mockup aprovado — a foto de perfil da conta (só a
@@ -144,8 +147,9 @@ export default async function AvaliadorPage({ params, searchParams }: { params: 
         ) : (
           <div className="mt-6" data-testid="avaliador-avaliacoes">
             <dl className="grid gap-4 rounded-xl border border-line bg-white p-4 text-sm sm:grid-cols-2">
-              <div><dt className="text-muted">Avaliações feitas</dt><dd className="mt-1 text-ink" data-testid="avaliador-feitas">{a.avaliacoes_feitas}</dd></div>
-              <div><dt className="text-muted">Nota de conduta</dt><dd className="mt-1 text-ink" data-testid="avaliador-nota">{nota != null ? `${nota.toLocaleString("pt-BR")} de 5` : notaPublicada != null ? TEXTO_NOTA_A_PARTIR_DE : "Ainda sem avaliações de conduta"}</dd></div>
+              {/* §83: os laudos com o rótulo «imóveis avaliados»; a média com o das notas, «4,8 (5 notas de proprietários)». */}
+              <div><dt className="text-muted">Imóveis avaliados</dt><dd className="mt-1 text-ink" data-testid="avaliador-feitas">{a.avaliacoes_feitas}</dd></div>
+              <div><dt className="text-muted">Nota de conduta</dt><dd className="mt-1 text-ink" data-testid="avaliador-nota">{nota != null ? textoDaMediaDoAvaliador(nota, notas) : notaPublicada != null ? TEXTO_NOTA_A_PARTIR_DE : "Ainda sem avaliações de conduta"}</dd></div>
             </dl>
             <p className="mt-2 text-xs text-muted">A nota mede só a conduta na visita (pontualidade, cordialidade e cuidado com o imóvel), nunca o resultado da avaliação.</p>
           </div>
@@ -192,8 +196,9 @@ export default async function AvaliadorPage({ params, searchParams }: { params: 
  */
 async function PerfilPublico({ perfil }: { perfil: Perfil }) {
   const notaPublicada = perfil.nota_conduta == null ? null : Number(perfil.nota_conduta);
-  // DA-2: a nota só se mostra a partir de MINIMO_AVALIACOES_PARA_MEDIA avaliações; o "Novo na Viva" lê a publicada.
-  const nota = notaVisivelDoAvaliador(perfil.avaliacoes_feitas, notaPublicada);
+  // §83: a nota só se mostra com MINIMO_AVALIACOES_PARA_MEDIA ou mais NOTAS (notas_conduta); o "Novo na Viva" lê a publicada.
+  const notas = Number(perfil.notas_conduta) || 0;
+  const nota = notaVisivelDoAvaliador(perfil.notas_conduta, notaPublicada);
   const admin = createAdminClient();
   const quadro = admin ? quadroDePreco(await tabelaDaCidade(admin, perfil.cidade), perfil.cidade, new Date()) : [];
   const rosto = rostoDoAvaliador(perfil.nome_publico, null, false);
@@ -240,8 +245,9 @@ async function PerfilPublico({ perfil }: { perfil: Perfil }) {
         ) : (
           <p className="mt-6 inline-flex items-center gap-2 text-base text-ink" data-testid="avaliador-avaliacoes">
             <Star className="h-4 w-4 shrink-0" aria-hidden />
-            <span data-testid="avaliador-feitas">{perfil.avaliacoes_feitas}</span> avaliações
-            {nota != null && <span data-testid="avaliador-nota">· {nota.toLocaleString("pt-BR")} de 5</span>}
+            {/* §83: «{n} imóveis avaliados» e, com 5 ou mais notas, «· 4,8 (5 notas de proprietários)». */}
+            <span data-testid="avaliador-feitas">{textoImoveisAvaliados(perfil.avaliacoes_feitas)}</span>
+            {nota != null && <span data-testid="avaliador-nota">· {textoDaMediaDoAvaliador(nota, notas)}</span>}
           </p>
         )}
         {quadro.length > 0 && (

@@ -13,6 +13,7 @@ import { chaveCidade } from "../cidades.ts";
 import { CONTATO_AVISO, contemContato } from "../pedidos/pedidos.ts";
 import { estrelasDaNota } from "../conta/tela-avaliacoes.ts";
 import { MINIMO_AVALIACOES_PARA_MEDIA } from "../anuncio/pagina-nova.ts";
+import { textoImoveisAvaliados, textoNotasDeProprietarios } from "../perfil/numeros-de-confianca.ts";
 
 /** A listagem pública por cidade: desligada até o Daniel a abrir (condição 2 do coordenador). */
 export const VITRINE_AVALIADORES_ABERTA = false;
@@ -85,6 +86,8 @@ export interface FonteAvaliador {
   selo: string | null;
   avaliacoesFeitas: number;
   notaConduta: number | null;
+  /** §83: as notas publicadas dos proprietários de que a notaConduta faz a média (notas_conduta, 0424). Sem leitura: 0. */
+  notasConduta?: number;
   contaTeste: boolean;
   fotoUrl: string | null;
   /** E1099 parte 3: a identidade da conta CONFIRMADA (estadoIdentidade). Sem o fato (piloto, sem leitura): ausente/false. */
@@ -98,6 +101,7 @@ export interface CartaoAvaliador {
   selo: string | null;
   avaliacoesFeitas: number;
   notaConduta: number | null;
+  notasConduta: number;
   rosto: Rosto;
   href: string;
   identidadeVerificada: boolean;
@@ -111,6 +115,7 @@ export function cartaoDoAvaliador(a: FonteAvaliador): CartaoAvaliador {
     selo: a.selo,
     avaliacoesFeitas: Math.max(0, Math.floor(Number(a.avaliacoesFeitas) || 0)),
     notaConduta: a.notaConduta == null || !Number.isFinite(Number(a.notaConduta)) ? null : Number(a.notaConduta),
+    notasConduta: Math.max(0, Math.floor(Number(a.notasConduta) || 0)),
     rosto: rostoDoAvaliador(a.nome, a.fotoUrl, a.contaTeste),
     href: `/avaliadores/${encodeURIComponent(a.numero)}`,
     identidadeVerificada: a.identidadeVerificada === true,
@@ -224,15 +229,20 @@ export function novoNaViva(avaliacoesFeitas: number, notaConduta: number | null)
 }
 
 /**
- * DA-2 (Gerente, 19/12): a média do avaliador (a nota de conduta publicada) só se mostra a partir de
- * MINIMO_AVALIACOES_PARA_MEDIA avaliações, a mesma regra da nota do imóvel; abaixo, nenhuma nota (fica só a contagem).
+ * DA-2 (Gerente, 19/12) e §83 (coordenador, 19/12): a média do avaliador (a nota de conduta publicada) só se mostra com
+ * MINIMO_AVALIACOES_PARA_MEDIA ou mais NOTAS dos proprietários (notas_conduta, 0424): conta-se a mesma coisa de que se
+ * faz a média, nunca os laudos. Abaixo, nenhuma média. A mesma regra do cartão do perfil (pecaDasNotasDoAvaliador).
  * O "Novo na Viva" continua a ler a nota publicada (novoNaViva), escondida ou não.
  */
-export function notaVisivelDoAvaliador(avaliacoesFeitas: number, notaConduta: number | null): number | null {
-  return notaConduta != null && Number(avaliacoesFeitas) >= MINIMO_AVALIACOES_PARA_MEDIA ? notaConduta : null;
+export function notaVisivelDoAvaliador(notasConduta: number, notaConduta: number | null): number | null {
+  return notaConduta != null && Number(notasConduta) >= MINIMO_AVALIACOES_PARA_MEDIA ? notaConduta : null;
 }
-/** DA-2: com nota publicada mas ainda escondida, o perfil diz a partir de quando ela aparece (não "ainda sem avaliações"). */
-export const TEXTO_NOTA_A_PARTIR_DE = `A nota aparece a partir de ${MINIMO_AVALIACOES_PARA_MEDIA} avaliações.`;
+/** §83: o rótulo da média, o mesmo do cartão do perfil: "4,8 (5 notas de proprietários)". */
+export function textoDaMediaDoAvaliador(nota: number, notasConduta: number): string {
+  return textoNotasDeProprietarios({ media: nota, n: notasConduta });
+}
+/** §83: com nota publicada mas ainda escondida, o perfil diz a partir de quantas notas ela aparece. */
+export const TEXTO_NOTA_A_PARTIR_DE = `A nota aparece a partir de ${MINIMO_AVALIACOES_PARA_MEDIA} notas de proprietários.`;
 
 export const TITULO_PERFIL = "Perfil do Avaliador";
 export const TITULO_NOVO_NA_VIVA = "Novo na Viva";
@@ -261,17 +271,21 @@ export const ROTULO_ESCOLHER = "Escolher";
 
 /**
  * As cinco estrelas de conduta do cartão da escolha: cheias pela nota PUBLICADA (E682); sem avaliação nem nota, vazias
- * com "Novo na Viva". Com avaliações feitas e ainda sem nota, vazias com a contagem (não é "novo").
+ * com "Novo na Viva". §83: com MINIMO_AVALIACOES_PARA_MEDIA ou mais notas, as estrelas e a média com o rótulo das notas,
+ * "4,8 (5 notas de proprietários)"; abaixo, estrelas vazias e só os laudos, "{n} imóveis avaliados" (nunca "N avaliações"
+ * ao lado da média: misturava laudos com notas).
  */
-export function reputacaoNoCartao(avaliacoesFeitas: number, notaConduta: number | null): { novo: boolean; cheias: number; texto: string } {
+export function reputacaoNoCartao(avaliacoesFeitas: number, notasConduta: number, notaConduta: number | null): { novo: boolean; cheias: number; texto: string } {
   if (novoNaViva(avaliacoesFeitas, notaConduta)) return { novo: true, cheias: 0, texto: TITULO_NOVO_NA_VIVA };
+  // Nota publicada conta pelo menos a nota que a deu (a mesma regra de antes, agora sobre as notas).
+  const lidas = Math.max(0, Math.round(Number(notasConduta) || 0));
+  const notas = notaConduta == null ? lidas : Math.max(1, lidas);
+  const nota = notaVisivelDoAvaliador(notas, notaConduta);
+  if (nota != null) return { novo: false, cheias: estrelasDaNota(nota), texto: textoDaMediaDoAvaliador(nota, notas) };
   const feitas = Math.max(0, Math.round(Number(avaliacoesFeitas) || 0));
-  // Nota publicada conta pelo menos a avaliação que a deu (a mesma regra da linha de termos da lista).
-  const contagem = notaConduta == null ? feitas : Math.max(1, feitas);
-  // DA-2: abaixo de MINIMO_AVALIACOES_PARA_MEDIA, só a contagem, com as estrelas vazias.
-  const nota = notaVisivelDoAvaliador(contagem, notaConduta);
-  if (nota == null) return { novo: false, cheias: 0, texto: textoAvaliacoes(contagem) };
-  return { novo: false, cheias: estrelasDaNota(nota), texto: `${nota.toFixed(1).replace(".", ",")} (${textoAvaliacoes(contagem)})` };
+  // Nota publicada (escondida) sem laudo contado (o laudo de teste fica fora da contagem): as notas, sem a média.
+  if (feitas === 0) return { novo: false, cheias: 0, texto: notas === 1 ? "1 nota de proprietário" : `${notas} notas de proprietários` };
+  return { novo: false, cheias: 0, texto: textoImoveisAvaliados(feitas) };
 }
 
 /**

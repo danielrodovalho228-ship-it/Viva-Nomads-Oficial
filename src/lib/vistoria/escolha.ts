@@ -174,7 +174,11 @@ export function validarTermos(e: { valor: number; prazoEntregaDias: number; praz
  * (E682, decisão do Daniel): valor e prazo vêm na proposta do avaliador, depois que o dono o escolhe.
  */
 export function linhaDeTermos(a: { notaConduta: number | null; avaliacoesConduta: number }): string {
-  return a.notaConduta != null && a.avaliacoesConduta > 0
-    ? `conduta ${a.notaConduta.toFixed(1).replace(".", ",")} · ${a.avaliacoesConduta} ${a.avaliacoesConduta === 1 ? "avaliação feita" : "avaliações feitas"}`
-    : "sem avaliações de conduta ainda";
+  // §83: avaliacoesConduta são as NOTAS publicadas dos proprietários (notas_conduta); a média só com
+  // MINIMO_AVALIACOES_CONDUTA (5) ou mais, a mesma regra das telas; abaixo, só a contagem das notas.
+  if (a.notaConduta == null) return "sem avaliações de conduta ainda";
+  // Nota publicada conta pelo menos a nota que a deu.
+  const n = Math.max(1, Math.round(Number(a.avaliacoesConduta) || 0));
+  const notas = n === 1 ? "1 nota de proprietário" : `${n} notas de proprietários`;
+  return n >= MINIMO_AVALIACOES_CONDUTA ? `conduta ${a.notaConduta.toFixed(1).replace(".", ",")} · ${notas}` : notas;
 }

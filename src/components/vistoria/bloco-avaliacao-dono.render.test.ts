@@ -17,7 +17,7 @@ register("./render-harness/loader.mjs", import.meta.url);
 const SEGREDO = { numero: "VN-AV-SEGREDO-777", nome: "Avaliadora Sigilosa" };
 
 type Linhas = Record<string, unknown>;
-function bancoFalso(isTeste: boolean, pedido: Linhas = {}, contaDoAvaliador: string | null = null) {
+function bancoFalso(isTeste: boolean, pedido: Linhas = {}, contaDoAvaliador: string | null = null, publico: Linhas = {}) {
   const lidas: string[] = [];
   const dados: Linhas = {
     profiles: { is_teste: isTeste },
@@ -44,13 +44,14 @@ function bancoFalso(isTeste: boolean, pedido: Linhas = {}, contaDoAvaliador: str
     },
     async rpc(nome: string) {
       lidas.push("rpc:" + nome);
-      return { data: [{ numero_credenciado: SEGREDO.numero, nota_conduta: 4.5, avaliacoes_feitas: 7 }], error: null };
+      // ASSERÇÃO ALTERADA (§83): a função pública expõe também as notas da média (notas_conduta, 0424).
+      return { data: [{ numero_credenciado: SEGREDO.numero, nota_conduta: 4.5, avaliacoes_feitas: 7, notas_conduta: 7, ...publico }], error: null };
     },
   };
 }
 
-async function renderizar(opts: { chave: boolean; isTeste: boolean; pedido?: Linhas; outros?: number | null; contaDoAvaliador?: string; identidades?: string[] }) {
-  const admin = bancoFalso(opts.isTeste, opts.pedido, opts.contaDoAvaliador ?? null);
+async function renderizar(opts: { chave: boolean; isTeste: boolean; pedido?: Linhas; outros?: number | null; contaDoAvaliador?: string; identidades?: string[]; publico?: Linhas }) {
+  const admin = bancoFalso(opts.isTeste, opts.pedido, opts.contaDoAvaliador ?? null, opts.publico ?? {});
   const g = globalThis as unknown as { __VN: Record<string, unknown> };
   g.__VN = { chave: opts.chave, user: { id: "u1" }, admin, sugeridos: [{ id: "a1" }], sugeridosChamado: false, outros: opts.outros ?? null, outrosChamado: false, identidades: opts.identidades ?? [] };
   const { BlocoAvaliacaoDono } = (await import("./bloco-avaliacao-dono.tsx")) as { BlocoAvaliacaoDono: (p: { propertyId: string }) => Promise<unknown> };
@@ -84,7 +85,8 @@ test("controle (chave ligada): a lista aparece com conduta e 'avaliações feita
   const r = await renderizar({ chave: true, isTeste: false });
   assert.equal(r.sugeridosChamado, true);
   assert.ok(r.html.includes(SEGREDO.nome));
-  assert.match(r.html, /conduta 4,5 · 7 avaliações feitas/);
+  // ASSERÇÃO ALTERADA (§83): a linha conta as notas dos proprietários, não os laudos.
+  assert.match(r.html, /conduta 4,5 · 7 notas de proprietários/);
   // E1096 (asserção alterada, pelo mesmo motivo): o controle exige o BOTÃO, não a palavra solta (que o título já traz).
   assert.match(r.html, /<button[^>]*>Escolher/);
 });
@@ -96,7 +98,8 @@ test("E1096: o cartão traz o título e o botão do mockup, as estrelas com a no
   assert.match(r.html, /<button>Escolher<\/button>/);
   assert.doesNotMatch(r.html, /Escolher este avaliador|Escolha o avaliador/);
   assert.match(r.html, /data-testid="avaliacao-sugerido-estrelas"[^>]*data-cheias="5"|data-cheias="5"[^>]*data-testid="avaliacao-sugerido-estrelas"/);
-  assert.match(r.html, /data-testid="avaliacao-sugerido-reputacao"[^>]*>4,5 \(7 avaliações\)</);
+  // ASSERÇÃO ALTERADA (§83): a média leva o rótulo das notas.
+  assert.match(r.html, /data-testid="avaliacao-sugerido-reputacao"[^>]*>4,5 \(7 notas de proprietários\)</);
   assert.doesNotMatch(r.html, /Novo na Viva/);
 });
 
@@ -161,4 +164,25 @@ test("E1100: o pedido de volta à escolha leva o aviso de depois da troca (com l
   assert.match(aguardando.html, /data-testid="depois-harness" data-pedido="ped1" data-aguardando="1"/);
   const designado = await renderizar({ chave: true, isTeste: false, pedido: COM_PROPOSTA, outros: 1 });
   assert.doesNotMatch(designado.html, /depois-harness/);
+});
+
+// NT-1 da Pista 4 no #4911 (§83): o cartão da escolha do dono conta as NOTAS que a função pública devolve
+// (notas_conduta), nunca os laudos (avaliacoes_feitas). Com as duas contagens diferentes, o mutante que lê os laudos
+// como notas mostra a média com 1 nota só; aqui morre.
+const reputacao = (html: string) => /data-testid="avaliacao-sugerido-reputacao"[^>]*>([^<]*)</.exec(html)?.[1];
+const estrelas = (html: string) => /<span[^>]*data-testid="avaliacao-sugerido-estrelas"[^>]*>/.exec(html)?.[0] ?? "";
+
+test("NT-1 (§83): 5 laudos e 1 nota no cartão da escolha do dono — sem média, estrelas vazias, a contagem das notas", async () => {
+  const r = await renderizar({ chave: true, isTeste: false, publico: { avaliacoes_feitas: 5, notas_conduta: 1, nota_conduta: 4.7 } });
+  assert.equal(reputacao(r.html), "5 imóveis avaliados");
+  assert.match(estrelas(r.html), /data-cheias="0"/);
+  assert.match(estrelas(r.html), /aria-label="1 nota de proprietário"/);
+  assert.doesNotMatch(r.html, /4,7/, "nenhuma média, nem no que o leitor de tela ouve");
+});
+
+test("NT-1 (§83): 5 notas (com 1 laudo só) no cartão da escolha do dono — a média com o rótulo das notas", async () => {
+  const r = await renderizar({ chave: true, isTeste: false, publico: { avaliacoes_feitas: 1, notas_conduta: 5, nota_conduta: 4.7 } });
+  assert.equal(reputacao(r.html), "4,7 (5 notas de proprietários)");
+  assert.match(estrelas(r.html), /data-cheias="5"/);
+  assert.match(estrelas(r.html), /aria-label="conduta 4,7 · 5 notas de proprietários"/);
 });

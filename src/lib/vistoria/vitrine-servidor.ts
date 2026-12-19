@@ -11,7 +11,7 @@ import { SELO_AVALIADOR_SOCIO } from "./regras";
   foto), assinada só quando pode aparecer em público (fotoPublicaPermitida); sem ela, as iniciais. Leitura que falha
   LANÇA (achado 39): a página mostra o aviso do erro, nunca "nenhum avaliador" por engano.
 */
-type Publico = { numero_credenciado: string; nome_curto: string; cidade: string; avaliacoes_feitas: number; nota_conduta: number | string | null; teste: boolean };
+type Publico = { numero_credenciado: string; nome_curto: string; cidade: string; avaliacoes_feitas: number; nota_conduta: number | string | null; teste: boolean; notas_conduta: number };
 
 export async function fontesDaVitrine(admin: SupabaseClient): Promise<FonteAvaliador[]> {
   const [publicos, perfis, creds, situacoes] = await Promise.all([
@@ -66,6 +66,8 @@ export async function fontesDaVitrine(admin: SupabaseClient): Promise<FonteAvali
         selo: seloDoCredenciado(teste, seloLigado.get(a.numero_credenciado) ?? null),
         avaliacoesFeitas: Number(a.avaliacoes_feitas) || 0,
         notaConduta: a.nota_conduta == null ? null : Number(a.nota_conduta),
+        // §83: as notas da média (notas_conduta, 0424); a vitrine mostra a média só com 5 ou mais.
+        notasConduta: Number(a.notas_conduta) || 0,
         contaTeste: teste,
         fotoUrl: uid && fotoPublicaPermitida(teste) ? await signAvatarPath(c?.avatar_url ?? null, uid) : null,
         identidadeVerificada: uid ? await identidadeConfirmadaDaConta(admin, uid) : false,
@@ -73,7 +75,7 @@ export async function fontesDaVitrine(admin: SupabaseClient): Promise<FonteAvali
     }),
   );
   const doPiloto = linhasPerfil.filter((p) => !p.credenciamento_id || !numeroDoCred.has(p.credenciamento_id)).map(
-    (p): FonteAvaliador => ({ numero: p.numero, nome: p.nome_publico, cidade: p.cidade, selo: p.selo ?? SELO_AVALIADOR_SOCIO, avaliacoesFeitas: 0, notaConduta: null, contaTeste: false, fotoUrl: null }),
+    (p): FonteAvaliador => ({ numero: p.numero, nome: p.nome_publico, cidade: p.cidade, selo: p.selo ?? SELO_AVALIADOR_SOCIO, avaliacoesFeitas: 0, notaConduta: null, notasConduta: 0, contaTeste: false, fotoUrl: null }),
   );
   return [...credenciados, ...doPiloto];
 }

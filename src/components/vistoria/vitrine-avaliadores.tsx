@@ -1,6 +1,7 @@
 import Link from "@/components/ui/link";
 import { MapPin, Search, ShieldCheck, Star } from "lucide-react";
-import { PLACEHOLDER_BUSCA_CIDADE, ROTULO_VER_PERFIL, TEXTO_IDENTIDADE_VERIFICADA, TITULO_NOVO_NA_VIVA, TITULO_VITRINE, linhaDaCidade, notaVisivelDoAvaliador, novoNaViva, textoAvaliacoes, type CartaoAvaliador } from "@/lib/vistoria/vitrine-avaliadores";
+import { textoImoveisAvaliados } from "@/lib/perfil/numeros-de-confianca";
+import { PLACEHOLDER_BUSCA_CIDADE, ROTULO_VER_PERFIL, TEXTO_IDENTIDADE_VERIFICADA, TITULO_NOVO_NA_VIVA, TITULO_VITRINE, linhaDaCidade, notaVisivelDoAvaliador, novoNaViva, textoDaMediaDoAvaliador, type CartaoAvaliador } from "@/lib/vistoria/vitrine-avaliadores";
 import { BuscaPropria } from "@/lib/busca-propria";
 
 /**
@@ -43,7 +44,7 @@ export function VitrineAvaliadores({ cidade, uf, cartoes }: { cidade: string; uf
 
 function CartaoVitrine({ c, cidade, uf }: { c: CartaoAvaliador; cidade: string; uf: string | null }) {
   const novo = novoNaViva(c.avaliacoesFeitas, c.notaConduta);
-  const nota = notaVisivelDoAvaliador(c.avaliacoesFeitas, c.notaConduta);
+  const nota = notaVisivelDoAvaliador(c.notasConduta, c.notaConduta);
   return (
     <li className="flex gap-4 rounded-xl border border-line bg-white p-4 sm:flex-col sm:items-center sm:text-center" data-testid="vitrine-cartao" data-numero={c.numero}>
       {c.rosto.tipo === "foto" ? (
@@ -67,9 +68,10 @@ function CartaoVitrine({ c, cidade, uf }: { c: CartaoAvaliador; cidade: string; 
         </div>
         {!novo && (
           <p className="inline-flex items-center gap-1 text-sm text-ink" data-testid="vitrine-avaliacoes">
-            {nota != null && <span className="font-semibold">{nota.toLocaleString("pt-BR")}</span>}
+            {/* §83: «{n} imóveis avaliados» e, com 5 ou mais notas, «· 4,8 (5 notas de proprietários)». */}
+            {textoImoveisAvaliados(c.avaliacoesFeitas)}
             {nota != null && <span aria-hidden>·</span>}
-            {textoAvaliacoes(c.avaliacoesFeitas)}
+            {nota != null && <span className="font-semibold">{textoDaMediaDoAvaliador(nota, c.notasConduta)}</span>}
             <Star className="h-4 w-4 shrink-0" aria-hidden />
           </p>
         )}

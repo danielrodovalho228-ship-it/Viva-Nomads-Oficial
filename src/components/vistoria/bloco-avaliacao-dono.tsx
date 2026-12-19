@@ -125,7 +125,7 @@ export async function BlocoAvaliacaoDono({ propertyId }: { propertyId: string })
       // E682: reputação = conduta PUBLICADA (a função pública conta só as avaliações já publicadas, às cegas).
       const { data: publicos, error: erroPublicos } = await admin.rpc("avaliadores_publicos");
       if (erroPublicos) throw new Error(erroPublicos.message);
-      const conduta = new Map(((publicos ?? []) as { numero_credenciado: string; nota_conduta: number | string | null; avaliacoes_feitas: number; teste?: boolean | null }[]).map((x) => [x.numero_credenciado, x]));
+      const conduta = new Map(((publicos ?? []) as { numero_credenciado: string; nota_conduta: number | string | null; avaliacoes_feitas: number; notas_conduta: number; teste?: boolean | null }[]).map((x) => [x.numero_credenciado, x]));
       // E1079 (386): a foto é a de perfil da conta; só a conta de teste a mostra (sem o Daniel, conta real = iniciais).
       // A foto nunca é obrigatória: sem a leitura, as iniciais.
       const uids = [...new Set([...porId.values()].map((d) => d.parceiros?.user_id).filter((x): x is string => !!x))];
@@ -139,6 +139,8 @@ export async function BlocoAvaliacaoDono({ propertyId }: { propertyId: string })
         const conta = contaDe.get(uid);
         const pub = conduta.get(d?.numero_credenciado ?? "");
         const nota = pub?.nota_conduta != null ? Number(pub.nota_conduta) : null;
+        // §83: as notas da média (notas_conduta, 0424), nunca os laudos (avaliacoes_feitas).
+        const notas = Number(pub?.notas_conduta) || 0;
         const teste = pub?.teste === true || conta?.is_teste === true;
         return {
           id: a.id,
@@ -146,10 +148,10 @@ export async function BlocoAvaliacaoDono({ propertyId }: { propertyId: string })
           nome: nomeDoAvaliador(nomes.get(d?.parceiros?.user_id ?? ""), d?.parceiros?.nome_publico),
           termos: linhaDeTermos({
             notaConduta: nota,
-            avaliacoesConduta: nota != null ? Math.max(1, Number(pub?.avaliacoes_feitas ?? 0)) : 0,
+            avaliacoesConduta: notas,
           }),
           // E1096: as estrelas de conduta do cartão e "Novo na Viva" (a mesma conduta publicada da linha de termos).
-          reputacao: reputacaoNoCartao(Number(pub?.avaliacoes_feitas ?? 0), nota),
+          reputacao: reputacaoNoCartao(Number(pub?.avaliacoes_feitas ?? 0), notas, nota),
           identidadeVerificada: verificadas.has(uid),
           teste,
           fotoUrl: uid && fotoPublicaPermitida(teste) ? await signAvatarPath(conta?.avatar_url ?? null, uid) : null,
