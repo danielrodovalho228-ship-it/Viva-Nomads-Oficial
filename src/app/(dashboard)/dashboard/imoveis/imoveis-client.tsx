@@ -9,7 +9,8 @@ import Link from "@/components/ui/link";
 import { Plus, Bath, BedDouble, Home, Handshake, Trash2 } from "lucide-react";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { SelosFoto } from "@/components/property/selos-foto";
-import { deleteProperty } from "@/lib/data/actions";
+import { copiarAnuncio, deleteProperty } from "@/lib/data/actions";
+import { useRouter } from "next/navigation";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
@@ -82,6 +83,20 @@ export function MyPropertiesClient({
   // E953: a confirmação abre como painel no cartão; o erro fica DENTRO do cartão; o sucesso avisa perto do topo da lista.
   const [confirmandoExcluir, setConfirmandoExcluir] = useState<string | null>(null);
   const [erroNoCartao, setErroNoCartao] = useState<Record<string, string>>({});
+  // A1: "Copiar como novo anúncio" cria um rascunho novo e abre-o no cadastro.
+  const router = useRouter();
+  const [copiando, setCopiando] = useState<string | null>(null);
+  async function copiar(id: string) {
+    setCopiando(id);
+    setErroNoCartao((e) => ({ ...e, [id]: "" }));
+    const r = await copiarAnuncio(id).catch(() => ({ ok: false as const, erro: "Sem conexão. Confira a internet e tente de novo." }));
+    if (r.ok) {
+      router.push(`/dashboard/imoveis/novo?draft=${r.id}`);
+      return;
+    }
+    setCopiando(null);
+    setErroNoCartao((e) => ({ ...e, [id]: r.erro }));
+  }
   const [avisoExcluido, setAvisoExcluido] = useState(false);
   // E980: os exemplos chegam sob demanda (só com a demonstração ligada).
   const exemplos = useExemplos(demoOn);
@@ -508,6 +523,13 @@ export function MyPropertiesClient({
                             Ver o anúncio
                           </ButtonLink>
                         )}
+                        {/* A1 (decisão do Daniel, cercas do coordenador): a cópia nasce rascunho, sem fotos, documento nem
+                            comprovações; o título tem de mudar para publicar. Ação secundária: o primário do cartão segue o mesmo. */}
+                        {p.status !== "draft" && (
+                          <Button type="button" variant="ghost" size="sm" onClick={() => copiar(p.id)} disabled={copiando === p.id} data-testid="meu-anuncio-copiar">
+                            {copiando === p.id ? "Copiando…" : "Copiar como novo anúncio"}
+                          </Button>
+                        )}
                         {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu — no lançamento não há
                             parceiros de serviços por imóvel, e a página ficava vazia. Volta com os convites (com a chave de ligar). */}
                         {/* Qualificação é POR IMÓVEL: cada rascunho qualifica o seu. E196: "Qualificação" abre as MESMAS 5 telas
@@ -535,6 +557,11 @@ export function MyPropertiesClient({
                           </button>
                         )}
                       </div>
+                    )}
+                    {!demoItem && p.status !== "draft" && erroNoCartao[p.id] && (
+                      <p className="w-full text-sm text-red-700" role="alert" data-testid="meu-anuncio-copiar-erro">
+                        {erroNoCartao[p.id]}
+                      </p>
                     )}
                     {/* E953: a confirmação abre ABAIXO da fileira de ações, na largura do cartão (nunca espremida). */}
                     {!demoItem && p.status === "draft" && confirmandoExcluir === p.id && (

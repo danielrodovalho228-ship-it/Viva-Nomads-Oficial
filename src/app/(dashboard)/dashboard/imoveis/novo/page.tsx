@@ -49,6 +49,8 @@ import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacar
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
 import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, descricaoFicaDaIa, textoDoModelo, tituloParaUsar } from "@/lib/anuncio/texto-sugerido";
 import { ITENS_CONFORTO, VERSAO_CONFORTO } from "@/config/conforto-minimo";
+import { copiaDoRascunho, semCercasDaCopia, type CopiaDe } from "@/lib/anuncio/copiar-anuncio";
+import { CopiaAvisoTitulo, CopiaPadraoAConfirmar } from "@/components/anuncio/copia-avisos";
 import { useConfortoSalvo } from "@/components/conforto/use-conforto-salvo";
 import { confirmarConforto } from "@/lib/data/conforto-actions";
 import { COMODIDADES_DA_QUALIFICACAO, aplicarRespostas, estadoDoRascunho, type EstadoQualificacao, type Respostas } from "@/lib/anuncio/qualificacao-conforto";
@@ -338,6 +340,8 @@ export default function NewPropertyPage() {
   const [avisoAceite, setAvisoAceite] = useState<string | null>(null);
   const [textoIaOriginal, setTextoIaOriginal] = useState<{ titulo: string; descricao: string } | null>(null);
   const [title, setTitle] = useState("");
+  // A1: o rascunho que é cópia de outro anúncio (de onde veio, o padrão mínimo pré-marcado).
+  const [copiaDe, setCopiaDe] = useState<CopiaDe | null>(null);
   // E1328 (etapa D, Passo 1, W-3 — nada nasce decidido): o cadastro novo começa sem tipo; o "Continuar" pede a escolha.
   const [propertyType, setPropertyType] = useState("");
   /** O tipo que a leitura das fotos viu (só para o aviso de "O seu imóvel"; nunca se aplica sozinho a um tipo escolhido). */
@@ -1146,6 +1150,7 @@ export default function NewPropertyPage() {
     confirmouRef.current = false;
     const s = (v: unknown) => (typeof v === "string" ? v : undefined);
     if (s(d.title)) setTitle(d.title as string);
+    setCopiaDe(copiaDoRascunho(d));
     if (s(d.propertyType)) setPropertyType(d.propertyType as string);
     if (s(d.description)) setDescription(d.description as string);
     // 64-B: o aceite do termo de IA volta com o rascunho (só com a versão atual e o mesmo texto).
@@ -1294,12 +1299,34 @@ export default function NewPropertyPage() {
           return;
         }
       }
+      // A1: rascunho nascido de "Copiar como novo anúncio" e ainda vazio — o conteúdo vem do original (o mesmo leitor da
+      // edição, só do dono). Sem conseguir ler o original, não abre (como no E1035). Aplica UMA vez: a primeira gravação
+      // já leva a marca "aplicada".
+      const copia = copiaDoRascunho(d);
+      let origemDaCopia: ImovelGravado | null = null;
+      if (copia && !copia.aplicada) {
+        origemDaCopia = await loadPropertyForEdit(copia.id).catch(() => null);
+        if (!alive) return;
+        if (!origemDaCopia) {
+          setFechado({ id: draftParam, motivo: "indisponivel" });
+          return;
+        }
+      }
       draftIdRef.current = draftParam;
       abertoSemDadosRef.current = rascunhoAbertoSemDados(d);
       setDraftServerId(draftParam);
       setApproved(true);
       if (d && typeof d === "object") aplicarDraft(d as Record<string, unknown>);
       else if (gravado) aplicarImovelComoBase(gravado);
+      if (copia && origemDaCopia) {
+        // Sem o que é da casa de lá (fotos, vídeo, documento, endereço exato); quem opera responde-se de novo.
+        aplicarImovel(semCercasDaCopia(origemDaCopia));
+        setOwnershipType(null);
+        setCopiaDe({ ...copia, aplicada: true });
+        // A cópia é conteúdo novo deste rascunho: grava já (não é "abrir sem editar").
+        aguardandoBaseRef.current = false;
+        editouRef.current = true;
+      }
       // E660: sem ficha no rascunho, vale a já gravada no imóvel (nunca sobrescreve uma ficha já completa na tela).
       fichaDentroDoImovel(draftParam).then((f) => alive && f && setFichaDentro((atual) => (fichaCompleta(atual) ? atual : f))).catch(() => {});
       enderecoGravadoDoImovel(draftParam).then((e) => alive && setEnderecoSalvo(e)).catch(() => {});
@@ -1505,6 +1532,7 @@ export default function NewPropertyPage() {
     qual,
     qualificacaoConforto: qualConf,
     declaracoesPasso10: declaracoes,
+    copiaDe: copiaDe ? { ...copiaDe, aplicada: true } : undefined,
     documentoNoInicio,
     aceiteIa: aceiteParaRascunho(aceiteValido, title, description),
     photos: photos.filter((p) => p.url && !p.url.startsWith("blob:")),
@@ -2700,6 +2728,16 @@ export default function NewPropertyPage() {
                         erro={erroDaParte(2, { faltasFicha: false, falhaConforto: conf.salvamento?.estado === "erro", falhaRascunho: false })}
                         aoAlternar={(k) => conf.alterar(conforto.includes(k) ? conforto.filter((x) => x !== k) : [...conforto, k])}
                       />
+                      <CopiaPadraoAConfirmar
+                        copia={copiaDe}
+                        confirmados={conforto}
+                        carregado={conf.carregado}
+                        desabilitado={publishing}
+                        aoConfirmar={(escolhidos) => {
+                          conf.alterar([...new Set([...conforto, ...escolhidos])]);
+                          setCopiaDe((c) => (c ? { ...c, padraoMinimo: [] } : c));
+                        }}
+                      />
                       {conf.salvamento && (
                         <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="conforto-salvamento" data-estado={conf.salvamento.estado} role={conf.salvamento.estado === "erro" ? "alert" : "status"}>
                           <p className={conf.salvamento.estado === "erro" ? "text-sm text-red-700" : "text-sm text-ink"}>
@@ -2887,6 +2925,8 @@ export default function NewPropertyPage() {
                       : []),
                   ]}
                 />
+                {/* A1: a cópia publica só com um título diferente do original (o servidor também recusa). */}
+                <CopiaAvisoTitulo titulo={title} copia={copiaDe} />
               </>
             )}
 

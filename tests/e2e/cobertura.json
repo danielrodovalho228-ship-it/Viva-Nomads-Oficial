@@ -4553,6 +4553,12 @@
       ],
       "specs": []
     },
+    "src/lib/data/actions.ts#copiarAnuncio": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/actions.ts#createProperty": {
       "personas": [
         "inquilino",
