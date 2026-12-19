@@ -2948,3 +2948,14 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - D3: a trava que une a chave e o selo fica para quando a chave ligar.
 - NÃO PROVADO: o espelho ao vivo; a prova em produção.
 - Comentário 7857881224, chamando a Code 7.
+
+## #4901 — remordida da cura do VO-1 na cabeça 8759fa814: PRONTO
+
+- O #4897 foi fundido com o DEFEITO VO-1 aberto; a cura chega como PR próprio. Cabeça `8759fa8145d424b1591770d70de60b504fc9ddee`.
+- CI:
+  - verify: 14587/14585/0.
+  - lab-crítico: 134 passed.
+  - E2E da prévia: a 1.ª corrida saiu cancelled; a nova corrida deu 38 passed.
+- «Lendo o estado do celular…». A trava proíbe «A ler» e exige a moldura nos dois ramos sem estado.
+- Teste escopado: 7/7. Os mutantes V1, V2, I6 e I6b morrem.
+- Comentário 7858580090, para a Code 7.
