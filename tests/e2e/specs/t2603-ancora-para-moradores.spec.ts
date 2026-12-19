@@ -1,10 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T2603 — Nota C do §60 (coordenador, 18/12): /como-funciona#para-moradores é a âncora da seção dos moradores, e a antiga
   /como-funciona#para-inquilinos (links já enviados) continua a funcionar e chega ao MESMO sítio: a mesma altura de
   rolagem, com o título da seção à vista. Página pública, sem sessão. Nasce vermelho na main: #para-moradores não existe
   (a página fica no topo). Capturas da janela a 390 e 1280 em tests/laboratorio/saida.
+  Depois de o #4894 fundir (19/12): o "Como funciona a conversa" das Mensagens vazias do morador leva à âncora nova e
+  chega à seção dos moradores (só no laboratório: conta de morador criada e apagada aqui).
 */
 const SAIDA = "tests/laboratorio/saida";
 const TITULO = "Para quem busca um imóvel";
@@ -45,3 +48,29 @@ for (const w of [390, 1280] as const) {
     await ctx.close();
   });
 }
+
+test.describe("T2603 — Mensagens vazias do morador: o link leva à âncora nova", () => {
+  test.skip(!NO_LABORATORIO, "Só no laboratório.");
+  const senha = novaSenha();
+  const conta = { email: `morador.t2603.${novoSufixo()}@lab.vivanomads.test`, nome: "Lia Moradora", role: "tenant" as const };
+  let id = "";
+  test.beforeAll(async () => {
+    id = await criarConta(conta, senha);
+    await adm().from("profiles").update({ preferred_mode: "tenant", papel_ativo: "morador", papel_ativo_escolhido_em: new Date().toISOString() }).eq("id", id);
+  });
+  test.afterAll(async () => {
+    await apagarContas([id]);
+  });
+
+  test("o 'Como funciona a conversa' aponta para #para-moradores e chega à seção dos moradores", async ({ browser }) => {
+    const page = await entrar(browser, conta.email, senha);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard/mensagens", { waitUntil: "domcontentloaded" });
+    const link = page.getByRole("link", { name: "Como funciona a conversa" });
+    await expect(link).toHaveAttribute("href", "/como-funciona#para-moradores");
+    await link.click();
+    await expect(page).toHaveURL(/\/como-funciona#para-moradores$/);
+    await expect(page.locator("section#para-moradores").getByRole("heading", { name: TITULO })).toBeInViewport({ timeout: 10_000 });
+    await page.context().close();
+  });
+});

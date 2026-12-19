@@ -6,6 +6,7 @@
 */
 import { DESTINOS_DO_MAPA } from "../menu-unico/menu-unico.ts";
 import { REGRA_CONTATO_MENSAGENS_VAZIO, TEXTO_MENSAGENS_VAZIO } from "../mensagens-vazio.ts";
+import { HREF_COMO_FUNCIONA_MORADORES } from "../como-funciona/ancoras.ts";
 
 // §60 (coordenador, ponto B): o menu tem três modos (variante A). O texto cobre os três; um modo sem texto não compila
 // e o teste textos-por-modo.test.ts falha.
@@ -89,7 +90,7 @@ export interface AcoesDoVazio {
  */
 export const TEXTO_MENSAGENS_VAZIO_AVALIADOR = `Suas conversas aparecem aqui quando o proprietário ou o morador de um imóvel lhe envia um pedido de avaliação. ${REGRA_CONTATO_MENSAGENS_VAZIO}`;
 export const ACOES_MENSAGENS_VAZIO: Readonly<Record<ModoDoTexto, AcoesDoVazio>> = {
-  tenant: { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: "/como-funciona#para-inquilinos" },
+  tenant: { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Buscar imóveis", href: "/buscar" }, comoFunciona: HREF_COMO_FUNCIONA_MORADORES }, // nota C do §60: a âncora nova (a antiga segue a funcionar)
   owner: { corpo: TEXTO_MENSAGENS_VAZIO, botao: { rotulo: "Ver pedidos de moradia", href: DESTINOS_DO_MAPA.pedidosMoradia }, comoFunciona: "/como-funciona#para-proprietarios" },
   avaliador: { corpo: TEXTO_MENSAGENS_VAZIO_AVALIADOR, botao: null, comoFunciona: null },
 };

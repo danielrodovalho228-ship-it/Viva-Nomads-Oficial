@@ -30,19 +30,19 @@ test("/como-funciona: a seção tem o id novo e a marca da âncora antiga no top
   assert.match(pg, /href=\{`#\$\{ANCORA_MORADORES\}`\}/);
 });
 
-test("nenhum link do site leva à âncora antiga (fora a linha das Mensagens, que é do #4894)", () => {
-  // A linha das Mensagens vazias é reescrita pelo #4894 (textos por modo); mexer nela aqui daria conflito. A âncora antiga
-  // continua a funcionar até lá; quem fundir em segundo troca essa linha por HREF_COMO_FUNCIONA_MORADORES.
-  const PENDENTE = new Set(["src/app/(dashboard)/dashboard/mensagens/messages-client.tsx"]);
+test("nenhum link do site leva à âncora antiga", () => {
+  // Asserção alterada (#4895, 19/12): o #4894 fundiu primeiro, e a linha das Mensagens vazias (agora em
+  // painel/textos-por-modo.ts) passou para HREF_COMO_FUNCIONA_MORADORES. Já não há exceção: nenhum link usa a antiga.
   const achados: string[] = [];
   const andar = (dir: string) => {
     for (const nome of readdirSync(join(RAIZ, dir))) {
       const rel = `${dir}/${nome}`;
       if (statSync(join(RAIZ, rel)).isDirectory()) andar(rel);
-      else if (/\.(tsx?|mdx?)$/.test(nome) && !/\.test\.ts$/.test(nome) && !nome.startsWith("ancoras.") && ler(rel).includes("#para-inquilinos") && !PENDENTE.has(rel)) achados.push(rel);
+      else if (/\.(tsx?|mdx?)$/.test(nome) && !/\.test\.ts$/.test(nome) && !nome.startsWith("ancoras.") && ler(rel).includes("#para-inquilinos")) achados.push(rel);
     }
   };
   andar("src");
   assert.deepEqual(achados, []);
   assert.match(ler("src/components/property/caminho-reserva.tsx"), /href=\{HREF_COMO_FUNCIONA_MORADORES\}/);
+  assert.match(ler("src/lib/painel/textos-por-modo.ts"), /comoFunciona: HREF_COMO_FUNCIONA_MORADORES \}/);
 });
