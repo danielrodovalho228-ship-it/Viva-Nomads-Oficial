@@ -8,7 +8,8 @@
 import { fraseDoErroDaContestacao, validarMotivoDaDecisao } from "@/lib/central/contestacao-central";
 import { recusaObservador } from "@/lib/qa/observador";
 import { HREF_CONTRATO_DA_ESTADIA } from "@/lib/estadia/estadia";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { ETIQUETA_BUSCA_PUBLICA } from "@/lib/busca/cache-da-busca";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ehAdmin } from "@/lib/data/admin-guard";
@@ -65,6 +66,7 @@ export async function confirmarConforto(propertyId: string, marcados: string[]):
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/imoveis/${propertyId}/conforto`);
   revalidatePath("/buscar");
+  revalidateTag(ETIQUETA_BUSCA_PUBLICA, { expire: 0 }); // a cache da /buscar (§28) também, já
   return { ok: true, mensagem: e.completo ? "Padrão mínimo confirmado." : `Faltam ${e.faltantes.length} ${e.faltantes.length === 1 ? "item" : "itens"}.` };
 }
 

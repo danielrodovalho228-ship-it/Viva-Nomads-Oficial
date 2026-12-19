@@ -1,6 +1,8 @@
 import { camposDePrecoDoRascunho } from "@/lib/anuncio/preco-do-rascunho";
 import { lerProximidades } from "@/lib/data/proximidades";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { enriquecerComCache } from "@/lib/busca/cache-da-busca";
 import { chegadaEPedidoDaLinha, type LinhaChegadaEPedido } from "@/lib/anuncio/chegada-e-pedido";
 import { createClient } from "@/lib/supabase/server";
 import { usuarioDaLeitura } from "@/lib/supabase/usuario-da-leitura";
@@ -435,7 +437,7 @@ export async function listProperties(opcoes: { incluirTeste?: boolean } = {}): P
       async () =>
         await supabase
           .from("properties")
-          .select(PROPERTY_PUBLIC_COLUMNS)
+          .select(`${PROPERTY_PUBLIC_COLUMNS}, updated_at`)
           .eq("status", "active")
           .order("created_at", { ascending: false })
           .order("id", { ascending: true }),
@@ -450,18 +452,15 @@ export async function listProperties(opcoes: { incluirTeste?: boolean } = {}): P
     if (error || !data) return withDemos([]);
     // Anúncio de teste do QA (marca no título ou conta de teste — E131) nunca aparece ao visitante.
     // E571: a conta de teste logada (só ela, decidido no servidor pela página da busca) vê os anúncios de teste.
+    const linhas = data as unknown as (PropertyRow & { updated_at?: string | null })[];
+    // Cache da /buscar (§28): quem aparece é decidido AQUI, a cada visita (RLS da chave anónima + filtro de teste).
     const mapped = await semAnunciosDeTesteNaVitrine(data as unknown as PropertyRow[], opcoes.incluirTeste === true);
-    await attachCoverPhotos(supabase, mapped); // capa real para os cards (best-effort)
-    await attachReviewAggregates(supabase, mapped); // nota/contagem REAL (fonte única)
-    await attachComodidadesFiltro(supabase, mapped); // Wi-Fi/cozinha/garagem/lavar, para os filtros da busca (best-effort)
-    await attachAcessibilidade(supabase, mapped); // E1390: acessibilidade informada pelo dono, para o filtro da busca (best-effort)
-    await attachPrecoJusto(supabase, mapped); // selo Preço justo (0130; best-effort)
-    await attachPetsRegras(supabase, mapped); // porte máximo de pet, para o filtro da busca (0119; best-effort)
-    await attachInternet(supabase, mapped); // internet informada e medida, para o filtro da busca (Prompt 57 fase 2; best-effort)
-    await attachNivel(supabase, mapped); // nível Essencial/Conforto/Premium, para o filtro "a partir de" (59.1; best-effort)
-    await attachRuido(supabase, mapped); // filtros pacote 1: "Ambiente silencioso" (best-effort)
-    await attachBloqueios(supabase, mapped); // datas bloqueadas (do dono e importadas), para a data de entrada da busca (Prompt 53)
-    await attachNegociacao(supabase, mapped); // "Aceita negociação": selo do cartão e filtro da busca (E439; best-effort)
+    await attachCoverPhotos(supabase, mapped); // capa real para os cards (best-effort) — fresca a cada visita
+    // Os 9 enriquecimentos públicos (avaliações, comodidades, acessibilidade, preço justo, pets, internet, nível, ruído,
+    // negociação) vêm da cache, chaveada pela lista desta visita e pelo updated_at de cada linha (lib/busca/cache-da-busca).
+    await enriquecerComCache(mapped, { cliente: supabase, enriquecer: enriquecerPublico, guardar: unstable_cache, versao: versaoDasLinhas(linhas) });
+    if (PRECO_JUSTO_COMPARADOR) await attachPrecoJusto(supabase, mapped); // selo pelo motor: chave de serviço e a hora — fresco
+    await attachBloqueios(supabase, mapped); // datas bloqueadas (do dono e importadas), para a data de entrada da busca (Prompt 53) — fresco
     // E574/E579: dono PJ que declarou emitir nota fiscal da locação (filtro da busca; best-effort). O dono sai das linhas.
     await attachNotaDono(mapped, donoPorImovelDasLinhas(data as unknown as PropertyRow[]));
     return withDemos(mapped);
@@ -470,6 +469,27 @@ export async function listProperties(opcoes: { incluirTeste?: boolean } = {}): P
     console.error("[listProperties] consulta falhou:", e instanceof Error ? e.message : e);
     return withDemos([]);
   }
+}
+
+/**
+ * Cache da /buscar (§28): os enriquecimentos que só descrevem anúncios JÁ visíveis, lidos com a chave anónima, na ordem
+ * de antes. Nada aqui decide se um anúncio aparece, nem lê com a chave de serviço (o selo pelo motor fica de fora).
+ */
+async function enriquecerPublico(supabase: SupabaseLike, mapped: Property[]): Promise<void> {
+  await attachReviewAggregates(supabase, mapped); // nota/contagem REAL (fonte única)
+  await attachComodidadesFiltro(supabase, mapped); // Wi-Fi/cozinha/garagem/lavar, para os filtros da busca (best-effort)
+  await attachAcessibilidade(supabase, mapped); // E1390: acessibilidade informada pelo dono, para o filtro da busca (best-effort)
+  if (!PRECO_JUSTO_COMPARADOR) await attachPrecoJusto(supabase, mapped); // selo Preço justo (0130; best-effort)
+  await attachPetsRegras(supabase, mapped); // porte máximo de pet, para o filtro da busca (0119; best-effort)
+  await attachInternet(supabase, mapped); // internet informada e medida, para o filtro da busca (Prompt 57 fase 2; best-effort)
+  await attachNivel(supabase, mapped); // nível Essencial/Conforto/Premium, para o filtro "a partir de" (59.1; best-effort)
+  await attachRuido(supabase, mapped); // filtros pacote 1: "Ambiente silencioso" (best-effort)
+  await attachNegociacao(supabase, mapped); // "Aceita negociação": selo do cartão e filtro da busca (E439; best-effort)
+}
+
+/** A versão de cada linha para a chave da cache: gravou na linha (o gatilho da 0346 muda o updated_at) → chave nova. */
+function versaoDasLinhas(linhas: readonly { id: string; updated_at?: string | null }[]): string[] {
+  return linhas.map((r) => `${r.id}@${r.updated_at ?? ""}`);
 }
 
 /**
