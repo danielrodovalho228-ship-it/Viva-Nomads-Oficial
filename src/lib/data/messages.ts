@@ -127,9 +127,20 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
        property:properties!messages_property_id_fkey ( title, owner_id )`;
   const ler = (comLeitura: boolean) =>
     supabase.from("messages").select(colunas(comLeitura)).or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at", { ascending: true });
-  let { data, error } = await ler(true);
-  // E445: antes da 0287 (sem a coluna lido_em), lê como antes — a lista nunca some por causa do "visto".
-  if (error && (error.code === "42703" || /lido_em/.test(error.message))) ({ data, error } = await ler(false));
+  // §28: as leituras que só dependem de quem sou saem juntas (antes, uma a uma: 8 ondas até a lista ficar pronta).
+  const lerMensagens = async () => {
+    let r = await ler(true);
+    // E445: antes da 0287 (sem a coluna lido_em), lê como antes — a lista nunca some por causa do "visto".
+    if (r.error && (r.error.code === "42703" || /lido_em/.test(r.error.message))) r = await ler(false);
+    return r;
+  };
+  const [{ data, error }, contratosMeus, candidaturasMinhas, { data: adiadas }] = await Promise.all([
+    lerMensagens(),
+    contratosDaPessoa(supabase, user.id),
+    candidaturasDaPessoa(supabase, user.id),
+    // E721: as conversas que a pessoa adiou (RLS 0336: só as próprias). Antes da migração ou com falha, nada é adiado.
+    supabase.from("conversas_adiadas").select("conversation_id, adiada_em, ate").eq("user_id", user.id),
+  ]);
   if (error && opcoes.exigir) throw new Error(MSG_MENSAGENS_NAO_CARREGARAM);
 
   const byConv = new Map<string, Conversation>();
@@ -163,8 +174,9 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
   }
 
   // E445 item 5: os anexos das minhas conversas (RLS "anexos das partes" — só remetente e destinatário). Antes da 0288
-  // ou com falha, as mensagens seguem só com o texto ("Anexo: foto enviada").
-  if (byConv.size > 0) {
+  // ou com falha, as mensagens seguem só com o texto ("Anexo: foto enviada"). §28: lidos junto com nomes e fotos.
+  const lerAnexos = async () => {
+    if (byConv.size === 0) return;
     const { data: anexos } = await supabase
       .from("mensagens_anexos")
       .select("id, message_id, mime")
@@ -172,11 +184,11 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
     const porMensagem = anexoDaMensagem((anexos ?? []) as { id: string; message_id: string; mime: string }[]);
     if (porMensagem.size > 0)
       for (const c of byConv.values()) for (const m of c.messages) if (porMensagem.has(m.id)) m.anexo = porMensagem.get(m.id);
-  }
+  };
 
   // E200: a conversa de cada contrato em que sou parte entra na lista desde a criação, mesmo sem mensagem (antes só
   // aparecia pelo link da estadia, com "Morador" no lugar do nome). Vem antes dos nomes: recebe o nome como as outras.
-  const semMensagem = conversasDeContratos([...byConv.keys()], await contratosDaPessoa(supabase, user.id), user.id, conversationId);
+  const semMensagem = conversasDeContratos([...byConv.keys()], contratosMeus, user.id, conversationId);
   const doContrato: Conversation[] = semMensagem.map((n) => ({
     id: n.id,
     name: "Conversa",
@@ -194,7 +206,7 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
   // sua lista"). Mesma regra de id das conversas (morador + dono + imóvel); a que já existe não duplica.
   const daCandidatura: Conversation[] = conversasDeContratos(
     [...byConv.keys(), ...doContrato.map((c) => c.id)],
-    await candidaturasDaPessoa(supabase, user.id),
+    candidaturasMinhas,
     user.id,
     conversationId,
   ).map((n) => ({
@@ -214,28 +226,37 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
   // proprietário continua vendo "Candidato(a)". Suporte segue com o primeiro nome (RPC 0057).
   const conversas = [...doContrato, ...daCandidatura, ...byConv.values()];
   const outros = [...new Set(conversas.map((c) => c.otherId).filter(Boolean))] as string[];
-  if (outros.length > 0) {
-    const { data: nomes } = await supabase.rpc("primeiros_nomes", { ids: outros });
-    const primeiro = new Map(
-      ((nomes ?? []) as { id: string; primeiro_nome: string | null }[]).map((n) => [n.id, n.primeiro_nome])
-    );
+  const lerNomes = async () => {
+    if (outros.length === 0) return;
+    const primeiro = new Map<string, string | null>();
     const completo = new Map<string, string | null>();
     const aceito = new Map<string, boolean>();
     const aceitoPeloDono = new Map<string, boolean>();
     const admin = createAdminClient();
-    if (admin) {
-      const { data: perfis } = await admin.from("profiles").select("id, full_name").in("id", outros);
-      for (const p of (perfis ?? []) as { id: string; full_name: string | null }[]) completo.set(p.id, p.full_name);
-      const comLinkedin = await linkedinConectados(outros, admin);
-      for (const c of conversas) if (c.otherId && comLinkedin.has(c.otherId)) c.linkedinConectado = true;
-      const comVinculo = await vinculosConfirmados(outros, admin);
-      for (const c of conversas) if (c.otherId && comVinculo.has(c.otherId)) c.vinculoDominio = comVinculo.get(c.otherId)!;
-      const candidatos = [...new Set(conversas.filter((c) => c.papel === "proprietario" && c.otherId).map((c) => c.otherId!))];
-      await Promise.all(candidatos.map(async (id) => aceito.set(id, await relacaoAceitaEntreServidor(user.id, id))));
-      // E427: o morador vê o nome completo do proprietário depois do aceite (antes, o nome curto público).
-      const donos = [...new Set(conversas.filter((c) => c.papel === "inquilino" && c.otherId).map((c) => c.otherId!))];
-      await Promise.all(donos.map(async (id) => aceitoPeloDono.set(id, await relacaoAceitaEntreServidor(id, user.id))));
-    }
+    const candidatos = [...new Set(conversas.filter((c) => c.papel === "proprietario" && c.otherId).map((c) => c.otherId!))];
+    // E427: o morador vê o nome completo do proprietário depois do aceite (antes, o nome curto público).
+    const donos = [...new Set(conversas.filter((c) => c.papel === "inquilino" && c.otherId).map((c) => c.otherId!))];
+    // §28: nomes, perfis, LinkedIn, vínculo e aceites não dependem uns dos outros — saem juntos.
+    await Promise.all([
+      supabase.rpc("primeiros_nomes", { ids: outros }).then(({ data: nomes }) => {
+        for (const n of (nomes ?? []) as { id: string; primeiro_nome: string | null }[]) primeiro.set(n.id, n.primeiro_nome);
+      }),
+      ...(admin
+        ? [
+            admin.from("profiles").select("id, full_name").in("id", outros).then(({ data: perfis }) => {
+              for (const p of (perfis ?? []) as { id: string; full_name: string | null }[]) completo.set(p.id, p.full_name);
+            }),
+            linkedinConectados(outros, admin).then((comLinkedin) => {
+              for (const c of conversas) if (c.otherId && comLinkedin.has(c.otherId)) c.linkedinConectado = true;
+            }),
+            vinculosConfirmados(outros, admin).then((comVinculo) => {
+              for (const c of conversas) if (c.otherId && comVinculo.has(c.otherId)) c.vinculoDominio = comVinculo.get(c.otherId)!;
+            }),
+            ...candidatos.map(async (id) => aceito.set(id, await relacaoAceitaEntreServidor(user.id, id))),
+            ...donos.map(async (id) => aceitoPeloDono.set(id, await relacaoAceitaEntreServidor(id, user.id))),
+          ]
+        : []),
+    ]);
     for (const conv of conversas) {
       const id = conv.otherId ?? "";
       conv.name = nomeNaConversa({
@@ -246,10 +267,9 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
         primeiroNome: primeiro.get(id) ?? null,
       });
     }
-  }
-  await enriquecer(supabase, conversas, user.id);
-  // E721: as conversas que a pessoa adiou (RLS 0336: só as próprias). Antes da migração ou com falha, nada é adiado.
-  const { data: adiadas } = await supabase.from("conversas_adiadas").select("conversation_id, adiada_em, ate").eq("user_id", user.id);
+  };
+  // Anexos, nomes e foto/contrato mexem em campos diferentes da mesma lista: podem ser lidos ao mesmo tempo.
+  await Promise.all([lerAnexos(), lerNomes(), enriquecer(supabase, conversas, user.id)]);
   for (const a of (adiadas ?? []) as { conversation_id: string; adiada_em: string; ate: string }[]) {
     const conv = conversas.find((c) => c.id === a.conversation_id);
     if (conv) Object.assign(conv, { adiadaEm: a.adiada_em, adiadaAte: a.ate });
@@ -349,13 +369,15 @@ async function candidaturasDaPessoa(supabase: Supa, userId: string): Promise<Con
 async function contratosDaPessoa(supabase: Supa, userId: string): Promise<ContratoParaConversa[]> {
   try {
     const colunas = "id, tenant_id, property_id, properties ( title, owner_id )";
-    const { data: meus } = await supabase.from("properties").select("id").eq("owner_id", userId);
-    const idsImoveis = ((meus ?? []) as { id: string }[]).map((p) => p.id);
+    // §28: os contratos como morador não esperam a lista dos meus imóveis (só os de dono dependem dela).
     const [{ data: comoMorador }, { data: comoDono }] = await Promise.all([
       supabase.from("contratos").select(colunas).eq("tenant_id", userId).order("created_at", { ascending: false }),
-      idsImoveis.length
-        ? supabase.from("contratos").select(colunas).in("property_id", idsImoveis).order("created_at", { ascending: false })
-        : Promise.resolve({ data: [] }),
+      (async (): Promise<{ data: unknown[] | null }> => {
+        const { data: meus } = await supabase.from("properties").select("id").eq("owner_id", userId);
+        const idsImoveis = ((meus ?? []) as { id: string }[]).map((p) => p.id);
+        if (!idsImoveis.length) return { data: [] };
+        return supabase.from("contratos").select(colunas).in("property_id", idsImoveis).order("created_at", { ascending: false });
+      })(),
     ]);
     type Linha = { id: string; tenant_id: string; property_id: string; properties: { title: string | null; owner_id: string } | null };
     const vistos = new Set<string>();
