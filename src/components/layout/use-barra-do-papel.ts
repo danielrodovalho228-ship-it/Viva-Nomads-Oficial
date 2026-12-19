@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
+import { useViewMode } from "@/lib/roles";
+import { caminhoDoPapel } from "@/lib/papel/confirmar-ligacao";
 import { useModoAtual, useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
 import { abasDoPapel, papelDaBarra, rotuloDaAba, type MobileTab, type PapelBarra } from "@/lib/nav-mobile";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
@@ -40,7 +42,9 @@ export function useBarraDoPapel(world: "tenant" | "owner", comContratoDoPai?: bo
   const secao = useSecaoAncora(ANCORAS_PARCEIRO?.rota ?? "", ANCORAS_PARCEIRO?.ids ?? [], pathname);
 
   const modo: "tenant" | "owner" = user ? (activeMode ?? world) : "tenant";
-  const papel: PapelBarra | null = papelDaBarra({ admin: user?.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname });
+  // §44 regra 2 e §67: com a ligação pendente (por confirmar ou aguardando os contadores), a barra fica no papel escolhido.
+  const { ligacaoPendente } = useViewMode();
+  const papel: PapelBarra | null = papelDaBarra({ admin: user?.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname: caminhoDoPapel(pathname, ligacaoPendente) });
   const tabs = abasDoPapel(papel, { comContrato: contrato });
 
   function atual(tab: MobileTab): boolean {

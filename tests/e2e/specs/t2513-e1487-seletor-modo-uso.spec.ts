@@ -11,6 +11,7 @@ import { abrirMenu, barraDoPapel, faixa, painelDoMenu, reporModoProprietario, se
   4. Nenhum grupo de outro papel aparece em modo nenhum.
   5. O interruptor antigo não aparece em lado nenhum; o endereço antigo (?modo=) leva ao modo pedido.
   6. Uma conversa de outro papel abre no modo desse papel.
+  (§44 regra 2: o ponto 2 passa pela tela de confirmação da ligação; ver t9623.)
   7. SM-4 (coordenador 15/12): a conta sem imóvel tem UMA entrada de anunciar no painel (o convite do seletor); a conta
      com imóvel não vê convite nenhum no seletor.
   (A fidelidade do seletor e da transição contra o mockup A: t2512.)
@@ -80,12 +81,16 @@ test.describe("t2513 — o seletor de modo na casca real (proprietário) @E1487"
     await expect(sel.locator('a[href="/dashboard/anunciar"], a[href^="/dashboard/imoveis/novo"]')).toHaveCount(0);
   });
 
-  test("um link direto para a tela do dono, com o morador guardado, abre no modo proprietário", async ({ page }) => {
+  // §44 regra 2 (asserção alterada): a ligação direta para a tela do dono, com o morador guardado, pergunta primeiro; só
+  // depois do "Mudar para Proprietário" abre no modo proprietário. A tela da confirmação: t9623.
+  test("um link direto para a tela do dono, com o morador guardado, pergunta e depois abre no modo proprietário", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
     await trocarPapelPeloMenu(page, "morador");
     await page.goto("/dashboard/leads", { waitUntil: "domcontentloaded" });
+    await expect(barraDoPapel(page)).toHaveAttribute("data-papel", "morador", { timeout: 30_000 });
+    await page.getByTestId("confirmar-ligacao-mudar").click();
     await expect(barraDoPapel(page)).toHaveAttribute("data-papel", "proprietario", { timeout: 30_000 });
     await abrirMenu(page);
     await expect(seletorDeModo(page).getByTestId("mu-seletor-proprietario")).toHaveAttribute("aria-checked", "true");
