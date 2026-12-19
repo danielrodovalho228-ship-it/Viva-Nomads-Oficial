@@ -191,7 +191,13 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
     await expect(p.getByTestId("endereco-mapa")).toBeVisible({ timeout: 20_000 });
     await p.getByTestId("cadastro-rua").fill("");
     await expect(p.getByTestId("endereco-mapa")).toHaveCount(0);
-    await expect(p.getByTestId("v2-mapa")).toHaveText("O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.");
+    // Asserção alterada (Grupo C do laboratório, #4843 / ORDEM-DUET-2136, 17/12): sem mapa, a caixa declara o estado ao leitor
+    // de ecrã (role="status", sr-only) antes da linha do pino; o desenho não muda. A caixa tem exatamente estas duas linhas.
+    await expect(p.getByTestId("v2-mapa").locator(":scope > *")).toHaveText([
+      "O mapa aparece quando a rua e a cidade estiverem preenchidas.",
+      "O pino está no lugar certo? Se não estiver, arraste o pino até a porta do imóvel.",
+    ]);
+    await expect(p.getByTestId("v2-mapa").getByRole("status")).toHaveText("O mapa aparece quando a rua e a cidade estiverem preenchidas.");
     await p.context().close();
   });
 });
