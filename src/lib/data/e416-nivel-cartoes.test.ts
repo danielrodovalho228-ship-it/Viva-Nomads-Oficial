@@ -7,7 +7,11 @@ const fonte = readFileSync(new URL("./properties.ts", import.meta.url), "utf8");
 const corpo = (nome: string) => fonte.slice(fonte.indexOf(`export async function ${nome}(`), fonte.indexOf("\n}\n", fonte.indexOf(`export async function ${nome}(`)));
 
 test("E416 — toda lista pública de cartões anexa o nível (busca/início/cidades e página do proprietário)", () => {
-  assert.match(corpo("listProperties"), /await attachNivel\(supabase, mapped\);/);
+  // Asserção alterada (cache da /buscar, 19/12): o nível chega à lista pelos enriquecimentos públicos que a
+  // listProperties passa à cache (lib/busca/cache-da-busca). A regra não muda: toda lista pública leva o nível.
+  const enriquecer = fonte.slice(fonte.indexOf("async function enriquecerPublico("), fonte.indexOf("\n}\n", fonte.indexOf("async function enriquecerPublico(")));
+  assert.match(enriquecer, /await attachNivel\(supabase, mapped\);/);
+  assert.match(corpo("listProperties"), /enriquecer: enriquecerPublico,/);
   assert.match(corpo("listPropertiesDoProprietario"), /await attachNivel\(supabase, mapped\);/);
   assert.match(corpo("listPropertiesDoProprietario"), /await attachPrecoJusto\(supabase, mapped\);/);
   assert.match(corpo("listPropertiesByCity"), /await listProperties\(\)/);

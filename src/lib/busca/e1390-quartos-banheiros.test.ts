@@ -109,7 +109,10 @@ test("Q10: a acessibilidade do proprietário chega à lista E ao imóvel avulso 
     assert.ok(i >= 0, nome);
     return fonte.slice(i, fonte.indexOf("\n}\n", i));
   };
-  assert.match(corpo("listProperties"), /await attachAcessibilidade\(supabase, mapped\);/);
+  // Asserção alterada (cache da /buscar, 19/12): a acessibilidade continua a chegar à lista, agora pelos enriquecimentos
+  // públicos que a listProperties passa à cache (lib/busca/cache-da-busca). A regra é a mesma: a lista leva o campo.
+  assert.match(corpo("enriquecerPublico"), /await attachAcessibilidade\(supabase, mapped\);/);
+  assert.match(corpo("listProperties"), /enriquecer: enriquecerPublico,/);
   assert.match(corpo("getPropertySemCache"), /await attachAcessibilidade\(supabase, \[base\]\);/);
 });
 
