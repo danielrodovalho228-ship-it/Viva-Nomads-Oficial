@@ -261,3 +261,152 @@ test("o componente liga só depois do consentimento, pela sessão, e o cliente d
   assert.match(c, /pedirMicrofone: \(\) => navigator\.mediaDevices\.getUserMedia\(\{ audio: true \}\)/);
   assert.match(c, /carregarCliente: async \(\) => \(await import\("@elevenlabs\/client"\)\)\.Conversation/);
 });
+
+// ── Remordida da Pista 3 no #4909 (comentário 7869603287, 19/12): C5, C8, K13, K19, K21 ────────────────────────────
+
+/**
+ * Um mundo em que cada pedido de microfone, cada carga do cliente e cada sessão tem a sua própria promessa, que o
+ * teste resolve ou rejeita quando quiser. Assim a tentativa antiga e a nova podem acabar por qualquer ordem.
+ */
+function mundoEmFila() {
+  type Fluxo = { getTracks(): { stop(): void }[] };
+  const fluxo = (): Fluxo => ({ getTracks: () => [{ stop: () => undefined }] });
+  const mics: ReturnType<typeof adiada<Fluxo>>[] = [];
+  const clientes: ReturnType<typeof adiada<void>>[] = [];
+  const inicios: ReturnType<typeof adiada<void>>[] = [];
+  const sessoes: { opcoes: OpcoesDaSessao; endSession: number }[] = [];
+  const eventos: EventoJulia[] = [];
+  const deps: DepsDaSessao = {
+    agenteId: "agente-falso",
+    pedirMicrofone: () => {
+      const d = adiada<Fluxo>();
+      mics.push(d);
+      return d.promessa;
+    },
+    carregarCliente: async () => {
+      const d = adiada<void>();
+      clientes.push(d);
+      await d.promessa;
+      return {
+        startSession: async (opcoes: OpcoesDaSessao) => {
+          const s = { opcoes, endSession: 0 };
+          sessoes.push(s);
+          const d2 = adiada<void>();
+          inicios.push(d2);
+          await d2.promessa;
+          return { endSession: async () => void (s.endSession += 1), setMicMuted: () => undefined };
+        },
+      };
+    },
+  };
+  const sessao = new SessaoJulia(deps, (ev) => eventos.push(ev), () => undefined);
+  return { sessao, mics, clientes, inicios, sessoes, eventos, fluxo };
+}
+
+const recusa = () => Object.assign(new Error("recusado"), { name: "NotAllowedError" });
+
+test("K13: a recusa do microfone da tentativa antiga não leva a ligação nova a «microfone negado»", async () => {
+  const m = mundoEmFila();
+  const antiga = m.sessao.ligar();
+  await esperar();
+  m.sessao.encerrar(); // encerra enquanto o navegador pergunta pelo microfone
+  const nova = m.sessao.ligar(); // toca outra vez: com o consentimento dado, vai direto a «ligando»
+  await esperar();
+  assert.equal(m.mics.length, 2);
+  m.mics[0].rejeitar(recusa()); // só agora o pedido antigo é recusado
+  await antiga;
+  assert.deepEqual(m.eventos, [], "a recusa antiga não avisa nada");
+  m.mics[1].resolver(m.fluxo());
+  await esperar();
+  m.clientes[0].resolver();
+  await esperar();
+  m.inicios[0].resolver();
+  await nova;
+  assert.deepEqual(m.eventos, [{ tipo: "ligou" }], "a ligação nova liga, sem «microfone-negado»");
+});
+
+test("K19: a falha da carga do cliente da tentativa antiga não leva a ligação nova a «falha»", async () => {
+  const m = mundoEmFila();
+  const antiga = m.sessao.ligar();
+  m.mics[0].resolver(m.fluxo());
+  await esperar();
+  assert.equal(m.clientes.length, 1, "a tentativa antiga está a carregar o cliente");
+  m.sessao.encerrar();
+  const nova = m.sessao.ligar();
+  m.mics[1].resolver(m.fluxo());
+  await esperar();
+  m.clientes[0].rejeitar(new Error("o cliente antigo não carregou"));
+  await antiga;
+  assert.deepEqual(m.eventos, [], "a falha antiga não avisa nada");
+  m.clientes[1].resolver();
+  await esperar();
+  m.inicios[0].resolver();
+  await nova;
+  assert.deepEqual(m.eventos, [{ tipo: "ligou" }], "a ligação nova liga, sem «falhou»");
+});
+
+test("K19: o startSession da tentativa antiga a rejeitar depois de a nova começar não avisa «falhou»", async () => {
+  const m = mundoEmFila();
+  const antiga = m.sessao.ligar();
+  m.mics[0].resolver(m.fluxo());
+  await esperar();
+  m.clientes[0].resolver();
+  await esperar();
+  assert.equal(m.sessoes.length, 1, "a sessão antiga foi pedida");
+  m.sessao.encerrar();
+  const nova = m.sessao.ligar();
+  await esperar();
+  m.inicios[0].rejeitar(new Error("a sessão antiga não abriu"));
+  await antiga;
+  assert.deepEqual(m.eventos, [], "a falha antiga não avisa nada");
+  m.mics[1].resolver(m.fluxo());
+  await esperar();
+  m.clientes[1].resolver();
+  await esperar();
+  m.inicios[1].resolver();
+  await nova;
+  assert.deepEqual(m.eventos, [{ tipo: "ligou" }]);
+});
+
+async function conversaAberta() {
+  const m = mundoEmFila();
+  const ligar = m.sessao.ligar();
+  m.mics[0].resolver(m.fluxo());
+  await esperar();
+  m.clientes[0].resolver();
+  await esperar();
+  m.inicios[0].resolver();
+  await ligar;
+  assert.deepEqual(m.eventos, [{ tipo: "ligou" }]);
+  return m;
+}
+
+test("K21: depois de o agente desligar, sair da página não chama endSession na sessão que já acabou", async () => {
+  const m = await conversaAberta();
+  m.sessoes[0].opcoes.onDisconnect({ reason: "agent" });
+  assert.deepEqual(m.eventos.at(-1), { tipo: "desligou", motivo: "agent" });
+  m.sessao.desmontar();
+  await esperar();
+  assert.equal(m.sessoes[0].endSession, 0);
+});
+
+test("K21: depois de o agente desligar, ligar de novo não chama endSession na sessão que já acabou", async () => {
+  const m = await conversaAberta();
+  m.sessoes[0].opcoes.onDisconnect({ reason: "agent" });
+  void m.sessao.ligar();
+  m.sessao.encerrar();
+  await esperar();
+  assert.equal(m.sessoes[0].endSession, 0);
+});
+
+test("C5: o anel do componente chama sessao.alternarMicrofone()", () => {
+  const c = ler("src/components/julia/julia-secao.tsx");
+  const anel = c.match(/<button\b(?:(?!<\/button>)[\s\S])*?data-testid="julia-anel"/)?.[0] ?? "";
+  assert.ok(anel, "o botão julia-anel existe");
+  assert.match(anel, /onClick=\{\(\) => sessao\.alternarMicrofone\(\)\}/);
+});
+
+test("C8: o componente mostra a fala da Júlia (vista.fala) no julia-fala", () => {
+  const c = ler("src/components/julia/julia-secao.tsx");
+  assert.match(c, /\{vista\.fala && \(\s*<p\b[^>]*data-testid="julia-fala"[^>]*>\s*\{vista\.fala\}\s*<\/p>/);
+});
