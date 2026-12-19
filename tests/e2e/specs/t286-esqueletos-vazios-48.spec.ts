@@ -80,7 +80,9 @@ test.describe("T286 — esqueletos e estados vazios (Prompt 48)", () => {
       const msg = page.getByTestId("mensagens-vazio");
       await expect(msg).toBeVisible({ timeout: 25_000 });
       await expect(msg.getByRole("link", { name: /Como funciona a conversa/ })).toHaveAttribute("href", /\/como-funciona/);
-      await expect(msg.getByRole("link", { name: /Buscar imóveis/ })).toHaveAttribute("href", "/buscar");
+      // Asserção alterada (Mensagens fatia 1, tela 2 do mockup de 17/12): o botão do morador diz "Buscar um imóvel". Mesma
+      // força: o link com esse nome e o destino /buscar.
+      await expect(msg.getByRole("link", { name: /Buscar um imóvel/ })).toHaveAttribute("href", "/buscar");
       await expect(msg.locator("img")).toHaveCount(0);
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t286-mensagens-vazio-${largura}.png` });

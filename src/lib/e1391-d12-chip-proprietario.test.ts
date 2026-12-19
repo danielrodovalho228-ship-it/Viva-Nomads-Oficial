@@ -18,12 +18,15 @@ test("D12: existe a regra dos chips visíveis", () => {
   assert.equal(typeof filtrosVisiveis, "function");
 });
 
+// Asserção alterada (Mensagens fatia 1, resposta 5 do §82, 19/12): os chips são "Todas" · "Como morador" · "Como
+// proprietário" (mais "Como avaliador" só para quem tem esse papel; aqui a conta não o tem) e "Falar com a Viva" saiu.
+// A regra D12 é a mesma e com a mesma força: a lista inteira por igualdade, com e sem o chip do proprietário.
 test("D12: no modo morador, 'Como proprietário' com zero conversas some (os outros chips ficam)", () => {
-  assert.deepEqual(ids(filtrosVisiveis!("tenant", contagem(0, 2), "todas")), ["todas", "inquilino", "parceiros", "suporte"]);
+  assert.deepEqual(ids(filtrosVisiveis!("tenant", contagem(0, 2), "todas")), ["todas", "inquilino"]);
 });
 
 test("D12: com conversa de proprietário, no modo proprietário ou com o chip escolhido, nada muda", () => {
-  const todos = ["todas", "proprietario", "inquilino", "parceiros", "suporte"];
+  const todos = ["todas", "inquilino", "proprietario"];
   assert.deepEqual(ids(filtrosVisiveis!("tenant", contagem(1, 2), "todas")), todos);
   assert.deepEqual(ids(filtrosVisiveis!("owner", contagem(0, 0), "todas")), todos);
   assert.deepEqual(ids(filtrosVisiveis!("tenant", contagem(0, 2), "proprietario")), todos);

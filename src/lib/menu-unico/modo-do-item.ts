@@ -17,6 +17,8 @@ export function modoDoItem(papel: PapelDoItem | null | undefined): "tenant" | "o
 
 /** O nome do papel do item, o mesmo dos chips da caixa ("Como morador", "Como proprietário"…). */
 export function rotuloDoPapelDoItem(papel: PapelDoItem | null | undefined): string | null {
+  // Mensagens, fatia 1 (tela 8): a conversa com a equipe da Viva não tem chip, mas o item diz "Suporte".
+  if (papel === "suporte") return "Suporte";
   const id = papel === "morador" ? "inquilino" : papel;
   return FILTROS.find((f) => f.id === id)?.rotulo ?? null;
 }

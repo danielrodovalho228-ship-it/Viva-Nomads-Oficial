@@ -3,10 +3,10 @@ import { conversationId } from "../../../src/lib/messages/conversation-id";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, gravarMensagem, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
- * T84 — chips da caixa de Mensagens (Clareza UX6-b, ordem f1b437bb; Prompt 32): Todas / Como proprietário /
- * Como morador / Parceiros / Falar com a Viva (ids: todas, proprietario, inquilino, parceiros, suporte). O dono vê a
- * conversa em "Como proprietário"; o morador, em "Como morador"; nenhum dos dois tem conversa em "Parceiros" nem em
- * "Falar com a Viva".
+ * T84 — chips da caixa de Mensagens (Clareza UX6-b, ordem f1b437bb; Prompt 32). Mensagens fatia 1 (resposta 5 do §82,
+ * 19/12): os chips são por papel — Todas / Como morador / Como proprietário, mais "Como avaliador" (id parceiros) só
+ * para quem tem esse papel; "Falar com a Viva" saiu (a conversa da equipe fica em Todas). O dono vê a conversa em
+ * "Como proprietário"; o morador, em "Como morador"; nenhum dos dois é avaliador, e nenhum vê esses dois chips.
  * E168 (QA ao vivo do Muse, 25/10): a 1280 px (lista e conversa lado a lado), o painel da conversa acompanha o
  * filtro — filtro sem conversa = painel vazio, nunca a conversa de outro filtro.
  */
@@ -56,11 +56,16 @@ test.describe("T84 — filtros da caixa de Mensagens", () => {
     await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(0);
     await expect(pagina.getByTestId("mensagens-filtro-vazio")).toBeVisible();
 
-    await (await contagem(pagina, "suporte")).click();
-    await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(0);
-
-    await (await contagem(pagina, "parceiros")).click();
-    await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(0);
+    // Asserção alterada (Mensagens fatia 1, resposta 5 do §82): antes clicava "Falar com a Viva" e "Parceiros" e via 0
+    // conversas. Agora a conta não é avaliadora e os dois chips não existem; a ordem dos chips é a da tela 8. Mais forte:
+    // a fileira inteira por igualdade, além de nenhuma conversa fora do papel.
+    await expect(pagina.getByTestId("mensagens-filtro-suporte")).toHaveCount(0);
+    await expect(pagina.getByTestId("mensagens-filtro-parceiros")).toHaveCount(0);
+    expect(await pagina.locator('[aria-label="Filtrar conversas"] [data-testid^="mensagens-filtro-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual([
+      "mensagens-filtro-todas",
+      "mensagens-filtro-inquilino",
+      "mensagens-filtro-proprietario",
+    ]);
 
     await (await contagem(pagina, "todas")).click();
     await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(1);
@@ -73,10 +78,16 @@ test.describe("T84 — filtros da caixa de Mensagens", () => {
     await pagina.goto("/dashboard/mensagens", { waitUntil: "networkidle" });
     await (await contagem(pagina, "inquilino")).click();
     await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(1);
-    await (await contagem(pagina, "proprietario")).click();
-    await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(0);
-    await (await contagem(pagina, "suporte")).click();
-    await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(0);
+    // Asserção alterada (E1391 D12 com a fatia 1): no modo morador, sem conversa de proprietário, o chip "Como
+    // proprietário" não aparece (antes o teste clicava-o e via 0 conversas). Mais forte: a fileira inteira, por igualdade.
+    expect(await pagina.locator('[aria-label="Filtrar conversas"] [data-testid^="mensagens-filtro-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual([
+      "mensagens-filtro-todas",
+      "mensagens-filtro-inquilino",
+    ]);
+    // Asserção alterada (Mensagens fatia 1, resposta 5 do §82): o chip "Falar com a Viva" saiu; a moradora não é
+    // avaliadora, então "Como avaliador" também não aparece. Mesma força: a ausência dos dois chips é verificada.
+    await expect(pagina.getByTestId("mensagens-filtro-suporte")).toHaveCount(0);
+    await expect(pagina.getByTestId("mensagens-filtro-parceiros")).toHaveCount(0);
     await pagina.context().close();
   });
 

@@ -10,8 +10,11 @@ import { FILTROS, type PapelConversa, papelDaConversa, filtrarConversas, contarP
 const U = "user-1";
 
 test("chips na ordem pedida (Prompt 32)", () => {
-  assert.deepEqual(FILTROS.map((f) => f.rotulo), ["Todas", "Como proprietário", "Como morador", "Parceiros", "Falar com a Viva"]);
-  assert.deepEqual(FILTROS.map((f) => f.id), ["todas", "proprietario", "inquilino", "parceiros", "suporte"]);
+  // Asserção alterada (Mensagens fatia 1, resposta 5 do §82, 19/12): os chips por papel, na ordem da tela 8 do mockup de
+  // 17/12, com "Como avaliador" no lugar de "Parceiros" e sem o chip "Falar com a Viva" (a conversa da equipe fica em
+  // Todas, com a etiqueta "Suporte"). Mesma força: a lista inteira de rótulos e de ids, por igualdade.
+  assert.deepEqual(FILTROS.map((f) => f.rotulo), ["Todas", "Como morador", "Como proprietário", "Como avaliador"]);
+  assert.deepEqual(FILTROS.map((f) => f.id), ["todas", "inquilino", "proprietario", "parceiros"]);
 });
 
 test("conversa de pedido de serviço (31b) cai em Parceiros, mesmo com imóvel", () => {

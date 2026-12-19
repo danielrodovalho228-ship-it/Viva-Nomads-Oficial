@@ -25,3 +25,27 @@ export function horaDaBolha(iso: string | null | undefined, agora: Date = new Da
   if (m.dia === ontem.dia && m.mes === ontem.mes && m.ano === ontem.ano) return `Ontem, ${hhmm}`;
   return m.ano === hoje.ano ? `${m.dia}/${m.mes}, ${hhmm}` : `${m.dia}/${m.mes}/${m.ano}, ${hhmm}`;
 }
+
+/**
+ * Mensagens, fatia 1 (telas 1 e 8): a hora curta da última mensagem, à direita de cada item da lista. Hoje: "9:12".
+ * Ontem: "ontem". Nos 6 dias antes: o dia da semana ("seg"). Antes: "02/12". Outro ano: "02/11/2025". Sem data: null.
+ */
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export function horaDaLista(iso: string | null | undefined, agora: Date = new Date()): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const m = partes(d);
+  const hoje = partes(agora);
+  const mesmoDia = (a: ReturnType<typeof partes>, b: ReturnType<typeof partes>) => a.dia === b.dia && a.mes === b.mes && a.ano === b.ano;
+  if (mesmoDia(m, hoje)) return `${Number(m.hora)}:${m.minuto}`;
+  for (let n = 1; n <= 6; n++) {
+    const antes = new Date(agora.getTime() - n * 24 * 60 * 60 * 1000);
+    if (mesmoDia(m, partes(antes))) {
+      if (n === 1) return "ontem";
+      // O dia da semana da data de Brasília (dia, mês e ano já no fuso; o UTC só conta o calendário).
+      return DIAS[new Date(Date.UTC(Number(m.ano), Number(m.mes) - 1, Number(m.dia))).getUTCDay()];
+    }
+  }
+  return m.ano === hoje.ano ? `${m.dia}/${m.mes}` : `${m.dia}/${m.mes}/${m.ano}`;
+}

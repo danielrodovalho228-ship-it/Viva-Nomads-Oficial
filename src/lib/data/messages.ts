@@ -48,6 +48,8 @@ export interface Conversation {
   emergenciaChegadaContratoId?: string;
   /** Contrato ASSINADO pelas duas partes desta conversa (o alerta antigolpe só vale antes disso). */
   contratoFechado?: boolean;
+  /** O dono do imóvel da conversa (para o papel na conversa de um pedido de serviço; fatia 1 de Mensagens). */
+  donoDoImovelId?: string;
   /** Conversa de pedido de serviço de parceiro (Prompt 31b): a resposta vai pela rota do pedido. */
   pedidoParceiroId?: string;
   /** 63-B: a outra parte tem o selo "LinkedIn conectado" (só o sim). */
@@ -145,6 +147,7 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
         preview: "",
         otherId,
         propertyId: m.property_id ?? undefined,
+        ...(m.property?.owner_id ? { donoDoImovelId: m.property.owner_id } : {}),
         papel: papelDaConversa(
           { propertyId: m.property_id ?? undefined, donoDoImovelId: m.property?.owner_id ?? undefined, pedidoParceiroId: m.parceiro_pedido_id },
           user.id
@@ -280,7 +283,7 @@ async function enriquecer(supabase: Supa, conversas: Conversation[], eu: string)
             .order("created_at", { ascending: false })
         : Promise.resolve({ data: [] }),
       pedidos.length
-        ? supabase.from("parceiro_pedidos").select("id, parceiro:parceiros(avatar_path)").in("id", pedidos)
+        ? supabase.from("parceiro_pedidos").select("id, cliente_id, parceiro:parceiros(avatar_path)").in("id", pedidos)
         : Promise.resolve({ data: [] }),
     ]);
     const capa = new Map<string, string>();
@@ -288,15 +291,20 @@ async function enriquecer(supabase: Supa, conversas: Conversation[], eu: string)
       if (!capa.has(f.property_id)) capa.set(f.property_id, f.url);
     }
     const fotoParceiro = new Map<string, string>();
-    for (const p of (parceiros ?? []) as unknown as { id: string; parceiro: { avatar_path: string | null } | null }[]) {
+    const clienteDoPedido = new Map<string, string>();
+    for (const p of (parceiros ?? []) as unknown as { id: string; cliente_id?: string | null; parceiro: { avatar_path: string | null } | null }[]) {
       const url = urlMidiaParceiro(p.parceiro?.avatar_path ?? null);
       if (url) fotoParceiro.set(p.id, url);
+      if (p.cliente_id) clienteDoPedido.set(p.id, p.cliente_id);
     }
     type LinhaContrato = ContratoParaAlerta & { id: string; contrato_blocos: { inicio: string; fim: string }[] | null };
     const lista = (contratos ?? []) as unknown as LinhaContrato[];
     for (const c of conversas) {
       if (c.pedidoParceiroId) {
         c.foto = fotoParceiro.get(c.pedidoParceiroId) ?? (c.propertyId ? capa.get(c.propertyId) : undefined);
+        // Fatia 1 (resposta 5): "Como avaliador" só do lado do parceiro; quem pediu fica no papel dele.
+        const cliente = clienteDoPedido.get(c.pedidoParceiroId);
+        if (cliente) c.papel = papelDaConversa({ propertyId: c.propertyId, donoDoImovelId: c.donoDoImovelId, pedidoParceiroId: c.pedidoParceiroId, clienteDoPedidoId: cliente }, eu);
         continue;
       }
       if (!c.propertyId) continue;

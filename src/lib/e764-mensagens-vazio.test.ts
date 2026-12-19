@@ -14,7 +14,9 @@ test("E764: o texto diz a regra certa — contato nunca trocado, protegido em qu
 
 test("E764: nenhuma frase promete contato liberado depois do aceite", () => {
   assert.doesNotMatch(TEXTO_MENSAGENS_VAZIO, /só aparecem depois do aceite/);
-  assert.equal(TITULO_MENSAGENS_VAZIO, "Nenhuma conversa ainda");
+  // Asserção alterada (Mensagens fatia 1, tela 2 do mockup de 17/12 em PT-BR, resposta 2 do §82): o título é o do mockup,
+  // com "você". Mesma força: igualdade exata ao texto inteiro; a regra do contato no corpo segue travada acima.
+  assert.equal(TITULO_MENSAGENS_VAZIO, "Você ainda não tem conversas");
 });
 
 test("E764: a tela de Mensagens usa o texto único (e não o antigo)", () => {
