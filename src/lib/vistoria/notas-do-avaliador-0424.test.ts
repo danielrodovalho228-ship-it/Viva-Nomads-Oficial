@@ -93,6 +93,8 @@ test("N5: as telas leem notas_conduta das funções públicas e já não escreve
 
   const bloco = ler("../../components/vistoria/bloco-avaliacao-dono.tsx");
   assert.match(bloco, /notas_conduta: number/);
+  // NT-1 da Pista 4 (#4911): a origem da contagem — as notas vêm de notas_conduta, nunca de avaliacoes_feitas.
+  assert.match(bloco, /const notas = Number\(pub\?\.notas_conduta\) \|\| 0;/);
   assert.match(bloco, /avaliacoesConduta: notas/);
   assert.match(bloco, /reputacaoNoCartao\(Number\(pub\?\.avaliacoes_feitas \?\? 0\), notas, nota\)/);
   assert.doesNotMatch(bloco, /Math\.max\(1, Number\(pub\?\.avaliacoes_feitas/, "os laudos já não passam por notas");
