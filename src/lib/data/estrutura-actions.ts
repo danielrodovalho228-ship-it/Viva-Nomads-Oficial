@@ -4,7 +4,7 @@
   Selos de estrutura (ordem 512f3ed0, parte 2): o dono grava o checklist de Acessível e de Mobilidade reduzida.
   Quem age é conferido no servidor (só o dono do anúncio); o checklist é validado por chave e tipo antes de gravar.
 */
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { ETIQUETA_BUSCA_PUBLICA } from "@/lib/busca/cache-da-busca";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -36,7 +36,7 @@ export async function salvarChecklistEstrutura(propertyId: string, checklist: un
   }
   revalidatePath(`/imoveis/${propertyId}`);
   revalidatePath("/buscar");
-  revalidateTag(ETIQUETA_BUSCA_PUBLICA, { expire: 0 }); // a cache da /buscar (§28) também, já
+  updateTag(ETIQUETA_BUSCA_PUBLICA); // a cache da /buscar (§28) também, já (Server Action: updateTag, guia do Next 16)
   return { ok: true };
 }
 

@@ -1,7 +1,8 @@
 "use server";
 
 import { recusaObservador } from "@/lib/qa/observador";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { ETIQUETA_BUSCA_PUBLICA } from "@/lib/busca/cache-da-busca";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ehAdmin } from "@/lib/data/admin-guard";
@@ -108,6 +109,18 @@ export async function decidirRevisaoAvaliacao(contestacaoId: string, decisao: st
       : await adm.from("avaliacoes").update({ status: "removida", moderacao_motivo: `revisão: ${c.motivo}` }).eq("id", c.avaliacao_id as string);
     if (e2) return { ok: false, error: "Decisão gravada, mas a avaliação não saiu do ar. Tente de novo." };
     if (c.parceiro_avaliacao_id) await adm.rpc("publicar_avaliacoes_parceiro");
+    else {
+      // Decisão do coordenador (19/12): o que a equipe tira do ar sai na hora, nunca espera os 60 s. O texto vive na
+      // página do anúncio (ISR de 60 s); a nota e a contagem, na cache da /buscar (§28).
+      const { data: av } = await adm
+        .from("avaliacoes")
+        .select("imovel_id")
+        .eq("id", c.avaliacao_id as string)
+        .maybeSingle();
+      const imovelId = (av as { imovel_id: string | null } | null)?.imovel_id;
+      if (imovelId) revalidatePath(`/imoveis/${imovelId}`);
+      updateTag(ETIQUETA_BUSCA_PUBLICA);
+    }
   }
   revalidatePath("/admin/pendencias");
   return { ok: true };
