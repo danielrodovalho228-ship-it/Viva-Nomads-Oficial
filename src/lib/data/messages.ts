@@ -15,6 +15,7 @@ import { conversationId } from "@/lib/messages/conversation-id";
 import { emergenciaDisponivel } from "@/lib/estadia/emergencia-chegada";
 import { hojeEmBrasilia } from "@/lib/checkin";
 import { anexoDaMensagem, type AnexoNaBolha } from "@/lib/messages/anexo-tela";
+import { capasPorImovel } from "@/lib/admin/capas-admin";
 
 export interface ChatMessage {
   id: string;
@@ -283,10 +284,9 @@ async function enriquecer(supabase: Supa, conversas: Conversation[], eu: string)
         ? supabase.from("parceiro_pedidos").select("id, parceiro:parceiros(avatar_path)").in("id", pedidos)
         : Promise.resolve({ data: [] }),
     ]);
-    const capa = new Map<string, string>();
-    for (const f of (fotos ?? []) as { property_id: string; url: string }[]) {
-      if (!capa.has(f.property_id)) capa.set(f.property_id, f.url);
-    }
+    // Ronda das 12h (12/12): a capa pela regra do E405, a mesma do Início e do admin — a foto de menor ordem que é URL de
+    // imagem. Antes valia a 1ª linha crua, e o "nome" de uma foto de teste virava a miniatura cinzenta e vazia da Estadia.
+    const capa = capasPorImovel((fotos ?? []) as { property_id: string; url: string | null; sort_order: number | null }[]);
     const fotoParceiro = new Map<string, string>();
     for (const p of (parceiros ?? []) as unknown as { id: string; parceiro: { avatar_path: string | null } | null }[]) {
       const url = urlMidiaParceiro(p.parceiro?.avatar_path ?? null);
