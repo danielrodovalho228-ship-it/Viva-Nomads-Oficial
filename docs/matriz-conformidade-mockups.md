@@ -3015,3 +3015,4 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - **MS-3:** o contador das não lidas fica por baixo da hora; no mockup (telas 1 e 8 e desktop) fica ao lado da hora, na mesma linha. Não é resposta do §82, e pelo §27 o mockup manda. A cor (vermelho no mockup, verde na cabeça) fica registada, sem defeito: é da Pista A.
 - **Dúvidas 1–4:** nenhuma bloqueia. Dado novo para a 1: a tela 8 tem outra nota de rodapé, a do proprietário.
 - **Telas a 390 e a 1280 (demonstração):** a coluna de 360 px, os chips e o rodapé conferem. A hora, o contador, o bloco de cor e o vazio ficam NÃO PROVADOS.
+- **Veredito (mesma cabeça `46970136a`), depois da E2E da prévia verde** na terceira execução (50 passed, 31 skipped, sem retry): **DEFEITO MS-1, MS-2, MS-3**. Comentário 7870879842, ID confirmado por GET.
