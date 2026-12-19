@@ -129,10 +129,20 @@ export interface BlocoEmDias {
   desembolso: number;
 }
 
-/** Caução do bloco: 50% do valor, limitada ao que falta para a soma chegar a 3 aluguéis (art. 38 §2º). */
-function caucaoDoBlocoDias(valorBloco: number, aluguelMensal: number, jaExigida: number): number {
+/**
+ * §54 do coordenador (confirma o §39): o que ainda cabe de caução até ao teto de 3 aluguéis, arredondado PARA BAIXO ao
+ * real, para a caução nunca passar o teto exato (R$ 12.999,99 → R$ 12.999). O floor corre sobre os cêntimos do teto,
+ * para um teto inteiro exato não perder R$ 1 pela vírgula flutuante (6.000,00 que chega como 5.999,999…).
+ * Fonte única do teto: a conta em dias (aqui) e a conta em meses (`caucaoDoBloco`) leem daqui.
+ */
+export function tetoDaCaucaoEmReais(aluguelMensal: number, jaExigida: number): number {
   const teto = Math.max(0, aluguelMensal * REGRAS_CONTRATO.caucaoMaxAlugueis - Math.max(0, jaExigida));
-  return Math.min(Math.round(Math.max(0, valorBloco) * REGRAS_CONTRATO.caucaoFracaoBloco), Math.round(teto));
+  return Math.floor(Math.round(teto * 100) / 100);
+}
+
+/** Caução do bloco: 50% do valor, ao real (metade para cima), limitada ao que falta até 3 aluguéis (art. 38 §2º; §54). */
+function caucaoDoBlocoDias(valorBloco: number, aluguelMensal: number, jaExigida: number): number {
+  return Math.min(Math.round(Math.max(0, valorBloco) * REGRAS_CONTRATO.caucaoFracaoBloco), tetoDaCaucaoEmReais(aluguelMensal, jaExigida));
 }
 
 /**
