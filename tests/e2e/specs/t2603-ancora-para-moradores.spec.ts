@@ -49,6 +49,21 @@ for (const w of [390, 1280] as const) {
   });
 }
 
+// A6 (mordida da Pista 3 no #4895, 19/12): a entrada «Para quem busca» da sub-navegação leva à seção dos moradores.
+for (const w of [390, 1280] as const) {
+  test(`${w} px — a sub-navegação «Para quem busca» aponta para #para-moradores e chega à seção`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 } });
+    const page = await ctx.newPage();
+    await page.goto("/como-funciona", { waitUntil: "load" });
+    const entrada = page.getByRole("navigation", { name: "Seções desta página" }).getByRole("link", { name: "Para quem busca", exact: true });
+    await expect(entrada).toHaveAttribute("href", "#para-moradores");
+    await entrada.click();
+    await expect(page).toHaveURL(/\/como-funciona#para-moradores$/);
+    await expect(page.locator("section#para-moradores").getByRole("heading", { name: TITULO })).toBeInViewport();
+    await ctx.close();
+  });
+}
+
 test.describe("T2603 — Mensagens vazias do morador: o link leva à âncora nova", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   const senha = novaSenha();

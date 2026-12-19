@@ -28,6 +28,8 @@ test("/como-funciona: a seção tem o id novo e a marca da âncora antiga no top
   // Os atalhos da própria página vão para a âncora nova.
   assert.doesNotMatch(pg, /href="#para-inquilinos"/);
   assert.match(pg, /href=\{`#\$\{ANCORA_MORADORES\}`\}/);
+  // A6 (mordida da Pista 3 no #4895, 19/12): o par href+rótulo da entrada «Para quem busca» da sub-navegação.
+  assert.match(pg, /\{ href: `#\$\{ANCORA_MORADORES\}`, label: "Para quem busca" \}/);
 });
 
 test("nenhum link do site leva à âncora antiga", () => {
