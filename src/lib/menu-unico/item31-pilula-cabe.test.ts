@@ -74,7 +74,10 @@ test("item 31 — com três células, cada coluna cabe o nome inteiro com folga,
         assert.ok(Math.abs(colunas.reduce((a, b) => a + b, 0) - (painel - DESCONTO_ATE_A_PILULA)) < 0.01, `${nome}, ${painel}`);
         if (!pilulaCompacta(celulas.length)) continue;
         celulas.forEach((c, i) => {
-          const texto = larguraPedida(c) - 2 * FOLGA_DO_NOME;
+          // Largura do texto medida aqui, sem passar por larguraPedida: o convite conta pela
+          // linha mais larga (Q10 da Pista 3 — pela mais estreita a coluna ficaria curta).
+          const texto = c.tipo === "opcao" ? LARGURA_DO_NOME[c.rotulo] : Math.max(...c.linhas.map((l) => LARGURA_DA_LINHA_DO_CONVITE[l]));
+          assert.equal(larguraPedida(c), texto + 2 * FOLGA_DO_NOME);
           const folga = (colunas[i] - texto) / 2;
           assert.ok(folga >= 7.5, `${nome}, modo ${m}, ${painel} px: "${c.tipo === "opcao" ? c.rotulo : c.linhas.join(" ")}" com ${folga.toFixed(1)} px de folga`);
         });
@@ -115,12 +118,17 @@ test("item 31 — o seletor desenha a pílula compacta com três células: grelh
   assert.match(c, /\{!compacta && <Icone \/>\}/);
   assert.match(c, /className=\{compacta \? EST_SELETOR\.pilulaCompacta : EST_SELETOR\.pilula\}/);
   assert.match(c, /compacta \? EST_SELETOR\.pontoCompacto : EST_SELETOR\.ponto/);
+  // Q19 da Pista 3: o polegar compacto usa a classe que transita left e width (não só transform).
+  assert.match(c, /className=\{compacta \? EST_SELETOR\.polegarCompacto : EST_SELETOR\.polegar\}/);
+  assert.match(c, /compacta \? EST_SELETOR\.opcaoCompacta : EST_SELETOR\.opcao/);
   // As células da conta são as opções e o convite, pela mesma divisão em linhas que o desenho usa.
   assert.match(c, /\{ tipo: "convite" as const, linhas: linhasDoConvite\(seletor\.anunciar\.rotulo\) \}/);
   const e = ler("src/lib/menu-unico/seletor-estilo.ts");
   assert.match(e, /pilulaCompacta: "relative grid h-\[46px\]/);
   assert.match(e, /opcaoCompacta: "relative z-\[2\] flex min-w-0 items-center justify-center whitespace-nowrap/);
   assert.match(e, /polegarCompacto: "absolute top-1 h-9 [^"]*motion-safe:transition-\[left,width\]"/);
+  assert.doesNotMatch(e, /polegarCompacto: "[^"]*transition-transform/);
+  assert.match(e, /pontoCompacto: "absolute right-1 top-px h-2 w-2 rounded-full bg-forest"/);
   // O desconto do painel até à pílula é a soma das classes do bloco e da pílula (mx-4, borda 1,5, px 10, borda 1, p-1).
   assert.equal(DESCONTO_ATE_A_PILULA, 65);
   assert.match(e, /bloco: "relative mx-4 [^"]*border-\[1\.5px\] [^"]*px-\[10px\]/);
