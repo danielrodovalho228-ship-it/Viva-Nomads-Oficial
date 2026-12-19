@@ -10,7 +10,8 @@ import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
      nunca um zero).
    • A Bia tem 1 trabalho e 1 nota: dois pedidos com o laudo emitido do MESMO imóvel (conta uma vez), um pedido só
      "realizada" de outro imóvel (não conta) e a nota de conduta publicada de um proprietário (5/4/5 → 4,7): vê
-     "1 imóvel avaliado" e "4,7 (1 nota de proprietário)", no singular.
+     "1 imóvel avaliado" e "1 nota de proprietário", no singular (DA-2: a média só a partir de 5 notas; abaixo, só a
+     contagem).
    • DA-1 (Pista 4, cura (a)): "Na Viva desde" aparece uma vez no cartão (no cabeçalho), nos três modos.
   A 390 e a 1280 px. Unitários: src/lib/perfil/numeros-do-avaliador.test.ts.
 */
@@ -136,13 +137,14 @@ test.describe("T2531 — os números do avaliador na fonte única", () => {
       await p.context().close();
     });
 
-    test(`a ${w} px: com 1 trabalho e 1 nota, '1 imóvel avaliado' e '(1 nota de proprietário)'`, async ({ browser }) => {
+    test(`a ${w} px: com 1 trabalho e 1 nota, '1 imóvel avaliado' e '1 nota de proprietário' (sem a média, DA-2)`, async ({ browser }) => {
       const p = await entrar(browser, bia.email, senha);
       const cartao = await perfilDoAvaliador(p, w);
       const numeros = cartao.getByTestId("perfil-numeros");
       await expect(numeros).toHaveAttribute("data-modo", "parceiro", { timeout: 30_000 });
       await expect(numeros.locator('[data-numero="avaliados"]')).toHaveText("1 imóvel avaliado");
-      await expect(numeros.locator('[data-numero="notas"]')).toHaveText("4,7 (1 nota de proprietário)");
+      // Asserção alterada (DA-2): com 1 nota, abaixo de MINIMO_AVALIACOES_PARA_MEDIA (5), só a contagem, sem a média 4,7.
+      await expect(numeros.locator('[data-numero="notas"]')).toHaveText("1 nota de proprietário");
       // Asserção alterada (DA-1, Pista 4, cura (a)): o "desde" não entra na lista (o cabeçalho do cartão já o diz).
       await expect(numeros.locator('[data-numero="desde"]')).toHaveCount(0);
       await expect(numeros.locator("li")).toHaveCount(2);

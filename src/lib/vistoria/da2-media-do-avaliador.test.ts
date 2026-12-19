@@ -74,3 +74,32 @@ test("DA2-5: o comentário da constante diz a regra inteira (o imóvel e o avali
     /\/\*\* Regra decidida: a média das avaliações só se mostra a partir de 5; abaixo, só a contagem\. Vale para a nota do imóvel \(textoNotaPublica, Reviews\) e para a do avaliador \(notaVisivelDoAvaliador, DA-2\)\. \*\/\nexport const MINIMO_AVALIACOES_PARA_MEDIA = 5;/,
   );
 });
+
+// DA-2 do #4839 (a nota da Pista 4): os números do avaliador do cartão "Seu perfil público" e da linha pública. Aqui a
+// contagem é a das notas dos proprietários (n); a média só a partir de 5, abaixo só a contagem.
+import { linhaResumoAvaliador, numerosDoPapel, pecaDasNotasDoAvaliador } from "../perfil/numeros-de-confianca.ts";
+
+const av = (imoveisAvaliados: number, notas: { media: number; n: number } | null) => ({ imoveisAvaliados, notas, desde: "2025-03-10T12:00:00Z" });
+const textos = (a: ReturnType<typeof av>) => {
+  const r = numerosDoPapel({ papel: "avaliador", avaliador: a });
+  return r.estado === "numeros" ? r.numeros.map((x) => x.texto) : r;
+};
+
+test("DA2-6: os números do avaliador — abaixo de 5 notas, só a contagem; a partir de 5, a média", () => {
+  assert.equal(pecaDasNotasDoAvaliador({ media: 4.8, n: 1 }), "1 nota de proprietário");
+  assert.equal(pecaDasNotasDoAvaliador({ media: 4.8, n: 4 }), "4 notas de proprietários");
+  assert.equal(pecaDasNotasDoAvaliador({ media: 4.8, n: 5 }), "4,8 (5 notas de proprietários)");
+  assert.deepEqual(textos(av(3, { media: 4.5, n: 2 })), ["3 imóveis avaliados", "2 notas de proprietários"]);
+  assert.deepEqual(textos(av(9, { media: 4.5, n: 6 })), ["9 imóveis avaliados", "4,5 (6 notas de proprietários)"]);
+  assert.equal(linhaResumoAvaliador(av(3, { media: 4.5, n: 2 })), "3 imóveis avaliados · 2 notas de proprietários · Na Viva desde março de 2025");
+  const fonte = ler("../perfil/numeros-de-confianca.ts");
+  assert.match(fonte, /import \{ MINIMO_AVALIACOES_PARA_MEDIA \} from "\.\.\/anuncio\/pagina-nova\.ts";/);
+  assert.match(fonte, /r\.n >= MINIMO_AVALIACOES_PARA_MEDIA \? textoNotasDeProprietarios\(r\)/);
+  assert.match(fonte, /out\.push\(\{ chave: "notas", texto: pecaDasNotasDoAvaliador\(a\.notas\) \}\)/);
+});
+
+test("DA2-7: o comentário de numerosDoAvaliador deixa de dizer «a mesma regra da página pública» e diz a diferença", () => {
+  const f = bruto("../data/confianca-do-perfil.ts");
+  assert.doesNotMatch(f, /a mesma regra da página pública/);
+  assert.match(f, /NÃO é a contagem da página pública/);
+});
