@@ -1,34 +1,21 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
 import { hasAccount } from "../fixtures/accounts";
 import { authFile } from "../fixtures/auth";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
  * T2604 — cache da /buscar (§28, frente de desempenho). Com a cache quente:
  *  (a) o HTML nunca é guardado: visitante e morador recebem a /buscar com Cache-Control privado e no-store;
- *  (b) SEGURANÇA DAS LINHAS: um anúncio pausado (aqui, pela câmara) some na visita seguinte, sem esperar a cache;
- *  (c) uma gravação na linha (negociação) chega na visita seguinte: o updated_at entra na chave da cache.
- * Cada caso devolve a linha ao que era, mesmo quando falha.
+ *  (b) uma gravação na linha (negociação) chega na visita seguinte: o updated_at entra na chave da cache;
+ *  (c) SEGURANÇA DAS LINHAS: um anúncio pausado (aqui, pela câmara) some na visita seguinte, sem esperar a cache.
+ * (b) e (c) só no laboratório, num anúncio criado aqui e apagado no fim (reativar um anúncio pausado exige o documento
+ * aprovado: pausar um anúncio da massa deixava-o pausado).
  */
-const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const temEnv = !!URL && !!SERVICE;
-
 const cartoes = (page: Page) => page.locator('[data-testid="card-resultado"]');
 const cartao = (page: Page, id: string) => page.locator(`[data-testid="card-resultado"][data-id="${id}"]`);
 
-async function primeiroCartao(page: Page, caminho = "/buscar"): Promise<string> {
-  await page.goto(caminho);
-  await expect(cartoes(page).first()).toBeVisible({ timeout: 15_000 });
-  const id = await cartoes(page).first().getAttribute("data-id");
-  if (!id) throw new Error("O cartão não tem data-id.");
-  return id;
-}
-
 test.describe("T2604 — cache da /buscar", () => {
   test.describe.configure({ mode: "serial" });
-  test.skip(!temEnv, "Sem URL/chave de serviço do Supabase.");
-  const adm = () => createClient(URL!, SERVICE!, { auth: { persistSession: false } });
 
   test("(a) o HTML não é guardado: visitante e morador recebem no-store", async ({ request, browser }) => {
     const visitante = await request.get("/buscar");
@@ -49,41 +36,41 @@ test.describe("T2604 — cache da /buscar", () => {
     }
   });
 
-  test("(b) SEGURANÇA DAS LINHAS: anúncio pausado pela câmara some na visita seguinte, com a cache quente", async ({ page }) => {
-    const id = await primeiroCartao(page);
-    await page.goto("/buscar"); // segunda visita: a cache dos enriquecimentos está quente
-    await expect(cartao(page, id)).toBeVisible();
-    const sb = adm();
-    const { data: antes, error } = await sb.from("properties").select("status, pausa_motivo").eq("id", id).single();
-    if (error || !antes) throw new Error(`Leitura do anúncio falhou: ${error?.message}`);
-    try {
-      const up = await sb.from("properties").update({ status: "paused", pausa_motivo: "camera" }).eq("id", id);
+  test.describe("no laboratório, num anúncio criado aqui", () => {
+    test.skip(!NO_LABORATORIO, "Só no laboratório (cria e apaga um anúncio).");
+    let donoId = "";
+    let imovelId = "";
+
+    test.beforeAll(async () => {
+      const sufixo = novoSufixo();
+      donoId = await criarConta({ email: `dono.cache.${sufixo}@lab.vivanomads.test`, nome: "Dono Cache Busca", role: "owner" }, novaSenha());
+      imovelId = await criarImovelPronto(donoId, `Cache da busca ${sufixo} — laboratório`, { ativo: true });
+    });
+    test.afterAll(async () => {
+      await apagarContas([donoId]);
+    });
+
+    test("(b) gravação na linha chega na visita seguinte (o updated_at entra na chave)", async ({ page, request }) => {
+      // O cartão da busca não desenha o selo de negociação (só o nível): lê-se o dado que o servidor manda à página.
+      const aceitas = async () => ((await (await request.get("/buscar")).text()).match(/aceita\\":true/g) ?? []).length;
+      await page.goto("/buscar");
+      await expect(cartao(page, imovelId)).toBeVisible({ timeout: 15_000 });
+      await aceitas();
+      const base = await aceitas(); // quente, com o anúncio a não negociar
+      const sim = await adm().from("properties").update({ negociacao: { aceita: true, itens: [], descontos: [] } }).eq("id", imovelId);
+      if (sim.error) throw new Error(sim.error.message);
+      expect(await aceitas(), "a visita seguinte já traz a negociação nova").toBe(base + 1);
+    });
+
+    test("(c) SEGURANÇA DAS LINHAS: anúncio pausado pela câmara some na visita seguinte, com a cache quente", async ({ page }) => {
+      await page.goto("/buscar");
+      await page.goto("/buscar"); // segunda visita: a cache dos enriquecimentos está quente
+      await expect(cartao(page, imovelId)).toBeVisible({ timeout: 15_000 });
+      const up = await adm().from("properties").update({ status: "paused", pausa_motivo: "camera" }).eq("id", imovelId);
       if (up.error) throw new Error(`Pausa falhou: ${up.error.message}`);
       await page.goto("/buscar");
       await expect(cartoes(page).first()).toBeVisible({ timeout: 15_000 });
-      await expect(cartao(page, id)).toHaveCount(0);
-    } finally {
-      await sb.from("properties").update({ status: antes.status, pausa_motivo: antes.pausa_motivo }).eq("id", id);
-    }
-  });
-
-  test("(c) gravação na linha chega na visita seguinte (o updated_at entra na chave)", async ({ page, request }) => {
-    // O cartão da busca não desenha o selo de negociação (só o nível): lê-se o dado que o servidor manda à página.
-    const aceitas = async () => ((await (await request.get("/buscar")).text()).match(/aceita\\":true/g) ?? []).length;
-    const id = await primeiroCartao(page);
-    const sb = adm();
-    const { data: antes, error } = await sb.from("properties").select("negociacao").eq("id", id).single();
-    if (error || !antes) throw new Error(`Leitura do anúncio falhou: ${error?.message}`);
-    try {
-      const nao = await sb.from("properties").update({ negociacao: { aceita: false, itens: [], descontos: [] } }).eq("id", id);
-      if (nao.error) throw new Error(nao.error.message);
-      await aceitas();
-      const base = await aceitas(); // quente, com o anúncio a não negociar
-      const sim = await sb.from("properties").update({ negociacao: { aceita: true, itens: [], descontos: [] } }).eq("id", id);
-      if (sim.error) throw new Error(sim.error.message);
-      expect(await aceitas(), "a visita seguinte já traz a negociação nova").toBe(base + 1);
-    } finally {
-      await sb.from("properties").update({ negociacao: antes.negociacao }).eq("id", id);
-    }
+      await expect(cartao(page, imovelId)).toHaveCount(0);
+    });
   });
 });
