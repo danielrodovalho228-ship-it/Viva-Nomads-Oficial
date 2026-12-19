@@ -12,6 +12,10 @@ import { trocarPapelPeloMenu } from "../fixtures/menu-unico";
      "realizada" de outro imóvel (não conta) e a nota de conduta publicada de um proprietário (5/4/5 → 4,7): vê
      "1 imóvel avaliado" e "1 nota de proprietário", no singular (DA-2: a média só a partir de 5 notas; abaixo, só a
      contagem).
+   • O Caio tem 5 notas de conduta publicadas, cada uma 5/4/5 (5 pedidos com o laudo emitido do mesmo imóvel): a média
+     REAL lida da vistoria_conduta (4,67) chega à tela com uma casa, "4,7 (5 notas de proprietários)" — a prova de ponta
+     a ponta da média do avaliador, já com a regra do DA-2 (cura da Pista 3, #4899 ponto 4, comentário 7867737766: o
+     mutante que arredonda a média ao inteiro antes da tela mostraria "5,0").
    • DA-1 (Pista 4, cura (a)): "Na Viva desde" aparece uma vez no cartão (no cabeçalho), nos três modos.
   A 390 e a 1280 px. Unitários: src/lib/perfil/numeros-do-avaliador.test.ts.
 */
@@ -20,13 +24,14 @@ const sufixo = novoSufixo();
 const CIDADE = "Uberlândia";
 const ana = { email: `ana.t2531.${sufixo}@lab.vivanomads.test`, nome: "Ana Prado", role: "tenant" as const };
 const bia = { email: `bia.t2531.${sufixo}@lab.vivanomads.test`, nome: "Bia Ramos", role: "tenant" as const };
+const caio = { email: `caio.t2531.${sufixo}@lab.vivanomads.test`, nome: "Caio Lima", role: "tenant" as const };
 const dono = { email: `dono.t2531.${sufixo}@lab.vivanomads.test`, nome: "Davi Nunes", role: "owner" as const };
 const ids: Record<string, string | undefined> = {};
 
 const ARRANQUE_AVALIADOR = "Ainda não há imóveis avaliados na Viva. Quando você concluir a primeira avaliação, seus números aparecem aqui.";
 
 /** Avaliador credenciado ativo (a parceria aprovada dá o modo Avaliador no menu). */
-async function credenciar(chave: "ana" | "bia", conta: { nome: string }, uid: string): Promise<string> {
+async function credenciar(chave: "ana" | "bia" | "caio", conta: { nome: string }, uid: string): Promise<string> {
   const { data: parc, error: eP } = await adm()
     .from("parceiros")
     .insert({ user_id: uid, tipo_pessoa: "pj", documento: cnpjAleatorio(), nome_publico: conta.nome, slug: `${chave}-t2531-${sufixo}`, categorias: ["vistoria"], cidades: [CIDADE] })
@@ -52,6 +57,19 @@ async function pedido(imovel: string, cred: string, status: "laudo_emitido" | "r
     .single();
   if (error) throw error;
   return (data as { id: string }).id;
+}
+
+/** O laudo emitido do pedido e a nota de conduta do proprietário, publicada (a data posta pela massa, como na t1732). */
+async function laudoENota(pedidoId: string, cred: string, numero: string, nota: { pontualidade: number; cordialidade: number; cuidado: number }) {
+  const agora = new Date().toISOString();
+  const { error: eL } = await adm()
+    .from("vistoria_laudos")
+    .insert({ pedido_id: pedidoId, pedido_versao_id: pedidoId, property_id: ids.imovel, owner_id: ids.dono, avaliador_id: cred, numero, resultado: "aprovado", nivel_sustentado: "conforto", vistoriado_em: agora, teste: true });
+  if (eL) throw eL;
+  const { error: eK } = await adm().from("vistoria_conduta").insert({ pedido_id: pedidoId, autor: "dono", avaliador_id: cred, ...nota });
+  if (eK) throw eK;
+  const { error: ePub } = await adm().from("vistoria_conduta").update({ publicada_em: agora }).eq("pedido_id", pedidoId).eq("autor", "dono");
+  if (ePub) throw ePub;
 }
 
 /** O Perfil no modo Avaliador (trocado no menu, como a pessoa faz). */
@@ -83,9 +101,11 @@ test.describe("T2531 — os números do avaliador na fonte única", () => {
   test.beforeAll(async () => {
     ids.ana = await criarConta(ana, senha);
     ids.bia = await criarConta(bia, senha);
+    ids.caio = await criarConta(caio, senha);
     ids.dono = await criarConta(dono, senha);
     ids.cred_ana = await credenciar("ana", ana, ids.ana);
     ids.cred_bia = await credenciar("bia", bia, ids.bia);
+    ids.cred_caio = await credenciar("caio", caio, ids.caio);
     ids.imovel = await criarImovelPronto(ids.dono, `Casa avaliada t2531 ${sufixo}`, { ativo: true });
     ids.imovel2 = await criarImovelPronto(ids.dono, `Casa por avaliar t2531 ${sufixo}`, { ativo: true });
     // A Bia: dois laudos emitidos do mesmo imóvel (1 imóvel avaliado) e um pedido só "realizada" de outro (não conta).
@@ -102,6 +122,12 @@ test.describe("T2531 — os números do avaliador na fonte única", () => {
     if (eK) throw eK;
     const { error: ePub } = await adm().from("vistoria_conduta").update({ publicada_em: agora }).eq("pedido_id", p1).eq("autor", "dono");
     if (ePub) throw ePub;
+    // O Caio: 5 notas de conduta publicadas, cada uma 5/4/5 (média real 14/3 = 4,67 → "4,7"), cada uma no seu pedido
+    // com o laudo emitido (a 0324 só aceita a nota depois do laudo; uma por pedido e autor), todos do mesmo imóvel.
+    for (let k = 1; k <= 5; k++) {
+      const pk = await pedido(ids.imovel, ids.cred_caio, "laudo_emitido");
+      await laudoENota(pk, ids.cred_caio, `VN-LD-T2531-C${k}-${sufixo}`.toUpperCase(), { pontualidade: 5, cordialidade: 4, cuidado: 5 });
+    }
   });
 
   test.afterAll(async () => {
@@ -110,15 +136,15 @@ test.describe("T2531 — os números do avaliador na fonte única", () => {
       await adm().from("vistoria_laudos").delete().in("property_id", imoveis);
       await adm().from("vistoria_pedidos").delete().in("property_id", imoveis);
     }
-    const creds = [ids.cred_ana, ids.cred_bia].filter((x): x is string => !!x);
+    const creds = [ids.cred_ana, ids.cred_bia, ids.cred_caio].filter((x): x is string => !!x);
     if (creds.length) {
       await adm().from("vistoria_designacoes").delete().in("avaliador_id", creds);
       await adm().from("avaliadores_credenciamento").delete().in("id", creds);
     }
-    const parcs = [ids.parc_ana, ids.parc_bia].filter((x): x is string => !!x);
+    const parcs = [ids.parc_ana, ids.parc_bia, ids.parc_caio].filter((x): x is string => !!x);
     if (parcs.length) await adm().from("parceiros").delete().in("id", parcs);
     if (imoveis.length) await adm().from("properties").delete().in("id", imoveis);
-    await apagarContas([ids.ana, ids.bia, ids.dono]);
+    await apagarContas([ids.ana, ids.bia, ids.caio, ids.dono]);
   });
 
   for (const w of [390, 1280] as const) {
@@ -150,6 +176,19 @@ test.describe("T2531 — os números do avaliador na fonte única", () => {
       await expect(numeros.locator("li")).toHaveCount(2);
       await desdeUmaVez(cartao);
       await expect(cartao.getByTestId("perfil-numeros-arranque")).toHaveCount(0);
+      await semEstouro(p);
+      await p.context().close();
+    });
+
+    test(`a ${w} px: com 5 notas (5/4/5), a média real da base chega à tela: '4,7 (5 notas de proprietários)'`, async ({ browser }) => {
+      // Cura da Pista 3 (#4899, ponto 4): a prova de ponta a ponta da média do avaliador lida da vistoria_conduta, que o
+      // t2531 tinha com a Bia ("4,7 (1 nota de proprietário)") e o DA-2 tirou (abaixo de 5 notas, só a contagem).
+      const p = await entrar(browser, caio.email, senha);
+      const cartao = await perfilDoAvaliador(p, w);
+      const numeros = cartao.getByTestId("perfil-numeros");
+      await expect(numeros).toHaveAttribute("data-modo", "parceiro", { timeout: 30_000 });
+      await expect(numeros.locator('[data-numero="notas"]')).toHaveText("4,7 (5 notas de proprietários)");
+      await expect(numeros.locator('[data-numero="avaliados"]')).toHaveText("1 imóvel avaliado");
       await semEstouro(p);
       await p.context().close();
     });
