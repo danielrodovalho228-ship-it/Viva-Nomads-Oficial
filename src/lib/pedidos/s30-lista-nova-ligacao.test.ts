@@ -92,3 +92,21 @@ test("o mockup aprovado está no repositório, igual ao do Drive (17/12), com as
   const n = ler("docs/mockups-pedidos/e1422-meus-pedidos-17-12-NOTAS.md");
   for (const choque of ["meses", "Encerrar", "Pausado", "Fechado", "foto", "compatíveis"]) assert.match(n, new RegExp(choque), choque);
 });
+
+// §30 (19/12, fecho da lista): «N imóveis compatíveis agora» lê a contagem de agora, só para os pedidos ativos da
+// própria pessoa, e só com a lista nova ligada; a lista de antes fica com os mesmos dados de sempre.
+test("a lista nova lê os compatíveis de agora dos pedidos ativos (só com a flag ligada)", () => {
+  const p = ler(PAGINA);
+  assert.match(p, /import \{ compativeisAgoraDosPedidos \} from "@\/lib\/data\/pedidos-compat";/);
+  assert.match(p, /PEDIDOS_LISTA_NOVA\s*\?\s*await compativeisAgoraDosPedidos\(\s*pedidos\.filter\(\(p\) => p\.status === "ativo"\)\.map\(\(p\) => p\.id\)\s*\)\s*:\s*null/, "só os ativos, só com a flag");
+  assert.match(p, /<ListaPedidosNova pedidos=\{comAgora\}/, "a lista nova recebe os pedidos com a contagem de agora");
+  assert.match(p, /compativeis_agora: agora\?\.get\(p\.id\) \?\? null/, "pedido sem leitura → null (o número guardado)");
+  const c = ler("src/lib/data/pedidos-compat.ts");
+  const f = c.match(/export async function compativeisAgoraDosPedidos\([\s\S]*?\n\}\n/)?.[0] ?? "";
+  assert.ok(f, "a função existe em pedidos-compat (só do servidor)");
+  assert.match(f, /createAdminClient\(\)/);
+  assert.match(f, /\.rpc\("compatibilidade_pedidos", \{ p_pedido: id, p_imovel: null, p_dono: null \}\)/, "a mesma função do banco do aviso aos donos");
+  assert.match(f, /if \(error\) continue;/, "a leitura que falha não vira zero");
+  assert.match(f, /contarCompativeisAgora\(/);
+  assert.doesNotMatch(c, /^"use server";/m, "não é Server Action: ninguém a chama do navegador com ids alheios");
+});

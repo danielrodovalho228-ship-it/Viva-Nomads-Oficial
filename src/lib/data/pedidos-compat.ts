@@ -16,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { contaPausada } from "@/lib/notifications/preferencias";
 import { notify } from "@/lib/notifications";
 import { avisosDoPedido, textoDoAviso, type AvisoAoDono } from "@/lib/pedidos/aviso-dono";
+import { contarCompativeisAgora } from "@/lib/pedidos/lista-nova";
 import { totalMesDaLinha } from "@/lib/precos";
 import { categoriaDoEvento } from "@/config/matriz-notificacoes";
 import { chegaAosDonos, faltaConfirmar, type ChaveSms, type SituacaoContato } from "@/lib/pedidos/confirmacao";
@@ -81,6 +82,26 @@ export async function paresCompat(
     entrada: String(r.entrada ?? ""),
     disponivel_desde: (r.disponivel_desde as string | null) ?? null,
   }));
+}
+
+/**
+ * §30 (19/12): «N imóveis compatíveis agora» na lista dos Pedidos. Conta, na hora, os imóveis que combinam com cada
+ * pedido (a mesma função do banco e a mesma regra do aviso aos donos). Só do servidor: a página passa os ids dos pedidos
+ * da própria pessoa (getMeusPedidos). O pedido cuja leitura falha fica fora do mapa (a tela usa o número guardado),
+ * nunca vira zero.
+ */
+export async function compativeisAgoraDosPedidos(ids: readonly string[]): Promise<Map<string, number>> {
+  const agora = new Map<string, number>();
+  const admin = createAdminClient();
+  if (!admin || ids.length === 0) return agora;
+  const leituras = await Promise.all(
+    ids.map(async (id) => ({ id, ...(await admin.rpc("compatibilidade_pedidos", { p_pedido: id, p_imovel: null, p_dono: null })) })),
+  );
+  for (const { id, data, error } of leituras) {
+    if (error) continue;
+    agora.set(id, contarCompativeisAgora(((data ?? []) as { situacao: string }[])));
+  }
+  return agora;
 }
 
 async function carregarPedido(admin: Admin, pedidoId: string): Promise<PedidoResumo | null> {

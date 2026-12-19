@@ -86,8 +86,16 @@ test.describe("T2600 — §30: a lista nova dos Pedidos (mockup e1422 de 17/12)"
       await expect(a.getByTestId("meu-pedido-resumo")).toHaveText(
         "Uberlândia · Santa Mônica, Jardim Karaíba ou CentroDe 1 de fev. de 2027, por 2 meses · 2 pessoas · 2 quartosAté R$ 3.500 por mês · com garagem",
       );
+      // Asserção alterada (§30, fecho da lista, 19/12): o «agora» é a contagem de agora (compatibilidade_pedidos), não a
+      // guardada ao publicar (o 6 do pedido A fica de propósito diferente do de agora, para a prova morder).
+      const { data: linhas, error: eCompat } = await adm().rpc("compatibilidade_pedidos", { p_pedido: ids.a, p_imovel: null, p_dono: null });
+      if (eCompat) throw new Error(`compatibilidade_pedidos: ${eCompat.message}`);
+      const agora = ((linhas ?? []) as { situacao: string }[]).filter((l) => l.situacao === "compativel").length;
+      expect(agora, "o número guardado (6) não é o de agora: a prova distingue os dois").not.toBe(6);
       await expect(a.getByTestId("pedido-situacao")).toHaveText(
-        "6 imóveis compatíveis agora. A Viva avisou os proprietários quando você publicou e avisa de novo quando um imóvel novo combina com o pedido.",
+        agora === 0
+          ? "Nenhum imóvel compatível por enquanto. A Viva avisa os proprietários quando um imóvel novo combina com o pedido."
+          : `${agora} ${agora === 1 ? "imóvel compatível" : "imóveis compatíveis"} agora. A Viva avisou os proprietários quando você publicou e avisa de novo quando um imóvel novo combina com o pedido.`,
       );
       await expect(a.getByTestId("pedido-acoes")).toHaveText("Ver imóveis compatíveisEditarEncerrar");
 

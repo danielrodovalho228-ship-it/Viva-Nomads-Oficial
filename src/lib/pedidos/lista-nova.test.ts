@@ -9,6 +9,7 @@ import {
   FOTOS_DO_PEDIDO,
   TEXTOS_LISTA_PEDIDOS as T,
   acoesDoCartao,
+  contarCompativeisAgora,
   contagemDePedidos,
   dataCurtaDoPedido,
   estadoDoCartao,
@@ -147,4 +148,22 @@ test("o título do cartão é o primeiro motivo do pedido, mesmo quando o motivo
   assert.equal(tituloDoCartao({ motivos: ["mudanca_familiar", "relocacao_corporativa"], motivo: "relocacao_corporativa" }), "Mudança familiar");
   assert.equal(tituloDoCartao({ motivos: ["trabalho_remoto"], motivo: null }), "Trabalho remoto");
   assert.equal(tituloDoCartao({ motivos: [], motivo: null }), "Pedido de moradia");
+});
+
+// §30 (19/12, fecho da lista): o resumo diz «N imóveis compatíveis agora», por isso o N é a contagem de agora (a função
+// do banco compatibilidade_pedidos, a mesma regra do aviso aos donos). A do momento da publicação só entra quando a
+// leitura de agora falha; um zero de agora vence o número antigo.
+test("o «agora» do resumo é a contagem de agora; a da publicação só quando a de agora falha", () => {
+  assert.deepEqual(resumoDoCartao({ ...base, compativeis_agora: 9 }, 0), { destaque: "9 imóveis compatíveis", texto: T.resumoCompativeis });
+  assert.deepEqual(resumoDoCartao({ ...base, compativeis_agora: 1 }, 0), { destaque: "1 imóvel compatível", texto: T.resumoCompativeis });
+  assert.deepEqual(resumoDoCartao({ ...base, compativeis_agora: 0 }, 0), { destaque: "", texto: T.resumoSemCompativeis }, "zero de agora vence o 6 antigo");
+  assert.deepEqual(resumoDoCartao({ ...base, compativeis_agora: null }, 0), { destaque: "6 imóveis compatíveis", texto: T.resumoCompativeis }, "sem a leitura de agora, o número guardado");
+  assert.deepEqual(resumoDoCartao({ ...base }, 0), { destaque: "6 imóveis compatíveis", texto: T.resumoCompativeis });
+  // As respostas continuam a mandar no resumo.
+  assert.deepEqual(resumoDoCartao({ ...base, compativeis_agora: 9 }, 2), { destaque: "2 proprietários responderam.", texto: T.resumoRespostas });
+});
+
+test("a contagem de agora conta só as linhas compatíveis (o «quase» não entra), como o aviso aos donos", () => {
+  assert.equal(contarCompativeisAgora([]), 0);
+  assert.equal(contarCompativeisAgora([{ situacao: "compativel" }, { situacao: "quase" }, { situacao: "compativel" }, { situacao: "incompativel" }]), 2);
 });

@@ -30,6 +30,8 @@ export interface PedidoDaLista {
   expira_em: string;
   /** Imóveis que combinavam quando o pedido foi publicado ou editado (pedidos-actions recalcula ao editar). */
   compativeis_ao_publicar?: number | null;
+  /** §30 (19/12): imóveis que combinam AGORA (compatibilidade_pedidos na hora da leitura); null quando a leitura falha. */
+  compativeis_agora?: number | null;
 }
 
 export const TEXTOS_LISTA_PEDIDOS = {
@@ -133,14 +135,20 @@ export function linhasDoCartao(p: PedidoDaLista) {
   };
 }
 
-export function resumoDoCartao(p: Pick<PedidoDaLista, "status" | "compativeis_ao_publicar">, respostas: number): { destaque: string; texto: string } {
+/** As linhas compatíveis de agora (o «quase» não conta): a mesma regra do aviso aos donos (avisarCompativeisDoPedido). */
+export function contarCompativeisAgora(linhas: readonly { situacao: string }[]): number {
+  return linhas.filter((l) => l.situacao === "compativel").length;
+}
+
+export function resumoDoCartao(p: Pick<PedidoDaLista, "status" | "compativeis_ao_publicar" | "compativeis_agora">, respostas: number): { destaque: string; texto: string } {
   const T = TEXTOS_LISTA_PEDIDOS;
   if (p.status === "pausado") return { destaque: "", texto: T.resumoPausado };
   if (p.status === "atendido") return { destaque: "", texto: T.resumoAtendido };
   if (p.status === "expirado") return { destaque: "", texto: T.resumoExpirado };
   if (p.status === "removido_admin") return { destaque: "", texto: T.resumoRemovido };
   if (temRespostas(respostas)) return { destaque: respostas === 1 ? "1 proprietário respondeu." : `${respostas} proprietários responderam.`, texto: T.resumoRespostas };
-  const n = Number(p.compativeis_ao_publicar ?? 0);
+  // O resumo diz «agora»: vale a contagem de agora; a da publicação só quando a de agora falhou (null).
+  const n = Number(p.compativeis_agora ?? p.compativeis_ao_publicar ?? 0);
   if (n <= 0) return { destaque: "", texto: T.resumoSemCompativeis };
   return { destaque: plural(n, "imóvel compatível", "imóveis compatíveis"), texto: T.resumoCompativeis };
 }
