@@ -78,9 +78,13 @@ export async function numerosDeConfianca(admin: Admin, ids: readonly string[], p
 /**
  * Decisão do coordenador (16/12): os números do avaliador (a conta → parceiros → avaliadores_credenciamento).
  *  • Trabalhos: os imóveis dos pedidos de avaliação (vistoria_pedidos) concluídos, com o laudo emitido
- *    (STATUS_AVALIACAO_CONCLUIDA), fora os de teste — a mesma regra da página pública (avaliadores_publicos, 0215).
+ *    (STATUS_AVALIACAO_CONCLUIDA), fora os de teste, cada imóvel uma vez, de TODOS os credenciamentos da conta.
+ *    NÃO é a contagem da página pública (avaliadores_publicos, 0215: avaliacoes_feitas = os pedidos com o laudo
+ *    emitido, um por pedido, só dos credenciamentos "ativo"/"em_teste"): o mesmo imóvel avaliado duas vezes, ou um
+ *    credenciamento suspenso, dá números diferentes nas duas (DA-2 do #4839; alinhar é decisão do coordenador).
  *  • Nota: as notas que os PROPRIETÁRIOS deram ao avaliador e que já foram publicadas (vistoria_conduta, autor "dono",
- *    publicada_em; E679-B), com a média da página pública (notaConduta). LIMITE CONHECIDO: a ordem nomeia
+ *    publicada_em; E679-B), com a média da página pública (notaConduta); a média só se mostra a partir de
+ *    MINIMO_AVALIACOES_PARA_MEDIA notas (DA-2, pecaDasNotasDoAvaliador). LIMITE CONHECIDO: a ordem nomeia
  *    parceiro_avaliacoes, mas essa tabela é das notas dos pedidos de serviço (parceiro_pedidos), que não aceitam o pedido
  *    de avaliação (0215: "parceiro_pedidos não aceita" a categoria vistoria): nenhuma nota de proprietário a um avaliador
  *    pode estar lá. A que existe é a vistoria_conduta.

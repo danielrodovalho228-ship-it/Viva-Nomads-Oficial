@@ -48,7 +48,8 @@ test("avaliador: os textos fechados, com o singular", () => {
 
 test("avaliador: a linha de resumo do perfil público", () => {
   assert.equal(linhaResumoAvaliador(av(12, { media: 4.8, n: 5 })), "12 imóveis avaliados · 4,8 (5 notas de proprietários) · Na Viva desde março de 2025");
-  assert.equal(linhaResumoAvaliador(av(1, { media: 5, n: 1 })), "1 imóvel avaliado · 5,0 (1 nota de proprietário) · Na Viva desde março de 2025");
+  // DA-2: abaixo de 5 notas, só a contagem (a média só a partir de MINIMO_AVALIACOES_PARA_MEDIA).
+  assert.equal(linhaResumoAvaliador(av(1, { media: 5, n: 1 })), "1 imóvel avaliado · 1 nota de proprietário · Na Viva desde março de 2025");
   // Só as peças que existem (EX-4): sem nota, sem a peça e sem separador solto.
   assert.equal(linhaResumoAvaliador(av(3, { media: 0, n: 0 })), "3 imóveis avaliados · Na Viva desde março de 2025");
   assert.equal(linhaResumoAvaliador(av(3, null, null)), "3 imóveis avaliados");
@@ -68,14 +69,14 @@ test("TRAVA 1. um avaliador sem trabalhos vê a frase do arranque a frio", () =>
   assert.notEqual(r.arranque, ARRANQUE_A_FRIO);
 });
 
-test("TRAVA 2. com 1 trabalho e 1 nota: '1 imóvel avaliado' e '(1 nota de proprietário)'", () => {
+test("TRAVA 2. com 1 trabalho e 1 nota: '1 imóvel avaliado' e '1 nota de proprietário' (DA-2: sem a média abaixo de 5)", () => {
   const r = numerosDoPapel({ papel: "avaliador", avaliador: av(1, { media: 4, n: 1 }) });
   assert.equal(r.estado, "numeros");
   // Asserção alterada (DA-1, Pista 4, cura (a) por ordem do Gerente): o cartão leva as peças do avaliador SEM o "desde"
   // (o cabeçalho do cartão já o diz); a linha pública (linhaResumoAvaliador) mantém-no.
-  assert.deepEqual(textos({ papel: "avaliador", avaliador: av(1, { media: 4, n: 1 }) }), ["1 imóvel avaliado", "4,0 (1 nota de proprietário)"]);
+  assert.deepEqual(textos({ papel: "avaliador", avaliador: av(1, { media: 4, n: 1 }) }), ["1 imóvel avaliado", "1 nota de proprietário"]);
   const m = reputacaoDoModo("parceiro", { morador: { numeros: null, avaliacoes: null }, proprietario: null, avaliador: av(1, { media: 4, n: 1 }) });
-  assert.deepEqual(m.numeros.map((x) => x.texto), ["1 imóvel avaliado", "4,0 (1 nota de proprietário)"]);
+  assert.deepEqual(m.numeros.map((x) => x.texto), ["1 imóvel avaliado", "1 nota de proprietário"]);
   assert.equal(m.arranque, null);
 });
 

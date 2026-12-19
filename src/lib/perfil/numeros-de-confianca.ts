@@ -20,6 +20,7 @@
      que não se sabe): é o estado "sem-leitura", e a tela não mostra nada.
 */
 import { desdeLabel } from "./perfil-publico.ts";
+import { MINIMO_AVALIACOES_PARA_MEDIA } from "../anuncio/pagina-nova.ts";
 
 export const STATUS_ESTADIA_CONCLUIDA = "concluido";
 export const DIAS_POR_MES = 30;
@@ -230,6 +231,14 @@ export function textoNotasDeProprietarios(r: Reputacao): string {
   return `${mediaComVirgula(r.media)} (${r.n} ${r.n === 1 ? "nota de proprietário" : "notas de proprietários"})`;
 }
 
+/**
+ * DA-2 (Gerente, 19/12): a média do avaliador só a partir de MINIMO_AVALIACOES_PARA_MEDIA notas de proprietários, a mesma
+ * regra da nota do imóvel; abaixo, só a contagem ("2 notas de proprietários").
+ */
+export function pecaDasNotasDoAvaliador(r: Reputacao): string {
+  return r.n >= MINIMO_AVALIACOES_PARA_MEDIA ? textoNotasDeProprietarios(r) : `${r.n} ${r.n === 1 ? "nota de proprietário" : "notas de proprietários"}`;
+}
+
 const temTrabalhos = (a: NumerosDoAvaliador | null | undefined): a is NumerosDoAvaliador => !!a && a.imoveisAvaliados > 0;
 
 /**
@@ -240,7 +249,7 @@ const temTrabalhos = (a: NumerosDoAvaliador | null | undefined): a is NumerosDoA
 function pecasDoAvaliador(a: NumerosDoAvaliador | null | undefined, comDesde: boolean): NumeroVisivel[] {
   if (!temTrabalhos(a)) return [];
   const out: NumeroVisivel[] = [{ chave: "avaliados", texto: textoImoveisAvaliados(a.imoveisAvaliados) }];
-  if (temNota(a.notas)) out.push({ chave: "notas", texto: textoNotasDeProprietarios(a.notas) });
+  if (temNota(a.notas)) out.push({ chave: "notas", texto: pecaDasNotasDoAvaliador(a.notas) });
   const desde = comDesde ? desdeLabel(a.desde) : null;
   if (desde) out.push({ chave: "desde", texto: desde });
   return out;
