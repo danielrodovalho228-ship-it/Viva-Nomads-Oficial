@@ -2959,3 +2959,16 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
 - «Lendo o estado do celular…». A trava proíbe «A ler» e exige a moldura nos dois ramos sem estado.
 - Teste escopado: 7/7. Os mutantes V1, V2, I6 e I6b morrem.
 - Comentário 7858580090, para a Code 7.
+
+## #4899 — mordida na cabeça c56905053 (DA-2: a média do avaliador só a partir de 5, `MINIMO_AVALIACOES_PARA_MEDIA`): PRONTO
+
+- Cabeça `c56905053e221f065deaaf8ca240c17a5d04df07`, conferida na fonte.
+- CI:
+  - verify: 14594/14592/0.
+  - lab-crítico: 140 passed, com o t2531.
+  - E2E da prévia: 38 passed.
+- Diff lido a três pontos: o ramo é anterior ao #4897, e a dois pontos o item 54 parece desfeito, o que é ilusão.
+- Junção com a `main` `18c8f404a`: sem conflitos, o item 54 intacto, 37/37.
+- Testes escopados: 39/39. Os mutantes D1–D9 morrem.
+- Nota (Dúvida 1): as telas públicas decidem pelos laudos (`avaliacoes_feitas`), mas a média é das notas de conduta. Com 5 laudos e 1 nota, a média dessa única nota aparece em público; a cura pede uma migração e é do coordenador.
+- NÃO PROVADO: as telas ao vivo; o caso 5 laudos/1 nota em laboratório.
