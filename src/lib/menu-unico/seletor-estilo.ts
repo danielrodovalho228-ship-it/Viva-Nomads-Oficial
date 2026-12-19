@@ -30,6 +30,13 @@ export const EST_SELETOR = {
   pontoDaNota: "mt-[5px] h-2 w-2 shrink-0 rounded-full bg-forest",
   // §44 regra 4: conta com um papel só, sem pílula — a porta do cadastro sozinha, na mesma moldura de 46 px da pílula.
   anunciarSozinho: "flex h-[46px] items-center justify-center rounded-full border border-[#dce5e2] bg-[#eef4f2] px-4 text-[13.5px] font-extrabold text-[#0b5136]",
+  // Item 31 (prova ao vivo de 18/12): com TRÊS células (a conta parceira), a pílula compacta — uma grelha com as colunas
+  // pela largura de cada nome (lib/menu-unico/pilula-do-seletor.ts), o polegar posto pela mesma conta (desliza em left e
+  // width), os nomes sem ícone e o ponto no canto de cima, fora do nome.
+  pilulaCompacta: "relative grid h-[46px] rounded-full border border-[#dce5e2] bg-[#eef4f2] p-1",
+  polegarCompacto: "absolute top-1 h-9 rounded-full bg-[#0b5136] shadow-[0_3px_8px_rgba(11,81,54,0.35)] motion-safe:transition-[left,width]",
+  opcaoCompacta: "relative z-[2] flex min-w-0 items-center justify-center whitespace-nowrap rounded-full text-[13.5px] font-extrabold",
+  pontoCompacto: "absolute right-1 top-px h-2 w-2 rounded-full bg-forest",
   ativa: "text-white",
   outra: "text-[#5d7280]",
 } as const;
