@@ -51,7 +51,9 @@ test("E1019 — não repõe por cima do que já está no campo, nem texto velho,
 });
 
 test("E1019 — a 404 usa a busca que repõe o texto e o script que guarda", () => {
-  const pagina = ler("../../app/not-found.tsx");
+  // Asserção alterada (item 55, Pista 3 no #4900): a busca e a guarda moram na fonte única do miolo da 404, que a raiz desenha.
+  assert.match(ler("../../app/not-found.tsx"), /<ConteudoDa404 \/>/);
+  const pagina = ler("../../components/nao-encontrada/conteudo-da-404.tsx");
   assert.match(pagina, /<BuscaNaoEncontrada \/>/);
   assert.match(pagina, /SCRIPT_GUARDA_BUSCA_404/);
   const busca = ler("../../components/layout/busca-nao-encontrada.tsx");
@@ -85,7 +87,8 @@ test("E1019 (prova 19/11) — a URL da 404 guarda o termo (o Voltar volta a ela)
 });
 
 test("E1019 (prova 19/11) — a 404 não tem mais o \"Buscar imóveis\" fixo; o componente usa o termo e a URL", () => {
-  const pagina = ler("../../app/not-found.tsx");
+  // Asserção alterada (item 55, Pista 3 no #4900): o miolo da 404 mora na fonte única.
+  const pagina = ler("../../components/nao-encontrada/conteudo-da-404.tsx");
   assert.doesNotMatch(pagina, /<ButtonLink href="\/buscar"/);
   const busca = ler("../../components/layout/busca-nao-encontrada.tsx");
   assert.match(busca, /<ButtonLink href=\{hrefBuscarImoveis\(termo\)\}/);

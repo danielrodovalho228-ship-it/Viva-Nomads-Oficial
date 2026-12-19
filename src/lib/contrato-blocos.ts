@@ -20,7 +20,7 @@
 
 import { REGRAS_CONTRATO } from "../config/planos.ts";
 import { comissaoSobreContrato } from "./cobranca/regra.ts";
-import { blocosEmDias, mesesDeReferencia, taxaSobreDias } from "./estadia-em-dias.ts";
+import { blocosEmDias, mesesDeReferencia, taxaSobreDias, tetoDaCaucaoEmReais } from "./estadia-em-dias.ts";
 
 /** Fração da caução por bloco (50%) — de REGRAS_CONTRATO (fonte única). */
 export const PERC_CAUCAO_BLOCO = REGRAS_CONTRATO.caucaoFracaoBloco;
@@ -43,10 +43,11 @@ export const CAUCAO_MAX_ALUGUEIS = REGRAS_CONTRATO.caucaoMaxAlugueis;
 /**
  * Caução do PRÓXIMO bloco: 50% do valor do bloco, limitada ao que falta para
  * a soma das cauções do contrato chegar a 3 aluguéis.
+ * §54 do coordenador (confirma o §39): a metade arredonda ao real, metade para cima; o teto arredonda PARA BAIXO ao
+ * real, para a caução nunca passar o teto exato (R$ 12.999,99 → R$ 12.999): `tetoDaCaucaoEmReais`, o mesmo da conta em dias.
  */
 export function caucaoDoBloco(valorBloco: number, aluguelMensal: number, caucaoJaExigida: number): number {
-  const teto = Math.max(0, aluguelMensal * CAUCAO_MAX_ALUGUEIS - Math.max(0, caucaoJaExigida));
-  return Math.min(Math.round(Math.max(0, valorBloco) * PERC_CAUCAO_BLOCO), Math.round(teto));
+  return Math.min(Math.round(Math.max(0, valorBloco) * PERC_CAUCAO_BLOCO), tetoDaCaucaoEmReais(aluguelMensal, caucaoJaExigida));
 }
 
 /**

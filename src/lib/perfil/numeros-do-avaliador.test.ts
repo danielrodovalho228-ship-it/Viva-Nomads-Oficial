@@ -25,6 +25,7 @@ import {
   type NumerosDoAvaliador,
 } from "./numeros-de-confianca.ts";
 import { reputacaoDoModo, type FatosDaReputacao } from "./reputacao-do-modo.ts";
+import { fatosDoEspelho } from "./fatos-do-dono.ts";
 
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
 const fonte = (rel: string) => fonteSemComentarios(readFileSync(join(RAIZ, rel), "utf8"));
@@ -178,7 +179,15 @@ test("DA-1 (Pista 4, cura (a)). 'Na Viva desde' aparece uma vez no cartão, nos 
     assert.doesNotMatch(reputacaoDoModo(modo, f).numeros.map((x) => x.texto).join(" · "), /Na Viva desde/, modo);
   }
   // O cabeçalho do cartão diz o "desde" uma vez; a lista do modo (NumerosDoModo) não o escreve.
-  assert.equal((fonte("src/components/account/seu-perfil-publico.tsx").match(/Na Viva desde/g) ?? []).length, 1);
+  // Asserção alterada (item 54, ronda de prova das 03h do Gerente, 19/12): o cabeçalho escreve o "desde" pela fonte da
+  // página pública (FatosDoEspelho → fatosDoEspelho → desdeLabel), uma vez; o cartão não o escreve à mão em lado nenhum.
+  const cartao = fonte("src/components/account/seu-perfil-publico.tsx");
+  assert.equal((cartao.match(/<FatosDoEspelho publico=\{p\} \/>/g) ?? []).length, 1);
+  assert.doesNotMatch(cartao, /Na Viva desde \{/);
+  assert.deepEqual(
+    fatosDoEspelho({ desde: "2025-03-10T12:00:00Z", imoveisAtivos: 3, resposta: null, ehDono: true }).filter((f) => /Na Viva desde/.test(f.texto)).map((f) => f.chave),
+    ["desde"],
+  );
   assert.doesNotMatch(fonte("src/components/account/reputacao-do-modo.tsx"), /Na Viva desde|desdeLabel/);
   // A linha pública (sem cabeçalho com a data) mantém-no.
   assert.match(linhaResumoAvaliador(av(12, { media: 4.8, n: 5 })) ?? "", / · Na Viva desde março de 2025$/);

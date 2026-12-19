@@ -17,7 +17,7 @@ for (const [nome, largura, altura] of [["1280", 1280, 900], ["390", 390, 844]] a
     const passos = page.getByTestId("caminho-reserva-passos");
     await expect(passos).toBeVisible();
     for (const t of ["Busque", "Converse", "Candidate-se", "Assine"]) await expect(passos).toContainText(t);
-    await expect(caminho.getByRole("link", { name: "Como funciona, passo a passo" })).toHaveAttribute("href", "/como-funciona#para-inquilinos");
+    await expect(caminho.getByRole("link", { name: "Como funciona, passo a passo" })).toHaveAttribute("href", "/como-funciona#para-moradores"); // Asserção alterada (nota C do §60, 18/12): a âncora nova.
     expect(page.url()).not.toContain("#cartao-preco");
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - yAntes)).toBeLessThan(200); // não salta para outro ponto
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

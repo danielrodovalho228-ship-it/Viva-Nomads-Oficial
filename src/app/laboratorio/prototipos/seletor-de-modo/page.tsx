@@ -12,15 +12,19 @@ export const dynamic = "force-dynamic";
  * docs/mockups/troca-modo-morador-proprietario.html). Só no laboratório e no ambiente de teste: em produção, 404.
  * Endereço: /laboratorio/prototipos/seletor-de-modo?modo=morador|proprietario&conta=dono|morador
  * E1487-A (o trio, ponto 3): &candidaturas=N&mensagens=N dão os números do sino (o ponto do papel inativo).
+ * Item 31 (prova ao vivo de 18/12): &avaliador=1 dá a conta parceira (modo=parceiro para o modo avaliador) e
+ * &largura=308|330 a largura real do painel (celular | computador).
  */
-export default async function Pagina({ searchParams }: { searchParams: Promise<{ modo?: string; conta?: string; candidaturas?: string; mensagens?: string }> }) {
+export default async function Pagina({ searchParams }: { searchParams: Promise<{ modo?: string; conta?: string; avaliador?: string; largura?: string; candidaturas?: string; mensagens?: string }> }) {
   if (emProducaoVercel()) notFound();
   const sp = await searchParams;
   const n = (v?: string) => Math.max(0, Math.floor(Number(v) || 0));
   return (
     <PrototipoSeletorDeModo
-      modoInicial={sp.modo === "proprietario" ? "proprietario" : "morador"}
+      modoInicial={sp.modo === "proprietario" ? "proprietario" : sp.modo === "parceiro" ? "parceiro" : "morador"}
       dono={sp.conta !== "morador"}
+      avaliador={sp.avaliador === "1"}
+      largura={sp.largura === "308" ? 308 : sp.largura === "330" ? 330 : 322}
       aguardando={{ candidaturas: n(sp.candidaturas), mensagensMorador: n(sp.mensagens) }}
     />
   );
