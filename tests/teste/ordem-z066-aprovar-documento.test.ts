@@ -148,6 +148,7 @@ test("o workflow: o passo corre só quando pedido (aprovar_documento_z066) e, en
     // ASSERÇÃO ALTERADA (estadia curta da prova da saída, 17/12): mais dois modos só-à-mão (semente_estadia_curta e
     // limpar_estadia_curta); o if cresce e a janela passa de 260 para 320 caracteres.
     // ASSERÇÃO ALTERADA (a tabela F0–F5 da saída, 17/12): mais um modo só-à-mão (exercicio_saida); a janela passa a 350.
-    assert.match(wf.slice(i, i + 350), /if: \$\{\{ !inputs\.aprovar_documento_z066 && !inputs\.documento_pendente_t9 && !inputs\.repor_papel_proprietario && !inputs\.semente_estadia_curta && !inputs\.limpar_estadia_curta && !inputs\.exercicio_saida \}\}/, nome);
+    // ASSERÇÃO ALTERADA (a conta só de morador, §80, 18/12): mais um modo só-à-mão (semente_so_morador); a janela passa a 380.
+    assert.match(wf.slice(i, i + 380), /if: \$\{\{ !inputs\.aprovar_documento_z066 && !inputs\.documento_pendente_t9 && !inputs\.repor_papel_proprietario && !inputs\.semente_estadia_curta && !inputs\.limpar_estadia_curta && !inputs\.exercicio_saida && !inputs\.semente_so_morador \}\}/, nome);
   }
 });

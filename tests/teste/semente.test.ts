@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CONTA_PROVA_APAGAR, DOMINIO_TESTE, ELENCO, FAMILIAS, paraDominioDeTestes, conferirElenco, contasForaDoDominio, travaDaSemente, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
+import { CONTA_PROVA_APAGAR, CONTA_SO_MORADOR, DOMINIO_TESTE, ELENCO, FAMILIAS, paraDominioDeTestes, conferirElenco, contasForaDoDominio, travaDaSemente, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
 import { semear, portoSupabase } from "../../scripts/teste/semear.mjs";
 import { PERSONAS, criarContrato as criarContratoDaPersona, renovarContrato as renovarContratoDaPersona } from "../../scripts/lab/personas.mjs";
 
@@ -130,7 +130,9 @@ test("P2.3 — o domínio único: as 13 personas do laboratório com a mesma par
 test("P2.2 — as cinco famílias e as marcas exactas", () => {
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2260): a quinta família, "combinada" (a proprietario2 das jornadas do Zeus).
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2362): a sexta família, "prova" (a conta dedicada à prova de apagar a conta).
-  assert.deepEqual([...FAMILIAS].sort(), ["combinada", "equipe", "observador", "personas", "prova", "qa"].sort());
+  // ASSERÇÃO ALTERADA (§79 do coordenador, 18/12): a sétima família, "papel-unico" (a conta só de morador, para provar o
+  // seletor de modo escondido). Não entra na "prova": essa família tem só a conta que a prova de apagar gasta (A1).
+  assert.deepEqual([...FAMILIAS].sort(), ["combinada", "equipe", "observador", "papel-unico", "personas", "prova", "qa"].sort());
   assert.deepEqual(ELENCO.find((c) => c.email === "proprietario2@vivanomads.com.br")!.marcas, { role: "owner", is_teste: true });
   // ORDEM-DUET-2268: a conta do Zeus, morador comum (tenant, sem nenhuma marca de QA nem de equipe), na mesma família.
   const zeus = ELENCO.find((c) => c.email === "zeus@vivanomads.com.br");
@@ -731,4 +733,57 @@ test("2387 (Pista 3) — o log de documento aprovado sai só para o imóvel que 
   const segunda: string[] = [];
   await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => segunda.push(s) });
   assert.deepEqual(segunda.filter((s) => s.startsWith("✓ documento aprovado:")), [], "na segunda corrida nada foi escrito: nada se anuncia");
+});
+
+/*
+  §79 do coordenador (18/12/2026): a conta de um só papel. Sem ela, o seletor de modo escondido não se prova (regra 4 do
+  modo: o seletor só aparece com dois papéis ou mais, mostraSeletorDeModo). A semente cria uma conta só de morador,
+  marcada como de teste, antes da prova de fecho:
+    U1 o endereço exacto, no domínio de testes, numa família própria ("papel-unico"), uma só vez no elenco;
+    U2 as marcas exactas: morador, com a marca de teste, sem marca de equipe nem de QA/leitor, sem alertas;
+    U3 um só papel: nenhum imóvel da semente é dela nem tem contrato com ela, e com esse papel o seletor fica escondido;
+    U4 a semente cria-a quando falta, e na segunda corrida só actualiza (nada duplicado);
+    U5 a conferência do fim apanha a conta em falta ou com uma marca errada.
+*/
+test("U1 — §79: a conta só de morador no elenco, endereço exacto, família própria, uma só vez", () => {
+  assert.equal(CONTA_SO_MORADOR, "so.morador@teste.vivanomads.test");
+  const c = ELENCO.filter((x) => x.email === CONTA_SO_MORADOR);
+  assert.equal(c.length, 1);
+  assert.equal(c[0].familia, "papel-unico");
+  assert.equal(ELENCO.filter((x) => x.familia === "papel-unico").length, 1, "a família tem só esta conta");
+  assert.deepEqual(contasForaDoDominio([CONTA_SO_MORADOR], []), [], "no domínio de testes, sem precisar de exceção");
+  assert.ok(!EXCECOES.some((x) => x.email === CONTA_SO_MORADOR));
+});
+
+test("U2 — §79: as marcas exactas (morador, teste, sem equipe nem QA/leitor, sem alertas)", () => {
+  const c = ELENCO.find((x) => x.email === CONTA_SO_MORADOR)!;
+  assert.deepEqual(c.marcas, { role: "tenant", is_teste: true, qa_admin: false, qa_leitor: false, recebe_alertas_operacionais: false });
+  assert.equal((c as { totp?: boolean }).totp, undefined, "sem TOTP");
+});
+
+test("U3 — §79: um só papel — nenhum imóvel nem contrato da semente, e o seletor de modo fica escondido", async () => {
+  for (const im of IMOVEIS_DA_SEMENTE) {
+    assert.notEqual(im.dono, CONTA_SO_MORADOR, `${im.titulo}: dono`);
+    assert.notEqual(im.contratoCom, CONTA_SO_MORADOR, `${im.titulo}: contrato`);
+  }
+  const { mostraSeletorDeModo, papeisDaConta } = await import("../../src/lib/papel/modo-da-entrada.ts");
+  const conta = { morador: true, proprietario: false, avaliador: false };
+  assert.equal(papeisDaConta(conta), 1);
+  assert.equal(mostraSeletorDeModo(conta), false, "um só papel: o seletor de modo não aparece");
+});
+
+test("U4 — §79: a semente cria a conta só de morador quando falta e, na segunda corrida, só a actualiza", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  assert.equal(b.contas.filter((c) => c.email === CONTA_SO_MORADOR).length, 1, "criada na primeira corrida");
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  assert.equal(b.contas.filter((c) => c.email === CONTA_SO_MORADOR).length, 1, "nada duplicado na segunda");
+});
+
+test("U5 — §79: a conferência do fim apanha a conta só de morador em falta ou com uma marca errada", () => {
+  const todos = ELENCO.map((c) => ({ email: c.email, ...c.marcas }));
+  const sem = todos.filter((p) => p.email !== CONTA_SO_MORADOR);
+  assert.ok(conferirElenco({ perfis: sem, qaEntradas: {}, totp: { "equipe.decide@teste.vivanomads.test": true } }).some((m) => m.includes(CONTA_SO_MORADOR) && m.includes("papel-unico")));
+  const errada = todos.map((p) => (p.email === CONTA_SO_MORADOR ? { ...p, role: "owner" } : p));
+  assert.ok(conferirElenco({ perfis: errada, qaEntradas: {}, totp: { "equipe.decide@teste.vivanomads.test": true } }).some((m) => m.includes(CONTA_SO_MORADOR) && /role/.test(m)));
 });

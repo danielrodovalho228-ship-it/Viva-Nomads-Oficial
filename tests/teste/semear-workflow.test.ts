@@ -81,6 +81,9 @@ test("o semear-teste.yml: só à mão, guarda dos forks, Auth antes da semente, 
     // ASSERÇÃO ALTERADA (repor o papel do proprietário, 15/12): mais um passo no fim, só com repor_papel_proprietario
     // (tests/teste/ordem-repor-papel-proprietario.test.ts); os cinco da semente ficam de fora nessa corrida.
     "Repor a conta de teste do proprietário no modo proprietário (só papel_ativo e preferred_mode)",
+    // ASSERÇÃO ALTERADA (a conta só de morador, §80, 18/12): mais um passo, só com semente_so_morador
+    // (tests/teste/semente-so-morador.test.ts); a semente geral fica de fora nessa corrida.
+    "Criar a conta só de morador, se faltar, e conferi-la (§80; só essa conta, nada mais)",
     // ASSERÇÃO ALTERADA (estadia curta da prova da saída, 17/12): mais dois passos no fim, cada um só com o seu input
     // (tests/teste/ordem-semente-estadia-curta.test.ts); os cinco da semente ficam de fora nessas corridas.
     "Semear a estadia curta da prova da saída (só o nascimento; a saída pelas portas do produto)",
