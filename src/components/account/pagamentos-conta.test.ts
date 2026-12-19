@@ -13,7 +13,8 @@ test("'Salvar chave' não é botão primário (um primário por tela)", () => {
 
 // E70: o bloco do dono usa a MESMA fonte de papéis do selo do topo e da barra (estadoDosPapeis, papel-actions), que
 // espera a sessão e relê quando o papel muda — nada de cálculo próprio nem de leitura única na montagem.
-test("E70: 'Como você recebe (proprietário)' segue a fonte de papéis da barra", () => {
+// Asserção alterada (E1493, 14/12): o "dono" decide só o Plano do dono; "Como você recebe (proprietário)" é de toda a conta.
+test("E70 + E1493: o Plano do dono segue a fonte de papéis da barra", () => {
   assert.match(fonte, /import \{ usePapeisDaConta \} from "@\/components\/papel\/use-troca-papel";/);
   assert.match(fonte, /const papeis = usePapeisDaConta\(\);\s*const dono = !!papeis\?\.includes\("proprietario"\);/);
   assert.doesNotMatch(fonte, /meusPapeis|papeisDaConta/);

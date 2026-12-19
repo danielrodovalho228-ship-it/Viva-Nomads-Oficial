@@ -6,7 +6,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
  *   1. Proprietário: "Como você recebe (proprietário)" com a chave Pix mascarada no campo, botão de copiar e a nota
  *      "a Viva não fica com o seu dinheiro"; "Para suas estadias (morador)" com a linha do cartão e "Adicionar cartão"
  *      desligado (nenhuma cobrança). 1280 e 390, com prints.
- *   2. Morador: só o cartão "Para suas estadias (morador)"; nada de chave Pix.
+ *   2. Morador (E1493): os dois cartões do desenho, na ordem — a chave Pix é de toda a conta (os dois papéis ao mesmo
+ *      tempo); sem o cartão do parceiro.
  */
 const SAIDA = "tests/laboratorio/saida";
 const ROTA = "/dashboard/conta/pagamentos";
@@ -64,14 +65,11 @@ test.describe("T372 — CONTA-A A7: Pagamentos (perfil-07)", () => {
       await expect(morar.getByTestId("conta-cartao-em-breve")).toHaveText("Pagamento com cartão: em breve.");
       await morar.getByTestId("conta-cartao-avise").click();
       await expect(morar.getByTestId("conta-cartao-avisado")).toContainText("Avisaremos você quando abrir.");
-      // E70: o terceiro cartão, do parceiro (convite para quem não é parceiro), e as fotos do acervo carregando.
-      const parceiro = p.getByTestId("conta-pag-parceiro");
-      await expect(parceiro.getByRole("heading", { level: 2 })).toHaveText("Como você recebe (parceiro)");
-      await expect(parceiro).toContainText("10% são a taxa de serviço da Viva");
-      await expect(parceiro.getByTestId("conta-parceiro-botao")).toHaveText("Cadastrar meu serviço");
-      await expect(parceiro.getByTestId("conta-parceiro-botao")).toHaveAttribute("href", "/dashboard/parceiro");
+      // Asserção alterada (E1493, 14/12): o cartão do parceiro saiu (mockup perfil-07); as fotos dos dois cartões carregando.
+      await expect(p.getByTestId("conta-pag-parceiro")).toHaveCount(0);
+      await expect(p.locator("main")).not.toContainText("Cadastrar meu serviço");
       const caixas: string[] = [];
-      for (const c of ["conta-pix", "conta-pag-morador", "conta-pag-parceiro"]) {
+      for (const c of ["conta-pix", "conta-pag-morador"]) {
         const img = p.getByTestId(c).getByTestId("cartao-foto").locator("img");
         await img.scrollIntoViewIfNeeded();
         await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
@@ -88,12 +86,20 @@ test.describe("T372 — CONTA-A A7: Pagamentos (perfil-07)", () => {
     });
   }
 
-  test("2. morador: só o cartão das estadias, sem chave Pix", async ({ browser }) => {
+  // Asserção alterada (E1493, 14/12): era "só o cartão das estadias, sem chave Pix"; os dois papéis estão ativos ao
+  // mesmo tempo, e quem ainda não publicou já vê "Como você recebe (proprietário)" para deixar a chave pronta.
+  test("2. morador: os dois cartões do desenho, proprietário primeiro, com o campo da chave Pix", async ({ browser }) => {
     const p = await como(browser, morador.email, 390);
     await p.goto(ROTA, { waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("conta-pag-morador")).toBeVisible({ timeout: 25_000 });
     await expect(p.getByTestId("conta-pagamentos")).toContainText("A Viva não recebe esse valor");
-    await expect(p.getByTestId("conta-pix")).toHaveCount(0);
+    const recebe = p.getByTestId("conta-pix");
+    await expect(recebe.getByRole("heading", { level: 2 })).toHaveText("Como você recebe (proprietário)");
+    await expect(recebe.getByTestId("conta-pix-chave")).toBeVisible({ timeout: 20_000 });
+    const ordem = await p.getByTestId("conta-pagamentos").locator(':scope > [data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+    expect(ordem.slice(0, 2)).toEqual(["conta-pix", "conta-pag-morador"]);
+    await expect(p.getByTestId("conta-pag-parceiro")).toHaveCount(0);
+    await expect(p.getByTestId("conta-plano-gestor")).toHaveCount(0);
     await p.context().close();
   });
 });

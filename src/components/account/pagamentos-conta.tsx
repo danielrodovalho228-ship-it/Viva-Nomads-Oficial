@@ -12,25 +12,19 @@ import { TIPOS_CHAVE_PIX, type TipoChavePix } from "@/lib/conta/chave-pix";
 import {
   AVISE_CARTAO,
   AVISO_CARTAO_GRAVADO,
-  BOTAO_PARCEIRO,
-  BOTAO_PARCEIRO_ATIVO,
   CARTAO_EM_BREVE,
-  CONVITE_PARCEIRO,
   DICA_SALVAR_CHAVE,
   NOTA_MORADOR,
-  NOTA_PARCEIRO,
   NOTA_RECEBE,
   AVISO_PIX_FALHOU,
   SEM_CARTAO,
   TITULO_MORADOR,
-  TITULO_PARCEIRO,
   TITULO_RECEBE,
 } from "@/lib/conta/tela-pagamentos";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { CartaoComFoto } from "@/components/account/cartao-com-foto";
 import { PlanoGestorConta } from "@/components/account/plano-gestor-conta";
 import { PHOTOS } from "@/lib/media";
-import { useParceiroAprovado } from "@/lib/use-papel-barra";
 import { gravarLocalStorageBruto, useLocalStorageBruto } from "@/lib/use-client-state";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 
@@ -41,12 +35,13 @@ const campo = "w-full min-h-[44px] rounded-lg border border-line bg-white px-3 t
  * valor mensal direto ao proprietário (PERFIL-B, 0236; só o dono lê e grava), no campo com o botão de copiar.
  * "Para suas estadias (morador)": a linha do cartão e o estado honesto do pagamento com cartão (E70: "em breve" +
  * "Avise-me", sem botão morto; nada de cadastro nem cobrança — a Viva não recebe o valor mensal).
- * "Como você recebe (parceiro)" (E70): informativo enquanto o pagamento de parceiros está desligado; para quem ainda
- * não é parceiro, o convite "Cadastrar meu serviço". Os três cartões com a foto pequena do padrão dos Papéis.
+ * E1493: só os dois cartões do desenho, por esta ordem (sai o do parceiro). O do proprietário é de toda a conta: os dois
+ * papéis estão ativos em simultâneo, quem ainda não publicou já deixa a chave pronta. Os cartões com a foto pequena do
+ * padrão dos Papéis.
  */
 export function PagamentosConta() {
   // E70: a MESMA fonte de papéis do selo do topo e da barra (estadoDosPapeis): espera a sessão e relê quando o papel
-  // muda. Antes, lia uma vez na montagem, sem esperar a sessão, e o bloco do dono não voltava.
+  // muda. E1493: decide só o Plano do dono; a chave Pix é de toda a conta.
   const papeis = usePapeisDaConta();
   const dono = !!papeis?.includes("proprietario");
   const [pix, setPix] = useState<MinhaChavePix | null>(null);
@@ -62,14 +57,12 @@ export function PagamentosConta() {
   const [confirmando, setConfirmando] = useState<"salvar" | "remover" | null>(null);
   const [codigo, setCodigo] = useState("");
   const [pendente, comecar] = useTransition();
-  const parceiro = useParceiroAprovado();
   const interesseCartao = useLocalStorageBruto("vivanomads-cartao-interesse");
   const [aviseLocal, setAviseLocal] = useState(false);
   const avise = aviseLocal || !!interesseCartao;
 
-  // A chave Pix só interessa ao dono: lê quando o papel de proprietário aparece (já com a sessão).
+  // E1493: a chave Pix é de toda a conta (os dois papéis ao mesmo tempo): lê ao abrir.
   useEffect(() => {
-    if (!dono) return;
     let vivo = true;
     minhaChavePix()
       .then((c) => {
@@ -81,7 +74,7 @@ export function PagamentosConta() {
     return () => {
       vivo = false;
     };
-  }, [dono, tentativa]);
+  }, [tentativa]);
 
   const pedirCodigo = (acao: "salvar" | "remover") =>
     comecar(async () => {
@@ -129,126 +122,122 @@ export function PagamentosConta() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4" data-testid="conta-pagamentos">
-      {dono && (
-        <CartaoComFoto foto={PHOTOS.pagamentos.proprietario} testId="conta-pix" prioridade>
-          <h2 id="pag-recebe-titulo" className="font-title text-2xl font-semibold text-ink">
-            {TITULO_RECEBE}
-          </h2>
-          {leituraFalhou && !pix && !editando ? (
-            <div className="mt-4 grid gap-2" data-testid="conta-pix-falhou">
-              <p className="text-sm text-red-700" role="alert">
-                {AVISO_PIX_FALHOU}
-              </p>
-              <div>
-                <Button type="button" variant="secondary" size="sm" onClick={() => setTentativa((t) => t + 1)} data-testid="conta-pix-tentar">
-                  Tentar de novo
-                </Button>
-              </div>
-            </div>
-          ) : pix && !editando ? (
-            <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
-              <div className="flex min-h-14 min-w-0 items-center gap-3 rounded-lg border border-line px-4">
-                <p className="min-w-0 flex-1 truncate text-base text-ink">
-                  <span className="text-muted">Chave Pix · </span>
-                  <span className="font-semibold" data-testid="conta-pix-salva">
-                    {pix.rotuloTipo}: {pix.mascarada}
-                  </span>
-                </p>
-                <button
-                  type="button"
-                  onClick={copiar}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink hover:text-forest"
-                  aria-label={copiado ? "Chave Pix copiada" : "Copiar chave Pix"}
-                  data-testid="conta-pix-copiar"
-                >
-                  {copiado ? <Check className="h-5 w-5 text-forest" aria-hidden /> : <Copy className="h-5 w-5" aria-hidden />}
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="secondary" size="sm" onClick={() => { setEditando(true); setTipo(pix.tipo); }} data-testid="conta-pix-trocar">
-                  Trocar chave
-                </Button>
-                <Button type="button" variant="destructive" size="sm" onClick={remover} disabled={pendente} data-testid="conta-pix-remover">
-                  Remover
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto] sm:items-end">
-              <label className="grid gap-1 text-xs text-muted">
-                Tipo da chave
-                <select className={campo} value={tipo} onChange={(e) => setTipo(e.target.value as TipoChavePix)} data-testid="conta-pix-tipo">
-                  {TIPOS_CHAVE_PIX.map((t) => (
-                    <option key={t.valor} value={t.valor}>
-                      {t.rotulo}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs text-muted">
-                Chave Pix
-                <input className={campo} value={chave} onChange={(e) => setChave(e.target.value)} autoComplete="off" data-testid="conta-pix-chave" />
-              </label>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={salvar}
-                disabled={pendente || !chave.trim()}
-                aria-describedby={chave.trim() ? undefined : "conta-pix-dica"}
-                data-testid="conta-pix-salvar"
-              >
-                Salvar chave
-              </Button>
-              {!chave.trim() && (
-                <p id="conta-pix-dica" className="text-xs text-muted sm:col-span-3" data-testid="conta-pix-dica">
-                  {DICA_SALVAR_CHAVE}
-                </p>
-              )}
-            </div>
-          )}
-          {confirmando && (
-            <div className="mt-4 grid gap-3 rounded-xl border border-line p-4" data-testid="conta-pix-confirmacao">
-              <p className="text-base font-semibold text-ink">{TEXTOS_CONFIRMAR_DINHEIRO.titulo}</p>
-              <p className="text-sm text-ink">{TEXTOS_CONFIRMAR_DINHEIRO.explicacao}</p>
-              <label className="grid gap-1 text-xs text-muted">
-                {TEXTOS_CONFIRMAR_DINHEIRO.rotuloCodigo}
-                <input
-                  className={campo}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={codigo}
-                  onChange={(e) => setCodigo(normalizarCodigo(e.target.value))}
-                  data-testid="conta-pix-codigo"
-                />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="primary" size="sm" onClick={confirmar} disabled={pendente || codigo.length < 6} data-testid="conta-pix-confirmar">
-                  {TEXTOS_CONFIRMAR_DINHEIRO.confirmar}
-                </Button>
-                <Button type="button" variant="secondary" size="sm" onClick={() => pedirCodigo(confirmando)} disabled={pendente} data-testid="conta-pix-outro-codigo">
-                  {TEXTOS_CONFIRMAR_DINHEIRO.outroCodigo}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmando(null)} data-testid="conta-pix-cancelar">
-                  {TEXTOS_CONFIRMAR_DINHEIRO.cancelar}
-                </Button>
-              </div>
-            </div>
-          )}
-          {erro && (
-            <p className="mt-2 text-sm text-red-700" role="alert" data-testid="conta-pix-erro">
-              {erro}
+    <CartaoComFoto foto={PHOTOS.pagamentos.proprietario} testId="conta-pix" prioridade>
+        <h2 id="pag-recebe-titulo" className="font-title text-2xl font-semibold text-ink">
+          {TITULO_RECEBE}
+        </h2>
+        {leituraFalhou && !pix && !editando ? (
+          <div className="mt-4 grid gap-2" data-testid="conta-pix-falhou">
+            <p className="text-sm text-red-700" role="alert">
+              {AVISO_PIX_FALHOU}
             </p>
-          )}
-          <p className="mt-3 text-sm text-muted" data-testid="conta-pix-nota">
-            {NOTA_RECEBE}
+            <div>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setTentativa((t) => t + 1)} data-testid="conta-pix-tentar">
+                Tentar de novo
+              </Button>
+            </div>
+          </div>
+        ) : pix && !editando ? (
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
+            <div className="flex min-h-14 min-w-0 items-center gap-3 rounded-lg border border-line px-4">
+              <p className="min-w-0 flex-1 truncate text-base text-ink">
+                <span className="text-muted">Chave Pix · </span>
+                <span className="font-semibold" data-testid="conta-pix-salva">
+                  {pix.rotuloTipo}: {pix.mascarada}
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={copiar}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink hover:text-forest"
+                aria-label={copiado ? "Chave Pix copiada" : "Copiar chave Pix"}
+                data-testid="conta-pix-copiar"
+              >
+                {copiado ? <Check className="h-5 w-5 text-forest" aria-hidden /> : <Copy className="h-5 w-5" aria-hidden />}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={() => { setEditando(true); setTipo(pix.tipo); }} data-testid="conta-pix-trocar">
+                Trocar chave
+              </Button>
+              <Button type="button" variant="destructive" size="sm" onClick={remover} disabled={pendente} data-testid="conta-pix-remover">
+                Remover
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto] sm:items-end">
+            <label className="grid gap-1 text-xs text-muted">
+              Tipo da chave
+              <select className={campo} value={tipo} onChange={(e) => setTipo(e.target.value as TipoChavePix)} data-testid="conta-pix-tipo">
+                {TIPOS_CHAVE_PIX.map((t) => (
+                  <option key={t.valor} value={t.valor}>
+                    {t.rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs text-muted">
+              Chave Pix
+              <input className={campo} value={chave} onChange={(e) => setChave(e.target.value)} autoComplete="off" data-testid="conta-pix-chave" />
+            </label>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={salvar}
+              disabled={pendente || !chave.trim()}
+              aria-describedby={chave.trim() ? undefined : "conta-pix-dica"}
+              data-testid="conta-pix-salvar"
+            >
+              Salvar chave
+            </Button>
+            {!chave.trim() && (
+              <p id="conta-pix-dica" className="text-xs text-muted sm:col-span-3" data-testid="conta-pix-dica">
+                {DICA_SALVAR_CHAVE}
+              </p>
+            )}
+          </div>
+        )}
+        {confirmando && (
+          <div className="mt-4 grid gap-3 rounded-xl border border-line p-4" data-testid="conta-pix-confirmacao">
+            <p className="text-base font-semibold text-ink">{TEXTOS_CONFIRMAR_DINHEIRO.titulo}</p>
+            <p className="text-sm text-ink">{TEXTOS_CONFIRMAR_DINHEIRO.explicacao}</p>
+            <label className="grid gap-1 text-xs text-muted">
+              {TEXTOS_CONFIRMAR_DINHEIRO.rotuloCodigo}
+              <input
+                className={campo}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={codigo}
+                onChange={(e) => setCodigo(normalizarCodigo(e.target.value))}
+                data-testid="conta-pix-codigo"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="primary" size="sm" onClick={confirmar} disabled={pendente || codigo.length < 6} data-testid="conta-pix-confirmar">
+                {TEXTOS_CONFIRMAR_DINHEIRO.confirmar}
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => pedirCodigo(confirmando)} disabled={pendente} data-testid="conta-pix-outro-codigo">
+                {TEXTOS_CONFIRMAR_DINHEIRO.outroCodigo}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmando(null)} data-testid="conta-pix-cancelar">
+                {TEXTOS_CONFIRMAR_DINHEIRO.cancelar}
+              </Button>
+            </div>
+          </div>
+        )}
+        {erro && (
+          <p className="mt-2 text-sm text-red-700" role="alert" data-testid="conta-pix-erro">
+            {erro}
           </p>
-        </CartaoComFoto>
-      )}
-      {/* E224/078: Conta › Plano — a taxa de serviço da conta e a escada, só para o proprietário (/dashboard/conta/plano cai aqui). */}
-      {dono && <PlanoGestorConta />}
+        )}
+        <p className="mt-3 text-sm text-muted" data-testid="conta-pix-nota">
+          {NOTA_RECEBE}
+        </p>
+      </CartaoComFoto>
 
-      <CartaoComFoto foto={PHOTOS.pagamentos.morador} testId="conta-pag-morador" prioridade={!dono}>
+      <CartaoComFoto foto={PHOTOS.pagamentos.morador} testId="conta-pag-morador">
         <h2 id="pag-morador-titulo" className="font-title text-2xl font-semibold text-ink">
           {TITULO_MORADOR}
         </h2>
@@ -286,16 +275,9 @@ export function PagamentosConta() {
         <p className="mt-3 text-sm text-muted">{NOTA_MORADOR}</p>
       </CartaoComFoto>
 
-      <CartaoComFoto foto={PHOTOS.pagamentos.parceiro} testId="conta-pag-parceiro">
-        <h2 className="font-title text-2xl font-semibold text-ink">{TITULO_PARCEIRO}</h2>
-        <p className="mt-2 text-sm text-ink" data-testid="conta-parceiro-nota">
-          {parceiro ? NOTA_PARCEIRO : CONVITE_PARCEIRO}
-        </p>
-        {!parceiro && <p className="mt-1 text-sm text-muted">{NOTA_PARCEIRO}</p>}
-        <ButtonLink href="/dashboard/parceiro" variant={parceiro ? "secondary" : "primary"} className="mt-3" data-testid="conta-parceiro-botao">
-          {parceiro ? BOTAO_PARCEIRO_ATIVO : BOTAO_PARCEIRO}
-        </ButtonLink>
-      </CartaoComFoto>
+      {/* E224/078: Conta › Plano — a taxa de serviço da conta e a escada, só para o proprietário (/dashboard/conta/plano cai aqui).
+          E1493: depois dos dois cartões do desenho. */}
+      {dono && <PlanoGestorConta />}
     </div>
   );
 }

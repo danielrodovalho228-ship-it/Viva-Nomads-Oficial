@@ -24,7 +24,8 @@ test("a tela distingue falha de vazio e oferece tentar de novo", () => {
   assert.ok(tela.includes("leituraFalhou && !pix && !editando ?"));
   assert.match(tela, /data-testid="conta-pix-falhou"/);
   assert.match(tela, /onClick=\{\(\) => setTentativa\(\(t\) => t \+ 1\)\}/);
-  assert.match(tela, /\}, \[dono, tentativa\]\);/);
+  // Asserção alterada (E1493, 14/12): era [dono, tentativa]; a chave é de toda a conta, relê só no "Tentar de novo".
+  assert.match(tela, /\}, \[tentativa\]\);/);
   assert.doesNotMatch(tela, /minhaChavePix\(\)\s*\.then\(\(c\) => vivo && setPix\(c\)\)\s*\.catch\(\(\) => \{\}\)/);
   assert.match(AVISO_PIX_FALHOU, /^Não conseguimos ler a sua chave Pix agora\./);
 });
