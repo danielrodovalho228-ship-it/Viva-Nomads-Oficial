@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BadgeCheck, Loader2, Smartphone } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
@@ -48,7 +48,26 @@ export function TelefoneVerificacao() {
     return () => clearInterval(t);
   }, [enviadoEm]);
 
-  if (estado === undefined || estado === null) return null;
+  // Item 54 (risco do "Verificar telefone"): o painel #celular desenha-se SEMPRE — a ler e com a leitura falhada —, para a
+  // ligação /dashboard/conta/dados#celular (ROTA_CONFIRMAR_CONTATO) cair no bloco e nunca no topo de Dados.
+  if (estado === undefined) {
+    return (
+      <MolduraCelular>
+        <p className="mt-4 text-sm text-muted" role="status" data-testid="telefone-lendo">
+          A ler o estado do celular…
+        </p>
+      </MolduraCelular>
+    );
+  }
+  if (estado === null) {
+    return (
+      <MolduraCelular>
+        <p className="mt-4 text-sm text-ink" role="status" data-testid="telefone-sem-leitura">
+          Não foi possível ler o estado do celular agora. Recarregue a página.
+        </p>
+      </MolduraCelular>
+    );
+  }
 
   const faltam = segundosParaReenviar(enviadoEm, agora);
   const codigoPedido = enviadoEm != null;
@@ -87,16 +106,7 @@ export function TelefoneVerificacao() {
   }
 
   return (
-    <Panel title="Celular (SMS)" className="mt-6 scroll-mt-24" id="celular" data-testid="confianca-telefone">
-      <div className="flex items-start gap-3">
-        <Smartphone className="mt-1 h-5 w-5 shrink-0 text-sage" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-ink">Verificação do celular</h3>
-          <p className="mt-1 text-sm text-muted">
-            Opcional. Verifique seu celular: perfis verificados passam mais confiança. O número nunca aparece no perfil;
-            só o selo &quot;Telefone verificado&quot;.
-          </p>
-
+    <MolduraCelular>
           {!estado.disponivel && (
             <div className="mt-4" data-testid="telefone-em-breve">
               <p className="text-sm font-medium text-ink">Verificação de telefone em breve</p>
@@ -188,6 +198,23 @@ export function TelefoneVerificacao() {
               {aviso}
             </p>
           )}
+    </MolduraCelular>
+  );
+}
+
+/** O painel #celular (a âncora de ROTA_CONFIRMAR_CONTATO), igual em todos os estados da leitura. */
+function MolduraCelular({ children }: { children: ReactNode }) {
+  return (
+    <Panel title="Celular (SMS)" className="mt-6 scroll-mt-24" id="celular" data-testid="confianca-telefone">
+      <div className="flex items-start gap-3">
+        <Smartphone className="mt-1 h-5 w-5 shrink-0 text-sage" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold text-ink">Verificação do celular</h3>
+          <p className="mt-1 text-sm text-muted">
+            Opcional. Verifique seu celular: perfis verificados passam mais confiança. O número nunca aparece no perfil;
+            só o selo &quot;Telefone verificado&quot;.
+          </p>
+          {children}
         </div>
       </div>
     </Panel>

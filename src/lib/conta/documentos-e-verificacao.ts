@@ -110,8 +110,11 @@ export function documentoQueFalta(linhas: readonly LinhaDocumentoConta[]): strin
   return linhas.find((l) => l.casa && l.href)?.href ?? null;
 }
 
-/** "Por que pedimos": a casa só para quem tem casa. */
+/**
+ * "Por que pedimos": a casa só para quem tem casa. Item 54 (c): sem "a identidade confirmada aparece como selo": o selo
+ * da identidade não sai em lado nenhum (só depois do CNPJ, selos-explicados.ts), e a linha está atrás da chave §34.
+ */
 export function porQuePedimos(temCasa: boolean): string {
-  const identidade = "A identidade confirmada aparece como selo no seu perfil.";
-  return temCasa ? `${identidade} O documento de cada casa prova que você pode anunciá-la: sem ele aprovado, a casa não é publicada.` : identidade;
+  const base = "Os documentos nunca aparecem no seu perfil: só aparece o selo do que a Viva conferiu.";
+  return temCasa ? `${base} O documento de cada casa prova que você pode anunciá-la: sem ele aprovado, a casa não é publicada.` : base;
 }

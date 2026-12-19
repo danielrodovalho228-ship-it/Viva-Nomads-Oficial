@@ -11,7 +11,10 @@ const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 
 test("prévia do Perfil: 'Responde N% das conversas, …' é UM texto (template), não pedaços soltos num flex", () => {
   const s = ler("components/account/espelho-papel.tsx");
-  assert.match(s, /<span>\{`Responde \$\{publico\.resposta\.taxa\}% das conversas, \$\{publico\.resposta\.tempo\}`\}<\/span>/);
+  // Asserção alterada (item 54, ronda de prova das 03h do Gerente, 19/12): o texto vem inteiro da fonte da página
+  // pública (fatosDoEspelho → fatosDoDono, o template "Responde ${taxa}% das conversas, ${tempo}"), num span só.
+  assert.match(s, /<span data-fato="resposta">\{resposta\.texto\}<\/span>/);
+  assert.match(ler("lib/perfil/fatos-do-dono.ts"), /texto: p\.resposta \? `Responde \$\{p\.resposta\.taxa\}% das conversas, \$\{p\.resposta\.tempo\}`/);
   assert.doesNotMatch(s, /Responde \{publico\.resposta\.taxa\}/);
 });
 

@@ -108,7 +108,13 @@ test.describe("T2507 — prova ao vivo: os selos explicados em todas as superfí
       await expect(arranque).toBeVisible({ timeout: 30_000 });
       await expect(arranque).toHaveAttribute("data-modo", "proprietario");
       await expect(espelho.getByTestId("perfil-numeros")).toHaveCount(0);
-      await expect(espelho.locator("[data-fato]")).toHaveCount(0);
+      // Asserção alterada (item 54, ronda de prova das 03h do Gerente, 19/12): o cabeçalho do espelho diz o desde, os
+      // imóveis e a resposta como a página pública (antes: nenhum data-fato, e o topo dizia só o ano e nada dos imóveis
+      // nem da resposta). A lista de números continua uma só; a lista inteira dos fatos da página (cidade, estadias,
+      // idiomas) não entra. Mais forte que antes: as três chaves, nesta ordem, com o MESMO texto da página pública.
+      const noEspelho = await fatos(p, espelho);
+      expect(noEspelho.map(([c]) => c)).toEqual(["desde", "imoveis", "resposta"]);
+      for (const [chave, texto] of noEspelho) expect(naPagina.find(([c]) => c === chave)?.[1], chave).toBe(texto);
       await expect(espelho.getByTestId("perfil-fatos")).toHaveCount(0);
       // Os mesmos selos, cada um com a sua frase.
       await exigirSelosExplicados(espelho.getByTestId("perfil-publico-selos"), SELOS_TEO);
