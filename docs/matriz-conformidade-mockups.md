@@ -2985,3 +2985,21 @@ Cabeçalho, título, cartões, linhas, pílulas e botão medem o mesmo.
   - um avaliador com **5 laudos e 1 nota** não mostra média em lado nenhum;
   - com **5 notas**, mostra a **mesma média** no público e no cartão.
 - O que a mordida vai conferir: `aplicar-NNNN.sql` idempotente e registado; mutantes no limiar (notas, não laudos); as superfícies (vitrine, perfil do credenciado, perfil do piloto, descrição de partilha, cartão da escolha do dono e cartão «Seu perfil público»); e os dois casos da prova.
+
+## #4911 (cura do §83, Code 2 continuação) — cabeça `dfcca64ec`, sem veredito (CI vermelha)
+
+- Comentário no PR: 7870496666 (ID confirmado por GET).
+- **CI:**
+  - verify verde (14654 / 14652 / 0, 2 skipped);
+  - **lab-critico vermelho**: 140 passed, 7 skipped, 1 flaky, com `--fail-on-flaky-tests`. A instável é a t2532 nova, a 1280 px, com FK `vistoria_pedidos_property_id_fkey` no `beforeAll`; passou no retry;
+  - E2E da prévia verde.
+- Pela regra da casa, sem CI verde não há veredito.
+- **LC-1:** a t2532 não é serial, e o `fullyParallel: true` reparte os testes dela pelos 2 workers. Cura: `test.describe.configure({ mode: "serial", … })`, como na t1732 e na t2157. A causa exata da FK é NÃO PROVADA.
+- **NT-1:** o mutante M8 sobrevive. Com `const notas = Number(pub?.avaliacoes_feitas) || 0` em `bloco-avaliacao-dono.tsx`, o cartão da escolha do dono contaria os laudos como notas, e nenhum teste falha: a t1732 tem 1 laudo e 1 nota. Cura: travar a origem `pub?.notas_conduta` no N5, ou pôr na t2532 um caso do cartão da escolha com 5 laudos + 1 nota.
+- **O que já fica conferido:**
+  - `aplicar-0424.sql` entre `begin;`/`commit;`, com `drop if exists` + `create`, as permissões repostas e o registo `0424_notas_conduta_publicas_avaliador` com `where not exists`;
+  - `notas_conduta` vem das mesmas linhas da média;
+  - as 6 superfícies leem as notas;
+  - escopados 59/59, na cabeça e na junção com a `main` `be60a36f6`;
+  - 18 dos 19 mutantes morrem.
+- O nome da migração não bate com o relay: `0424_notas_conduta_publicas_avaliador.sql`, não `0424_avaliador_notas_e_media.sql`.
